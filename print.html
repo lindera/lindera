@@ -16900,6 +16900,7 @@ CLI warning items.</li>
 <p>Code that reads the tokens a tokenizer returns is not affected: <code>surface</code>, <code>byte_start</code>, <code>details()</code>, <code>as_value()</code> and the other fields and methods are what they were.</p>
 <p>v7.1 adds bunsetsu dependency analysis (<a href="./lindera-dependency.html">Lindera Dependency</a>), and the change of <code>Token</code> comes with it. The rest of what v7.1 adds needs no change of existing code; <a href="migration_v7_0_to_v7_1.html#what-does-not-change">What does not change</a> lists what a user may notice.</p>
 <p>v7.1 also deprecates the names of five commands, without breaking them: see <a href="migration_v7_0_to_v7_1.html#the-commands-on-dictionaries-are-under-lindera-dictionary">The commands on dictionaries are under <code>lindera dictionary</code></a>.</p>
+<p>A build without the <code>mmap</code> feature no longer links <code>memmap2</code>, and has no item that maps a file: see <a href="migration_v7_0_to_v7_1.html#builds-without-mmap-do-not-link-memmap2">Builds without <code>mmap</code> do not link <code>memmap2</code></a>. The default build and a build with <code>mmap</code> are what they were.</p>
 <h2 id="token-is-built-with-tokennew"><a class="header" href="#token-is-built-with-tokennew"><code>Token</code> is built with <code>Token::new</code></a></h2>
 <p><code>Token</code> gets a field for the result of a dependency analysis, read with <code>Token::dependency()</code>, which is <code>None</code> unless a token filter that analyzes dependencies ran (<a href="https://github.com/lindera/lindera/issues/1438">#1438</a>). Adding a field breaks every struct expression of the type, so the type is <code>#[non_exhaustive]</code> from now on: a field that is added later will not break code again.</p>
 <p>Outside the crate of the type, a <code>#[non_exhaustive]</code> struct cannot be built with a struct expression, and a pattern over its fields needs <code>..</code>. This is code that makes tokens by hand, which is mostly the tests of a custom token filter.</p>
@@ -16967,6 +16968,19 @@ CLI warning items.</li>
 <p><code>lindera --help</code> does not list them, and v8.0.0 removes them. Change the name where a script calls one of the five; until then, the script sees one more line on stderr, and nothing else differs.</p>
 <p>The messages that name one of these commands name the new one, such as the hint of <code>lindera dictionary list</code> in an empty dictionaries directory (<code>run 'lindera dictionary download &lt;name&gt;' to download one</code>) and the error for a dictionary of another format version (<code>rebuild it with `lindera dictionary build` </code>). The libraries write the same text, so the bindings show it too.</p>
 <p>See <a href="./lindera-cli/commands.html#dictionary">Commands</a>.</p>
+<h2 id="builds-without-mmap-do-not-link-memmap2"><a class="header" href="#builds-without-mmap-do-not-link-memmap2">Builds without <code>mmap</code> do not link <code>memmap2</code></a></h2>
+<p>Nothing changes with the default features, or with <code>features = ["mmap"]</code>.</p>
+<p>A build without <code>mmap</code> (<code>default-features = false</code> on <code>lindera</code> or <code>lindera-segmenter</code>, and no <code>mmap</code> among the features) has no memory-mapped loading at all (<a href="https://github.com/lindera/lindera/issues/1414">#1414</a>). In 7.0.0, <code>memmap2</code> was linked either way, through the default features of <code>lindera-dictionary</code>, and <code>use_mmap = true</code> mapped the files without the feature.</p>
+<div class="table-wrapper"><table><thead><tr><th>In a build without <code>mmap</code></th><th>7.0.0</th><th>7.1.0</th></tr></thead><tbody>
+<tr><td><code>memmap2</code></td><td>Linked</td><td>Not linked, also through the build scripts of the <code>embed-*</code> features</td></tr>
+<tr><td><code>use_mmap = true</code>, as an argument of <code>load_dictionary_with_options</code> or <code>load_fs_dictionary_with_options</code>, or as a configuration key</td><td>Maps the files</td><td>Reads the files; the tokens are the same</td></tr>
+<tr><td><code>lindera::dictionary::util::mmap_file</code>, <code>Data::Map</code>, <code>impl From&lt;Mmap&gt; for Data</code>, and <code>load_mmap</code> of the three loaders (the prefix dictionary, the connection cost matrix, the metadata)</td><td>There</td><td>Not there</td></tr>
+</tbody></table>
+</div>
+<p>Code that names one of the items of the last row, in such a build, no longer compiles. Add the feature:</p>
+<pre><code class="language-toml">lindera = { version = "7.1", default-features = false, features = ["mmap"] }
+</code></pre>
+<p>A build of a dictionary crate or of <code>lindera-trainer</code> alone has no <code>memmap2</code> either.</p>
 <h2 id="what-does-not-change"><a class="header" href="#what-does-not-change">What does not change</a></h2>
 <ul>
 <li>The JSON that <code>Token::as_value</code> and <code>lindera tokenize -o json</code> write has no new key for a token without a dependency.</li>

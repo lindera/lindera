@@ -188,6 +188,7 @@
 <p>トークナイザーが返したトークンを読むコードは、影響を受けません。<code>surface</code>、<code>byte_start</code>、<code>details()</code>、<code>as_value()</code> などの欄とメソッドは、これまでどおりです。</p>
 <p>v7.1 は、文節の係り受け解析（<a href="./lindera-dependency.html">Lindera Dependency</a>）を足します。<code>Token</code> の変更は、それに伴うものです。v7.1 が足すほかのものは、既存のコードの変更を必要としません。利用者が気づきうる点は、<a href="#%E5%A4%89%E3%82%8F%E3%82%89%E3%81%AA%E3%81%84%E3%81%93%E3%81%A8">変わらないこと</a>に挙げます。</p>
 <p>v7.1 は、5 つのコマンドの名前を非推奨にもします。動かなくなるものはありません。<a href="#%E8%BE%9E%E6%9B%B8%E3%81%AE%E3%82%B3%E3%83%9E%E3%83%B3%E3%83%89%E3%81%AF-lindera-dictionary-%E3%81%AE%E4%B8%8B%E3%81%AB">辞書のコマンドは <code>lindera dictionary</code> の下に</a>を参照してください。</p>
+<p><code>mmap</code> feature のないビルドは、<code>memmap2</code> をリンクしなくなり、ファイルをメモリマップする項目も持ちません。<a href="#mmap-%E3%81%AA%E3%81%97%E3%81%AE%E3%83%93%E3%83%AB%E3%83%89%E3%81%AF-memmap2-%E3%82%92%E3%83%AA%E3%83%B3%E3%82%AF%E3%81%97%E3%81%AA%E3%81%84"><code>mmap</code> なしのビルドは <code>memmap2</code> をリンクしない</a>を参照してください。既定のビルドと、<code>mmap</code> のあるビルドは、これまでどおりです。</p>
 <h2 id="token-は-tokennew-で作る"><a class="header" href="#token-は-tokennew-で作る"><code>Token</code> は <code>Token::new</code> で作る</a></h2>
 <p><code>Token</code> に、係り受け解析の結果を持つ欄が加わりました。<code>Token::dependency()</code> で読み、係り受けを解析するトークンフィルターを使わなければ <code>None</code> です（<a href="https://github.com/lindera/lindera/issues/1438">#1438</a>）。欄を足すと、この型の構造体式がすべて壊れます。そこで、この型を <code>#[non_exhaustive]</code> にしました。今後は、欄を足してもコードが壊れません。</p>
 <p><code>#[non_exhaustive]</code> の構造体は、その型のクレートの外では、構造体式で作れません。欄のパターンには <code>..</code> が必要です。該当するのは、トークンを手で作るコードで、多くは自作のトークンフィルターのテストです。</p>
@@ -255,6 +256,19 @@
 <p><code>lindera --help</code> の一覧には出ず、v8.0.0 で削除します。スクリプトが 5 つのどれかを呼んでいるなら、名前を変えてください。変えるまでは、標準エラー出力に 1 行増えるだけで、ほかは変わりません。</p>
 <p>これらのコマンドを案内するメッセージは、新しい名前を書きます。たとえば、辞書のディレクトリが空のときの <code>lindera dictionary list</code> の案内（<code>run 'lindera dictionary download &lt;name&gt;' to download one</code>）や、形式の版が違う辞書のエラー（<code>rebuild it with `lindera dictionary build` </code>）です。ライブラリが同じ文を書くので、バインディングにも同じ文が出ます。</p>
 <p><a href="./lindera-cli/commands.html#dictionary">コマンド</a> を参照してください。</p>
+<h2 id="mmap-なしのビルドは-memmap2-をリンクしない"><a class="header" href="#mmap-なしのビルドは-memmap2-をリンクしない"><code>mmap</code> なしのビルドは <code>memmap2</code> をリンクしない</a></h2>
+<p>既定の feature のとき、または <code>features = ["mmap"]</code> のときは、何も変わりません。</p>
+<p><code>mmap</code> のないビルド（<code>lindera</code> か <code>lindera-segmenter</code> に <code>default-features = false</code> を指定し、feature に <code>mmap</code> を入れないもの）には、メモリマップ読み込みそのものが組み込まれません（<a href="https://github.com/lindera/lindera/issues/1414">#1414</a>）。7.0.0 では、<code>memmap2</code> は <code>lindera-dictionary</code> のデフォルト feature を通じてどちらの場合もリンクされ、feature なしでも <code>use_mmap = true</code> でメモリマップしていました。</p>
+<div class="table-wrapper"><table><thead><tr><th><code>mmap</code> のないビルドで</th><th>7.0.0</th><th>7.1.0</th></tr></thead><tbody>
+<tr><td><code>memmap2</code></td><td>リンクされる</td><td>リンクされない。<code>embed-*</code> feature のビルドスクリプトを通じても同じ</td></tr>
+<tr><td><code>use_mmap = true</code>（<code>load_dictionary_with_options</code>・<code>load_fs_dictionary_with_options</code> の引数、または設定のキー）</td><td>ファイルをメモリマップする</td><td>ファイルを読み込む。トークンは同じ</td></tr>
+<tr><td><code>lindera::dictionary::util::mmap_file</code>、<code>Data::Map</code>、<code>impl From&lt;Mmap&gt; for Data</code>、3 つのローダー（プレフィックス辞書、接続コスト行列、メタデータ）の <code>load_mmap</code></td><td>ある</td><td>ない</td></tr>
+</tbody></table>
+</div>
+<p>このようなビルドで、最後の行の項目を名指しするコードは、コンパイルできなくなります。feature を足してください。</p>
+<pre><code class="language-toml">lindera = { version = "7.1", default-features = false, features = ["mmap"] }
+</code></pre>
+<p>辞書クレートだけ、または <code>lindera-trainer</code> だけのビルドにも、<code>memmap2</code> は入りません。</p>
 <h2 id="変わらないこと"><a class="header" href="#変わらないこと">変わらないこと</a></h2>
 <ul>
 <li><code>Token::as_value</code> と <code>lindera tokenize -o json</code> が書く JSON は、係り受けを持たないトークンでは、キーが増えません。</li>
