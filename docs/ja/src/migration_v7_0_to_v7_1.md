@@ -16,6 +16,8 @@ v7.1 は、文節の係り受け解析（[Lindera Dependency](./lindera-dependen
 
 v7.1 は、5 つのコマンドの名前を非推奨にもします。動かなくなるものはありません。[辞書のコマンドは `lindera dictionary` の下に](#辞書のコマンドは-lindera-dictionary-の下に)を参照してください。
 
+`mmap` feature のないビルドは、`memmap2` をリンクしなくなり、ファイルをメモリマップする項目も持ちません。[`mmap` なしのビルドは `memmap2` をリンクしない](#mmap-なしのビルドは-memmap2-をリンクしない)を参照してください。既定のビルドと、`mmap` のあるビルドは、これまでどおりです。
+
 ## `Token` は `Token::new` で作る
 
 `Token` に、係り受け解析の結果を持つ欄が加わりました。`Token::dependency()` で読み、係り受けを解析するトークンフィルターを使わなければ `None` です（[#1438](https://github.com/lindera/lindera/issues/1438)）。欄を足すと、この型の構造体式がすべて壊れます。そこで、この型を `#[non_exhaustive]` にしました。今後は、欄を足してもコードが壊れません。
@@ -107,6 +109,26 @@ Warning: `lindera build` is deprecated and will be removed in v8.0.0; use `linde
 これらのコマンドを案内するメッセージは、新しい名前を書きます。たとえば、辞書のディレクトリが空のときの `lindera dictionary list` の案内（`run 'lindera dictionary download <name>' to download one`）や、形式の版が違う辞書のエラー（``rebuild it with `lindera dictionary build` ``）です。ライブラリが同じ文を書くので、バインディングにも同じ文が出ます。
 
 [コマンド](./lindera-cli/commands.md#dictionary) を参照してください。
+
+## `mmap` なしのビルドは `memmap2` をリンクしない
+
+既定の feature のとき、または `features = ["mmap"]` のときは、何も変わりません。
+
+`mmap` のないビルド（`lindera` か `lindera-segmenter` に `default-features = false` を指定し、feature に `mmap` を入れないもの）には、メモリマップ読み込みそのものが組み込まれません（[#1414](https://github.com/lindera/lindera/issues/1414)）。7.0.0 では、`memmap2` は `lindera-dictionary` のデフォルト feature を通じてどちらの場合もリンクされ、feature なしでも `use_mmap = true` でメモリマップしていました。
+
+| `mmap` のないビルドで | 7.0.0 | 7.1.0 |
+| --- | --- | --- |
+| `memmap2` | リンクされる | リンクされない。`embed-*` feature のビルドスクリプトを通じても同じ |
+| `use_mmap = true`（`load_dictionary_with_options`・`load_fs_dictionary_with_options` の引数、または設定のキー） | ファイルをメモリマップする | ファイルを読み込む。トークンは同じ |
+| `lindera::dictionary::util::mmap_file`、`Data::Map`、`impl From<Mmap> for Data`、3 つのローダー（プレフィックス辞書、接続コスト行列、メタデータ）の `load_mmap` | ある | ない |
+
+このようなビルドで、最後の行の項目を名指しするコードは、コンパイルできなくなります。feature を足してください。
+
+```toml
+lindera = { version = "7.1", default-features = false, features = ["mmap"] }
+```
+
+辞書クレートだけ、または `lindera-trainer` だけのビルドにも、`memmap2` は入りません。
 
 ## 変わらないこと
 
