@@ -404,7 +404,7 @@ lindera-wasm パッケージのバージョン文字列を返します。
 ```javascript
 import { version } from 'lindera-wasm-ipadic';
 
-console.log(version()); // 例: "7.0.0"
+console.log(version()); // 例: "7.1.0"
 ```
 
 ## ユーティリティクラス
