@@ -113,7 +113,7 @@ seconds: 4.0
 The models of CaboCha are limited to research and personal use, and so is this file: do not distribute it.
 ```
 
-The file is a model for `jumandic`. `lindera-dependency` embeds no dictionary but IPADIC, so `--dict` takes the directory of the JUMAN dictionary, which `lindera download jumandic` installs, from 7.1.0 on, and [`lindera build`](../lindera-jumandic/build.md) makes from the source:
+The file is a model for `jumandic`. `lindera-dependency` embeds no dictionary but IPADIC, so `--dict` takes the directory of the JUMAN dictionary, which `lindera dictionary download jumandic` installs, from 7.1.0 on, and [`lindera dictionary build`](../lindera-jumandic/build.md) makes from the source:
 
 ```sh
 echo "太郎は花子が読んでいる本を次郎に渡した。" \
@@ -167,7 +167,7 @@ seconds: 3.0
 The models of CaboCha are limited to research and personal use, and so is this file: do not distribute it.
 ```
 
-The file is a model for `unidic`, the dictionary built from unidic-mecab 2.1.2. Lindera has three UniDic dictionaries, which have the columns a model reads at the same places, and a model file is for one dictionary by its name: `--dictionary unidic-cwj` or `--dictionary unidic-csj` makes the model one for another of them. CaboCha's page does not say which UniDic its model was trained with. `--dict` takes the directory of the dictionary, which `lindera download unidic` installs:
+The file is a model for `unidic`, the dictionary built from unidic-mecab 2.1.2. Lindera has three UniDic dictionaries, which have the columns a model reads at the same places, and a model file is for one dictionary by its name: `--dictionary unidic-cwj` or `--dictionary unidic-csj` makes the model one for another of them. CaboCha's page does not say which UniDic its model was trained with. `--dict` takes the directory of the dictionary, which `lindera dictionary download unidic` installs:
 
 ```sh
 echo "太郎は花子が読んでいる本を次郎に渡した。" \

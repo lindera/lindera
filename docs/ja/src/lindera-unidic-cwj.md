@@ -5,7 +5,7 @@ Lindera UniDic CWJ は、国立国語研究所が配布する[現代書き言葉
 元データは lindera.dev ではなく国立国語研究所の公式の URL から取得し、クレートに固定した SHA-256 と照合します。UniDic 2.1.2 は、引き続き `lindera-unidic` が提供します。
 
 > [!NOTE]
-> UniDic CWJ は、ほかの辞書よりずっと大きい辞書です。組み立てた辞書は 1.2 GB で、そのうち 982 MiB が連接表（24,082 × 21,375）です。`embed-unidic-cwj` を使うと、実行ファイルはどれもこの 1.2 GB を含み、クレートのコンパイルには 11 GiB ほどのメモリを使います（macOS で計測）。WASM のバインディングは `embed-unidic-cwj` を提供しません。実行ファイルを小さく保つには、`lindera download unidic-cwj` で辞書を取得し、そのディレクトリから読み込んでください。
+> UniDic CWJ は、ほかの辞書よりずっと大きい辞書です。組み立てた辞書は 1.2 GB で、そのうち 982 MiB が連接表（24,082 × 21,375）です。`embed-unidic-cwj` を使うと、実行ファイルはどれもこの 1.2 GB を含み、クレートのコンパイルには 11 GiB ほどのメモリを使います（macOS で計測）。WASM のバインディングは `embed-unidic-cwj` を提供しません。実行ファイルを小さく保つには、`lindera dictionary download unidic-cwj` で辞書を取得し、そのディレクトリから読み込んでください。
 
 ## 目次
 

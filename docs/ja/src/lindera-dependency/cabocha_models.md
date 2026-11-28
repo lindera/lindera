@@ -113,7 +113,7 @@ seconds: 4.0
 The models of CaboCha are limited to research and personal use, and so is this file: do not distribute it.
 ```
 
-できたファイルは `jumandic` 用のモデルです。`lindera-dependency` が埋め込める辞書は IPADIC だけなので、`--dict` には JUMAN 辞書のディレクトリを渡します。7.1.0 からは `lindera download jumandic` で取得でき、[`lindera build`](../lindera-jumandic/build.md) でソースから作ることもできます。
+できたファイルは `jumandic` 用のモデルです。`lindera-dependency` が埋め込める辞書は IPADIC だけなので、`--dict` には JUMAN 辞書のディレクトリを渡します。7.1.0 からは `lindera dictionary download jumandic` で取得でき、[`lindera dictionary build`](../lindera-jumandic/build.md) でソースから作ることもできます。
 
 ```sh
 echo "太郎は花子が読んでいる本を次郎に渡した。" \
@@ -167,7 +167,7 @@ seconds: 3.0
 The models of CaboCha are limited to research and personal use, and so is this file: do not distribute it.
 ```
 
-できたファイルは `unidic`（unidic-mecab 2.1.2 から作った辞書）用のモデルです。Lindera には UniDic の辞書が 3 つあり、モデルが読む列の位置はどれも同じです。モデルファイルは、名前で 1 つの辞書に結び付きます。`--dictionary unidic-cwj` か `--dictionary unidic-csj` を付けると、そのうちの別の辞書用のモデルになります。CaboCha のページには、このモデルの学習に使った UniDic の版が書かれていません。`--dict` には、`lindera download unidic` で取得できる辞書のディレクトリを渡します。
+できたファイルは `unidic`（unidic-mecab 2.1.2 から作った辞書）用のモデルです。Lindera には UniDic の辞書が 3 つあり、モデルが読む列の位置はどれも同じです。モデルファイルは、名前で 1 つの辞書に結び付きます。`--dictionary unidic-cwj` か `--dictionary unidic-csj` を付けると、そのうちの別の辞書用のモデルになります。CaboCha のページには、このモデルの学習に使った UniDic の版が書かれていません。`--dict` には、`lindera dictionary download unidic` で取得できる辞書のディレクトリを渡します。
 
 ```sh
 echo "太郎は花子が読んでいる本を次郎に渡した。" \

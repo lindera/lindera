@@ -282,7 +282,7 @@ fn norm(v: &[f64]) -> f64 {
     v.iter().map(|x| x * x).sum::<f64>().sqrt()
 }
 
-/// argmin's L-BFGS with the convergence test of `lindera train` added.
+/// argmin's L-BFGS with the convergence test of `lindera dictionary train` added.
 ///
 /// argmin's L-BFGS stops when the norm of the gradient falls below `√ε` or
 /// when the cost changes by less than `ε` in absolute terms, and when a line

@@ -307,7 +307,7 @@ pub(crate) enum UserEntryCost {
 /// The id, or `None` when the field is empty or a negative number, which
 /// `mecab-dict-index` reads as an id to infer. An error that names the
 /// entry when the field is anything else, such as `abc` or `65536`;
-/// `mecab-dict-index` reads `abc` with `atoi`, as `0`, but `lindera build`
+/// `mecab-dict-index` reads `abc` with `atoi`, as `0`, but `lindera dictionary build`
 /// rejects it.
 fn parse_user_context_id(surface: &str, name: &str, value: &str) -> Result<Option<u16>> {
     if value.is_empty() {
@@ -466,7 +466,7 @@ impl Model {
     /// spans lines, or a context id or cost is neither empty nor a number in
     /// its range (a negative context id is read as one to infer); the error
     /// names the entry. `mecab-dict-index` reads such a value as a number
-    /// with `atoi`, but `lindera build` rejects it. No entry is added on an
+    /// with `atoi`, but `lindera dictionary build` rejects it. No entry is added on an
     /// error.
     pub fn read_user_lexicon<R: Read>(&mut self, mut rdr: R) -> Result<()> {
         self.merged_model = None;
@@ -796,7 +796,7 @@ impl Model {
     /// its trained context ids and cost.
     ///
     /// A surface that contains `,`, `"` or a line break is quoted, with its
-    /// quotes doubled, so that `lindera build` reads it back as it is; the
+    /// quotes doubled, so that `lindera dictionary build` reads it back as it is; the
     /// feature is written as it was read (#1170).
     ///
     /// # Arguments
@@ -1305,7 +1305,7 @@ fn write_file(path: &Path, write: impl FnOnce(&mut BufWriter<File>) -> Result<()
 
 impl SerializableModel {
     /// Writes the dictionary source files of the model to a directory:
-    /// what `lindera export` and the export functions of the Python,
+    /// what `lindera dictionary export` and the export functions of the Python,
     /// Node.js, Ruby and PHP bindings write (#1169).
     ///
     /// The files are `lex.csv`, `matrix.def`, `unk.def`, `char.def`,
@@ -1386,11 +1386,11 @@ impl SerializableModel {
     }
 
     /// Writes `lex.csv`: one row per seed lexicon label, in label order, with
-    /// its trained context ids and cost. `lindera export` and the bindings'
+    /// its trained context ids and cost. `lindera dictionary export` and the bindings'
     /// export functions write `lex.csv` with this method.
     ///
     /// A surface (a label) that contains `,`, `"` or a line break is quoted,
-    /// with its quotes doubled, so that `lindera build` reads it back as it
+    /// with its quotes doubled, so that `lindera dictionary build` reads it back as it
     /// is; the feature is written as it was read (#1170).
     ///
     /// # Arguments

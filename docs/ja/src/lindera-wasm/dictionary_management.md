@@ -151,7 +151,7 @@ const userDict = loadUserDictionaryFromBytesFor(csvBytes, dictionary);
 
 ### ビルド済みユーザー辞書（`.bin`）の読み込み
 
-`lindera build --user` でコンパイルしたユーザー辞書はそのまま読み込めます：
+`lindera dictionary build --user` でコンパイルしたユーザー辞書はそのまま読み込めます：
 
 ```javascript
 import { loadUserDictionaryBinFromBytes } from 'lindera-wasm';

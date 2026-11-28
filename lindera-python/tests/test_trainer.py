@@ -12,7 +12,7 @@ pytestmark = pytest.mark.skipif(
     not hasattr(__import__("lindera"), "train"), reason="train feature not available"
 )
 
-# The files `lindera export` writes besides metadata.json, which
+# The files `lindera dictionary export` writes besides metadata.json, which
 # `lindera.export` writes too (#1169).
 EXPORTED_FILES = [
     "lex.csv",
@@ -170,7 +170,7 @@ def test_export_basic():
         export_dir = tmpdir / "exported"
         lindera.export(model=str(model_file), output=str(export_dir))
 
-        # Verify exported files: those of `lindera export`, none empty
+        # Verify exported files: those of `lindera dictionary export`, none empty
         assert sorted(p.name for p in export_dir.iterdir()) == sorted(EXPORTED_FILES)
         for name in EXPORTED_FILES:
             assert (export_dir / name).stat().st_size > 0, name
@@ -239,7 +239,7 @@ def test_export_with_metadata():
             model=str(model_file), output=str(export_dir), metadata=str(metadata_file)
         )
 
-        # Verify metadata was created, with the files of `lindera export`
+        # Verify metadata was created, with the files of `lindera dictionary export`
         assert sorted(p.name for p in export_dir.iterdir()) == sorted(
             EXPORTED_FILES + ["metadata.json"]
         )

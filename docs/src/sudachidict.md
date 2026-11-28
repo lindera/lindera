@@ -9,7 +9,7 @@ required.
 > [!TIP]
 > SudachiDict is also available as an official dictionary crate:
 > [`lindera-sudachidict`](./lindera-sudachidict.md). Prefer the crate for
-> normal use (`--features embed-sudachidict`, `lindera download sudachidict`,
+> normal use (`--features embed-sudachidict`, `lindera dictionary download sudachidict`,
 > or the pre-built release archive). Use this page when you want to track a
 > newer upstream release than the bundled one, or to build a custom variant
 > (for example, small + core only).
@@ -141,7 +141,7 @@ every category of a character, over runs cut as Sudachi cuts them, and a
 position where nothing else starts gets a one-character unknown word of
 `DEFAULT`, as in Sudachi. Without it, the builder reads `char.def` in
 MeCab's format, which stops at the first `NOOOVBOW` of Sudachi's file (see
-[`lindera build`](./lindera-cli/commands.md#build)).
+[`lindera dictionary build`](./lindera-cli/commands.md#build)).
 
 `lexicon_format: "sudachi"` decodes the escapes that SudachiDict's lexicons
 write for `(`, `)`, `/`, `,`, `|` and `"`, as Sudachi's dictionary builder
@@ -150,13 +150,13 @@ and `1,2塁` as `1\u002c2塁`. Every field is decoded, so the details are
 too, and so are the rows of a user dictionary built for this dictionary.
 Without it, 3,723 entries of the 2026-07-23 lexicons keep their escapes and
 never match text (see
-[`lindera build`](./lindera-cli/commands.md#lexicon-format) and
+[`lindera dictionary build`](./lindera-cli/commands.md#lexicon-format) and
 [#1389](https://github.com/lindera/lindera/issues/1389)).
 
 ## Build and verify
 
 ```shell
-% lindera build \
+% lindera dictionary build \
   --src /tmp/sudachidict-src \
   --dest /tmp/lindera-sudachidict \
   --metadata ./sudachidict-metadata.json

@@ -111,7 +111,7 @@ impl PhpDictionary {
     /// * `metadata` - Metadata configuration for the dictionary.
     /// * `context_id_freq` - Optional path of a context-ID frequency
     ///   histogram, such as the `context_id_freq.txt` of a dictionary crate,
-    ///   as `lindera build --context-id-freq` takes it. Read only with
+    ///   as `lindera dictionary build --context-id-freq` takes it. Read only with
     ///   `connection_id_mapping`.
     pub fn build(
         input_dir: String,

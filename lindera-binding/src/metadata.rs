@@ -350,7 +350,7 @@ mod tests {
 
     /// ko-dic's `metadata.json` enables `connection_id_mapping`; the setting
     /// must survive the same round trip, so that a dictionary the bindings
-    /// build from it relabels its context IDs as `lindera build` does (#1309).
+    /// build from it relabels its context IDs as `lindera dictionary build` does (#1309).
     #[test]
     fn keeps_connection_id_mapping_from_ko_dic_metadata() {
         let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
@@ -366,7 +366,7 @@ mod tests {
     /// The `metadata.json` of the JUMAN dictionary skips the rows that are
     /// not text in its encoding; the setting must survive the same round
     /// trip, so that a dictionary the bindings build from it builds, as
-    /// `lindera build` does: six rows of mecab-jumandic are not UTF-8
+    /// `lindera dictionary build` does: six rows of mecab-jumandic are not UTF-8
     /// (#1466).
     #[test]
     fn keeps_skip_invalid_encoding_from_jumandic_metadata() {
@@ -390,7 +390,7 @@ mod tests {
 
     /// SudachiDict's `metadata.json` selects Sudachi's `char.def` format;
     /// the setting must survive the same round trip, so that a dictionary
-    /// the bindings build from it reads `char.def` as `lindera build` does
+    /// the bindings build from it reads `char.def` as `lindera dictionary build` does
     /// (#1388).
     #[test]
     fn keeps_char_def_format_from_sudachidict_metadata() {
@@ -409,7 +409,7 @@ mod tests {
     /// SudachiDict's `metadata.json` selects Sudachi's lexicon format, and
     /// the setting must survive the same round trip, so that a dictionary
     /// the bindings build from it, and a user dictionary built with its
-    /// metadata, decode the escapes of the lexicon as `lindera build` does
+    /// metadata, decode the escapes of the lexicon as `lindera dictionary build` does
     /// (#1389).
     #[test]
     fn keeps_lexicon_format_from_sudachidict_metadata() {

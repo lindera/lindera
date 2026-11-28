@@ -72,7 +72,7 @@ error[E0599]: no method named `save_to_path` found for struct `lindera_dictionar
 
 ## `Metadata` に欄が増えた
 
-`lindera_dictionary::dictionary::metadata::Metadata` に、欄 `skip_invalid_encoding: bool` が増えました（[#1466](https://github.com/lindera/lindera/issues/1466)）。JUMAN 辞書に必要な設定です。これがあると、ビルダーは、語彙の CSV ファイルの行が辞書の文字コードのテキストとして読めないときに、その行を飛ばして警告します（[`build` コマンド](./lindera-cli/commands.md#文字コードとして読めない行)を参照）。`Metadata` は `#[non_exhaustive]` ではないので、全部の欄を書いた構造体式は、コンパイルできなくなります。
+`lindera_dictionary::dictionary::metadata::Metadata` に、欄 `skip_invalid_encoding: bool` が増えました（[#1466](https://github.com/lindera/lindera/issues/1466)）。JUMAN 辞書に必要な設定です。これがあると、ビルダーは、語彙の CSV ファイルの行が辞書の文字コードのテキストとして読めないときに、その行を飛ばして警告します（[`dictionary build` コマンド](./lindera-cli/commands.md#文字コードとして読めない行)を参照）。`Metadata` は `#[non_exhaustive]` ではないので、全部の欄を書いた構造体式は、コンパイルできなくなります。
 
 ```text
 error[E0063]: missing field `skip_invalid_encoding` in initializer of `lindera_dictionary::dictionary::metadata::Metadata`

@@ -2,8 +2,8 @@
 //! of the dependency parser a release publishes, one per dictionary.
 //!
 //! A model is downloaded and installed as a dictionary is, next to the
-//! dictionaries, and the two subcommands run the code of `lindera download`
-//! and `lindera list`. They are apart from those two so that a model is
+//! dictionaries, and the two subcommands run the code of `lindera dictionary download`
+//! and `lindera dictionary list`. They are apart from those two so that a model is
 //! named by its dictionary, and so that the operations on models are with
 //! the other operations of the dependency analysis (#1482).
 

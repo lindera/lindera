@@ -12,7 +12,7 @@ Download the IPADIC source files and build the dictionary:
 % tar zxvf /tmp/mecab-ipadic-2.7.0-20250920.tar.gz -C /tmp
 
 # Build the dictionary
-% lindera build \
+% lindera dictionary build \
   --src /tmp/mecab-ipadic-2.7.0-20250920 \
   --dest /tmp/lindera-ipadic-2.7.0-20250920 \
   --metadata ./lindera-ipadic/metadata.json
@@ -23,7 +23,7 @@ Download the IPADIC source files and build the dictionary:
 Build a user dictionary from a CSV file:
 
 ```shell
-% lindera build \
+% lindera dictionary build \
   --src ./resources/user_dict/ipadic_simple_userdic.csv \
   --dest ./resources/user_dict \
   --metadata ./lindera-ipadic/metadata.json \

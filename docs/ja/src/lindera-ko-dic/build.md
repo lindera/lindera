@@ -9,7 +9,7 @@ mecab-ko-dic の公式のリリースを、上流のリポジトリの Bitbucket
 % shasum -a 256 /tmp/mecab-ko-dic-2.1.1-20180720.tar.gz
 fd62d3d6d8fa85145528065fabad4d7cb20f6b2201e71be4081a4e9701a5b330  /tmp/mecab-ko-dic-2.1.1-20180720.tar.gz
 % tar zxvf /tmp/mecab-ko-dic-2.1.1-20180720.tar.gz -C /tmp
-% lindera build \
+% lindera dictionary build \
   --src /tmp/mecab-ko-dic-2.1.1-20180720 \
   --dest /tmp/lindera-ko-dic-2.1.1-20180720 \
   --metadata ./lindera-ko-dic/metadata.json \
@@ -33,7 +33,7 @@ fd62d3d6d8fa85145528065fabad4d7cb20f6b2201e71be4081a4e9701a5b330  /tmp/mecab-ko-
 ## ユーザー辞書のビルド
 
 ```shell
-% lindera build \
+% lindera dictionary build \
   --src ./resources/user_dict/ko-dic_simple_userdic.csv \
   --dest ./resources/user_dict \
   --metadata ./lindera-ko-dic/metadata.json \

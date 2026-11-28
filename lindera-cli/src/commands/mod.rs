@@ -115,7 +115,7 @@ mod tests {
     }
 
     /// A broken pipe that does not come from the standard output, such as
-    /// one on the socket of `lindera download`, stays an error.
+    /// one on the socket of `lindera dictionary download`, stays an error.
     #[test]
     fn a_broken_pipe_elsewhere_is_not_marked() {
         let err = io_err(io::Error::from(io::ErrorKind::BrokenPipe));

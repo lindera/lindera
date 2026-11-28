@@ -4,7 +4,7 @@
 
 ## 外部 UniDic CWJ でトークナイズ
 
-`lindera download unidic-cwj` で辞書を取得するか、[ビルド](./build.md)して、そのディレクトリを渡します:
+`lindera dictionary download unidic-cwj` で辞書を取得するか、[ビルド](./build.md)して、そのディレクトリを渡します:
 
 ```shell
 % echo "日本語の形態素解析を行うことができます。" | lindera tokenize \

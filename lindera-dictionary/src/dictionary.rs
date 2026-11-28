@@ -433,7 +433,7 @@ impl UserDictionary {
     /// dictionary's connection matrix.
     ///
     /// A user dictionary is usually built without the system dictionary it
-    /// will be used with (`lindera build --user` reads only `metadata.json`
+    /// will be used with (`lindera dictionary build --user` reads only `metadata.json`
     /// unless `--system-dict` names one), so an entry whose left or right
     /// context ID lies outside that dictionary's matrix can build, and then
     /// indexes past the matrix, a panic, when it matches the input. MeCab
@@ -445,7 +445,7 @@ impl UserDictionary {
     /// ([`DictionaryBuilder::with_system_matrix`](crate::builder::DictionaryBuilder::with_system_matrix))
     /// checks the rows already, and names them by CSV line and surface.
     ///
-    /// The bounds are those `lindera build` applies to a system dictionary:
+    /// The bounds are those `lindera dictionary build` applies to a system dictionary:
     /// a left context ID must be below the matrix's backward size and a
     /// right context ID below its forward size. Call this before
     /// [`Self::remap_context_ids`], while the IDs are still the ones written

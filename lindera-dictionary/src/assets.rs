@@ -545,7 +545,7 @@ fn cache_dir_unless_docs_rs(cache_dir: Option<OsString>, docs_rs: bool) -> Optio
 /// [`CONTEXT_ID_FREQ_FILE`], when `connection_id_mapping` is enabled.
 ///
 /// Only the build scripts read it ([`fetch_for`]): [`DictionaryBuilder`]
-/// reads no environment variable, so `lindera build` takes the histogram from
+/// reads no environment variable, so `lindera dictionary build` takes the histogram from
 /// its `--context-id-freq` option alone (#1308).
 const CONTEXT_ID_FREQ_FILE_ENV: &str = "LINDERA_BUILD_CONTEXT_ID_FREQ_FILE";
 
@@ -2430,7 +2430,7 @@ fn report_export(entry: &Path, dest: &Path, export: &Export) {
 /// `output_dir` (#1336).
 ///
 /// The archive is a `.zip`, as a release puts it on the page of its version
-/// for `lindera download` and the published crates pin it (#1362), or a
+/// for `lindera dictionary download` and the published crates pin it (#1362), or a
 /// `.tar.gz`; the extension of `url` says which, before anything is
 /// downloaded. Nothing reaches `output_dir` unless the archive has the pinned
 /// SHA-256 and holds a directory named `key` with every file that

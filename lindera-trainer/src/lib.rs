@@ -1,8 +1,8 @@
 //! CRF-based dictionary training for Lindera.
 //!
-//! This crate implements the training pipeline (`lindera train`), producing
-//! a serialized model that `lindera export` turns into MeCab-format
-//! dictionary source files, which `lindera build` then compiles into a
+//! This crate implements the training pipeline (`lindera dictionary train`), producing
+//! a serialized model that `lindera dictionary export` turns into MeCab-format
+//! dictionary source files, which `lindera dictionary build` then compiles into a
 //! binary dictionary. It builds on the runtime types of
 //! [`lindera_dictionary`] and the CRF core of [`lindera_crf`].
 
@@ -570,7 +570,7 @@ impl Trainer {
         self
     }
 
-    /// Sets the regularization type, as `lindera train --regularization`
+    /// Sets the regularization type, as `lindera dictionary train --regularization`
     /// and the bindings do: [`RegularizationType::L1`] and
     /// [`RegularizationType::L2`] set [`Self::use_l2`] and clear an Elastic
     /// Net ratio set before, and [`RegularizationType::ElasticNet`] sets
@@ -1743,7 +1743,7 @@ mod tests {
     }
 }
 
-// Regression tests for #974: `lindera train` must produce a byte-reproducible
+// Regression tests for #974: `lindera dictionary train` must produce a byte-reproducible
 // `model.dat`.
 //
 // These train for real, unlike the pure-serialization tests in `model.rs`, so
@@ -2899,7 +2899,7 @@ mod lexicon_csv_export_tests {
     use crate::test_fixtures::{fixtures, train_wide_model, wide_seed_and_corpus};
     use crate::{Corpus, Trainer, TrainerConfig};
 
-    /// Returns the surfaces of `content` as `lindera build` reads `lex.csv`.
+    /// Returns the surfaces of `content` as `lindera dictionary build` reads `lex.csv`.
     fn surfaces_read_by_dictionary_builder(content: &[u8]) -> Vec<String> {
         csv::ReaderBuilder::new()
             .has_headers(false)
@@ -2912,7 +2912,7 @@ mod lexicon_csv_export_tests {
 
     /// A seed with mecab-ko-dic's quoted `","` row, a doubled quote and
     /// UniDic's `#` row trains with a label for every row, in seed order, and
-    /// both lexicon writers write every row, so that `lindera build` reads the
+    /// both lexicon writers write every row, so that `lindera dictionary build` reads the
     /// seed surfaces back (#1170).
     #[test]
     fn seed_with_quoted_and_hash_surfaces_exports_every_row() {
@@ -2998,7 +2998,7 @@ mod lexicon_csv_export_tests {
     }
 
     /// Every lexicon writer quotes a surface with `,` or `"` in it, so that
-    /// `lindera build` reads the same surfaces, in the same order (#1170).
+    /// `lindera dictionary build` reads the same surfaces, in the same order (#1170).
     /// A label of `"` is what a model trained before #1170 has for
     /// mecab-ko-dic's `","` row; written unquoted, it opened a quoted field
     /// that swallowed the rows after it.
@@ -3682,7 +3682,7 @@ mod user_lexicon_cost_tests {
     }
 }
 
-/// What `lindera export` and the bindings' export functions write agrees
+/// What `lindera dictionary export` and the bindings' export functions write agrees
 /// with the model (#1169).
 #[cfg(test)]
 mod export_consistency_tests {
@@ -3713,7 +3713,7 @@ mod export_consistency_tests {
             .unwrap()
     }
 
-    /// Writes the model and reads it back, as `lindera export` reads
+    /// Writes the model and reads it back, as `lindera dictionary export` reads
     /// `model.dat`.
     fn read_back(model: &Model) -> SerializableModel {
         let mut dat = Vec::new();

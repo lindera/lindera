@@ -290,7 +290,7 @@ fn lindera_with_dictionaries_dir(dir: &Path) -> Command {
 }
 
 /// The files of a complete pre-built dictionary directory, with dummy
-/// content: what `lindera download` checks, not a loadable dictionary.
+/// content: what `lindera dictionary download` checks, not a loadable dictionary.
 const DICTIONARY_FILES: [&str; 9] = [
     "metadata.json",
     "char_def.bin",
@@ -311,7 +311,7 @@ fn write_dictionary_files(dir: &Path) {
     }
 }
 
-/// With an empty dictionaries directory, `lindera list` shows the embedded
+/// With an empty dictionaries directory, `lindera dictionary list` shows the embedded
 /// dictionaries, each with the CLI's version, and says on stderr that the
 /// directory holds none (#1303).
 #[test]
@@ -356,7 +356,7 @@ fn list_succeeds() {
     }
 }
 
-/// `lindera list` shows a dictionary built by `lindera build` in the
+/// `lindera dictionary list` shows a dictionary built by `lindera dictionary build` in the
 /// dictionaries directory with the CLI's version, and reports a
 /// subdirectory without `metadata.json` on stderr instead (#1303).
 #[test]
@@ -496,7 +496,7 @@ fn dependency_download_refuses_a_dictionary_without_a_model() {
     }
 }
 
-/// `lindera download` takes the dictionaries: the name of a model, which it
+/// `lindera dictionary download` takes the dictionaries: the name of a model, which it
 /// took before `lindera dependency download` was there, is refused, with
 /// nothing downloaded (#1482).
 #[test]
@@ -592,7 +592,7 @@ fn dependency_list_says_how_to_download_a_model() {
     );
 }
 
-/// `lindera list` shows the dictionaries. A model in place is not in its
+/// `lindera dictionary list` shows the dictionaries. A model in place is not in its
 /// table, and is not reported as a directory that was skipped (#1482).
 #[test]
 fn list_leaves_the_models_to_dependency_list() {
@@ -829,7 +829,7 @@ fn build_four_by_four_dictionary(dir: &Path) -> (PathBuf, PathBuf) {
     (dict, metadata)
 }
 
-/// Runs `lindera build --user` on `user_csv` into `dest`, with `extra_args`.
+/// Runs `lindera dictionary build --user` on `user_csv` into `dest`, with `extra_args`.
 fn build_user_dictionary(
     user_csv: &Path,
     dest: &Path,
@@ -852,7 +852,7 @@ fn build_user_dictionary(
 }
 
 /// A user dictionary whose context IDs lie outside the system dictionary's
-/// connection matrix builds when `lindera build --user` is not given the
+/// connection matrix builds when `lindera dictionary build --user` is not given the
 /// system dictionary, and `lindera tokenize` then reports it as an error
 /// instead of panicking when the entry matches the input (#1171). The `.bin`
 /// is checked when it is combined with the system dictionary, by word id;
@@ -902,7 +902,7 @@ fn tokenize_rejects_user_dictionary_context_ids_outside_the_matrix() {
     }
 }
 
-/// With `--system-dict`, `lindera build --user` checks every row's context
+/// With `--system-dict`, `lindera dictionary build --user` checks every row's context
 /// IDs against the system dictionary's matrix and fails on a row outside
 /// it, naming its CSV line and surface, without writing the output (#1182).
 #[test]
@@ -985,7 +985,7 @@ fn build_system_dict_requires_user() {
     assert!(stderr.contains("--user"), "got: {stderr}");
 }
 
-/// `lindera build` takes the context-ID frequency histogram of a dictionary
+/// `lindera dictionary build` takes the context-ID frequency histogram of a dictionary
 /// with `connection_id_mapping` from `--context-id-freq` alone. The variables
 /// that the dictionary crates' build scripts read, here naming a file that
 /// does not exist, are not read: they took precedence over the option and
@@ -1024,7 +1024,7 @@ fn build_takes_the_context_id_freq_from_the_option_alone() {
     );
 }
 
-/// `lindera build` rejects a `char.def` category without an `unk.def` line,
+/// `lindera dictionary build` rejects a `char.def` category without an `unk.def` line,
 /// as `mecab-dict-index` does. Such a dictionary used to build, and its
 /// output then stopped before a character of the category that no word
 /// covers (#1195).
@@ -1122,7 +1122,7 @@ fn tokenize_ab_with_matrix_def(dir: &Path, matrix_def: &str) -> String {
     String::from_utf8(output.stdout).unwrap()
 }
 
-/// `lindera build` gives a cell that `matrix.def` leaves out the cost 0, as
+/// `lindera dictionary build` gives a cell that `matrix.def` leaves out the cost 0, as
 /// `mecab-dict-index` does. Such a cell cost 32767 before (#1211).
 #[test]
 fn build_gives_a_cell_missing_from_matrix_def_the_cost_0() {
@@ -1191,7 +1191,7 @@ fn tokenize_writes_the_forced_cut_warning_to_stderr() {
     assert_eq!(stdout.as_bytes(), quiet.stdout.as_slice());
 }
 
-/// `lindera build` accepts an `unk.def` line whose left and right context
+/// `lindera dictionary build` accepts an `unk.def` line whose left and right context
 /// IDs differ without a warning, as `mecab-dict-index` does: every line of
 /// mecab-ko-dic's `unk.def` is such a line (#1107).
 #[test]
@@ -1357,7 +1357,7 @@ fn run_without_stdout_reader(mut command: std::process::Command, input: Input) -
     stderr
 }
 
-/// `lindera list` writes its table to stdout.
+/// `lindera dictionary list` writes its table to stdout.
 #[test]
 fn list_ends_quietly_without_a_stdout_reader() {
     let dir = tempfile::tempdir().unwrap();
@@ -1369,7 +1369,7 @@ fn list_ends_quietly_without_a_stdout_reader() {
     run_without_stdout_reader(command, Input::Null);
 }
 
-/// `lindera download` writes the path of the dictionary to stdout. The
+/// `lindera dictionary download` writes the path of the dictionary to stdout. The
 /// dictionary is in place and built by this version, so nothing is
 /// downloaded.
 #[test]
@@ -1644,7 +1644,7 @@ fn run_without_stderr_reader(mut command: std::process::Command) -> String {
     stdout
 }
 
-/// `lindera list` writes `Skipped …` for a subdirectory without
+/// `lindera dictionary list` writes `Skipped …` for a subdirectory without
 /// `metadata.json` and `No dictionaries in …` for a directory without
 /// dictionaries to stderr, and its table to stdout.
 #[test]
@@ -1660,7 +1660,7 @@ fn list_writes_its_table_without_a_stderr_reader() {
     assert!(stdout.starts_with("NAME"), "got: {stdout}");
 }
 
-/// `lindera list` with only the deprecated `LINDERA_DATA_DIR` set writes its
+/// `lindera dictionary list` with only the deprecated `LINDERA_DATA_DIR` set writes its
 /// deprecation warning to stderr.
 #[test]
 fn list_with_the_deprecated_data_dir_without_a_stderr_reader() {
@@ -1674,7 +1674,7 @@ fn list_with_the_deprecated_data_dir_without_a_stderr_reader() {
     assert!(stdout.starts_with("NAME"), "got: {stdout}");
 }
 
-/// `lindera download` writes its notice to stderr and the path of the
+/// `lindera dictionary download` writes its notice to stderr and the path of the
 /// dictionary to stdout. The dictionary is in place and built by this
 /// version, so nothing is downloaded.
 #[test]
@@ -2581,7 +2581,7 @@ mod with_trained_dictionary {
         Path::new(env!("CARGO_MANIFEST_DIR")).join("../resources/training")
     }
 
-    /// The documented `lindera train` command: the files in
+    /// The documented `lindera dictionary train` command: the files in
     /// `resources/training/` with `corpus` as the corpus, writing the model
     /// to `model`.
     fn train_command(corpus: &Path, model: &Path) -> Command {
@@ -2590,7 +2590,7 @@ mod with_trained_dictionary {
         command
     }
 
-    /// `lindera train` with the files in `resources/training/` and `corpus`
+    /// `lindera dictionary train` with the files in `resources/training/` and `corpus`
     /// as the corpus, writing the model to `model`, without any other flag.
     fn train_inputs_command(corpus: &Path, model: &Path) -> Command {
         let mut command = lindera();
@@ -2622,7 +2622,7 @@ mod with_trained_dictionary {
         ]
     }
 
-    /// #1353: `lindera train` takes `--break-characters` and
+    /// #1353: `lindera dictionary train` takes `--break-characters` and
     /// `--disable-break-characters`, which exclude each other, as for
     /// `lindera tokenize`; the conflict stops it before it reads a file.
     #[test]
@@ -2638,7 +2638,7 @@ mod with_trained_dictionary {
         assert!(!dir.path().join("m").exists());
     }
 
-    /// `lindera train` writes a line to stdout before the training and one
+    /// `lindera dictionary train` writes a line to stdout before the training and one
     /// after it. Without a reader, it trains and writes the model all the
     /// same, as the training's own lines are dropped (#1312, #1316).
     #[test]
@@ -2657,7 +2657,7 @@ mod with_trained_dictionary {
         assert!(size > 0, "no model was written to {}", model.display());
     }
 
-    /// `lindera export` writes the list of the files it wrote to stdout.
+    /// `lindera dictionary export` writes the list of the files it wrote to stdout.
     /// Without a reader, it writes the files all the same.
     #[test]
     fn export_writes_its_files_without_a_stdout_reader() {
@@ -2718,7 +2718,7 @@ mod with_trained_dictionary {
         }
     }
 
-    /// `lindera train` regularizes with L2 and lambda 1.0 by default, and
+    /// `lindera dictionary train` regularizes with L2 and lambda 1.0 by default, and
     /// `--regularization` chooses the type with the same coefficient
     /// (#1261). The parameters are printed before the optimizer starts, so
     /// one iteration is enough.
@@ -2820,7 +2820,7 @@ mod with_trained_dictionary {
         }
     }
 
-    /// `lindera export --metadata` records the regularization type next to
+    /// `lindera dictionary export --metadata` records the regularization type next to
     /// the coefficient in `model_info`, and the Elastic Net ratio only for
     /// Elastic Net (#1272).
     #[test]
@@ -2961,7 +2961,7 @@ mod with_trained_dictionary {
         path
     }
 
-    /// `lindera train` warns on stderr, not on stdout, when no gold token
+    /// `lindera dictionary train` warns on stderr, not on stdout, when no gold token
     /// is a seed word, and still trains (#1259), as on the corpus of
     /// `cut_corpus`. The files as they are give no warning.
     #[test]
@@ -3001,12 +3001,12 @@ mod with_trained_dictionary {
         assert!(model.is_file());
     }
 
-    /// `lindera train` reports a stop near the optimum as converged, without
+    /// `lindera dictionary train` reports a stop near the optimum as converged, without
     /// a warning of the optimizer, and writes the model (#1300). On the
     /// corpus of `cut_corpus`, L1 with `--lambda 1` and the convergence test
     /// turned off (`--eta 0`) runs until the objective changes by less than
     /// its rounding; on macOS arm64 an iteration then left it unchanged, with
-    /// a gradient 2.2e-8 times its initial norm, and `lindera train` warned
+    /// a gradient 2.2e-8 times its initial norm, and `lindera dictionary train` warned
     /// that the optimizer could not make progress. Which way such a run
     /// stops depends on the platform.
     #[test]

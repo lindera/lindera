@@ -221,7 +221,7 @@ A release of Lindera publishes a model for each of the three UniDic dictionaries
 
 A model is for one dictionary. The three UniDic dictionaries do not segment and tag alike, and the model for `unidic-cwj` is [refused](#checking-the-dictionary) with the morphemes of `unidic`. UniDic CSJ is a dictionary for spoken language, and the training data is written language.
 
-Nothing embeds UniDic to train a model: `build_model.sh` takes the directory of the dictionary with `--dict`, or installs the one of the release of the version of the workspace with `lindera download`. A release trains each model with the dictionary it has just built, measures it on the files it was not trained on, and stops when a count is not the one of the [documentation](./parsing.md#with-unidic), as it does for IPADIC.
+Nothing embeds UniDic to train a model: `build_model.sh` takes the directory of the dictionary with `--dict`, or installs the one of the release of the version of the workspace with `lindera dictionary download`. A release trains each model with the dictionary it has just built, measures it on the files it was not trained on, and stops when a count is not the one of the [documentation](./parsing.md#with-unidic), as it does for IPADIC.
 
 The four models, on the test file of UD Japanese-GSD converted with each dictionary, on one core of an AMD Ryzen AI Max+ 395; the speeds are sentences per second, from one run each, and differ by a few percent from one run to another:
 

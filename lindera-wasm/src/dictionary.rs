@@ -287,7 +287,7 @@ pub fn load_user_dictionary_from_bytes_for(
 
 /// Loads a prebuilt user dictionary (`.bin`) from bytes.
 ///
-/// The bytes are the output of `lindera build --user` (a serialized user
+/// The bytes are the output of `lindera dictionary build --user` (a serialized user
 /// dictionary), obtained in JavaScript via `fetch`, a file input, or OPFS.
 #[wasm_bindgen(js_name = "loadUserDictionaryBinFromBytes")]
 pub fn load_user_dictionary_bin_from_bytes(bytes: &[u8]) -> Result<JsUserDictionary, JsValue> {

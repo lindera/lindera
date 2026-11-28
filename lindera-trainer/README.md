@@ -2,11 +2,11 @@
 
 CRF-based dictionary training for [Lindera](https://github.com/lindera/lindera).
 
-This crate implements the training pipeline behind the `lindera train` and
-`lindera export` commands:
+This crate implements the training pipeline behind the `lindera dictionary train` and
+`lindera dictionary export` commands:
 
 ```text
-lindera train  →  trained model (.dat)  →  lindera export  →  dictionary source files  →  lindera build
+lindera dictionary train  →  trained model (.dat)  →  lindera dictionary export  →  dictionary source files  →  lindera dictionary build
 ```
 
 It is normally consumed through the `lindera` facade crate with the `train`

@@ -190,7 +190,7 @@ fn load_user_dictionary_for(
 ///   * `metadata` - Metadata configuration for the dictionary.
 ///   * `context_id_freq:` - Path of a context-ID frequency histogram, such
 ///     as the `context_id_freq.txt` of a dictionary crate, as `lindera
-///     build --context-id-freq` takes it. `nil` or omitted means none. Read
+///     dictionary build --context-id-freq` takes it. `nil` or omitted means none. Read
 ///     only with `connection_id_mapping`.
 ///
 /// # Returns

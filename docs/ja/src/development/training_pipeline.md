@@ -7,7 +7,7 @@ Lindera は、カスタム形態素解析モデルを作成するための CRF �
 学習パイプラインは3つのステージで構成されます：
 
 ```text
-lindera train --> model.dat --> lindera export --> dictionary files --> lindera build --> compiled dictionary
+lindera dictionary train --> model.dat --> lindera dictionary export --> dictionary files --> lindera dictionary build --> compiled dictionary
 ```
 
 1. **Train**: アノテーション付きコーパスと種辞書から CRF の重みを学習し、バイナリモデルファイルを生成します。
@@ -16,13 +16,13 @@ lindera train --> model.dat --> lindera export --> dictionary files --> lindera 
 
 ### 学習のしくみ
 
-`lindera train` は、MeCab の学習器と同じく、コーパスの文ごとにラティスを 1 つ作ります。ラティスには、各位置から始まる種辞書の語と、ランタイムが `char.def` と `unk.def` からその位置に作る未知語が入ります（[文字定義](#3-文字定義-chardef)と[未知語定義](#4-未知語定義-unkdef)を参照）。CRF は、アノテーションされたパス（正解のトークン）が最もコストの低いパスになるように重みを学習します。正解の各トークンには、次のうち最初に当てはまるもののラベルを付けます。
+`lindera dictionary train` は、MeCab の学習器と同じく、コーパスの文ごとにラティスを 1 つ作ります。ラティスには、各位置から始まる種辞書の語と、ランタイムが `char.def` と `unk.def` からその位置に作る未知語が入ります（[文字定義](#3-文字定義-chardef)と[未知語定義](#4-未知語定義-unkdef)を参照）。CRF は、アノテーションされたパス（正解のトークン）が最もコストの低いパスになるように重みを学習します。正解の各トークンには、次のうち最初に当てはまるもののラベルを付けます。
 
 1. 範囲（span）と素性文字列全体が同じ種辞書の行のうち、ファイル順で最初の行。MeCab の学習器は先頭の `eval-size` 列だけを比べますが、Lindera はすべての列が一致する必要があるため、読みなどの列が種辞書の行と異なるトークンは次の段階に進みます。
 2. 範囲が同じ未知語候補の `unk.def` エントリのうち、`*` 以外の素性の列がすべて正解トークンの列と一致する、ファイル順で最初のエントリ。
 3. 正解の素性文字列から作る仮想ラベル。MeCab の学習器が仮想ノードを追加するのと同じです。素性文字列が同じ正解トークンは 1 つの仮想ラベルを共有します。仮想ラベルは学習されますが、エクスポートされません。
 
-それ以外の候補はすべて負例になります。ラティスを作り終えると、`lindera train` は正解トークンのラベルの付き方を出力します。`resources/training/` のファイルでは次のとおりです。
+それ以外の候補はすべて負例になります。ラティスを作り終えると、`lindera dictionary train` は正解トークンのラベルの付き方を出力します。`resources/training/` のファイルでは次のとおりです。
 
 ```text
 Lattice statistics: gold_lexicon=14 gold_unknown=0 gold_virtual=0 virtual_labels=0 negative_lexicon=0 negative_unknown=17
@@ -30,7 +30,7 @@ Lattice statistics: gold_lexicon=14 gold_unknown=0 gold_virtual=0 virtual_labels
 
 `gold_lexicon`・`gold_unknown`・`gold_virtual` は上の 3 つの段階それぞれでラベルを付けた正解トークンの数、`virtual_labels` は仮想ラベルの数、`negative_lexicon` と `negative_unknown` は種辞書と未知語候補それぞれから作った負例の辺の数です。
 
-どの正解トークンのラベルにもならなかった種辞書の行は、負例としてしか学習されません。そのため `lindera train` は、種辞書の語である正解トークンが 1 つもないとき、または表層を持つ種辞書の行がある正解トークンのうち種辞書の語であるものが半分に満たないときに、標準エラーに警告を出します。コーパスが正解トークンに種辞書の行の素性文字列を付けていない場合がこれに当たります。警告には、表層を持つ種辞書の行はあるものの素性文字列が一致する行がない最初の正解トークンと、その表層を持つ種辞書の行のうち最初の 5 行の素性文字列が並びます。学習はそのまま続きます。たとえば `resources/training/corpus.txt` の素性をすべて先頭の 6 列に切り詰め、原形と読みを除くと、次のようになります。
+どの正解トークンのラベルにもならなかった種辞書の行は、負例としてしか学習されません。そのため `lindera dictionary train` は、種辞書の語である正解トークンが 1 つもないとき、または表層を持つ種辞書の行がある正解トークンのうち種辞書の語であるものが半分に満たないときに、標準エラーに警告を出します。コーパスが正解トークンに種辞書の行の素性文字列を付けていない場合がこれに当たります。警告には、表層を持つ種辞書の行はあるものの素性文字列が一致する行がない最初の正解トークンと、その表層を持つ種辞書の行のうち最初の 5 行の素性文字列が並びます。学習はそのまま続きます。たとえば `resources/training/corpus.txt` の素性をすべて先頭の 6 列に切り詰め、原形と読みを除くと、次のようになります。
 
 ```text
 Warning: 0 of the 14 gold tokens are seed words, and 14 are not although seed rows have their surface. A gold token is a seed word only when a seed row has its surface and its whole feature string, as the seed lexicon writes it; otherwise the seed rows with its surface are only wrong candidates at its position. The first such gold token, and the seed rows with its surface:
@@ -43,11 +43,11 @@ Warning: 0 of the 14 gold tokens are seed words, and 14 are not although seed ro
 その後、CRF を L-BFGS（正則化に L1 の部分があるときは OWL-QN）で学習します。MeCab の学習器や libLBFGS と同じく、最初のライン探索は刻み幅 `1 / |d|`（`d` は最初の探索方向）から始まり、最初に試す点は初期の重みから距離 1 になります。2 回目からのライン探索は刻み幅 1 から始まります（[#1290](https://github.com/lindera/lindera/issues/1290)）。学習は、次のうち最初に当てはまったもので止まります。
 
 - `converged`: 目的関数の相対変化 `|previous - current| / |previous|` が `eta` を 3 回続けて下回った。`eta` のデフォルトは MeCab の学習器と同じです。MeCab はライン探索の試行を含めた評価ごとに同じ判定を行い、Lindera はイテレーションごとに行います。下の 2 つのどちらかで止まっても、最適点の近くなら収束とします。最適点の近くとは、勾配のノルムが初期の重みでのノルムの `1e-5` 倍未満のところです。そこでは目的関数の変化が丸め誤差より小さくなり、2 つのどちらが先に起きるかはプラットフォームによって変わります（[#1300](https://github.com/lindera/lindera/issues/1300)）。
-- `no progress`: 最適点から遠いところで、あるイテレーションで目的関数が変わらなかった。最適点から遠いとは、勾配のノルムがまだ初期の重みでのノルムの `1e-5` 倍以上あるところです。数イテレーションでこれが起きたときは、モデルはほとんど学習されていません。この理由で学習が止まると、イテレーション数にかかわらず、`lindera train` は標準エラーに警告を書きます。
-- 最適点から遠いところで、あるイテレーションのライン探索が失敗した。モデルはその学習で最良の重みを使い、`lindera train` は標準エラーに警告を書きます。勾配を変えなかった歩幅の後に最適化が作る、有限でない成分を持つ探索方向も、ライン探索の失敗になります（[#1301](https://github.com/lindera/lindera/issues/1301)）。
+- `no progress`: 最適点から遠いところで、あるイテレーションで目的関数が変わらなかった。最適点から遠いとは、勾配のノルムがまだ初期の重みでのノルムの `1e-5` 倍以上あるところです。数イテレーションでこれが起きたときは、モデルはほとんど学習されていません。この理由で学習が止まると、イテレーション数にかかわらず、`lindera dictionary train` は標準エラーに警告を書きます。
+- 最適点から遠いところで、あるイテレーションのライン探索が失敗した。モデルはその学習で最良の重みを使い、`lindera dictionary train` は標準エラーに警告を書きます。勾配を変えなかった歩幅の後に最適化が作る、有限でない成分を持つ探索方向も、ライン探索の失敗になります（[#1301](https://github.com/lindera/lindera/issues/1301)）。
 - 目的関数が収束する前に `max-iterations` に達した。
 
-`lindera train` は、どれで止まったかを、イテレーション数と評価回数とともに出力します。1 回の評価は、全ラティスの前向き・後向きの 1 回分です。`resources/training/` のファイルでは次のとおりです。
+`lindera dictionary train` は、どれで止まったかを、イテレーション数と評価回数とともに出力します。1 回の評価は、全ラティスの前向き・後向きの 1 回分です。`resources/training/` のファイルでは次のとおりです。
 
 ```text
 L-BFGS stopped after 8 iterations and 9 evaluations of the loss and its gradient: converged
@@ -69,15 +69,15 @@ MeCab CSV 形式のベース語彙辞書です。
 
 種辞書では `left_id`、`right_id`、`cost` フィールドは 0 に設定されます。学習器が CRF モデルから適切な値を計算します。
 
-種辞書は、`lindera build` が `lex.csv` を読むのと同じく CSV として読みます。
+種辞書は、`lindera dictionary build` が `lex.csv` を読むのと同じく CSV として読みます。
 
 - フィールドは引用符で囲めます。mecab-ko-dic のカンマの表層形がその例です: `",",1792,3558,788,SC,*,*,*,*,*,*,*`。
 - `#` で始まる行はコメントではなく、1 つの行として読みます。UniDic の `#` の表層形がその例です。空行と、フィールドが 5 つ未満の行は読み飛ばします。
-- 行の素性は、4 つ目のフィールドより後ろのテキストを、引用符も含めて書かれたまま使います。`lindera export` はそれをそのまま書き出し、`,`・`"`・改行を含む表層形は引用符で囲みます。
+- 行の素性は、4 つ目のフィールドより後ろのテキストを、引用符も含めて書かれたまま使います。`lindera dictionary export` はそれをそのまま書き出し、`,`・`"`・改行を含む表層形は引用符で囲みます。
 - 複数の行にまたがる引用付きのフィールドは、その行を示すエラーになります。閉じていない引用符である可能性が高く、そのままでは後ろの行を飲み込んでしまうためです。
 - 行の順序はそのまま保たれ、その順序がラベルの ID になります。
 
-書き換え規則・素性テンプレート・未知語の照合で素性の列を読むとき、`lindera train` は素性を、上の CSV の読み方ではなく、MeCab の学習器と同じく（`tokenizeCSV`）列に分けます。コーパスの素性も同じく分けます。
+書き換え規則・素性テンプレート・未知語の照合で素性の列を読むとき、`lindera dictionary train` は素性を、上の CSV の読み方ではなく、MeCab の学習器と同じく（`tokenizeCSV`）列に分けます。コーパスの素性も同じく分けます。
 
 - 引用符で囲んだ列は 1 つの列で、`""` は `"` と読みます。mecab-jieba の `4S店` の定義 `"authorized full-service car dealership (offering sales, spare parts, after-sales service and customer support)"` は 1 つの列です。
 - 列の前の空白とタブは読み飛ばします。CC-CEDICT の `COVID-19, the coronavirus disease identified in 2019/` は、`COVID-19` と `the coronavirus disease identified in 2019/` の 2 つの列です。
@@ -101,7 +101,7 @@ EOS
 EOS
 ```
 
-正解トークンが種辞書の語になるのは、その表層と素性文字列全体を持つ種辞書の行があるときだけです。素性文字列は、引用符も含めて種辞書に書かれたとおりに比べます。上の例では、各素性は同じ表層の種辞書の行の素性です。読みなど、どれか 1 列でも素性が異なる正解トークンは未知語か仮想ラベルとして学習され、その表層を持つ種辞書の行はその位置の負例になります。正解トークンの多くがこうなっているときは、`lindera train` が警告を出します（[学習のしくみ](#学習のしくみ)を参照）。
+正解トークンが種辞書の語になるのは、その表層と素性文字列全体を持つ種辞書の行があるときだけです。素性文字列は、引用符も含めて種辞書に書かれたとおりに比べます。上の例では、各素性は同じ表層の種辞書の行の素性です。読みなど、どれか 1 列でも素性が異なる正解トークンは未知語か仮想ラベルとして学習され、その表層を持つ種辞書の行はその位置の負例になります。正解トークンの多くがこうなっているときは、`lindera dictionary train` が警告を出します（[学習のしくみ](#学習のしくみ)を参照）。
 
 学習の品質はこのコーパスの量と質に大きく依存します。
 
@@ -137,16 +137,16 @@ NUMERIC 1 1 0
 
 範囲行には複数のカテゴリを書くことができ（例: `0x4E00 KANJINUMERIC KANJI`）、少なくとも 1 つのカテゴリが必要です。同じコードポイントを複数の行が覆う場合は、MeCab と同じく最後の行がそのカテゴリを決めます。その行の先頭のカテゴリが文字の既定カテゴリです。未知語候補を作るのは既定カテゴリだけで、素性テンプレートの `%t` もこれを使います。
 
-MeCab と同じく、範囲行が指せるのはそれより前の行で定義したカテゴリだけで、各カテゴリの定義は 1 回だけです。`lindera train` と `lindera build` は、これに反する `char.def` を、行とカテゴリを示すエラーで拒否します。たとえば、`KATAKANA` を定義する行より前に、`char.def` の 1 行目として `0x30FC KATAKANA` を挿入して `lindera train` を実行すると、次のようになります：
+MeCab と同じく、範囲行が指せるのはそれより前の行で定義したカテゴリだけで、各カテゴリの定義は 1 回だけです。`lindera dictionary train` と `lindera dictionary build` は、これに反する `char.def` を、行とカテゴリを示すエラーで拒否します。たとえば、`KATAKANA` を定義する行より前に、`char.def` の 1 行目として `0x30FC KATAKANA` を挿入して `lindera dictionary train` を実行すると、次のようになります：
 
 ```text
 Error: LinderaError { kind: Args, source: failed to parse char.def: LinderaError(kind=Content, source=char.def: line 1: category KATAKANA is not defined; a range line can only name a category defined on an earlier line) }
 ```
 
-`lindera train` は、`char.def` を MeCab の形式でだけ読みます。辞書が `metadata.json` の `"char_def_format": "sudachi"` で選ぶ Sudachi の形式（[`lindera build`](../lindera-cli/commands.md#chardef-の形式) を参照）では、文字に `%t` のための既定のカテゴリがありません。Sudachi 自身の `char.def`（SudachiDict が使う sudachi.rs `v0.7.0` のもの）を渡すと、`lindera train` は最初のフラグで止まります：
+`lindera dictionary train` は、`char.def` を MeCab の形式でだけ読みます。辞書が `metadata.json` の `"char_def_format": "sudachi"` で選ぶ Sudachi の形式（[`lindera dictionary build`](../lindera-cli/commands.md#chardef-の形式) を参照）では、文字に `%t` のための既定のカテゴリがありません。Sudachi 自身の `char.def`（SudachiDict が使う sudachi.rs `v0.7.0` のもの）を渡すと、`lindera dictionary train` は最初のフラグで止まります：
 
 ```text
-Error: LinderaError { kind: Args, source: failed to parse char.def: LinderaError(kind=Content, source=char.def: line 78: category NOOOVBOW is not defined; a range line can only name a category defined on an earlier line (NOOOVBOW is the syntax of Sudachi's char.def, which a dictionary selects with "char_def_format": "sudachi" in its metadata.json; lindera train reads MeCab's format only)) }
+Error: LinderaError { kind: Args, source: failed to parse char.def: LinderaError(kind=Content, source=char.def: line 78: category NOOOVBOW is not defined; a range line can only name a category defined on an earlier line (NOOOVBOW is the syntax of Sudachi's char.def, which a dictionary selects with "char_def_format": "sudachi" in its metadata.json; lindera dictionary train reads MeCab's format only)) }
 ```
 
 `SPACE` カテゴリと、`unk.def` のその行は残してください。MeCab は、すべての `char.def` に `DEFAULT` と `SPACE` を求めます。また、すべてのカテゴリに `unk.def` の行が 1 つ以上必要です（次の節を参照）。Segmenter は `SPACE` の文字を空白として扱い、デフォルトでは MeCab と同じく読み飛ばして出力しません。`char.def` に `SPACE` カテゴリがない辞書は、`--keep-whitespace` を指定しないと使えず、`lindera tokenize` は `SPACE category is not defined in the dictionary (char.def)` で失敗します。
@@ -177,14 +177,14 @@ NUMERIC,0,0,0,名詞,数,*,*,*,*,*,*,*
 
 - 各行がそれぞれ 1 つのエントリで、1 つのカテゴリが複数のエントリを持てます。未知語がとりうる品詞ごとに 1 行です。たとえば mecab-ipadic の `unk.def` は 11 カテゴリに 40 行あり、そのうち 6 行が `KANJI`（`名詞,一般`・`名詞,サ変接続`・4 種類の `名詞,固有名詞`）です。
 - 各エントリはそれぞれ 1 つの CRF ラベルになり、その `%t` はエントリのカテゴリの ID です。カテゴリの候補はエントリごとに作られるため、どのエントリがどこに合うかを学習します。
-- 行の順序は保たれます。`lindera export` はエントリごとに 1 行を同じ順序で書き出します。
+- 行の順序は保たれます。`lindera dictionary export` はエントリごとに 1 行を同じ順序で書き出します。
 - `#` で始まる行と空行は読み飛ばします。フィールドが 5 つ未満（カテゴリ、2 つの ID、コスト、1 列以上の素性）の行はエラーになります。
 
 ```text
 Error: LinderaError { kind: Args, source: unk.def line 1: expected at least 5 fields (category, left id, right id, cost, feature), got 4 }
 ```
 
-- MeCab と同じく、各行は `char.def` で定義したカテゴリを指し、`char.def` の各カテゴリには 1 行以上が必要です。`lindera train` と `lindera build` は、これに反する `unk.def` を拒否します。エラーはカテゴリを示し、`char.def` が定義していないカテゴリの行では、コメント行と空行も数えた行番号も示します。たとえば、`char.def` に `SYMBOL` カテゴリがないまま、上の `unk.def` の 9 行目に `SYMBOL,0,0,0,記号,一般,*,*,*,*,*,*,*` を追加して `lindera train` を実行すると、次のようになります：
+- MeCab と同じく、各行は `char.def` で定義したカテゴリを指し、`char.def` の各カテゴリには 1 行以上が必要です。`lindera dictionary train` と `lindera dictionary build` は、これに反する `unk.def` を拒否します。エラーはカテゴリを示し、`char.def` が定義していないカテゴリの行では、コメント行と空行も数えた行番号も示します。たとえば、`char.def` に `SYMBOL` カテゴリがないまま、上の `unk.def` の 9 行目に `SYMBOL,0,0,0,記号,一般,*,*,*,*,*,*,*` を追加して `lindera dictionary train` を実行すると、次のようになります：
 
 ```text
 Error: LinderaError { kind: Args, source: failed to check unk.def: LinderaError(kind=Content, source=unk.def: line 9: category SYMBOL is not defined in char.def) }
@@ -260,14 +260,14 @@ MeCab 互換の3セクション形式による素性正規化ルールです。�
 
 `lambda` が 0 の場合、どの種類でも正則化を無効にします。Elastic Net の比率が 0 の場合は L2 のみ、1 の場合は L1 のみを使用します。
 
-デフォルトは MeCab の学習器と同じです。L2 正則化の `lambda` 1.0 は、MeCab の `-c 1.0` の目的関数に当たります。[#1110](https://github.com/lindera/lindera/issues/1110) の mecab-ipadic の交差検証データでは、MeCab の学習器と同じスコアになり、ほぼ同じイテレーション数（77〜82）で収束します（[#1261](https://github.com/lindera/lindera/issues/1261)、[#1290](https://github.com/lindera/lindera/issues/1290)）。5 分割の平均で、境界 F1 は 0.9613、span + 品詞（4 列）F1 は 0.9397 です。v6 のデフォルトの設定の L1・`lambda` 0.01 は、すべての分割で `max-iterations` に達し、0.9578 と 0.9350 でした。L1 は多くの重みを 0 にし、`lindera export` は重みの等しいラベルに 1 つの文脈 ID を与えるので、L1 の `matrix.def` は小さくなります。このデータでは L2 の 18.9 MB に対して 8.3 MB で、L2 ではビルドした辞書が 4.0 % 大きくなります。このデータでの学習時間は MeCab の学習器の約 2 倍で、その約 3 分の 2 は最適化の外、つまり最適化を始める前（[#1263](https://github.com/lindera/lindera/issues/1263)）と終えた後にかかります。
+デフォルトは MeCab の学習器と同じです。L2 正則化の `lambda` 1.0 は、MeCab の `-c 1.0` の目的関数に当たります。[#1110](https://github.com/lindera/lindera/issues/1110) の mecab-ipadic の交差検証データでは、MeCab の学習器と同じスコアになり、ほぼ同じイテレーション数（77〜82）で収束します（[#1261](https://github.com/lindera/lindera/issues/1261)、[#1290](https://github.com/lindera/lindera/issues/1290)）。5 分割の平均で、境界 F1 は 0.9613、span + 品詞（4 列）F1 は 0.9397 です。v6 のデフォルトの設定の L1・`lambda` 0.01 は、すべての分割で `max-iterations` に達し、0.9578 と 0.9350 でした。L1 は多くの重みを 0 にし、`lindera dictionary export` は重みの等しいラベルに 1 つの文脈 ID を与えるので、L1 の `matrix.def` は小さくなります。このデータでは L2 の 18.9 MB に対して 8.3 MB で、L2 ではビルドした辞書が 4.0 % 大きくなります。このデータでの学習時間は MeCab の学習器の約 2 倍で、その約 3 分の 2 は最適化の外、つまり最適化を始める前（[#1263](https://github.com/lindera/lindera/issues/1263)）と終えた後にかかります。
 
 ## CLI の使用
 
 ### Train
 
 ```bash
-lindera train \
+lindera dictionary train \
     --seed seed.csv \
     --corpus corpus.txt \
     --char-def char.def \
@@ -284,7 +284,7 @@ lindera train \
 学習済みモデルを辞書ソースファイルに変換します：
 
 ```bash
-lindera export \
+lindera dictionary export \
     --model model.dat \
     --metadata metadata.json \
     --output ./dict-source
@@ -322,13 +322,13 @@ NUMERIC,11,10,10957,名詞,数,*,*,*,*,*,*,*
 エクスポートされたソースファイルをバイナリ辞書にコンパイルします：
 
 ```bash
-lindera build \
+lindera dictionary build \
     --src ./dict-source \
     --dest ./dict-compiled \
     --metadata ./dict-source/metadata.json
 ```
 
-`lindera build` は、MeCab の `mecab-dict-index` と同じく、`lex.csv` の各行と `unk.def` の各行の文脈 ID が `matrix.def` の範囲内にあることを確認します（[文脈 ID の確認](../lindera-cli/commands.md#文脈-id-の確認)を参照）。`lindera export` が書き出したファイルはこの確認を通ります。
+`lindera dictionary build` は、MeCab の `mecab-dict-index` と同じく、`lex.csv` の各行と `unk.def` の各行の文脈 ID が `matrix.def` の範囲内にあることを確認します（[文脈 ID の確認](../lindera-cli/commands.md#文脈-id-の確認)を参照）。`lindera dictionary export` が書き出したファイルはこの確認を通ります。
 
 ### Tokenize
 
@@ -377,7 +377,7 @@ EOS
 - ファイル順の `unk.def` のエントリと、`char.def`・`feature.def`・`rewrite.def` の内容
 - 学習メタデータ（形式バージョン、正則化の係数・種類・Elastic Net の比率、イテレーション数、素性・ラベル数）
 
-形式バージョンは `3.0.0`（`lindera_trainer::model::MODEL_FORMAT_VERSION`）で、モデルの構造や意味が変わるたびに変わります。`lindera export` は、別のバージョンで書かれた `model.dat`（7.0.0 より前に書かれたものはすべて該当）を、「re-run `lindera train` to regenerate it」で終わるエラーで拒否します。そうしたモデルは現在のバージョンで学習し直してください。
+形式バージョンは `3.0.0`（`lindera_trainer::model::MODEL_FORMAT_VERSION`）で、モデルの構造や意味が変わるたびに変わります。`lindera dictionary export` は、別のバージョンで書かれた `model.dat`（7.0.0 より前に書かれたものはすべて該当）を、「re-run `lindera dictionary train` to regenerate it」で終わるエラーで拒否します。そうしたモデルは現在のバージョンで学習し直してください。
 
 出力はバイト単位で再現可能です。同じ入力・同じフラグで 2 回学習すると
 `model.dat` のバイト列が一致するため、チェックサムの取得や差分比較ができます。

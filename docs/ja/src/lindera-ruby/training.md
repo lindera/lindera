@@ -47,7 +47,7 @@ Lindera.train(
 | 8 | lambda | `Float` または `nil` | 正則化係数（有限の 0 以上の値）。`0` でどの種類でも正則化を無効にします。デフォルトは 1.0。L2 では MeCab の `-c C` が `1 / C` にあたり、1.0 は MeCab の `-c 1.0` |
 | 9 | max_iter | `Integer` または `nil` | 最大学習イテレーション数（1 以上）。デフォルトは 100。目的関数が収束すると、それより前に止まります（`eta:` を参照） |
 | 10 | max_threads | `Integer` または `nil` | スレッド数（1 以上。`nil` = CPU コア数を自動検出） |
-| キーワード | regularization: | `String` または `nil` | 正則化の種類。デフォルトは `'l2'`。`lindera train --regularization` と同じく `'l1'`・`'l2'`・`'elasticnet'` のいずれかで、大文字・小文字は区別しません（`'elastic_net'`・`'elastic-net'` も Elastic Net を選びます） |
+| キーワード | regularization: | `String` または `nil` | 正則化の種類。デフォルトは `'l2'`。`lindera dictionary train --regularization` と同じく `'l1'`・`'l2'`・`'elasticnet'` のいずれかで、大文字・小文字は区別しません（`'elastic_net'`・`'elastic-net'` も Elastic Net を選びます） |
 | キーワード | elastic_net_l1_ratio: | `Float` または `nil` | Elastic Net 正則化の L1 の比率（0 以上 1 以下）。`0` は L2 のみ、`1` は L1 のみを使用します。デフォルトは 0.5。`'elasticnet'` のときだけ使います |
 | キーワード | eta: | `Float` または `nil` | 収束判定の許容値（有限の 0 以上の値）。デフォルトは 5e-5。目的関数の相対変化が 3 回続けてこの値を下回ると、`max_iter` より前に止まります。`0` で判定を無効にします |
 
@@ -79,7 +79,7 @@ Lindera.export('/tmp/model.dat', '/tmp/dictionary_source', 'resources/training/m
 | 2 | output | `String` | 辞書ソースファイルの出力ディレクトリ |
 | 3 | metadata | `String` または `nil` | ベースとなる metadata.json ファイルのパス |
 
-エクスポートにより、出力ディレクトリに以下のファイルが作成されます。[`lindera export`](../lindera-cli/commands.md#export) が作成するファイルと同じです：
+エクスポートにより、出力ディレクトリに以下のファイルが作成されます。[`lindera dictionary export`](../lindera-cli/commands.md#export) が作成するファイルと同じです：
 
 - `lex.csv` -- 学習済みコスト付きのレキシコンエントリー
 - `matrix.def` -- 連接コスト行列

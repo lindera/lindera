@@ -71,7 +71,7 @@ impl DictionaryBuilder {
     /// The builder does not read the environment: the dictionary crates' build
     /// scripts attach the file named by `LINDERA_BUILD_CONTEXT_ID_FREQ_FILE`
     /// with this method, in place of the bundled `context_id_freq.txt`, and
-    /// `lindera build` attaches the file of `--context-id-freq`.
+    /// `lindera dictionary build` attaches the file of `--context-id-freq`.
     ///
     /// # Arguments
     ///

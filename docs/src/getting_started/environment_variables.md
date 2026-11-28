@@ -134,7 +134,7 @@ cargo build --features=embed-ipadic
 - The value is an `http` or `https` URL; a trailing `/` is ignored. The build sends no credentials, so the mirror has to serve the files without authentication. A URL with a user name or a password is an error, as is one with a query or a fragment, which the build could not append the path to. An empty value means no mirror.
 - The cache of `LINDERA_BUILD_DICTIONARY_CACHE_DIR` keeps a dictionary and a source archive by their SHA-256, not by the host they came from, so a build with a mirror uses what a build without one cached, and the other way round.
 - Changing either variable does not rerun the build script, since the dictionary is the same from any host. A build script that failed, for example because it could not reach the original host, runs again on the next build.
-- Only the build scripts read the variables. `lindera download` downloads its dictionaries from GitHub at run time.
+- Only the build scripts read the variables. `lindera dictionary download` downloads its dictionaries from GitHub at run time.
 
 ### LINDERA_BUILD_DICTIONARY_SOURCE_BASE_URL
 
@@ -149,7 +149,7 @@ export LINDERA_BUILD_CONTEXT_ID_FREQ_FILE=/path/to/context_id_freq.txt
 cargo build --features=embed-unidic
 ```
 
-Only the build scripts read it: `lindera build` takes the histogram from its `--context-id-freq` option, and the functions of the bindings that build a dictionary take it as an optional argument, `context_id_freq` (`contextIdFreq` in Node.js). Changing the variable, or the file it names, reruns the build script, and the cache of `LINDERA_BUILD_DICTIONARY_CACHE_DIR` compares the histogram's contents. With the variable set, the build script builds the dictionary from source rather than downloading the published one (see [`LINDERA_BUILD_DICTIONARY_FROM_SOURCE`](#lindera_build_dictionary_from_source)).
+Only the build scripts read it: `lindera dictionary build` takes the histogram from its `--context-id-freq` option, and the functions of the bindings that build a dictionary take it as an optional argument, `context_id_freq` (`contextIdFreq` in Node.js). Changing the variable, or the file it names, reruns the build script, and the cache of `LINDERA_BUILD_DICTIONARY_CACHE_DIR` compares the histogram's contents. With the variable set, the build script builds the dictionary from source rather than downloading the published one (see [`LINDERA_BUILD_DICTIONARY_FROM_SOURCE`](#lindera_build_dictionary_from_source)).
 
 `LINDERA_CTX_FREQ_FILE`, the name of this variable up to v6, still works until v8.0.0, with a deprecation warning:
 
@@ -219,7 +219,7 @@ The `lindera` command reads these variables; see [Commands](../lindera-cli/comma
 
 ### LINDERA_DICTIONARIES_DIR
 
-The `LINDERA_DICTIONARIES_DIR` environment variable names the dictionaries directory: `lindera download <name>` installs the dictionary in `<dictionaries directory>/<name>/`, `lindera list` lists the dictionaries there, and the error for a dictionary name given to `--dict` or `--system-dict` names the path there. Without it, the directory is `lindera/dictionaries` in the OS's local data directory:
+The `LINDERA_DICTIONARIES_DIR` environment variable names the dictionaries directory: `lindera dictionary download <name>` installs the dictionary in `<dictionaries directory>/<name>/`, `lindera dictionary list` lists the dictionaries there, and the error for a dictionary name given to `--dict` or `--system-dict` names the path there. Without it, the directory is `lindera/dictionaries` in the OS's local data directory:
 
 | OS | Default location |
 | --- | --- |
@@ -227,7 +227,7 @@ The `LINDERA_DICTIONARIES_DIR` environment variable names the dictionaries direc
 | macOS | `~/Library/Application Support/lindera/dictionaries` |
 | Windows | `%LOCALAPPDATA%\lindera\dictionaries` |
 
-For example, with `LINDERA_DICTIONARIES_DIR=/var/lindera/dict`, `lindera download ipadic` installs to `/var/lindera/dict/ipadic/`. `lindera list` lists the dictionaries in the same directory.
+For example, with `LINDERA_DICTIONARIES_DIR=/var/lindera/dict`, `lindera dictionary download ipadic` installs to `/var/lindera/dict/ipadic/`. `lindera dictionary list` lists the dictionaries in the same directory.
 
 `LINDERA_DATA_DIR`, the variable of the CLI before v7.0.0, keeps working until v8.0.0, with a warning on stderr: a value `<dir>` is read as `LINDERA_DICTIONARIES_DIR=<dir>/dictionaries`. For example, with `LINDERA_DATA_DIR=/home/user/.local/share/lindera`:
 
@@ -243,7 +243,7 @@ The `RUST_LOG` environment variable selects the messages that the CLI writes to 
 
 - Not set: warnings and errors.
 - `RUST_LOG=error`: errors only, which hides the warnings. `RUST_LOG=off` writes no log messages at all.
-- `RUST_LOG=debug`: also debugging messages, such as the files `lindera build` reads and writes.
+- `RUST_LOG=debug`: also debugging messages, such as the files `lindera dictionary build` reads and writes.
 
 The setting does not change standard output, and the error of a command that fails is written whatever the setting. The messages are colored when standard error is a terminal; `RUST_LOG_STYLE=never` turns the colors off.
 

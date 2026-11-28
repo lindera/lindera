@@ -8,7 +8,7 @@ const path = require("path");
 const lindera = require("../index.js");
 const hasTrainFeature = typeof lindera.train === "function";
 
-// The files `lindera export` writes besides metadata.json, which
+// The files `lindera dictionary export` writes besides metadata.json, which
 // exportModel() writes too (#1169).
 const EXPORTED_FILES = [
   "lex.csv",
@@ -193,7 +193,7 @@ describe(
           output: exportDir,
         });
 
-        // Verify exported files: those of `lindera export`, none empty
+        // Verify exported files: those of `lindera dictionary export`, none empty
         assert.deepStrictEqual(
           fs.readdirSync(exportDir).sort(),
           [...EXPORTED_FILES].sort(),

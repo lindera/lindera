@@ -4,7 +4,7 @@ This page shows tokenization examples using the UniDic CWJ dictionary.
 
 ## Tokenize with external UniDic CWJ
 
-Download the dictionary with `lindera download unidic-cwj`, or [build it](./build.md), and pass its directory:
+Download the dictionary with `lindera dictionary download unidic-cwj`, or [build it](./build.md), and pass its directory:
 
 ```shell
 % echo "日本語の形態素解析を行うことができます。" | lindera tokenize \

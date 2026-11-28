@@ -8,7 +8,7 @@ This crate builds [UniDic for contemporary written Japanese](https://clrd.ninjal
 
 ## Size
 
-UniDic CWJ is much larger than the other dictionaries: its connection matrix is 24,082 × 21,375, and the built dictionary takes 1.2 GB, 982 MiB of it the matrix. With `embed-unidic-cwj`, every binary carries those 1.2 GB, and compiling this crate takes about 11 GiB of memory (measured on macOS). To keep binaries small, download the dictionary with `lindera download unidic-cwj` and load it from its directory instead. The WASM binding does not provide `embed-unidic-cwj`.
+UniDic CWJ is much larger than the other dictionaries: its connection matrix is 24,082 × 21,375, and the built dictionary takes 1.2 GB, 982 MiB of it the matrix. With `embed-unidic-cwj`, every binary carries those 1.2 GB, and compiling this crate takes about 11 GiB of memory (measured on macOS). To keep binaries small, download the dictionary with `lindera dictionary download unidic-cwj` and load it from its directory instead. The WASM binding does not provide `embed-unidic-cwj`.
 
 ## Dictionary format
 

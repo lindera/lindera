@@ -10,7 +10,7 @@ UniDic CSJ has the same words and fields as UniDic CWJ ([`lindera-unidic-cwj`](h
 
 ## Size
 
-UniDic CSJ is much larger than most dictionaries: its connection matrix is 24,314 × 21,609, and the built dictionary takes 1.2 GB, 1,002 MiB of it the matrix. With `embed-unidic-csj`, every binary carries those 1.2 GB, and compiling this crate takes as much memory as for UniDic CWJ: 8 to 11 GiB in the builds measured on macOS. To keep binaries small, download the dictionary with `lindera download unidic-csj` and load it from its directory instead. The WASM binding does not provide `embed-unidic-csj`.
+UniDic CSJ is much larger than most dictionaries: its connection matrix is 24,314 × 21,609, and the built dictionary takes 1.2 GB, 1,002 MiB of it the matrix. With `embed-unidic-csj`, every binary carries those 1.2 GB, and compiling this crate takes as much memory as for UniDic CWJ: 8 to 11 GiB in the builds measured on macOS. To keep binaries small, download the dictionary with `lindera dictionary download unidic-csj` and load it from its directory instead. The WASM binding does not provide `embed-unidic-csj`.
 
 ## Dictionary format
 

@@ -390,7 +390,7 @@ CSV バイト列（UTF-8）からユーザー辞書をビルドします。バ�
 
 ### `loadUserDictionaryBinFromBytes(bytes)`
 
-ビルド済みユーザー辞書（`lindera build --user` の出力）をバイト列から読み込みます。
+ビルド済みユーザー辞書（`lindera dictionary build --user` の出力）をバイト列から読み込みます。
 
 - **パラメータ**: `bytes` (Uint8Array) -- `.bin` の内容
 - **戻り値**: `UserDictionary`

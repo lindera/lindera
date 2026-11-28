@@ -5,13 +5,13 @@ declare(strict_types=1);
 use PHPUnit\Framework\TestCase;
 
 /**
- * `Lindera\Trainer::export()` writes the files `lindera export` writes
+ * `Lindera\Trainer::export()` writes the files `lindera dictionary export` writes
  * (#1169).
  */
 class TrainerTest extends TestCase
 {
     /**
-     * The files `lindera export` writes besides `metadata.json`.
+     * The files `lindera dictionary export` writes besides `metadata.json`.
      */
     private const EXPORTED_FILES = [
         'lex.csv',

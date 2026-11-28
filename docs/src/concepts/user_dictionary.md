@@ -18,7 +18,7 @@ The simplest user dictionary format is a CSV file with three columns:
 とうきょうスカイツリー駅,カスタム名詞,トウキョウスカイツリーエキ
 ```
 
-The surface (the first column) is used exactly as written: whitespace at its start or end is part of the word, and a surface may consist of whitespace only (IPADIC registers U+3000 this way). Only an empty surface is skipped. The same applies to the lexicon CSV files of a system dictionary built with `lindera build`.
+The surface (the first column) is used exactly as written: whitespace at its start or end is part of the word, and a surface may consist of whitespace only (IPADIC registers U+3000 this way). Only an empty surface is skipped. The same applies to the lexicon CSV files of a system dictionary built with `lindera dictionary build`.
 
 An entry that ends with whitespace keeps it in its token, as in MeCab, even when whitespace is skipped in the lattice (the default for every bundled dictionary except SudachiDict, see [Whitespace Handling](../lindera/segmenter.md#whitespace-handling)). With whitespace skipped, however, an entry that starts with whitespace of the dictionary's `SPACE` category, or consists of such whitespace only, never matches, because no word starts on skipped whitespace. U+3000 is not in the `SPACE` category, so IPADIC's U+3000 entry still matches.
 
@@ -30,11 +30,11 @@ Two entries tie when they have the same surface, the same left and right context
 
 ## Context IDs
 
-The left and right context IDs of a detailed entry must address a cell of the connection matrix of the system dictionary it is used with: the left context ID must be below the second value of that dictionary's `matrix.def` header, and the right context ID below the first, the bounds `lindera build` applies to the system dictionary itself. IPADIC's matrix is 1316 x 1316, for example.
+The left and right context IDs of a detailed entry must address a cell of the connection matrix of the system dictionary it is used with: the left context ID must be below the second value of that dictionary's `matrix.def` header, and the right context ID below the first, the bounds `lindera dictionary build` applies to the system dictionary itself. IPADIC's matrix is 1316 x 1316, for example.
 
 A user dictionary built from CSV together with its system dictionary is checked row by row as it is built, and the first row outside the matrix fails with an error that names its CSV line and surface:
 
-- `lindera build --user` when `--system-dict` names the system dictionary (`DictionaryBuilder::with_system_matrix` in the Rust API; see [Context ID check](../lindera-cli/commands.md#context-id-check))
+- `lindera dictionary build --user` when `--system-dict` names the system dictionary (`DictionaryBuilder::with_system_matrix` in the Rust API; see [Context ID check](../lindera-cli/commands.md#context-id-check))
 - a `.csv` user dictionary that the configuration names (`Segmenter::from_config`, `TokenizerBuilder`), that `lindera tokenize --user-dict` names, or that the `TokenizerBuilder` of the Python, Node.js, Ruby and PHP bindings is given by path
 - the loaders that load a user dictionary for a loaded system dictionary: `load_user_dictionary_for` in the Rust API, Python and Ruby, `loadUserDictionaryFor` in Node.js, `Lindera\Dictionary::loadUserFor` in PHP, and `loadUserDictionaryFromBytesFor` in WebAssembly
 - the builders that build a user dictionary for a loaded system dictionary: `build_user_dictionary_for` in Python and Ruby, `buildUserDictionaryFor` in Node.js, and `Lindera\Dictionary::buildUserFor` in PHP
@@ -46,7 +46,7 @@ $ echo 東京スカイツリーへ行く | lindera tokenize -d embedded://ipadic
 Error: LinderaError { kind: Args, source: LinderaError(kind=Parse, source=failed to build tokenizer: LinderaError(kind=Content, source=user dictionary line 2 (surface: '東京スカイツリー'): left context id 60000 is out of range for the connection matrix (matrix.def size 1316 1316; left context ids must be below 1316)))
 ```
 
-Otherwise the user dictionary is built without the system dictionary: a `.bin` that `lindera build --user` wrote without `--system-dict` or that a builder of the bindings wrote with metadata only (`build_user_dictionary` in Python and Ruby, `buildUserDictionary` in Node.js, `Lindera\Dictionary::buildUser` in PHP), or a user dictionary loaded with metadata only (`load_user_dictionary` in the Rust API, Python and Ruby, `loadUserDictionary` in Node.js, `Lindera\Dictionary::loadUser` in PHP, `loadUserDictionaryFromBytes` in WebAssembly). Its IDs are checked when the two dictionaries are combined: `Segmenter::try_new`, the configuration path, `lindera tokenize --user-dict`, and the `Tokenizer` constructors and builders of the language bindings return an error for the first entry outside the matrix. The error names the entry by its word id, which counts the rows from 0 in the order of their surfaces, and by its detail fields. The `.bin` built from the `userdic.csv` above gives:
+Otherwise the user dictionary is built without the system dictionary: a `.bin` that `lindera dictionary build --user` wrote without `--system-dict` or that a builder of the bindings wrote with metadata only (`build_user_dictionary` in Python and Ruby, `buildUserDictionary` in Node.js, `Lindera\Dictionary::buildUser` in PHP), or a user dictionary loaded with metadata only (`load_user_dictionary` in the Rust API, Python and Ruby, `loadUserDictionary` in Node.js, `Lindera\Dictionary::loadUser` in PHP, `loadUserDictionaryFromBytes` in WebAssembly). Its IDs are checked when the two dictionaries are combined: `Segmenter::try_new`, the configuration path, `lindera tokenize --user-dict`, and the `Tokenizer` constructors and builders of the language bindings return an error for the first entry outside the matrix. The error names the entry by its word id, which counts the rows from 0 in the order of their surfaces, and by its detail fields. The `.bin` built from the `userdic.csv` above gives:
 
 ```text
 $ echo 東京スカイツリーへ行く | lindera tokenize -d embedded://ipadic -u user_dict/userdic.bin
@@ -136,7 +136,7 @@ surface form. The simple three-column user-dictionary schema only supplies
 You can build a user dictionary from CSV to binary format using the CLI:
 
 ```shell
-lindera build --src <user_dictionary.csv> --dest <dest_dir> --metadata <metadata.json> --user [--system-dict <system_dictionary>]
+lindera dictionary build --src <user_dictionary.csv> --dest <dest_dir> --metadata <metadata.json> --user [--system-dict <system_dictionary>]
 ```
 
 With `--system-dict`, the build checks the context IDs against the system dictionary the user dictionary is for (see [Context IDs](#context-ids)).

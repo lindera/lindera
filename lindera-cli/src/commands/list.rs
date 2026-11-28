@@ -87,7 +87,7 @@ struct DirectoryListing {
     /// One row per model of the dependency parser, by name: the
     /// subdirectories with a `model.json` (#1440). The last cell of a row
     /// is the model file. `lindera dependency list` writes them; `lindera
-    /// list` only has to know that such a directory is not to be reported
+    /// dictionary list` only has to know that such a directory is not to be reported
     /// as skipped.
     #[cfg_attr(not(feature = "dependency"), allow(dead_code))]
     models: Vec<DictionaryRow>,
@@ -100,7 +100,7 @@ struct DirectoryListing {
 ///
 /// Prints a table of the dictionaries embedded in the binary (via `embed-*`
 /// cargo features) and of those in `LINDERA_DICTIONARIES_DIR` (see
-/// `lindera download`), each with the version of Lindera that built it, its
+/// `lindera dictionary download`), each with the version of Lindera that built it, its
 /// state, and the value to pass to `--dict` (#1303). Subdirectories without
 /// `metadata.json` are reported on stderr instead, as is a dictionaries
 /// directory without dictionaries.

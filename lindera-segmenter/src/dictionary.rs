@@ -498,7 +498,7 @@ pub fn load_user_dictionary_from_bin(path: &Path) -> LinderaResult<UserDictionar
 
 /// Load a user dictionary from a URI (`file://<path>`) or a bare filesystem
 /// path, by its extension: a `.csv` is built with `metadata`, and a `.bin`
-/// is loaded as `lindera build --user` wrote it.
+/// is loaded as `lindera dictionary build --user` wrote it.
 ///
 /// A `.csv` loaded this way is not checked against a system dictionary's
 /// connection matrix until it is combined with one:
@@ -530,7 +530,7 @@ pub fn load_user_dictionary(uri: &str, metadata: &Metadata) -> LinderaResult<Use
 /// A `.csv` is built with [`DictionaryBuilder::with_system_matrix`], so a
 /// row whose left or right context ID lies outside the matrix fails with an
 /// error that names its CSV line and surface, as
-/// `lindera build --user --system-dict` reports it. A `.bin` is loaded as it
+/// `lindera dictionary build --user --system-dict` reports it. A `.bin` is loaded as it
 /// was built; [`Segmenter::try_new`](crate::segmenter::Segmenter::try_new)
 /// checks it when it is combined with `dictionary`, and names an entry
 /// outside the matrix by its word id.

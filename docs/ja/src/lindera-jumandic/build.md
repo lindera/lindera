@@ -14,7 +14,7 @@
   mecab-61b90ba6e669dc2d7d533d4a80d206f3b31d52b1/mecab-jumandic
 
 # 辞書のビルド
-% lindera build \
+% lindera dictionary build \
   --src /tmp/mecab-61b90ba6e669dc2d7d533d4a80d206f3b31d52b1/mecab-jumandic \
   --dest /tmp/lindera-jumandic-7.0-20130310 \
   --metadata ./lindera-jumandic/metadata.json
@@ -41,7 +41,7 @@ UTF-8 の辞書は、UTF-8 として読めない行からは作られません�
 CSV ファイルからユーザー辞書をビルドします:
 
 ```shell
-% lindera build \
+% lindera dictionary build \
   --src ./resources/user_dict/jumandic_simple_userdic.csv \
   --dest ./resources/user_dict \
   --metadata ./lindera-jumandic/metadata.json \
@@ -62,4 +62,4 @@ cargo build --features=embed-jumandic
 
 ## 学習
 
-この形式の辞書を `lindera train` で学習することは、試していません。JUMAN の品詞の学習用コーパスが、ここには無いためです。
+この形式の辞書を `lindera dictionary train` で学習することは、試していません。JUMAN の品詞の学習用コーパスが、ここには無いためです。

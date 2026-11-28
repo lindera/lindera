@@ -7,7 +7,7 @@ Lindera UniDic CSJ は、国立国語研究所が配布する[現代話し言葉
 元データは lindera.dev ではなく国立国語研究所の公式の URL から取得し、クレートに固定した SHA-256 と照合します。
 
 > [!NOTE]
-> UniDic CSJ は、UniDic CWJ と同じくらい大きい辞書です。組み立てた辞書は 1.2 GB で、そのうち 1,002 MiB が連接表（24,314 × 21,609）です。`embed-unidic-csj` を使うと、実行ファイルはどれもこの 1.2 GB を含み、クレートのコンパイルには、UniDic CWJ と同じく 8〜11 GiB のメモリを使います（macOS で計測したビルドでの値）。WASM のバインディングは `embed-unidic-csj` を提供しません。実行ファイルを小さく保つには、`lindera download unidic-csj` で辞書を取得し、そのディレクトリから読み込んでください。
+> UniDic CSJ は、UniDic CWJ と同じくらい大きい辞書です。組み立てた辞書は 1.2 GB で、そのうち 1,002 MiB が連接表（24,314 × 21,609）です。`embed-unidic-csj` を使うと、実行ファイルはどれもこの 1.2 GB を含み、クレートのコンパイルには、UniDic CWJ と同じく 8〜11 GiB のメモリを使います（macOS で計測したビルドでの値）。WASM のバインディングは `embed-unidic-csj` を提供しません。実行ファイルを小さく保つには、`lindera dictionary download unidic-csj` で辞書を取得し、そのディレクトリから読み込んでください。
 
 ## 目次
 

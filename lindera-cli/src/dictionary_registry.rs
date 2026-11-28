@@ -8,7 +8,7 @@ use lindera::dictionary::{DictionaryKind, Metadata};
 use lindera::error::LinderaErrorKind;
 use lindera_crf::console::{Stream, write_line};
 
-/// Dictionary names accepted by `lindera download`.
+/// Dictionary names accepted by `lindera dictionary download`.
 ///
 /// This list is independent of the `embed-*` cargo features (unlike
 /// `DictionaryKind`, whose variants are feature-gated and absent from a
@@ -79,8 +79,8 @@ pub(crate) const REQUIRED_DICTIONARY_FILES: [&str; 9] = [
 ];
 
 /// Environment variable naming the directory that holds the dictionaries,
-/// one subdirectory per dictionary: `lindera download <name>` installs to
-/// `<dir>/<name>`, and `lindera list` lists the subdirectories (#1303).
+/// one subdirectory per dictionary: `lindera dictionary download <name>` installs to
+/// `<dir>/<name>`, and `lindera dictionary list` lists the subdirectories (#1303).
 ///
 /// Unrelated to the build-time source cache variable
 /// (`LINDERA_BUILD_DICTIONARY_CACHE_DIR`) and to its former name
@@ -239,7 +239,7 @@ pub(crate) fn dictionary_dir(dictionaries_dir: &Path, name: &str) -> PathBuf {
 }
 
 /// What is downloaded and installed under a name: a dictionary, by `lindera
-/// download`, or a model of the dependency parser, by `lindera dependency
+/// dictionary download`, or a model of the dependency parser, by `lindera dependency
 /// download`. Both are archives on the page of a release, with
 /// one directory, and both go to `<dictionaries directory>/<name>`; they
 /// differ in the files they hold and in what a user passes on.
@@ -419,7 +419,7 @@ pub(crate) fn embedded_dictionary_names() -> Vec<String> {
 }
 
 /// Checks the dictionary argument of `lindera tokenize --dict` and
-/// `lindera build --system-dict`, which takes `embedded://<kind>`,
+/// `lindera dictionary build --system-dict`, which takes `embedded://<kind>`,
 /// `file://<path>` or a path, but no longer a dictionary name (#1303).
 ///
 /// 1. A URI containing `://` is returned unchanged (e.g. `embedded://ipadic`).
@@ -427,7 +427,7 @@ pub(crate) fn embedded_dictionary_names() -> Vec<String> {
 ///    spelled like a dictionary name (a directory `./ipadic`).
 /// 3. A dictionary name (downloadable or embedded) fails with an error
 ///    that points to `embedded://<name>` and to the directory where
-///    `lindera download <name>` puts the dictionary.
+///    `lindera dictionary download <name>` puts the dictionary.
 /// 4. Anything else is returned unchanged and handled by the dictionary
 ///    loader downstream.
 ///

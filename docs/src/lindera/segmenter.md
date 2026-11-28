@@ -224,7 +224,7 @@ In Decompose mode, a system-dictionary word with a boundary inside it, such as I
 let segmenter = Segmenter::new(Mode::Normal, dictionary, None).break_characters("");
 ```
 
-`･` (U+FF65) is not in the default: every bundled dictionary puts it in the symbol category, apart from the halfwidth katakana, so no unknown word runs through it anyway. The configuration key `break_characters`, the CLI flags `--break-characters` and `--disable-break-characters`, and the bindings' `set_break_characters` (`setBreakCharacters`) set the same thing. Train a dictionary with the break characters it will be used with: `Trainer::break_characters` and the same two flags of `lindera train` set them, with the same default.
+`･` (U+FF65) is not in the default: every bundled dictionary puts it in the symbol category, apart from the halfwidth katakana, so no unknown word runs through it anyway. The configuration key `break_characters`, the CLI flags `--break-characters` and `--disable-break-characters`, and the bindings' `set_break_characters` (`setBreakCharacters`) set the same thing. Train a dictionary with the break characters it will be used with: `Trainer::break_characters` and the same two flags of `lindera dictionary train` set them, with the same default.
 
 ## Left-Space Penalty (Korean)
 

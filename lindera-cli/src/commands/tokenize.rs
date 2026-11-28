@@ -28,7 +28,7 @@ pub struct TokenizeArgs {
         short = 'd',
         long = "dict",
         required = true,
-        help = "Dictionary URI or directory path (e.g., embedded://ipadic, /path/to/dictionary; lindera download prints the path of a downloaded one)"
+        help = "Dictionary URI or directory path (e.g., embedded://ipadic, /path/to/dictionary; lindera dictionary download prints the path of a downloaded one)"
     )]
     dict: String,
     #[clap(

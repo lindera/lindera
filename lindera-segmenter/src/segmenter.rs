@@ -479,7 +479,7 @@ impl Segmenter {
     /// matrix.
     ///
     /// A user dictionary can be built without the system dictionary it is
-    /// used with (by `lindera build --user` without `--system-dict`, or by
+    /// used with (by `lindera dictionary build --user` without `--system-dict`, or by
     /// [`load_user_dictionary`](crate::dictionary::load_user_dictionary)), so
     /// its context IDs can lie outside that dictionary's connection matrix,
     /// for example when it was written for another dictionary.
@@ -5103,7 +5103,7 @@ mod tests {
     /// that a character of it that no word covers has no node and a sentence
     /// with it has no complete path.
     ///
-    /// `lindera build` rejects a `char.def` category without an `unk.def`
+    /// `lindera dictionary build` rejects a `char.def` category without an `unk.def`
     /// line (#1195), so the tests build a dictionary with the line and
     /// remove the entries after loading it, as a `Dictionary` put together
     /// by hand can still lack them.

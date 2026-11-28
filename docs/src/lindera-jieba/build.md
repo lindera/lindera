@@ -7,7 +7,7 @@ Download and extract the mecab-jieba source files, then build the dictionary:
 ```shell
 % curl -L -o /tmp/mecab-jieba-0.1.3.tar.gz "https://lindera.dev/mecab-jieba-0.1.3.tar.gz"
 % tar zxvf /tmp/mecab-jieba-0.1.3.tar.gz -C /tmp
-% lindera build \
+% lindera dictionary build \
   --src /tmp/mecab-jieba-0.1.3/dict-src \
   --dest /tmp/lindera-jieba-0.1.3 \
   --metadata ./lindera-jieba/metadata.json
@@ -16,7 +16,7 @@ Download and extract the mecab-jieba source files, then build the dictionary:
 ## Build user dictionary
 
 ```shell
-% lindera build \
+% lindera dictionary build \
   --src ./resources/user_dict/jieba_simple_userdic.csv \
   --dest ./resources/user_dict \
   --metadata ./lindera-jieba/metadata.json \

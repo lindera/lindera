@@ -50,7 +50,7 @@ embed-cjk4 = [
 ] # Embed CJK dictionaries (SudachiDict, ko-dic, Jieba) in the binary
 
 mmap = ["lindera/mmap"]     # Use memory-mapped file
-# Training: `lindera train` and `lindera export`, and with `dependency` the
+# Training: `lindera dictionary train` and `lindera dictionary export`, and with `dependency` the
 # subcommands of `lindera dependency` that make training data, train and
 # evaluate (`?`: only when lindera-dependency is in the build).
 train = ["lindera/train", "lindera-dependency?/train"]

@@ -181,8 +181,8 @@ fn read_model(model: &str) -> Result<Cow<'static, [u8]>, CommandError> {
 /// `Ok(())` once the subcommand has written its output, or its first error.
 pub fn dependency(args: DependencyArgs) -> LinderaResult<()> {
     let result = match args.command {
-        // The two that share their code with `lindera download` and
-        // `lindera list` return a `LinderaError` already.
+        // The two that share their code with `lindera dictionary download` and
+        // `lindera dictionary list` return a `LinderaError` already.
         Command::Download(args) => return models::download(args),
         Command::List(args) => return models::list(args),
         Command::Parse(args) => parse::parse(args),

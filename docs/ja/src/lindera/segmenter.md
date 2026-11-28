@@ -235,7 +235,7 @@ Decompose モードでは、IPADIC の `インフォームド・コンセント`
 let segmenter = Segmenter::new(Mode::Normal, dictionary, None).break_characters("");
 ```
 
-`･`（U+FF65）は既定に含めていません。同梱のどの辞書も、半角カタカナとは別に記号のカテゴリに入れているので、そもそも未知語はそこで止まります。設定ファイルのキー `break_characters`、CLI のフラグ `--break-characters` と `--disable-break-characters`、バインディングの `set_break_characters`（`setBreakCharacters`）も同じものを設定します。辞書は、使うときと同じ区切り文字で学習してください。`Trainer::break_characters` と、`lindera train` の同じ 2 つのフラグで設定でき、既定も同じです。
+`･`（U+FF65）は既定に含めていません。同梱のどの辞書も、半角カタカナとは別に記号のカテゴリに入れているので、そもそも未知語はそこで止まります。設定ファイルのキー `break_characters`、CLI のフラグ `--break-characters` と `--disable-break-characters`、バインディングの `set_break_characters`（`setBreakCharacters`）も同じものを設定します。辞書は、使うときと同じ区切り文字で学習してください。`Trainer::break_characters` と、`lindera dictionary train` の同じ 2 つのフラグで設定でき、既定も同じです。
 
 ## 左側空白ペナルティ（韓国語）
 
