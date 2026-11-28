@@ -16,6 +16,8 @@ v7.1 adds bunsetsu dependency analysis ([Lindera Dependency](./lindera-dependenc
 
 v7.1 also deprecates the names of five commands, without breaking them: see [The commands on dictionaries are under `lindera dictionary`](#the-commands-on-dictionaries-are-under-lindera-dictionary).
 
+A build without the `mmap` feature no longer links `memmap2`, and has no item that maps a file: see [Builds without `mmap` do not link `memmap2`](#builds-without-mmap-do-not-link-memmap2). The default build and a build with `mmap` are what they were.
+
 ## `Token` is built with `Token::new`
 
 `Token` gets a field for the result of a dependency analysis, read with `Token::dependency()`, which is `None` unless a token filter that analyzes dependencies ran ([#1438](https://github.com/lindera/lindera/issues/1438)). Adding a field breaks every struct expression of the type, so the type is `#[non_exhaustive]` from now on: a field that is added later will not break code again.
@@ -107,6 +109,26 @@ Warning: `lindera build` is deprecated and will be removed in v8.0.0; use `linde
 The messages that name one of these commands name the new one, such as the hint of `lindera dictionary list` in an empty dictionaries directory (`run 'lindera dictionary download <name>' to download one`) and the error for a dictionary of another format version (``rebuild it with `lindera dictionary build` ``). The libraries write the same text, so the bindings show it too.
 
 See [Commands](./lindera-cli/commands.md#dictionary).
+
+## Builds without `mmap` do not link `memmap2`
+
+Nothing changes with the default features, or with `features = ["mmap"]`.
+
+A build without `mmap` (`default-features = false` on `lindera` or `lindera-segmenter`, and no `mmap` among the features) has no memory-mapped loading at all ([#1414](https://github.com/lindera/lindera/issues/1414)). In 7.0.0, `memmap2` was linked either way, through the default features of `lindera-dictionary`, and `use_mmap = true` mapped the files without the feature.
+
+| In a build without `mmap` | 7.0.0 | 7.1.0 |
+| --- | --- | --- |
+| `memmap2` | Linked | Not linked, also through the build scripts of the `embed-*` features |
+| `use_mmap = true`, as an argument of `load_dictionary_with_options` or `load_fs_dictionary_with_options`, or as a configuration key | Maps the files | Reads the files; the tokens are the same |
+| `lindera::dictionary::util::mmap_file`, `Data::Map`, `impl From<Mmap> for Data`, and `load_mmap` of the three loaders (the prefix dictionary, the connection cost matrix, the metadata) | There | Not there |
+
+Code that names one of the items of the last row, in such a build, no longer compiles. Add the feature:
+
+```toml
+lindera = { version = "7.1", default-features = false, features = ["mmap"] }
+```
+
+A build of a dictionary crate or of `lindera-trainer` alone has no `memmap2` either.
 
 ## What does not change
 
