@@ -186,7 +186,7 @@ required.</p>
 <p>[!TIP]
 SudachiDict is also available as an official dictionary crate:
 <a href="./lindera-sudachidict.html"><code>lindera-sudachidict</code></a>. Prefer the crate for
-normal use (<code>--features embed-sudachidict</code>, <code>lindera download sudachidict</code>,
+normal use (<code>--features embed-sudachidict</code>, <code>lindera dictionary download sudachidict</code>,
 or the pre-built release archive). Use this page when you want to track a
 newer upstream release than the bundled one, or to build a custom variant
 (for example, small + core only).</p>
@@ -298,7 +298,7 @@ every category of a character, over runs cut as Sudachi cuts them, and a
 position where nothing else starts gets a one-character unknown word of
 <code>DEFAULT</code>, as in Sudachi. Without it, the builder reads <code>char.def</code> in
 MeCab's format, which stops at the first <code>NOOOVBOW</code> of Sudachi's file (see
-<a href="./lindera-cli/commands.html#build"><code>lindera build</code></a>).</p>
+<a href="./lindera-cli/commands.html#build"><code>lindera dictionary build</code></a>).</p>
 <p><code>lexicon_format: "sudachi"</code> decodes the escapes that SudachiDict's lexicons
 write for <code>(</code>, <code>)</code>, <code>/</code>, <code>,</code>, <code>|</code> and <code>"</code>, as Sudachi's dictionary builder
 does: the lexicon writes the word <code>http://</code> as <code>http:\u002f\u002f</code>
@@ -306,10 +306,10 @@ and <code>1,2塁</code> as <code>1\u002c2塁</code>. Every field is decoded, so 
 too, and so are the rows of a user dictionary built for this dictionary.
 Without it, 3,723 entries of the 2026-07-23 lexicons keep their escapes and
 never match text (see
-<a href="./lindera-cli/commands.html#lexicon-format"><code>lindera build</code></a> and
+<a href="./lindera-cli/commands.html#lexicon-format"><code>lindera dictionary build</code></a> and
 <a href="https://github.com/lindera/lindera/issues/1389">#1389</a>).</p>
 <h2 id="build-and-verify"><a class="header" href="#build-and-verify">Build and verify</a></h2>
-<pre><code class="language-shell">% lindera build \
+<pre><code class="language-shell">% lindera dictionary build \
   --src /tmp/sudachidict-src \
   --dest /tmp/lindera-sudachidict \
   --metadata ./sudachidict-metadata.json

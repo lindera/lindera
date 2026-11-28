@@ -278,7 +278,7 @@ cargo build --features=embed-ipadic
 <li>The value is an <code>http</code> or <code>https</code> URL; a trailing <code>/</code> is ignored. The build sends no credentials, so the mirror has to serve the files without authentication. A URL with a user name or a password is an error, as is one with a query or a fragment, which the build could not append the path to. An empty value means no mirror.</li>
 <li>The cache of <code>LINDERA_BUILD_DICTIONARY_CACHE_DIR</code> keeps a dictionary and a source archive by their SHA-256, not by the host they came from, so a build with a mirror uses what a build without one cached, and the other way round.</li>
 <li>Changing either variable does not rerun the build script, since the dictionary is the same from any host. A build script that failed, for example because it could not reach the original host, runs again on the next build.</li>
-<li>Only the build scripts read the variables. <code>lindera download</code> downloads its dictionaries from GitHub at run time.</li>
+<li>Only the build scripts read the variables. <code>lindera dictionary download</code> downloads its dictionaries from GitHub at run time.</li>
 </ul>
 <h3 id="lindera_build_dictionary_source_base_url"><a class="header" href="#lindera_build_dictionary_source_base_url">LINDERA_BUILD_DICTIONARY_SOURCE_BASE_URL</a></h3>
 <p>The mirror of the dictionary source archives, which the build downloads as <code>&lt;base&gt;/&lt;file_name&gt;</code> in place of <code>https://lindera.dev/&lt;file_name&gt;</code> (for UniDic, UniDic CWJ and UniDic CSJ, in place of NINJAL's URL, for ko-dic, in place of Bitbucket's, and for the JUMAN dictionary, in place of GitHub's). See <a href="#lindera_build_dictionary_published_base_url"><code>LINDERA_BUILD_DICTIONARY_PUBLISHED_BASE_URL</code></a>, which describes both variables.</p>
@@ -287,7 +287,7 @@ cargo build --features=embed-ipadic
 <pre><code class="language-shell">export LINDERA_BUILD_CONTEXT_ID_FREQ_FILE=/path/to/context_id_freq.txt
 cargo build --features=embed-unidic
 </code></pre>
-<p>Only the build scripts read it: <code>lindera build</code> takes the histogram from its <code>--context-id-freq</code> option, and the functions of the bindings that build a dictionary take it as an optional argument, <code>context_id_freq</code> (<code>contextIdFreq</code> in Node.js). Changing the variable, or the file it names, reruns the build script, and the cache of <code>LINDERA_BUILD_DICTIONARY_CACHE_DIR</code> compares the histogram's contents. With the variable set, the build script builds the dictionary from source rather than downloading the published one (see <a href="#lindera_build_dictionary_from_source"><code>LINDERA_BUILD_DICTIONARY_FROM_SOURCE</code></a>).</p>
+<p>Only the build scripts read it: <code>lindera dictionary build</code> takes the histogram from its <code>--context-id-freq</code> option, and the functions of the bindings that build a dictionary take it as an optional argument, <code>context_id_freq</code> (<code>contextIdFreq</code> in Node.js). Changing the variable, or the file it names, reruns the build script, and the cache of <code>LINDERA_BUILD_DICTIONARY_CACHE_DIR</code> compares the histogram's contents. With the variable set, the build script builds the dictionary from source rather than downloading the published one (see <a href="#lindera_build_dictionary_from_source"><code>LINDERA_BUILD_DICTIONARY_FROM_SOURCE</code></a>).</p>
 <p><code>LINDERA_CTX_FREQ_FILE</code>, the name of this variable up to v6, still works until v8.0.0, with a deprecation warning:</p>
 <pre><code class="language-text">warning: lindera-ko-dic@7.0.0: LINDERA_CTX_FREQ_FILE is deprecated and will be removed in v8.0.0; set LINDERA_BUILD_CONTEXT_ID_FREQ_FILE instead
 </code></pre>
@@ -342,14 +342,14 @@ cargo build --release -p lindera-cli --features embed-ipadic,embed-dependency-ip
 <h2 id="cli-variables"><a class="header" href="#cli-variables">CLI variables</a></h2>
 <p>The <code>lindera</code> command reads these variables; see <a href="../lindera-cli/commands.html">Commands</a> of the Lindera CLI for the commands.</p>
 <h3 id="lindera_dictionaries_dir"><a class="header" href="#lindera_dictionaries_dir">LINDERA_DICTIONARIES_DIR</a></h3>
-<p>The <code>LINDERA_DICTIONARIES_DIR</code> environment variable names the dictionaries directory: <code>lindera download &lt;name&gt;</code> installs the dictionary in <code>&lt;dictionaries directory&gt;/&lt;name&gt;/</code>, <code>lindera list</code> lists the dictionaries there, and the error for a dictionary name given to <code>--dict</code> or <code>--system-dict</code> names the path there. Without it, the directory is <code>lindera/dictionaries</code> in the OS's local data directory:</p>
+<p>The <code>LINDERA_DICTIONARIES_DIR</code> environment variable names the dictionaries directory: <code>lindera dictionary download &lt;name&gt;</code> installs the dictionary in <code>&lt;dictionaries directory&gt;/&lt;name&gt;/</code>, <code>lindera dictionary list</code> lists the dictionaries there, and the error for a dictionary name given to <code>--dict</code> or <code>--system-dict</code> names the path there. Without it, the directory is <code>lindera/dictionaries</code> in the OS's local data directory:</p>
 <div class="table-wrapper"><table><thead><tr><th>OS</th><th>Default location</th></tr></thead><tbody>
 <tr><td>Linux</td><td><code>~/.local/share/lindera/dictionaries</code></td></tr>
 <tr><td>macOS</td><td><code>~/Library/Application Support/lindera/dictionaries</code></td></tr>
 <tr><td>Windows</td><td><code>%LOCALAPPDATA%\lindera\dictionaries</code></td></tr>
 </tbody></table>
 </div>
-<p>For example, with <code>LINDERA_DICTIONARIES_DIR=/var/lindera/dict</code>, <code>lindera download ipadic</code> installs to <code>/var/lindera/dict/ipadic/</code>. <code>lindera list</code> lists the dictionaries in the same directory.</p>
+<p>For example, with <code>LINDERA_DICTIONARIES_DIR=/var/lindera/dict</code>, <code>lindera dictionary download ipadic</code> installs to <code>/var/lindera/dict/ipadic/</code>. <code>lindera dictionary list</code> lists the dictionaries in the same directory.</p>
 <p><code>LINDERA_DATA_DIR</code>, the variable of the CLI before v7.0.0, keeps working until v8.0.0, with a warning on stderr: a value <code>&lt;dir&gt;</code> is read as <code>LINDERA_DICTIONARIES_DIR=&lt;dir&gt;/dictionaries</code>. For example, with <code>LINDERA_DATA_DIR=/home/user/.local/share/lindera</code>:</p>
 <pre><code class="language-text">Warning: LINDERA_DATA_DIR is deprecated and will be removed in v8.0.0; set LINDERA_DICTIONARIES_DIR=/home/user/.local/share/lindera/dictionaries instead
 </code></pre>
@@ -359,7 +359,7 @@ cargo build --release -p lindera-cli --features embed-ipadic,embed-dependency-ip
 <ul>
 <li>Not set: warnings and errors.</li>
 <li><code>RUST_LOG=error</code>: errors only, which hides the warnings. <code>RUST_LOG=off</code> writes no log messages at all.</li>
-<li><code>RUST_LOG=debug</code>: also debugging messages, such as the files <code>lindera build</code> reads and writes.</li>
+<li><code>RUST_LOG=debug</code>: also debugging messages, such as the files <code>lindera dictionary build</code> reads and writes.</li>
 </ul>
 <p>The setting does not change standard output, and the error of a command that fails is written whatever the setting. The messages are colored when standard error is a terminal; <code>RUST_LOG_STYLE=never</code> turns the colors off.</p>
 <h2 id="ruby-gem-build"><a class="header" href="#ruby-gem-build">Ruby gem build</a></h2>

@@ -295,7 +295,7 @@ const csvBytes = new Uint8Array(await (await handle.getFile()).arrayBuffer());
 const userDict = loadUserDictionaryFromBytesFor(csvBytes, dictionary);
 </code></pre>
 <h3 id="ビルド済みユーザー辞書binの読み込み"><a class="header" href="#ビルド済みユーザー辞書binの読み込み">ビルド済みユーザー辞書（<code>.bin</code>）の読み込み</a></h3>
-<p><code>lindera build --user</code> でコンパイルしたユーザー辞書はそのまま読み込めます：</p>
+<p><code>lindera dictionary build --user</code> でコンパイルしたユーザー辞書はそのまま読み込めます：</p>
 <pre><code class="language-javascript">import { loadUserDictionaryBinFromBytes } from 'lindera-wasm';
 
 const response = await fetch('/dictionaries/user_dict.bin');

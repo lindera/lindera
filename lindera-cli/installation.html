@@ -187,7 +187,7 @@
 <li><a href="https://github.com/lindera/lindera/releases">https://github.com/lindera/lindera/releases</a></li>
 </ul>
 <h2 id="obtaining-dictionaries"><a class="header" href="#obtaining-dictionaries">Obtaining Dictionaries</a></h2>
-<p>Lindera does not bundle dictionaries with the binary. The easiest way to obtain one is the <code>download</code> subcommand, which fetches the pre-built dictionary matching the CLI version, installs it in the dictionaries directory (<code>~/.local/share/lindera/dictionaries/ipadic</code> on Linux) and prints its path, which <code>--dict</code> takes:</p>
+<p>Lindera does not bundle dictionaries with the binary. The easiest way to obtain one is the <code>dictionary download</code> command, which fetches the pre-built dictionary matching the CLI version, installs it in the dictionaries directory (<code>~/.local/share/lindera/dictionaries/ipadic</code> on Linux) and prints its path, which <code>--dict</code> takes:</p>
 <pre><code class="language-shell">% DICT_DIR=$(lindera dictionary download ipadic)
 % echo "関西国際空港限定トートバッグ" | lindera tokenize --dict "$DICT_DIR"
 </code></pre>

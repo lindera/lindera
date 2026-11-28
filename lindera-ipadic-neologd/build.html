@@ -183,14 +183,14 @@
 <pre><code class="language-shell">% curl -L -o /tmp/mecab-ipadic-neologd-0.0.7-20200820.tar.gz "https://lindera.dev/mecab-ipadic-neologd-0.0.7-20200820.tar.gz"
 % tar zxvf /tmp/mecab-ipadic-neologd-0.0.7-20200820.tar.gz -C /tmp
 
-% lindera build \
+% lindera dictionary build \
   --src /tmp/mecab-ipadic-neologd-0.0.7-20200820 \
   --dest /tmp/lindera-ipadic-neologd-0.0.7-20200820 \
   --metadata ./lindera-ipadic-neologd/metadata.json
 </code></pre>
 <h2 id="build-user-dictionary"><a class="header" href="#build-user-dictionary">Build user dictionary</a></h2>
 <p>Build a user dictionary from a CSV file:</p>
-<pre><code class="language-shell">% lindera build \
+<pre><code class="language-shell">% lindera dictionary build \
   --src ./resources/user_dict/ipadic_simple_userdic.csv \
   --dest ./resources/user_dict \
   --metadata ./lindera-ipadic-neologd/metadata.json \

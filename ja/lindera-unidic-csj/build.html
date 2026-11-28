@@ -185,7 +185,7 @@
 f737d26ce9daf96347e1ccaf34896a36651ffb7ceff91d4d8041591ff7a387e4  /tmp/unidic-csj-202512_full.zip
 % unzip /tmp/unidic-csj-202512_full.zip lex.csv matrix.def char.def unk.def -d /tmp/unidic-csj-202512
 
-% lindera build \
+% lindera dictionary build \
   --src /tmp/unidic-csj-202512 \
   --dest /tmp/lindera-unidic-csj-202512 \
   --metadata ./lindera-unidic-csj/metadata.json \
@@ -195,7 +195,7 @@ f737d26ce9daf96347e1ccaf34896a36651ffb7ceff91d4d8041591ff7a387e4  /tmp/unidic-cs
 <p><code>lindera-unidic-csj/metadata.json</code> は、名前のほかは UniDic CWJ のものと同じです。2 つのパッケージのフィールドが同じためです。<code>connection_id_mapping: true</code> で、クレートには、UniDic CWJ と同じく <code>resources/bocchan.txt</code> を解析して数えた <code>context_id_freq.txt</code> を同梱しているので、<code>--context-id-freq</code> / <code>-f</code> で渡します。付け替えについては <a href="../lindera-unidic-cwj/build.html">UniDic CWJ</a> を見てください。</p>
 <h2 id="ユーザー辞書のビルド"><a class="header" href="#ユーザー辞書のビルド">ユーザー辞書のビルド</a></h2>
 <p>CSV ファイルからユーザー辞書をビルドします。簡易版のフォーマットは UniDic 2.1.2 と同じです:</p>
-<pre><code class="language-shell">% lindera build \
+<pre><code class="language-shell">% lindera dictionary build \
   --src ./resources/user_dict/unidic_simple_userdic.csv \
   --dest ./resources/user_dict \
   --metadata ./lindera-unidic-csj/metadata.json \

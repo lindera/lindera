@@ -187,7 +187,7 @@
   mecab-61b90ba6e669dc2d7d533d4a80d206f3b31d52b1/mecab-jumandic
 
 # 辞書のビルド
-% lindera build \
+% lindera dictionary build \
   --src /tmp/mecab-61b90ba6e669dc2d7d533d4a80d206f3b31d52b1/mecab-jumandic \
   --dest /tmp/lindera-jumandic-7.0-20130310 \
   --metadata ./lindera-jumandic/metadata.json
@@ -202,7 +202,7 @@
 <p><code>skip_invalid_encoding</code> は、指定しなければ <code>false</code> です。自作の辞書の <code>metadata.json</code> で指定するのは、ソースにそういう行があると分かっているときだけにしてください。指定すると、<code>encoding</code> を誤ったときに、失敗せずに、警告を出して行を落とすようになります。UTF-8 以外の文字コードでは、その文字コードの文字にならないバイト列のある行を飛ばします。指定しなければ、そのバイト列は U+FFFD に置き換わります。</p>
 <h2 id="ユーザー辞書のビルド"><a class="header" href="#ユーザー辞書のビルド">ユーザー辞書のビルド</a></h2>
 <p>CSV ファイルからユーザー辞書をビルドします:</p>
-<pre><code class="language-shell">% lindera build \
+<pre><code class="language-shell">% lindera dictionary build \
   --src ./resources/user_dict/jumandic_simple_userdic.csv \
   --dest ./resources/user_dict \
   --metadata ./lindera-jumandic/metadata.json \
@@ -215,7 +215,7 @@
 </code></pre>
 <p>これにより、外部辞書ファイルなしで <code>embedded://jumandic</code> を辞書パスとして使用できるようになります。<code>lindera-jumandic</code> のビルドスクリプトが、上のアーカイブをダウンロードして辞書をビルドします。</p>
 <h2 id="学習"><a class="header" href="#学習">学習</a></h2>
-<p>この形式の辞書を <code>lindera train</code> で学習することは、試していません。JUMAN の品詞の学習用コーパスが、ここには無いためです。</p>
+<p>この形式の辞書を <code>lindera dictionary train</code> で学習することは、試していません。JUMAN の品詞の学習用コーパスが、ここには無いためです。</p>
 
                     </main>
 

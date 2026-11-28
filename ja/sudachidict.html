@@ -185,7 +185,7 @@
 <p>[!TIP]
 SudachiDict は公式辞書クレート
 <a href="./lindera-sudachidict.html"><code>lindera-sudachidict</code></a> としても利用できます。通常の用途では
-クレートの利用を推奨します（<code>--features embed-sudachidict</code>、<code>lindera download sudachidict</code>、
+クレートの利用を推奨します（<code>--features embed-sudachidict</code>、<code>lindera dictionary download sudachidict</code>、
 またはビルド済みリリースアーカイブ）。同梱バージョンより新しい上流リリースを取り込みたい
 場合や、カスタムバリアント（例: small + core のみ）をビルドしたい場合に、このページを
 利用してください。</p>
@@ -292,16 +292,16 @@ surface）です。そのため形態素の詳細情報はカラム 5 から始�
 Sudachi と同じ規則で区切ったまとまりの上に作ります。ほかに何も始まらない位置には、
 Sudachi と同じく <code>DEFAULT</code> の 1 文字の未知語を置きます。指定しないと、ビルダーは
 <code>char.def</code> を MeCab の形式で読み、Sudachi のファイルの最初の <code>NOOOVBOW</code> で止まります
-（<a href="./lindera-cli/commands.html#build"><code>lindera build</code></a> を参照）。</p>
+（<a href="./lindera-cli/commands.html#build"><code>lindera dictionary build</code></a> を参照）。</p>
 <p><code>lexicon_format: "sudachi"</code> は、SudachiDict の語彙が <code>(</code>・<code>)</code>・<code>/</code>・<code>,</code>・<code>|</code>・<code>"</code>
 を書くのに使うエスケープを、Sudachi の辞書ビルダーと同じく復号します。たとえば語彙は、
 語 <code>http://</code> を <code>http:\u002f\u002f</code>、<code>1,2塁</code> を <code>1\u002c2塁</code> と書いて
 います。すべての欄を復号するので、詳細も復号され、この辞書に対して組む user
 dictionary の行も同じく復号されます。指定しないと、2026-07-23 の語彙の 3,723 件の
-エントリはエスケープを残したままになり、本文に一致しません（<a href="./lindera-cli/commands.html#%E8%AA%9E%E5%BD%99%E3%81%AE%E5%BD%A2%E5%BC%8F"><code>lindera build</code></a>
+エントリはエスケープを残したままになり、本文に一致しません（<a href="./lindera-cli/commands.html#%E8%AA%9E%E5%BD%99%E3%81%AE%E5%BD%A2%E5%BC%8F"><code>lindera dictionary build</code></a>
 と <a href="https://github.com/lindera/lindera/issues/1389">#1389</a> を参照）。</p>
 <h2 id="ビルドと確認"><a class="header" href="#ビルドと確認">ビルドと確認</a></h2>
-<pre><code class="language-shell">% lindera build \
+<pre><code class="language-shell">% lindera dictionary build \
   --src /tmp/sudachidict-src \
   --dest /tmp/lindera-sudachidict \
   --metadata ./sudachidict-metadata.json

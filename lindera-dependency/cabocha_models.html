@@ -261,7 +261,7 @@ bytes: 52011417
 seconds: 4.0
 The models of CaboCha are limited to research and personal use, and so is this file: do not distribute it.
 </code></pre>
-<p>The file is a model for <code>jumandic</code>. <code>lindera-dependency</code> embeds no dictionary but IPADIC, so <code>--dict</code> takes the directory of the JUMAN dictionary, which <code>lindera download jumandic</code> installs, from 7.1.0 on, and <a href="../lindera-jumandic/build.html"><code>lindera build</code></a> makes from the source:</p>
+<p>The file is a model for <code>jumandic</code>. <code>lindera-dependency</code> embeds no dictionary but IPADIC, so <code>--dict</code> takes the directory of the JUMAN dictionary, which <code>lindera dictionary download jumandic</code> installs, from 7.1.0 on, and <a href="../lindera-jumandic/build.html"><code>lindera dictionary build</code></a> makes from the source:</p>
 <pre><code class="language-sh">echo "太郎は花子が読んでいる本を次郎に渡した。" \
     | lindera dependency parse --dict jumandic --model cabocha-juman.model
 </code></pre>
@@ -303,7 +303,7 @@ bytes: 47727972
 seconds: 3.0
 The models of CaboCha are limited to research and personal use, and so is this file: do not distribute it.
 </code></pre>
-<p>The file is a model for <code>unidic</code>, the dictionary built from unidic-mecab 2.1.2. Lindera has three UniDic dictionaries, which have the columns a model reads at the same places, and a model file is for one dictionary by its name: <code>--dictionary unidic-cwj</code> or <code>--dictionary unidic-csj</code> makes the model one for another of them. CaboCha's page does not say which UniDic its model was trained with. <code>--dict</code> takes the directory of the dictionary, which <code>lindera download unidic</code> installs:</p>
+<p>The file is a model for <code>unidic</code>, the dictionary built from unidic-mecab 2.1.2. Lindera has three UniDic dictionaries, which have the columns a model reads at the same places, and a model file is for one dictionary by its name: <code>--dictionary unidic-cwj</code> or <code>--dictionary unidic-csj</code> makes the model one for another of them. CaboCha's page does not say which UniDic its model was trained with. <code>--dict</code> takes the directory of the dictionary, which <code>lindera dictionary download unidic</code> installs:</p>
 <pre><code class="language-sh">echo "太郎は花子が読んでいる本を次郎に渡した。" \
     | lindera dependency parse --dict unidic --model cabocha-unidic.model
 </code></pre>

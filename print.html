@@ -438,7 +438,7 @@ If you want to embed a dictionary directly into the binary (advanced usage), ena
 let dictionary = load_dictionary("embedded://ipadic")?;
 <span class="boring">}</span></code></pre></pre>
 <p>An <code>embed-*</code> build of a dictionary crate from crates.io downloads the dictionary that its Lindera release put on GitHub, checks its SHA-256, and embeds it; it no longer builds the dictionary from source, so it needs access to <code>github.com</code> (which serves the file from <code>release-assets.githubusercontent.com</code>) rather than <code>lindera.dev</code>. A build from a checkout of the repository builds the dictionaries from source. With <code>LINDERA_BUILD_DICTIONARY_CACHE_DIR</code>, a later build uses the downloaded dictionary without network access. See <a href="getting_started/./environment_variables.html#lindera_build_dictionary_from_source"><code>LINDERA_BUILD_DICTIONARY_FROM_SOURCE</code></a> for when the build script builds from source instead, and <a href="getting_started/./environment_variables.html#lindera_build_dictionary_published_base_url"><code>LINDERA_BUILD_DICTIONARY_PUBLISHED_BASE_URL</code></a> for downloading from a mirror.</p>
-<p>Only the bundled dictionaries can be embedded. Build your own dictionary with <code>lindera build</code> and load it from its directory at runtime.</p>
+<p>Only the bundled dictionaries can be embedded. Build your own dictionary with <code>lindera dictionary build</code> and load it from its directory at runtime.</p>
 <p>See <a href="getting_started/../development/feature_flags.html">Feature Flags</a> for details.</p>
 </blockquote>
 <h2 id="environment-variables"><a class="header" href="#environment-variables">Environment Variables</a></h2>
@@ -545,7 +545,7 @@ cargo build --features=embed-ipadic
 <li>The value is an <code>http</code> or <code>https</code> URL; a trailing <code>/</code> is ignored. The build sends no credentials, so the mirror has to serve the files without authentication. A URL with a user name or a password is an error, as is one with a query or a fragment, which the build could not append the path to. An empty value means no mirror.</li>
 <li>The cache of <code>LINDERA_BUILD_DICTIONARY_CACHE_DIR</code> keeps a dictionary and a source archive by their SHA-256, not by the host they came from, so a build with a mirror uses what a build without one cached, and the other way round.</li>
 <li>Changing either variable does not rerun the build script, since the dictionary is the same from any host. A build script that failed, for example because it could not reach the original host, runs again on the next build.</li>
-<li>Only the build scripts read the variables. <code>lindera download</code> downloads its dictionaries from GitHub at run time.</li>
+<li>Only the build scripts read the variables. <code>lindera dictionary download</code> downloads its dictionaries from GitHub at run time.</li>
 </ul>
 <h3 id="lindera_build_dictionary_source_base_url"><a class="header" href="#lindera_build_dictionary_source_base_url">LINDERA_BUILD_DICTIONARY_SOURCE_BASE_URL</a></h3>
 <p>The mirror of the dictionary source archives, which the build downloads as <code>&lt;base&gt;/&lt;file_name&gt;</code> in place of <code>https://lindera.dev/&lt;file_name&gt;</code> (for UniDic, UniDic CWJ and UniDic CSJ, in place of NINJAL's URL, for ko-dic, in place of Bitbucket's, and for the JUMAN dictionary, in place of GitHub's). See <a href="getting_started/environment_variables.html#lindera_build_dictionary_published_base_url"><code>LINDERA_BUILD_DICTIONARY_PUBLISHED_BASE_URL</code></a>, which describes both variables.</p>
@@ -554,7 +554,7 @@ cargo build --features=embed-ipadic
 <pre><code class="language-shell">export LINDERA_BUILD_CONTEXT_ID_FREQ_FILE=/path/to/context_id_freq.txt
 cargo build --features=embed-unidic
 </code></pre>
-<p>Only the build scripts read it: <code>lindera build</code> takes the histogram from its <code>--context-id-freq</code> option, and the functions of the bindings that build a dictionary take it as an optional argument, <code>context_id_freq</code> (<code>contextIdFreq</code> in Node.js). Changing the variable, or the file it names, reruns the build script, and the cache of <code>LINDERA_BUILD_DICTIONARY_CACHE_DIR</code> compares the histogram's contents. With the variable set, the build script builds the dictionary from source rather than downloading the published one (see <a href="getting_started/environment_variables.html#lindera_build_dictionary_from_source"><code>LINDERA_BUILD_DICTIONARY_FROM_SOURCE</code></a>).</p>
+<p>Only the build scripts read it: <code>lindera dictionary build</code> takes the histogram from its <code>--context-id-freq</code> option, and the functions of the bindings that build a dictionary take it as an optional argument, <code>context_id_freq</code> (<code>contextIdFreq</code> in Node.js). Changing the variable, or the file it names, reruns the build script, and the cache of <code>LINDERA_BUILD_DICTIONARY_CACHE_DIR</code> compares the histogram's contents. With the variable set, the build script builds the dictionary from source rather than downloading the published one (see <a href="getting_started/environment_variables.html#lindera_build_dictionary_from_source"><code>LINDERA_BUILD_DICTIONARY_FROM_SOURCE</code></a>).</p>
 <p><code>LINDERA_CTX_FREQ_FILE</code>, the name of this variable up to v6, still works until v8.0.0, with a deprecation warning:</p>
 <pre><code class="language-text">warning: lindera-ko-dic@7.0.0: LINDERA_CTX_FREQ_FILE is deprecated and will be removed in v8.0.0; set LINDERA_BUILD_CONTEXT_ID_FREQ_FILE instead
 </code></pre>
@@ -609,14 +609,14 @@ cargo build --release -p lindera-cli --features embed-ipadic,embed-dependency-ip
 <h2 id="cli-variables"><a class="header" href="#cli-variables">CLI variables</a></h2>
 <p>The <code>lindera</code> command reads these variables; see <a href="getting_started/../lindera-cli/commands.html">Commands</a> of the Lindera CLI for the commands.</p>
 <h3 id="lindera_dictionaries_dir"><a class="header" href="#lindera_dictionaries_dir">LINDERA_DICTIONARIES_DIR</a></h3>
-<p>The <code>LINDERA_DICTIONARIES_DIR</code> environment variable names the dictionaries directory: <code>lindera download &lt;name&gt;</code> installs the dictionary in <code>&lt;dictionaries directory&gt;/&lt;name&gt;/</code>, <code>lindera list</code> lists the dictionaries there, and the error for a dictionary name given to <code>--dict</code> or <code>--system-dict</code> names the path there. Without it, the directory is <code>lindera/dictionaries</code> in the OS's local data directory:</p>
+<p>The <code>LINDERA_DICTIONARIES_DIR</code> environment variable names the dictionaries directory: <code>lindera dictionary download &lt;name&gt;</code> installs the dictionary in <code>&lt;dictionaries directory&gt;/&lt;name&gt;/</code>, <code>lindera dictionary list</code> lists the dictionaries there, and the error for a dictionary name given to <code>--dict</code> or <code>--system-dict</code> names the path there. Without it, the directory is <code>lindera/dictionaries</code> in the OS's local data directory:</p>
 <div class="table-wrapper"><table><thead><tr><th>OS</th><th>Default location</th></tr></thead><tbody>
 <tr><td>Linux</td><td><code>~/.local/share/lindera/dictionaries</code></td></tr>
 <tr><td>macOS</td><td><code>~/Library/Application Support/lindera/dictionaries</code></td></tr>
 <tr><td>Windows</td><td><code>%LOCALAPPDATA%\lindera\dictionaries</code></td></tr>
 </tbody></table>
 </div>
-<p>For example, with <code>LINDERA_DICTIONARIES_DIR=/var/lindera/dict</code>, <code>lindera download ipadic</code> installs to <code>/var/lindera/dict/ipadic/</code>. <code>lindera list</code> lists the dictionaries in the same directory.</p>
+<p>For example, with <code>LINDERA_DICTIONARIES_DIR=/var/lindera/dict</code>, <code>lindera dictionary download ipadic</code> installs to <code>/var/lindera/dict/ipadic/</code>. <code>lindera dictionary list</code> lists the dictionaries in the same directory.</p>
 <p><code>LINDERA_DATA_DIR</code>, the variable of the CLI before v7.0.0, keeps working until v8.0.0, with a warning on stderr: a value <code>&lt;dir&gt;</code> is read as <code>LINDERA_DICTIONARIES_DIR=&lt;dir&gt;/dictionaries</code>. For example, with <code>LINDERA_DATA_DIR=/home/user/.local/share/lindera</code>:</p>
 <pre><code class="language-text">Warning: LINDERA_DATA_DIR is deprecated and will be removed in v8.0.0; set LINDERA_DICTIONARIES_DIR=/home/user/.local/share/lindera/dictionaries instead
 </code></pre>
@@ -626,7 +626,7 @@ cargo build --release -p lindera-cli --features embed-ipadic,embed-dependency-ip
 <ul>
 <li>Not set: warnings and errors.</li>
 <li><code>RUST_LOG=error</code>: errors only, which hides the warnings. <code>RUST_LOG=off</code> writes no log messages at all.</li>
-<li><code>RUST_LOG=debug</code>: also debugging messages, such as the files <code>lindera build</code> reads and writes.</li>
+<li><code>RUST_LOG=debug</code>: also debugging messages, such as the files <code>lindera dictionary build</code> reads and writes.</li>
 </ul>
 <p>The setting does not change standard output, and the error of a command that fails is written whatever the setting. The messages are colored when standard error is a terminal; <code>RUST_LOG_STYLE=never</code> turns the colors off.</p>
 <h2 id="ruby-gem-build"><a class="header" href="#ruby-gem-build">Ruby gem build</a></h2>
@@ -917,16 +917,16 @@ let results = tokenizer.tokenize_nbest_with_lattice(text, &amp;mut lattice, 3, f
 東武スカイツリーライン,カスタム名詞,トウブスカイツリーライン
 とうきょうスカイツリー駅,カスタム名詞,トウキョウスカイツリーエキ
 </code></pre>
-<p>The surface (the first column) is used exactly as written: whitespace at its start or end is part of the word, and a surface may consist of whitespace only (IPADIC registers U+3000 this way). Only an empty surface is skipped. The same applies to the lexicon CSV files of a system dictionary built with <code>lindera build</code>.</p>
+<p>The surface (the first column) is used exactly as written: whitespace at its start or end is part of the word, and a surface may consist of whitespace only (IPADIC registers U+3000 this way). Only an empty surface is skipped. The same applies to the lexicon CSV files of a system dictionary built with <code>lindera dictionary build</code>.</p>
 <p>An entry that ends with whitespace keeps it in its token, as in MeCab, even when whitespace is skipped in the lattice (the default for every bundled dictionary except SudachiDict, see <a href="concepts/../lindera/segmenter.html#whitespace-handling">Whitespace Handling</a>). With whitespace skipped, however, an entry that starts with whitespace of the dictionary's <code>SPACE</code> category, or consists of such whitespace only, never matches, because no word starts on skipped whitespace. U+3000 is not in the <code>SPACE</code> category, so IPADIC's U+3000 entry still matches.</p>
 <p>Each dictionary type (IPADIC, UniDic, ko-dic, etc.) also supports a detailed CSV format with full control over context IDs, costs, and all feature fields. See the <a href="concepts/./dictionaries.html">Dictionaries</a> section for the detailed format of each dictionary type.</p>
 <h2 id="tied-entries"><a class="header" href="#tied-entries">Tied entries</a></h2>
 <p>Two entries tie when they have the same surface, the same left and right context IDs and the same cost: every path costs the same with either of them. A user entry that ties with a system entry is chosen over it, so a detailed entry that copies the surface, the context IDs and the cost of a system entry, for example to give the word another reading, takes its place in the output. MeCab chooses the system entry instead. Among tied user entries, the first row is chosen, as in MeCab (before v7, the last row was; see <a href="concepts/../migration_v6_to_v7.html#tied-entries-resolve-to-the-first-csv-row-as-in-mecab">Migrating from v6 to v7</a>). Simple entries get the cost and the context IDs from the dictionary's <code>metadata.json</code> (<code>default_word_cost</code>, <code>default_left_context_id</code> and <code>default_right_context_id</code>: <code>-10000</code>, <code>0</code> and <code>0</code> for IPADIC), so they practically never tie with a system entry.</p>
 <h2 id="context-ids"><a class="header" href="#context-ids">Context IDs</a></h2>
-<p>The left and right context IDs of a detailed entry must address a cell of the connection matrix of the system dictionary it is used with: the left context ID must be below the second value of that dictionary's <code>matrix.def</code> header, and the right context ID below the first, the bounds <code>lindera build</code> applies to the system dictionary itself. IPADIC's matrix is 1316 x 1316, for example.</p>
+<p>The left and right context IDs of a detailed entry must address a cell of the connection matrix of the system dictionary it is used with: the left context ID must be below the second value of that dictionary's <code>matrix.def</code> header, and the right context ID below the first, the bounds <code>lindera dictionary build</code> applies to the system dictionary itself. IPADIC's matrix is 1316 x 1316, for example.</p>
 <p>A user dictionary built from CSV together with its system dictionary is checked row by row as it is built, and the first row outside the matrix fails with an error that names its CSV line and surface:</p>
 <ul>
-<li><code>lindera build --user</code> when <code>--system-dict</code> names the system dictionary (<code>DictionaryBuilder::with_system_matrix</code> in the Rust API; see <a href="concepts/../lindera-cli/commands.html#context-id-check">Context ID check</a>)</li>
+<li><code>lindera dictionary build --user</code> when <code>--system-dict</code> names the system dictionary (<code>DictionaryBuilder::with_system_matrix</code> in the Rust API; see <a href="concepts/../lindera-cli/commands.html#context-id-check">Context ID check</a>)</li>
 <li>a <code>.csv</code> user dictionary that the configuration names (<code>Segmenter::from_config</code>, <code>TokenizerBuilder</code>), that <code>lindera tokenize --user-dict</code> names, or that the <code>TokenizerBuilder</code> of the Python, Node.js, Ruby and PHP bindings is given by path</li>
 <li>the loaders that load a user dictionary for a loaded system dictionary: <code>load_user_dictionary_for</code> in the Rust API, Python and Ruby, <code>loadUserDictionaryFor</code> in Node.js, <code>Lindera\Dictionary::loadUserFor</code> in PHP, and <code>loadUserDictionaryFromBytesFor</code> in WebAssembly</li>
 <li>the builders that build a user dictionary for a loaded system dictionary: <code>build_user_dictionary_for</code> in Python and Ruby, <code>buildUserDictionaryFor</code> in Node.js, and <code>Lindera\Dictionary::buildUserFor</code> in PHP</li>
@@ -935,7 +935,7 @@ let results = tokenizer.tokenize_nbest_with_lattice(text, &amp;mut lattice, 3, f
 <pre><code class="language-text">$ echo 東京スカイツリーへ行く | lindera tokenize -d embedded://ipadic -u userdic.csv
 Error: LinderaError { kind: Args, source: LinderaError(kind=Parse, source=failed to build tokenizer: LinderaError(kind=Content, source=user dictionary line 2 (surface: '東京スカイツリー'): left context id 60000 is out of range for the connection matrix (matrix.def size 1316 1316; left context ids must be below 1316)))
 </code></pre>
-<p>Otherwise the user dictionary is built without the system dictionary: a <code>.bin</code> that <code>lindera build --user</code> wrote without <code>--system-dict</code> or that a builder of the bindings wrote with metadata only (<code>build_user_dictionary</code> in Python and Ruby, <code>buildUserDictionary</code> in Node.js, <code>Lindera\Dictionary::buildUser</code> in PHP), or a user dictionary loaded with metadata only (<code>load_user_dictionary</code> in the Rust API, Python and Ruby, <code>loadUserDictionary</code> in Node.js, <code>Lindera\Dictionary::loadUser</code> in PHP, <code>loadUserDictionaryFromBytes</code> in WebAssembly). Its IDs are checked when the two dictionaries are combined: <code>Segmenter::try_new</code>, the configuration path, <code>lindera tokenize --user-dict</code>, and the <code>Tokenizer</code> constructors and builders of the language bindings return an error for the first entry outside the matrix. The error names the entry by its word id, which counts the rows from 0 in the order of their surfaces, and by its detail fields. The <code>.bin</code> built from the <code>userdic.csv</code> above gives:</p>
+<p>Otherwise the user dictionary is built without the system dictionary: a <code>.bin</code> that <code>lindera dictionary build --user</code> wrote without <code>--system-dict</code> or that a builder of the bindings wrote with metadata only (<code>build_user_dictionary</code> in Python and Ruby, <code>buildUserDictionary</code> in Node.js, <code>Lindera\Dictionary::buildUser</code> in PHP), or a user dictionary loaded with metadata only (<code>load_user_dictionary</code> in the Rust API, Python and Ruby, <code>loadUserDictionary</code> in Node.js, <code>Lindera\Dictionary::loadUser</code> in PHP, <code>loadUserDictionaryFromBytes</code> in WebAssembly). Its IDs are checked when the two dictionaries are combined: <code>Segmenter::try_new</code>, the configuration path, <code>lindera tokenize --user-dict</code>, and the <code>Tokenizer</code> constructors and builders of the language bindings return an error for the first entry outside the matrix. The error names the entry by its word id, which counts the rows from 0 in the order of their surfaces, and by its detail fields. The <code>.bin</code> built from the <code>userdic.csv</code> above gives:</p>
 <pre><code class="language-text">$ echo 東京スカイツリーへ行く | lindera tokenize -d embedded://ipadic -u user_dict/userdic.bin
 Error: LinderaError { kind: Args, source: LinderaError(kind=Parse, source=failed to build tokenizer: LinderaError(kind=Content, source=user dictionary entry 1 (名詞,固有名詞,一般,*,*,*,東京スカイツリー,トウキョウスカイツリー,トウキョウスカイツリー): left context id 60000 is out of range for the connection matrix (matrix.def size 1316 1316; left context ids must be below 1316)))
 </code></pre>
@@ -1010,7 +1010,7 @@ surface form. The simple three-column user-dictionary schema only supplies
 (<code>*</code> for IPADIC).</p>
 <h2 id="building-a-user-dictionary-with-cli"><a class="header" href="#building-a-user-dictionary-with-cli">Building a user dictionary with CLI</a></h2>
 <p>You can build a user dictionary from CSV to binary format using the CLI:</p>
-<pre><code class="language-shell">lindera build --src &lt;user_dictionary.csv&gt; --dest &lt;dest_dir&gt; --metadata &lt;metadata.json&gt; --user [--system-dict &lt;system_dictionary&gt;]
+<pre><code class="language-shell">lindera dictionary build --src &lt;user_dictionary.csv&gt; --dest &lt;dest_dir&gt; --metadata &lt;metadata.json&gt; --user [--system-dict &lt;system_dictionary&gt;]
 </code></pre>
 <p>With <code>--system-dict</code>, the build checks the context IDs against the system dictionary the user dictionary is for (see <a href="concepts/user_dictionary.html#context-ids">Context IDs</a>).</p>
 <h3 id="binary-vs-csv-user-dictionary"><a class="header" href="#binary-vs-csv-user-dictionary">Binary vs CSV user dictionary</a></h3>
@@ -1129,7 +1129,7 @@ tokenizer
 <li><code>StopReason::MaxIterations</code>: the cap set with <code>Trainer::max_iter</code>.</li>
 <li><code>StopReason::LineSearchFailed</code>: the line search of an iteration failed far from the optimum, where the norm of the gradient at the best weights of the run was still at least <code>1e-5</code> times its norm at the initial weights. The weights are the best ones of the run. A search direction with a component that is not finite, which the optimizer builds from a step that left the gradient unchanged, fails the line search too.</li>
 </ul>
-<p>While it trains, the optimizer writes the solver's name, <code>L-BFGS</code>, and then a line per iteration to standard error, such as <code>iter: 1, cost: 0.5948643217470097, best_cost: 0.5948643217470097, gamma: 0.47689090558496994</code>: the number of the iteration, its cost, the best cost so far, and the solver's key-value pairs, sorted by key. It writes them on the training thread through <code>console::write_line</code>, as a write to a blocking stream would: while the stream is full and non-blocking, as Node.js makes the standard streams of a <code>node --test</code> child, it waits until the stream takes the line, trying again after 1 ms, doubling up to 50 ms, and a line that the stream can no longer take, such as a pipe whose reader has exited, is dropped. It never panics, so the training gives the same result whatever happens to its output (<a href="https://github.com/lindera/lindera/issues/1312">#1312</a>). <code>lindera_trainer</code> writes its progress and warnings with the same function. So do <code>lindera-analysis</code>, for its warning about the configuration variables (<a href="https://github.com/lindera/lindera/issues/1315">#1315</a>), and <code>lindera-cli</code>, for its own messages on standard error (<a href="https://github.com/lindera/lindera/issues/1329">#1329</a>), which use <code>lindera-crf</code> with only its <code>console</code> feature. <code>console::write</code> writes in the same way without a newline, for the progress line that <code>lindera download</code> rewrites on a terminal.</p>
+<p>While it trains, the optimizer writes the solver's name, <code>L-BFGS</code>, and then a line per iteration to standard error, such as <code>iter: 1, cost: 0.5948643217470097, best_cost: 0.5948643217470097, gamma: 0.47689090558496994</code>: the number of the iteration, its cost, the best cost so far, and the solver's key-value pairs, sorted by key. It writes them on the training thread through <code>console::write_line</code>, as a write to a blocking stream would: while the stream is full and non-blocking, as Node.js makes the standard streams of a <code>node --test</code> child, it waits until the stream takes the line, trying again after 1 ms, doubling up to 50 ms, and a line that the stream can no longer take, such as a pipe whose reader has exited, is dropped. It never panics, so the training gives the same result whatever happens to its output (<a href="https://github.com/lindera/lindera/issues/1312">#1312</a>). <code>lindera_trainer</code> writes its progress and warnings with the same function. So do <code>lindera-analysis</code>, for its warning about the configuration variables (<a href="https://github.com/lindera/lindera/issues/1315">#1315</a>), and <code>lindera-cli</code>, for its own messages on standard error (<a href="https://github.com/lindera/lindera/issues/1329">#1329</a>), which use <code>lindera-crf</code> with only its <code>console</code> feature. <code>console::write</code> writes in the same way without a newline, for the progress line that <code>lindera dictionary download</code> rewrites on a terminal.</p>
 <h3 id="regularization"><a class="header" href="#regularization">Regularization</a></h3>
 <p>Configurable regularization strategies:</p>
 <ul>
@@ -1224,7 +1224,7 @@ tokenizer
 <h3 id="dictionary-format-version"><a class="header" href="#dictionary-format-version">Dictionary Format Version</a></h3>
 <p>A built dictionary directory records the on-disk layout it was written in, as <code>format_version</code> in <code>metadata.json</code>. <code>DictionaryBuilder::build_metadata</code> stamps the value from <code>DICTIONARY_FORMAT_VERSION</code> (<code>lindera-dictionary/src/dictionary/metadata.rs</code>) — the builder is the only thing that can state truthfully what it just wrote, so a value in the <em>source</em> <code>metadata.json</code> is ignored. Loading a dictionary directory checks the recorded version and fails with an actionable message if it does not match.</p>
 <p>The check matters because most artifacts have no header of their own: <code>matrix.mtx</code>, <code>dict.vals</code> and <code>dict.words</code> are raw arrays, so a dictionary from an older layout that happens to be a plausible length decodes into garbage rather than failing. A source <code>metadata.json</code> — the hand-written kind checked into each dictionary crate — describes build <em>inputs</em>, carries no <code>format_version</code>, and is never format-checked.</p>
-<p><code>build_metadata</code> stamps <code>lindera_version</code>, the version of Lindera that built the dictionary, in the same way. Loading does not check it: <code>lindera list</code> shows it, and <code>lindera download</code> downloads a dictionary again when it differs from the CLI's version. Dictionaries built before v7.0.0 do not have it.</p>
+<p><code>build_metadata</code> stamps <code>lindera_version</code>, the version of Lindera that built the dictionary, in the same way. Loading does not check it: <code>lindera dictionary list</code> shows it, and <code>lindera dictionary download</code> downloads a dictionary again when it differs from the CLI's version. Dictionaries built before v7.0.0 do not have it.</p>
 <p>Bump <code>DICTIONARY_FORMAT_VERSION</code> on any change to the bytes of a built artifact. That includes upgrading a dependency whose serialized form is written verbatim (<code>crawdad</code> for <code>dict.trie</code>, <code>rkyv</code> for <code>char_def.bin</code> and <code>unk.bin</code>, <code>daachorse</code> inside user dictionary <code>.bin</code> files), which is easy to overlook because no line of this crate changes. The build cache is keyed on the format version for exactly that reason.</p>
 <p>The current format version is 3. Version 2 (v6.0.0) replaced the system prefix dictionary's byte-wise daachorse Aho-Corasick automaton (<code>dict.da</code>) with a char-wise double-array trie (<code>dict.trie</code>) plus a <code>u32</code> prefix-sum index (<code>dict.valsidx</code>). Version 3 (v7.0.0) lists each code point's default category first in its <code>char_def.bin</code> row, followed by its other categories in category id order, because unknown words come from the default category only, as in MeCab; a version 2 row would silently give the wrong default category. Version 3 also covers the earlier 7.0.0 changes to what the builder writes (see <a href="lindera-dictionary/../migration_v6_to_v7.html">Migrating from v6 to v7</a>), and a later one, made before any release read version 3: <code>char_def.bin</code> records the format of <code>char.def</code> and, in Sudachi's format, the flags of each row (<a href="https://github.com/lindera/lindera/issues/1388">#1388</a>). Dictionaries at version 2 or earlier are rejected at load time with an actionable error. User dictionary <code>.bin</code> files were not affected by <em>that</em> change — but they are written by <code>daachorse</code>, so a <code>daachorse</code> upgrade does invalidate them, which is exactly why it belongs in the list above.</p>
 <h3 id="context-id-remapping"><a class="header" href="#context-id-remapping">Context ID Remapping</a></h3>
@@ -1243,7 +1243,7 @@ tokenizer
 <li><a href="https://docs.rs/lindera-dictionary">lindera-dictionary</a></li>
 </ul>
 <div style="break-before: page; page-break-before: always;"></div><h1 id="lindera-trainer"><a class="header" href="#lindera-trainer">Lindera Trainer</a></h1>
-<p>Lindera Trainer implements the CRF-based dictionary training pipeline (<code>lindera train</code>), turning an annotated corpus and a seed lexicon into a trained model that can be exported to MeCab-format dictionary source files and compiled into a binary dictionary. It builds on the runtime types of <code>lindera-dictionary</code> and the CRF core of <code>lindera-crf</code>. The crate can be used directly, or through the <code>lindera</code> facade's <code>train</code> feature, which re-exports it as <code>lindera::dictionary::trainer</code>.</p>
+<p>Lindera Trainer implements the CRF-based dictionary training pipeline (<code>lindera dictionary train</code>), turning an annotated corpus and a seed lexicon into a trained model that can be exported to MeCab-format dictionary source files and compiled into a binary dictionary. It builds on the runtime types of <code>lindera-dictionary</code> and the CRF core of <code>lindera-crf</code>. The crate can be used directly, or through the <code>lindera</code> facade's <code>train</code> feature, which re-exports it as <code>lindera::dictionary::trainer</code>.</p>
 <h2 id="key-features-3"><a class="header" href="#key-features-3">Key Features</a></h2>
 <ul>
 <li>CRF-based weight learning via <code>lindera-crf</code>, with L1, L2, and Elastic Net regularization</li>
@@ -1272,7 +1272,7 @@ tokenizer
 </code></pre>
 <h2 id="key-components-2"><a class="header" href="#key-components-2">Key Components</a></h2>
 <h3 id="trainerconfig"><a class="header" href="#trainerconfig">TrainerConfig</a></h3>
-<p>Parses the five training input files -- seed lexicon (<code>lex.csv</code>), character definition (<code>char.def</code>), unknown-word definition (<code>unk.def</code>), feature template (<code>feature.def</code>), and rewrite rules (<code>rewrite.def</code>) -- into the configuration consumed by <code>Trainer</code>. <code>TrainerConfig::from_readers</code> (or <code>from_paths</code>, its file-path convenience wrapper) extracts the surface/feature vocabulary from the seed lexicon, builds a <code>FeatureExtractor</code> from the parsed feature templates, builds a <code>DictionaryRewriter</code> from the rewrite rules, and assembles an in-memory <code>lindera_dictionary::dictionary::Dictionary</code> from the seed lexicon, the character definition and the unknown-word definition. <code>char.def</code> is parsed by the dictionary builder (<code>CharacterDefinitionBuilder::build_from_str</code>), so training sees the same character categories as the built dictionary; the default category of each character, which the <code>%t</code> feature uses, comes from the builder's <code>build_default_category_table</code>. The <code>Dictionary</code> (<code>dict()</code>) holds what the training lattices are built from: its <code>prefix_dictionary</code> (<code>system_lexicon()</code>) is the seed lexicon, a prefix dictionary over the seed surfaces whose word ID is the row index, and its <code>unknown_dictionary</code> (<code>unk_handler()</code>) holds the <code>unk.def</code> entries, read with the dictionary builder's <code>parse_unk</code>, one entry per line in file order. Their costs and context IDs are not used in training, and the <code>Dictionary</code>'s connection matrix is a placeholder. <code>TrainerConfig</code> also keeps the seed feature strings and the <code>unk.def</code> entries as <code>(category, feature string)</code> pairs in file order, from which the labels and the exported <code>unk.def</code> are made. In <code>unk.def</code>, lines that start with <code>#</code> and empty lines are skipped, and a line with fewer than five fields, or whose context IDs or cost are not numbers, is an error that names the line. As <code>mecab-dict-index</code> and <code>lindera build</code> do, <code>from_readers</code> also rejects a <code>char.def</code> range line that names a category not defined on an earlier line, a category defined twice, an <code>unk.def</code> line whose category <code>char.def</code> does not define, and a <code>char.def</code> category without an <code>unk.def</code> line (<code>lindera_dictionary::dictionary::unknown_dictionary::check_unknown_word_categories</code>), so that such input fails before training rather than when the exported files are built. It also exposes <code>surfaces()</code> and <code>features()</code>, the surfaces and the feature strings of the seed rows in row order, <code>get_features()</code>, a user lexicon accessible via <code>user_lexicon()</code> / <code>add_user_lexicon_entry()</code> / <code>load_user_lexicon_from_content()</code>, and <code>metadata()</code>.</p>
+<p>Parses the five training input files -- seed lexicon (<code>lex.csv</code>), character definition (<code>char.def</code>), unknown-word definition (<code>unk.def</code>), feature template (<code>feature.def</code>), and rewrite rules (<code>rewrite.def</code>) -- into the configuration consumed by <code>Trainer</code>. <code>TrainerConfig::from_readers</code> (or <code>from_paths</code>, its file-path convenience wrapper) extracts the surface/feature vocabulary from the seed lexicon, builds a <code>FeatureExtractor</code> from the parsed feature templates, builds a <code>DictionaryRewriter</code> from the rewrite rules, and assembles an in-memory <code>lindera_dictionary::dictionary::Dictionary</code> from the seed lexicon, the character definition and the unknown-word definition. <code>char.def</code> is parsed by the dictionary builder (<code>CharacterDefinitionBuilder::build_from_str</code>), so training sees the same character categories as the built dictionary; the default category of each character, which the <code>%t</code> feature uses, comes from the builder's <code>build_default_category_table</code>. The <code>Dictionary</code> (<code>dict()</code>) holds what the training lattices are built from: its <code>prefix_dictionary</code> (<code>system_lexicon()</code>) is the seed lexicon, a prefix dictionary over the seed surfaces whose word ID is the row index, and its <code>unknown_dictionary</code> (<code>unk_handler()</code>) holds the <code>unk.def</code> entries, read with the dictionary builder's <code>parse_unk</code>, one entry per line in file order. Their costs and context IDs are not used in training, and the <code>Dictionary</code>'s connection matrix is a placeholder. <code>TrainerConfig</code> also keeps the seed feature strings and the <code>unk.def</code> entries as <code>(category, feature string)</code> pairs in file order, from which the labels and the exported <code>unk.def</code> are made. In <code>unk.def</code>, lines that start with <code>#</code> and empty lines are skipped, and a line with fewer than five fields, or whose context IDs or cost are not numbers, is an error that names the line. As <code>mecab-dict-index</code> and <code>lindera dictionary build</code> do, <code>from_readers</code> also rejects a <code>char.def</code> range line that names a category not defined on an earlier line, a category defined twice, an <code>unk.def</code> line whose category <code>char.def</code> does not define, and a <code>char.def</code> category without an <code>unk.def</code> line (<code>lindera_dictionary::dictionary::unknown_dictionary::check_unknown_word_categories</code>), so that such input fails before training rather than when the exported files are built. It also exposes <code>surfaces()</code> and <code>features()</code>, the surfaces and the feature strings of the seed rows in row order, <code>get_features()</code>, a user lexicon accessible via <code>user_lexicon()</code> / <code>add_user_lexicon_entry()</code> / <code>load_user_lexicon_from_content()</code>, and <code>metadata()</code>.</p>
 <h3 id="corpus--example--word"><a class="header" href="#corpus--example--word">Corpus / Example / Word</a></h3>
 <p>Represent annotated training data. <code>Word</code> pairs a surface form with its (comma-joined) feature string. <code>Example</code> is one training sentence, built from a <code>Vec&lt;Word&gt;</code> whose surfaces are concatenated to reconstruct the original sentence text. <code>Corpus</code> is a collection of <code>Example</code>s; <code>Corpus::from_reader</code> parses tab-separated <code>surface&lt;TAB&gt;features</code> lines, treating blank lines or literal <code>EOS</code> lines as sentence boundaries.</p>
 <h3 id="featureextractor"><a class="header" href="#featureextractor">FeatureExtractor</a></h3>
@@ -1290,10 +1290,10 @@ tokenizer
 <p>Once the lattices are built, it prints a <code>Lattice statistics:</code> line with the number of gold tokens labelled each way (<code>gold_lexicon</code>, <code>gold_unknown</code>, <code>gold_virtual</code>), the number of virtual labels (<code>virtual_labels</code>), and the negative edges from the seed lexicon and from the unknown-word candidates (<code>negative_lexicon</code>, <code>negative_unknown</code>). When there are gold tokens and none is a seed word, or the gold tokens whose surface has seed rows but none with their feature string outnumber the seed words, it then writes a warning on stderr through <code>lindera_crf::console</code>, not through the <code>log</code> crate, for which the bindings install no logger. The warning gives the first such gold token next to the feature strings of the first five seed rows with its surface. <code>Trainer::max_grouping_len</code> caps unknown-word grouping with the runtime's meaning (characters beyond the first; <code>None</code>, the default, leaves it unbounded); the other builder methods set the regularization (L2 with <code>DEFAULT_LAMBDA</code>, 1.0, by default; <code>use_l2(false)</code> selects L1), the iteration cap, the tolerance of the convergence test (<code>Trainer::eta</code>, default <code>DEFAULT_ETA</code>, <code>5e-5</code>; see the <a href="lindera-trainer/../lindera-crf/architecture.html#trainer">lindera-crf architecture</a>) and the thread count. After training it prints why the optimizer stopped, with the number of iterations and of evaluations of the loss and its gradient. When an iteration left the objective unchanged or the line search failed far from the optimum, it then writes a warning on stderr, as for the warning about seed words.</p>
 <h3 id="model--serializablemodel"><a class="header" href="#model--serializablemodel">Model / SerializableModel</a></h3>
 <p><code>Model</code> is the trained model produced by <code>Trainer::train</code>. It owns the trained <code>lindera_crf::RawModel</code>, the <code>TrainerConfig</code> used to train it, the extracted feature weights and labels, the feature strings of the virtual labels, and any user lexicon entries added afterward via <code>read_user_lexicon</code>. It converts learned CRF weights into MeCab-compatible integer costs (<code>tocost(weight, cost_factor) = clamp(round(-weight * cost_factor), i16::MIN, i16::MAX)</code>, i.e. clamped to <code>[-32768, 32767]</code>), with the cost factor computed to make full use of the <code>i16</code> range (<code>calculate_cost_factor</code>). <code>Model</code> can serialize itself (<code>write_model</code>) and export dictionary source files directly.</p>
-<p><code>SerializableModel</code> is the plain-data, <code>rkyv</code>-serializable counterpart returned by <code>Model::read_model</code> when loading a previously trained model back from a reader (as done by the <code>lindera export</code> CLI command). It carries the same trained information as <code>Model</code> -- feature weights, labels, POS info, connection cost matrix, the <code>unk.def</code> entries (<code>unk_entries</code>, <code>(category, feature string)</code> pairs in file order), preserved <code>char.def</code>/<code>feature.def</code>/<code>rewrite.def</code> content, cost factor, and left/right context ID maps -- as owned data, without a <code>TrainerConfig</code>, and exposes its own writer methods for producing the dictionary export files.</p>
+<p><code>SerializableModel</code> is the plain-data, <code>rkyv</code>-serializable counterpart returned by <code>Model::read_model</code> when loading a previously trained model back from a reader (as done by the <code>lindera dictionary export</code> CLI command). It carries the same trained information as <code>Model</code> -- feature weights, labels, POS info, connection cost matrix, the <code>unk.def</code> entries (<code>unk_entries</code>, <code>(category, feature string)</code> pairs in file order), preserved <code>char.def</code>/<code>feature.def</code>/<code>rewrite.def</code> content, cost factor, and left/right context ID maps -- as owned data, without a <code>TrainerConfig</code>, and exposes its own writer methods for producing the dictionary export files.</p>
 <h4 id="model-public-methods"><a class="header" href="#model-public-methods"><code>Model</code> public methods</a></h4>
 <div class="table-wrapper"><table><thead><tr><th>Method</th><th>Description</th></tr></thead><tbody>
-<tr><td><code>read_user_lexicon&lt;R: Read&gt;(&amp;mut self, rdr: R) -&gt; Result&lt;()&gt;</code></td><td>Loads a user-defined lexicon (same <code>surface,left_id,right_id,cost,feature...</code> CSV format as the seed lexicon) into the model so that <code>write_dictionary</code> can fill in the parameters its entries do not give. As in MeCab's <code>mecab-dict-index</code>, the cost and the connection IDs are filled in separately: an empty cost is computed, and when either connection ID is empty or negative, both are inferred. An entry whose parameters are <code>0,0,0</code> gets all three, as in Vibrato's trainer (<code>mecab-dict-index</code> keeps them). A connection ID or cost that is neither empty nor a number in its range is an error that names the entry, and no entry is added then; <code>mecab-dict-index</code> reads such a value as a number with <code>atoi</code>, but <code>lindera build</code> rejects it. Must be called before writing the dictionary if a user lexicon is needed.</td></tr>
+<tr><td><code>read_user_lexicon&lt;R: Read&gt;(&amp;mut self, rdr: R) -&gt; Result&lt;()&gt;</code></td><td>Loads a user-defined lexicon (same <code>surface,left_id,right_id,cost,feature...</code> CSV format as the seed lexicon) into the model so that <code>write_dictionary</code> can fill in the parameters its entries do not give. As in MeCab's <code>mecab-dict-index</code>, the cost and the connection IDs are filled in separately: an empty cost is computed, and when either connection ID is empty or negative, both are inferred. An entry whose parameters are <code>0,0,0</code> gets all three, as in Vibrato's trainer (<code>mecab-dict-index</code> keeps them). A connection ID or cost that is neither empty nor a number in its range is an error that names the entry, and no entry is added then; <code>mecab-dict-index</code> reads such a value as a number with <code>atoi</code>, but <code>lindera dictionary build</code> rejects it. Must be called before writing the dictionary if a user lexicon is needed.</td></tr>
 <tr><td><code>write_model&lt;W: Write&gt;(&amp;self, writer: &amp;mut W) -&gt; Result&lt;()&gt;</code></td><td>Serializes the full trained model (feature weights, labels, POS info, connection matrix, <code>unk.def</code> entries, preserved definition file contents, cost factor, left/right ID maps) to <code>rkyv</code> binary format, with <code>metadata.version</code> set to <code>model::MODEL_FORMAT_VERSION</code> (<code>3.0.0</code>). The stored matrix size covers every context ID of the model, whether or not a weight survived for it. The output is byte-reproducible: the connection matrix is an ordered map and the <code>unk.def</code> entries a <code>Vec</code>, so the bytes depend only on the model's contents.</td></tr>
 <tr><td><code>read_model&lt;R: Read&gt;(reader: R) -&gt; Result&lt;SerializableModel&gt;</code></td><td>Associated function. Deserializes a <code>SerializableModel</code> from data written by <code>write_model</code>. It tries <code>rkyv</code> first, and falls back to legacy JSON only when the payload actually begins a JSON object; anything else is reported as a format mismatch with the instruction to re-train. A model, in either format, whose <code>metadata.version</code> is not <code>MODEL_FORMAT_VERSION</code> is rejected with the same instruction, so every model written before 7.0.0 must be retrained. Backfills <code>feature_sets</code> from <code>feature_weights</code> for older models that predate that field.</td></tr>
 <tr><td><code>write_dictionary&lt;W1, W2, W3, W4&gt;(&amp;self, lexicon_wtr, connector_wtr, unk_handler_wtr, user_lexicon_wtr) -&gt; Result&lt;()&gt;</code></td><td>Convenience method that writes the lexicon, connection cost matrix, unknown-word dictionary, and user lexicon in one call. The user lexicon is written from the entries loaded by <code>read_user_lexicon</code>, in input order. An entry without connection IDs gets those that <code>lex.csv</code> gives the seed row whose feature is the most similar to its own. An entry without a cost gets the one MeCab's <code>calcCost</code> computes: the sum of the trained weights of its unigram features, converted with <code>tocost</code> and the cost factor of <code>lex.csv</code>. Its features are made as a seed row's are, from the rewritten feature, the default category of its first character (<code>%t</code>) and its surface (<code>%w</code>, which MeCab does not accept in a unigram template), so an entry whose feature and first character's category are those of a seed row gets the cost <code>lex.csv</code> gives that row; a feature the model has no weight for adds nothing. A parameter the entry gives is written as it is. The most similar row is the one with the highest score, where each column equal to the entry's at the same position scores more the earlier it is, and the first one on a tie. An entry without connection IDs whose feature has no column in common with any seed row is an error, as in MeCab's <code>mecab-dict-index</code>, and nothing is written then.</td></tr>
@@ -1312,9 +1312,9 @@ tokenizer
 </tbody></table>
 </div>
 <h4 id="serializablemodel-public-methods"><a class="header" href="#serializablemodel-public-methods"><code>SerializableModel</code> public methods</a></h4>
-<p>Available on the value returned by <code>Model::read_model</code>, for re-exporting dictionary source files from a previously trained and serialized model (used by the <code>lindera export</code> CLI command and the export functions of the Python, Node.js, Ruby and PHP bindings):</p>
+<p>Available on the value returned by <code>Model::read_model</code>, for re-exporting dictionary source files from a previously trained and serialized model (used by the <code>lindera dictionary export</code> CLI command and the export functions of the Python, Node.js, Ruby and PHP bindings):</p>
 <div class="table-wrapper"><table><thead><tr><th>Method</th><th>Description</th></tr></thead><tbody>
-<tr><td><code>export(&amp;self, output_dir: &amp;Path, base_metadata: Option&lt;&amp;Path&gt;) -&gt; Result&lt;Vec&lt;PathBuf&gt;&gt;</code></td><td>Writes the dictionary source files to <code>output_dir</code>, which it creates when it does not exist, with the methods below: <code>lex.csv</code>, <code>matrix.def</code>, <code>unk.def</code>, <code>char.def</code>, <code>feature.def</code>, <code>rewrite.def</code>, <code>left-id.def</code> and <code>right-id.def</code>, and <code>metadata.json</code> (<code>update_metadata_json</code>) when <code>base_metadata</code> is given. Returns the paths written, in that order. <code>lindera export</code> and the bindings' export functions call it, so they write the same files. <code>metadata.json</code> is made first, so a base <code>metadata.json</code> that cannot be read fails with no file written; an error names the file.</td></tr>
+<tr><td><code>export(&amp;self, output_dir: &amp;Path, base_metadata: Option&lt;&amp;Path&gt;) -&gt; Result&lt;Vec&lt;PathBuf&gt;&gt;</code></td><td>Writes the dictionary source files to <code>output_dir</code>, which it creates when it does not exist, with the methods below: <code>lex.csv</code>, <code>matrix.def</code>, <code>unk.def</code>, <code>char.def</code>, <code>feature.def</code>, <code>rewrite.def</code>, <code>left-id.def</code> and <code>right-id.def</code>, and <code>metadata.json</code> (<code>update_metadata_json</code>) when <code>base_metadata</code> is given. Returns the paths written, in that order. <code>lindera dictionary export</code> and the bindings' export functions call it, so they write the same files. <code>metadata.json</code> is made first, so a base <code>metadata.json</code> that cannot be read fails with no file written; an error names the file.</td></tr>
 <tr><td><code>write_lexicon&lt;W: Write&gt;(&amp;self, writer: &amp;mut W) -&gt; Result&lt;()&gt;</code></td><td>Writes <code>lex.csv</code>-style entries from the stored <code>feature_sets</code>, <code>labels</code>, and <code>pos_info</code>, skipping the <code>unk.def</code> entry labels that follow the seed rows.</td></tr>
 <tr><td><code>write_connection_costs&lt;W: Write&gt;(&amp;self, writer: &amp;mut W) -&gt; Result&lt;()&gt;</code></td><td>Writes the dense <code>matrix.def</code>-style connection cost matrix from the stored <code>connection_matrix</code>, <code>max_left_id</code>, and <code>max_right_id</code>: <code>max_right_id + 1</code> rows by <code>max_left_id + 1</code> columns, which cover every context ID of the model even when no bigram weight survived training. A cell missing from <code>connection_matrix</code>, a connection without a trained weight, gets 0, as in <code>Model::write_connection_costs</code>.</td></tr>
 <tr><td><code>write_unknown_dictionary&lt;W: Write&gt;(&amp;self, writer: &amp;mut W) -&gt; Result&lt;()&gt;</code></td><td>Writes one <code>unk.def</code> line for each stored entry of <code>unk_entries</code>, in file order, with its category name, learned connection IDs and cost, and feature string.</td></tr>
@@ -1520,7 +1520,7 @@ Requires the <code>mmap</code> cargo feature (enabled by default).</p>
 </span><span class="boring">fn main() {
 </span>let segmenter = Segmenter::new(Mode::Normal, dictionary, None).break_characters("");
 <span class="boring">}</span></code></pre></pre>
-<p><code>･</code> (U+FF65) is not in the default: every bundled dictionary puts it in the symbol category, apart from the halfwidth katakana, so no unknown word runs through it anyway. The configuration key <code>break_characters</code>, the CLI flags <code>--break-characters</code> and <code>--disable-break-characters</code>, and the bindings' <code>set_break_characters</code> (<code>setBreakCharacters</code>) set the same thing. Train a dictionary with the break characters it will be used with: <code>Trainer::break_characters</code> and the same two flags of <code>lindera train</code> set them, with the same default.</p>
+<p><code>･</code> (U+FF65) is not in the default: every bundled dictionary puts it in the symbol category, apart from the halfwidth katakana, so no unknown word runs through it anyway. The configuration key <code>break_characters</code>, the CLI flags <code>--break-characters</code> and <code>--disable-break-characters</code>, and the bindings' <code>set_break_characters</code> (<code>setBreakCharacters</code>) set the same thing. Train a dictionary with the break characters it will be used with: <code>Trainer::break_characters</code> and the same two flags of <code>lindera dictionary train</code> set them, with the same default.</p>
 <h2 id="left-space-penalty-korean"><a class="header" href="#left-space-penalty-korean">Left-Space Penalty (Korean)</a></h2>
 <p>MeCab-based Korean analyzers (mecab-ko with mecab-ko-dic, Lucene's nori) add a cost to a candidate that starts right after whitespace when its part-of-speech tag is one that attaches to the preceding word without a space: particles (<code>J*</code>), endings (<code>E*</code>), the copula (<code>VCP</code>) and derivational suffixes (<code>XS*</code>). Without it, <code>검색 이 잘 된다</code> reads <code>이</code> as the subject particle <code>JKS</code> rather than the interjection <code>IC</code>. Lindera applies the same penalty by default for dictionaries that ship the rules in their metadata (ko-dic does); other dictionaries are unaffected. Opt out with <code>Segmenter::space_penalty(None)</code>, <code>"space_penalty": false</code> in the config, or <code>--disable-space-penalty</code> on the CLI. Together with <code>skip_whitespace(false)</code>, this turns off both changes since v6.0 in how Korean is read around spaces (this penalty and whitespace skipping), but not the other output changes since then, such as the split of punctuation runs like <code>."</code> (see <a href="lindera/../migration_v6_to_v7.html#unknown-words-start-at-every-position-as-in-mecab">Migrating from v6 to v7</a>).</p>
 <p><code>SpacePenaltyConfig</code> is a list of rules, each pairing first part-of-speech tags with a cost. A candidate is matched by the part of its tag before the first <code>+</code> (for ko-dic <code>Inflect</code> rows, the <code>first_part_of_speech</code> column); the first matching rule wins and unlisted tags cost nothing. mecab-ko-dic's <code>dicrc</code> rules translate to:</p>
@@ -2600,16 +2600,16 @@ lindera-dependency = "7.1"
 <div style="break-before: page; page-break-before: always;"></div><h1 id="quick-start-1"><a class="header" href="#quick-start-1">Quick Start</a></h1>
 <p>This page parses one sentence with the model that Lindera releases, from the command line and from Rust. It needs Lindera 7.1.0 or later.</p>
 <h2 id="getting-the-dictionary-and-the-model"><a class="header" href="#getting-the-dictionary-and-the-model">Getting the dictionary and the model</a></h2>
-<p>The model for IPADIC goes with the IPADIC dictionary. <code>lindera download</code> installs both, and prints the path to pass on:</p>
-<pre><code class="language-shell">% lindera download ipadic
+<p>The model for IPADIC goes with the IPADIC dictionary. <code>lindera dictionary download</code> installs both, and prints the path to pass on:</p>
+<pre><code class="language-shell">% lindera dictionary download ipadic
 /home/user/.local/share/lindera/dictionaries/ipadic
 % lindera dependency download ipadic
 /home/user/.local/share/lindera/dictionaries/dependency-ipadic/dependency.model
 </code></pre>
-<p>The first is the directory of the dictionary, the second the model file. <code>$(lindera download &lt;name&gt;)</code> gives each to a script.</p>
+<p>The first is the directory of the dictionary, the second the model file. <code>$(lindera dictionary download &lt;name&gt;)</code> gives each to a script.</p>
 <h2 id="with-the-lindera-command"><a class="header" href="#with-the-lindera-command">With the <code>lindera</code> command</a></h2>
 <p>The token filter <code>japanese_dependency</code> writes on every token its bunsetsu and the bunsetsu that one depends on:</p>
-<pre><code class="language-shell">% DICT=$(lindera download ipadic)
+<pre><code class="language-shell">% DICT=$(lindera dictionary download ipadic)
 % MODEL=$(lindera dependency download ipadic)
 % echo "彼は赤い花を見た。" | lindera tokenize --dict "$DICT" --output json \
     --token-filter "japanese_dependency:{\"model\":\"$MODEL\"}"
@@ -2660,7 +2660,7 @@ use lindera::mode::Mode;
 use lindera::segmenter::Segmenter;
 
 fn main() -&gt; lindera::LinderaResult&lt;()&gt; {
-    // The paths that `lindera download ipadic` and
+    // The paths that `lindera dictionary download ipadic` and
     // `lindera dependency download ipadic` print.
     let mut args = std::env::args().skip(1);
     let dictionary = args.next().expect("the directory of the dictionary");
@@ -2699,7 +2699,7 @@ fn main() -&gt; lindera::LinderaResult&lt;()&gt; {
 <p>For what the result says, on more kinds of sentence, and for a program that uses it, see <a href="lindera-dependency/./reading_the_result.html">Reading and Using the Result</a>.</p>
 <div style="break-before: page; page-break-before: always;"></div><h1 id="reading-and-using-the-result"><a class="header" href="#reading-and-using-the-result">Reading and Using the Result</a></h1>
 <p>This page is for a reader who has run the <a href="lindera-dependency/./quickstart.html">Quick Start</a> and wants to know what the result says: what a bunsetsu and a dependency are, how to read the result of several kinds of sentence, how to use it in a program, and how far to trust it.</p>
-<p>Every output on this page was made with the model a release of Lindera builds for IPADIC and the IPADIC dictionary, the two that <code>lindera dependency download ipadic</code> and <code>lindera download ipadic</code> install. In the commands, <code>$MODEL</code> and <code>$DICT</code> are the two paths those commands print, as in the Quick Start.</p>
+<p>Every output on this page was made with the model a release of Lindera builds for IPADIC and the IPADIC dictionary, the two that <code>lindera dependency download ipadic</code> and <code>lindera dictionary download ipadic</code> install. In the commands, <code>$MODEL</code> and <code>$DICT</code> are the two paths those commands print, as in the Quick Start.</p>
 <h2 id="bunsetsu-and-dependencies"><a class="header" href="#bunsetsu-and-dependencies">Bunsetsu and dependencies</a></h2>
 <p>A Japanese sentence is a sequence of <strong>bunsetsu</strong> (文節): the smallest pieces a speaker can pause between. A bunsetsu is one content word, with the particles and auxiliaries that follow it:</p>
 <pre><code class="language-text">太郎は | 本を | 読んだ。
@@ -2915,7 +2915,7 @@ fn print_dependents(bunsetsu: &amp;[Bunsetsu], parts_of_speech: &amp;[&amp;str])
 }
 
 fn main() -&gt; lindera::LinderaResult&lt;()&gt; {
-    // The paths that `lindera download ipadic` and
+    // The paths that `lindera dictionary download ipadic` and
     // `lindera dependency download ipadic` print.
     let mut args = std::env::args().skip(1);
     let dictionary = args.next().expect("the directory of the dictionary");
@@ -3778,7 +3778,7 @@ archive: 61f9c243c462779d83879f9468d40b8f207067f7b1d6c6f8e5fc89d20faed690  linde
 </tbody></table>
 </div>
 <p>A model is for one dictionary. The three UniDic dictionaries do not segment and tag alike, and the model for <code>unidic-cwj</code> is <a href="lindera-dependency/model_file.html#checking-the-dictionary">refused</a> with the morphemes of <code>unidic</code>. UniDic CSJ is a dictionary for spoken language, and the training data is written language.</p>
-<p>Nothing embeds UniDic to train a model: <code>build_model.sh</code> takes the directory of the dictionary with <code>--dict</code>, or installs the one of the release of the version of the workspace with <code>lindera download</code>. A release trains each model with the dictionary it has just built, measures it on the files it was not trained on, and stops when a count is not the one of the <a href="lindera-dependency/./parsing.html#with-unidic">documentation</a>, as it does for IPADIC.</p>
+<p>Nothing embeds UniDic to train a model: <code>build_model.sh</code> takes the directory of the dictionary with <code>--dict</code>, or installs the one of the release of the version of the workspace with <code>lindera dictionary download</code>. A release trains each model with the dictionary it has just built, measures it on the files it was not trained on, and stops when a count is not the one of the <a href="lindera-dependency/./parsing.html#with-unidic">documentation</a>, as it does for IPADIC.</p>
 <p>The four models, on the test file of UD Japanese-GSD converted with each dictionary, on one core of an AMD Ryzen AI Max+ 395; the speeds are sentences per second, from one run each, and differ by a few percent from one run to another:</p>
 <div class="table-wrapper"><table><thead><tr><th>Dictionary</th><th>Size of the file (bytes)</th><th>Of which the chunker</th><th>Chunking</th><th>Parsing the bunsetsu of the answer</th><th>Chunking and parsing</th><th>From text, with the tokenizer</th><th>Loading the dictionary and the model</th><th>The token filter, microseconds per token</th></tr></thead><tbody>
 <tr><td>IPADIC</td><td>6,258,554</td><td>261,857</td><td>20,500</td><td>17,500</td><td>8,900</td><td>7,000</td><td>5 ms</td><td>5.3</td></tr>
@@ -3952,7 +3952,7 @@ bytes: 52011417
 seconds: 4.0
 The models of CaboCha are limited to research and personal use, and so is this file: do not distribute it.
 </code></pre>
-<p>The file is a model for <code>jumandic</code>. <code>lindera-dependency</code> embeds no dictionary but IPADIC, so <code>--dict</code> takes the directory of the JUMAN dictionary, which <code>lindera download jumandic</code> installs, from 7.1.0 on, and <a href="lindera-dependency/../lindera-jumandic/build.html"><code>lindera build</code></a> makes from the source:</p>
+<p>The file is a model for <code>jumandic</code>. <code>lindera-dependency</code> embeds no dictionary but IPADIC, so <code>--dict</code> takes the directory of the JUMAN dictionary, which <code>lindera dictionary download jumandic</code> installs, from 7.1.0 on, and <a href="lindera-dependency/../lindera-jumandic/build.html"><code>lindera dictionary build</code></a> makes from the source:</p>
 <pre><code class="language-sh">echo "太郎は花子が読んでいる本を次郎に渡した。" \
     | lindera dependency parse --dict jumandic --model cabocha-juman.model
 </code></pre>
@@ -3994,7 +3994,7 @@ bytes: 47727972
 seconds: 3.0
 The models of CaboCha are limited to research and personal use, and so is this file: do not distribute it.
 </code></pre>
-<p>The file is a model for <code>unidic</code>, the dictionary built from unidic-mecab 2.1.2. Lindera has three UniDic dictionaries, which have the columns a model reads at the same places, and a model file is for one dictionary by its name: <code>--dictionary unidic-cwj</code> or <code>--dictionary unidic-csj</code> makes the model one for another of them. CaboCha's page does not say which UniDic its model was trained with. <code>--dict</code> takes the directory of the dictionary, which <code>lindera download unidic</code> installs:</p>
+<p>The file is a model for <code>unidic</code>, the dictionary built from unidic-mecab 2.1.2. Lindera has three UniDic dictionaries, which have the columns a model reads at the same places, and a model file is for one dictionary by its name: <code>--dictionary unidic-cwj</code> or <code>--dictionary unidic-csj</code> makes the model one for another of them. CaboCha's page does not say which UniDic its model was trained with. <code>--dict</code> takes the directory of the dictionary, which <code>lindera dictionary download unidic</code> installs:</p>
 <pre><code class="language-sh">echo "太郎は花子が読んでいる本を次郎に渡した。" \
     | lindera dependency parse --dict unidic --model cabocha-unidic.model
 </code></pre>
@@ -4522,8 +4522,8 @@ let schema = Schema {
     --output train.lattice
 </code></pre>
 <p><code>--dict</code> also takes the directory of a dictionary built for Lindera; the <code>train</code> feature alone is then enough.</p>
-<p>The <a href="lindera-dependency/./head_and_function_word.html">schema</a> is the one of the dictionary: <code>convert</code> reads the name of the dictionary from its metadata. There are schemas for <code>ipadic</code>, <code>unidic</code>, <code>unidic-cwj</code> and <code>unidic-csj</code>. For UniDic, give the directory of the dictionary, such as the one <a href="lindera-dependency/../lindera-cli/commands.html"><code>lindera download</code></a> installs:</p>
-<pre><code class="language-shell">dictionary=$(lindera download unidic-cwj)
+<p>The <a href="lindera-dependency/./head_and_function_word.html">schema</a> is the one of the dictionary: <code>convert</code> reads the name of the dictionary from its metadata. There are schemas for <code>ipadic</code>, <code>unidic</code>, <code>unidic-cwj</code> and <code>unidic-csj</code>. For UniDic, give the directory of the dictionary, such as the one <a href="lindera-dependency/../lindera-cli/commands.html"><code>lindera dictionary download</code></a> installs:</p>
+<pre><code class="language-shell">dictionary=$(lindera dictionary download unidic-cwj)
 cargo run --release -p lindera-cli -- dependency convert \
     --dict "$dictionary" \
     --input ja_gsd-ud-train.conllu \
@@ -4697,7 +4697,7 @@ paired sentences: both 887, first only 4, second only 12, neither 6121, McNemar 
 <li><a href="https://github.com/lindera/lindera/releases">https://github.com/lindera/lindera/releases</a></li>
 </ul>
 <h2 id="obtaining-dictionaries-1"><a class="header" href="#obtaining-dictionaries-1">Obtaining Dictionaries</a></h2>
-<p>Lindera does not bundle dictionaries with the binary. The easiest way to obtain one is the <code>download</code> subcommand, which fetches the pre-built dictionary matching the CLI version, installs it in the dictionaries directory (<code>~/.local/share/lindera/dictionaries/ipadic</code> on Linux) and prints its path, which <code>--dict</code> takes:</p>
+<p>Lindera does not bundle dictionaries with the binary. The easiest way to obtain one is the <code>dictionary download</code> command, which fetches the pre-built dictionary matching the CLI version, installs it in the dictionaries directory (<code>~/.local/share/lindera/dictionaries/ipadic</code> on Linux) and prints its path, which <code>--dict</code> takes:</p>
 <pre><code class="language-shell">% DICT_DIR=$(lindera dictionary download ipadic)
 % echo "関西国際空港限定トートバッグ" | lindera tokenize --dict "$DICT_DIR"
 </code></pre>
@@ -6473,7 +6473,7 @@ build_dictionary("/path/to/input_dir", "/path/to/output_dir", metadata)
 </code></pre>
 <p>The input directory should contain the dictionary source files (CSV lexicon, matrix.def, etc.).</p>
 <p>Metadata loaded with <code>Metadata.from_json_file</code> keeps the <code>space_penalty</code> rules of the <code>metadata.json</code>, and the built dictionary ships them. For ko-dic this means the left-space penalty stays on by default in the dictionary you build; turn it off per tokenizer with <code>TokenizerBuilder.set_space_penalty(False)</code> (see <a href="lindera-python/./tokenizer_api.html#set_space_penaltyvalue">Tokenizer API</a>). A <code>Metadata</code> created with the constructor carries no rules.</p>
-<p>Metadata loaded with <code>Metadata.from_json_file</code> also keeps <code>connection_id_mapping</code>, which the <code>metadata.json</code> of ko-dic, UniDic, UniDic CWJ and UniDic CSJ enables. The build then relabels the context IDs of the connection matrix by access frequency, as <code>lindera build</code> does, to improve the cache locality of connection-cost lookups; the results of tokenization do not change. Pass a context-ID frequency histogram as <code>context_id_freq</code>, such as the <code>context_id_freq.txt</code> of the dictionary crate, to rank the IDs by their frequency in a corpus, as <code>lindera build --context-id-freq</code> does. Without one, the IDs are ranked by the count of dictionary entries, a much weaker proxy. A dictionary without <code>connection_id_mapping</code> does not read the histogram.</p>
+<p>Metadata loaded with <code>Metadata.from_json_file</code> also keeps <code>connection_id_mapping</code>, which the <code>metadata.json</code> of ko-dic, UniDic, UniDic CWJ and UniDic CSJ enables. The build then relabels the context IDs of the connection matrix by access frequency, as <code>lindera dictionary build</code> does, to improve the cache locality of connection-cost lookups; the results of tokenization do not change. Pass a context-ID frequency histogram as <code>context_id_freq</code>, such as the <code>context_id_freq.txt</code> of the dictionary crate, to rank the IDs by their frequency in a corpus, as <code>lindera dictionary build --context-id-freq</code> does. Without one, the IDs are ranked by the count of dictionary entries, a much weaker proxy. A dictionary without <code>connection_id_mapping</code> does not read the histogram.</p>
 <pre><code class="language-python">metadata = Metadata.from_json_file("/path/to/lindera-ko-dic/metadata.json")
 build_dictionary(
     "/path/to/mecab-ko-dic",
@@ -6805,7 +6805,7 @@ lindera.train(
 <tr><td><code>lambda_</code></td><td><code>float</code></td><td><code>1.0</code></td><td>Regularization coefficient, finite and &gt;= 0; <code>0</code> disables regularization for every type; with L2, MeCab's <code>-c C</code> is <code>1 / C</code>, so 1.0 is MeCab's <code>-c 1.0</code></td></tr>
 <tr><td><code>max_iter</code></td><td><code>int</code></td><td><code>100</code></td><td>Maximum number of training iterations, 1 or more; training stops earlier once the objective converges (see <code>eta</code>)</td></tr>
 <tr><td><code>max_threads</code></td><td><code>int</code> or <code>None</code></td><td><code>None</code></td><td>Number of threads, 1 or more (None = auto-detect CPU cores)</td></tr>
-<tr><td><code>regularization</code></td><td><code>str</code></td><td><code>"l2"</code></td><td>Regularization type: <code>"l1"</code>, <code>"l2"</code> or <code>"elasticnet"</code>, in any case (<code>"elastic_net"</code> and <code>"elastic-net"</code> also select Elastic Net), as <code>lindera train --regularization</code> takes it</td></tr>
+<tr><td><code>regularization</code></td><td><code>str</code></td><td><code>"l2"</code></td><td>Regularization type: <code>"l1"</code>, <code>"l2"</code> or <code>"elasticnet"</code>, in any case (<code>"elastic_net"</code> and <code>"elastic-net"</code> also select Elastic Net), as <code>lindera dictionary train --regularization</code> takes it</td></tr>
 <tr><td><code>elastic_net_l1_ratio</code></td><td><code>float</code></td><td><code>0.5</code></td><td>L1 ratio of Elastic Net regularization, between 0 and 1; <code>0</code> uses only L2, <code>1</code> uses only L1; used only with <code>"elasticnet"</code></td></tr>
 <tr><td><code>eta</code></td><td><code>float</code></td><td><code>5e-5</code></td><td>Tolerance of the convergence test, finite and &gt;= 0: training stops before <code>max_iter</code> once the relative change of the objective stays below it for 3 iterations in a row; <code>0</code> disables the test</td></tr>
 </tbody></table>
@@ -6830,7 +6830,7 @@ lindera.export(
 <tr><td><code>metadata</code></td><td><code>str</code> or <code>None</code></td><td><code>None</code></td><td>Path to a base metadata.json file</td></tr>
 </tbody></table>
 </div>
-<p>The export creates the following files in the output directory, the same files that <a href="lindera-python/../lindera-cli/commands.html#export"><code>lindera export</code></a> creates:</p>
+<p>The export creates the following files in the output directory, the same files that <a href="lindera-python/../lindera-cli/commands.html#export"><code>lindera dictionary export</code></a> creates:</p>
 <ul>
 <li><code>lex.csv</code> -- Lexicon entries with trained costs</li>
 <li><code>matrix.def</code> -- Connection cost matrix</li>
@@ -7524,7 +7524,7 @@ buildDictionary("/path/to/input_dir", "/path/to/output_dir", metadata);
 <pre><code class="language-javascript">const metadata = Metadata.fromJsonFile("/path/to/lindera-ko-dic/metadata.json");
 buildDictionary("/path/to/mecab-ko-dic", "/path/to/output_dir", metadata);
 </code></pre>
-<p><code>Metadata.fromJsonFile()</code> also keeps <code>connection_id_mapping</code>, which the <code>metadata.json</code> of ko-dic, UniDic, UniDic CWJ and UniDic CSJ enables. The build then relabels the context IDs of the connection matrix by access frequency, as <code>lindera build</code> does, to improve the cache locality of connection-cost lookups; the results of tokenization do not change. Pass a context-ID frequency histogram as the fourth argument, <code>contextIdFreq</code>, such as the <code>context_id_freq.txt</code> of the dictionary crate, to rank the IDs by their frequency in a corpus, as <code>lindera build --context-id-freq</code> does. Without one, the IDs are ranked by the count of dictionary entries, a much weaker proxy. A dictionary without <code>connection_id_mapping</code> does not read the histogram.</p>
+<p><code>Metadata.fromJsonFile()</code> also keeps <code>connection_id_mapping</code>, which the <code>metadata.json</code> of ko-dic, UniDic, UniDic CWJ and UniDic CSJ enables. The build then relabels the context IDs of the connection matrix by access frequency, as <code>lindera dictionary build</code> does, to improve the cache locality of connection-cost lookups; the results of tokenization do not change. Pass a context-ID frequency histogram as the fourth argument, <code>contextIdFreq</code>, such as the <code>context_id_freq.txt</code> of the dictionary crate, to rank the IDs by their frequency in a corpus, as <code>lindera dictionary build --context-id-freq</code> does. Without one, the IDs are ranked by the count of dictionary entries, a much weaker proxy. A dictionary without <code>connection_id_mapping</code> does not read the histogram.</p>
 <pre><code class="language-javascript">buildDictionary(
   "/path/to/mecab-ko-dic",
   "/path/to/output_dir",
@@ -7831,7 +7831,7 @@ train({
 <tr><td><code>lambda</code></td><td><code>number</code></td><td><code>1.0</code></td><td>Regularization coefficient, finite and &gt;= 0; <code>0</code> disables regularization for every type; with L2, MeCab's <code>-c C</code> is <code>1 / C</code>, so 1.0 is MeCab's <code>-c 1.0</code></td></tr>
 <tr><td><code>maxIter</code></td><td><code>number</code></td><td><code>100</code></td><td>Maximum number of training iterations, 1 or more; training stops earlier once the objective converges (see <code>eta</code>)</td></tr>
 <tr><td><code>maxThreads</code></td><td><code>number | undefined</code></td><td><code>undefined</code></td><td>Number of threads, 1 or more (undefined = auto-detect CPU cores)</td></tr>
-<tr><td><code>regularization</code></td><td><code>string</code></td><td><code>"l2"</code></td><td>Regularization type: <code>"l1"</code>, <code>"l2"</code> or <code>"elasticnet"</code>, in any case (<code>"elastic_net"</code> and <code>"elastic-net"</code> also select Elastic Net), as <code>lindera train --regularization</code> takes it</td></tr>
+<tr><td><code>regularization</code></td><td><code>string</code></td><td><code>"l2"</code></td><td>Regularization type: <code>"l1"</code>, <code>"l2"</code> or <code>"elasticnet"</code>, in any case (<code>"elastic_net"</code> and <code>"elastic-net"</code> also select Elastic Net), as <code>lindera dictionary train --regularization</code> takes it</td></tr>
 <tr><td><code>elasticNetL1Ratio</code></td><td><code>number</code></td><td><code>0.5</code></td><td>L1 ratio of Elastic Net regularization, between 0 and 1; <code>0</code> uses only L2, <code>1</code> uses only L1; used only with <code>"elasticnet"</code></td></tr>
 <tr><td><code>eta</code></td><td><code>number</code></td><td><code>5e-5</code></td><td>Tolerance of the convergence test, finite and &gt;= 0: training stops before <code>maxIter</code> once the relative change of the objective stays below it for 3 iterations in a row; <code>0</code> disables the test</td></tr>
 </tbody></table>
@@ -7856,7 +7856,7 @@ exportModel({
 <tr><td><code>metadata</code></td><td><code>string | undefined</code></td><td><code>undefined</code></td><td>Path to a base metadata.json file</td></tr>
 </tbody></table>
 </div>
-<p>The export creates the following files in the output directory, the same files that <a href="lindera-nodejs/../lindera-cli/commands.html#export"><code>lindera export</code></a> creates:</p>
+<p>The export creates the following files in the output directory, the same files that <a href="lindera-nodejs/../lindera-cli/commands.html#export"><code>lindera dictionary export</code></a> creates:</p>
 <ul>
 <li><code>lex.csv</code> -- Lexicon entries with trained costs</li>
 <li><code>matrix.def</code> -- Connection cost matrix</li>
@@ -8612,7 +8612,7 @@ Lindera.build_dictionary('/path/to/input_dir', '/path/to/output_dir', metadata)
 </code></pre>
 <p>The input directory should contain the dictionary source files (CSV lexicon, matrix.def, etc.).</p>
 <p>Metadata loaded with <code>Lindera::Metadata.from_json_file</code> keeps the <code>space_penalty</code> rules of the <code>metadata.json</code>, and the built dictionary ships them. For ko-dic this means the left-space penalty stays on by default in the dictionary you build; turn it off per tokenizer with <code>TokenizerBuilder#set_space_penalty(false)</code> (see <a href="lindera-ruby/./tokenizer_api.html#set_space_penaltyvalue">Tokenizer API</a>).</p>
-<p>Metadata loaded with <code>Lindera::Metadata.from_json_file</code> also keeps <code>connection_id_mapping</code>, which the <code>metadata.json</code> of ko-dic, UniDic, UniDic CWJ and UniDic CSJ enables. The build then relabels the context IDs of the connection matrix by access frequency, as <code>lindera build</code> does, to improve the cache locality of connection-cost lookups; the results of tokenization do not change. Pass a context-ID frequency histogram as the keyword argument <code>context_id_freq:</code>, such as the <code>context_id_freq.txt</code> of the dictionary crate, to rank the IDs by their frequency in a corpus, as <code>lindera build --context-id-freq</code> does. Without one, the IDs are ranked by the count of dictionary entries, a much weaker proxy. A dictionary without <code>connection_id_mapping</code> does not read the histogram.</p>
+<p>Metadata loaded with <code>Lindera::Metadata.from_json_file</code> also keeps <code>connection_id_mapping</code>, which the <code>metadata.json</code> of ko-dic, UniDic, UniDic CWJ and UniDic CSJ enables. The build then relabels the context IDs of the connection matrix by access frequency, as <code>lindera dictionary build</code> does, to improve the cache locality of connection-cost lookups; the results of tokenization do not change. Pass a context-ID frequency histogram as the keyword argument <code>context_id_freq:</code>, such as the <code>context_id_freq.txt</code> of the dictionary crate, to rank the IDs by their frequency in a corpus, as <code>lindera dictionary build --context-id-freq</code> does. Without one, the IDs are ranked by the count of dictionary entries, a much weaker proxy. A dictionary without <code>connection_id_mapping</code> does not read the histogram.</p>
 <pre><code class="language-ruby">metadata = Lindera::Metadata.from_json_file('/path/to/lindera-ko-dic/metadata.json')
 Lindera.build_dictionary('/path/to/mecab-ko-dic', '/path/to/output_dir', metadata,
                          context_id_freq: '/path/to/lindera-ko-dic/context_id_freq.txt')
@@ -8869,7 +8869,7 @@ Lindera.train(
 <tr><td>8</td><td>lambda</td><td><code>Float</code> or <code>nil</code></td><td>Regularization coefficient, finite and &gt;= 0, default 1.0; <code>0</code> disables regularization for every type; with L2, MeCab's <code>-c C</code> is <code>1 / C</code>, so 1.0 is MeCab's <code>-c 1.0</code></td></tr>
 <tr><td>9</td><td>max_iter</td><td><code>Integer</code> or <code>nil</code></td><td>Maximum number of training iterations, 1 or more, default 100; training stops earlier once the objective converges (see <code>eta:</code>)</td></tr>
 <tr><td>10</td><td>max_threads</td><td><code>Integer</code> or <code>nil</code></td><td>Number of threads, 1 or more (<code>nil</code> = auto-detect CPU cores)</td></tr>
-<tr><td>keyword</td><td>regularization:</td><td><code>String</code> or <code>nil</code></td><td>Regularization type, default <code>'l2'</code>: <code>'l1'</code>, <code>'l2'</code> or <code>'elasticnet'</code>, in any case (<code>'elastic_net'</code> and <code>'elastic-net'</code> also select Elastic Net), as <code>lindera train --regularization</code> takes it</td></tr>
+<tr><td>keyword</td><td>regularization:</td><td><code>String</code> or <code>nil</code></td><td>Regularization type, default <code>'l2'</code>: <code>'l1'</code>, <code>'l2'</code> or <code>'elasticnet'</code>, in any case (<code>'elastic_net'</code> and <code>'elastic-net'</code> also select Elastic Net), as <code>lindera dictionary train --regularization</code> takes it</td></tr>
 <tr><td>keyword</td><td>elastic_net_l1_ratio:</td><td><code>Float</code> or <code>nil</code></td><td>L1 ratio of Elastic Net regularization, between 0 and 1, default 0.5; <code>0</code> uses only L2, <code>1</code> uses only L1; used only with <code>'elasticnet'</code></td></tr>
 <tr><td>keyword</td><td>eta:</td><td><code>Float</code> or <code>nil</code></td><td>Tolerance of the convergence test, finite and &gt;= 0, default 5e-5: training stops before <code>max_iter</code> once the relative change of the objective stays below it for 3 iterations in a row; <code>0</code> disables the test</td></tr>
 </tbody></table>
@@ -8896,7 +8896,7 @@ Lindera.export(
 <tr><td>3</td><td>metadata</td><td><code>String</code> or <code>nil</code></td><td>Path to a base metadata.json file</td></tr>
 </tbody></table>
 </div>
-<p>The export creates the following files in the output directory, the same files that <a href="lindera-ruby/../lindera-cli/commands.html#export"><code>lindera export</code></a> creates:</p>
+<p>The export creates the following files in the output directory, the same files that <a href="lindera-ruby/../lindera-cli/commands.html#export"><code>lindera dictionary export</code></a> creates:</p>
 <ul>
 <li><code>lex.csv</code> -- Lexicon entries with trained costs</li>
 <li><code>matrix.def</code> -- Connection cost matrix</li>
@@ -9686,7 +9686,7 @@ Lindera\Dictionary::build('/path/to/input_dir', '/path/to/output_dir', $metadata
 </code></pre>
 <p>The input directory should contain the dictionary source files (CSV lexicon, matrix.def, etc.).</p>
 <p>Metadata loaded with <code>Lindera\Metadata::fromJsonFile</code> keeps the <code>space_penalty</code> rules of the <code>metadata.json</code>, and the built dictionary ships them. For ko-dic this means the left-space penalty stays on by default in the dictionary you build; turn it off per tokenizer with <code>TokenizerBuilder::setSpacePenalty(false)</code> (see <a href="lindera-php/./tokenizer_api.html#setspacepenaltyvalue">Tokenizer API</a>). Metadata created with the constructor carries no rules.</p>
-<p>Metadata loaded with <code>Lindera\Metadata::fromJsonFile</code> also keeps <code>connection_id_mapping</code>, which the <code>metadata.json</code> of ko-dic, UniDic, UniDic CWJ and UniDic CSJ enables. The build then relabels the context IDs of the connection matrix by access frequency, as <code>lindera build</code> does, to improve the cache locality of connection-cost lookups; the results of tokenization do not change. Pass a context-ID frequency histogram as the fourth argument, <code>$context_id_freq</code>, such as the <code>context_id_freq.txt</code> of the dictionary crate, to rank the IDs by their frequency in a corpus, as <code>lindera build --context-id-freq</code> does. Without one, the IDs are ranked by the count of dictionary entries, a much weaker proxy. A dictionary without <code>connection_id_mapping</code> does not read the histogram.</p>
+<p>Metadata loaded with <code>Lindera\Metadata::fromJsonFile</code> also keeps <code>connection_id_mapping</code>, which the <code>metadata.json</code> of ko-dic, UniDic, UniDic CWJ and UniDic CSJ enables. The build then relabels the context IDs of the connection matrix by access frequency, as <code>lindera dictionary build</code> does, to improve the cache locality of connection-cost lookups; the results of tokenization do not change. Pass a context-ID frequency histogram as the fourth argument, <code>$context_id_freq</code>, such as the <code>context_id_freq.txt</code> of the dictionary crate, to rank the IDs by their frequency in a corpus, as <code>lindera dictionary build --context-id-freq</code> does. Without one, the IDs are ranked by the count of dictionary entries, a much weaker proxy. A dictionary without <code>connection_id_mapping</code> does not read the histogram.</p>
 <pre><code class="language-php">&lt;?php
 
 $metadata = Lindera\Metadata::fromJsonFile('/path/to/lindera-ko-dic/metadata.json');
@@ -10047,7 +10047,7 @@ Lindera\Trainer::train(
 <tr><td><code>$lambda</code></td><td><code>float</code></td><td><code>1.0</code></td><td>Regularization coefficient, finite and &gt;= 0; <code>0</code> disables regularization for every type; with L2, MeCab's <code>-c C</code> is <code>1 / C</code>, so 1.0 is MeCab's <code>-c 1.0</code></td></tr>
 <tr><td><code>$max_iter</code></td><td><code>int</code></td><td><code>100</code></td><td>Maximum number of training iterations, 1 or more; training stops earlier once the objective converges (see <code>$eta</code>)</td></tr>
 <tr><td><code>$max_threads</code></td><td><code>int|null</code></td><td><code>null</code></td><td>Number of threads, 1 or more (<code>null</code> = auto-detect CPU cores)</td></tr>
-<tr><td><code>$regularization</code></td><td><code>string|null</code></td><td><code>'l2'</code></td><td>Regularization type: <code>'l1'</code>, <code>'l2'</code> or <code>'elasticnet'</code>, in any case (<code>'elastic_net'</code> and <code>'elastic-net'</code> also select Elastic Net), as <code>lindera train --regularization</code> takes it</td></tr>
+<tr><td><code>$regularization</code></td><td><code>string|null</code></td><td><code>'l2'</code></td><td>Regularization type: <code>'l1'</code>, <code>'l2'</code> or <code>'elasticnet'</code>, in any case (<code>'elastic_net'</code> and <code>'elastic-net'</code> also select Elastic Net), as <code>lindera dictionary train --regularization</code> takes it</td></tr>
 <tr><td><code>$elastic_net_l1_ratio</code></td><td><code>float|null</code></td><td><code>0.5</code></td><td>L1 ratio of Elastic Net regularization, between 0 and 1; <code>0</code> uses only L2, <code>1</code> uses only L1; used only with <code>'elasticnet'</code></td></tr>
 <tr><td><code>$eta</code></td><td><code>float|null</code></td><td><code>5e-5</code></td><td>Tolerance of the convergence test, finite and &gt;= 0: training stops before <code>$max_iter</code> once the relative change of the objective stays below it for 3 iterations in a row; <code>0</code> disables the test</td></tr>
 </tbody></table>
@@ -10072,7 +10072,7 @@ Lindera\Trainer::export(
 <tr><td><code>$metadata</code></td><td><code>string|null</code></td><td><code>null</code></td><td>Path to a base metadata.json file</td></tr>
 </tbody></table>
 </div>
-<p>The export creates the following files in the output directory, the same files that <a href="lindera-php/../lindera-cli/commands.html#export"><code>lindera export</code></a> creates:</p>
+<p>The export creates the following files in the output directory, the same files that <a href="lindera-php/../lindera-cli/commands.html#export"><code>lindera dictionary export</code></a> creates:</p>
 <ul>
 <li><code>lex.csv</code> -- Lexicon entries with trained costs</li>
 <li><code>matrix.def</code> -- Connection cost matrix</li>
@@ -10711,7 +10711,7 @@ const dict = loadDictionary("embedded://ipadic");
 <li><strong>Returns</strong>: <code>UserDictionary</code></li>
 </ul>
 <h3 id="loaduserdictionarybinfrombytesbytes"><a class="header" href="#loaduserdictionarybinfrombytesbytes"><code>loadUserDictionaryBinFromBytes(bytes)</code></a></h3>
-<p>Loads a prebuilt user dictionary (the output of <code>lindera build --user</code>) from bytes.</p>
+<p>Loads a prebuilt user dictionary (the output of <code>lindera dictionary build --user</code>) from bytes.</p>
 <ul>
 <li><strong>Parameters</strong>: <code>bytes</code> (Uint8Array) -- The <code>.bin</code> content</li>
 <li><strong>Returns</strong>: <code>UserDictionary</code></li>
@@ -10956,7 +10956,7 @@ const csvBytes = new Uint8Array(await (await handle.getFile()).arrayBuffer());
 const userDict = loadUserDictionaryFromBytesFor(csvBytes, dictionary);
 </code></pre>
 <h3 id="loading-a-prebuilt-user-dictionary-bin"><a class="header" href="#loading-a-prebuilt-user-dictionary-bin">Loading a Prebuilt User Dictionary (<code>.bin</code>)</a></h3>
-<p>A user dictionary compiled with <code>lindera build --user</code> loads directly:</p>
+<p>A user dictionary compiled with <code>lindera dictionary build --user</code> loads directly:</p>
 <pre><code class="language-javascript">import { loadUserDictionaryBinFromBytes } from 'lindera-wasm';
 
 const response = await fetch('/dictionaries/user_dict.bin');
@@ -11527,14 +11527,14 @@ main();
 % tar zxvf /tmp/mecab-ipadic-2.7.0-20250920.tar.gz -C /tmp
 
 # Build the dictionary
-% lindera build \
+% lindera dictionary build \
   --src /tmp/mecab-ipadic-2.7.0-20250920 \
   --dest /tmp/lindera-ipadic-2.7.0-20250920 \
   --metadata ./lindera-ipadic/metadata.json
 </code></pre>
 <h2 id="build-user-dictionary"><a class="header" href="#build-user-dictionary">Build user dictionary</a></h2>
 <p>Build a user dictionary from a CSV file:</p>
-<pre><code class="language-shell">% lindera build \
+<pre><code class="language-shell">% lindera dictionary build \
   --src ./resources/user_dict/ipadic_simple_userdic.csv \
   --dest ./resources/user_dict \
   --metadata ./lindera-ipadic/metadata.json \
@@ -11700,14 +11700,14 @@ fn main() -&gt; LinderaResult&lt;()&gt; {
 <pre><code class="language-shell">% curl -L -o /tmp/mecab-ipadic-neologd-0.0.7-20200820.tar.gz "https://lindera.dev/mecab-ipadic-neologd-0.0.7-20200820.tar.gz"
 % tar zxvf /tmp/mecab-ipadic-neologd-0.0.7-20200820.tar.gz -C /tmp
 
-% lindera build \
+% lindera dictionary build \
   --src /tmp/mecab-ipadic-neologd-0.0.7-20200820 \
   --dest /tmp/lindera-ipadic-neologd-0.0.7-20200820 \
   --metadata ./lindera-ipadic-neologd/metadata.json
 </code></pre>
 <h2 id="build-user-dictionary-1"><a class="header" href="#build-user-dictionary-1">Build user dictionary</a></h2>
 <p>Build a user dictionary from a CSV file:</p>
-<pre><code class="language-shell">% lindera build \
+<pre><code class="language-shell">% lindera dictionary build \
   --src ./resources/user_dict/ipadic_simple_userdic.csv \
   --dest ./resources/user_dict \
   --metadata ./lindera-ipadic-neologd/metadata.json \
@@ -11890,7 +11890,7 @@ fn main() -&gt; LinderaResult&lt;()&gt; {
 6cce98269214ce7de6159f61a25ffc5b436375c098cc86d6aa98c0605cbf90d4  /tmp/unidic-mecab-2.1.2_src.zip
 % unzip /tmp/unidic-mecab-2.1.2_src.zip -d /tmp
 
-% lindera build \
+% lindera dictionary build \
   --src /tmp/unidic-mecab-2.1.2_src \
   --dest /tmp/lindera-unidic-2.1.2 \
   --metadata ./lindera-unidic/metadata.json \
@@ -11911,7 +11911,7 @@ only changes a build-time optimization, never correctness.</p>
 </blockquote>
 <h2 id="build-user-dictionary-2"><a class="header" href="#build-user-dictionary-2">Build user dictionary</a></h2>
 <p>Build a user dictionary from a CSV file:</p>
-<pre><code class="language-shell">% lindera build \
+<pre><code class="language-shell">% lindera dictionary build \
   --src ./resources/user_dict/unidic_simple_userdic.csv \
   --dest ./resources/user_dict \
   --metadata ./lindera-unidic/metadata.json \
@@ -11990,7 +11990,7 @@ fn main() -&gt; LinderaResult&lt;()&gt; {
 <p>Its source is downloaded from NINJAL's official URL, not from lindera.dev, and checked against the SHA-256 that the crate pins. <code>lindera-unidic</code> keeps providing UniDic 2.1.2.</p>
 <blockquote>
 <p>[!NOTE]
-UniDic CWJ is much larger than the other dictionaries. The built dictionary takes 1.2 GB, 982 MiB of it the connection matrix (24,082 × 21,375). With <code>embed-unidic-cwj</code>, every binary carries those 1.2 GB, and compiling the crate takes about 11 GiB of memory (measured on macOS). The WASM binding does not provide <code>embed-unidic-cwj</code>. To keep binaries small, download the dictionary with <code>lindera download unidic-cwj</code> and load it from its directory.</p>
+UniDic CWJ is much larger than the other dictionaries. The built dictionary takes 1.2 GB, 982 MiB of it the connection matrix (24,082 × 21,375). With <code>embed-unidic-cwj</code>, every binary carries those 1.2 GB, and compiling the crate takes about 11 GiB of memory (measured on macOS). The WASM binding does not provide <code>embed-unidic-cwj</code>. To keep binaries small, download the dictionary with <code>lindera dictionary download unidic-cwj</code> and load it from its directory.</p>
 </blockquote>
 <h2 id="contents-8"><a class="header" href="#contents-8">Contents</a></h2>
 <ul>
@@ -12068,7 +12068,7 @@ UniDic CWJ is much larger than the other dictionaries. The built dictionary take
 ca02ad51c8ae238373dcb150eec014f1ad9f05f54c7416a16c2fe444fd4921b3  /tmp/unidic-cwj-202512_full.zip
 % unzip /tmp/unidic-cwj-202512_full.zip lex.csv matrix.def char.def unk.def -d /tmp/unidic-cwj-202512
 
-% lindera build \
+% lindera dictionary build \
   --src /tmp/unidic-cwj-202512 \
   --dest /tmp/lindera-unidic-cwj-202512 \
   --metadata ./lindera-unidic-cwj/metadata.json \
@@ -12078,7 +12078,7 @@ ca02ad51c8ae238373dcb150eec014f1ad9f05f54c7416a16c2fe444fd4921b3  /tmp/unidic-cw
 <p><code>lindera-unidic-cwj/metadata.json</code> sets <code>connection_id_mapping: true</code>, so the builder relabels the context IDs of the connection-cost matrix by how often tokenization reads them, which keeps the cells it reads close together in memory. Pass the crate's <code>context_id_freq.txt</code> with <code>--context-id-freq</code> / <code>-f</code>: it was counted over <code>resources/bocchan.txt</code> with the <code>ctxfreq_dump</code> example. Without it, the build still succeeds, but ranks the IDs by a much weaker entry-count proxy and warns, as for <a href="lindera-unidic-cwj/../lindera-unidic/build.html">UniDic</a>. Either way the tokens are the same: the relabeling keeps every cost.</p>
 <h2 id="build-user-dictionary-3"><a class="header" href="#build-user-dictionary-3">Build user dictionary</a></h2>
 <p>Build a user dictionary from a CSV file. The simple format is the same as UniDic 2.1.2's:</p>
-<pre><code class="language-shell">% lindera build \
+<pre><code class="language-shell">% lindera dictionary build \
   --src ./resources/user_dict/unidic_simple_userdic.csv \
   --dest ./resources/user_dict \
   --metadata ./lindera-unidic-cwj/metadata.json \
@@ -12093,7 +12093,7 @@ ca02ad51c8ae238373dcb150eec014f1ad9f05f54c7416a16c2fe444fd4921b3  /tmp/unidic-cw
 <div style="break-before: page; page-break-before: always;"></div><h1 id="examples-5"><a class="header" href="#examples-5">Examples</a></h1>
 <p>This page shows tokenization examples using the UniDic CWJ dictionary.</p>
 <h2 id="tokenize-with-external-unidic-cwj"><a class="header" href="#tokenize-with-external-unidic-cwj">Tokenize with external UniDic CWJ</a></h2>
-<p>Download the dictionary with <code>lindera download unidic-cwj</code>, or <a href="lindera-unidic-cwj/./build.html">build it</a>, and pass its directory:</p>
+<p>Download the dictionary with <code>lindera dictionary download unidic-cwj</code>, or <a href="lindera-unidic-cwj/./build.html">build it</a>, and pass its directory:</p>
 <pre><code class="language-shell">% echo "日本語の形態素解析を行うことができます。" | lindera tokenize \
   --dict /tmp/lindera-unidic-cwj-202512
 </code></pre>
@@ -12145,7 +12145,7 @@ fn main() -&gt; LinderaResult&lt;()&gt; {
 <p>Its source is downloaded from NINJAL's official URL, not from lindera.dev, and checked against the SHA-256 that the crate pins.</p>
 <blockquote>
 <p>[!NOTE]
-UniDic CSJ is as large as UniDic CWJ. The built dictionary takes 1.2 GB, 1,002 MiB of it the connection matrix (24,314 × 21,609). With <code>embed-unidic-csj</code>, every binary carries those 1.2 GB, and compiling the crate takes as much memory as for UniDic CWJ: 8 to 11 GiB in the builds measured on macOS. The WASM binding does not provide <code>embed-unidic-csj</code>. To keep binaries small, download the dictionary with <code>lindera download unidic-csj</code> and load it from its directory.</p>
+UniDic CSJ is as large as UniDic CWJ. The built dictionary takes 1.2 GB, 1,002 MiB of it the connection matrix (24,314 × 21,609). With <code>embed-unidic-csj</code>, every binary carries those 1.2 GB, and compiling the crate takes as much memory as for UniDic CWJ: 8 to 11 GiB in the builds measured on macOS. The WASM binding does not provide <code>embed-unidic-csj</code>. To keep binaries small, download the dictionary with <code>lindera dictionary download unidic-csj</code> and load it from its directory.</p>
 </blockquote>
 <h2 id="contents-9"><a class="header" href="#contents-9">Contents</a></h2>
 <ul>
@@ -12223,7 +12223,7 @@ UniDic CSJ is as large as UniDic CWJ. The built dictionary takes 1.2 GB, 1,002 M
 f737d26ce9daf96347e1ccaf34896a36651ffb7ceff91d4d8041591ff7a387e4  /tmp/unidic-csj-202512_full.zip
 % unzip /tmp/unidic-csj-202512_full.zip lex.csv matrix.def char.def unk.def -d /tmp/unidic-csj-202512
 
-% lindera build \
+% lindera dictionary build \
   --src /tmp/unidic-csj-202512 \
   --dest /tmp/lindera-unidic-csj-202512 \
   --metadata ./lindera-unidic-csj/metadata.json \
@@ -12233,7 +12233,7 @@ f737d26ce9daf96347e1ccaf34896a36651ffb7ceff91d4d8041591ff7a387e4  /tmp/unidic-cs
 <p><code>lindera-unidic-csj/metadata.json</code> is UniDic CWJ's with another name: the two packages have the same fields. It sets <code>connection_id_mapping: true</code>, and the crate ships its own <code>context_id_freq.txt</code>, counted over <code>resources/bocchan.txt</code> as UniDic CWJ's is: pass it with <code>--context-id-freq</code> / <code>-f</code>. See <a href="lindera-unidic-csj/../lindera-unidic-cwj/build.html">UniDic CWJ</a> for what the relabeling does.</p>
 <h2 id="build-user-dictionary-4"><a class="header" href="#build-user-dictionary-4">Build user dictionary</a></h2>
 <p>Build a user dictionary from a CSV file. The simple format is the same as UniDic 2.1.2's:</p>
-<pre><code class="language-shell">% lindera build \
+<pre><code class="language-shell">% lindera dictionary build \
   --src ./resources/user_dict/unidic_simple_userdic.csv \
   --dest ./resources/user_dict \
   --metadata ./lindera-unidic-csj/metadata.json \
@@ -12248,7 +12248,7 @@ f737d26ce9daf96347e1ccaf34896a36651ffb7ceff91d4d8041591ff7a387e4  /tmp/unidic-cs
 <div style="break-before: page; page-break-before: always;"></div><h1 id="examples-6"><a class="header" href="#examples-6">Examples</a></h1>
 <p>This page shows tokenization examples using the UniDic CSJ dictionary.</p>
 <h2 id="tokenize-with-external-unidic-csj"><a class="header" href="#tokenize-with-external-unidic-csj">Tokenize with external UniDic CSJ</a></h2>
-<p>Download the dictionary with <code>lindera download unidic-csj</code>, or <a href="lindera-unidic-csj/./build.html">build it</a>, and pass its directory:</p>
+<p>Download the dictionary with <code>lindera dictionary download unidic-csj</code>, or <a href="lindera-unidic-csj/./build.html">build it</a>, and pass its directory:</p>
 <pre><code class="language-shell">% echo "そんなら君の指を切ってみろ。" | lindera tokenize \
   --dict /tmp/lindera-unidic-csj-202512
 </code></pre>
@@ -12375,7 +12375,7 @@ dictionary the same way they match IPADIC or UniDic (see
 <pre><code class="language-shell">% curl -L -o /tmp/sudachidict-0.1.0-20260723.tar.gz "https://lindera.dev/sudachidict-0.1.0-20260723.tar.gz"
 % tar zxvf /tmp/sudachidict-0.1.0-20260723.tar.gz -C /tmp
 
-% lindera build \
+% lindera dictionary build \
   --src /tmp/sudachidict-0.1.0-20260723 \
   --dest /tmp/lindera-sudachidict \
   --metadata ./lindera-sudachidict/metadata.json
@@ -12389,7 +12389,7 @@ the upstream raw distribution.</p>
 </blockquote>
 <h2 id="build-user-dictionary-5"><a class="header" href="#build-user-dictionary-5">Build user dictionary</a></h2>
 <p>Build a user dictionary from a CSV file:</p>
-<pre><code class="language-shell">% lindera build \
+<pre><code class="language-shell">% lindera dictionary build \
   --src ./resources/user_dict/sudachidict_simple_userdic.csv \
   --dest ./resources/user_dict \
   --metadata ./lindera-sudachidict/metadata.json \
@@ -12533,7 +12533,7 @@ fn main() -&gt; LinderaResult&lt;()&gt; {
   mecab-61b90ba6e669dc2d7d533d4a80d206f3b31d52b1/mecab-jumandic
 
 # Build the dictionary
-% lindera build \
+% lindera dictionary build \
   --src /tmp/mecab-61b90ba6e669dc2d7d533d4a80d206f3b31d52b1/mecab-jumandic \
   --dest /tmp/lindera-jumandic-7.0-20130310 \
   --metadata ./lindera-jumandic/metadata.json
@@ -12548,7 +12548,7 @@ fn main() -&gt; LinderaResult&lt;()&gt; {
 <p><code>skip_invalid_encoding</code> is <code>false</code> unless it is set. Set it in the <code>metadata.json</code> of a dictionary of your own only when its source is known to have such rows: with it, a wrong <code>encoding</code> drops rows with a warning instead of failing. For an encoding other than UTF-8, the rows it skips are those with bytes that have no character in the encoding, which without it get U+FFFD in their place.</p>
 <h2 id="build-user-dictionary-6"><a class="header" href="#build-user-dictionary-6">Build user dictionary</a></h2>
 <p>Build a user dictionary from a CSV file:</p>
-<pre><code class="language-shell">% lindera build \
+<pre><code class="language-shell">% lindera dictionary build \
   --src ./resources/user_dict/jumandic_simple_userdic.csv \
   --dest ./resources/user_dict \
   --metadata ./lindera-jumandic/metadata.json \
@@ -12561,7 +12561,7 @@ fn main() -&gt; LinderaResult&lt;()&gt; {
 </code></pre>
 <p>This allows using <code>embedded://jumandic</code> as the dictionary path without external dictionary files. The build script of <code>lindera-jumandic</code> downloads the archive above and builds the dictionary.</p>
 <h2 id="training-5"><a class="header" href="#training-5">Training</a></h2>
-<p>Training a dictionary of this form with <code>lindera train</code> has not been tried: there is no corpus with JUMAN's parts of speech to train on here.</p>
+<p>Training a dictionary of this form with <code>lindera dictionary train</code> has not been tried: there is no corpus with JUMAN's parts of speech to train on here.</p>
 <div style="break-before: page; page-break-before: always;"></div><h1 id="examples-8"><a class="header" href="#examples-8">Examples</a></h1>
 <p>This page shows tokenization examples using the JUMAN dictionary.</p>
 <h2 id="tokenize-with-external-juman-dictionary"><a class="header" href="#tokenize-with-external-juman-dictionary">Tokenize with external JUMAN dictionary</a></h2>
@@ -12734,7 +12734,7 @@ EOS
 % shasum -a 256 /tmp/mecab-ko-dic-2.1.1-20180720.tar.gz
 fd62d3d6d8fa85145528065fabad4d7cb20f6b2201e71be4081a4e9701a5b330  /tmp/mecab-ko-dic-2.1.1-20180720.tar.gz
 % tar zxvf /tmp/mecab-ko-dic-2.1.1-20180720.tar.gz -C /tmp
-% lindera build \
+% lindera dictionary build \
   --src /tmp/mecab-ko-dic-2.1.1-20180720 \
   --dest /tmp/lindera-ko-dic-2.1.1-20180720 \
   --metadata ./lindera-ko-dic/metadata.json \
@@ -12754,7 +12754,7 @@ entry-count-based proxy and writes this warning to standard error:</p>
 only changes a build-time optimization, never correctness.</p>
 </blockquote>
 <h2 id="build-user-dictionary-7"><a class="header" href="#build-user-dictionary-7">Build user dictionary</a></h2>
-<pre><code class="language-shell">% lindera build \
+<pre><code class="language-shell">% lindera dictionary build \
   --src ./resources/user_dict/ko-dic_simple_userdic.csv \
   --dest ./resources/user_dict \
   --metadata ./lindera-ko-dic/metadata.json \
@@ -12886,13 +12886,13 @@ fn main() -&gt; LinderaResult&lt;()&gt; {
 <p>Download and extract the CC-CEDICT-MeCab source files, then build the dictionary:</p>
 <pre><code class="language-shell">% curl -L -o /tmp/CC-CEDICT-MeCab-0.1.0-20261021.tar.gz "https://lindera.dev/CC-CEDICT-MeCab-0.1.0-20261021.tar.gz"
 % tar zxvf /tmp/CC-CEDICT-MeCab-0.1.0-20261021.tar.gz -C /tmp
-% lindera build \
+% lindera dictionary build \
   --src /tmp/CC-CEDICT-MeCab-0.1.0-20261021 \
   --dest /tmp/lindera-cc-cedict-0.1.0-20261021 \
   --metadata ./lindera-cc-cedict/metadata.json
 </code></pre>
 <h2 id="build-user-dictionary-8"><a class="header" href="#build-user-dictionary-8">Build user dictionary</a></h2>
-<pre><code class="language-shell">% lindera build \
+<pre><code class="language-shell">% lindera dictionary build \
   --src ./resources/user_dict/cc-cedict_simple_userdic.csv \
   --dest ./resources/user_dict \
   --metadata ./lindera-cc-cedict/metadata.json \
@@ -13018,13 +13018,13 @@ fn main() -&gt; LinderaResult&lt;()&gt; {
 <p>Download and extract the mecab-jieba source files, then build the dictionary:</p>
 <pre><code class="language-shell">% curl -L -o /tmp/mecab-jieba-0.1.3.tar.gz "https://lindera.dev/mecab-jieba-0.1.3.tar.gz"
 % tar zxvf /tmp/mecab-jieba-0.1.3.tar.gz -C /tmp
-% lindera build \
+% lindera dictionary build \
   --src /tmp/mecab-jieba-0.1.3/dict-src \
   --dest /tmp/lindera-jieba-0.1.3 \
   --metadata ./lindera-jieba/metadata.json
 </code></pre>
 <h2 id="build-user-dictionary-9"><a class="header" href="#build-user-dictionary-9">Build user dictionary</a></h2>
-<pre><code class="language-shell">% lindera build \
+<pre><code class="language-shell">% lindera dictionary build \
   --src ./resources/user_dict/jieba_simple_userdic.csv \
   --dest ./resources/user_dict \
   --metadata ./lindera-jieba/metadata.json \
@@ -13092,7 +13092,7 @@ required.</p>
 <p>[!TIP]
 SudachiDict is also available as an official dictionary crate:
 <a href="./lindera-sudachidict.html"><code>lindera-sudachidict</code></a>. Prefer the crate for
-normal use (<code>--features embed-sudachidict</code>, <code>lindera download sudachidict</code>,
+normal use (<code>--features embed-sudachidict</code>, <code>lindera dictionary download sudachidict</code>,
 or the pre-built release archive). Use this page when you want to track a
 newer upstream release than the bundled one, or to build a custom variant
 (for example, small + core only).</p>
@@ -13204,7 +13204,7 @@ every category of a character, over runs cut as Sudachi cuts them, and a
 position where nothing else starts gets a one-character unknown word of
 <code>DEFAULT</code>, as in Sudachi. Without it, the builder reads <code>char.def</code> in
 MeCab's format, which stops at the first <code>NOOOVBOW</code> of Sudachi's file (see
-<a href="./lindera-cli/commands.html#build"><code>lindera build</code></a>).</p>
+<a href="./lindera-cli/commands.html#build"><code>lindera dictionary build</code></a>).</p>
 <p><code>lexicon_format: "sudachi"</code> decodes the escapes that SudachiDict's lexicons
 write for <code>(</code>, <code>)</code>, <code>/</code>, <code>,</code>, <code>|</code> and <code>"</code>, as Sudachi's dictionary builder
 does: the lexicon writes the word <code>http://</code> as <code>http:\u002f\u002f</code>
@@ -13212,10 +13212,10 @@ and <code>1,2塁</code> as <code>1\u002c2塁</code>. Every field is decoded, so 
 too, and so are the rows of a user dictionary built for this dictionary.
 Without it, 3,723 entries of the 2026-07-23 lexicons keep their escapes and
 never match text (see
-<a href="./lindera-cli/commands.html#lexicon-format"><code>lindera build</code></a> and
+<a href="./lindera-cli/commands.html#lexicon-format"><code>lindera dictionary build</code></a> and
 <a href="https://github.com/lindera/lindera/issues/1389">#1389</a>).</p>
 <h2 id="build-and-verify"><a class="header" href="#build-and-verify">Build and verify</a></h2>
-<pre><code class="language-shell">% lindera build \
+<pre><code class="language-shell">% lindera dictionary build \
   --src /tmp/sudachidict-src \
   --dest /tmp/lindera-sudachidict \
   --metadata ./sudachidict-metadata.json
@@ -16945,7 +16945,7 @@ CLI warning items.</li>
 </code></pre>
 <p>Nothing replaces it: Lindera does not write a loaded dictionary. A dictionary is a directory of files, and a copy of the directory is the same dictionary; <a href="./lindera-cli/commands.html"><code>lindera dictionary build</code></a> makes one from its sources, and <a href="./lindera-cli/commands.html"><code>lindera dictionary download</code></a> installs a published one.</p>
 <h2 id="metadata-has-a-new-field"><a class="header" href="#metadata-has-a-new-field"><code>Metadata</code> has a new field</a></h2>
-<p><code>lindera_dictionary::dictionary::metadata::Metadata</code> has the field <code>skip_invalid_encoding: bool</code> (<a href="https://github.com/lindera/lindera/issues/1466">#1466</a>), which the JUMAN dictionary needs: with it, the builder skips a row of a lexicon CSV file that is not text in the encoding of the dictionary, and warns of it (see <a href="./lindera-cli/commands.html#rows-that-are-not-in-the-encoding">the <code>build</code> command</a>). <code>Metadata</code> is not <code>#[non_exhaustive]</code>, so a struct expression that names every field no longer compiles:</p>
+<p><code>lindera_dictionary::dictionary::metadata::Metadata</code> has the field <code>skip_invalid_encoding: bool</code> (<a href="https://github.com/lindera/lindera/issues/1466">#1466</a>), which the JUMAN dictionary needs: with it, the builder skips a row of a lexicon CSV file that is not text in the encoding of the dictionary, and warns of it (see <a href="./lindera-cli/commands.html#rows-that-are-not-in-the-encoding">the <code>dictionary build</code> command</a>). <code>Metadata</code> is not <code>#[non_exhaustive]</code>, so a struct expression that names every field no longer compiles:</p>
 <pre><code class="language-text">error[E0063]: missing field `skip_invalid_encoding` in initializer of `lindera_dictionary::dictionary::metadata::Metadata`
 </code></pre>
 <p>Add <code>skip_invalid_encoding: false</code>, which is what every build did before, or end the expression with <code>..Default::default()</code>, which later fields then do not break. Code that reads a <code>metadata.json</code>, that starts from <code>Metadata::default()</code> or that calls <code>Metadata::new</code> is not affected: a <code>metadata.json</code> without the field reads as <code>false</code>, and one that has <code>false</code> is written without it.</p>
@@ -17260,7 +17260,7 @@ cargo run -p lindera-analysis --features=embed-ipadic --example=tokenize
 <p>Lindera provides CRF-based dictionary training functionality for creating custom morphological analysis models. This feature requires the <code>train</code> feature flag.</p>
 <h2 id="overview-6"><a class="header" href="#overview-6">Overview</a></h2>
 <p>The training pipeline follows three stages:</p>
-<pre><code class="language-text">lindera train --&gt; model.dat --&gt; lindera export --&gt; dictionary files --&gt; lindera build --&gt; compiled dictionary
+<pre><code class="language-text">lindera dictionary train --&gt; model.dat --&gt; lindera dictionary export --&gt; dictionary files --&gt; lindera dictionary build --&gt; compiled dictionary
 </code></pre>
 <ol>
 <li><strong>Train</strong>: Learn CRF weights from an annotated corpus and seed dictionary, producing a binary model file.</li>
@@ -17268,17 +17268,17 @@ cargo run -p lindera-analysis --features=embed-ipadic --example=tokenize
 <li><strong>Build</strong>: Compile the source files into a binary dictionary that Lindera can load at runtime.</li>
 </ol>
 <h3 id="how-training-works"><a class="header" href="#how-training-works">How training works</a></h3>
-<p><code>lindera train</code> builds one lattice for each sentence of the corpus, as MeCab's learner does. At every position, the lattice has the seed words that start there and the unknown words that the runtime creates there from <code>char.def</code> and <code>unk.def</code> (see <a href="development/training_pipeline.html#3-character-definition-chardef">Character Definition</a> and <a href="development/training_pipeline.html#4-unknown-word-definition-unkdef">Unknown Word Definition</a>). The CRF learns the weights that make the annotated path, the gold tokens, the cheapest. Each gold token is labelled with the first of these that fits:</p>
+<p><code>lindera dictionary train</code> builds one lattice for each sentence of the corpus, as MeCab's learner does. At every position, the lattice has the seed words that start there and the unknown words that the runtime creates there from <code>char.def</code> and <code>unk.def</code> (see <a href="development/training_pipeline.html#3-character-definition-chardef">Character Definition</a> and <a href="development/training_pipeline.html#4-unknown-word-definition-unkdef">Unknown Word Definition</a>). The CRF learns the weights that make the annotated path, the gold tokens, the cheapest. Each gold token is labelled with the first of these that fits:</p>
 <ol>
 <li>The first seed row, in file order, with the same span and the same whole feature string. Unlike MeCab's learner, which compares only the first <code>eval-size</code> columns, every column must match, so a token whose reading or other columns differ from the seed row falls through to the next steps.</li>
 <li>The first <code>unk.def</code> entry, in file order, of an unknown-word candidate with the same span whose feature columns other than <code>*</code> all equal the gold token's columns.</li>
 <li>A virtual label built from the gold feature string, as MeCab's learner adds a virtual node. Gold tokens with the same feature string share one virtual label. Virtual labels are trained but not exported.</li>
 </ol>
-<p>Every other candidate is a negative example. Once the lattices are built, <code>lindera train</code> prints how the gold tokens were labelled; with the files in <code>resources/training/</code>:</p>
+<p>Every other candidate is a negative example. Once the lattices are built, <code>lindera dictionary train</code> prints how the gold tokens were labelled; with the files in <code>resources/training/</code>:</p>
 <pre><code class="language-text">Lattice statistics: gold_lexicon=14 gold_unknown=0 gold_virtual=0 virtual_labels=0 negative_lexicon=0 negative_unknown=17
 </code></pre>
 <p><code>gold_lexicon</code>, <code>gold_unknown</code> and <code>gold_virtual</code> count the gold tokens labelled by each of the three steps, <code>virtual_labels</code> counts the virtual labels, and <code>negative_lexicon</code> and <code>negative_unknown</code> count the negative edges from the seed lexicon and from the unknown-word candidates.</p>
-<p>A seed row that no gold token is labelled with is only ever a negative example. So <code>lindera train</code> warns on standard error when no gold token is a seed word, or when fewer than half of the gold tokens whose surface has seed rows are seed words, as when the corpus does not give its gold tokens the feature strings of the seed rows. The warning shows the first gold token whose surface has seed rows but none with its feature string, next to the feature strings of the first five of those rows, and training goes on. For example, with every feature of <code>resources/training/corpus.txt</code> cut to its first six columns, without the base form and the readings:</p>
+<p>A seed row that no gold token is labelled with is only ever a negative example. So <code>lindera dictionary train</code> warns on standard error when no gold token is a seed word, or when fewer than half of the gold tokens whose surface has seed rows are seed words, as when the corpus does not give its gold tokens the feature strings of the seed rows. The warning shows the first gold token whose surface has seed rows but none with its feature string, next to the feature strings of the first five of those rows, and training goes on. For example, with every feature of <code>resources/training/corpus.txt</code> cut to its first six columns, without the base form and the readings:</p>
 <pre><code class="language-text">Warning: 0 of the 14 gold tokens are seed words, and 14 are not although seed rows have their surface. A gold token is a seed word only when a seed row has its surface and its whole feature string, as the seed lexicon writes it; otherwise the seed rows with its surface are only wrong candidates at its position. The first such gold token, and the seed rows with its surface:
   gold token: 外国	名詞,一般,*,*,*,*
   seed row:   外国	名詞,一般,*,*,*,*,外国,ガイコク,ガイコク
@@ -17287,11 +17287,11 @@ cargo run -p lindera-analysis --features=embed-ipadic --example=tokenize
 <p>The CRF is then trained with L-BFGS (OWL-QN when the regularization has an L1 part). As in MeCab's learner and libLBFGS, the first line search starts at a step of <code>1 / |d|</code>, <code>d</code> being the first search direction, so that its first trial point lies at unit distance from the initial weights, and every later one at a step of 1 (<a href="https://github.com/lindera/lindera/issues/1290">#1290</a>). Training stops at the first of these:</p>
 <ul>
 <li><code>converged</code>: the relative change of the objective, <code>|previous - current| / |previous|</code>, stayed below <code>eta</code> for 3 iterations in a row. The default <code>eta</code> is that of MeCab's learner, which applies the same test to every evaluation, line-search trials included, where Lindera counts iterations. Training also converged when it stopped in either of the two ways below near the optimum, where the norm of the gradient is under <code>1e-5</code> times its norm at the initial weights: there the objective changes by less than its rounding, and which of the two comes first depends on the platform (<a href="https://github.com/lindera/lindera/issues/1300">#1300</a>).</li>
-<li><code>no progress</code>: an iteration left the objective unchanged far from the optimum, where the norm of the gradient was still at least <code>1e-5</code> times its norm at the initial weights. When this happens after a few iterations, the model is barely trained. <code>lindera train</code> writes a warning on standard error whenever training stops this way, after any number of iterations.</li>
-<li>The line search of an iteration failed far from the optimum; the model keeps the best weights of the run, and <code>lindera train</code> writes a warning on standard error. A search direction with a component that is not finite, which the optimizer builds from a step that left the gradient unchanged, fails the line search too (<a href="https://github.com/lindera/lindera/issues/1301">#1301</a>).</li>
+<li><code>no progress</code>: an iteration left the objective unchanged far from the optimum, where the norm of the gradient was still at least <code>1e-5</code> times its norm at the initial weights. When this happens after a few iterations, the model is barely trained. <code>lindera dictionary train</code> writes a warning on standard error whenever training stops this way, after any number of iterations.</li>
+<li>The line search of an iteration failed far from the optimum; the model keeps the best weights of the run, and <code>lindera dictionary train</code> writes a warning on standard error. A search direction with a component that is not finite, which the optimizer builds from a step that left the gradient unchanged, fails the line search too (<a href="https://github.com/lindera/lindera/issues/1301">#1301</a>).</li>
 <li><code>max-iterations</code> was reached before the objective converged.</li>
 </ul>
-<p><code>lindera train</code> prints which one stopped it, with the number of iterations and of evaluations, each evaluation being one forward-backward pass over every lattice; with the files in <code>resources/training/</code>:</p>
+<p><code>lindera dictionary train</code> prints which one stopped it, with the number of iterations and of evaluations, each evaluation being one forward-backward pass over every lattice; with the files in <code>resources/training/</code>:</p>
 <pre><code class="language-text">L-BFGS stopped after 8 iterations and 9 evaluations of the loss and its gradient: converged
 </code></pre>
 <h2 id="required-input-files"><a class="header" href="#required-input-files">Required Input Files</a></h2>
@@ -17303,15 +17303,15 @@ cargo run -p lindera-analysis --features=embed-ipadic --example=tokenize
 </code></pre>
 <p>Each line contains: <code>surface,left_id,right_id,cost,pos,pos_detail1,pos_detail2,pos_detail3,inflection_type,inflection_form,base_form,reading,pronunciation</code></p>
 <p>The <code>left_id</code>, <code>right_id</code>, and <code>cost</code> fields are set to 0 in the seed dictionary -- the trainer will compute appropriate values from the CRF model.</p>
-<p>The seed lexicon is read as CSV, as <code>lindera build</code> reads <code>lex.csv</code>:</p>
+<p>The seed lexicon is read as CSV, as <code>lindera dictionary build</code> reads <code>lex.csv</code>:</p>
 <ul>
 <li>A field may be quoted, as mecab-ko-dic's comma surface is: <code>",",1792,3558,788,SC,*,*,*,*,*,*,*</code>.</li>
 <li>A line that starts with <code>#</code> is a row, not a comment, as UniDic's <code>#</code> surface is. Blank lines and rows with fewer than five fields are skipped.</li>
-<li>The feature of a row is the text after its fourth field, as written, quotes included. <code>lindera export</code> writes it back as it is, and quotes a surface that contains <code>,</code>, <code>"</code> or a line break.</li>
+<li>The feature of a row is the text after its fourth field, as written, quotes included. <code>lindera dictionary export</code> writes it back as it is, and quotes a surface that contains <code>,</code>, <code>"</code> or a line break.</li>
 <li>A quoted field that spans lines is an error that names the line. It is most likely a quote that is never closed, which would otherwise swallow the rows after it.</li>
 <li>The rows keep their order, which gives their labels their ids.</li>
 </ul>
-<p>To read the columns of a feature, for the rewrite rules, the feature templates and unknown-word matching, <code>lindera train</code> splits it as MeCab's learner does (<code>tokenizeCSV</code>), not as the CSV reader above does. The features of the corpus are split the same way.</p>
+<p>To read the columns of a feature, for the rewrite rules, the feature templates and unknown-word matching, <code>lindera dictionary train</code> splits it as MeCab's learner does (<code>tokenizeCSV</code>), not as the CSV reader above does. The features of the corpus are split the same way.</p>
 <ul>
 <li>A quoted column is one column, with <code>""</code> read as <code>"</code>. The definition of mecab-jieba's <code>4S店</code>, <code>"authorized full-service car dealership (offering sales, spare parts, after-sales service and customer support)"</code>, is one column.</li>
 <li>Spaces and tabs before a column are skipped: CC-CEDICT's <code>COVID-19, the coronavirus disease identified in 2019/</code> is the two columns <code>COVID-19</code> and <code>the coronavirus disease identified in 2019/</code>.</li>
@@ -17331,7 +17331,7 @@ EOS
 テスト	名詞,サ変接続,*,*,*,*,テスト,テスト,テスト
 EOS
 </code></pre>
-<p>A gold token is a seed word only when a seed row has its surface and its whole feature string, as the seed lexicon writes it, quotes included. In the example above, each feature is that of the seed row with the same surface. A gold token whose feature differs in any column, the reading for instance, is learned as an unknown word or a virtual label, and the seed rows with its surface become negative examples at its position; <code>lindera train</code> warns when most gold tokens are like this (see <a href="development/training_pipeline.html#how-training-works">How training works</a>).</p>
+<p>A gold token is a seed word only when a seed row has its surface and its whole feature string, as the seed lexicon writes it, quotes included. In the example above, each feature is that of the seed row with the same surface. A gold token whose feature differs in any column, the reading for instance, is learned as an unknown word or a virtual label, and the seed rows with its surface become negative examples at its position; <code>lindera dictionary train</code> warns when most gold tokens are like this (see <a href="development/training_pipeline.html#how-training-works">How training works</a>).</p>
 <p>Training quality depends heavily on the quantity and quality of this corpus.</p>
 <h3 id="3-character-definition-chardef"><a class="header" href="#3-character-definition-chardef">3. Character Definition (char.def)</a></h3>
 <p>Defines character type categories and Unicode code point ranges.</p>
@@ -17359,11 +17359,11 @@ NUMERIC 1 1 0
 </code></pre>
 <p>Parameters control the unknown words that a character's default category creates: whether they are created even where a dictionary word starts (<code>INVOKE</code>), whether a run in which each character shares a category with the one before continues as a single token (<code>GROUP</code>), and up to which length shorter candidates are created (<code>LENGTH</code>).</p>
 <p>A range line can list more than one category (for example <code>0x4E00 KANJINUMERIC KANJI</code>), and every range line needs at least one. When several lines cover the same code point, the last line decides its categories, as in MeCab. The first category on that line is the character's default category: the only one that creates unknown-word candidates, and the one the <code>%t</code> feature template uses.</p>
-<p>As in MeCab, a range line can name only categories defined on an earlier line, and each category is defined once. <code>lindera train</code> and <code>lindera build</code> reject a <code>char.def</code> that breaks either, with an error that names the line and the category. For example, <code>lindera train</code> with <code>0x30FC KATAKANA</code> inserted as the first line of <code>char.def</code>, before the line that defines <code>KATAKANA</code>:</p>
+<p>As in MeCab, a range line can name only categories defined on an earlier line, and each category is defined once. <code>lindera dictionary train</code> and <code>lindera dictionary build</code> reject a <code>char.def</code> that breaks either, with an error that names the line and the category. For example, <code>lindera dictionary train</code> with <code>0x30FC KATAKANA</code> inserted as the first line of <code>char.def</code>, before the line that defines <code>KATAKANA</code>:</p>
 <pre><code class="language-text">Error: LinderaError { kind: Args, source: failed to parse char.def: LinderaError(kind=Content, source=char.def: line 1: category KATAKANA is not defined; a range line can only name a category defined on an earlier line) }
 </code></pre>
-<p><code>lindera train</code> reads <code>char.def</code> in MeCab's format only. Sudachi's format, which a dictionary selects with <code>"char_def_format": "sudachi"</code> in its <code>metadata.json</code> (see <a href="development/../lindera-cli/commands.html#chardef-format"><code>lindera build</code></a>), gives a character no default category for <code>%t</code>. With Sudachi's own <code>char.def</code> (sudachi.rs <code>v0.7.0</code>, as SudachiDict uses it), <code>lindera train</code> stops at its first flag:</p>
-<pre><code class="language-text">Error: LinderaError { kind: Args, source: failed to parse char.def: LinderaError(kind=Content, source=char.def: line 78: category NOOOVBOW is not defined; a range line can only name a category defined on an earlier line (NOOOVBOW is the syntax of Sudachi's char.def, which a dictionary selects with "char_def_format": "sudachi" in its metadata.json; lindera train reads MeCab's format only)) }
+<p><code>lindera dictionary train</code> reads <code>char.def</code> in MeCab's format only. Sudachi's format, which a dictionary selects with <code>"char_def_format": "sudachi"</code> in its <code>metadata.json</code> (see <a href="development/../lindera-cli/commands.html#chardef-format"><code>lindera dictionary build</code></a>), gives a character no default category for <code>%t</code>. With Sudachi's own <code>char.def</code> (sudachi.rs <code>v0.7.0</code>, as SudachiDict uses it), <code>lindera dictionary train</code> stops at its first flag:</p>
+<pre><code class="language-text">Error: LinderaError { kind: Args, source: failed to parse char.def: LinderaError(kind=Content, source=char.def: line 78: category NOOOVBOW is not defined; a range line can only name a category defined on an earlier line (NOOOVBOW is the syntax of Sudachi's char.def, which a dictionary selects with "char_def_format": "sudachi" in its metadata.json; lindera dictionary train reads MeCab's format only)) }
 </code></pre>
 <p>Keep the <code>SPACE</code> category, which MeCab requires in every <code>char.def</code> along with <code>DEFAULT</code>, and its line in <code>unk.def</code>: every category needs at least one <code>unk.def</code> line (see the next section). The segmenter treats its characters as whitespace: by default it skips them, as MeCab does, and does not output them. Without <code>--keep-whitespace</code>, a dictionary whose <code>char.def</code> has no <code>SPACE</code> category cannot be used: <code>lindera tokenize</code> fails with <code>SPACE category is not defined in the dictionary (char.def)</code>.</p>
 <p>Training creates the unknown-word candidates with the runtime's own code (<code>Lattice::unknown_word_candidates</code>), so it learns weights for the candidates that the built dictionary produces:</p>
@@ -17388,13 +17388,13 @@ NUMERIC,0,0,0,名詞,数,*,*,*,*,*,*,*
 <ul>
 <li>Every line is an entry of its own, and a category can have several: one for each part of speech its unknown words can take. mecab-ipadic's <code>unk.def</code>, for example, has 40 lines for 11 categories, six of them for <code>KANJI</code> (<code>名詞,一般</code>, <code>名詞,サ変接続</code> and four kinds of <code>名詞,固有名詞</code>).</li>
 <li>Each entry becomes a CRF label of its own, whose <code>%t</code> is the id of its category. A candidate of the category is created once for each entry, so training learns which entry fits where.</li>
-<li>The order of the lines is kept: <code>lindera export</code> writes one line for each entry, in the same order.</li>
+<li>The order of the lines is kept: <code>lindera dictionary export</code> writes one line for each entry, in the same order.</li>
 <li>Lines that start with <code>#</code> and empty lines are skipped. A line with fewer than five fields (the category, the two ids, the cost and at least one feature column) is an error:</li>
 </ul>
 <pre><code class="language-text">Error: LinderaError { kind: Args, source: unk.def line 1: expected at least 5 fields (category, left id, right id, cost, feature), got 4 }
 </code></pre>
 <ul>
-<li>As in MeCab, every line names a category that <code>char.def</code> defines, and every category of <code>char.def</code> has at least one line. <code>lindera train</code> and <code>lindera build</code> reject an <code>unk.def</code> that breaks either. The error names the category and, for a line whose category <code>char.def</code> does not define, the line, counted with the comment and empty lines. For example, <code>lindera train</code> with <code>SYMBOL,0,0,0,記号,一般,*,*,*,*,*,*,*</code> appended to the <code>unk.def</code> above as its ninth line, while <code>char.def</code> has no <code>SYMBOL</code> category:</li>
+<li>As in MeCab, every line names a category that <code>char.def</code> defines, and every category of <code>char.def</code> has at least one line. <code>lindera dictionary train</code> and <code>lindera dictionary build</code> reject an <code>unk.def</code> that breaks either. The error names the category and, for a line whose category <code>char.def</code> does not define, the line, counted with the comment and empty lines. For example, <code>lindera dictionary train</code> with <code>SYMBOL,0,0,0,記号,一般,*,*,*,*,*,*,*</code> appended to the <code>unk.def</code> above as its ninth line, while <code>char.def</code> has no <code>SYMBOL</code> category:</li>
 </ul>
 <pre><code class="language-text">Error: LinderaError { kind: Args, source: failed to check unk.def: LinderaError(kind=Content, source=unk.def: line 9: category SYMBOL is not defined in char.def) }
 </code></pre>
@@ -17453,10 +17453,10 @@ BIGRAM B01:%L[0],%L[1]/%R[0],%R[1]  # Left POS detail / Right POS detail
 </tbody></table>
 </div>
 <p>A <code>lambda</code> of 0 disables regularization for every type. For Elastic Net, a ratio of 0 uses only L2, and a ratio of 1 uses only L1.</p>
-<p>The defaults are those of MeCab's learner: L2 regularization with <code>lambda</code> 1.0 is its objective with <code>-c 1.0</code>. On the mecab-ipadic cross-validation data of <a href="https://github.com/lindera/lindera/issues/1110">#1110</a>, they score as MeCab's learner does and converge in about as many iterations, 77 to 82 (<a href="https://github.com/lindera/lindera/issues/1261">#1261</a>, <a href="https://github.com/lindera/lindera/issues/1290">#1290</a>): boundary F1 0.9613 and span + POS (4 columns) F1 0.9397 on average over 5 folds, where v6's default settings, L1 with <code>lambda</code> 0.01, reached <code>max-iterations</code> on every fold with 0.9578 and 0.9350. L1 sets many weights to 0, and <code>lindera export</code> gives labels with equal weights one context ID, so the L1 <code>matrix.def</code> is smaller: 8.3 MB there against 18.9 MB with L2, which makes the built dictionary 4.0 % larger. Training there takes about twice as long as MeCab's learner, and about two thirds of the time is spent outside the optimizer: before it starts (<a href="https://github.com/lindera/lindera/issues/1263">#1263</a>) and after it stops.</p>
+<p>The defaults are those of MeCab's learner: L2 regularization with <code>lambda</code> 1.0 is its objective with <code>-c 1.0</code>. On the mecab-ipadic cross-validation data of <a href="https://github.com/lindera/lindera/issues/1110">#1110</a>, they score as MeCab's learner does and converge in about as many iterations, 77 to 82 (<a href="https://github.com/lindera/lindera/issues/1261">#1261</a>, <a href="https://github.com/lindera/lindera/issues/1290">#1290</a>): boundary F1 0.9613 and span + POS (4 columns) F1 0.9397 on average over 5 folds, where v6's default settings, L1 with <code>lambda</code> 0.01, reached <code>max-iterations</code> on every fold with 0.9578 and 0.9350. L1 sets many weights to 0, and <code>lindera dictionary export</code> gives labels with equal weights one context ID, so the L1 <code>matrix.def</code> is smaller: 8.3 MB there against 18.9 MB with L2, which makes the built dictionary 4.0 % larger. Training there takes about twice as long as MeCab's learner, and about two thirds of the time is spent outside the optimizer: before it starts (<a href="https://github.com/lindera/lindera/issues/1263">#1263</a>) and after it stops.</p>
 <h2 id="cli-usage"><a class="header" href="#cli-usage">CLI Usage</a></h2>
 <h3 id="train-1"><a class="header" href="#train-1">Train</a></h3>
-<pre><code class="language-bash">lindera train \
+<pre><code class="language-bash">lindera dictionary train \
     --seed seed.csv \
     --corpus corpus.txt \
     --char-def char.def \
@@ -17469,7 +17469,7 @@ BIGRAM B01:%L[0],%L[1]/%R[0],%R[1]  # Left POS detail / Right POS detail
 </code></pre>
 <h3 id="export-1"><a class="header" href="#export-1">Export</a></h3>
 <p>Convert the trained model into dictionary source files:</p>
-<pre><code class="language-bash">lindera export \
+<pre><code class="language-bash">lindera dictionary export \
     --model model.dat \
     --metadata metadata.json \
     --output ./dict-source
@@ -17499,12 +17499,12 @@ NUMERIC,11,10,10957,名詞,数,*,*,*,*,*,*,*
 </code></pre>
 <h3 id="build-21"><a class="header" href="#build-21">Build</a></h3>
 <p>Compile the exported source files into a binary dictionary:</p>
-<pre><code class="language-bash">lindera build \
+<pre><code class="language-bash">lindera dictionary build \
     --src ./dict-source \
     --dest ./dict-compiled \
     --metadata ./dict-source/metadata.json
 </code></pre>
-<p><code>lindera build</code> checks that the context IDs of every <code>lex.csv</code> row and <code>unk.def</code> line lie inside <code>matrix.def</code>, as MeCab's <code>mecab-dict-index</code> does (see <a href="development/../lindera-cli/commands.html#context-id-check">Context ID check</a>). The files that <code>lindera export</code> writes pass this check.</p>
+<p><code>lindera dictionary build</code> checks that the context IDs of every <code>lex.csv</code> row and <code>unk.def</code> line lie inside <code>matrix.def</code>, as MeCab's <code>mecab-dict-index</code> does (see <a href="development/../lindera-cli/commands.html#context-id-check">Context ID check</a>). The files that <code>lindera dictionary export</code> writes pass this check.</p>
 <h3 id="tokenize-2"><a class="header" href="#tokenize-2">Tokenize</a></h3>
 <p>Tokenize text with the built dictionary:</p>
 <pre><code class="language-bash">echo "これは外国人参政権です。" | lindera tokenize -d ./dict-compiled
@@ -17541,7 +17541,7 @@ EOS
 <li>The <code>unk.def</code> entries, in file order, and the content of <code>char.def</code>, <code>feature.def</code> and <code>rewrite.def</code></li>
 <li>Training metadata (format version, the regularization coefficient, type and Elastic Net ratio, iterations, feature/label counts)</li>
 </ul>
-<p>The format version is <code>3.0.0</code> (<code>lindera_trainer::model::MODEL_FORMAT_VERSION</code>), and it changes whenever the layout or the meaning of the model changes. <code>lindera export</code> rejects a <code>model.dat</code> written by another version, including every <code>model.dat</code> written before 7.0.0, with an error that ends in "re-run <code>lindera train</code> to regenerate it". Train such a model again with the current version.</p>
+<p>The format version is <code>3.0.0</code> (<code>lindera_trainer::model::MODEL_FORMAT_VERSION</code>), and it changes whenever the layout or the meaning of the model changes. <code>lindera dictionary export</code> rejects a <code>model.dat</code> written by another version, including every <code>model.dat</code> written before 7.0.0, with an error that ends in "re-run <code>lindera dictionary train</code> to regenerate it". Train such a model again with the current version.</p>
 <p>The output is byte-reproducible: training the same inputs twice with the same
 flags produces identical <code>model.dat</code> bytes, so the artifact can be checksummed
 and diffed. This holds for any <code>--max-threads</code> value: the gradient and the
@@ -17611,10 +17611,10 @@ model.write_dictionary(&amp;mut lex_out, &amp;mut conn_out, &amp;mut unk_out, &a
 <li><strong>Verification</strong>: Manually verify morphological analysis results. Maintain an error rate below 5%.</li>
 </ul>
 <div style="break-before: page; page-break-before: always;"></div><h1 id="dictionary-release"><a class="header" href="#dictionary-release">Dictionary Release</a></h1>
-<p>A Lindera release builds the ten official dictionaries (IPADIC, IPADIC NEologd, UniDic, UniDic CWJ, UniDic CSJ, SudachiDict, the JUMAN dictionary, ko-dic, CC-CEDICT and Jieba) from source and puts them on the page of its version, next to the binaries (<a href="https://github.com/lindera/lindera/issues/1362">#1362</a>). <code>lindera download</code> installs these archives, and an <code>embed-*</code> build of a dictionary crate from crates.io embeds its archive instead of building the dictionary from source (<a href="https://github.com/lindera/lindera/issues/1336">#1336</a>). This page describes what is published, how a build gets its dictionary, and the steps of a release.</p>
-<p>Only these ten dictionaries are published and embedded. A dictionary that a user builds is not embedded: it is built with <code>lindera build</code> and loaded from its directory at runtime.</p>
+<p>A Lindera release builds the ten official dictionaries (IPADIC, IPADIC NEologd, UniDic, UniDic CWJ, UniDic CSJ, SudachiDict, the JUMAN dictionary, ko-dic, CC-CEDICT and Jieba) from source and puts them on the page of its version, next to the binaries (<a href="https://github.com/lindera/lindera/issues/1362">#1362</a>). <code>lindera dictionary download</code> installs these archives, and an <code>embed-*</code> build of a dictionary crate from crates.io embeds its archive instead of building the dictionary from source (<a href="https://github.com/lindera/lindera/issues/1336">#1336</a>). This page describes what is published, how a build gets its dictionary, and the steps of a release.</p>
+<p>Only these ten dictionaries are published and embedded. A dictionary that a user builds is not embedded: it is built with <code>lindera dictionary build</code> and loaded from its directory at runtime.</p>
 <h2 id="what-is-published"><a class="header" href="#what-is-published">What is published</a></h2>
-<p>The release <code>v&lt;version&gt;</code> holds one archive per dictionary, <code>lindera-&lt;name&gt;-&lt;version&gt;.zip</code>, for example <code>lindera-ipadic-7.0.0.zip</code> in <code>v7.0.0</code>. The archive holds one directory named <code>lindera-&lt;name&gt;</code>, with the nine files that the dictionary crate embeds (<code>char_def.bin</code>, <code>matrix.mtx</code>, <code>dict.trie</code>, <code>dict.valsidx</code>, <code>dict.vals</code>, <code>dict.wordsidx</code>, <code>dict.words</code>, <code>unk.bin</code> and <code>metadata.json</code>) and the crate's <code>NOTICE.txt</code>. Its <code>metadata.json</code> names the release's version as <code>lindera_version</code>: <code>lindera download</code> takes an installed dictionary for current only when that equals the version of the CLI.</p>
+<p>The release <code>v&lt;version&gt;</code> holds one archive per dictionary, <code>lindera-&lt;name&gt;-&lt;version&gt;.zip</code>, for example <code>lindera-ipadic-7.0.0.zip</code> in <code>v7.0.0</code>. The archive holds one directory named <code>lindera-&lt;name&gt;</code>, with the nine files that the dictionary crate embeds (<code>char_def.bin</code>, <code>matrix.mtx</code>, <code>dict.trie</code>, <code>dict.valsidx</code>, <code>dict.vals</code>, <code>dict.wordsidx</code>, <code>dict.words</code>, <code>unk.bin</code> and <code>metadata.json</code>) and the crate's <code>NOTICE.txt</code>. Its <code>metadata.json</code> names the release's version as <code>lindera_version</code>: <code>lindera dictionary download</code> takes an installed dictionary for current only when that equals the version of the CLI.</p>
 <p>The <code>build-dictionary</code> job of <code>release.yml</code> builds the archives on the tag. The dictionary crates published on crates.io pin them, so a release's archives are never replaced or deleted.</p>
 <h2 id="how-a-build-gets-its-dictionary"><a class="header" href="#how-a-build-gets-its-dictionary">How a build gets its dictionary</a></h2>
 <p>A dictionary crate published on crates.io has a <code>prebuilt.json</code> next to its <code>metadata.json</code>, which the release writes just before it publishes the crate:</p>

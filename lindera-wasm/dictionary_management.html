@@ -297,7 +297,7 @@ const csvBytes = new Uint8Array(await (await handle.getFile()).arrayBuffer());
 const userDict = loadUserDictionaryFromBytesFor(csvBytes, dictionary);
 </code></pre>
 <h3 id="loading-a-prebuilt-user-dictionary-bin"><a class="header" href="#loading-a-prebuilt-user-dictionary-bin">Loading a Prebuilt User Dictionary (<code>.bin</code>)</a></h3>
-<p>A user dictionary compiled with <code>lindera build --user</code> loads directly:</p>
+<p>A user dictionary compiled with <code>lindera dictionary build --user</code> loads directly:</p>
 <pre><code class="language-javascript">import { loadUserDictionaryBinFromBytes } from 'lindera-wasm';
 
 const response = await fetch('/dictionaries/user_dict.bin');

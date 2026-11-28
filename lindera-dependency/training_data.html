@@ -185,8 +185,8 @@
     --output train.lattice
 </code></pre>
 <p><code>--dict</code> also takes the directory of a dictionary built for Lindera; the <code>train</code> feature alone is then enough.</p>
-<p>The <a href="./head_and_function_word.html">schema</a> is the one of the dictionary: <code>convert</code> reads the name of the dictionary from its metadata. There are schemas for <code>ipadic</code>, <code>unidic</code>, <code>unidic-cwj</code> and <code>unidic-csj</code>. For UniDic, give the directory of the dictionary, such as the one <a href="../lindera-cli/commands.html"><code>lindera download</code></a> installs:</p>
-<pre><code class="language-shell">dictionary=$(lindera download unidic-cwj)
+<p>The <a href="./head_and_function_word.html">schema</a> is the one of the dictionary: <code>convert</code> reads the name of the dictionary from its metadata. There are schemas for <code>ipadic</code>, <code>unidic</code>, <code>unidic-cwj</code> and <code>unidic-csj</code>. For UniDic, give the directory of the dictionary, such as the one <a href="../lindera-cli/commands.html"><code>lindera dictionary download</code></a> installs:</p>
+<pre><code class="language-shell">dictionary=$(lindera dictionary download unidic-cwj)
 cargo run --release -p lindera-cli -- dependency convert \
     --dict "$dictionary" \
     --input ja_gsd-ud-train.conllu \

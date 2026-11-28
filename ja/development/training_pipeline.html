@@ -180,7 +180,7 @@
 <p>Lindera は、カスタム形態素解析モデルを作成するための CRF ベースの辞書学習機能を提供します。この機能には <code>train</code> feature フラグが必要です。</p>
 <h2 id="概要"><a class="header" href="#概要">概要</a></h2>
 <p>学習パイプラインは3つのステージで構成されます：</p>
-<pre><code class="language-text">lindera train --&gt; model.dat --&gt; lindera export --&gt; dictionary files --&gt; lindera build --&gt; compiled dictionary
+<pre><code class="language-text">lindera dictionary train --&gt; model.dat --&gt; lindera dictionary export --&gt; dictionary files --&gt; lindera dictionary build --&gt; compiled dictionary
 </code></pre>
 <ol>
 <li><strong>Train</strong>: アノテーション付きコーパスと種辞書から CRF の重みを学習し、バイナリモデルファイルを生成します。</li>
@@ -188,17 +188,17 @@
 <li><strong>Build</strong>: ソースファイルを Lindera が実行時に読み込めるバイナリ辞書にコンパイルします。</li>
 </ol>
 <h3 id="学習のしくみ"><a class="header" href="#学習のしくみ">学習のしくみ</a></h3>
-<p><code>lindera train</code> は、MeCab の学習器と同じく、コーパスの文ごとにラティスを 1 つ作ります。ラティスには、各位置から始まる種辞書の語と、ランタイムが <code>char.def</code> と <code>unk.def</code> からその位置に作る未知語が入ります（<a href="#3-%E6%96%87%E5%AD%97%E5%AE%9A%E7%BE%A9-chardef">文字定義</a>と<a href="#4-%E6%9C%AA%E7%9F%A5%E8%AA%9E%E5%AE%9A%E7%BE%A9-unkdef">未知語定義</a>を参照）。CRF は、アノテーションされたパス（正解のトークン）が最もコストの低いパスになるように重みを学習します。正解の各トークンには、次のうち最初に当てはまるもののラベルを付けます。</p>
+<p><code>lindera dictionary train</code> は、MeCab の学習器と同じく、コーパスの文ごとにラティスを 1 つ作ります。ラティスには、各位置から始まる種辞書の語と、ランタイムが <code>char.def</code> と <code>unk.def</code> からその位置に作る未知語が入ります（<a href="#3-%E6%96%87%E5%AD%97%E5%AE%9A%E7%BE%A9-chardef">文字定義</a>と<a href="#4-%E6%9C%AA%E7%9F%A5%E8%AA%9E%E5%AE%9A%E7%BE%A9-unkdef">未知語定義</a>を参照）。CRF は、アノテーションされたパス（正解のトークン）が最もコストの低いパスになるように重みを学習します。正解の各トークンには、次のうち最初に当てはまるもののラベルを付けます。</p>
 <ol>
 <li>範囲（span）と素性文字列全体が同じ種辞書の行のうち、ファイル順で最初の行。MeCab の学習器は先頭の <code>eval-size</code> 列だけを比べますが、Lindera はすべての列が一致する必要があるため、読みなどの列が種辞書の行と異なるトークンは次の段階に進みます。</li>
 <li>範囲が同じ未知語候補の <code>unk.def</code> エントリのうち、<code>*</code> 以外の素性の列がすべて正解トークンの列と一致する、ファイル順で最初のエントリ。</li>
 <li>正解の素性文字列から作る仮想ラベル。MeCab の学習器が仮想ノードを追加するのと同じです。素性文字列が同じ正解トークンは 1 つの仮想ラベルを共有します。仮想ラベルは学習されますが、エクスポートされません。</li>
 </ol>
-<p>それ以外の候補はすべて負例になります。ラティスを作り終えると、<code>lindera train</code> は正解トークンのラベルの付き方を出力します。<code>resources/training/</code> のファイルでは次のとおりです。</p>
+<p>それ以外の候補はすべて負例になります。ラティスを作り終えると、<code>lindera dictionary train</code> は正解トークンのラベルの付き方を出力します。<code>resources/training/</code> のファイルでは次のとおりです。</p>
 <pre><code class="language-text">Lattice statistics: gold_lexicon=14 gold_unknown=0 gold_virtual=0 virtual_labels=0 negative_lexicon=0 negative_unknown=17
 </code></pre>
 <p><code>gold_lexicon</code>・<code>gold_unknown</code>・<code>gold_virtual</code> は上の 3 つの段階それぞれでラベルを付けた正解トークンの数、<code>virtual_labels</code> は仮想ラベルの数、<code>negative_lexicon</code> と <code>negative_unknown</code> は種辞書と未知語候補それぞれから作った負例の辺の数です。</p>
-<p>どの正解トークンのラベルにもならなかった種辞書の行は、負例としてしか学習されません。そのため <code>lindera train</code> は、種辞書の語である正解トークンが 1 つもないとき、または表層を持つ種辞書の行がある正解トークンのうち種辞書の語であるものが半分に満たないときに、標準エラーに警告を出します。コーパスが正解トークンに種辞書の行の素性文字列を付けていない場合がこれに当たります。警告には、表層を持つ種辞書の行はあるものの素性文字列が一致する行がない最初の正解トークンと、その表層を持つ種辞書の行のうち最初の 5 行の素性文字列が並びます。学習はそのまま続きます。たとえば <code>resources/training/corpus.txt</code> の素性をすべて先頭の 6 列に切り詰め、原形と読みを除くと、次のようになります。</p>
+<p>どの正解トークンのラベルにもならなかった種辞書の行は、負例としてしか学習されません。そのため <code>lindera dictionary train</code> は、種辞書の語である正解トークンが 1 つもないとき、または表層を持つ種辞書の行がある正解トークンのうち種辞書の語であるものが半分に満たないときに、標準エラーに警告を出します。コーパスが正解トークンに種辞書の行の素性文字列を付けていない場合がこれに当たります。警告には、表層を持つ種辞書の行はあるものの素性文字列が一致する行がない最初の正解トークンと、その表層を持つ種辞書の行のうち最初の 5 行の素性文字列が並びます。学習はそのまま続きます。たとえば <code>resources/training/corpus.txt</code> の素性をすべて先頭の 6 列に切り詰め、原形と読みを除くと、次のようになります。</p>
 <pre><code class="language-text">Warning: 0 of the 14 gold tokens are seed words, and 14 are not although seed rows have their surface. A gold token is a seed word only when a seed row has its surface and its whole feature string, as the seed lexicon writes it; otherwise the seed rows with its surface are only wrong candidates at its position. The first such gold token, and the seed rows with its surface:
   gold token: 外国	名詞,一般,*,*,*,*
   seed row:   外国	名詞,一般,*,*,*,*,外国,ガイコク,ガイコク
@@ -207,11 +207,11 @@
 <p>その後、CRF を L-BFGS（正則化に L1 の部分があるときは OWL-QN）で学習します。MeCab の学習器や libLBFGS と同じく、最初のライン探索は刻み幅 <code>1 / |d|</code>（<code>d</code> は最初の探索方向）から始まり、最初に試す点は初期の重みから距離 1 になります。2 回目からのライン探索は刻み幅 1 から始まります（<a href="https://github.com/lindera/lindera/issues/1290">#1290</a>）。学習は、次のうち最初に当てはまったもので止まります。</p>
 <ul>
 <li><code>converged</code>: 目的関数の相対変化 <code>|previous - current| / |previous|</code> が <code>eta</code> を 3 回続けて下回った。<code>eta</code> のデフォルトは MeCab の学習器と同じです。MeCab はライン探索の試行を含めた評価ごとに同じ判定を行い、Lindera はイテレーションごとに行います。下の 2 つのどちらかで止まっても、最適点の近くなら収束とします。最適点の近くとは、勾配のノルムが初期の重みでのノルムの <code>1e-5</code> 倍未満のところです。そこでは目的関数の変化が丸め誤差より小さくなり、2 つのどちらが先に起きるかはプラットフォームによって変わります（<a href="https://github.com/lindera/lindera/issues/1300">#1300</a>）。</li>
-<li><code>no progress</code>: 最適点から遠いところで、あるイテレーションで目的関数が変わらなかった。最適点から遠いとは、勾配のノルムがまだ初期の重みでのノルムの <code>1e-5</code> 倍以上あるところです。数イテレーションでこれが起きたときは、モデルはほとんど学習されていません。この理由で学習が止まると、イテレーション数にかかわらず、<code>lindera train</code> は標準エラーに警告を書きます。</li>
-<li>最適点から遠いところで、あるイテレーションのライン探索が失敗した。モデルはその学習で最良の重みを使い、<code>lindera train</code> は標準エラーに警告を書きます。勾配を変えなかった歩幅の後に最適化が作る、有限でない成分を持つ探索方向も、ライン探索の失敗になります（<a href="https://github.com/lindera/lindera/issues/1301">#1301</a>）。</li>
+<li><code>no progress</code>: 最適点から遠いところで、あるイテレーションで目的関数が変わらなかった。最適点から遠いとは、勾配のノルムがまだ初期の重みでのノルムの <code>1e-5</code> 倍以上あるところです。数イテレーションでこれが起きたときは、モデルはほとんど学習されていません。この理由で学習が止まると、イテレーション数にかかわらず、<code>lindera dictionary train</code> は標準エラーに警告を書きます。</li>
+<li>最適点から遠いところで、あるイテレーションのライン探索が失敗した。モデルはその学習で最良の重みを使い、<code>lindera dictionary train</code> は標準エラーに警告を書きます。勾配を変えなかった歩幅の後に最適化が作る、有限でない成分を持つ探索方向も、ライン探索の失敗になります（<a href="https://github.com/lindera/lindera/issues/1301">#1301</a>）。</li>
 <li>目的関数が収束する前に <code>max-iterations</code> に達した。</li>
 </ul>
-<p><code>lindera train</code> は、どれで止まったかを、イテレーション数と評価回数とともに出力します。1 回の評価は、全ラティスの前向き・後向きの 1 回分です。<code>resources/training/</code> のファイルでは次のとおりです。</p>
+<p><code>lindera dictionary train</code> は、どれで止まったかを、イテレーション数と評価回数とともに出力します。1 回の評価は、全ラティスの前向き・後向きの 1 回分です。<code>resources/training/</code> のファイルでは次のとおりです。</p>
 <pre><code class="language-text">L-BFGS stopped after 8 iterations and 9 evaluations of the loss and its gradient: converged
 </code></pre>
 <h2 id="必要な入力ファイル"><a class="header" href="#必要な入力ファイル">必要な入力ファイル</a></h2>
@@ -223,15 +223,15 @@
 </code></pre>
 <p>各行の構成: <code>surface,left_id,right_id,cost,pos,pos_detail1,pos_detail2,pos_detail3,inflection_type,inflection_form,base_form,reading,pronunciation</code></p>
 <p>種辞書では <code>left_id</code>、<code>right_id</code>、<code>cost</code> フィールドは 0 に設定されます。学習器が CRF モデルから適切な値を計算します。</p>
-<p>種辞書は、<code>lindera build</code> が <code>lex.csv</code> を読むのと同じく CSV として読みます。</p>
+<p>種辞書は、<code>lindera dictionary build</code> が <code>lex.csv</code> を読むのと同じく CSV として読みます。</p>
 <ul>
 <li>フィールドは引用符で囲めます。mecab-ko-dic のカンマの表層形がその例です: <code>",",1792,3558,788,SC,*,*,*,*,*,*,*</code>。</li>
 <li><code>#</code> で始まる行はコメントではなく、1 つの行として読みます。UniDic の <code>#</code> の表層形がその例です。空行と、フィールドが 5 つ未満の行は読み飛ばします。</li>
-<li>行の素性は、4 つ目のフィールドより後ろのテキストを、引用符も含めて書かれたまま使います。<code>lindera export</code> はそれをそのまま書き出し、<code>,</code>・<code>"</code>・改行を含む表層形は引用符で囲みます。</li>
+<li>行の素性は、4 つ目のフィールドより後ろのテキストを、引用符も含めて書かれたまま使います。<code>lindera dictionary export</code> はそれをそのまま書き出し、<code>,</code>・<code>"</code>・改行を含む表層形は引用符で囲みます。</li>
 <li>複数の行にまたがる引用付きのフィールドは、その行を示すエラーになります。閉じていない引用符である可能性が高く、そのままでは後ろの行を飲み込んでしまうためです。</li>
 <li>行の順序はそのまま保たれ、その順序がラベルの ID になります。</li>
 </ul>
-<p>書き換え規則・素性テンプレート・未知語の照合で素性の列を読むとき、<code>lindera train</code> は素性を、上の CSV の読み方ではなく、MeCab の学習器と同じく（<code>tokenizeCSV</code>）列に分けます。コーパスの素性も同じく分けます。</p>
+<p>書き換え規則・素性テンプレート・未知語の照合で素性の列を読むとき、<code>lindera dictionary train</code> は素性を、上の CSV の読み方ではなく、MeCab の学習器と同じく（<code>tokenizeCSV</code>）列に分けます。コーパスの素性も同じく分けます。</p>
 <ul>
 <li>引用符で囲んだ列は 1 つの列で、<code>""</code> は <code>"</code> と読みます。mecab-jieba の <code>4S店</code> の定義 <code>"authorized full-service car dealership (offering sales, spare parts, after-sales service and customer support)"</code> は 1 つの列です。</li>
 <li>列の前の空白とタブは読み飛ばします。CC-CEDICT の <code>COVID-19, the coronavirus disease identified in 2019/</code> は、<code>COVID-19</code> と <code>the coronavirus disease identified in 2019/</code> の 2 つの列です。</li>
@@ -251,7 +251,7 @@ EOS
 テスト	名詞,サ変接続,*,*,*,*,テスト,テスト,テスト
 EOS
 </code></pre>
-<p>正解トークンが種辞書の語になるのは、その表層と素性文字列全体を持つ種辞書の行があるときだけです。素性文字列は、引用符も含めて種辞書に書かれたとおりに比べます。上の例では、各素性は同じ表層の種辞書の行の素性です。読みなど、どれか 1 列でも素性が異なる正解トークンは未知語か仮想ラベルとして学習され、その表層を持つ種辞書の行はその位置の負例になります。正解トークンの多くがこうなっているときは、<code>lindera train</code> が警告を出します（<a href="#%E5%AD%A6%E7%BF%92%E3%81%AE%E3%81%97%E3%81%8F%E3%81%BF">学習のしくみ</a>を参照）。</p>
+<p>正解トークンが種辞書の語になるのは、その表層と素性文字列全体を持つ種辞書の行があるときだけです。素性文字列は、引用符も含めて種辞書に書かれたとおりに比べます。上の例では、各素性は同じ表層の種辞書の行の素性です。読みなど、どれか 1 列でも素性が異なる正解トークンは未知語か仮想ラベルとして学習され、その表層を持つ種辞書の行はその位置の負例になります。正解トークンの多くがこうなっているときは、<code>lindera dictionary train</code> が警告を出します（<a href="#%E5%AD%A6%E7%BF%92%E3%81%AE%E3%81%97%E3%81%8F%E3%81%BF">学習のしくみ</a>を参照）。</p>
 <p>学習の品質はこのコーパスの量と質に大きく依存します。</p>
 <h3 id="3-文字定義-chardef"><a class="header" href="#3-文字定義-chardef">3. 文字定義 (char.def)</a></h3>
 <p>文字タイプのカテゴリと Unicode コードポイント範囲を定義します。</p>
@@ -279,11 +279,11 @@ NUMERIC 1 1 0
 </code></pre>
 <p>パラメータは、文字の既定カテゴリが作る未知語を制御します。辞書語が始まる位置でも未知語を作るか（<code>INVOKE</code>）、どの文字も直前の文字とカテゴリを共有する連続を 1 つのトークンにするか（<code>GROUP</code>）、どの長さまで短い候補を作るか（<code>LENGTH</code>）を指定します。</p>
 <p>範囲行には複数のカテゴリを書くことができ（例: <code>0x4E00 KANJINUMERIC KANJI</code>）、少なくとも 1 つのカテゴリが必要です。同じコードポイントを複数の行が覆う場合は、MeCab と同じく最後の行がそのカテゴリを決めます。その行の先頭のカテゴリが文字の既定カテゴリです。未知語候補を作るのは既定カテゴリだけで、素性テンプレートの <code>%t</code> もこれを使います。</p>
-<p>MeCab と同じく、範囲行が指せるのはそれより前の行で定義したカテゴリだけで、各カテゴリの定義は 1 回だけです。<code>lindera train</code> と <code>lindera build</code> は、これに反する <code>char.def</code> を、行とカテゴリを示すエラーで拒否します。たとえば、<code>KATAKANA</code> を定義する行より前に、<code>char.def</code> の 1 行目として <code>0x30FC KATAKANA</code> を挿入して <code>lindera train</code> を実行すると、次のようになります：</p>
+<p>MeCab と同じく、範囲行が指せるのはそれより前の行で定義したカテゴリだけで、各カテゴリの定義は 1 回だけです。<code>lindera dictionary train</code> と <code>lindera dictionary build</code> は、これに反する <code>char.def</code> を、行とカテゴリを示すエラーで拒否します。たとえば、<code>KATAKANA</code> を定義する行より前に、<code>char.def</code> の 1 行目として <code>0x30FC KATAKANA</code> を挿入して <code>lindera dictionary train</code> を実行すると、次のようになります：</p>
 <pre><code class="language-text">Error: LinderaError { kind: Args, source: failed to parse char.def: LinderaError(kind=Content, source=char.def: line 1: category KATAKANA is not defined; a range line can only name a category defined on an earlier line) }
 </code></pre>
-<p><code>lindera train</code> は、<code>char.def</code> を MeCab の形式でだけ読みます。辞書が <code>metadata.json</code> の <code>"char_def_format": "sudachi"</code> で選ぶ Sudachi の形式（<a href="../lindera-cli/commands.html#chardef-%E3%81%AE%E5%BD%A2%E5%BC%8F"><code>lindera build</code></a> を参照）では、文字に <code>%t</code> のための既定のカテゴリがありません。Sudachi 自身の <code>char.def</code>（SudachiDict が使う sudachi.rs <code>v0.7.0</code> のもの）を渡すと、<code>lindera train</code> は最初のフラグで止まります：</p>
-<pre><code class="language-text">Error: LinderaError { kind: Args, source: failed to parse char.def: LinderaError(kind=Content, source=char.def: line 78: category NOOOVBOW is not defined; a range line can only name a category defined on an earlier line (NOOOVBOW is the syntax of Sudachi's char.def, which a dictionary selects with "char_def_format": "sudachi" in its metadata.json; lindera train reads MeCab's format only)) }
+<p><code>lindera dictionary train</code> は、<code>char.def</code> を MeCab の形式でだけ読みます。辞書が <code>metadata.json</code> の <code>"char_def_format": "sudachi"</code> で選ぶ Sudachi の形式（<a href="../lindera-cli/commands.html#chardef-%E3%81%AE%E5%BD%A2%E5%BC%8F"><code>lindera dictionary build</code></a> を参照）では、文字に <code>%t</code> のための既定のカテゴリがありません。Sudachi 自身の <code>char.def</code>（SudachiDict が使う sudachi.rs <code>v0.7.0</code> のもの）を渡すと、<code>lindera dictionary train</code> は最初のフラグで止まります：</p>
+<pre><code class="language-text">Error: LinderaError { kind: Args, source: failed to parse char.def: LinderaError(kind=Content, source=char.def: line 78: category NOOOVBOW is not defined; a range line can only name a category defined on an earlier line (NOOOVBOW is the syntax of Sudachi's char.def, which a dictionary selects with "char_def_format": "sudachi" in its metadata.json; lindera dictionary train reads MeCab's format only)) }
 </code></pre>
 <p><code>SPACE</code> カテゴリと、<code>unk.def</code> のその行は残してください。MeCab は、すべての <code>char.def</code> に <code>DEFAULT</code> と <code>SPACE</code> を求めます。また、すべてのカテゴリに <code>unk.def</code> の行が 1 つ以上必要です（次の節を参照）。Segmenter は <code>SPACE</code> の文字を空白として扱い、デフォルトでは MeCab と同じく読み飛ばして出力しません。<code>char.def</code> に <code>SPACE</code> カテゴリがない辞書は、<code>--keep-whitespace</code> を指定しないと使えず、<code>lindera tokenize</code> は <code>SPACE category is not defined in the dictionary (char.def)</code> で失敗します。</p>
 <p>学習は、ランタイムと同じコード（<code>Lattice::unknown_word_candidates</code>）で未知語候補を作ります。そのため、ビルドした辞書が作る候補に対して重みを学習します。</p>
@@ -308,13 +308,13 @@ NUMERIC,0,0,0,名詞,数,*,*,*,*,*,*,*
 <ul>
 <li>各行がそれぞれ 1 つのエントリで、1 つのカテゴリが複数のエントリを持てます。未知語がとりうる品詞ごとに 1 行です。たとえば mecab-ipadic の <code>unk.def</code> は 11 カテゴリに 40 行あり、そのうち 6 行が <code>KANJI</code>（<code>名詞,一般</code>・<code>名詞,サ変接続</code>・4 種類の <code>名詞,固有名詞</code>）です。</li>
 <li>各エントリはそれぞれ 1 つの CRF ラベルになり、その <code>%t</code> はエントリのカテゴリの ID です。カテゴリの候補はエントリごとに作られるため、どのエントリがどこに合うかを学習します。</li>
-<li>行の順序は保たれます。<code>lindera export</code> はエントリごとに 1 行を同じ順序で書き出します。</li>
+<li>行の順序は保たれます。<code>lindera dictionary export</code> はエントリごとに 1 行を同じ順序で書き出します。</li>
 <li><code>#</code> で始まる行と空行は読み飛ばします。フィールドが 5 つ未満（カテゴリ、2 つの ID、コスト、1 列以上の素性）の行はエラーになります。</li>
 </ul>
 <pre><code class="language-text">Error: LinderaError { kind: Args, source: unk.def line 1: expected at least 5 fields (category, left id, right id, cost, feature), got 4 }
 </code></pre>
 <ul>
-<li>MeCab と同じく、各行は <code>char.def</code> で定義したカテゴリを指し、<code>char.def</code> の各カテゴリには 1 行以上が必要です。<code>lindera train</code> と <code>lindera build</code> は、これに反する <code>unk.def</code> を拒否します。エラーはカテゴリを示し、<code>char.def</code> が定義していないカテゴリの行では、コメント行と空行も数えた行番号も示します。たとえば、<code>char.def</code> に <code>SYMBOL</code> カテゴリがないまま、上の <code>unk.def</code> の 9 行目に <code>SYMBOL,0,0,0,記号,一般,*,*,*,*,*,*,*</code> を追加して <code>lindera train</code> を実行すると、次のようになります：</li>
+<li>MeCab と同じく、各行は <code>char.def</code> で定義したカテゴリを指し、<code>char.def</code> の各カテゴリには 1 行以上が必要です。<code>lindera dictionary train</code> と <code>lindera dictionary build</code> は、これに反する <code>unk.def</code> を拒否します。エラーはカテゴリを示し、<code>char.def</code> が定義していないカテゴリの行では、コメント行と空行も数えた行番号も示します。たとえば、<code>char.def</code> に <code>SYMBOL</code> カテゴリがないまま、上の <code>unk.def</code> の 9 行目に <code>SYMBOL,0,0,0,記号,一般,*,*,*,*,*,*,*</code> を追加して <code>lindera dictionary train</code> を実行すると、次のようになります：</li>
 </ul>
 <pre><code class="language-text">Error: LinderaError { kind: Args, source: failed to check unk.def: LinderaError(kind=Content, source=unk.def: line 9: category SYMBOL is not defined in char.def) }
 </code></pre>
@@ -373,10 +373,10 @@ BIGRAM B01:%L[0],%L[1]/%R[0],%R[1]  # Left POS detail / Right POS detail
 </tbody></table>
 </div>
 <p><code>lambda</code> が 0 の場合、どの種類でも正則化を無効にします。Elastic Net の比率が 0 の場合は L2 のみ、1 の場合は L1 のみを使用します。</p>
-<p>デフォルトは MeCab の学習器と同じです。L2 正則化の <code>lambda</code> 1.0 は、MeCab の <code>-c 1.0</code> の目的関数に当たります。<a href="https://github.com/lindera/lindera/issues/1110">#1110</a> の mecab-ipadic の交差検証データでは、MeCab の学習器と同じスコアになり、ほぼ同じイテレーション数（77〜82）で収束します（<a href="https://github.com/lindera/lindera/issues/1261">#1261</a>、<a href="https://github.com/lindera/lindera/issues/1290">#1290</a>）。5 分割の平均で、境界 F1 は 0.9613、span + 品詞（4 列）F1 は 0.9397 です。v6 のデフォルトの設定の L1・<code>lambda</code> 0.01 は、すべての分割で <code>max-iterations</code> に達し、0.9578 と 0.9350 でした。L1 は多くの重みを 0 にし、<code>lindera export</code> は重みの等しいラベルに 1 つの文脈 ID を与えるので、L1 の <code>matrix.def</code> は小さくなります。このデータでは L2 の 18.9 MB に対して 8.3 MB で、L2 ではビルドした辞書が 4.0 % 大きくなります。このデータでの学習時間は MeCab の学習器の約 2 倍で、その約 3 分の 2 は最適化の外、つまり最適化を始める前（<a href="https://github.com/lindera/lindera/issues/1263">#1263</a>）と終えた後にかかります。</p>
+<p>デフォルトは MeCab の学習器と同じです。L2 正則化の <code>lambda</code> 1.0 は、MeCab の <code>-c 1.0</code> の目的関数に当たります。<a href="https://github.com/lindera/lindera/issues/1110">#1110</a> の mecab-ipadic の交差検証データでは、MeCab の学習器と同じスコアになり、ほぼ同じイテレーション数（77〜82）で収束します（<a href="https://github.com/lindera/lindera/issues/1261">#1261</a>、<a href="https://github.com/lindera/lindera/issues/1290">#1290</a>）。5 分割の平均で、境界 F1 は 0.9613、span + 品詞（4 列）F1 は 0.9397 です。v6 のデフォルトの設定の L1・<code>lambda</code> 0.01 は、すべての分割で <code>max-iterations</code> に達し、0.9578 と 0.9350 でした。L1 は多くの重みを 0 にし、<code>lindera dictionary export</code> は重みの等しいラベルに 1 つの文脈 ID を与えるので、L1 の <code>matrix.def</code> は小さくなります。このデータでは L2 の 18.9 MB に対して 8.3 MB で、L2 ではビルドした辞書が 4.0 % 大きくなります。このデータでの学習時間は MeCab の学習器の約 2 倍で、その約 3 分の 2 は最適化の外、つまり最適化を始める前（<a href="https://github.com/lindera/lindera/issues/1263">#1263</a>）と終えた後にかかります。</p>
 <h2 id="cli-の使用"><a class="header" href="#cli-の使用">CLI の使用</a></h2>
 <h3 id="train"><a class="header" href="#train">Train</a></h3>
-<pre><code class="language-bash">lindera train \
+<pre><code class="language-bash">lindera dictionary train \
     --seed seed.csv \
     --corpus corpus.txt \
     --char-def char.def \
@@ -389,7 +389,7 @@ BIGRAM B01:%L[0],%L[1]/%R[0],%R[1]  # Left POS detail / Right POS detail
 </code></pre>
 <h3 id="export"><a class="header" href="#export">Export</a></h3>
 <p>学習済みモデルを辞書ソースファイルに変換します：</p>
-<pre><code class="language-bash">lindera export \
+<pre><code class="language-bash">lindera dictionary export \
     --model model.dat \
     --metadata metadata.json \
     --output ./dict-source
@@ -419,12 +419,12 @@ NUMERIC,11,10,10957,名詞,数,*,*,*,*,*,*,*
 </code></pre>
 <h3 id="build"><a class="header" href="#build">Build</a></h3>
 <p>エクスポートされたソースファイルをバイナリ辞書にコンパイルします：</p>
-<pre><code class="language-bash">lindera build \
+<pre><code class="language-bash">lindera dictionary build \
     --src ./dict-source \
     --dest ./dict-compiled \
     --metadata ./dict-source/metadata.json
 </code></pre>
-<p><code>lindera build</code> は、MeCab の <code>mecab-dict-index</code> と同じく、<code>lex.csv</code> の各行と <code>unk.def</code> の各行の文脈 ID が <code>matrix.def</code> の範囲内にあることを確認します（<a href="../lindera-cli/commands.html#%E6%96%87%E8%84%88-id-%E3%81%AE%E7%A2%BA%E8%AA%8D">文脈 ID の確認</a>を参照）。<code>lindera export</code> が書き出したファイルはこの確認を通ります。</p>
+<p><code>lindera dictionary build</code> は、MeCab の <code>mecab-dict-index</code> と同じく、<code>lex.csv</code> の各行と <code>unk.def</code> の各行の文脈 ID が <code>matrix.def</code> の範囲内にあることを確認します（<a href="../lindera-cli/commands.html#%E6%96%87%E8%84%88-id-%E3%81%AE%E7%A2%BA%E8%AA%8D">文脈 ID の確認</a>を参照）。<code>lindera dictionary export</code> が書き出したファイルはこの確認を通ります。</p>
 <h3 id="tokenize"><a class="header" href="#tokenize">Tokenize</a></h3>
 <p>ビルドした辞書でテキストを解析します：</p>
 <pre><code class="language-bash">echo "これは外国人参政権です。" | lindera tokenize -d ./dict-compiled
@@ -461,7 +461,7 @@ EOS
 <li>ファイル順の <code>unk.def</code> のエントリと、<code>char.def</code>・<code>feature.def</code>・<code>rewrite.def</code> の内容</li>
 <li>学習メタデータ（形式バージョン、正則化の係数・種類・Elastic Net の比率、イテレーション数、素性・ラベル数）</li>
 </ul>
-<p>形式バージョンは <code>3.0.0</code>（<code>lindera_trainer::model::MODEL_FORMAT_VERSION</code>）で、モデルの構造や意味が変わるたびに変わります。<code>lindera export</code> は、別のバージョンで書かれた <code>model.dat</code>（7.0.0 より前に書かれたものはすべて該当）を、「re-run <code>lindera train</code> to regenerate it」で終わるエラーで拒否します。そうしたモデルは現在のバージョンで学習し直してください。</p>
+<p>形式バージョンは <code>3.0.0</code>（<code>lindera_trainer::model::MODEL_FORMAT_VERSION</code>）で、モデルの構造や意味が変わるたびに変わります。<code>lindera dictionary export</code> は、別のバージョンで書かれた <code>model.dat</code>（7.0.0 より前に書かれたものはすべて該当）を、「re-run <code>lindera dictionary train</code> to regenerate it」で終わるエラーで拒否します。そうしたモデルは現在のバージョンで学習し直してください。</p>
 <p>出力はバイト単位で再現可能です。同じ入力・同じフラグで 2 回学習すると
 <code>model.dat</code> のバイト列が一致するため、チェックサムの取得や差分比較ができます。
 これは <code>--max-threads</code> の値によらず成り立ちます。勾配と損失は学習データの

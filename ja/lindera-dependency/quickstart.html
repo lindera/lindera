@@ -179,16 +179,16 @@
                         <h1 id="クイックスタート"><a class="header" href="#クイックスタート">クイックスタート</a></h1>
 <p>このページでは、Lindera が公開するモデルで 1 つの文を解析します。コマンドラインと、Rust の両方を示します。Lindera 7.1.0 以降が必要です。</p>
 <h2 id="辞書とモデルを手に入れる"><a class="header" href="#辞書とモデルを手に入れる">辞書とモデルを手に入れる</a></h2>
-<p>IPADIC のモデルは、IPADIC の辞書と一緒に使います。<code>lindera download</code> で両方をインストールでき、次に渡すパスが表示されます。</p>
-<pre><code class="language-shell">% lindera download ipadic
+<p>IPADIC のモデルは、IPADIC の辞書と一緒に使います。<code>lindera dictionary download</code> で両方をインストールでき、次に渡すパスが表示されます。</p>
+<pre><code class="language-shell">% lindera dictionary download ipadic
 /home/user/.local/share/lindera/dictionaries/ipadic
 % lindera dependency download ipadic
 /home/user/.local/share/lindera/dictionaries/dependency-ipadic/dependency.model
 </code></pre>
-<p>1 つ目は辞書のディレクトリ、2 つ目はモデルファイルです。スクリプトでは、<code>$(lindera download &lt;name&gt;)</code> で受け取れます。</p>
+<p>1 つ目は辞書のディレクトリ、2 つ目はモデルファイルです。スクリプトでは、<code>$(lindera dictionary download &lt;name&gt;)</code> で受け取れます。</p>
 <h2 id="lindera-コマンドで"><a class="header" href="#lindera-コマンドで"><code>lindera</code> コマンドで</a></h2>
 <p>トークンフィルター <code>japanese_dependency</code> が、すべてのトークンに、その文節と、その文節の係り先の文節を書き込みます。</p>
-<pre><code class="language-shell">% DICT=$(lindera download ipadic)
+<pre><code class="language-shell">% DICT=$(lindera dictionary download ipadic)
 % MODEL=$(lindera dependency download ipadic)
 % echo "彼は赤い花を見た。" | lindera tokenize --dict "$DICT" --output json \
     --token-filter "japanese_dependency:{\"model\":\"$MODEL\"}"
@@ -239,7 +239,7 @@ use lindera::mode::Mode;
 use lindera::segmenter::Segmenter;
 
 fn main() -&gt; lindera::LinderaResult&lt;()&gt; {
-    // The paths that `lindera download ipadic` and
+    // The paths that `lindera dictionary download ipadic` and
     // `lindera dependency download ipadic` print.
     let mut args = std::env::args().skip(1);
     let dictionary = args.next().expect("the directory of the dictionary");

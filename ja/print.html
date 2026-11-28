@@ -438,7 +438,7 @@ v6 からアップグレードする場合は<a href="getting_started/../migrati
 let dictionary = load_dictionary("embedded://ipadic")?;
 <span class="boring">}</span></code></pre></pre>
 <p>crates.io の辞書クレートの <code>embed-*</code> のビルドは、そのリリースで Lindera が GitHub に置いた辞書をダウンロードし、SHA-256 を確かめて埋め込みます。辞書をソースからビルドしなくなったので、ビルドには <code>lindera.dev</code> ではなく <code>github.com</code>（ファイルは <code>release-assets.githubusercontent.com</code> から配られます）への接続が要ります。リポジトリの checkout からのビルドは、辞書をソースからビルドします。<code>LINDERA_BUILD_DICTIONARY_CACHE_DIR</code> を設定すれば、2 回目からのビルドはダウンロードした辞書を使い、ネットワークに接続しません。build script がソースからビルドする場合は、<a href="getting_started/./environment_variables.html#lindera_build_dictionary_from_source"><code>LINDERA_BUILD_DICTIONARY_FROM_SOURCE</code></a> を、ミラーからダウンロードするには <a href="getting_started/./environment_variables.html#lindera_build_dictionary_published_base_url"><code>LINDERA_BUILD_DICTIONARY_PUBLISHED_BASE_URL</code></a> を参照してください。</p>
-<p>埋め込めるのは同梱の辞書だけです。自分の辞書は <code>lindera build</code> でビルドし、実行時にそのディレクトリから読み込んでください。</p>
+<p>埋め込めるのは同梱の辞書だけです。自分の辞書は <code>lindera dictionary build</code> でビルドし、実行時にそのディレクトリから読み込んでください。</p>
 <p>詳細は <a href="getting_started/../development/feature_flags.html">Feature フラグ</a> を参照してください。</p>
 </blockquote>
 <h2 id="環境変数"><a class="header" href="#環境変数">環境変数</a></h2>
@@ -545,7 +545,7 @@ cargo build --features=embed-ipadic
 <li>値は <code>http</code> か <code>https</code> の URL です。末尾の <code>/</code> は無視します。ビルドは認証情報を送らないので、ミラーは認証なしでファイルを配る必要があります。ユーザー名やパスワードを含む URL はエラーです。問い合わせ文字列やフラグメントを含む URL も、後ろにパスを付けられないのでエラーです。空の値はミラーなしとみなします。</li>
 <li><code>LINDERA_BUILD_DICTIONARY_CACHE_DIR</code> のキャッシュは、辞書とソースのアーカイブを、取ってきたホストではなく SHA-256 で記録します。そのため、ミラーを使うビルドは、ミラーを使わないビルドがキャッシュしたものを使い、その逆も同じです。</li>
 <li>どちらの変数を変えても、build script は再実行されません。どのホストから取っても辞書は同じだからです。元のホストに届かなかったなどで失敗した build script は、次のビルドで改めて実行されます。</li>
-<li>この変数を読むのは build script だけです。<code>lindera download</code> は、実行時に GitHub から辞書をダウンロードします。</li>
+<li>この変数を読むのは build script だけです。<code>lindera dictionary download</code> は、実行時に GitHub から辞書をダウンロードします。</li>
 </ul>
 <h3 id="lindera_build_dictionary_source_base_url"><a class="header" href="#lindera_build_dictionary_source_base_url">LINDERA_BUILD_DICTIONARY_SOURCE_BASE_URL</a></h3>
 <p>辞書のソースのアーカイブのミラーです。ビルドは <code>https://lindera.dev/&lt;file_name&gt;</code>（UniDic、UniDic CWJ、UniDic CSJ では国立国語研究所の URL、ko-dic では Bitbucket の URL、JUMAN 辞書では GitHub の URL）の代わりに <code>&lt;base&gt;/&lt;file_name&gt;</code> をダウンロードします。2 つの変数の説明は <a href="getting_started/environment_variables.html#lindera_build_dictionary_published_base_url"><code>LINDERA_BUILD_DICTIONARY_PUBLISHED_BASE_URL</code></a> にあります。</p>
@@ -554,7 +554,7 @@ cargo build --features=embed-ipadic
 <pre><code class="language-shell">export LINDERA_BUILD_CONTEXT_ID_FREQ_FILE=/path/to/context_id_freq.txt
 cargo build --features=embed-unidic
 </code></pre>
-<p>この変数を読むのは build script だけです。<code>lindera build</code> は <code>--context-id-freq</code> オプションで頻度表を受け取り、バインディングの辞書をビルドする関数は省略可能な引数 <code>context_id_freq</code>（Node.js では <code>contextIdFreq</code>）で受け取ります。変数や、変数が指すファイルを変えると build script が再実行され、<code>LINDERA_BUILD_DICTIONARY_CACHE_DIR</code> のキャッシュは頻度表の内容を比べます。この変数を設定すると、build script は公開済みの辞書をダウンロードせずに、ソースから辞書をビルドします（<a href="getting_started/environment_variables.html#lindera_build_dictionary_from_source"><code>LINDERA_BUILD_DICTIONARY_FROM_SOURCE</code></a> を参照）。</p>
+<p>この変数を読むのは build script だけです。<code>lindera dictionary build</code> は <code>--context-id-freq</code> オプションで頻度表を受け取り、バインディングの辞書をビルドする関数は省略可能な引数 <code>context_id_freq</code>（Node.js では <code>contextIdFreq</code>）で受け取ります。変数や、変数が指すファイルを変えると build script が再実行され、<code>LINDERA_BUILD_DICTIONARY_CACHE_DIR</code> のキャッシュは頻度表の内容を比べます。この変数を設定すると、build script は公開済みの辞書をダウンロードせずに、ソースから辞書をビルドします（<a href="getting_started/environment_variables.html#lindera_build_dictionary_from_source"><code>LINDERA_BUILD_DICTIONARY_FROM_SOURCE</code></a> を参照）。</p>
 <p>v6 までの名前 <code>LINDERA_CTX_FREQ_FILE</code> も v8.0.0 までは使えますが、非推奨の警告が出ます：</p>
 <pre><code class="language-text">warning: lindera-ko-dic@7.0.0: LINDERA_CTX_FREQ_FILE is deprecated and will be removed in v8.0.0; set LINDERA_BUILD_CONTEXT_ID_FREQ_FILE instead
 </code></pre>
@@ -609,14 +609,14 @@ cargo build --release -p lindera-cli --features embed-ipadic,embed-dependency-ip
 <h2 id="cli-の変数"><a class="header" href="#cli-の変数">CLI の変数</a></h2>
 <p><code>lindera</code> コマンドがこれらの変数を読みます。コマンドについては Lindera CLI の<a href="getting_started/../lindera-cli/commands.html">コマンド</a>を参照してください。</p>
 <h3 id="lindera_dictionaries_dir"><a class="header" href="#lindera_dictionaries_dir">LINDERA_DICTIONARIES_DIR</a></h3>
-<p><code>LINDERA_DICTIONARIES_DIR</code> 環境変数は辞書ディレクトリを指定します。<code>lindera download &lt;辞書名&gt;</code> は辞書を <code>&lt;辞書ディレクトリ&gt;/&lt;辞書名&gt;/</code> にインストールし、<code>lindera list</code> はそこにある辞書を表示し、<code>--dict</code> や <code>--system-dict</code> に辞書名を渡したときのエラーはそこのパスを示します。指定しない場合は、OS のローカルデータディレクトリの <code>lindera/dictionaries</code> になります：</p>
+<p><code>LINDERA_DICTIONARIES_DIR</code> 環境変数は辞書ディレクトリを指定します。<code>lindera dictionary download &lt;辞書名&gt;</code> は辞書を <code>&lt;辞書ディレクトリ&gt;/&lt;辞書名&gt;/</code> にインストールし、<code>lindera dictionary list</code> はそこにある辞書を表示し、<code>--dict</code> や <code>--system-dict</code> に辞書名を渡したときのエラーはそこのパスを示します。指定しない場合は、OS のローカルデータディレクトリの <code>lindera/dictionaries</code> になります：</p>
 <div class="table-wrapper"><table><thead><tr><th>OS</th><th>デフォルトの場所</th></tr></thead><tbody>
 <tr><td>Linux</td><td><code>~/.local/share/lindera/dictionaries</code></td></tr>
 <tr><td>macOS</td><td><code>~/Library/Application Support/lindera/dictionaries</code></td></tr>
 <tr><td>Windows</td><td><code>%LOCALAPPDATA%\lindera\dictionaries</code></td></tr>
 </tbody></table>
 </div>
-<p>たとえば <code>LINDERA_DICTIONARIES_DIR=/var/lindera/dict</code> なら、<code>lindera download ipadic</code> は <code>/var/lindera/dict/ipadic/</code> にインストールします。<code>lindera list</code> も同じディレクトリの辞書を表示します。</p>
+<p>たとえば <code>LINDERA_DICTIONARIES_DIR=/var/lindera/dict</code> なら、<code>lindera dictionary download ipadic</code> は <code>/var/lindera/dict/ipadic/</code> にインストールします。<code>lindera dictionary list</code> も同じディレクトリの辞書を表示します。</p>
 <p>v7.0.0 より前の CLI の変数 <code>LINDERA_DATA_DIR</code> は、v8.0.0 まで標準エラー出力への警告つきで使えます。値 <code>&lt;dir&gt;</code> は <code>LINDERA_DICTIONARIES_DIR=&lt;dir&gt;/dictionaries</code> として読みます。たとえば <code>LINDERA_DATA_DIR=/home/user/.local/share/lindera</code> なら次のように警告します：</p>
 <pre><code class="language-text">Warning: LINDERA_DATA_DIR is deprecated and will be removed in v8.0.0; set LINDERA_DICTIONARIES_DIR=/home/user/.local/share/lindera/dictionaries instead
 </code></pre>
@@ -626,7 +626,7 @@ cargo build --release -p lindera-cli --features embed-ipadic,embed-dependency-ip
 <ul>
 <li>指定なし: 警告とエラー</li>
 <li><code>RUST_LOG=error</code>: エラーだけ。警告は出しません。<code>RUST_LOG=off</code> はログメッセージを一切出しません</li>
-<li><code>RUST_LOG=debug</code>: デバッグ用のメッセージも出します。たとえば <code>lindera build</code> が読み書きするファイル</li>
+<li><code>RUST_LOG=debug</code>: デバッグ用のメッセージも出します。たとえば <code>lindera dictionary build</code> が読み書きするファイル</li>
 </ul>
 <p>この設定で標準出力は変わりません。また、失敗したコマンドのエラーは設定にかかわらず出します。標準エラー出力が端末のときはメッセージに色を付けます。<code>RUST_LOG_STYLE=never</code> で色を消せます。</p>
 <h2 id="ruby-の-gem-のビルド"><a class="header" href="#ruby-の-gem-のビルド">Ruby の gem のビルド</a></h2>
@@ -914,16 +914,16 @@ let results = tokenizer.tokenize_nbest_with_lattice(text, &amp;mut lattice, 3, f
 東武スカイツリーライン,カスタム名詞,トウブスカイツリーライン
 とうきょうスカイツリー駅,カスタム名詞,トウキョウスカイツリーエキ
 </code></pre>
-<p>表層形（1 列目）は書いたとおりに使われます。先頭や末尾の空白も語の一部になり、空白だけの表層形も登録できます（IPADIC は U+3000 をこの形で登録しています）。読み飛ばされるのは空の表層形だけです。<code>lindera build</code> でビルドするシステム辞書の見出し語の CSV も同じです。</p>
+<p>表層形（1 列目）は書いたとおりに使われます。先頭や末尾の空白も語の一部になり、空白だけの表層形も登録できます（IPADIC は U+3000 をこの形で登録しています）。読み飛ばされるのは空の表層形だけです。<code>lindera dictionary build</code> でビルドするシステム辞書の見出し語の CSV も同じです。</p>
 <p>末尾が空白の語は、空白をラティス上で読み飛ばすとき（SudachiDict を除く同梱辞書のデフォルト。<a href="concepts/../lindera/segmenter.html#%E7%A9%BA%E7%99%BD%E6%96%87%E5%AD%97%E3%81%AE%E6%89%B1%E3%81%84">空白文字の扱い</a> を参照）も、MeCab と同じくその空白をトークンに含みます。ただし読み飛ばすときは、辞書の <code>SPACE</code> カテゴリの空白で始まる語や、その空白だけの語は一致しません。読み飛ばした空白から始まる語はないためです。U+3000 は <code>SPACE</code> カテゴリではないため、IPADIC の U+3000 の語は引き続き一致します。</p>
 <p>各辞書タイプ（IPADIC、UniDic、ko-dicなど）は、文脈ID、コスト、すべての素性フィールドを完全に制御できる詳細CSVフォーマットもサポートしています。各辞書タイプの詳細フォーマットについては <a href="concepts/./dictionaries.html">辞書</a> セクションを参照してください。</p>
 <h2 id="同点の見出し語"><a class="header" href="#同点の見出し語">同点の見出し語</a></h2>
 <p>表層形・左右の文脈 ID・コストがすべて同じ 2 つの見出し語は同点です。どちらを使っても経路のコストは同じになります。ユーザー辞書の見出し語は、同点のシステム辞書の見出し語より優先して選ばれます。そのため、システム辞書の見出し語の表層形・文脈 ID・コストをそのまま使った詳細形式の見出し語（たとえば語に別の読みを与えるもの）は、システム辞書の見出し語の代わりに出力されます。MeCab はシステム辞書の見出し語を選びます。同点のユーザー辞書の見出し語どうしでは、MeCab と同じく先の行が選ばれます（v7 より前は後の行でした。<a href="concepts/../migration_v6_to_v7.html#mecab-%E3%81%A8%E5%90%8C%E3%81%98%E3%81%8F%E5%90%8C%E7%82%B9%E3%81%AE%E8%A6%8B%E5%87%BA%E3%81%97%E8%AA%9E%E3%81%AF-csv-%E3%81%A7%E5%85%88%E3%81%AE%E8%A1%8C%E3%82%92%E9%81%B8%E3%81%B6">v6 から v7 への移行</a>を参照）。簡易形式の見出し語には、辞書の <code>metadata.json</code> のコストと文脈 ID（<code>default_word_cost</code>・<code>default_left_context_id</code>・<code>default_right_context_id</code>。IPADIC では <code>-10000</code>・<code>0</code>・<code>0</code>）が使われるため、システム辞書の見出し語と同点になることはまずありません。</p>
 <h2 id="文脈-id"><a class="header" href="#文脈-id">文脈 ID</a></h2>
-<p>詳細形式の見出し語の左右の文脈 ID は、組み合わせるシステム辞書の接続コスト行列のセルを指していなければなりません。左文脈 ID はそのシステム辞書の <code>matrix.def</code> のヘッダの 2 つ目の値より小さく、右文脈 ID は 1 つ目の値より小さくなければなりません。<code>lindera build</code> がシステム辞書自体に課すのと同じ範囲です。たとえば IPADIC の行列は 1316 x 1316 です。</p>
+<p>詳細形式の見出し語の左右の文脈 ID は、組み合わせるシステム辞書の接続コスト行列のセルを指していなければなりません。左文脈 ID はそのシステム辞書の <code>matrix.def</code> のヘッダの 2 つ目の値より小さく、右文脈 ID は 1 つ目の値より小さくなければなりません。<code>lindera dictionary build</code> がシステム辞書自体に課すのと同じ範囲です。たとえば IPADIC の行列は 1316 x 1316 です。</p>
 <p>CSV のユーザー辞書をシステム辞書と一緒にビルドするときは、ビルドしながら各行を確認し、行列の範囲外にある最初の行で、その CSV の行番号と表層形を示すエラーを出して失敗します。</p>
 <ul>
-<li><code>--system-dict</code> でシステム辞書を指定した <code>lindera build --user</code>（Rust API では <code>DictionaryBuilder::with_system_matrix</code>。<a href="concepts/../lindera-cli/commands.html#%E6%96%87%E8%84%88-id-%E3%81%AE%E7%A2%BA%E8%AA%8D">文脈 ID の確認</a> を参照）</li>
+<li><code>--system-dict</code> でシステム辞書を指定した <code>lindera dictionary build --user</code>（Rust API では <code>DictionaryBuilder::with_system_matrix</code>。<a href="concepts/../lindera-cli/commands.html#%E6%96%87%E8%84%88-id-%E3%81%AE%E7%A2%BA%E8%AA%8D">文脈 ID の確認</a> を参照）</li>
 <li>設定（<code>Segmenter::from_config</code>、<code>TokenizerBuilder</code>）や <code>lindera tokenize --user-dict</code> で指定した <code>.csv</code> のユーザー辞書と、Python・Node.js・Ruby・PHP のバインディングの <code>TokenizerBuilder</code> にパスで渡した <code>.csv</code> のユーザー辞書</li>
 <li>読み込み済みのシステム辞書に合わせてユーザー辞書を読み込む関数（Rust API・Python・Ruby の <code>load_user_dictionary_for</code>、Node.js の <code>loadUserDictionaryFor</code>、PHP の <code>Lindera\Dictionary::loadUserFor</code>、WebAssembly の <code>loadUserDictionaryFromBytesFor</code>）</li>
 <li>読み込み済みのシステム辞書に合わせてユーザー辞書をビルドする関数（Python・Ruby の <code>build_user_dictionary_for</code>、Node.js の <code>buildUserDictionaryFor</code>、PHP の <code>Lindera\Dictionary::buildUserFor</code>）</li>
@@ -932,7 +932,7 @@ let results = tokenizer.tokenize_nbest_with_lattice(text, &amp;mut lattice, 3, f
 <pre><code class="language-text">$ echo 東京スカイツリーへ行く | lindera tokenize -d embedded://ipadic -u userdic.csv
 Error: LinderaError { kind: Args, source: LinderaError(kind=Parse, source=failed to build tokenizer: LinderaError(kind=Content, source=user dictionary line 2 (surface: '東京スカイツリー'): left context id 60000 is out of range for the connection matrix (matrix.def size 1316 1316; left context ids must be below 1316)))
 </code></pre>
-<p>それ以外のユーザー辞書は、システム辞書なしでビルドされます。<code>--system-dict</code> を指定せずに <code>lindera build --user</code> で書き出した <code>.bin</code>、バインディングのビルド関数でメタデータだけを使って書き出した <code>.bin</code>（Python・Ruby の <code>build_user_dictionary</code>、Node.js の <code>buildUserDictionary</code>、PHP の <code>Lindera\Dictionary::buildUser</code>）、メタデータだけで読み込んだユーザー辞書（Rust API・Python・Ruby の <code>load_user_dictionary</code>、Node.js の <code>loadUserDictionary</code>、PHP の <code>Lindera\Dictionary::loadUser</code>、WebAssembly の <code>loadUserDictionaryFromBytes</code>）です。この場合、文脈 ID は 2 つの辞書を組み合わせるときに確認します。<code>Segmenter::try_new</code>、設定からの構築、<code>lindera tokenize --user-dict</code>、各言語バインディングの <code>Tokenizer</code> のコンストラクタとビルダーは、行列の範囲外にある最初の見出し語についてエラーを返します。エラーは、見出し語をその単語 ID（表層形の順に並べた行を 0 から数えた番号）と詳細フィールドで示します。上の <code>userdic.csv</code> からビルドした <code>.bin</code> では次のようになります。</p>
+<p>それ以外のユーザー辞書は、システム辞書なしでビルドされます。<code>--system-dict</code> を指定せずに <code>lindera dictionary build --user</code> で書き出した <code>.bin</code>、バインディングのビルド関数でメタデータだけを使って書き出した <code>.bin</code>（Python・Ruby の <code>build_user_dictionary</code>、Node.js の <code>buildUserDictionary</code>、PHP の <code>Lindera\Dictionary::buildUser</code>）、メタデータだけで読み込んだユーザー辞書（Rust API・Python・Ruby の <code>load_user_dictionary</code>、Node.js の <code>loadUserDictionary</code>、PHP の <code>Lindera\Dictionary::loadUser</code>、WebAssembly の <code>loadUserDictionaryFromBytes</code>）です。この場合、文脈 ID は 2 つの辞書を組み合わせるときに確認します。<code>Segmenter::try_new</code>、設定からの構築、<code>lindera tokenize --user-dict</code>、各言語バインディングの <code>Tokenizer</code> のコンストラクタとビルダーは、行列の範囲外にある最初の見出し語についてエラーを返します。エラーは、見出し語をその単語 ID（表層形の順に並べた行を 0 から数えた番号）と詳細フィールドで示します。上の <code>userdic.csv</code> からビルドした <code>.bin</code> では次のようになります。</p>
 <pre><code class="language-text">$ echo 東京スカイツリーへ行く | lindera tokenize -d embedded://ipadic -u user_dict/userdic.bin
 Error: LinderaError { kind: Args, source: LinderaError(kind=Parse, source=failed to build tokenizer: LinderaError(kind=Content, source=user dictionary entry 1 (名詞,固有名詞,一般,*,*,*,東京スカイツリー,トウキョウスカイツリー,トウキョウスカイツリー): left context id 60000 is out of range for the connection matrix (matrix.def size 1316 1316; left context ids must be below 1316)))
 </code></pre>
@@ -1006,7 +1006,7 @@ token:  です    助動詞,*,*,*,特殊・デス,基本形,です,デス,デス
 （IPADICの場合は<code>*</code>）で埋められます。</p>
 <h2 id="cliでのユーザー辞書ビルド"><a class="header" href="#cliでのユーザー辞書ビルド">CLIでのユーザー辞書ビルド</a></h2>
 <p>CLIを使用して、CSVからバイナリ形式のユーザー辞書をビルドできます：</p>
-<pre><code class="language-shell">lindera build --src &lt;user_dictionary.csv&gt; --dest &lt;dest_dir&gt; --metadata &lt;metadata.json&gt; --user [--system-dict &lt;system_dictionary&gt;]
+<pre><code class="language-shell">lindera dictionary build --src &lt;user_dictionary.csv&gt; --dest &lt;dest_dir&gt; --metadata &lt;metadata.json&gt; --user [--system-dict &lt;system_dictionary&gt;]
 </code></pre>
 <p><code>--system-dict</code> を指定すると、組み合わせるシステム辞書と照らし合わせて文脈 ID を確認します（<a href="concepts/user_dictionary.html#%E6%96%87%E8%84%88-id">文脈 ID</a> を参照）。</p>
 <h3 id="バイナリとcsvのユーザー辞書"><a class="header" href="#バイナリとcsvのユーザー辞書">バイナリとCSVのユーザー辞書</a></h3>
@@ -1125,7 +1125,7 @@ tokenizer
 <li><code>StopReason::MaxIterations</code>: <code>Trainer::max_iter</code>で設定した上限に達した。</li>
 <li><code>StopReason::LineSearchFailed</code>: 最適点から遠いところで、あるイテレーションのライン探索が失敗した。最適点から遠いとは、その学習で最良の重みでの勾配のノルムが、まだ初期の重みでのノルムの<code>1e-5</code>倍以上あるところです。重みは、その学習で最良だったものです。勾配を変えなかった歩幅の後に最適化が作る、有限でない成分を持つ探索方向も、ライン探索の失敗になります。</li>
 </ul>
-<p>学習の間、最適化はソルバーの名前（<code>L-BFGS</code>）を、続けてイテレーションごとに 1 行を標準エラーに書きます。<code>iter: 1, cost: 0.5948643217470097, best_cost: 0.5948643217470097, gamma: 0.47689090558496994</code>のように、イテレーションの番号、そのコスト、それまでの最良のコスト、ソルバーのキーと値の組（キーの順）です。行は学習のスレッドで<code>console::write_line</code>を使い、ブロッキングのストリームに書くのと同じように書きます。Node.js が<code>node --test</code>の子プロセスで行うように、ストリームが非ブロッキングで一杯のときは、1 ms から 50 ms まで倍にしながら待って、ストリームが行を受け取るまで書き直します。読み手が終わったパイプのように、もう受け取れないストリームへの行は捨てます。panic しないので、出力がどうなっても学習の結果は変わりません（<a href="https://github.com/lindera/lindera/issues/1312">#1312</a>）。<code>lindera_trainer</code>も、進捗と警告を同じ関数で書きます。<code>lindera-analysis</code>は設定の環境変数についての警告を（<a href="https://github.com/lindera/lindera/issues/1315">#1315</a>）、<code>lindera-cli</code>は標準エラーへの自身のメッセージを（<a href="https://github.com/lindera/lindera/issues/1329">#1329</a>）同じ関数で書きます。どちらも<code>console</code> featureだけを有効にした<code>lindera-crf</code>を使います。<code>console::write</code>は、改行を付けずに同じように書きます。<code>lindera download</code>が端末で書き換える進捗の行に使います。</p>
+<p>学習の間、最適化はソルバーの名前（<code>L-BFGS</code>）を、続けてイテレーションごとに 1 行を標準エラーに書きます。<code>iter: 1, cost: 0.5948643217470097, best_cost: 0.5948643217470097, gamma: 0.47689090558496994</code>のように、イテレーションの番号、そのコスト、それまでの最良のコスト、ソルバーのキーと値の組（キーの順）です。行は学習のスレッドで<code>console::write_line</code>を使い、ブロッキングのストリームに書くのと同じように書きます。Node.js が<code>node --test</code>の子プロセスで行うように、ストリームが非ブロッキングで一杯のときは、1 ms から 50 ms まで倍にしながら待って、ストリームが行を受け取るまで書き直します。読み手が終わったパイプのように、もう受け取れないストリームへの行は捨てます。panic しないので、出力がどうなっても学習の結果は変わりません（<a href="https://github.com/lindera/lindera/issues/1312">#1312</a>）。<code>lindera_trainer</code>も、進捗と警告を同じ関数で書きます。<code>lindera-analysis</code>は設定の環境変数についての警告を（<a href="https://github.com/lindera/lindera/issues/1315">#1315</a>）、<code>lindera-cli</code>は標準エラーへの自身のメッセージを（<a href="https://github.com/lindera/lindera/issues/1329">#1329</a>）同じ関数で書きます。どちらも<code>console</code> featureだけを有効にした<code>lindera-crf</code>を使います。<code>console::write</code>は、改行を付けずに同じように書きます。<code>lindera dictionary download</code>が端末で書き換える進捗の行に使います。</p>
 <h3 id="regularization"><a class="header" href="#regularization">Regularization</a></h3>
 <p>設定可能な正則化戦略：</p>
 <ul>
@@ -1220,7 +1220,7 @@ tokenizer
 <h3 id="辞書フォーマットバージョン"><a class="header" href="#辞書フォーマットバージョン">辞書フォーマットバージョン</a></h3>
 <p>ビルド済み辞書ディレクトリは、自身が書かれたオンディスクレイアウトを <code>metadata.json</code> の <code>format_version</code> として記録します。値は <code>DictionaryBuilder::build_metadata</code> が <code>DICTIONARY_FORMAT_VERSION</code>（<code>lindera-dictionary/src/dictionary/metadata.rs</code>）から刻印します。いま何を書いたのかを正しく主張できるのはビルダだけなので、<strong>ソース</strong> <code>metadata.json</code> 側の値は無視されます。辞書ディレクトリのロード時には記録されたバージョンを検証し、一致しなければ対処方法を含むエラーを返します。</p>
 <p>この検証が重要なのは、ほとんどの成果物が自前のヘッダを持たないためです。<code>matrix.mtx</code>・<code>dict.vals</code>・<code>dict.words</code> は生の配列なので、古いレイアウトの辞書でも長さが辻褄の合う範囲なら<strong>エラーにならず異常な値として解釈されます</strong>。各辞書クレートに手書きでチェックインされている<strong>ソース</strong> <code>metadata.json</code> はビルドの<strong>入力</strong>を記述するもので、<code>format_version</code> を持たず、フォーマット検証の対象にもなりません。</p>
-<p><code>build_metadata</code> は同じやり方で、その辞書をビルドした Lindera のバージョンを <code>lindera_version</code> として刻印します。ロード時には検証しません。<code>lindera list</code> が表示し、<code>lindera download</code> は CLI のバージョンと違うときに辞書を再ダウンロードします。v7.0.0 より前にビルドした辞書にはありません。</p>
+<p><code>build_metadata</code> は同じやり方で、その辞書をビルドした Lindera のバージョンを <code>lindera_version</code> として刻印します。ロード時には検証しません。<code>lindera dictionary list</code> が表示し、<code>lindera dictionary download</code> は CLI のバージョンと違うときに辞書を再ダウンロードします。v7.0.0 より前にビルドした辞書にはありません。</p>
 <p>ビルド済み成果物のバイト列が変わる変更では必ず <code>DICTIONARY_FORMAT_VERSION</code> を上げてください。シリアライズ形式をそのまま書き出している依存クレートの更新（<code>dict.trie</code> の <code>crawdad</code>、<code>char_def.bin</code> / <code>unk.bin</code> の <code>rkyv</code>、ユーザー辞書 <code>.bin</code> 内の <code>daachorse</code>）も対象で、本クレートのコードが 1 行も変わらないため見落としやすい箇所です。ビルドキャッシュがフォーマットバージョンをキーに含めているのは、まさにこのためです。</p>
 <p>現在のフォーマットバージョンは 3 です。バージョン 2（v6.0.0）では、システム前方一致辞書のバイト単位 daachorse Aho-Corasick オートマトン（<code>dict.da</code>）が、文字単位のダブル配列トライ（<code>dict.trie</code>）と <code>u32</code> の累積和インデックス（<code>dict.valsidx</code>）に置き換えられました。バージョン 3（v7.0.0）では、<code>char_def.bin</code> の各行に、コードポイントの既定カテゴリを先頭に、残りのカテゴリをカテゴリ ID 順に並べます。MeCab と同じく未知語は既定カテゴリだけから作るためで、バージョン 2 の行を読むと既定カテゴリを黙って取り違えます。バージョン 3 には、それより前の 7.0.0 でのビルダーの出力の変更も含まれます（<a href="lindera-dictionary/../migration_v6_to_v7.html">v6 から v7 への移行</a> を参照）。後の 7.0.0 での変更も 1 つ含まれます。<code>char_def.bin</code> に <code>char.def</code> の形式と、Sudachi の形式では各行のフラグを記録するようにした変更で（<a href="https://github.com/lindera/lindera/issues/1388">#1388</a>）、バージョン 3 を読むリリースを出す前に行いました。バージョン 2 以前の辞書はロード時に対処方法を含むエラーで拒否されます。ユーザー辞書の <code>.bin</code> は<strong>この変更</strong>の影響を受けませんが、<code>daachorse</code> によって書き出されているため <code>daachorse</code> の更新では無効化されます。上記のリストに <code>daachorse</code> が含まれているのはそのためです。</p>
 <h3 id="コンテキストidリマッピング"><a class="header" href="#コンテキストidリマッピング">コンテキストIDリマッピング</a></h3>
@@ -1239,7 +1239,7 @@ tokenizer
 <li><a href="https://docs.rs/lindera-dictionary">lindera-dictionary</a></li>
 </ul>
 <div style="break-before: page; page-break-before: always;"></div><h1 id="lindera-trainer"><a class="header" href="#lindera-trainer">Lindera Trainer</a></h1>
-<p>Lindera Trainerは、CRFベースの辞書学習パイプライン（<code>lindera train</code>）を実装するクレートです。アノテーション付きコーパスと種辞書から学習済みモデルを生成し、そのモデルをMeCab形式の辞書ソースファイルにエクスポートしてバイナリ辞書としてビルドできるようにします。内部では<code>lindera-dictionary</code>のランタイム型と<code>lindera-crf</code>のCRFコアを利用しています。このクレートは直接利用することも、<code>lindera</code>ファサードの<code>train</code> feature経由（<code>lindera::dictionary::trainer</code>として再エクスポート）で利用することもできます。</p>
+<p>Lindera Trainerは、CRFベースの辞書学習パイプライン（<code>lindera dictionary train</code>）を実装するクレートです。アノテーション付きコーパスと種辞書から学習済みモデルを生成し、そのモデルをMeCab形式の辞書ソースファイルにエクスポートしてバイナリ辞書としてビルドできるようにします。内部では<code>lindera-dictionary</code>のランタイム型と<code>lindera-crf</code>のCRFコアを利用しています。このクレートは直接利用することも、<code>lindera</code>ファサードの<code>train</code> feature経由（<code>lindera::dictionary::trainer</code>として再エクスポート）で利用することもできます。</p>
 <h2 id="主な特徴-2"><a class="header" href="#主な特徴-2">主な特徴</a></h2>
 <ul>
 <li><code>lindera-crf</code>によるCRFベースの重み学習（L1、L2、Elastic Net正則化に対応）</li>
@@ -1268,7 +1268,7 @@ tokenizer
 </code></pre>
 <h2 id="主要コンポーネント-2"><a class="header" href="#主要コンポーネント-2">主要コンポーネント</a></h2>
 <h3 id="trainerconfig"><a class="header" href="#trainerconfig">TrainerConfig</a></h3>
-<p>学習に必要な5つの入力ファイル――種辞書（<code>lex.csv</code>）、文字定義（<code>char.def</code>）、未知語定義（<code>unk.def</code>）、素性テンプレート（<code>feature.def</code>）、書き換えルール（<code>rewrite.def</code>）――をパースし、<code>Trainer</code>が利用する設定情報にまとめます。<code>TrainerConfig::from_readers</code>（またはファイルパスを直接渡せるラッパーの<code>from_paths</code>）は、種辞書から表層形と素性の語彙を抽出し、パースした素性テンプレートから<code>FeatureExtractor</code>を構築し、書き換えルールから<code>DictionaryRewriter</code>を構築し、さらに種辞書・文字定義・未知語定義をもとにインメモリの<code>lindera_dictionary::dictionary::Dictionary</code>を組み立てます。<code>char.def</code>は辞書ビルダー（<code>CharacterDefinitionBuilder::build_from_str</code>）でパースするため、学習時の文字カテゴリはビルドされる辞書と同じになります。<code>%t</code>素性に使う各文字の既定カテゴリは、ビルダーの<code>build_default_category_table</code>から得ます。この<code>Dictionary</code>（<code>dict()</code>）は学習用ラティスの材料を持ちます。<code>prefix_dictionary</code>（<code>system_lexicon()</code>）は種辞書で、種辞書の表層形を収めたprefix dictionaryの単語IDは行番号です。<code>unknown_dictionary</code>（<code>unk_handler()</code>）は、辞書ビルダーの<code>parse_unk</code>で読んだ<code>unk.def</code>のエントリを、ファイル順に1行1エントリで持ちます。これらのコストと文脈IDは学習では使わず、<code>Dictionary</code>の連接行列はプレースホルダーです。<code>TrainerConfig</code>は、種辞書の素性文字列と、<code>unk.def</code>のエントリを<code>(カテゴリ, 素性文字列)</code>の組としてファイル順にも保持し、ラベルとエクスポートする<code>unk.def</code>はこれらから作ります。<code>unk.def</code>では、<code>#</code>で始まる行と空行を読み飛ばし、フィールドが5つ未満の行と、文脈IDやコストが数値でない行は、その行を示すエラーになります。<code>from_readers</code>は、<code>mecab-dict-index</code>や<code>lindera build</code>と同じく、それより前の行で定義していないカテゴリを指す<code>char.def</code>の範囲行、2回定義したカテゴリ、<code>char.def</code>にないカテゴリを指す<code>unk.def</code>の行、<code>unk.def</code>の行がない<code>char.def</code>のカテゴリも拒否します（<code>lindera_dictionary::dictionary::unknown_dictionary::check_unknown_word_categories</code>）。そのため、こうした入力は、エクスポートしたファイルのビルドではなく、学習の前に失敗します。また、<code>surfaces()</code>と<code>features()</code>（種辞書の行の表層形と素性文字列を行の順に返す）、<code>get_features()</code>に加え、<code>user_lexicon()</code> / <code>add_user_lexicon_entry()</code> / <code>load_user_lexicon_from_content()</code>によるユーザー辞書へのアクセス、<code>metadata()</code>も提供します。</p>
+<p>学習に必要な5つの入力ファイル――種辞書（<code>lex.csv</code>）、文字定義（<code>char.def</code>）、未知語定義（<code>unk.def</code>）、素性テンプレート（<code>feature.def</code>）、書き換えルール（<code>rewrite.def</code>）――をパースし、<code>Trainer</code>が利用する設定情報にまとめます。<code>TrainerConfig::from_readers</code>（またはファイルパスを直接渡せるラッパーの<code>from_paths</code>）は、種辞書から表層形と素性の語彙を抽出し、パースした素性テンプレートから<code>FeatureExtractor</code>を構築し、書き換えルールから<code>DictionaryRewriter</code>を構築し、さらに種辞書・文字定義・未知語定義をもとにインメモリの<code>lindera_dictionary::dictionary::Dictionary</code>を組み立てます。<code>char.def</code>は辞書ビルダー（<code>CharacterDefinitionBuilder::build_from_str</code>）でパースするため、学習時の文字カテゴリはビルドされる辞書と同じになります。<code>%t</code>素性に使う各文字の既定カテゴリは、ビルダーの<code>build_default_category_table</code>から得ます。この<code>Dictionary</code>（<code>dict()</code>）は学習用ラティスの材料を持ちます。<code>prefix_dictionary</code>（<code>system_lexicon()</code>）は種辞書で、種辞書の表層形を収めたprefix dictionaryの単語IDは行番号です。<code>unknown_dictionary</code>（<code>unk_handler()</code>）は、辞書ビルダーの<code>parse_unk</code>で読んだ<code>unk.def</code>のエントリを、ファイル順に1行1エントリで持ちます。これらのコストと文脈IDは学習では使わず、<code>Dictionary</code>の連接行列はプレースホルダーです。<code>TrainerConfig</code>は、種辞書の素性文字列と、<code>unk.def</code>のエントリを<code>(カテゴリ, 素性文字列)</code>の組としてファイル順にも保持し、ラベルとエクスポートする<code>unk.def</code>はこれらから作ります。<code>unk.def</code>では、<code>#</code>で始まる行と空行を読み飛ばし、フィールドが5つ未満の行と、文脈IDやコストが数値でない行は、その行を示すエラーになります。<code>from_readers</code>は、<code>mecab-dict-index</code>や<code>lindera dictionary build</code>と同じく、それより前の行で定義していないカテゴリを指す<code>char.def</code>の範囲行、2回定義したカテゴリ、<code>char.def</code>にないカテゴリを指す<code>unk.def</code>の行、<code>unk.def</code>の行がない<code>char.def</code>のカテゴリも拒否します（<code>lindera_dictionary::dictionary::unknown_dictionary::check_unknown_word_categories</code>）。そのため、こうした入力は、エクスポートしたファイルのビルドではなく、学習の前に失敗します。また、<code>surfaces()</code>と<code>features()</code>（種辞書の行の表層形と素性文字列を行の順に返す）、<code>get_features()</code>に加え、<code>user_lexicon()</code> / <code>add_user_lexicon_entry()</code> / <code>load_user_lexicon_from_content()</code>によるユーザー辞書へのアクセス、<code>metadata()</code>も提供します。</p>
 <h3 id="corpus--example--word"><a class="header" href="#corpus--example--word">Corpus / Example / Word</a></h3>
 <p>アノテーション付き学習データを表現します。<code>Word</code>は表層形とその素性文字列（カンマ区切り）のペアです。<code>Example</code>は1つの学習用の文であり、<code>Vec&lt;Word&gt;</code>から構築され、各語の表層形を連結して元の文を復元します。<code>Corpus</code>は<code>Example</code>の集合です。<code>Corpus::from_reader</code>はタブ区切りの<code>surface&lt;TAB&gt;features</code>形式の行をパースし、空行または<code>EOS</code>のみの行を文の区切りとして扱います。</p>
 <h3 id="featureextractor"><a class="header" href="#featureextractor">FeatureExtractor</a></h3>
@@ -1286,10 +1286,10 @@ tokenizer
 <p>ラティスを作り終えると、<code>Lattice statistics:</code>の行を出力します。各方法でラベルを付けた正解トークンの数（<code>gold_lexicon</code>・<code>gold_unknown</code>・<code>gold_virtual</code>）、仮想ラベルの数（<code>virtual_labels</code>）、種辞書と未知語候補それぞれから作った負例の辺の数（<code>negative_lexicon</code>・<code>negative_unknown</code>）です。正解トークンがあり、種辞書の語であるものが1つもないとき、または表層を持つ種辞書の行はあるものの素性文字列が一致する行がない正解トークンが種辞書の語より多いときは、続けて標準エラーに警告を書きます。バインディングは<code>log</code>クレートのロガーを設定しないので、<code>log</code>クレートではなく<code>lindera_crf::console</code>で書きます。警告には、そうした最初の正解トークンと、その表層を持つ種辞書の行のうち最初の5行の素性文字列が並びます。<code>Trainer::max_grouping_len</code>は、ランタイムと同じ意味（先頭の1文字を除いた文字数。デフォルトの<code>None</code>は無制限）で未知語のグルーピングの長さに上限を設けます。ほかのビルダーメソッドは、正則化（デフォルトはL2と<code>DEFAULT_LAMBDA</code>の1.0。<code>use_l2(false)</code>でL1）・イテレーション数の上限・収束判定の許容値（<code>Trainer::eta</code>。デフォルトは<code>DEFAULT_ETA</code>の<code>5e-5</code>。<a href="lindera-trainer/../lindera-crf/architecture.html#trainer">lindera-crfのアーキテクチャ</a>を参照）・スレッド数を設定します。学習の後に、最適化が止まった理由を、イテレーション数と損失・勾配の評価回数とともに出力します。最適点から遠いところで、あるイテレーションで目的関数が変わらなかったときと、ライン探索が失敗したときは、続けて標準エラーに警告を書きます。種辞書の語の警告と同じく<code>lindera_crf::console</code>で書きます。</p>
 <h3 id="model--serializablemodel"><a class="header" href="#model--serializablemodel">Model / SerializableModel</a></h3>
 <p><code>Model</code>は<code>Trainer::train</code>が生成する学習済みモデルです。学習された<code>lindera_crf::RawModel</code>、学習に用いた<code>TrainerConfig</code>、抽出済みの素性の重みとラベル、仮想ラベルの素性文字列、そして学習後に<code>read_user_lexicon</code>で追加されたユーザー辞書エントリを保持します。学習されたCRFの重みは、MeCab互換の整数コストに変換されます（<code>tocost(weight, cost_factor) = clamp(round(-weight * cost_factor), i16::MIN, i16::MAX)</code>、すなわち<code>[-32768, 32767]</code>の範囲にクランプされます）。この際のコストファクターは、<code>i16</code>の値域を最大限活用できるよう計算されます（<code>calculate_cost_factor</code>）。<code>Model</code>は自身をシリアライズでき（<code>write_model</code>）、辞書ソースファイルを直接エクスポートすることもできます。</p>
-<p><code>SerializableModel</code>は、<code>Model::read_model</code>がリーダーから以前学習したモデルを読み込んだ際に返される、<code>rkyv</code>でシリアライズ可能な素のデータ型です（<code>lindera export</code> CLIコマンドで使用されます）。<code>Model</code>と同じ学習結果の情報――素性の重み、ラベル、品詞情報、連接コスト行列、<code>unk.def</code>のエントリ（<code>unk_entries</code>。ファイル順の<code>(カテゴリ, 素性文字列)</code>の組）、保存されている<code>char.def</code> / <code>feature.def</code> / <code>rewrite.def</code>の内容、コストファクター、左右文脈IDマッピング――を<code>TrainerConfig</code>を持たない所有データとして保持し、辞書エクスポートファイルを生成するための独自のライターメソッド群を提供します。</p>
+<p><code>SerializableModel</code>は、<code>Model::read_model</code>がリーダーから以前学習したモデルを読み込んだ際に返される、<code>rkyv</code>でシリアライズ可能な素のデータ型です（<code>lindera dictionary export</code> CLIコマンドで使用されます）。<code>Model</code>と同じ学習結果の情報――素性の重み、ラベル、品詞情報、連接コスト行列、<code>unk.def</code>のエントリ（<code>unk_entries</code>。ファイル順の<code>(カテゴリ, 素性文字列)</code>の組）、保存されている<code>char.def</code> / <code>feature.def</code> / <code>rewrite.def</code>の内容、コストファクター、左右文脈IDマッピング――を<code>TrainerConfig</code>を持たない所有データとして保持し、辞書エクスポートファイルを生成するための独自のライターメソッド群を提供します。</p>
 <h4 id="modelのパブリックメソッド"><a class="header" href="#modelのパブリックメソッド"><code>Model</code>のパブリックメソッド</a></h4>
 <div class="table-wrapper"><table><thead><tr><th>メソッド</th><th>説明</th></tr></thead><tbody>
-<tr><td><code>read_user_lexicon&lt;R: Read&gt;(&amp;mut self, rdr: R) -&gt; Result&lt;()&gt;</code></td><td>ユーザー定義辞書（種辞書と同じ<code>surface,left_id,right_id,cost,feature...</code>のCSV形式）をモデルに読み込みます。これにより、エントリが与えていないパラメータを<code>write_dictionary</code>が埋められるようになります。MeCabの<code>mecab-dict-index</code>と同じく、コストと連接IDは別々に埋めます。空のコストは計算し、連接IDのどちらかが空か負の数なら、両方を推定します。パラメータが<code>0,0,0</code>のエントリは、Vibratoの学習器と同じく3つとも埋めます（<code>mecab-dict-index</code>はそのまま使います）。空でも範囲内の数でもない連接IDやコストは、そのエントリを示すエラーになり、そのときはエントリを1つも追加しません。<code>mecab-dict-index</code>はそうした値を<code>atoi</code>で数として読みますが、<code>lindera build</code>は拒否します。ユーザー辞書が必要な場合は、辞書を書き出す前に呼び出す必要があります。</td></tr>
+<tr><td><code>read_user_lexicon&lt;R: Read&gt;(&amp;mut self, rdr: R) -&gt; Result&lt;()&gt;</code></td><td>ユーザー定義辞書（種辞書と同じ<code>surface,left_id,right_id,cost,feature...</code>のCSV形式）をモデルに読み込みます。これにより、エントリが与えていないパラメータを<code>write_dictionary</code>が埋められるようになります。MeCabの<code>mecab-dict-index</code>と同じく、コストと連接IDは別々に埋めます。空のコストは計算し、連接IDのどちらかが空か負の数なら、両方を推定します。パラメータが<code>0,0,0</code>のエントリは、Vibratoの学習器と同じく3つとも埋めます（<code>mecab-dict-index</code>はそのまま使います）。空でも範囲内の数でもない連接IDやコストは、そのエントリを示すエラーになり、そのときはエントリを1つも追加しません。<code>mecab-dict-index</code>はそうした値を<code>atoi</code>で数として読みますが、<code>lindera dictionary build</code>は拒否します。ユーザー辞書が必要な場合は、辞書を書き出す前に呼び出す必要があります。</td></tr>
 <tr><td><code>write_model&lt;W: Write&gt;(&amp;self, writer: &amp;mut W) -&gt; Result&lt;()&gt;</code></td><td>学習済みモデル全体（素性の重み、ラベル、品詞情報、連接行列、<code>unk.def</code>のエントリ、保存された定義ファイルの内容、コストファクター、左右IDマッピング）を<code>rkyv</code>バイナリ形式でシリアライズします。<code>metadata.version</code>は<code>model::MODEL_FORMAT_VERSION</code>（<code>3.0.0</code>）です。保存する行列の大きさは、重みが残ったかどうかにかかわらず、モデルのすべての文脈IDを覆います。出力はバイト単位で再現可能です。連接行列は順序付きマップ、<code>unk.def</code>のエントリは<code>Vec</code>であるため、バイト列はモデルの内容だけで決まります。</td></tr>
 <tr><td><code>read_model&lt;R: Read&gt;(reader: R) -&gt; Result&lt;SerializableModel&gt;</code></td><td>関連関数。<code>write_model</code>が書き出したデータから<code>SerializableModel</code>をデシリアライズします。まず<code>rkyv</code>形式を試み、ペイロードが実際にJSONオブジェクトで始まる場合にのみレガシーのJSON形式へフォールバックします。いずれでもない場合は、形式の不一致として再学習を促すエラーを返します。どちらの形式でも、<code>metadata.version</code>が<code>MODEL_FORMAT_VERSION</code>でないモデルは同じエラーで拒否するため、7.0.0より前に書かれたモデルはすべて再学習が必要です。<code>feature_sets</code>フィールドが存在しない旧形式のモデルについては、<code>feature_weights</code>から補完します。</td></tr>
 <tr><td><code>write_dictionary&lt;W1, W2, W3, W4&gt;(&amp;self, lexicon_wtr, connector_wtr, unk_handler_wtr, user_lexicon_wtr) -&gt; Result&lt;()&gt;</code></td><td>レキシコン、連接コスト行列、未知語辞書、ユーザー辞書を一度にまとめて書き出す便利メソッドです。ユーザー辞書は<code>read_user_lexicon</code>で読み込んだエントリを入力順で書き出します。連接IDのないエントリには、素性がそのエントリに最も近い種辞書の行に<code>lex.csv</code>が付ける連接IDを割り当てます。コストのないエントリには、MeCabの<code>calcCost</code>と同じく、そのエントリのunigram素性の学習済みの重みの和を、<code>lex.csv</code>のコストファクターで<code>tocost</code>により変換したコストを割り当てます。素性は種辞書の行と同じく、書き換えた素性、先頭の文字の既定カテゴリ（<code>%t</code>）、表層形（<code>%w</code>。MeCabはunigramテンプレートの<code>%w</code>を受け付けません）から作ります。そのため、素性と先頭の文字のカテゴリが種辞書のある行と同じエントリは、<code>lex.csv</code>がその行に付けるコストを受け取ります。モデルに重みのない素性は何も足しません。エントリが与えたパラメータはそのまま書き出します。最も近い行は、エントリと同じ位置で一致する列ごとに、前の列ほど高い点を足した合計が最も高い行で、同点なら最初の行です。どの種辞書の行とも共通の列を持たない素性の、連接IDのないエントリは、MeCabの<code>mecab-dict-index</code>と同じくエラーになり、そのときは何も書き出しません。</td></tr>
@@ -1308,9 +1308,9 @@ tokenizer
 </tbody></table>
 </div>
 <h4 id="serializablemodelのパブリックメソッド"><a class="header" href="#serializablemodelのパブリックメソッド"><code>SerializableModel</code>のパブリックメソッド</a></h4>
-<p><code>Model::read_model</code>が返す値に対して利用できるメソッド群で、以前に学習・シリアライズされたモデルから辞書ソースファイルを再エクスポートするために使用します（<code>lindera export</code> CLIコマンドと、Python・Node.js・Ruby・PHPバインディングのエクスポート関数で利用されます）。</p>
+<p><code>Model::read_model</code>が返す値に対して利用できるメソッド群で、以前に学習・シリアライズされたモデルから辞書ソースファイルを再エクスポートするために使用します（<code>lindera dictionary export</code> CLIコマンドと、Python・Node.js・Ruby・PHPバインディングのエクスポート関数で利用されます）。</p>
 <div class="table-wrapper"><table><thead><tr><th>メソッド</th><th>説明</th></tr></thead><tbody>
-<tr><td><code>export(&amp;self, output_dir: &amp;Path, base_metadata: Option&lt;&amp;Path&gt;) -&gt; Result&lt;Vec&lt;PathBuf&gt;&gt;</code></td><td>以下のメソッドで、辞書ソースファイルを<code>output_dir</code>に書き出します（<code>output_dir</code>がなければ作成します）: <code>lex.csv</code>、<code>matrix.def</code>、<code>unk.def</code>、<code>char.def</code>、<code>feature.def</code>、<code>rewrite.def</code>、<code>left-id.def</code>、<code>right-id.def</code>と、<code>base_metadata</code>を指定したときは<code>metadata.json</code>（<code>update_metadata_json</code>）です。書き出したファイルのパスをこの順序で返します。<code>lindera export</code>とバインディングのエクスポート関数はこのメソッドを呼ぶため、同じファイルを書き出します。<code>metadata.json</code>を最初に作るため、ベースの<code>metadata.json</code>を読めないときはファイルを1つも書き出さずに失敗します。エラーはファイルを示します。</td></tr>
+<tr><td><code>export(&amp;self, output_dir: &amp;Path, base_metadata: Option&lt;&amp;Path&gt;) -&gt; Result&lt;Vec&lt;PathBuf&gt;&gt;</code></td><td>以下のメソッドで、辞書ソースファイルを<code>output_dir</code>に書き出します（<code>output_dir</code>がなければ作成します）: <code>lex.csv</code>、<code>matrix.def</code>、<code>unk.def</code>、<code>char.def</code>、<code>feature.def</code>、<code>rewrite.def</code>、<code>left-id.def</code>、<code>right-id.def</code>と、<code>base_metadata</code>を指定したときは<code>metadata.json</code>（<code>update_metadata_json</code>）です。書き出したファイルのパスをこの順序で返します。<code>lindera dictionary export</code>とバインディングのエクスポート関数はこのメソッドを呼ぶため、同じファイルを書き出します。<code>metadata.json</code>を最初に作るため、ベースの<code>metadata.json</code>を読めないときはファイルを1つも書き出さずに失敗します。エラーはファイルを示します。</td></tr>
 <tr><td><code>write_lexicon&lt;W: Write&gt;(&amp;self, writer: &amp;mut W) -&gt; Result&lt;()&gt;</code></td><td>保存されている<code>feature_sets</code>、<code>labels</code>、<code>pos_info</code>から、種辞書の行の後に続く<code>unk.def</code>のエントリのラベルを除いて<code>lex.csv</code>形式のエントリを書き出します。</td></tr>
 <tr><td><code>write_connection_costs&lt;W: Write&gt;(&amp;self, writer: &amp;mut W) -&gt; Result&lt;()&gt;</code></td><td>保存されている<code>connection_matrix</code>、<code>max_left_id</code>、<code>max_right_id</code>から、密な<code>matrix.def</code>形式の連接コスト行列を書き出します。大きさは<code>max_right_id + 1</code>行×<code>max_left_id + 1</code>列で、学習でバイグラムの重みが1つも残らなかった場合もモデルのすべての文脈IDを覆います。<code>connection_matrix</code>にないセル（学習した重みがない連接）は、<code>Model::write_connection_costs</code>と同じく0になります。</td></tr>
 <tr><td><code>write_unknown_dictionary&lt;W: Write&gt;(&amp;self, writer: &amp;mut W) -&gt; Result&lt;()&gt;</code></td><td>保存されている<code>unk_entries</code>のエントリごとに、ファイル順で<code>unk.def</code>の行を1行ずつ書き出します。各行は、カテゴリ名、学習された連接IDとコスト、素性文字列を持ちます。</td></tr>
@@ -1527,7 +1527,7 @@ Viterbi 探索が最もコストの低い長さを選べるようにします。
 </span><span class="boring">fn main() {
 </span>let segmenter = Segmenter::new(Mode::Normal, dictionary, None).break_characters("");
 <span class="boring">}</span></code></pre></pre>
-<p><code>･</code>（U+FF65）は既定に含めていません。同梱のどの辞書も、半角カタカナとは別に記号のカテゴリに入れているので、そもそも未知語はそこで止まります。設定ファイルのキー <code>break_characters</code>、CLI のフラグ <code>--break-characters</code> と <code>--disable-break-characters</code>、バインディングの <code>set_break_characters</code>（<code>setBreakCharacters</code>）も同じものを設定します。辞書は、使うときと同じ区切り文字で学習してください。<code>Trainer::break_characters</code> と、<code>lindera train</code> の同じ 2 つのフラグで設定でき、既定も同じです。</p>
+<p><code>･</code>（U+FF65）は既定に含めていません。同梱のどの辞書も、半角カタカナとは別に記号のカテゴリに入れているので、そもそも未知語はそこで止まります。設定ファイルのキー <code>break_characters</code>、CLI のフラグ <code>--break-characters</code> と <code>--disable-break-characters</code>、バインディングの <code>set_break_characters</code>（<code>setBreakCharacters</code>）も同じものを設定します。辞書は、使うときと同じ区切り文字で学習してください。<code>Trainer::break_characters</code> と、<code>lindera dictionary train</code> の同じ 2 つのフラグで設定でき、既定も同じです。</p>
 <h2 id="左側空白ペナルティ韓国語"><a class="header" href="#左側空白ペナルティ韓国語">左側空白ペナルティ（韓国語）</a></h2>
 <p>MeCab ベースの韓国語解析器（mecab-ko + mecab-ko-dic、Lucene の nori）は、直前に空白がある候補の品詞が、本来は前の語に空白なしで付く品詞（助詞 <code>J*</code>、語尾 <code>E*</code>、指定詞 <code>VCP</code>、派生接尾辞 <code>XS*</code>）である場合にコストを加算します。これがないと <code>검색 이 잘 된다</code> の <code>이</code> は感動詞 <code>IC</code> ではなく主格助詞 <code>JKS</code> と解析されます。Lindera は、ルールを <code>metadata.json</code> に同梱する辞書（ko-dic）ではこのペナルティをデフォルトで適用します。他の辞書には影響しません。<code>Segmenter::space_penalty(None)</code>、設定の <code>"space_penalty": false</code>、CLI の <code>--disable-space-penalty</code> でオフにできます。<code>skip_whitespace(false)</code> と併用すると、空白まわりの韓国語の解析について v6.0 以降に入った 2 つの変更（このペナルティと空白の読み飛ばし）がどちらもオフになります。ただし、<code>."</code> のような記号の連続が分かれるなど、それ以外の出力の変化は残ります（<a href="lindera/../migration_v6_to_v7.html#mecab-%E3%81%A8%E5%90%8C%E3%81%98%E3%81%8F%E3%81%A9%E3%81%AE%E4%BD%8D%E7%BD%AE%E3%81%8B%E3%82%89%E3%82%82%E6%9C%AA%E7%9F%A5%E8%AA%9E%E3%81%8C%E5%A7%8B%E3%81%BE%E3%82%8B">v6 から v7 への移行</a>を参照）。</p>
 <p><code>SpacePenaltyConfig</code> は「先頭品詞タグの一覧とコスト」の組（ルール）のリストです。候補は品詞タグの最初の <code>+</code> より前の部分（ko-dic の <code>Inflect</code> 行では <code>first_part_of_speech</code> 列）で照合され、最初に一致したルールが適用されます。一覧にないタグのコストは 0 です。mecab-ko-dic の <code>dicrc</code> のルールは次のように書けます:</p>
@@ -2604,16 +2604,16 @@ lindera-dependency = "7.1"
 <div style="break-before: page; page-break-before: always;"></div><h1 id="クイックスタート-1"><a class="header" href="#クイックスタート-1">クイックスタート</a></h1>
 <p>このページでは、Lindera が公開するモデルで 1 つの文を解析します。コマンドラインと、Rust の両方を示します。Lindera 7.1.0 以降が必要です。</p>
 <h2 id="辞書とモデルを手に入れる"><a class="header" href="#辞書とモデルを手に入れる">辞書とモデルを手に入れる</a></h2>
-<p>IPADIC のモデルは、IPADIC の辞書と一緒に使います。<code>lindera download</code> で両方をインストールでき、次に渡すパスが表示されます。</p>
-<pre><code class="language-shell">% lindera download ipadic
+<p>IPADIC のモデルは、IPADIC の辞書と一緒に使います。<code>lindera dictionary download</code> で両方をインストールでき、次に渡すパスが表示されます。</p>
+<pre><code class="language-shell">% lindera dictionary download ipadic
 /home/user/.local/share/lindera/dictionaries/ipadic
 % lindera dependency download ipadic
 /home/user/.local/share/lindera/dictionaries/dependency-ipadic/dependency.model
 </code></pre>
-<p>1 つ目は辞書のディレクトリ、2 つ目はモデルファイルです。スクリプトでは、<code>$(lindera download &lt;name&gt;)</code> で受け取れます。</p>
+<p>1 つ目は辞書のディレクトリ、2 つ目はモデルファイルです。スクリプトでは、<code>$(lindera dictionary download &lt;name&gt;)</code> で受け取れます。</p>
 <h2 id="lindera-コマンドで"><a class="header" href="#lindera-コマンドで"><code>lindera</code> コマンドで</a></h2>
 <p>トークンフィルター <code>japanese_dependency</code> が、すべてのトークンに、その文節と、その文節の係り先の文節を書き込みます。</p>
-<pre><code class="language-shell">% DICT=$(lindera download ipadic)
+<pre><code class="language-shell">% DICT=$(lindera dictionary download ipadic)
 % MODEL=$(lindera dependency download ipadic)
 % echo "彼は赤い花を見た。" | lindera tokenize --dict "$DICT" --output json \
     --token-filter "japanese_dependency:{\"model\":\"$MODEL\"}"
@@ -2664,7 +2664,7 @@ use lindera::mode::Mode;
 use lindera::segmenter::Segmenter;
 
 fn main() -&gt; lindera::LinderaResult&lt;()&gt; {
-    // The paths that `lindera download ipadic` and
+    // The paths that `lindera dictionary download ipadic` and
     // `lindera dependency download ipadic` print.
     let mut args = std::env::args().skip(1);
     let dictionary = args.next().expect("the directory of the dictionary");
@@ -2703,7 +2703,7 @@ fn main() -&gt; lindera::LinderaResult&lt;()&gt; {
 <p>結果が何を表しているのか、ほかの種類の文ではどうなるか、結果を使うプログラムは、<a href="lindera-dependency/./reading_the_result.html">結果の読み方と使い方</a>にあります。</p>
 <div style="break-before: page; page-break-before: always;"></div><h1 id="結果の読み方と使い方"><a class="header" href="#結果の読み方と使い方">結果の読み方と使い方</a></h1>
 <p>このページは、<a href="lindera-dependency/./quickstart.html">クイックスタート</a>を動かしたあとで、結果が何を表しているのかを知りたい人のためのものです。文節と係り受けとは何か、いろいろな種類の文の結果をどう読むか、プログラムからどう使うか、どこまで信じてよいかを説明します。</p>
-<p>このページの出力は、どれも、Lindera のリリースが作る IPADIC 用のモデルと、IPADIC の辞書で作りました。<code>lindera dependency download ipadic</code> と <code>lindera download ipadic</code> が取得する 2 つです。コマンドの中の <code>$MODEL</code> と <code>$DICT</code> は、クイックスタートと同じく、この 2 つのコマンドが出力するパスです。</p>
+<p>このページの出力は、どれも、Lindera のリリースが作る IPADIC 用のモデルと、IPADIC の辞書で作りました。<code>lindera dependency download ipadic</code> と <code>lindera dictionary download ipadic</code> が取得する 2 つです。コマンドの中の <code>$MODEL</code> と <code>$DICT</code> は、クイックスタートと同じく、この 2 つのコマンドが出力するパスです。</p>
 <h2 id="文節と係り受け"><a class="header" href="#文節と係り受け">文節と係り受け</a></h2>
 <p>日本語の文は、<strong>文節</strong>の並びです。文節は、話すときに区切れる最小のまとまりで、1 つの内容語と、それに続く助詞・助動詞からなります。</p>
 <pre><code class="language-text">太郎は | 本を | 読んだ。
@@ -2919,7 +2919,7 @@ fn print_dependents(bunsetsu: &amp;[Bunsetsu], parts_of_speech: &amp;[&amp;str])
 }
 
 fn main() -&gt; lindera::LinderaResult&lt;()&gt; {
-    // The paths that `lindera download ipadic` and
+    // The paths that `lindera dictionary download ipadic` and
     // `lindera dependency download ipadic` print.
     let mut args = std::env::args().skip(1);
     let dictionary = args.next().expect("the directory of the dictionary");
@@ -3782,7 +3782,7 @@ archive: 61f9c243c462779d83879f9468d40b8f207067f7b1d6c6f8e5fc89d20faed690  linde
 </tbody></table>
 </div>
 <p>モデルは 1 つの辞書のためのものです。3 つの UniDic の辞書は、分かち書きと品詞が同じではありません。<code>unidic-cwj</code> のモデルは、<code>unidic</code> の形態素では<a href="lindera-dependency/model_file.html#%E8%BE%9E%E6%9B%B8%E3%81%AE%E7%85%A7%E5%90%88">断られます</a>。UniDic CSJ は話し言葉向けの辞書で、学習データは書き言葉です。</p>
-<p>モデルの学習のために UniDic を埋め込むことはありません。<code>build_model.sh</code> は、<code>--dict</code> で辞書のディレクトリを受け取るか、ワークスペースの版のリリースの辞書を <code>lindera download</code> で入れます。リリースは、組み立てたばかりの辞書で各モデルを学習し、学習に使っていないファイルで測り、数が<a href="lindera-dependency/./parsing.html#unidic-%E3%81%AE%E5%A0%B4%E5%90%88">文書</a>の値と違えば止まります。IPADIC の場合と同じです。</p>
+<p>モデルの学習のために UniDic を埋め込むことはありません。<code>build_model.sh</code> は、<code>--dict</code> で辞書のディレクトリを受け取るか、ワークスペースの版のリリースの辞書を <code>lindera dictionary download</code> で入れます。リリースは、組み立てたばかりの辞書で各モデルを学習し、学習に使っていないファイルで測り、数が<a href="lindera-dependency/./parsing.html#unidic-%E3%81%AE%E5%A0%B4%E5%90%88">文書</a>の値と違えば止まります。IPADIC の場合と同じです。</p>
 <p>4 つのモデルを、それぞれの辞書で変換した UD Japanese-GSD の test で、AMD Ryzen AI Max+ 395 の 1 コアで測りました。速さは 1 秒あたりの文の数です。それぞれ 1 回の計測の値で、計測ごとに数 % 変わります。</p>
 <div class="table-wrapper"><table><thead><tr><th>辞書</th><th>ファイルの大きさ（バイト）</th><th>うち区切り</th><th>区切り</th><th>正解の文節の解析</th><th>区切りと解析</th><th>テキストから（形態素解析を含む）</th><th>辞書とモデルの読み込み</th><th>トークンフィルター（1 トークンあたりのマイクロ秒）</th></tr></thead><tbody>
 <tr><td>IPADIC</td><td>6,258,554</td><td>261,857</td><td>20,500</td><td>17,500</td><td>8,900</td><td>7,000</td><td>5 ms</td><td>5.3</td></tr>
@@ -3956,7 +3956,7 @@ bytes: 52011417
 seconds: 4.0
 The models of CaboCha are limited to research and personal use, and so is this file: do not distribute it.
 </code></pre>
-<p>できたファイルは <code>jumandic</code> 用のモデルです。<code>lindera-dependency</code> が埋め込める辞書は IPADIC だけなので、<code>--dict</code> には JUMAN 辞書のディレクトリを渡します。7.1.0 からは <code>lindera download jumandic</code> で取得でき、<a href="lindera-dependency/../lindera-jumandic/build.html"><code>lindera build</code></a> でソースから作ることもできます。</p>
+<p>できたファイルは <code>jumandic</code> 用のモデルです。<code>lindera-dependency</code> が埋め込める辞書は IPADIC だけなので、<code>--dict</code> には JUMAN 辞書のディレクトリを渡します。7.1.0 からは <code>lindera dictionary download jumandic</code> で取得でき、<a href="lindera-dependency/../lindera-jumandic/build.html"><code>lindera dictionary build</code></a> でソースから作ることもできます。</p>
 <pre><code class="language-sh">echo "太郎は花子が読んでいる本を次郎に渡した。" \
     | lindera dependency parse --dict jumandic --model cabocha-juman.model
 </code></pre>
@@ -3998,7 +3998,7 @@ bytes: 47727972
 seconds: 3.0
 The models of CaboCha are limited to research and personal use, and so is this file: do not distribute it.
 </code></pre>
-<p>できたファイルは <code>unidic</code>（unidic-mecab 2.1.2 から作った辞書）用のモデルです。Lindera には UniDic の辞書が 3 つあり、モデルが読む列の位置はどれも同じです。モデルファイルは、名前で 1 つの辞書に結び付きます。<code>--dictionary unidic-cwj</code> か <code>--dictionary unidic-csj</code> を付けると、そのうちの別の辞書用のモデルになります。CaboCha のページには、このモデルの学習に使った UniDic の版が書かれていません。<code>--dict</code> には、<code>lindera download unidic</code> で取得できる辞書のディレクトリを渡します。</p>
+<p>できたファイルは <code>unidic</code>（unidic-mecab 2.1.2 から作った辞書）用のモデルです。Lindera には UniDic の辞書が 3 つあり、モデルが読む列の位置はどれも同じです。モデルファイルは、名前で 1 つの辞書に結び付きます。<code>--dictionary unidic-cwj</code> か <code>--dictionary unidic-csj</code> を付けると、そのうちの別の辞書用のモデルになります。CaboCha のページには、このモデルの学習に使った UniDic の版が書かれていません。<code>--dict</code> には、<code>lindera dictionary download unidic</code> で取得できる辞書のディレクトリを渡します。</p>
 <pre><code class="language-sh">echo "太郎は花子が読んでいる本を次郎に渡した。" \
     | lindera dependency parse --dict unidic --model cabocha-unidic.model
 </code></pre>
@@ -4526,8 +4526,8 @@ let schema = Schema {
     --output train.lattice
 </code></pre>
 <p><code>--dict</code> には、Lindera 用にビルドした辞書のディレクトリも渡せます。その場合は <code>train</code> feature だけで足ります。</p>
-<p><a href="lindera-dependency/./head_and_function_word.html">スキーマ</a>は、その辞書のものを使います。<code>convert</code> は、辞書の名前を辞書のメタデータから読みます。スキーマがあるのは <code>ipadic</code>・<code>unidic</code>・<code>unidic-cwj</code>・<code>unidic-csj</code> です。UniDic では、辞書のディレクトリを渡します。たとえば、<a href="lindera-dependency/../lindera-cli/commands.html"><code>lindera download</code></a> が入れたディレクトリです。</p>
-<pre><code class="language-shell">dictionary=$(lindera download unidic-cwj)
+<p><a href="lindera-dependency/./head_and_function_word.html">スキーマ</a>は、その辞書のものを使います。<code>convert</code> は、辞書の名前を辞書のメタデータから読みます。スキーマがあるのは <code>ipadic</code>・<code>unidic</code>・<code>unidic-cwj</code>・<code>unidic-csj</code> です。UniDic では、辞書のディレクトリを渡します。たとえば、<a href="lindera-dependency/../lindera-cli/commands.html"><code>lindera dictionary download</code></a> が入れたディレクトリです。</p>
+<pre><code class="language-shell">dictionary=$(lindera dictionary download unidic-cwj)
 cargo run --release -p lindera-cli -- dependency convert \
     --dict "$dictionary" \
     --input ja_gsd-ud-train.conllu \
@@ -4701,7 +4701,7 @@ paired sentences: both 887, first only 4, second only 12, neither 6121, McNemar 
 <li><a href="https://github.com/lindera/lindera/releases">https://github.com/lindera/lindera/releases</a></li>
 </ul>
 <h2 id="辞書の入手"><a class="header" href="#辞書の入手">辞書の入手</a></h2>
-<p>Lindera はバイナリに辞書を同梱していません。最も簡単な入手方法は <code>download</code> サブコマンドで、CLI と同じバージョンのビルド済み辞書を取得して辞書ディレクトリ（Linux では <code>~/.local/share/lindera/dictionaries/ipadic</code>）にインストールし、<code>--dict</code> に渡すパスを表示します：</p>
+<p>Lindera はバイナリに辞書を同梱していません。最も簡単な入手方法は <code>dictionary download</code> コマンドで、CLI と同じバージョンのビルド済み辞書を取得して辞書ディレクトリ（Linux では <code>~/.local/share/lindera/dictionaries/ipadic</code>）にインストールし、<code>--dict</code> に渡すパスを表示します：</p>
 <pre><code class="language-shell">% DICT_DIR=$(lindera dictionary download ipadic)
 % echo "関西国際空港限定トートバッグ" | lindera tokenize --dict "$DICT_DIR"
 </code></pre>
@@ -6476,7 +6476,7 @@ build_dictionary("/path/to/input_dir", "/path/to/output_dir", metadata)
 </code></pre>
 <p>入力ディレクトリには辞書のソースファイル（CSV レキシコン、matrix.def など）が含まれている必要があります。</p>
 <p><code>Metadata.from_json_file</code> で読み込んだメタデータは <code>metadata.json</code> の <code>space_penalty</code> ルールを保持し、ビルドした辞書にもそのルールが同梱されます。そのため ko-dic をビルドした場合も、左側空白ペナルティはデフォルトでオンのままです。トークナイザーごとにオフにするには <code>TokenizerBuilder.set_space_penalty(False)</code> を使います（<a href="lindera-python/./tokenizer_api.html#set_space_penaltyvalue">Tokenizer API</a> を参照）。コンストラクタで作成した <code>Metadata</code> はルールを持ちません。</p>
-<p><code>Metadata.from_json_file</code> で読み込んだメタデータは、ko-dic・UniDic・UniDic CWJ・UniDic CSJ の <code>metadata.json</code> が有効にしている <code>connection_id_mapping</code> も保持します。このときビルドは、<code>lindera build</code> と同じく連接コスト行列の文脈 ID を参照頻度の順に付け替え、連接コストを引くときのキャッシュ局所性を高めます。トークナイズの結果は変わりません。<code>context_id_freq</code> に文脈 ID の頻度表（辞書クレートの <code>context_id_freq.txt</code> など）を渡すと、<code>lindera build --context-id-freq</code> と同じく、コーパスでの頻度で ID を並べます。渡さなければ、辞書の項目の数で並べます。これは頻度の代わりとしてはずっと弱いものです。<code>connection_id_mapping</code> のない辞書は頻度表を読みません。</p>
+<p><code>Metadata.from_json_file</code> で読み込んだメタデータは、ko-dic・UniDic・UniDic CWJ・UniDic CSJ の <code>metadata.json</code> が有効にしている <code>connection_id_mapping</code> も保持します。このときビルドは、<code>lindera dictionary build</code> と同じく連接コスト行列の文脈 ID を参照頻度の順に付け替え、連接コストを引くときのキャッシュ局所性を高めます。トークナイズの結果は変わりません。<code>context_id_freq</code> に文脈 ID の頻度表（辞書クレートの <code>context_id_freq.txt</code> など）を渡すと、<code>lindera dictionary build --context-id-freq</code> と同じく、コーパスでの頻度で ID を並べます。渡さなければ、辞書の項目の数で並べます。これは頻度の代わりとしてはずっと弱いものです。<code>connection_id_mapping</code> のない辞書は頻度表を読みません。</p>
 <pre><code class="language-python">metadata = Metadata.from_json_file("/path/to/lindera-ko-dic/metadata.json")
 build_dictionary(
     "/path/to/mecab-ko-dic",
@@ -6805,7 +6805,7 @@ lindera.train(
 <tr><td><code>lambda_</code></td><td><code>float</code></td><td><code>1.0</code></td><td>正則化係数（有限の 0 以上の値）。<code>0</code> でどの種類でも正則化を無効にします。L2 では MeCab の <code>-c C</code> が <code>1 / C</code> にあたり、1.0 は MeCab の <code>-c 1.0</code></td></tr>
 <tr><td><code>max_iter</code></td><td><code>int</code></td><td><code>100</code></td><td>最大学習イテレーション数（1 以上）。目的関数が収束すると、それより前に止まります（<code>eta</code> を参照）</td></tr>
 <tr><td><code>max_threads</code></td><td><code>int</code> または <code>None</code></td><td><code>None</code></td><td>スレッド数（1 以上。None = CPU コア数を自動検出）</td></tr>
-<tr><td><code>regularization</code></td><td><code>str</code></td><td><code>"l2"</code></td><td>正則化の種類。<code>lindera train --regularization</code> と同じく <code>"l1"</code>・<code>"l2"</code>・<code>"elasticnet"</code> のいずれかで、大文字・小文字は区別しません（<code>"elastic_net"</code>・<code>"elastic-net"</code> も Elastic Net を選びます）</td></tr>
+<tr><td><code>regularization</code></td><td><code>str</code></td><td><code>"l2"</code></td><td>正則化の種類。<code>lindera dictionary train --regularization</code> と同じく <code>"l1"</code>・<code>"l2"</code>・<code>"elasticnet"</code> のいずれかで、大文字・小文字は区別しません（<code>"elastic_net"</code>・<code>"elastic-net"</code> も Elastic Net を選びます）</td></tr>
 <tr><td><code>elastic_net_l1_ratio</code></td><td><code>float</code></td><td><code>0.5</code></td><td>Elastic Net 正則化の L1 の比率（0 以上 1 以下）。<code>0</code> は L2 のみ、<code>1</code> は L1 のみを使用します。<code>"elasticnet"</code> のときだけ使います</td></tr>
 <tr><td><code>eta</code></td><td><code>float</code></td><td><code>5e-5</code></td><td>収束判定の許容値（有限の 0 以上の値）。目的関数の相対変化が 3 回続けてこの値を下回ると、<code>max_iter</code> より前に止まります。<code>0</code> で判定を無効にします</td></tr>
 </tbody></table>
@@ -6830,7 +6830,7 @@ lindera.export(
 <tr><td><code>metadata</code></td><td><code>str</code> または <code>None</code></td><td><code>None</code></td><td>ベースとなる metadata.json ファイルのパス</td></tr>
 </tbody></table>
 </div>
-<p>エクスポートにより、出力ディレクトリに以下のファイルが作成されます。<a href="lindera-python/../lindera-cli/commands.html#export"><code>lindera export</code></a> が作成するファイルと同じです：</p>
+<p>エクスポートにより、出力ディレクトリに以下のファイルが作成されます。<a href="lindera-python/../lindera-cli/commands.html#export"><code>lindera dictionary export</code></a> が作成するファイルと同じです：</p>
 <ul>
 <li><code>lex.csv</code> -- 学習済みコスト付きのレキシコンエントリー</li>
 <li><code>matrix.def</code> -- 連接コスト行列</li>
@@ -7523,7 +7523,7 @@ buildDictionary("/path/to/input_dir", "/path/to/output_dir", metadata);
 <pre><code class="language-javascript">const metadata = Metadata.fromJsonFile("/path/to/lindera-ko-dic/metadata.json");
 buildDictionary("/path/to/mecab-ko-dic", "/path/to/output_dir", metadata);
 </code></pre>
-<p><code>Metadata.fromJsonFile()</code> で読み込んだメタデータは、ko-dic・UniDic・UniDic CWJ・UniDic CSJ の <code>metadata.json</code> が有効にしている <code>connection_id_mapping</code> も保持します。このときビルドは、<code>lindera build</code> と同じく連接コスト行列の文脈 ID を参照頻度の順に付け替え、連接コストを引くときのキャッシュ局所性を高めます。トークナイズの結果は変わりません。4 番目の引数 <code>contextIdFreq</code> に文脈 ID の頻度表（辞書クレートの <code>context_id_freq.txt</code> など）を渡すと、<code>lindera build --context-id-freq</code> と同じく、コーパスでの頻度で ID を並べます。渡さなければ、辞書の項目の数で並べます。これは頻度の代わりとしてはずっと弱いものです。<code>connection_id_mapping</code> のない辞書は頻度表を読みません。</p>
+<p><code>Metadata.fromJsonFile()</code> で読み込んだメタデータは、ko-dic・UniDic・UniDic CWJ・UniDic CSJ の <code>metadata.json</code> が有効にしている <code>connection_id_mapping</code> も保持します。このときビルドは、<code>lindera dictionary build</code> と同じく連接コスト行列の文脈 ID を参照頻度の順に付け替え、連接コストを引くときのキャッシュ局所性を高めます。トークナイズの結果は変わりません。4 番目の引数 <code>contextIdFreq</code> に文脈 ID の頻度表（辞書クレートの <code>context_id_freq.txt</code> など）を渡すと、<code>lindera dictionary build --context-id-freq</code> と同じく、コーパスでの頻度で ID を並べます。渡さなければ、辞書の項目の数で並べます。これは頻度の代わりとしてはずっと弱いものです。<code>connection_id_mapping</code> のない辞書は頻度表を読みません。</p>
 <pre><code class="language-javascript">buildDictionary(
   "/path/to/mecab-ko-dic",
   "/path/to/output_dir",
@@ -7823,7 +7823,7 @@ train({
 <tr><td><code>lambda</code></td><td><code>number</code></td><td><code>1.0</code></td><td>正則化係数（有限の 0 以上の値）。<code>0</code> でどの種類でも正則化を無効にします。L2 では MeCab の <code>-c C</code> が <code>1 / C</code> にあたり、1.0 は MeCab の <code>-c 1.0</code></td></tr>
 <tr><td><code>maxIter</code></td><td><code>number</code></td><td><code>100</code></td><td>最大学習イテレーション数（1 以上）。目的関数が収束すると、それより前に止まります（<code>eta</code> を参照）</td></tr>
 <tr><td><code>maxThreads</code></td><td><code>number | undefined</code></td><td><code>undefined</code></td><td>スレッド数（1 以上。undefined = CPU コア数を自動検出）</td></tr>
-<tr><td><code>regularization</code></td><td><code>string</code></td><td><code>"l2"</code></td><td>正則化の種類。<code>lindera train --regularization</code> と同じく <code>"l1"</code>・<code>"l2"</code>・<code>"elasticnet"</code> のいずれかで、大文字・小文字は区別しません（<code>"elastic_net"</code>・<code>"elastic-net"</code> も Elastic Net を選びます）</td></tr>
+<tr><td><code>regularization</code></td><td><code>string</code></td><td><code>"l2"</code></td><td>正則化の種類。<code>lindera dictionary train --regularization</code> と同じく <code>"l1"</code>・<code>"l2"</code>・<code>"elasticnet"</code> のいずれかで、大文字・小文字は区別しません（<code>"elastic_net"</code>・<code>"elastic-net"</code> も Elastic Net を選びます）</td></tr>
 <tr><td><code>elasticNetL1Ratio</code></td><td><code>number</code></td><td><code>0.5</code></td><td>Elastic Net 正則化の L1 の比率（0 以上 1 以下）。<code>0</code> は L2 のみ、<code>1</code> は L1 のみを使用します。<code>"elasticnet"</code> のときだけ使います</td></tr>
 <tr><td><code>eta</code></td><td><code>number</code></td><td><code>5e-5</code></td><td>収束判定の許容値（有限の 0 以上の値）。目的関数の相対変化が 3 回続けてこの値を下回ると、<code>maxIter</code> より前に止まります。<code>0</code> で判定を無効にします</td></tr>
 </tbody></table>
@@ -7848,7 +7848,7 @@ exportModel({
 <tr><td><code>metadata</code></td><td><code>string | undefined</code></td><td><code>undefined</code></td><td>ベースとなる metadata.json ファイルのパス</td></tr>
 </tbody></table>
 </div>
-<p>エクスポートにより、出力ディレクトリに以下のファイルが作成されます。<a href="lindera-nodejs/../lindera-cli/commands.html#export"><code>lindera export</code></a> が作成するファイルと同じです：</p>
+<p>エクスポートにより、出力ディレクトリに以下のファイルが作成されます。<a href="lindera-nodejs/../lindera-cli/commands.html#export"><code>lindera dictionary export</code></a> が作成するファイルと同じです：</p>
 <ul>
 <li><code>lex.csv</code> -- 学習済みコスト付きのレキシコンエントリー</li>
 <li><code>matrix.def</code> -- 連接コスト行列</li>
@@ -8602,7 +8602,7 @@ Lindera.build_dictionary('/path/to/input_dir', '/path/to/output_dir', metadata)
 </code></pre>
 <p>入力ディレクトリには辞書のソースファイル（CSV レキシコン、matrix.def など）が含まれている必要があります。</p>
 <p><code>Lindera::Metadata.from_json_file</code> で読み込んだメタデータは <code>metadata.json</code> の <code>space_penalty</code> ルールを保持し、ビルドした辞書にもそのルールが同梱されます。そのため ko-dic をビルドした場合も、左側空白ペナルティはデフォルトでオンのままです。トークナイザーごとにオフにするには <code>TokenizerBuilder#set_space_penalty(false)</code> を使います（<a href="lindera-ruby/./tokenizer_api.html#set_space_penaltyvalue">Tokenizer API</a> を参照）。</p>
-<p><code>Lindera::Metadata.from_json_file</code> で読み込んだメタデータは、ko-dic・UniDic・UniDic CWJ・UniDic CSJ の <code>metadata.json</code> が有効にしている <code>connection_id_mapping</code> も保持します。このときビルドは、<code>lindera build</code> と同じく連接コスト行列の文脈 ID を参照頻度の順に付け替え、連接コストを引くときのキャッシュ局所性を高めます。トークナイズの結果は変わりません。キーワード引数 <code>context_id_freq:</code> に文脈 ID の頻度表（辞書クレートの <code>context_id_freq.txt</code> など）を渡すと、<code>lindera build --context-id-freq</code> と同じく、コーパスでの頻度で ID を並べます。渡さなければ、辞書の項目の数で並べます。これは頻度の代わりとしてはずっと弱いものです。<code>connection_id_mapping</code> のない辞書は頻度表を読みません。</p>
+<p><code>Lindera::Metadata.from_json_file</code> で読み込んだメタデータは、ko-dic・UniDic・UniDic CWJ・UniDic CSJ の <code>metadata.json</code> が有効にしている <code>connection_id_mapping</code> も保持します。このときビルドは、<code>lindera dictionary build</code> と同じく連接コスト行列の文脈 ID を参照頻度の順に付け替え、連接コストを引くときのキャッシュ局所性を高めます。トークナイズの結果は変わりません。キーワード引数 <code>context_id_freq:</code> に文脈 ID の頻度表（辞書クレートの <code>context_id_freq.txt</code> など）を渡すと、<code>lindera dictionary build --context-id-freq</code> と同じく、コーパスでの頻度で ID を並べます。渡さなければ、辞書の項目の数で並べます。これは頻度の代わりとしてはずっと弱いものです。<code>connection_id_mapping</code> のない辞書は頻度表を読みません。</p>
 <pre><code class="language-ruby">metadata = Lindera::Metadata.from_json_file('/path/to/lindera-ko-dic/metadata.json')
 Lindera.build_dictionary('/path/to/mecab-ko-dic', '/path/to/output_dir', metadata,
                          context_id_freq: '/path/to/lindera-ko-dic/context_id_freq.txt')
@@ -8852,7 +8852,7 @@ Lindera.train(
 <tr><td>8</td><td>lambda</td><td><code>Float</code> または <code>nil</code></td><td>正則化係数（有限の 0 以上の値）。<code>0</code> でどの種類でも正則化を無効にします。デフォルトは 1.0。L2 では MeCab の <code>-c C</code> が <code>1 / C</code> にあたり、1.0 は MeCab の <code>-c 1.0</code></td></tr>
 <tr><td>9</td><td>max_iter</td><td><code>Integer</code> または <code>nil</code></td><td>最大学習イテレーション数（1 以上）。デフォルトは 100。目的関数が収束すると、それより前に止まります（<code>eta:</code> を参照）</td></tr>
 <tr><td>10</td><td>max_threads</td><td><code>Integer</code> または <code>nil</code></td><td>スレッド数（1 以上。<code>nil</code> = CPU コア数を自動検出）</td></tr>
-<tr><td>キーワード</td><td>regularization:</td><td><code>String</code> または <code>nil</code></td><td>正則化の種類。デフォルトは <code>'l2'</code>。<code>lindera train --regularization</code> と同じく <code>'l1'</code>・<code>'l2'</code>・<code>'elasticnet'</code> のいずれかで、大文字・小文字は区別しません（<code>'elastic_net'</code>・<code>'elastic-net'</code> も Elastic Net を選びます）</td></tr>
+<tr><td>キーワード</td><td>regularization:</td><td><code>String</code> または <code>nil</code></td><td>正則化の種類。デフォルトは <code>'l2'</code>。<code>lindera dictionary train --regularization</code> と同じく <code>'l1'</code>・<code>'l2'</code>・<code>'elasticnet'</code> のいずれかで、大文字・小文字は区別しません（<code>'elastic_net'</code>・<code>'elastic-net'</code> も Elastic Net を選びます）</td></tr>
 <tr><td>キーワード</td><td>elastic_net_l1_ratio:</td><td><code>Float</code> または <code>nil</code></td><td>Elastic Net 正則化の L1 の比率（0 以上 1 以下）。<code>0</code> は L2 のみ、<code>1</code> は L1 のみを使用します。デフォルトは 0.5。<code>'elasticnet'</code> のときだけ使います</td></tr>
 <tr><td>キーワード</td><td>eta:</td><td><code>Float</code> または <code>nil</code></td><td>収束判定の許容値（有限の 0 以上の値）。デフォルトは 5e-5。目的関数の相対変化が 3 回続けてこの値を下回ると、<code>max_iter</code> より前に止まります。<code>0</code> で判定を無効にします</td></tr>
 </tbody></table>
@@ -8875,7 +8875,7 @@ Lindera.export('/tmp/model.dat', '/tmp/dictionary_source', 'resources/training/m
 <tr><td>3</td><td>metadata</td><td><code>String</code> または <code>nil</code></td><td>ベースとなる metadata.json ファイルのパス</td></tr>
 </tbody></table>
 </div>
-<p>エクスポートにより、出力ディレクトリに以下のファイルが作成されます。<a href="lindera-ruby/../lindera-cli/commands.html#export"><code>lindera export</code></a> が作成するファイルと同じです：</p>
+<p>エクスポートにより、出力ディレクトリに以下のファイルが作成されます。<a href="lindera-ruby/../lindera-cli/commands.html#export"><code>lindera dictionary export</code></a> が作成するファイルと同じです：</p>
 <ul>
 <li><code>lex.csv</code> -- 学習済みコスト付きのレキシコンエントリー</li>
 <li><code>matrix.def</code> -- 連接コスト行列</li>
@@ -9661,7 +9661,7 @@ Lindera\Dictionary::build('/path/to/input_dir', '/path/to/output_dir', $metadata
 </code></pre>
 <p>入力ディレクトリには辞書のソースファイル（CSV レキシコン、matrix.def など）が含まれている必要があります。</p>
 <p><code>Lindera\Metadata::fromJsonFile</code> で読み込んだメタデータは <code>metadata.json</code> の <code>space_penalty</code> ルールを保持し、ビルドした辞書にもそのルールが同梱されます。そのため ko-dic をビルドした場合も、左側空白ペナルティはデフォルトでオンのままです。トークナイザーごとにオフにするには <code>TokenizerBuilder::setSpacePenalty(false)</code> を使います（<a href="lindera-php/./tokenizer_api.html#setspacepenaltyvalue">Tokenizer API</a> を参照）。コンストラクタで作成した <code>Metadata</code> はルールを持ちません。</p>
-<p><code>Lindera\Metadata::fromJsonFile</code> で読み込んだメタデータは、ko-dic・UniDic・UniDic CWJ・UniDic CSJ の <code>metadata.json</code> が有効にしている <code>connection_id_mapping</code> も保持します。このときビルドは、<code>lindera build</code> と同じく連接コスト行列の文脈 ID を参照頻度の順に付け替え、連接コストを引くときのキャッシュ局所性を高めます。トークナイズの結果は変わりません。4 番目の引数 <code>$context_id_freq</code> に文脈 ID の頻度表（辞書クレートの <code>context_id_freq.txt</code> など）を渡すと、<code>lindera build --context-id-freq</code> と同じく、コーパスでの頻度で ID を並べます。渡さなければ、辞書の項目の数で並べます。これは頻度の代わりとしてはずっと弱いものです。<code>connection_id_mapping</code> のない辞書は頻度表を読みません。</p>
+<p><code>Lindera\Metadata::fromJsonFile</code> で読み込んだメタデータは、ko-dic・UniDic・UniDic CWJ・UniDic CSJ の <code>metadata.json</code> が有効にしている <code>connection_id_mapping</code> も保持します。このときビルドは、<code>lindera dictionary build</code> と同じく連接コスト行列の文脈 ID を参照頻度の順に付け替え、連接コストを引くときのキャッシュ局所性を高めます。トークナイズの結果は変わりません。4 番目の引数 <code>$context_id_freq</code> に文脈 ID の頻度表（辞書クレートの <code>context_id_freq.txt</code> など）を渡すと、<code>lindera dictionary build --context-id-freq</code> と同じく、コーパスでの頻度で ID を並べます。渡さなければ、辞書の項目の数で並べます。これは頻度の代わりとしてはずっと弱いものです。<code>connection_id_mapping</code> のない辞書は頻度表を読みません。</p>
 <pre><code class="language-php">&lt;?php
 
 $metadata = Lindera\Metadata::fromJsonFile('/path/to/lindera-ko-dic/metadata.json');
@@ -9965,7 +9965,7 @@ Lindera\Trainer::train(
 <tr><td><code>$lambda</code></td><td><code>float</code></td><td><code>1.0</code></td><td>正則化係数（有限の 0 以上の値）。<code>0</code> でどの種類でも正則化を無効にします。L2 では MeCab の <code>-c C</code> が <code>1 / C</code> にあたり、1.0 は MeCab の <code>-c 1.0</code></td></tr>
 <tr><td><code>$max_iter</code></td><td><code>int</code></td><td><code>100</code></td><td>最大学習イテレーション数（1 以上）。目的関数が収束すると、それより前に止まります（<code>$eta</code> を参照）</td></tr>
 <tr><td><code>$max_threads</code></td><td><code>int</code> または <code>null</code></td><td><code>null</code></td><td>スレッド数（1 以上。null = CPU コア数を自動検出）</td></tr>
-<tr><td><code>$regularization</code></td><td><code>string</code> または <code>null</code></td><td><code>'l2'</code></td><td>正則化の種類。<code>lindera train --regularization</code> と同じく <code>'l1'</code>・<code>'l2'</code>・<code>'elasticnet'</code> のいずれかで、大文字・小文字は区別しません（<code>'elastic_net'</code>・<code>'elastic-net'</code> も Elastic Net を選びます）</td></tr>
+<tr><td><code>$regularization</code></td><td><code>string</code> または <code>null</code></td><td><code>'l2'</code></td><td>正則化の種類。<code>lindera dictionary train --regularization</code> と同じく <code>'l1'</code>・<code>'l2'</code>・<code>'elasticnet'</code> のいずれかで、大文字・小文字は区別しません（<code>'elastic_net'</code>・<code>'elastic-net'</code> も Elastic Net を選びます）</td></tr>
 <tr><td><code>$elastic_net_l1_ratio</code></td><td><code>float</code> または <code>null</code></td><td><code>0.5</code></td><td>Elastic Net 正則化の L1 の比率（0 以上 1 以下）。<code>0</code> は L2 のみ、<code>1</code> は L1 のみを使用します。<code>'elasticnet'</code> のときだけ使います</td></tr>
 <tr><td><code>$eta</code></td><td><code>float</code> または <code>null</code></td><td><code>5e-5</code></td><td>収束判定の許容値（有限の 0 以上の値）。目的関数の相対変化が 3 回続けてこの値を下回ると、<code>$max_iter</code> より前に止まります。<code>0</code> で判定を無効にします</td></tr>
 </tbody></table>
@@ -9990,7 +9990,7 @@ Lindera\Trainer::export(
 <tr><td><code>$metadata</code></td><td><code>string</code> または <code>null</code></td><td><code>null</code></td><td>ベースとなる metadata.json ファイルのパス</td></tr>
 </tbody></table>
 </div>
-<p>エクスポートにより、出力ディレクトリに以下のファイルが作成されます。<a href="lindera-php/../lindera-cli/commands.html#export"><code>lindera export</code></a> が作成するファイルと同じです：</p>
+<p>エクスポートにより、出力ディレクトリに以下のファイルが作成されます。<a href="lindera-php/../lindera-cli/commands.html#export"><code>lindera dictionary export</code></a> が作成するファイルと同じです：</p>
 <ul>
 <li><code>lex.csv</code> -- 学習済みコスト付きのレキシコンエントリー</li>
 <li><code>matrix.def</code> -- 連接コスト行列</li>
@@ -10589,7 +10589,7 @@ const dict = loadDictionary("embedded://ipadic");
 <li><strong>戻り値</strong>: <code>UserDictionary</code></li>
 </ul>
 <h3 id="loaduserdictionarybinfrombytesbytes"><a class="header" href="#loaduserdictionarybinfrombytesbytes"><code>loadUserDictionaryBinFromBytes(bytes)</code></a></h3>
-<p>ビルド済みユーザー辞書（<code>lindera build --user</code> の出力）をバイト列から読み込みます。</p>
+<p>ビルド済みユーザー辞書（<code>lindera dictionary build --user</code> の出力）をバイト列から読み込みます。</p>
 <ul>
 <li><strong>パラメータ</strong>: <code>bytes</code> (Uint8Array) -- <code>.bin</code> の内容</li>
 <li><strong>戻り値</strong>: <code>UserDictionary</code></li>
@@ -10832,7 +10832,7 @@ const csvBytes = new Uint8Array(await (await handle.getFile()).arrayBuffer());
 const userDict = loadUserDictionaryFromBytesFor(csvBytes, dictionary);
 </code></pre>
 <h3 id="ビルド済みユーザー辞書binの読み込み"><a class="header" href="#ビルド済みユーザー辞書binの読み込み">ビルド済みユーザー辞書（<code>.bin</code>）の読み込み</a></h3>
-<p><code>lindera build --user</code> でコンパイルしたユーザー辞書はそのまま読み込めます：</p>
+<p><code>lindera dictionary build --user</code> でコンパイルしたユーザー辞書はそのまま読み込めます：</p>
 <pre><code class="language-javascript">import { loadUserDictionaryBinFromBytes } from 'lindera-wasm';
 
 const response = await fetch('/dictionaries/user_dict.bin');
@@ -11406,14 +11406,14 @@ main();
 % tar zxvf /tmp/mecab-ipadic-2.7.0-20250920.tar.gz -C /tmp
 
 # 辞書のビルド
-% lindera build \
+% lindera dictionary build \
   --src /tmp/mecab-ipadic-2.7.0-20250920 \
   --dest /tmp/lindera-ipadic-2.7.0-20250920 \
   --metadata ./lindera-ipadic/metadata.json
 </code></pre>
 <h2 id="ユーザー辞書のビルド-5"><a class="header" href="#ユーザー辞書のビルド-5">ユーザー辞書のビルド</a></h2>
 <p>CSV ファイルからユーザー辞書をビルドします:</p>
-<pre><code class="language-shell">% lindera build \
+<pre><code class="language-shell">% lindera dictionary build \
   --src ./resources/user_dict/ipadic_simple_userdic.csv \
   --dest ./resources/user_dict \
   --metadata ./lindera-ipadic/metadata.json \
@@ -11579,14 +11579,14 @@ fn main() -&gt; LinderaResult&lt;()&gt; {
 <pre><code class="language-shell">% curl -L -o /tmp/mecab-ipadic-neologd-0.0.7-20200820.tar.gz "https://lindera.dev/mecab-ipadic-neologd-0.0.7-20200820.tar.gz"
 % tar zxvf /tmp/mecab-ipadic-neologd-0.0.7-20200820.tar.gz -C /tmp
 
-% lindera build \
+% lindera dictionary build \
   --src /tmp/mecab-ipadic-neologd-0.0.7-20200820 \
   --dest /tmp/lindera-ipadic-neologd-0.0.7-20200820 \
   --metadata ./lindera-ipadic-neologd/metadata.json
 </code></pre>
 <h2 id="ユーザー辞書のビルド-6"><a class="header" href="#ユーザー辞書のビルド-6">ユーザー辞書のビルド</a></h2>
 <p>CSV ファイルからユーザー辞書をビルドします:</p>
-<pre><code class="language-shell">% lindera build \
+<pre><code class="language-shell">% lindera dictionary build \
   --src ./resources/user_dict/ipadic_simple_userdic.csv \
   --dest ./resources/user_dict \
   --metadata ./lindera-ipadic-neologd/metadata.json \
@@ -11769,7 +11769,7 @@ fn main() -&gt; LinderaResult&lt;()&gt; {
 6cce98269214ce7de6159f61a25ffc5b436375c098cc86d6aa98c0605cbf90d4  /tmp/unidic-mecab-2.1.2_src.zip
 % unzip /tmp/unidic-mecab-2.1.2_src.zip -d /tmp
 
-% lindera build \
+% lindera dictionary build \
   --src /tmp/unidic-mecab-2.1.2_src \
   --dest /tmp/lindera-unidic-2.1.2 \
   --metadata ./lindera-unidic/metadata.json \
@@ -11789,7 +11789,7 @@ fn main() -&gt; LinderaResult&lt;()&gt; {
 </blockquote>
 <h2 id="ユーザー辞書のビルド-7"><a class="header" href="#ユーザー辞書のビルド-7">ユーザー辞書のビルド</a></h2>
 <p>CSV ファイルからユーザー辞書をビルドします:</p>
-<pre><code class="language-shell">% lindera build \
+<pre><code class="language-shell">% lindera dictionary build \
   --src ./resources/user_dict/unidic_simple_userdic.csv \
   --dest ./resources/user_dict \
   --metadata ./lindera-unidic/metadata.json \
@@ -11868,7 +11868,7 @@ fn main() -&gt; LinderaResult&lt;()&gt; {
 <p>元データは lindera.dev ではなく国立国語研究所の公式の URL から取得し、クレートに固定した SHA-256 と照合します。UniDic 2.1.2 は、引き続き <code>lindera-unidic</code> が提供します。</p>
 <blockquote>
 <p>[!NOTE]
-UniDic CWJ は、ほかの辞書よりずっと大きい辞書です。組み立てた辞書は 1.2 GB で、そのうち 982 MiB が連接表（24,082 × 21,375）です。<code>embed-unidic-cwj</code> を使うと、実行ファイルはどれもこの 1.2 GB を含み、クレートのコンパイルには 11 GiB ほどのメモリを使います（macOS で計測）。WASM のバインディングは <code>embed-unidic-cwj</code> を提供しません。実行ファイルを小さく保つには、<code>lindera download unidic-cwj</code> で辞書を取得し、そのディレクトリから読み込んでください。</p>
+UniDic CWJ は、ほかの辞書よりずっと大きい辞書です。組み立てた辞書は 1.2 GB で、そのうち 982 MiB が連接表（24,082 × 21,375）です。<code>embed-unidic-cwj</code> を使うと、実行ファイルはどれもこの 1.2 GB を含み、クレートのコンパイルには 11 GiB ほどのメモリを使います（macOS で計測）。WASM のバインディングは <code>embed-unidic-cwj</code> を提供しません。実行ファイルを小さく保つには、<code>lindera dictionary download unidic-cwj</code> で辞書を取得し、そのディレクトリから読み込んでください。</p>
 </blockquote>
 <h2 id="目次-8"><a class="header" href="#目次-8">目次</a></h2>
 <ul>
@@ -11946,7 +11946,7 @@ UniDic CWJ は、ほかの辞書よりずっと大きい辞書です。組み立
 ca02ad51c8ae238373dcb150eec014f1ad9f05f54c7416a16c2fe444fd4921b3  /tmp/unidic-cwj-202512_full.zip
 % unzip /tmp/unidic-cwj-202512_full.zip lex.csv matrix.def char.def unk.def -d /tmp/unidic-cwj-202512
 
-% lindera build \
+% lindera dictionary build \
   --src /tmp/unidic-cwj-202512 \
   --dest /tmp/lindera-unidic-cwj-202512 \
   --metadata ./lindera-unidic-cwj/metadata.json \
@@ -11956,7 +11956,7 @@ ca02ad51c8ae238373dcb150eec014f1ad9f05f54c7416a16c2fe444fd4921b3  /tmp/unidic-cw
 <p><code>lindera-unidic-cwj/metadata.json</code> は <code>connection_id_mapping: true</code> です。ビルダーは、連接コストの行列の文脈 ID を、解析で参照される回数の多い順に付け替え、よく参照するセルをメモリ上で近くに集めます。<code>--context-id-freq</code> / <code>-f</code> には、クレートに同梱の <code>context_id_freq.txt</code> を渡します。この頻度は、<code>ctxfreq_dump</code> の例で <code>resources/bocchan.txt</code> を解析して数えたものです。渡さなくても組み立ては成功しますが、<a href="lindera-unidic-cwj/../lindera-unidic/build.html">UniDic</a> と同じく、精度の低いエントリ数ベースの順位に切り替わり、警告を出します。どちらの場合も、付け替えはコストを変えないので、解析結果は同じです。</p>
 <h2 id="ユーザー辞書のビルド-8"><a class="header" href="#ユーザー辞書のビルド-8">ユーザー辞書のビルド</a></h2>
 <p>CSV ファイルからユーザー辞書をビルドします。簡易版のフォーマットは UniDic 2.1.2 と同じです:</p>
-<pre><code class="language-shell">% lindera build \
+<pre><code class="language-shell">% lindera dictionary build \
   --src ./resources/user_dict/unidic_simple_userdic.csv \
   --dest ./resources/user_dict \
   --metadata ./lindera-unidic-cwj/metadata.json \
@@ -11971,7 +11971,7 @@ ca02ad51c8ae238373dcb150eec014f1ad9f05f54c7416a16c2fe444fd4921b3  /tmp/unidic-cw
 <div style="break-before: page; page-break-before: always;"></div><h1 id="使用例-3"><a class="header" href="#使用例-3">使用例</a></h1>
 <p>このページでは、UniDic CWJ 辞書を使用したトークナイズの例を示します。</p>
 <h2 id="外部-unidic-cwj-でトークナイズ"><a class="header" href="#外部-unidic-cwj-でトークナイズ">外部 UniDic CWJ でトークナイズ</a></h2>
-<p><code>lindera download unidic-cwj</code> で辞書を取得するか、<a href="lindera-unidic-cwj/./build.html">ビルド</a>して、そのディレクトリを渡します:</p>
+<p><code>lindera dictionary download unidic-cwj</code> で辞書を取得するか、<a href="lindera-unidic-cwj/./build.html">ビルド</a>して、そのディレクトリを渡します:</p>
 <pre><code class="language-shell">% echo "日本語の形態素解析を行うことができます。" | lindera tokenize \
   --dict /tmp/lindera-unidic-cwj-202512
 </code></pre>
@@ -12023,7 +12023,7 @@ fn main() -&gt; LinderaResult&lt;()&gt; {
 <p>元データは lindera.dev ではなく国立国語研究所の公式の URL から取得し、クレートに固定した SHA-256 と照合します。</p>
 <blockquote>
 <p>[!NOTE]
-UniDic CSJ は、UniDic CWJ と同じくらい大きい辞書です。組み立てた辞書は 1.2 GB で、そのうち 1,002 MiB が連接表（24,314 × 21,609）です。<code>embed-unidic-csj</code> を使うと、実行ファイルはどれもこの 1.2 GB を含み、クレートのコンパイルには、UniDic CWJ と同じく 8〜11 GiB のメモリを使います（macOS で計測したビルドでの値）。WASM のバインディングは <code>embed-unidic-csj</code> を提供しません。実行ファイルを小さく保つには、<code>lindera download unidic-csj</code> で辞書を取得し、そのディレクトリから読み込んでください。</p>
+UniDic CSJ は、UniDic CWJ と同じくらい大きい辞書です。組み立てた辞書は 1.2 GB で、そのうち 1,002 MiB が連接表（24,314 × 21,609）です。<code>embed-unidic-csj</code> を使うと、実行ファイルはどれもこの 1.2 GB を含み、クレートのコンパイルには、UniDic CWJ と同じく 8〜11 GiB のメモリを使います（macOS で計測したビルドでの値）。WASM のバインディングは <code>embed-unidic-csj</code> を提供しません。実行ファイルを小さく保つには、<code>lindera dictionary download unidic-csj</code> で辞書を取得し、そのディレクトリから読み込んでください。</p>
 </blockquote>
 <h2 id="目次-9"><a class="header" href="#目次-9">目次</a></h2>
 <ul>
@@ -12101,7 +12101,7 @@ UniDic CSJ は、UniDic CWJ と同じくらい大きい辞書です。組み立�
 f737d26ce9daf96347e1ccaf34896a36651ffb7ceff91d4d8041591ff7a387e4  /tmp/unidic-csj-202512_full.zip
 % unzip /tmp/unidic-csj-202512_full.zip lex.csv matrix.def char.def unk.def -d /tmp/unidic-csj-202512
 
-% lindera build \
+% lindera dictionary build \
   --src /tmp/unidic-csj-202512 \
   --dest /tmp/lindera-unidic-csj-202512 \
   --metadata ./lindera-unidic-csj/metadata.json \
@@ -12111,7 +12111,7 @@ f737d26ce9daf96347e1ccaf34896a36651ffb7ceff91d4d8041591ff7a387e4  /tmp/unidic-cs
 <p><code>lindera-unidic-csj/metadata.json</code> は、名前のほかは UniDic CWJ のものと同じです。2 つのパッケージのフィールドが同じためです。<code>connection_id_mapping: true</code> で、クレートには、UniDic CWJ と同じく <code>resources/bocchan.txt</code> を解析して数えた <code>context_id_freq.txt</code> を同梱しているので、<code>--context-id-freq</code> / <code>-f</code> で渡します。付け替えについては <a href="lindera-unidic-csj/../lindera-unidic-cwj/build.html">UniDic CWJ</a> を見てください。</p>
 <h2 id="ユーザー辞書のビルド-9"><a class="header" href="#ユーザー辞書のビルド-9">ユーザー辞書のビルド</a></h2>
 <p>CSV ファイルからユーザー辞書をビルドします。簡易版のフォーマットは UniDic 2.1.2 と同じです:</p>
-<pre><code class="language-shell">% lindera build \
+<pre><code class="language-shell">% lindera dictionary build \
   --src ./resources/user_dict/unidic_simple_userdic.csv \
   --dest ./resources/user_dict \
   --metadata ./lindera-unidic-csj/metadata.json \
@@ -12126,7 +12126,7 @@ f737d26ce9daf96347e1ccaf34896a36651ffb7ceff91d4d8041591ff7a387e4  /tmp/unidic-cs
 <div style="break-before: page; page-break-before: always;"></div><h1 id="使用例-4"><a class="header" href="#使用例-4">使用例</a></h1>
 <p>このページでは、UniDic CSJ 辞書を使用したトークナイズの例を示します。</p>
 <h2 id="外部-unidic-csj-でトークナイズ"><a class="header" href="#外部-unidic-csj-でトークナイズ">外部 UniDic CSJ でトークナイズ</a></h2>
-<p><code>lindera download unidic-csj</code> で辞書を取得するか、<a href="lindera-unidic-csj/./build.html">ビルド</a>して、そのディレクトリを渡します:</p>
+<p><code>lindera dictionary download unidic-csj</code> で辞書を取得するか、<a href="lindera-unidic-csj/./build.html">ビルド</a>して、そのディレクトリを渡します:</p>
 <pre><code class="language-shell">% echo "そんなら君の指を切ってみろ。" | lindera tokenize \
   --dict /tmp/lindera-unidic-csj-202512
 </code></pre>
@@ -12252,7 +12252,7 @@ UniDic と同様にこの辞書でも一致します。詳細は
 <pre><code class="language-shell">% curl -L -o /tmp/sudachidict-0.1.0-20260723.tar.gz "https://lindera.dev/sudachidict-0.1.0-20260723.tar.gz"
 % tar zxvf /tmp/sudachidict-0.1.0-20260723.tar.gz -C /tmp
 
-% lindera build \
+% lindera dictionary build \
   --src /tmp/sudachidict-0.1.0-20260723 \
   --dest /tmp/lindera-sudachidict \
   --metadata ./lindera-sudachidict/metadata.json
@@ -12266,7 +12266,7 @@ UniDic と同様にこの辞書でも一致します。詳細は
 </blockquote>
 <h2 id="ユーザー辞書のビルド-10"><a class="header" href="#ユーザー辞書のビルド-10">ユーザー辞書のビルド</a></h2>
 <p>CSV ファイルからユーザー辞書をビルドします:</p>
-<pre><code class="language-shell">% lindera build \
+<pre><code class="language-shell">% lindera dictionary build \
   --src ./resources/user_dict/sudachidict_simple_userdic.csv \
   --dest ./resources/user_dict \
   --metadata ./lindera-sudachidict/metadata.json \
@@ -12409,7 +12409,7 @@ fn main() -&gt; LinderaResult&lt;()&gt; {
   mecab-61b90ba6e669dc2d7d533d4a80d206f3b31d52b1/mecab-jumandic
 
 # 辞書のビルド
-% lindera build \
+% lindera dictionary build \
   --src /tmp/mecab-61b90ba6e669dc2d7d533d4a80d206f3b31d52b1/mecab-jumandic \
   --dest /tmp/lindera-jumandic-7.0-20130310 \
   --metadata ./lindera-jumandic/metadata.json
@@ -12424,7 +12424,7 @@ fn main() -&gt; LinderaResult&lt;()&gt; {
 <p><code>skip_invalid_encoding</code> は、指定しなければ <code>false</code> です。自作の辞書の <code>metadata.json</code> で指定するのは、ソースにそういう行があると分かっているときだけにしてください。指定すると、<code>encoding</code> を誤ったときに、失敗せずに、警告を出して行を落とすようになります。UTF-8 以外の文字コードでは、その文字コードの文字にならないバイト列のある行を飛ばします。指定しなければ、そのバイト列は U+FFFD に置き換わります。</p>
 <h2 id="ユーザー辞書のビルド-11"><a class="header" href="#ユーザー辞書のビルド-11">ユーザー辞書のビルド</a></h2>
 <p>CSV ファイルからユーザー辞書をビルドします:</p>
-<pre><code class="language-shell">% lindera build \
+<pre><code class="language-shell">% lindera dictionary build \
   --src ./resources/user_dict/jumandic_simple_userdic.csv \
   --dest ./resources/user_dict \
   --metadata ./lindera-jumandic/metadata.json \
@@ -12437,7 +12437,7 @@ fn main() -&gt; LinderaResult&lt;()&gt; {
 </code></pre>
 <p>これにより、外部辞書ファイルなしで <code>embedded://jumandic</code> を辞書パスとして使用できるようになります。<code>lindera-jumandic</code> のビルドスクリプトが、上のアーカイブをダウンロードして辞書をビルドします。</p>
 <h2 id="学習-5"><a class="header" href="#学習-5">学習</a></h2>
-<p>この形式の辞書を <code>lindera train</code> で学習することは、試していません。JUMAN の品詞の学習用コーパスが、ここには無いためです。</p>
+<p>この形式の辞書を <code>lindera dictionary train</code> で学習することは、試していません。JUMAN の品詞の学習用コーパスが、ここには無いためです。</p>
 <div style="break-before: page; page-break-before: always;"></div><h1 id="使用例-6"><a class="header" href="#使用例-6">使用例</a></h1>
 <p>このページでは、JUMAN 辞書を使用したトークナイズの例を示します。</p>
 <h2 id="外部-juman-辞書でトークナイズ"><a class="header" href="#外部-juman-辞書でトークナイズ">外部 JUMAN 辞書でトークナイズ</a></h2>
@@ -12610,7 +12610,7 @@ EOS
 % shasum -a 256 /tmp/mecab-ko-dic-2.1.1-20180720.tar.gz
 fd62d3d6d8fa85145528065fabad4d7cb20f6b2201e71be4081a4e9701a5b330  /tmp/mecab-ko-dic-2.1.1-20180720.tar.gz
 % tar zxvf /tmp/mecab-ko-dic-2.1.1-20180720.tar.gz -C /tmp
-% lindera build \
+% lindera dictionary build \
   --src /tmp/mecab-ko-dic-2.1.1-20180720 \
   --dest /tmp/lindera-ko-dic-2.1.1-20180720 \
   --metadata ./lindera-ko-dic/metadata.json \
@@ -12629,7 +12629,7 @@ fd62d3d6d8fa85145528065fabad4d7cb20f6b2201e71be4081a4e9701a5b330  /tmp/mecab-ko-
 ビルド時の最適化のみに関わるものであって正確性には影響しません。</p>
 </blockquote>
 <h2 id="ユーザー辞書のビルド-12"><a class="header" href="#ユーザー辞書のビルド-12">ユーザー辞書のビルド</a></h2>
-<pre><code class="language-shell">% lindera build \
+<pre><code class="language-shell">% lindera dictionary build \
   --src ./resources/user_dict/ko-dic_simple_userdic.csv \
   --dest ./resources/user_dict \
   --metadata ./lindera-ko-dic/metadata.json \
@@ -12761,13 +12761,13 @@ fn main() -&gt; LinderaResult&lt;()&gt; {
 <p>CC-CEDICT-MeCab のソースファイルをダウンロード・展開し、辞書をビルドします:</p>
 <pre><code class="language-shell">% curl -L -o /tmp/CC-CEDICT-MeCab-0.1.0-20261021.tar.gz "https://lindera.dev/CC-CEDICT-MeCab-0.1.0-20261021.tar.gz"
 % tar zxvf /tmp/CC-CEDICT-MeCab-0.1.0-20261021.tar.gz -C /tmp
-% lindera build \
+% lindera dictionary build \
   --src /tmp/CC-CEDICT-MeCab-0.1.0-20261021 \
   --dest /tmp/lindera-cc-cedict-0.1.0-20261021 \
   --metadata ./lindera-cc-cedict/metadata.json
 </code></pre>
 <h2 id="ユーザー辞書のビルド-13"><a class="header" href="#ユーザー辞書のビルド-13">ユーザー辞書のビルド</a></h2>
-<pre><code class="language-shell">% lindera build \
+<pre><code class="language-shell">% lindera dictionary build \
   --src ./resources/user_dict/cc-cedict_simple_userdic.csv \
   --dest ./resources/user_dict \
   --metadata ./lindera-cc-cedict/metadata.json \
@@ -12893,13 +12893,13 @@ fn main() -&gt; LinderaResult&lt;()&gt; {
 <p>mecab-jieba のソースファイルをダウンロード・展開し、辞書をビルドします:</p>
 <pre><code class="language-shell">% curl -L -o /tmp/mecab-jieba-0.1.3.tar.gz "https://lindera.dev/mecab-jieba-0.1.3.tar.gz"
 % tar zxvf /tmp/mecab-jieba-0.1.3.tar.gz -C /tmp
-% lindera build \
+% lindera dictionary build \
   --src /tmp/mecab-jieba-0.1.3/dict-src \
   --dest /tmp/lindera-jieba-0.1.3 \
   --metadata ./lindera-jieba/metadata.json
 </code></pre>
 <h2 id="ユーザー辞書のビルド-14"><a class="header" href="#ユーザー辞書のビルド-14">ユーザー辞書のビルド</a></h2>
-<pre><code class="language-shell">% lindera build \
+<pre><code class="language-shell">% lindera dictionary build \
   --src ./resources/user_dict/jieba_simple_userdic.csv \
   --dest ./resources/user_dict \
   --metadata ./lindera-jieba/metadata.json \
@@ -12966,7 +12966,7 @@ fn main() -&gt; LinderaResult&lt;()&gt; {
 <p>[!TIP]
 SudachiDict は公式辞書クレート
 <a href="./lindera-sudachidict.html"><code>lindera-sudachidict</code></a> としても利用できます。通常の用途では
-クレートの利用を推奨します（<code>--features embed-sudachidict</code>、<code>lindera download sudachidict</code>、
+クレートの利用を推奨します（<code>--features embed-sudachidict</code>、<code>lindera dictionary download sudachidict</code>、
 またはビルド済みリリースアーカイブ）。同梱バージョンより新しい上流リリースを取り込みたい
 場合や、カスタムバリアント（例: small + core のみ）をビルドしたい場合に、このページを
 利用してください。</p>
@@ -13073,16 +13073,16 @@ surface）です。そのため形態素の詳細情報はカラム 5 から始�
 Sudachi と同じ規則で区切ったまとまりの上に作ります。ほかに何も始まらない位置には、
 Sudachi と同じく <code>DEFAULT</code> の 1 文字の未知語を置きます。指定しないと、ビルダーは
 <code>char.def</code> を MeCab の形式で読み、Sudachi のファイルの最初の <code>NOOOVBOW</code> で止まります
-（<a href="./lindera-cli/commands.html#build"><code>lindera build</code></a> を参照）。</p>
+（<a href="./lindera-cli/commands.html#build"><code>lindera dictionary build</code></a> を参照）。</p>
 <p><code>lexicon_format: "sudachi"</code> は、SudachiDict の語彙が <code>(</code>・<code>)</code>・<code>/</code>・<code>,</code>・<code>|</code>・<code>"</code>
 を書くのに使うエスケープを、Sudachi の辞書ビルダーと同じく復号します。たとえば語彙は、
 語 <code>http://</code> を <code>http:\u002f\u002f</code>、<code>1,2塁</code> を <code>1\u002c2塁</code> と書いて
 います。すべての欄を復号するので、詳細も復号され、この辞書に対して組む user
 dictionary の行も同じく復号されます。指定しないと、2026-07-23 の語彙の 3,723 件の
-エントリはエスケープを残したままになり、本文に一致しません（<a href="./lindera-cli/commands.html#%E8%AA%9E%E5%BD%99%E3%81%AE%E5%BD%A2%E5%BC%8F"><code>lindera build</code></a>
+エントリはエスケープを残したままになり、本文に一致しません（<a href="./lindera-cli/commands.html#%E8%AA%9E%E5%BD%99%E3%81%AE%E5%BD%A2%E5%BC%8F"><code>lindera dictionary build</code></a>
 と <a href="https://github.com/lindera/lindera/issues/1389">#1389</a> を参照）。</p>
 <h2 id="ビルドと確認"><a class="header" href="#ビルドと確認">ビルドと確認</a></h2>
-<pre><code class="language-shell">% lindera build \
+<pre><code class="language-shell">% lindera dictionary build \
   --src /tmp/sudachidict-src \
   --dest /tmp/lindera-sudachidict \
   --metadata ./sudachidict-metadata.json
@@ -16493,7 +16493,7 @@ decompose モードを調整するには <code>Penalty</code> を渡す。実行
 </code></pre>
 <p>代わりのメソッドはありません。Lindera は、読み込んだ辞書を書き出しません。辞書はファイルの入ったディレクトリで、ディレクトリをコピーすれば同じ辞書になります。ソースから作るには <a href="./lindera-cli/commands.html"><code>lindera dictionary build</code></a> を、公開されている辞書を入れるには <a href="./lindera-cli/commands.html"><code>lindera dictionary download</code></a> を使います。</p>
 <h2 id="metadata-に欄が増えた"><a class="header" href="#metadata-に欄が増えた"><code>Metadata</code> に欄が増えた</a></h2>
-<p><code>lindera_dictionary::dictionary::metadata::Metadata</code> に、欄 <code>skip_invalid_encoding: bool</code> が増えました（<a href="https://github.com/lindera/lindera/issues/1466">#1466</a>）。JUMAN 辞書に必要な設定です。これがあると、ビルダーは、語彙の CSV ファイルの行が辞書の文字コードのテキストとして読めないときに、その行を飛ばして警告します（<a href="./lindera-cli/commands.html#%E6%96%87%E5%AD%97%E3%82%B3%E3%83%BC%E3%83%89%E3%81%A8%E3%81%97%E3%81%A6%E8%AA%AD%E3%82%81%E3%81%AA%E3%81%84%E8%A1%8C"><code>build</code> コマンド</a>を参照）。<code>Metadata</code> は <code>#[non_exhaustive]</code> ではないので、全部の欄を書いた構造体式は、コンパイルできなくなります。</p>
+<p><code>lindera_dictionary::dictionary::metadata::Metadata</code> に、欄 <code>skip_invalid_encoding: bool</code> が増えました（<a href="https://github.com/lindera/lindera/issues/1466">#1466</a>）。JUMAN 辞書に必要な設定です。これがあると、ビルダーは、語彙の CSV ファイルの行が辞書の文字コードのテキストとして読めないときに、その行を飛ばして警告します（<a href="./lindera-cli/commands.html#%E6%96%87%E5%AD%97%E3%82%B3%E3%83%BC%E3%83%89%E3%81%A8%E3%81%97%E3%81%A6%E8%AA%AD%E3%82%81%E3%81%AA%E3%81%84%E8%A1%8C"><code>dictionary build</code> コマンド</a>を参照）。<code>Metadata</code> は <code>#[non_exhaustive]</code> ではないので、全部の欄を書いた構造体式は、コンパイルできなくなります。</p>
 <pre><code class="language-text">error[E0063]: missing field `skip_invalid_encoding` in initializer of `lindera_dictionary::dictionary::metadata::Metadata`
 </code></pre>
 <p><code>skip_invalid_encoding: false</code> を足してください。これまでのビルドと同じ動きです。または、式の最後に <code>..Default::default()</code> を書いてください。こう書くと、今後に欄が増えても影響を受けません。<code>metadata.json</code> を読むコード、<code>Metadata::default()</code> から始めるコード、<code>Metadata::new</code> を呼ぶコードは、影響を受けません。この欄の無い <code>metadata.json</code> は <code>false</code> として読まれ、<code>false</code> のときは、書き出すファイルにこの欄は入りません。</p>
@@ -16807,7 +16807,7 @@ cargo run -p lindera-analysis --features=embed-ipadic --example=tokenize
 <p>Lindera は、カスタム形態素解析モデルを作成するための CRF ベースの辞書学習機能を提供します。この機能には <code>train</code> feature フラグが必要です。</p>
 <h2 id="概要-6"><a class="header" href="#概要-6">概要</a></h2>
 <p>学習パイプラインは3つのステージで構成されます：</p>
-<pre><code class="language-text">lindera train --&gt; model.dat --&gt; lindera export --&gt; dictionary files --&gt; lindera build --&gt; compiled dictionary
+<pre><code class="language-text">lindera dictionary train --&gt; model.dat --&gt; lindera dictionary export --&gt; dictionary files --&gt; lindera dictionary build --&gt; compiled dictionary
 </code></pre>
 <ol>
 <li><strong>Train</strong>: アノテーション付きコーパスと種辞書から CRF の重みを学習し、バイナリモデルファイルを生成します。</li>
@@ -16815,17 +16815,17 @@ cargo run -p lindera-analysis --features=embed-ipadic --example=tokenize
 <li><strong>Build</strong>: ソースファイルを Lindera が実行時に読み込めるバイナリ辞書にコンパイルします。</li>
 </ol>
 <h3 id="学習のしくみ"><a class="header" href="#学習のしくみ">学習のしくみ</a></h3>
-<p><code>lindera train</code> は、MeCab の学習器と同じく、コーパスの文ごとにラティスを 1 つ作ります。ラティスには、各位置から始まる種辞書の語と、ランタイムが <code>char.def</code> と <code>unk.def</code> からその位置に作る未知語が入ります（<a href="development/training_pipeline.html#3-%E6%96%87%E5%AD%97%E5%AE%9A%E7%BE%A9-chardef">文字定義</a>と<a href="development/training_pipeline.html#4-%E6%9C%AA%E7%9F%A5%E8%AA%9E%E5%AE%9A%E7%BE%A9-unkdef">未知語定義</a>を参照）。CRF は、アノテーションされたパス（正解のトークン）が最もコストの低いパスになるように重みを学習します。正解の各トークンには、次のうち最初に当てはまるもののラベルを付けます。</p>
+<p><code>lindera dictionary train</code> は、MeCab の学習器と同じく、コーパスの文ごとにラティスを 1 つ作ります。ラティスには、各位置から始まる種辞書の語と、ランタイムが <code>char.def</code> と <code>unk.def</code> からその位置に作る未知語が入ります（<a href="development/training_pipeline.html#3-%E6%96%87%E5%AD%97%E5%AE%9A%E7%BE%A9-chardef">文字定義</a>と<a href="development/training_pipeline.html#4-%E6%9C%AA%E7%9F%A5%E8%AA%9E%E5%AE%9A%E7%BE%A9-unkdef">未知語定義</a>を参照）。CRF は、アノテーションされたパス（正解のトークン）が最もコストの低いパスになるように重みを学習します。正解の各トークンには、次のうち最初に当てはまるもののラベルを付けます。</p>
 <ol>
 <li>範囲（span）と素性文字列全体が同じ種辞書の行のうち、ファイル順で最初の行。MeCab の学習器は先頭の <code>eval-size</code> 列だけを比べますが、Lindera はすべての列が一致する必要があるため、読みなどの列が種辞書の行と異なるトークンは次の段階に進みます。</li>
 <li>範囲が同じ未知語候補の <code>unk.def</code> エントリのうち、<code>*</code> 以外の素性の列がすべて正解トークンの列と一致する、ファイル順で最初のエントリ。</li>
 <li>正解の素性文字列から作る仮想ラベル。MeCab の学習器が仮想ノードを追加するのと同じです。素性文字列が同じ正解トークンは 1 つの仮想ラベルを共有します。仮想ラベルは学習されますが、エクスポートされません。</li>
 </ol>
-<p>それ以外の候補はすべて負例になります。ラティスを作り終えると、<code>lindera train</code> は正解トークンのラベルの付き方を出力します。<code>resources/training/</code> のファイルでは次のとおりです。</p>
+<p>それ以外の候補はすべて負例になります。ラティスを作り終えると、<code>lindera dictionary train</code> は正解トークンのラベルの付き方を出力します。<code>resources/training/</code> のファイルでは次のとおりです。</p>
 <pre><code class="language-text">Lattice statistics: gold_lexicon=14 gold_unknown=0 gold_virtual=0 virtual_labels=0 negative_lexicon=0 negative_unknown=17
 </code></pre>
 <p><code>gold_lexicon</code>・<code>gold_unknown</code>・<code>gold_virtual</code> は上の 3 つの段階それぞれでラベルを付けた正解トークンの数、<code>virtual_labels</code> は仮想ラベルの数、<code>negative_lexicon</code> と <code>negative_unknown</code> は種辞書と未知語候補それぞれから作った負例の辺の数です。</p>
-<p>どの正解トークンのラベルにもならなかった種辞書の行は、負例としてしか学習されません。そのため <code>lindera train</code> は、種辞書の語である正解トークンが 1 つもないとき、または表層を持つ種辞書の行がある正解トークンのうち種辞書の語であるものが半分に満たないときに、標準エラーに警告を出します。コーパスが正解トークンに種辞書の行の素性文字列を付けていない場合がこれに当たります。警告には、表層を持つ種辞書の行はあるものの素性文字列が一致する行がない最初の正解トークンと、その表層を持つ種辞書の行のうち最初の 5 行の素性文字列が並びます。学習はそのまま続きます。たとえば <code>resources/training/corpus.txt</code> の素性をすべて先頭の 6 列に切り詰め、原形と読みを除くと、次のようになります。</p>
+<p>どの正解トークンのラベルにもならなかった種辞書の行は、負例としてしか学習されません。そのため <code>lindera dictionary train</code> は、種辞書の語である正解トークンが 1 つもないとき、または表層を持つ種辞書の行がある正解トークンのうち種辞書の語であるものが半分に満たないときに、標準エラーに警告を出します。コーパスが正解トークンに種辞書の行の素性文字列を付けていない場合がこれに当たります。警告には、表層を持つ種辞書の行はあるものの素性文字列が一致する行がない最初の正解トークンと、その表層を持つ種辞書の行のうち最初の 5 行の素性文字列が並びます。学習はそのまま続きます。たとえば <code>resources/training/corpus.txt</code> の素性をすべて先頭の 6 列に切り詰め、原形と読みを除くと、次のようになります。</p>
 <pre><code class="language-text">Warning: 0 of the 14 gold tokens are seed words, and 14 are not although seed rows have their surface. A gold token is a seed word only when a seed row has its surface and its whole feature string, as the seed lexicon writes it; otherwise the seed rows with its surface are only wrong candidates at its position. The first such gold token, and the seed rows with its surface:
   gold token: 外国	名詞,一般,*,*,*,*
   seed row:   外国	名詞,一般,*,*,*,*,外国,ガイコク,ガイコク
@@ -16834,11 +16834,11 @@ cargo run -p lindera-analysis --features=embed-ipadic --example=tokenize
 <p>その後、CRF を L-BFGS（正則化に L1 の部分があるときは OWL-QN）で学習します。MeCab の学習器や libLBFGS と同じく、最初のライン探索は刻み幅 <code>1 / |d|</code>（<code>d</code> は最初の探索方向）から始まり、最初に試す点は初期の重みから距離 1 になります。2 回目からのライン探索は刻み幅 1 から始まります（<a href="https://github.com/lindera/lindera/issues/1290">#1290</a>）。学習は、次のうち最初に当てはまったもので止まります。</p>
 <ul>
 <li><code>converged</code>: 目的関数の相対変化 <code>|previous - current| / |previous|</code> が <code>eta</code> を 3 回続けて下回った。<code>eta</code> のデフォルトは MeCab の学習器と同じです。MeCab はライン探索の試行を含めた評価ごとに同じ判定を行い、Lindera はイテレーションごとに行います。下の 2 つのどちらかで止まっても、最適点の近くなら収束とします。最適点の近くとは、勾配のノルムが初期の重みでのノルムの <code>1e-5</code> 倍未満のところです。そこでは目的関数の変化が丸め誤差より小さくなり、2 つのどちらが先に起きるかはプラットフォームによって変わります（<a href="https://github.com/lindera/lindera/issues/1300">#1300</a>）。</li>
-<li><code>no progress</code>: 最適点から遠いところで、あるイテレーションで目的関数が変わらなかった。最適点から遠いとは、勾配のノルムがまだ初期の重みでのノルムの <code>1e-5</code> 倍以上あるところです。数イテレーションでこれが起きたときは、モデルはほとんど学習されていません。この理由で学習が止まると、イテレーション数にかかわらず、<code>lindera train</code> は標準エラーに警告を書きます。</li>
-<li>最適点から遠いところで、あるイテレーションのライン探索が失敗した。モデルはその学習で最良の重みを使い、<code>lindera train</code> は標準エラーに警告を書きます。勾配を変えなかった歩幅の後に最適化が作る、有限でない成分を持つ探索方向も、ライン探索の失敗になります（<a href="https://github.com/lindera/lindera/issues/1301">#1301</a>）。</li>
+<li><code>no progress</code>: 最適点から遠いところで、あるイテレーションで目的関数が変わらなかった。最適点から遠いとは、勾配のノルムがまだ初期の重みでのノルムの <code>1e-5</code> 倍以上あるところです。数イテレーションでこれが起きたときは、モデルはほとんど学習されていません。この理由で学習が止まると、イテレーション数にかかわらず、<code>lindera dictionary train</code> は標準エラーに警告を書きます。</li>
+<li>最適点から遠いところで、あるイテレーションのライン探索が失敗した。モデルはその学習で最良の重みを使い、<code>lindera dictionary train</code> は標準エラーに警告を書きます。勾配を変えなかった歩幅の後に最適化が作る、有限でない成分を持つ探索方向も、ライン探索の失敗になります（<a href="https://github.com/lindera/lindera/issues/1301">#1301</a>）。</li>
 <li>目的関数が収束する前に <code>max-iterations</code> に達した。</li>
 </ul>
-<p><code>lindera train</code> は、どれで止まったかを、イテレーション数と評価回数とともに出力します。1 回の評価は、全ラティスの前向き・後向きの 1 回分です。<code>resources/training/</code> のファイルでは次のとおりです。</p>
+<p><code>lindera dictionary train</code> は、どれで止まったかを、イテレーション数と評価回数とともに出力します。1 回の評価は、全ラティスの前向き・後向きの 1 回分です。<code>resources/training/</code> のファイルでは次のとおりです。</p>
 <pre><code class="language-text">L-BFGS stopped after 8 iterations and 9 evaluations of the loss and its gradient: converged
 </code></pre>
 <h2 id="必要な入力ファイル"><a class="header" href="#必要な入力ファイル">必要な入力ファイル</a></h2>
@@ -16850,15 +16850,15 @@ cargo run -p lindera-analysis --features=embed-ipadic --example=tokenize
 </code></pre>
 <p>各行の構成: <code>surface,left_id,right_id,cost,pos,pos_detail1,pos_detail2,pos_detail3,inflection_type,inflection_form,base_form,reading,pronunciation</code></p>
 <p>種辞書では <code>left_id</code>、<code>right_id</code>、<code>cost</code> フィールドは 0 に設定されます。学習器が CRF モデルから適切な値を計算します。</p>
-<p>種辞書は、<code>lindera build</code> が <code>lex.csv</code> を読むのと同じく CSV として読みます。</p>
+<p>種辞書は、<code>lindera dictionary build</code> が <code>lex.csv</code> を読むのと同じく CSV として読みます。</p>
 <ul>
 <li>フィールドは引用符で囲めます。mecab-ko-dic のカンマの表層形がその例です: <code>",",1792,3558,788,SC,*,*,*,*,*,*,*</code>。</li>
 <li><code>#</code> で始まる行はコメントではなく、1 つの行として読みます。UniDic の <code>#</code> の表層形がその例です。空行と、フィールドが 5 つ未満の行は読み飛ばします。</li>
-<li>行の素性は、4 つ目のフィールドより後ろのテキストを、引用符も含めて書かれたまま使います。<code>lindera export</code> はそれをそのまま書き出し、<code>,</code>・<code>"</code>・改行を含む表層形は引用符で囲みます。</li>
+<li>行の素性は、4 つ目のフィールドより後ろのテキストを、引用符も含めて書かれたまま使います。<code>lindera dictionary export</code> はそれをそのまま書き出し、<code>,</code>・<code>"</code>・改行を含む表層形は引用符で囲みます。</li>
 <li>複数の行にまたがる引用付きのフィールドは、その行を示すエラーになります。閉じていない引用符である可能性が高く、そのままでは後ろの行を飲み込んでしまうためです。</li>
 <li>行の順序はそのまま保たれ、その順序がラベルの ID になります。</li>
 </ul>
-<p>書き換え規則・素性テンプレート・未知語の照合で素性の列を読むとき、<code>lindera train</code> は素性を、上の CSV の読み方ではなく、MeCab の学習器と同じく（<code>tokenizeCSV</code>）列に分けます。コーパスの素性も同じく分けます。</p>
+<p>書き換え規則・素性テンプレート・未知語の照合で素性の列を読むとき、<code>lindera dictionary train</code> は素性を、上の CSV の読み方ではなく、MeCab の学習器と同じく（<code>tokenizeCSV</code>）列に分けます。コーパスの素性も同じく分けます。</p>
 <ul>
 <li>引用符で囲んだ列は 1 つの列で、<code>""</code> は <code>"</code> と読みます。mecab-jieba の <code>4S店</code> の定義 <code>"authorized full-service car dealership (offering sales, spare parts, after-sales service and customer support)"</code> は 1 つの列です。</li>
 <li>列の前の空白とタブは読み飛ばします。CC-CEDICT の <code>COVID-19, the coronavirus disease identified in 2019/</code> は、<code>COVID-19</code> と <code>the coronavirus disease identified in 2019/</code> の 2 つの列です。</li>
@@ -16878,7 +16878,7 @@ EOS
 テスト	名詞,サ変接続,*,*,*,*,テスト,テスト,テスト
 EOS
 </code></pre>
-<p>正解トークンが種辞書の語になるのは、その表層と素性文字列全体を持つ種辞書の行があるときだけです。素性文字列は、引用符も含めて種辞書に書かれたとおりに比べます。上の例では、各素性は同じ表層の種辞書の行の素性です。読みなど、どれか 1 列でも素性が異なる正解トークンは未知語か仮想ラベルとして学習され、その表層を持つ種辞書の行はその位置の負例になります。正解トークンの多くがこうなっているときは、<code>lindera train</code> が警告を出します（<a href="development/training_pipeline.html#%E5%AD%A6%E7%BF%92%E3%81%AE%E3%81%97%E3%81%8F%E3%81%BF">学習のしくみ</a>を参照）。</p>
+<p>正解トークンが種辞書の語になるのは、その表層と素性文字列全体を持つ種辞書の行があるときだけです。素性文字列は、引用符も含めて種辞書に書かれたとおりに比べます。上の例では、各素性は同じ表層の種辞書の行の素性です。読みなど、どれか 1 列でも素性が異なる正解トークンは未知語か仮想ラベルとして学習され、その表層を持つ種辞書の行はその位置の負例になります。正解トークンの多くがこうなっているときは、<code>lindera dictionary train</code> が警告を出します（<a href="development/training_pipeline.html#%E5%AD%A6%E7%BF%92%E3%81%AE%E3%81%97%E3%81%8F%E3%81%BF">学習のしくみ</a>を参照）。</p>
 <p>学習の品質はこのコーパスの量と質に大きく依存します。</p>
 <h3 id="3-文字定義-chardef"><a class="header" href="#3-文字定義-chardef">3. 文字定義 (char.def)</a></h3>
 <p>文字タイプのカテゴリと Unicode コードポイント範囲を定義します。</p>
@@ -16906,11 +16906,11 @@ NUMERIC 1 1 0
 </code></pre>
 <p>パラメータは、文字の既定カテゴリが作る未知語を制御します。辞書語が始まる位置でも未知語を作るか（<code>INVOKE</code>）、どの文字も直前の文字とカテゴリを共有する連続を 1 つのトークンにするか（<code>GROUP</code>）、どの長さまで短い候補を作るか（<code>LENGTH</code>）を指定します。</p>
 <p>範囲行には複数のカテゴリを書くことができ（例: <code>0x4E00 KANJINUMERIC KANJI</code>）、少なくとも 1 つのカテゴリが必要です。同じコードポイントを複数の行が覆う場合は、MeCab と同じく最後の行がそのカテゴリを決めます。その行の先頭のカテゴリが文字の既定カテゴリです。未知語候補を作るのは既定カテゴリだけで、素性テンプレートの <code>%t</code> もこれを使います。</p>
-<p>MeCab と同じく、範囲行が指せるのはそれより前の行で定義したカテゴリだけで、各カテゴリの定義は 1 回だけです。<code>lindera train</code> と <code>lindera build</code> は、これに反する <code>char.def</code> を、行とカテゴリを示すエラーで拒否します。たとえば、<code>KATAKANA</code> を定義する行より前に、<code>char.def</code> の 1 行目として <code>0x30FC KATAKANA</code> を挿入して <code>lindera train</code> を実行すると、次のようになります：</p>
+<p>MeCab と同じく、範囲行が指せるのはそれより前の行で定義したカテゴリだけで、各カテゴリの定義は 1 回だけです。<code>lindera dictionary train</code> と <code>lindera dictionary build</code> は、これに反する <code>char.def</code> を、行とカテゴリを示すエラーで拒否します。たとえば、<code>KATAKANA</code> を定義する行より前に、<code>char.def</code> の 1 行目として <code>0x30FC KATAKANA</code> を挿入して <code>lindera dictionary train</code> を実行すると、次のようになります：</p>
 <pre><code class="language-text">Error: LinderaError { kind: Args, source: failed to parse char.def: LinderaError(kind=Content, source=char.def: line 1: category KATAKANA is not defined; a range line can only name a category defined on an earlier line) }
 </code></pre>
-<p><code>lindera train</code> は、<code>char.def</code> を MeCab の形式でだけ読みます。辞書が <code>metadata.json</code> の <code>"char_def_format": "sudachi"</code> で選ぶ Sudachi の形式（<a href="development/../lindera-cli/commands.html#chardef-%E3%81%AE%E5%BD%A2%E5%BC%8F"><code>lindera build</code></a> を参照）では、文字に <code>%t</code> のための既定のカテゴリがありません。Sudachi 自身の <code>char.def</code>（SudachiDict が使う sudachi.rs <code>v0.7.0</code> のもの）を渡すと、<code>lindera train</code> は最初のフラグで止まります：</p>
-<pre><code class="language-text">Error: LinderaError { kind: Args, source: failed to parse char.def: LinderaError(kind=Content, source=char.def: line 78: category NOOOVBOW is not defined; a range line can only name a category defined on an earlier line (NOOOVBOW is the syntax of Sudachi's char.def, which a dictionary selects with "char_def_format": "sudachi" in its metadata.json; lindera train reads MeCab's format only)) }
+<p><code>lindera dictionary train</code> は、<code>char.def</code> を MeCab の形式でだけ読みます。辞書が <code>metadata.json</code> の <code>"char_def_format": "sudachi"</code> で選ぶ Sudachi の形式（<a href="development/../lindera-cli/commands.html#chardef-%E3%81%AE%E5%BD%A2%E5%BC%8F"><code>lindera dictionary build</code></a> を参照）では、文字に <code>%t</code> のための既定のカテゴリがありません。Sudachi 自身の <code>char.def</code>（SudachiDict が使う sudachi.rs <code>v0.7.0</code> のもの）を渡すと、<code>lindera dictionary train</code> は最初のフラグで止まります：</p>
+<pre><code class="language-text">Error: LinderaError { kind: Args, source: failed to parse char.def: LinderaError(kind=Content, source=char.def: line 78: category NOOOVBOW is not defined; a range line can only name a category defined on an earlier line (NOOOVBOW is the syntax of Sudachi's char.def, which a dictionary selects with "char_def_format": "sudachi" in its metadata.json; lindera dictionary train reads MeCab's format only)) }
 </code></pre>
 <p><code>SPACE</code> カテゴリと、<code>unk.def</code> のその行は残してください。MeCab は、すべての <code>char.def</code> に <code>DEFAULT</code> と <code>SPACE</code> を求めます。また、すべてのカテゴリに <code>unk.def</code> の行が 1 つ以上必要です（次の節を参照）。Segmenter は <code>SPACE</code> の文字を空白として扱い、デフォルトでは MeCab と同じく読み飛ばして出力しません。<code>char.def</code> に <code>SPACE</code> カテゴリがない辞書は、<code>--keep-whitespace</code> を指定しないと使えず、<code>lindera tokenize</code> は <code>SPACE category is not defined in the dictionary (char.def)</code> で失敗します。</p>
 <p>学習は、ランタイムと同じコード（<code>Lattice::unknown_word_candidates</code>）で未知語候補を作ります。そのため、ビルドした辞書が作る候補に対して重みを学習します。</p>
@@ -16935,13 +16935,13 @@ NUMERIC,0,0,0,名詞,数,*,*,*,*,*,*,*
 <ul>
 <li>各行がそれぞれ 1 つのエントリで、1 つのカテゴリが複数のエントリを持てます。未知語がとりうる品詞ごとに 1 行です。たとえば mecab-ipadic の <code>unk.def</code> は 11 カテゴリに 40 行あり、そのうち 6 行が <code>KANJI</code>（<code>名詞,一般</code>・<code>名詞,サ変接続</code>・4 種類の <code>名詞,固有名詞</code>）です。</li>
 <li>各エントリはそれぞれ 1 つの CRF ラベルになり、その <code>%t</code> はエントリのカテゴリの ID です。カテゴリの候補はエントリごとに作られるため、どのエントリがどこに合うかを学習します。</li>
-<li>行の順序は保たれます。<code>lindera export</code> はエントリごとに 1 行を同じ順序で書き出します。</li>
+<li>行の順序は保たれます。<code>lindera dictionary export</code> はエントリごとに 1 行を同じ順序で書き出します。</li>
 <li><code>#</code> で始まる行と空行は読み飛ばします。フィールドが 5 つ未満（カテゴリ、2 つの ID、コスト、1 列以上の素性）の行はエラーになります。</li>
 </ul>
 <pre><code class="language-text">Error: LinderaError { kind: Args, source: unk.def line 1: expected at least 5 fields (category, left id, right id, cost, feature), got 4 }
 </code></pre>
 <ul>
-<li>MeCab と同じく、各行は <code>char.def</code> で定義したカテゴリを指し、<code>char.def</code> の各カテゴリには 1 行以上が必要です。<code>lindera train</code> と <code>lindera build</code> は、これに反する <code>unk.def</code> を拒否します。エラーはカテゴリを示し、<code>char.def</code> が定義していないカテゴリの行では、コメント行と空行も数えた行番号も示します。たとえば、<code>char.def</code> に <code>SYMBOL</code> カテゴリがないまま、上の <code>unk.def</code> の 9 行目に <code>SYMBOL,0,0,0,記号,一般,*,*,*,*,*,*,*</code> を追加して <code>lindera train</code> を実行すると、次のようになります：</li>
+<li>MeCab と同じく、各行は <code>char.def</code> で定義したカテゴリを指し、<code>char.def</code> の各カテゴリには 1 行以上が必要です。<code>lindera dictionary train</code> と <code>lindera dictionary build</code> は、これに反する <code>unk.def</code> を拒否します。エラーはカテゴリを示し、<code>char.def</code> が定義していないカテゴリの行では、コメント行と空行も数えた行番号も示します。たとえば、<code>char.def</code> に <code>SYMBOL</code> カテゴリがないまま、上の <code>unk.def</code> の 9 行目に <code>SYMBOL,0,0,0,記号,一般,*,*,*,*,*,*,*</code> を追加して <code>lindera dictionary train</code> を実行すると、次のようになります：</li>
 </ul>
 <pre><code class="language-text">Error: LinderaError { kind: Args, source: failed to check unk.def: LinderaError(kind=Content, source=unk.def: line 9: category SYMBOL is not defined in char.def) }
 </code></pre>
@@ -17000,10 +17000,10 @@ BIGRAM B01:%L[0],%L[1]/%R[0],%R[1]  # Left POS detail / Right POS detail
 </tbody></table>
 </div>
 <p><code>lambda</code> が 0 の場合、どの種類でも正則化を無効にします。Elastic Net の比率が 0 の場合は L2 のみ、1 の場合は L1 のみを使用します。</p>
-<p>デフォルトは MeCab の学習器と同じです。L2 正則化の <code>lambda</code> 1.0 は、MeCab の <code>-c 1.0</code> の目的関数に当たります。<a href="https://github.com/lindera/lindera/issues/1110">#1110</a> の mecab-ipadic の交差検証データでは、MeCab の学習器と同じスコアになり、ほぼ同じイテレーション数（77〜82）で収束します（<a href="https://github.com/lindera/lindera/issues/1261">#1261</a>、<a href="https://github.com/lindera/lindera/issues/1290">#1290</a>）。5 分割の平均で、境界 F1 は 0.9613、span + 品詞（4 列）F1 は 0.9397 です。v6 のデフォルトの設定の L1・<code>lambda</code> 0.01 は、すべての分割で <code>max-iterations</code> に達し、0.9578 と 0.9350 でした。L1 は多くの重みを 0 にし、<code>lindera export</code> は重みの等しいラベルに 1 つの文脈 ID を与えるので、L1 の <code>matrix.def</code> は小さくなります。このデータでは L2 の 18.9 MB に対して 8.3 MB で、L2 ではビルドした辞書が 4.0 % 大きくなります。このデータでの学習時間は MeCab の学習器の約 2 倍で、その約 3 分の 2 は最適化の外、つまり最適化を始める前（<a href="https://github.com/lindera/lindera/issues/1263">#1263</a>）と終えた後にかかります。</p>
+<p>デフォルトは MeCab の学習器と同じです。L2 正則化の <code>lambda</code> 1.0 は、MeCab の <code>-c 1.0</code> の目的関数に当たります。<a href="https://github.com/lindera/lindera/issues/1110">#1110</a> の mecab-ipadic の交差検証データでは、MeCab の学習器と同じスコアになり、ほぼ同じイテレーション数（77〜82）で収束します（<a href="https://github.com/lindera/lindera/issues/1261">#1261</a>、<a href="https://github.com/lindera/lindera/issues/1290">#1290</a>）。5 分割の平均で、境界 F1 は 0.9613、span + 品詞（4 列）F1 は 0.9397 です。v6 のデフォルトの設定の L1・<code>lambda</code> 0.01 は、すべての分割で <code>max-iterations</code> に達し、0.9578 と 0.9350 でした。L1 は多くの重みを 0 にし、<code>lindera dictionary export</code> は重みの等しいラベルに 1 つの文脈 ID を与えるので、L1 の <code>matrix.def</code> は小さくなります。このデータでは L2 の 18.9 MB に対して 8.3 MB で、L2 ではビルドした辞書が 4.0 % 大きくなります。このデータでの学習時間は MeCab の学習器の約 2 倍で、その約 3 分の 2 は最適化の外、つまり最適化を始める前（<a href="https://github.com/lindera/lindera/issues/1263">#1263</a>）と終えた後にかかります。</p>
 <h2 id="cli-の使用"><a class="header" href="#cli-の使用">CLI の使用</a></h2>
 <h3 id="train-1"><a class="header" href="#train-1">Train</a></h3>
-<pre><code class="language-bash">lindera train \
+<pre><code class="language-bash">lindera dictionary train \
     --seed seed.csv \
     --corpus corpus.txt \
     --char-def char.def \
@@ -17016,7 +17016,7 @@ BIGRAM B01:%L[0],%L[1]/%R[0],%R[1]  # Left POS detail / Right POS detail
 </code></pre>
 <h3 id="export-1"><a class="header" href="#export-1">Export</a></h3>
 <p>学習済みモデルを辞書ソースファイルに変換します：</p>
-<pre><code class="language-bash">lindera export \
+<pre><code class="language-bash">lindera dictionary export \
     --model model.dat \
     --metadata metadata.json \
     --output ./dict-source
@@ -17046,12 +17046,12 @@ NUMERIC,11,10,10957,名詞,数,*,*,*,*,*,*,*
 </code></pre>
 <h3 id="build-6"><a class="header" href="#build-6">Build</a></h3>
 <p>エクスポートされたソースファイルをバイナリ辞書にコンパイルします：</p>
-<pre><code class="language-bash">lindera build \
+<pre><code class="language-bash">lindera dictionary build \
     --src ./dict-source \
     --dest ./dict-compiled \
     --metadata ./dict-source/metadata.json
 </code></pre>
-<p><code>lindera build</code> は、MeCab の <code>mecab-dict-index</code> と同じく、<code>lex.csv</code> の各行と <code>unk.def</code> の各行の文脈 ID が <code>matrix.def</code> の範囲内にあることを確認します（<a href="development/../lindera-cli/commands.html#%E6%96%87%E8%84%88-id-%E3%81%AE%E7%A2%BA%E8%AA%8D">文脈 ID の確認</a>を参照）。<code>lindera export</code> が書き出したファイルはこの確認を通ります。</p>
+<p><code>lindera dictionary build</code> は、MeCab の <code>mecab-dict-index</code> と同じく、<code>lex.csv</code> の各行と <code>unk.def</code> の各行の文脈 ID が <code>matrix.def</code> の範囲内にあることを確認します（<a href="development/../lindera-cli/commands.html#%E6%96%87%E8%84%88-id-%E3%81%AE%E7%A2%BA%E8%AA%8D">文脈 ID の確認</a>を参照）。<code>lindera dictionary export</code> が書き出したファイルはこの確認を通ります。</p>
 <h3 id="tokenize-2"><a class="header" href="#tokenize-2">Tokenize</a></h3>
 <p>ビルドした辞書でテキストを解析します：</p>
 <pre><code class="language-bash">echo "これは外国人参政権です。" | lindera tokenize -d ./dict-compiled
@@ -17088,7 +17088,7 @@ EOS
 <li>ファイル順の <code>unk.def</code> のエントリと、<code>char.def</code>・<code>feature.def</code>・<code>rewrite.def</code> の内容</li>
 <li>学習メタデータ（形式バージョン、正則化の係数・種類・Elastic Net の比率、イテレーション数、素性・ラベル数）</li>
 </ul>
-<p>形式バージョンは <code>3.0.0</code>（<code>lindera_trainer::model::MODEL_FORMAT_VERSION</code>）で、モデルの構造や意味が変わるたびに変わります。<code>lindera export</code> は、別のバージョンで書かれた <code>model.dat</code>（7.0.0 より前に書かれたものはすべて該当）を、「re-run <code>lindera train</code> to regenerate it」で終わるエラーで拒否します。そうしたモデルは現在のバージョンで学習し直してください。</p>
+<p>形式バージョンは <code>3.0.0</code>（<code>lindera_trainer::model::MODEL_FORMAT_VERSION</code>）で、モデルの構造や意味が変わるたびに変わります。<code>lindera dictionary export</code> は、別のバージョンで書かれた <code>model.dat</code>（7.0.0 より前に書かれたものはすべて該当）を、「re-run <code>lindera dictionary train</code> to regenerate it」で終わるエラーで拒否します。そうしたモデルは現在のバージョンで学習し直してください。</p>
 <p>出力はバイト単位で再現可能です。同じ入力・同じフラグで 2 回学習すると
 <code>model.dat</code> のバイト列が一致するため、チェックサムの取得や差分比較ができます。
 これは <code>--max-threads</code> の値によらず成り立ちます。勾配と損失は学習データの
@@ -17158,10 +17158,10 @@ model.write_dictionary(&amp;mut lex_out, &amp;mut conn_out, &amp;mut unk_out, &a
 <li><strong>検証</strong>: 形態素解析結果を手動で検証すること。エラー率を5%以下に維持すること。</li>
 </ul>
 <div style="break-before: page; page-break-before: always;"></div><h1 id="辞書のリリース"><a class="header" href="#辞書のリリース">辞書のリリース</a></h1>
-<p>Lindera のリリースは、公式の 10 個の辞書（IPADIC、IPADIC NEologd、UniDic、UniDic CWJ、UniDic CSJ、SudachiDict、JUMAN 辞書、ko-dic、CC-CEDICT、Jieba）をソースからビルドし、そのバージョンのリリースのページに、バイナリと一緒に置きます（<a href="https://github.com/lindera/lindera/issues/1362">#1362</a>）。<code>lindera download</code> はこのアーカイブをインストールし、crates.io の辞書クレートの <code>embed-*</code> のビルドは、辞書をソースからビルドする代わりにこのアーカイブを埋め込みます（<a href="https://github.com/lindera/lindera/issues/1336">#1336</a>）。このページでは、公開するもの、ビルドが辞書を得る方法、リリースの手順を説明します。</p>
-<p>公開して埋め込むのは、この 10 個の辞書だけです。利用者がビルドする辞書は埋め込みません。<code>lindera build</code> でビルドし、実行時にそのディレクトリから読み込みます。</p>
+<p>Lindera のリリースは、公式の 10 個の辞書（IPADIC、IPADIC NEologd、UniDic、UniDic CWJ、UniDic CSJ、SudachiDict、JUMAN 辞書、ko-dic、CC-CEDICT、Jieba）をソースからビルドし、そのバージョンのリリースのページに、バイナリと一緒に置きます（<a href="https://github.com/lindera/lindera/issues/1362">#1362</a>）。<code>lindera dictionary download</code> はこのアーカイブをインストールし、crates.io の辞書クレートの <code>embed-*</code> のビルドは、辞書をソースからビルドする代わりにこのアーカイブを埋め込みます（<a href="https://github.com/lindera/lindera/issues/1336">#1336</a>）。このページでは、公開するもの、ビルドが辞書を得る方法、リリースの手順を説明します。</p>
+<p>公開して埋め込むのは、この 10 個の辞書だけです。利用者がビルドする辞書は埋め込みません。<code>lindera dictionary build</code> でビルドし、実行時にそのディレクトリから読み込みます。</p>
 <h2 id="公開するもの"><a class="header" href="#公開するもの">公開するもの</a></h2>
-<p>リリース <code>v&lt;バージョン&gt;</code> には、辞書ごとに 1 つのアーカイブ <code>lindera-&lt;名前&gt;-&lt;バージョン&gt;.zip</code> があります。たとえば <code>v7.0.0</code> の <code>lindera-ipadic-7.0.0.zip</code> です。アーカイブには <code>lindera-&lt;名前&gt;</code> という名前のディレクトリが 1 つあり、辞書クレートが埋め込む 9 つのファイル（<code>char_def.bin</code>、<code>matrix.mtx</code>、<code>dict.trie</code>、<code>dict.valsidx</code>、<code>dict.vals</code>、<code>dict.wordsidx</code>、<code>dict.words</code>、<code>unk.bin</code>、<code>metadata.json</code>）と、クレートの <code>NOTICE.txt</code> が入っています。<code>metadata.json</code> の <code>lindera_version</code> は、そのリリースのバージョンです。<code>lindera download</code> は、入っている辞書の <code>lindera_version</code> が CLI のバージョンと同じときだけ最新とみなします。</p>
+<p>リリース <code>v&lt;バージョン&gt;</code> には、辞書ごとに 1 つのアーカイブ <code>lindera-&lt;名前&gt;-&lt;バージョン&gt;.zip</code> があります。たとえば <code>v7.0.0</code> の <code>lindera-ipadic-7.0.0.zip</code> です。アーカイブには <code>lindera-&lt;名前&gt;</code> という名前のディレクトリが 1 つあり、辞書クレートが埋め込む 9 つのファイル（<code>char_def.bin</code>、<code>matrix.mtx</code>、<code>dict.trie</code>、<code>dict.valsidx</code>、<code>dict.vals</code>、<code>dict.wordsidx</code>、<code>dict.words</code>、<code>unk.bin</code>、<code>metadata.json</code>）と、クレートの <code>NOTICE.txt</code> が入っています。<code>metadata.json</code> の <code>lindera_version</code> は、そのリリースのバージョンです。<code>lindera dictionary download</code> は、入っている辞書の <code>lindera_version</code> が CLI のバージョンと同じときだけ最新とみなします。</p>
 <p>アーカイブは、タグで <code>release.yml</code> の <code>build-dictionary</code> のジョブがビルドします。crates.io に公開した辞書クレートがアーカイブを固定しているので、リリースのアーカイブは置き換えも削除もしません。</p>
 <h2 id="ビルドが辞書を得る方法"><a class="header" href="#ビルドが辞書を得る方法">ビルドが辞書を得る方法</a></h2>
 <p>crates.io に公開した辞書クレートには、<code>metadata.json</code> の隣に <code>prebuilt.json</code> があります。リリースが、クレートを公開する直前に書いたものです。</p>

@@ -185,8 +185,8 @@
     --output train.lattice
 </code></pre>
 <p><code>--dict</code> には、Lindera 用にビルドした辞書のディレクトリも渡せます。その場合は <code>train</code> feature だけで足ります。</p>
-<p><a href="./head_and_function_word.html">スキーマ</a>は、その辞書のものを使います。<code>convert</code> は、辞書の名前を辞書のメタデータから読みます。スキーマがあるのは <code>ipadic</code>・<code>unidic</code>・<code>unidic-cwj</code>・<code>unidic-csj</code> です。UniDic では、辞書のディレクトリを渡します。たとえば、<a href="../lindera-cli/commands.html"><code>lindera download</code></a> が入れたディレクトリです。</p>
-<pre><code class="language-shell">dictionary=$(lindera download unidic-cwj)
+<p><a href="./head_and_function_word.html">スキーマ</a>は、その辞書のものを使います。<code>convert</code> は、辞書の名前を辞書のメタデータから読みます。スキーマがあるのは <code>ipadic</code>・<code>unidic</code>・<code>unidic-cwj</code>・<code>unidic-csj</code> です。UniDic では、辞書のディレクトリを渡します。たとえば、<a href="../lindera-cli/commands.html"><code>lindera dictionary download</code></a> が入れたディレクトリです。</p>
+<pre><code class="language-shell">dictionary=$(lindera dictionary download unidic-cwj)
 cargo run --release -p lindera-cli -- dependency convert \
     --dict "$dictionary" \
     --input ja_gsd-ud-train.conllu \

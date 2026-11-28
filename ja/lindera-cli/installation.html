@@ -187,7 +187,7 @@
 <li><a href="https://github.com/lindera/lindera/releases">https://github.com/lindera/lindera/releases</a></li>
 </ul>
 <h2 id="辞書の入手"><a class="header" href="#辞書の入手">辞書の入手</a></h2>
-<p>Lindera はバイナリに辞書を同梱していません。最も簡単な入手方法は <code>download</code> サブコマンドで、CLI と同じバージョンのビルド済み辞書を取得して辞書ディレクトリ（Linux では <code>~/.local/share/lindera/dictionaries/ipadic</code>）にインストールし、<code>--dict</code> に渡すパスを表示します：</p>
+<p>Lindera はバイナリに辞書を同梱していません。最も簡単な入手方法は <code>dictionary download</code> コマンドで、CLI と同じバージョンのビルド済み辞書を取得して辞書ディレクトリ（Linux では <code>~/.local/share/lindera/dictionaries/ipadic</code>）にインストールし、<code>--dict</code> に渡すパスを表示します：</p>
 <pre><code class="language-shell">% DICT_DIR=$(lindera dictionary download ipadic)
 % echo "関西国際空港限定トートバッグ" | lindera tokenize --dict "$DICT_DIR"
 </code></pre>

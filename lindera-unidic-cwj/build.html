@@ -185,7 +185,7 @@
 ca02ad51c8ae238373dcb150eec014f1ad9f05f54c7416a16c2fe444fd4921b3  /tmp/unidic-cwj-202512_full.zip
 % unzip /tmp/unidic-cwj-202512_full.zip lex.csv matrix.def char.def unk.def -d /tmp/unidic-cwj-202512
 
-% lindera build \
+% lindera dictionary build \
   --src /tmp/unidic-cwj-202512 \
   --dest /tmp/lindera-unidic-cwj-202512 \
   --metadata ./lindera-unidic-cwj/metadata.json \
@@ -195,7 +195,7 @@ ca02ad51c8ae238373dcb150eec014f1ad9f05f54c7416a16c2fe444fd4921b3  /tmp/unidic-cw
 <p><code>lindera-unidic-cwj/metadata.json</code> sets <code>connection_id_mapping: true</code>, so the builder relabels the context IDs of the connection-cost matrix by how often tokenization reads them, which keeps the cells it reads close together in memory. Pass the crate's <code>context_id_freq.txt</code> with <code>--context-id-freq</code> / <code>-f</code>: it was counted over <code>resources/bocchan.txt</code> with the <code>ctxfreq_dump</code> example. Without it, the build still succeeds, but ranks the IDs by a much weaker entry-count proxy and warns, as for <a href="../lindera-unidic/build.html">UniDic</a>. Either way the tokens are the same: the relabeling keeps every cost.</p>
 <h2 id="build-user-dictionary"><a class="header" href="#build-user-dictionary">Build user dictionary</a></h2>
 <p>Build a user dictionary from a CSV file. The simple format is the same as UniDic 2.1.2's:</p>
-<pre><code class="language-shell">% lindera build \
+<pre><code class="language-shell">% lindera dictionary build \
   --src ./resources/user_dict/unidic_simple_userdic.csv \
   --dest ./resources/user_dict \
   --metadata ./lindera-unidic-cwj/metadata.json \

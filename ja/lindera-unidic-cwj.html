@@ -181,7 +181,7 @@
 <p>元データは lindera.dev ではなく国立国語研究所の公式の URL から取得し、クレートに固定した SHA-256 と照合します。UniDic 2.1.2 は、引き続き <code>lindera-unidic</code> が提供します。</p>
 <blockquote>
 <p>[!NOTE]
-UniDic CWJ は、ほかの辞書よりずっと大きい辞書です。組み立てた辞書は 1.2 GB で、そのうち 982 MiB が連接表（24,082 × 21,375）です。<code>embed-unidic-cwj</code> を使うと、実行ファイルはどれもこの 1.2 GB を含み、クレートのコンパイルには 11 GiB ほどのメモリを使います（macOS で計測）。WASM のバインディングは <code>embed-unidic-cwj</code> を提供しません。実行ファイルを小さく保つには、<code>lindera download unidic-cwj</code> で辞書を取得し、そのディレクトリから読み込んでください。</p>
+UniDic CWJ は、ほかの辞書よりずっと大きい辞書です。組み立てた辞書は 1.2 GB で、そのうち 982 MiB が連接表（24,082 × 21,375）です。<code>embed-unidic-cwj</code> を使うと、実行ファイルはどれもこの 1.2 GB を含み、クレートのコンパイルには 11 GiB ほどのメモリを使います（macOS で計測）。WASM のバインディングは <code>embed-unidic-cwj</code> を提供しません。実行ファイルを小さく保つには、<code>lindera dictionary download unidic-cwj</code> で辞書を取得し、そのディレクトリから読み込んでください。</p>
 </blockquote>
 <h2 id="目次"><a class="header" href="#目次">目次</a></h2>
 <ul>

@@ -185,7 +185,7 @@
 f737d26ce9daf96347e1ccaf34896a36651ffb7ceff91d4d8041591ff7a387e4  /tmp/unidic-csj-202512_full.zip
 % unzip /tmp/unidic-csj-202512_full.zip lex.csv matrix.def char.def unk.def -d /tmp/unidic-csj-202512
 
-% lindera build \
+% lindera dictionary build \
   --src /tmp/unidic-csj-202512 \
   --dest /tmp/lindera-unidic-csj-202512 \
   --metadata ./lindera-unidic-csj/metadata.json \
@@ -195,7 +195,7 @@ f737d26ce9daf96347e1ccaf34896a36651ffb7ceff91d4d8041591ff7a387e4  /tmp/unidic-cs
 <p><code>lindera-unidic-csj/metadata.json</code> is UniDic CWJ's with another name: the two packages have the same fields. It sets <code>connection_id_mapping: true</code>, and the crate ships its own <code>context_id_freq.txt</code>, counted over <code>resources/bocchan.txt</code> as UniDic CWJ's is: pass it with <code>--context-id-freq</code> / <code>-f</code>. See <a href="../lindera-unidic-cwj/build.html">UniDic CWJ</a> for what the relabeling does.</p>
 <h2 id="build-user-dictionary"><a class="header" href="#build-user-dictionary">Build user dictionary</a></h2>
 <p>Build a user dictionary from a CSV file. The simple format is the same as UniDic 2.1.2's:</p>
-<pre><code class="language-shell">% lindera build \
+<pre><code class="language-shell">% lindera dictionary build \
   --src ./resources/user_dict/unidic_simple_userdic.csv \
   --dest ./resources/user_dict \
   --metadata ./lindera-unidic-csj/metadata.json \
