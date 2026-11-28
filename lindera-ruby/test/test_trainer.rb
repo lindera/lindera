@@ -4,9 +4,9 @@ require 'open3'
 require 'tmpdir'
 require_relative 'test_helper'
 
-# Lindera.export writes the files `lindera export` writes (#1169).
+# Lindera.export writes the files `lindera dictionary export` writes (#1169).
 class TestTrainer < Minitest::Test
-  # The files `lindera export` writes besides metadata.json.
+  # The files `lindera dictionary export` writes besides metadata.json.
   EXPORTED_FILES = %w[
     lex.csv matrix.def unk.def char.def feature.def rewrite.def left-id.def right-id.def
   ].freeze

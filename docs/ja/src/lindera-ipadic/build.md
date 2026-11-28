@@ -12,7 +12,7 @@ IPADIC のソースファイルをダウンロードし、辞書をビルドし�
 % tar zxvf /tmp/mecab-ipadic-2.7.0-20250920.tar.gz -C /tmp
 
 # 辞書のビルド
-% lindera build \
+% lindera dictionary build \
   --src /tmp/mecab-ipadic-2.7.0-20250920 \
   --dest /tmp/lindera-ipadic-2.7.0-20250920 \
   --metadata ./lindera-ipadic/metadata.json
@@ -23,7 +23,7 @@ IPADIC のソースファイルをダウンロードし、辞書をビルドし�
 CSV ファイルからユーザー辞書をビルドします:
 
 ```shell
-% lindera build \
+% lindera dictionary build \
   --src ./resources/user_dict/ipadic_simple_userdic.csv \
   --dest ./resources/user_dict \
   --metadata ./lindera-ipadic/metadata.json \

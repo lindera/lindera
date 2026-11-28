@@ -47,7 +47,7 @@ The first seven parameters are required positional arguments. `lambda`, `max_ite
 | 8 | lambda | `Float` or `nil` | Regularization coefficient, finite and >= 0, default 1.0; `0` disables regularization for every type; with L2, MeCab's `-c C` is `1 / C`, so 1.0 is MeCab's `-c 1.0` |
 | 9 | max_iter | `Integer` or `nil` | Maximum number of training iterations, 1 or more, default 100; training stops earlier once the objective converges (see `eta:`) |
 | 10 | max_threads | `Integer` or `nil` | Number of threads, 1 or more (`nil` = auto-detect CPU cores) |
-| keyword | regularization: | `String` or `nil` | Regularization type, default `'l2'`: `'l1'`, `'l2'` or `'elasticnet'`, in any case (`'elastic_net'` and `'elastic-net'` also select Elastic Net), as `lindera train --regularization` takes it |
+| keyword | regularization: | `String` or `nil` | Regularization type, default `'l2'`: `'l1'`, `'l2'` or `'elasticnet'`, in any case (`'elastic_net'` and `'elastic-net'` also select Elastic Net), as `lindera dictionary train --regularization` takes it |
 | keyword | elastic_net_l1_ratio: | `Float` or `nil` | L1 ratio of Elastic Net regularization, between 0 and 1, default 0.5; `0` uses only L2, `1` uses only L1; used only with `'elasticnet'` |
 | keyword | eta: | `Float` or `nil` | Tolerance of the convergence test, finite and >= 0, default 5e-5: training stops before `max_iter` once the relative change of the objective stays below it for 3 iterations in a row; `0` disables the test |
 
@@ -83,7 +83,7 @@ Lindera.export(
 | 2 | output | `String` | Output directory for dictionary source files |
 | 3 | metadata | `String` or `nil` | Path to a base metadata.json file |
 
-The export creates the following files in the output directory, the same files that [`lindera export`](../lindera-cli/commands.md#export) creates:
+The export creates the following files in the output directory, the same files that [`lindera dictionary export`](../lindera-cli/commands.md#export) creates:
 
 - `lex.csv` -- Lexicon entries with trained costs
 - `matrix.def` -- Connection cost matrix

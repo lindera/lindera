@@ -16,7 +16,7 @@ Alternatively, you can download a pre-built binary from the release page:
 
 ## Obtaining Dictionaries
 
-Lindera does not bundle dictionaries with the binary. The easiest way to obtain one is the `download` subcommand, which fetches the pre-built dictionary matching the CLI version, installs it in the dictionaries directory (`~/.local/share/lindera/dictionaries/ipadic` on Linux) and prints its path, which `--dict` takes:
+Lindera does not bundle dictionaries with the binary. The easiest way to obtain one is the `dictionary download` command, which fetches the pre-built dictionary matching the CLI version, installs it in the dictionaries directory (`~/.local/share/lindera/dictionaries/ipadic` on Linux) and prints its path, which `--dict` takes:
 
 ```shell
 % DICT_DIR=$(lindera dictionary download ipadic)

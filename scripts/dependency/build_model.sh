@@ -31,7 +31,7 @@
 #   --dict         The dictionary the train file is tokenized with, when it
 #                  is not the one this script gets: the embedded IPADIC for
 #                  ipadic, and for the others the dictionary of the release
-#                  of the version of the workspace, which `lindera download`
+#                  of the version of the workspace, which `lindera dictionary download`
 #                  installs into <output directory>/work/dictionaries. A
 #                  release gives the dictionary it has just built. Nothing
 #                  is embedded for UniDic: embedding UniDic CWJ or CSJ takes

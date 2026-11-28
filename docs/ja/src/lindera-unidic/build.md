@@ -12,7 +12,7 @@
 6cce98269214ce7de6159f61a25ffc5b436375c098cc86d6aa98c0605cbf90d4  /tmp/unidic-mecab-2.1.2_src.zip
 % unzip /tmp/unidic-mecab-2.1.2_src.zip -d /tmp
 
-% lindera build \
+% lindera dictionary build \
   --src /tmp/unidic-mecab-2.1.2_src \
   --dest /tmp/lindera-unidic-2.1.2 \
   --metadata ./lindera-unidic/metadata.json \
@@ -38,7 +38,7 @@
 CSV ファイルからユーザー辞書をビルドします:
 
 ```shell
-% lindera build \
+% lindera dictionary build \
   --src ./resources/user_dict/unidic_simple_userdic.csv \
   --dest ./resources/user_dict \
   --metadata ./lindera-unidic/metadata.json \

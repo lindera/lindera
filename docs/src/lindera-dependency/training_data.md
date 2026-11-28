@@ -13,10 +13,10 @@ cargo run --release -p lindera-cli --features embed-ipadic -- dependency convert
 
 `--dict` also takes the directory of a dictionary built for Lindera; the `train` feature alone is then enough.
 
-The [schema](./head_and_function_word.md) is the one of the dictionary: `convert` reads the name of the dictionary from its metadata. There are schemas for `ipadic`, `unidic`, `unidic-cwj` and `unidic-csj`. For UniDic, give the directory of the dictionary, such as the one [`lindera download`](../lindera-cli/commands.md) installs:
+The [schema](./head_and_function_word.md) is the one of the dictionary: `convert` reads the name of the dictionary from its metadata. There are schemas for `ipadic`, `unidic`, `unidic-cwj` and `unidic-csj`. For UniDic, give the directory of the dictionary, such as the one [`lindera dictionary download`](../lindera-cli/commands.md) installs:
 
 ```shell
-dictionary=$(lindera download unidic-cwj)
+dictionary=$(lindera dictionary download unidic-cwj)
 cargo run --release -p lindera-cli -- dependency convert \
     --dict "$dictionary" \
     --input ja_gsd-ud-train.conllu \

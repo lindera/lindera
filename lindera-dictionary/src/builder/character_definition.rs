@@ -209,7 +209,7 @@ impl CharacterDefinitionBuilder {
     /// The id, or an error naming the source, the line and the category. In
     /// the MeCab format, the error on a name that only the Sudachi format
     /// reads (`ALL`, `NOOOVBOW`, `NOOOVEOW`) says how to select that format,
-    /// and that `lindera train` does not read it (#1388).
+    /// and that `lindera dictionary train` does not read it (#1388).
     fn defined_category_id(
         &self,
         source: &str,

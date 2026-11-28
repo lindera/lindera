@@ -4,23 +4,23 @@
 
 ## 辞書とモデルを手に入れる
 
-IPADIC のモデルは、IPADIC の辞書と一緒に使います。`lindera download` で両方をインストールでき、次に渡すパスが表示されます。
+IPADIC のモデルは、IPADIC の辞書と一緒に使います。`lindera dictionary download` で両方をインストールでき、次に渡すパスが表示されます。
 
 ```shell
-% lindera download ipadic
+% lindera dictionary download ipadic
 /home/user/.local/share/lindera/dictionaries/ipadic
 % lindera dependency download ipadic
 /home/user/.local/share/lindera/dictionaries/dependency-ipadic/dependency.model
 ```
 
-1 つ目は辞書のディレクトリ、2 つ目はモデルファイルです。スクリプトでは、`$(lindera download <name>)` で受け取れます。
+1 つ目は辞書のディレクトリ、2 つ目はモデルファイルです。スクリプトでは、`$(lindera dictionary download <name>)` で受け取れます。
 
 ## `lindera` コマンドで
 
 トークンフィルター `japanese_dependency` が、すべてのトークンに、その文節と、その文節の係り先の文節を書き込みます。
 
 ```shell
-% DICT=$(lindera download ipadic)
+% DICT=$(lindera dictionary download ipadic)
 % MODEL=$(lindera dependency download ipadic)
 % echo "彼は赤い花を見た。" | lindera tokenize --dict "$DICT" --output json \
     --token-filter "japanese_dependency:{\"model\":\"$MODEL\"}"
@@ -85,7 +85,7 @@ use lindera::mode::Mode;
 use lindera::segmenter::Segmenter;
 
 fn main() -> lindera::LinderaResult<()> {
-    // The paths that `lindera download ipadic` and
+    // The paths that `lindera dictionary download ipadic` and
     // `lindera dependency download ipadic` print.
     let mut args = std::env::args().skip(1);
     let dictionary = args.next().expect("the directory of the dictionary");

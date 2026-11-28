@@ -162,7 +162,7 @@ pub fn download(args: DownloadArgs) -> LinderaResult<()> {
 
 /// Downloads a dictionary or a model, and prints what to pass on.
 ///
-/// What `lindera download` does for a dictionary and `lindera dependency
+/// What `lindera dictionary download` does for a dictionary and `lindera dependency
 /// download` for a model of the dependency parser: the two differ in the
 /// name a user gives, and in nothing of the download.
 ///

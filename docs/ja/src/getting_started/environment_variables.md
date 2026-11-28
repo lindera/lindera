@@ -134,7 +134,7 @@ cargo build --features=embed-ipadic
 - 値は `http` か `https` の URL です。末尾の `/` は無視します。ビルドは認証情報を送らないので、ミラーは認証なしでファイルを配る必要があります。ユーザー名やパスワードを含む URL はエラーです。問い合わせ文字列やフラグメントを含む URL も、後ろにパスを付けられないのでエラーです。空の値はミラーなしとみなします。
 - `LINDERA_BUILD_DICTIONARY_CACHE_DIR` のキャッシュは、辞書とソースのアーカイブを、取ってきたホストではなく SHA-256 で記録します。そのため、ミラーを使うビルドは、ミラーを使わないビルドがキャッシュしたものを使い、その逆も同じです。
 - どちらの変数を変えても、build script は再実行されません。どのホストから取っても辞書は同じだからです。元のホストに届かなかったなどで失敗した build script は、次のビルドで改めて実行されます。
-- この変数を読むのは build script だけです。`lindera download` は、実行時に GitHub から辞書をダウンロードします。
+- この変数を読むのは build script だけです。`lindera dictionary download` は、実行時に GitHub から辞書をダウンロードします。
 
 ### LINDERA_BUILD_DICTIONARY_SOURCE_BASE_URL
 
@@ -149,7 +149,7 @@ export LINDERA_BUILD_CONTEXT_ID_FREQ_FILE=/path/to/context_id_freq.txt
 cargo build --features=embed-unidic
 ```
 
-この変数を読むのは build script だけです。`lindera build` は `--context-id-freq` オプションで頻度表を受け取り、バインディングの辞書をビルドする関数は省略可能な引数 `context_id_freq`（Node.js では `contextIdFreq`）で受け取ります。変数や、変数が指すファイルを変えると build script が再実行され、`LINDERA_BUILD_DICTIONARY_CACHE_DIR` のキャッシュは頻度表の内容を比べます。この変数を設定すると、build script は公開済みの辞書をダウンロードせずに、ソースから辞書をビルドします（[`LINDERA_BUILD_DICTIONARY_FROM_SOURCE`](#lindera_build_dictionary_from_source) を参照）。
+この変数を読むのは build script だけです。`lindera dictionary build` は `--context-id-freq` オプションで頻度表を受け取り、バインディングの辞書をビルドする関数は省略可能な引数 `context_id_freq`（Node.js では `contextIdFreq`）で受け取ります。変数や、変数が指すファイルを変えると build script が再実行され、`LINDERA_BUILD_DICTIONARY_CACHE_DIR` のキャッシュは頻度表の内容を比べます。この変数を設定すると、build script は公開済みの辞書をダウンロードせずに、ソースから辞書をビルドします（[`LINDERA_BUILD_DICTIONARY_FROM_SOURCE`](#lindera_build_dictionary_from_source) を参照）。
 
 v6 までの名前 `LINDERA_CTX_FREQ_FILE` も v8.0.0 までは使えますが、非推奨の警告が出ます：
 
@@ -219,7 +219,7 @@ v6 までの名前 `LINDERA_CONFIG_PATH` も v8.0.0 までは使えますが、�
 
 ### LINDERA_DICTIONARIES_DIR
 
-`LINDERA_DICTIONARIES_DIR` 環境変数は辞書ディレクトリを指定します。`lindera download <辞書名>` は辞書を `<辞書ディレクトリ>/<辞書名>/` にインストールし、`lindera list` はそこにある辞書を表示し、`--dict` や `--system-dict` に辞書名を渡したときのエラーはそこのパスを示します。指定しない場合は、OS のローカルデータディレクトリの `lindera/dictionaries` になります：
+`LINDERA_DICTIONARIES_DIR` 環境変数は辞書ディレクトリを指定します。`lindera dictionary download <辞書名>` は辞書を `<辞書ディレクトリ>/<辞書名>/` にインストールし、`lindera dictionary list` はそこにある辞書を表示し、`--dict` や `--system-dict` に辞書名を渡したときのエラーはそこのパスを示します。指定しない場合は、OS のローカルデータディレクトリの `lindera/dictionaries` になります：
 
 | OS | デフォルトの場所 |
 | --- | --- |
@@ -227,7 +227,7 @@ v6 までの名前 `LINDERA_CONFIG_PATH` も v8.0.0 までは使えますが、�
 | macOS | `~/Library/Application Support/lindera/dictionaries` |
 | Windows | `%LOCALAPPDATA%\lindera\dictionaries` |
 
-たとえば `LINDERA_DICTIONARIES_DIR=/var/lindera/dict` なら、`lindera download ipadic` は `/var/lindera/dict/ipadic/` にインストールします。`lindera list` も同じディレクトリの辞書を表示します。
+たとえば `LINDERA_DICTIONARIES_DIR=/var/lindera/dict` なら、`lindera dictionary download ipadic` は `/var/lindera/dict/ipadic/` にインストールします。`lindera dictionary list` も同じディレクトリの辞書を表示します。
 
 v7.0.0 より前の CLI の変数 `LINDERA_DATA_DIR` は、v8.0.0 まで標準エラー出力への警告つきで使えます。値 `<dir>` は `LINDERA_DICTIONARIES_DIR=<dir>/dictionaries` として読みます。たとえば `LINDERA_DATA_DIR=/home/user/.local/share/lindera` なら次のように警告します：
 
@@ -243,7 +243,7 @@ Warning: LINDERA_DATA_DIR is deprecated and will be removed in v8.0.0; set LINDE
 
 - 指定なし: 警告とエラー
 - `RUST_LOG=error`: エラーだけ。警告は出しません。`RUST_LOG=off` はログメッセージを一切出しません
-- `RUST_LOG=debug`: デバッグ用のメッセージも出します。たとえば `lindera build` が読み書きするファイル
+- `RUST_LOG=debug`: デバッグ用のメッセージも出します。たとえば `lindera dictionary build` が読み書きするファイル
 
 この設定で標準出力は変わりません。また、失敗したコマンドのエラーは設定にかかわらず出します。標準エラー出力が端末のときはメッセージに色を付けます。`RUST_LOG_STYLE=never` で色を消せます。
 

@@ -4,7 +4,7 @@ This page shows tokenization examples using the UniDic CSJ dictionary.
 
 ## Tokenize with external UniDic CSJ
 
-Download the dictionary with `lindera download unidic-csj`, or [build it](./build.md), and pass its directory:
+Download the dictionary with `lindera dictionary download unidic-csj`, or [build it](./build.md), and pass its directory:
 
 ```shell
 % echo "そんなら君の指を切ってみろ。" | lindera tokenize \

@@ -8,7 +8,7 @@
 > [!TIP]
 > SudachiDict は公式辞書クレート
 > [`lindera-sudachidict`](./lindera-sudachidict.md) としても利用できます。通常の用途では
-> クレートの利用を推奨します（`--features embed-sudachidict`、`lindera download sudachidict`、
+> クレートの利用を推奨します（`--features embed-sudachidict`、`lindera dictionary download sudachidict`、
 > またはビルド済みリリースアーカイブ）。同梱バージョンより新しい上流リリースを取り込みたい
 > 場合や、カスタムバリアント（例: small + core のみ）をビルドしたい場合に、このページを
 > 利用してください。
@@ -135,20 +135,20 @@ surface）です。そのため形態素の詳細情報はカラム 5 から始�
 Sudachi と同じ規則で区切ったまとまりの上に作ります。ほかに何も始まらない位置には、
 Sudachi と同じく `DEFAULT` の 1 文字の未知語を置きます。指定しないと、ビルダーは
 `char.def` を MeCab の形式で読み、Sudachi のファイルの最初の `NOOOVBOW` で止まります
-（[`lindera build`](./lindera-cli/commands.md#build) を参照）。
+（[`lindera dictionary build`](./lindera-cli/commands.md#build) を参照）。
 
 `lexicon_format: "sudachi"` は、SudachiDict の語彙が `(`・`)`・`/`・`,`・`|`・`"`
 を書くのに使うエスケープを、Sudachi の辞書ビルダーと同じく復号します。たとえば語彙は、
 語 `http://` を `http:\u002f\u002f`、`1,2塁` を `1\u002c2塁` と書いて
 います。すべての欄を復号するので、詳細も復号され、この辞書に対して組む user
 dictionary の行も同じく復号されます。指定しないと、2026-07-23 の語彙の 3,723 件の
-エントリはエスケープを残したままになり、本文に一致しません（[`lindera build`](./lindera-cli/commands.md#語彙の形式)
+エントリはエスケープを残したままになり、本文に一致しません（[`lindera dictionary build`](./lindera-cli/commands.md#語彙の形式)
 と [#1389](https://github.com/lindera/lindera/issues/1389) を参照）。
 
 ## ビルドと確認
 
 ```shell
-% lindera build \
+% lindera dictionary build \
   --src /tmp/sudachidict-src \
   --dest /tmp/lindera-sudachidict \
   --metadata ./sudachidict-metadata.json

@@ -4,23 +4,23 @@ This page parses one sentence with the model that Lindera releases, from the com
 
 ## Getting the dictionary and the model
 
-The model for IPADIC goes with the IPADIC dictionary. `lindera download` installs both, and prints the path to pass on:
+The model for IPADIC goes with the IPADIC dictionary. `lindera dictionary download` installs both, and prints the path to pass on:
 
 ```shell
-% lindera download ipadic
+% lindera dictionary download ipadic
 /home/user/.local/share/lindera/dictionaries/ipadic
 % lindera dependency download ipadic
 /home/user/.local/share/lindera/dictionaries/dependency-ipadic/dependency.model
 ```
 
-The first is the directory of the dictionary, the second the model file. `$(lindera download <name>)` gives each to a script.
+The first is the directory of the dictionary, the second the model file. `$(lindera dictionary download <name>)` gives each to a script.
 
 ## With the `lindera` command
 
 The token filter `japanese_dependency` writes on every token its bunsetsu and the bunsetsu that one depends on:
 
 ```shell
-% DICT=$(lindera download ipadic)
+% DICT=$(lindera dictionary download ipadic)
 % MODEL=$(lindera dependency download ipadic)
 % echo "彼は赤い花を見た。" | lindera tokenize --dict "$DICT" --output json \
     --token-filter "japanese_dependency:{\"model\":\"$MODEL\"}"
@@ -85,7 +85,7 @@ use lindera::mode::Mode;
 use lindera::segmenter::Segmenter;
 
 fn main() -> lindera::LinderaResult<()> {
-    // The paths that `lindera download ipadic` and
+    // The paths that `lindera dictionary download ipadic` and
     // `lindera dependency download ipadic` print.
     let mut args = std::env::args().skip(1);
     let dictionary = args.next().expect("the directory of the dictionary");

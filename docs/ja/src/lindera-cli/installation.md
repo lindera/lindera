@@ -16,7 +16,7 @@ cargo経由でバイナリをインストールできます：
 
 ## 辞書の入手
 
-Lindera はバイナリに辞書を同梱していません。最も簡単な入手方法は `download` サブコマンドで、CLI と同じバージョンのビルド済み辞書を取得して辞書ディレクトリ（Linux では `~/.local/share/lindera/dictionaries/ipadic`）にインストールし、`--dict` に渡すパスを表示します：
+Lindera はバイナリに辞書を同梱していません。最も簡単な入手方法は `dictionary download` コマンドで、CLI と同じバージョンのビルド済み辞書を取得して辞書ディレクトリ（Linux では `~/.local/share/lindera/dictionaries/ipadic`）にインストールし、`--dict` に渡すパスを表示します：
 
 ```shell
 % DICT_DIR=$(lindera dictionary download ipadic)

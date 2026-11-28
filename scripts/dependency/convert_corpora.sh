@@ -10,7 +10,7 @@
 #   --dict        The dictionary to tokenize with, when it is not the one
 #                 this script gets: the embedded IPADIC for ipadic, and for
 #                 the others the dictionary of the release of the version of
-#                 the workspace, which `lindera download` installs into
+#                 the workspace, which `lindera dictionary download` installs into
 #                 <data directory>/dictionaries. Nothing is embedded for
 #                 UniDic: embedding UniDic CWJ or CSJ takes 8 to 11 GiB of
 #                 memory to compile.

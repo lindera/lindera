@@ -186,7 +186,7 @@ impl PhpTrainer {
 
     /// Exports dictionary files from a trained model.
     ///
-    /// Writes the files `lindera export` writes, with the same method
+    /// Writes the files `lindera dictionary export` writes, with the same method
     /// (`SerializableModel::export`): `lex.csv`, `matrix.def`, `unk.def`,
     /// `char.def`, `feature.def`, `rewrite.def`, `left-id.def` and
     /// `right-id.def`, and `metadata.json` when `metadata` is given.

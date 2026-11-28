@@ -7,7 +7,7 @@ Lindera provides CRF-based dictionary training functionality for creating custom
 The training pipeline follows three stages:
 
 ```text
-lindera train --> model.dat --> lindera export --> dictionary files --> lindera build --> compiled dictionary
+lindera dictionary train --> model.dat --> lindera dictionary export --> dictionary files --> lindera dictionary build --> compiled dictionary
 ```
 
 1. **Train**: Learn CRF weights from an annotated corpus and seed dictionary, producing a binary model file.
@@ -16,13 +16,13 @@ lindera train --> model.dat --> lindera export --> dictionary files --> lindera 
 
 ### How training works
 
-`lindera train` builds one lattice for each sentence of the corpus, as MeCab's learner does. At every position, the lattice has the seed words that start there and the unknown words that the runtime creates there from `char.def` and `unk.def` (see [Character Definition](#3-character-definition-chardef) and [Unknown Word Definition](#4-unknown-word-definition-unkdef)). The CRF learns the weights that make the annotated path, the gold tokens, the cheapest. Each gold token is labelled with the first of these that fits:
+`lindera dictionary train` builds one lattice for each sentence of the corpus, as MeCab's learner does. At every position, the lattice has the seed words that start there and the unknown words that the runtime creates there from `char.def` and `unk.def` (see [Character Definition](#3-character-definition-chardef) and [Unknown Word Definition](#4-unknown-word-definition-unkdef)). The CRF learns the weights that make the annotated path, the gold tokens, the cheapest. Each gold token is labelled with the first of these that fits:
 
 1. The first seed row, in file order, with the same span and the same whole feature string. Unlike MeCab's learner, which compares only the first `eval-size` columns, every column must match, so a token whose reading or other columns differ from the seed row falls through to the next steps.
 2. The first `unk.def` entry, in file order, of an unknown-word candidate with the same span whose feature columns other than `*` all equal the gold token's columns.
 3. A virtual label built from the gold feature string, as MeCab's learner adds a virtual node. Gold tokens with the same feature string share one virtual label. Virtual labels are trained but not exported.
 
-Every other candidate is a negative example. Once the lattices are built, `lindera train` prints how the gold tokens were labelled; with the files in `resources/training/`:
+Every other candidate is a negative example. Once the lattices are built, `lindera dictionary train` prints how the gold tokens were labelled; with the files in `resources/training/`:
 
 ```text
 Lattice statistics: gold_lexicon=14 gold_unknown=0 gold_virtual=0 virtual_labels=0 negative_lexicon=0 negative_unknown=17
@@ -30,7 +30,7 @@ Lattice statistics: gold_lexicon=14 gold_unknown=0 gold_virtual=0 virtual_labels
 
 `gold_lexicon`, `gold_unknown` and `gold_virtual` count the gold tokens labelled by each of the three steps, `virtual_labels` counts the virtual labels, and `negative_lexicon` and `negative_unknown` count the negative edges from the seed lexicon and from the unknown-word candidates.
 
-A seed row that no gold token is labelled with is only ever a negative example. So `lindera train` warns on standard error when no gold token is a seed word, or when fewer than half of the gold tokens whose surface has seed rows are seed words, as when the corpus does not give its gold tokens the feature strings of the seed rows. The warning shows the first gold token whose surface has seed rows but none with its feature string, next to the feature strings of the first five of those rows, and training goes on. For example, with every feature of `resources/training/corpus.txt` cut to its first six columns, without the base form and the readings:
+A seed row that no gold token is labelled with is only ever a negative example. So `lindera dictionary train` warns on standard error when no gold token is a seed word, or when fewer than half of the gold tokens whose surface has seed rows are seed words, as when the corpus does not give its gold tokens the feature strings of the seed rows. The warning shows the first gold token whose surface has seed rows but none with its feature string, next to the feature strings of the first five of those rows, and training goes on. For example, with every feature of `resources/training/corpus.txt` cut to its first six columns, without the base form and the readings:
 
 ```text
 Warning: 0 of the 14 gold tokens are seed words, and 14 are not although seed rows have their surface. A gold token is a seed word only when a seed row has its surface and its whole feature string, as the seed lexicon writes it; otherwise the seed rows with its surface are only wrong candidates at its position. The first such gold token, and the seed rows with its surface:
@@ -43,11 +43,11 @@ Gold tokens whose surface no seed row has do not count toward the warning, so a 
 The CRF is then trained with L-BFGS (OWL-QN when the regularization has an L1 part). As in MeCab's learner and libLBFGS, the first line search starts at a step of `1 / |d|`, `d` being the first search direction, so that its first trial point lies at unit distance from the initial weights, and every later one at a step of 1 ([#1290](https://github.com/lindera/lindera/issues/1290)). Training stops at the first of these:
 
 - `converged`: the relative change of the objective, `|previous - current| / |previous|`, stayed below `eta` for 3 iterations in a row. The default `eta` is that of MeCab's learner, which applies the same test to every evaluation, line-search trials included, where Lindera counts iterations. Training also converged when it stopped in either of the two ways below near the optimum, where the norm of the gradient is under `1e-5` times its norm at the initial weights: there the objective changes by less than its rounding, and which of the two comes first depends on the platform ([#1300](https://github.com/lindera/lindera/issues/1300)).
-- `no progress`: an iteration left the objective unchanged far from the optimum, where the norm of the gradient was still at least `1e-5` times its norm at the initial weights. When this happens after a few iterations, the model is barely trained. `lindera train` writes a warning on standard error whenever training stops this way, after any number of iterations.
-- The line search of an iteration failed far from the optimum; the model keeps the best weights of the run, and `lindera train` writes a warning on standard error. A search direction with a component that is not finite, which the optimizer builds from a step that left the gradient unchanged, fails the line search too ([#1301](https://github.com/lindera/lindera/issues/1301)).
+- `no progress`: an iteration left the objective unchanged far from the optimum, where the norm of the gradient was still at least `1e-5` times its norm at the initial weights. When this happens after a few iterations, the model is barely trained. `lindera dictionary train` writes a warning on standard error whenever training stops this way, after any number of iterations.
+- The line search of an iteration failed far from the optimum; the model keeps the best weights of the run, and `lindera dictionary train` writes a warning on standard error. A search direction with a component that is not finite, which the optimizer builds from a step that left the gradient unchanged, fails the line search too ([#1301](https://github.com/lindera/lindera/issues/1301)).
 - `max-iterations` was reached before the objective converged.
 
-`lindera train` prints which one stopped it, with the number of iterations and of evaluations, each evaluation being one forward-backward pass over every lattice; with the files in `resources/training/`:
+`lindera dictionary train` prints which one stopped it, with the number of iterations and of evaluations, each evaluation being one forward-backward pass over every lattice; with the files in `resources/training/`:
 
 ```text
 L-BFGS stopped after 8 iterations and 9 evaluations of the loss and its gradient: converged
@@ -69,15 +69,15 @@ Each line contains: `surface,left_id,right_id,cost,pos,pos_detail1,pos_detail2,p
 
 The `left_id`, `right_id`, and `cost` fields are set to 0 in the seed dictionary -- the trainer will compute appropriate values from the CRF model.
 
-The seed lexicon is read as CSV, as `lindera build` reads `lex.csv`:
+The seed lexicon is read as CSV, as `lindera dictionary build` reads `lex.csv`:
 
 - A field may be quoted, as mecab-ko-dic's comma surface is: `",",1792,3558,788,SC,*,*,*,*,*,*,*`.
 - A line that starts with `#` is a row, not a comment, as UniDic's `#` surface is. Blank lines and rows with fewer than five fields are skipped.
-- The feature of a row is the text after its fourth field, as written, quotes included. `lindera export` writes it back as it is, and quotes a surface that contains `,`, `"` or a line break.
+- The feature of a row is the text after its fourth field, as written, quotes included. `lindera dictionary export` writes it back as it is, and quotes a surface that contains `,`, `"` or a line break.
 - A quoted field that spans lines is an error that names the line. It is most likely a quote that is never closed, which would otherwise swallow the rows after it.
 - The rows keep their order, which gives their labels their ids.
 
-To read the columns of a feature, for the rewrite rules, the feature templates and unknown-word matching, `lindera train` splits it as MeCab's learner does (`tokenizeCSV`), not as the CSV reader above does. The features of the corpus are split the same way.
+To read the columns of a feature, for the rewrite rules, the feature templates and unknown-word matching, `lindera dictionary train` splits it as MeCab's learner does (`tokenizeCSV`), not as the CSV reader above does. The features of the corpus are split the same way.
 
 - A quoted column is one column, with `""` read as `"`. The definition of mecab-jieba's `4S店`, `"authorized full-service car dealership (offering sales, spare parts, after-sales service and customer support)"`, is one column.
 - Spaces and tabs before a column are skipped: CC-CEDICT's `COVID-19, the coronavirus disease identified in 2019/` is the two columns `COVID-19` and `the coronavirus disease identified in 2019/`.
@@ -101,7 +101,7 @@ EOS
 EOS
 ```
 
-A gold token is a seed word only when a seed row has its surface and its whole feature string, as the seed lexicon writes it, quotes included. In the example above, each feature is that of the seed row with the same surface. A gold token whose feature differs in any column, the reading for instance, is learned as an unknown word or a virtual label, and the seed rows with its surface become negative examples at its position; `lindera train` warns when most gold tokens are like this (see [How training works](#how-training-works)).
+A gold token is a seed word only when a seed row has its surface and its whole feature string, as the seed lexicon writes it, quotes included. In the example above, each feature is that of the seed row with the same surface. A gold token whose feature differs in any column, the reading for instance, is learned as an unknown word or a virtual label, and the seed rows with its surface become negative examples at its position; `lindera dictionary train` warns when most gold tokens are like this (see [How training works](#how-training-works)).
 
 Training quality depends heavily on the quantity and quality of this corpus.
 
@@ -137,16 +137,16 @@ Parameters control the unknown words that a character's default category creates
 
 A range line can list more than one category (for example `0x4E00 KANJINUMERIC KANJI`), and every range line needs at least one. When several lines cover the same code point, the last line decides its categories, as in MeCab. The first category on that line is the character's default category: the only one that creates unknown-word candidates, and the one the `%t` feature template uses.
 
-As in MeCab, a range line can name only categories defined on an earlier line, and each category is defined once. `lindera train` and `lindera build` reject a `char.def` that breaks either, with an error that names the line and the category. For example, `lindera train` with `0x30FC KATAKANA` inserted as the first line of `char.def`, before the line that defines `KATAKANA`:
+As in MeCab, a range line can name only categories defined on an earlier line, and each category is defined once. `lindera dictionary train` and `lindera dictionary build` reject a `char.def` that breaks either, with an error that names the line and the category. For example, `lindera dictionary train` with `0x30FC KATAKANA` inserted as the first line of `char.def`, before the line that defines `KATAKANA`:
 
 ```text
 Error: LinderaError { kind: Args, source: failed to parse char.def: LinderaError(kind=Content, source=char.def: line 1: category KATAKANA is not defined; a range line can only name a category defined on an earlier line) }
 ```
 
-`lindera train` reads `char.def` in MeCab's format only. Sudachi's format, which a dictionary selects with `"char_def_format": "sudachi"` in its `metadata.json` (see [`lindera build`](../lindera-cli/commands.md#chardef-format)), gives a character no default category for `%t`. With Sudachi's own `char.def` (sudachi.rs `v0.7.0`, as SudachiDict uses it), `lindera train` stops at its first flag:
+`lindera dictionary train` reads `char.def` in MeCab's format only. Sudachi's format, which a dictionary selects with `"char_def_format": "sudachi"` in its `metadata.json` (see [`lindera dictionary build`](../lindera-cli/commands.md#chardef-format)), gives a character no default category for `%t`. With Sudachi's own `char.def` (sudachi.rs `v0.7.0`, as SudachiDict uses it), `lindera dictionary train` stops at its first flag:
 
 ```text
-Error: LinderaError { kind: Args, source: failed to parse char.def: LinderaError(kind=Content, source=char.def: line 78: category NOOOVBOW is not defined; a range line can only name a category defined on an earlier line (NOOOVBOW is the syntax of Sudachi's char.def, which a dictionary selects with "char_def_format": "sudachi" in its metadata.json; lindera train reads MeCab's format only)) }
+Error: LinderaError { kind: Args, source: failed to parse char.def: LinderaError(kind=Content, source=char.def: line 78: category NOOOVBOW is not defined; a range line can only name a category defined on an earlier line (NOOOVBOW is the syntax of Sudachi's char.def, which a dictionary selects with "char_def_format": "sudachi" in its metadata.json; lindera dictionary train reads MeCab's format only)) }
 ```
 
 Keep the `SPACE` category, which MeCab requires in every `char.def` along with `DEFAULT`, and its line in `unk.def`: every category needs at least one `unk.def` line (see the next section). The segmenter treats its characters as whitespace: by default it skips them, as MeCab does, and does not output them. Without `--keep-whitespace`, a dictionary whose `char.def` has no `SPACE` category cannot be used: `lindera tokenize` fails with `SPACE category is not defined in the dictionary (char.def)`.
@@ -177,14 +177,14 @@ NUMERIC,0,0,0,名詞,数,*,*,*,*,*,*,*
 
 - Every line is an entry of its own, and a category can have several: one for each part of speech its unknown words can take. mecab-ipadic's `unk.def`, for example, has 40 lines for 11 categories, six of them for `KANJI` (`名詞,一般`, `名詞,サ変接続` and four kinds of `名詞,固有名詞`).
 - Each entry becomes a CRF label of its own, whose `%t` is the id of its category. A candidate of the category is created once for each entry, so training learns which entry fits where.
-- The order of the lines is kept: `lindera export` writes one line for each entry, in the same order.
+- The order of the lines is kept: `lindera dictionary export` writes one line for each entry, in the same order.
 - Lines that start with `#` and empty lines are skipped. A line with fewer than five fields (the category, the two ids, the cost and at least one feature column) is an error:
 
 ```text
 Error: LinderaError { kind: Args, source: unk.def line 1: expected at least 5 fields (category, left id, right id, cost, feature), got 4 }
 ```
 
-- As in MeCab, every line names a category that `char.def` defines, and every category of `char.def` has at least one line. `lindera train` and `lindera build` reject an `unk.def` that breaks either. The error names the category and, for a line whose category `char.def` does not define, the line, counted with the comment and empty lines. For example, `lindera train` with `SYMBOL,0,0,0,記号,一般,*,*,*,*,*,*,*` appended to the `unk.def` above as its ninth line, while `char.def` has no `SYMBOL` category:
+- As in MeCab, every line names a category that `char.def` defines, and every category of `char.def` has at least one line. `lindera dictionary train` and `lindera dictionary build` reject an `unk.def` that breaks either. The error names the category and, for a line whose category `char.def` does not define, the line, counted with the comment and empty lines. For example, `lindera dictionary train` with `SYMBOL,0,0,0,記号,一般,*,*,*,*,*,*,*` appended to the `unk.def` above as its ninth line, while `char.def` has no `SYMBOL` category:
 
 ```text
 Error: LinderaError { kind: Args, source: failed to check unk.def: LinderaError(kind=Content, source=unk.def: line 9: category SYMBOL is not defined in char.def) }
@@ -260,14 +260,14 @@ The pattern, the replacement and the feature are split into columns as described
 
 A `lambda` of 0 disables regularization for every type. For Elastic Net, a ratio of 0 uses only L2, and a ratio of 1 uses only L1.
 
-The defaults are those of MeCab's learner: L2 regularization with `lambda` 1.0 is its objective with `-c 1.0`. On the mecab-ipadic cross-validation data of [#1110](https://github.com/lindera/lindera/issues/1110), they score as MeCab's learner does and converge in about as many iterations, 77 to 82 ([#1261](https://github.com/lindera/lindera/issues/1261), [#1290](https://github.com/lindera/lindera/issues/1290)): boundary F1 0.9613 and span + POS (4 columns) F1 0.9397 on average over 5 folds, where v6's default settings, L1 with `lambda` 0.01, reached `max-iterations` on every fold with 0.9578 and 0.9350. L1 sets many weights to 0, and `lindera export` gives labels with equal weights one context ID, so the L1 `matrix.def` is smaller: 8.3 MB there against 18.9 MB with L2, which makes the built dictionary 4.0 % larger. Training there takes about twice as long as MeCab's learner, and about two thirds of the time is spent outside the optimizer: before it starts ([#1263](https://github.com/lindera/lindera/issues/1263)) and after it stops.
+The defaults are those of MeCab's learner: L2 regularization with `lambda` 1.0 is its objective with `-c 1.0`. On the mecab-ipadic cross-validation data of [#1110](https://github.com/lindera/lindera/issues/1110), they score as MeCab's learner does and converge in about as many iterations, 77 to 82 ([#1261](https://github.com/lindera/lindera/issues/1261), [#1290](https://github.com/lindera/lindera/issues/1290)): boundary F1 0.9613 and span + POS (4 columns) F1 0.9397 on average over 5 folds, where v6's default settings, L1 with `lambda` 0.01, reached `max-iterations` on every fold with 0.9578 and 0.9350. L1 sets many weights to 0, and `lindera dictionary export` gives labels with equal weights one context ID, so the L1 `matrix.def` is smaller: 8.3 MB there against 18.9 MB with L2, which makes the built dictionary 4.0 % larger. Training there takes about twice as long as MeCab's learner, and about two thirds of the time is spent outside the optimizer: before it starts ([#1263](https://github.com/lindera/lindera/issues/1263)) and after it stops.
 
 ## CLI Usage
 
 ### Train
 
 ```bash
-lindera train \
+lindera dictionary train \
     --seed seed.csv \
     --corpus corpus.txt \
     --char-def char.def \
@@ -284,7 +284,7 @@ lindera train \
 Convert the trained model into dictionary source files:
 
 ```bash
-lindera export \
+lindera dictionary export \
     --model model.dat \
     --metadata metadata.json \
     --output ./dict-source
@@ -322,13 +322,13 @@ NUMERIC,11,10,10957,名詞,数,*,*,*,*,*,*,*
 Compile the exported source files into a binary dictionary:
 
 ```bash
-lindera build \
+lindera dictionary build \
     --src ./dict-source \
     --dest ./dict-compiled \
     --metadata ./dict-source/metadata.json
 ```
 
-`lindera build` checks that the context IDs of every `lex.csv` row and `unk.def` line lie inside `matrix.def`, as MeCab's `mecab-dict-index` does (see [Context ID check](../lindera-cli/commands.md#context-id-check)). The files that `lindera export` writes pass this check.
+`lindera dictionary build` checks that the context IDs of every `lex.csv` row and `unk.def` line lie inside `matrix.def`, as MeCab's `mecab-dict-index` does (see [Context ID check](../lindera-cli/commands.md#context-id-check)). The files that `lindera dictionary export` writes pass this check.
 
 ### Tokenize
 
@@ -377,7 +377,7 @@ The trained model is serialized in `rkyv` binary format for fast loading. It con
 - The `unk.def` entries, in file order, and the content of `char.def`, `feature.def` and `rewrite.def`
 - Training metadata (format version, the regularization coefficient, type and Elastic Net ratio, iterations, feature/label counts)
 
-The format version is `3.0.0` (`lindera_trainer::model::MODEL_FORMAT_VERSION`), and it changes whenever the layout or the meaning of the model changes. `lindera export` rejects a `model.dat` written by another version, including every `model.dat` written before 7.0.0, with an error that ends in "re-run `lindera train` to regenerate it". Train such a model again with the current version.
+The format version is `3.0.0` (`lindera_trainer::model::MODEL_FORMAT_VERSION`), and it changes whenever the layout or the meaning of the model changes. `lindera dictionary export` rejects a `model.dat` written by another version, including every `model.dat` written before 7.0.0, with an error that ends in "re-run `lindera dictionary train` to regenerate it". Train such a model again with the current version.
 
 The output is byte-reproducible: training the same inputs twice with the same
 flags produces identical `model.dat` bytes, so the artifact can be checksummed

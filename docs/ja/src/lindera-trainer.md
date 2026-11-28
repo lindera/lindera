@@ -1,6 +1,6 @@
 # Lindera Trainer
 
-Lindera Trainerは、CRFベースの辞書学習パイプライン（`lindera train`）を実装するクレートです。アノテーション付きコーパスと種辞書から学習済みモデルを生成し、そのモデルをMeCab形式の辞書ソースファイルにエクスポートしてバイナリ辞書としてビルドできるようにします。内部では`lindera-dictionary`のランタイム型と`lindera-crf`のCRFコアを利用しています。このクレートは直接利用することも、`lindera`ファサードの`train` feature経由（`lindera::dictionary::trainer`として再エクスポート）で利用することもできます。
+Lindera Trainerは、CRFベースの辞書学習パイプライン（`lindera dictionary train`）を実装するクレートです。アノテーション付きコーパスと種辞書から学習済みモデルを生成し、そのモデルをMeCab形式の辞書ソースファイルにエクスポートしてバイナリ辞書としてビルドできるようにします。内部では`lindera-dictionary`のランタイム型と`lindera-crf`のCRFコアを利用しています。このクレートは直接利用することも、`lindera`ファサードの`train` feature経由（`lindera::dictionary::trainer`として再エクスポート）で利用することもできます。
 
 ## 主な特徴
 

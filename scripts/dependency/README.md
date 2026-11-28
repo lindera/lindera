@@ -17,7 +17,7 @@ need corpora this repository does not hold.
 - **The dictionary**: IPADIC, embedded by the `embed-ipadic` feature: no
   dictionary has to be downloaded for it. The scripts that take
   `--dictionary unidic`, `unidic-cwj` or `unidic-csj` get that dictionary
-  with `lindera download`, which installs the one of the release of the
+  with `lindera dictionary download`, which installs the one of the release of the
   version of the workspace into `data/dictionaries`, or take the one of
   `--dict`. UniDic is not embedded: embedding UniDic CWJ or CSJ takes 8 to
   11 GiB of memory to compile.
@@ -65,7 +65,7 @@ Run everything from the root of the repository.
 | `parser_experiment.py` | The driver of `parser_experiments.sh` |
 | `parse_speed.sh` | The sentences per second of `lindera dependency parse` on plain text, in the build with `cli,embed-ipadic`: the text of the test file of UD Japanese-GSD, with and without the time to load the dictionary and the model. `--dict` gives another dictionary than the embedded IPADIC |
 | `filter_speed.sh` | What the token filter `japanese_dependency` costs in `lindera tokenize`, in the build with `embed-ipadic,dependency`: the tokens per second without and with the filter on the text of the test file of UD Japanese-GSD, and the time the filter adds to a token. `--dict` as for `parse_speed.sh` |
-| `build_model.sh` | The model for IPADIC as a release of Lindera publishes it: the directory `lindera-dependency-ipadic` with the model file, `model.json` and `NOTICE.txt`, and its archive, from the train file of UD Japanese-GSD and the sources of the repository, with the dependencies of `Cargo.lock`. `--check <sha256>` compares the model with a known digest. `release.yml` runs it for a release; a build from the repository embeds its model through `LINDERA_BUILD_DEPENDENCY_MODEL_IPADIC_FILE`. `--dictionary unidic`, `unidic-cwj` or `unidic-csj` builds the model for that dictionary, `lindera-dependency-<name>`, with the dictionary of `--dict` or the one `lindera download` installs |
+| `build_model.sh` | The model for IPADIC as a release of Lindera publishes it: the directory `lindera-dependency-ipadic` with the model file, `model.json` and `NOTICE.txt`, and its archive, from the train file of UD Japanese-GSD and the sources of the repository, with the dependencies of `Cargo.lock`. `--check <sha256>` compares the model with a known digest. `release.yml` runs it for a release; a build from the repository embeds its model through `LINDERA_BUILD_DEPENDENCY_MODEL_IPADIC_FILE`. `--dictionary unidic`, `unidic-cwj` or `unidic-csj` builds the model for that dictionary, `lindera-dependency-<name>`, with the dictionary of `--dict` or the one `lindera dictionary download` installs |
 | `model_notice.txt` | The template of the notice `build_model.sh` writes, for any dictionary |
 | `model_accuracy.py` | The counts of a model file on GSD dev, GSD test and PUD: the dependency accuracy with the bunsetsu of the answer and from the morphemes, and the F of the chunking. `--dict` gives the dictionary of a model for UniDic. With `--expect model_accuracy_<dictionary>.json` it fails when a count is not the one of the documentation, which is how `release.yml` checks the model it is about to publish |
 | `model_speed/` | The size of a model file, the time to read it, and the sentences per second of chunking, of parsing and of both; with a training file, also of a chunker in memory |
@@ -202,7 +202,7 @@ The baselines were measured with the tools built by GCC 15.2 on Linux
 (x86_64); another compiler or system was not tried.
 The models of the chunker are the same bytes each time. The numbers for
 UniDic are with the dictionaries of the release 7.0.0 of Lindera, which
-`lindera download` installs.
+`lindera dictionary download` installs.
 
 | Step | Number |
 | --- | --- |

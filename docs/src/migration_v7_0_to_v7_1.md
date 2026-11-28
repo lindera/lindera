@@ -72,7 +72,7 @@ Nothing replaces it: Lindera does not write a loaded dictionary. A dictionary is
 
 ## `Metadata` has a new field
 
-`lindera_dictionary::dictionary::metadata::Metadata` has the field `skip_invalid_encoding: bool` ([#1466](https://github.com/lindera/lindera/issues/1466)), which the JUMAN dictionary needs: with it, the builder skips a row of a lexicon CSV file that is not text in the encoding of the dictionary, and warns of it (see [the `build` command](./lindera-cli/commands.md#rows-that-are-not-in-the-encoding)). `Metadata` is not `#[non_exhaustive]`, so a struct expression that names every field no longer compiles:
+`lindera_dictionary::dictionary::metadata::Metadata` has the field `skip_invalid_encoding: bool` ([#1466](https://github.com/lindera/lindera/issues/1466)), which the JUMAN dictionary needs: with it, the builder skips a row of a lexicon CSV file that is not text in the encoding of the dictionary, and warns of it (see [the `dictionary build` command](./lindera-cli/commands.md#rows-that-are-not-in-the-encoding)). `Metadata` is not `#[non_exhaustive]`, so a struct expression that names every field no longer compiles:
 
 ```text
 error[E0063]: missing field `skip_invalid_encoding` in initializer of `lindera_dictionary::dictionary::metadata::Metadata`

@@ -133,7 +133,7 @@ impl TrainerConfig {
 impl TrainerConfig {
     /// Creates a new trainer configuration from readers.
     ///
-    /// The seed lexicon is read as `lindera build` reads `lex.csv`: as CSV
+    /// The seed lexicon is read as `lindera dictionary build` reads `lex.csv`: as CSV
     /// records, so a field may be quoted (mecab-ko-dic's `","` surface), and
     /// a line that starts with `#` is a row, not a comment (UniDic's `#`
     /// surface). Blank lines and records with fewer than five fields are
@@ -153,7 +153,7 @@ impl TrainerConfig {
     ///
     /// The configuration, or an error when a file cannot be read or parsed,
     /// such as a seed lexicon with a quoted field that spans lines. As in
-    /// `mecab-dict-index` and `lindera build`, `char.def` and `unk.def` are
+    /// `mecab-dict-index` and `lindera dictionary build`, `char.def` and `unk.def` are
     /// checked against each other (#1195): a `char.def` range line that
     /// names a category not defined on an earlier line, a category defined
     /// twice, an `unk.def` line whose category `char.def` does not define and
@@ -189,7 +189,7 @@ impl TrainerConfig {
         // - UniDic:    21+ columns (pos + 16+ feature fields)
         // - ko-dic:    8 columns (pos + 3 feature fields)
         // - CC-CEDICT: 8 columns (pos + 3 feature fields)
-        // The rows are CSV records, read as `lindera build` reads `lex.csv`,
+        // The rows are CSV records, read as `lindera dictionary build` reads `lex.csv`,
         // and their order gives the seed labels their ids (#1170).
         for row in read_lexicon_rows(&lexicon_content, "seed lexicon")? {
             surfaces.push(row.surface);
@@ -278,7 +278,7 @@ impl TrainerConfig {
             let parts: Vec<&str> = line.split(',').collect();
             // Format: category,left_id,right_id,cost,feature1,feature2,...
             // A shorter line is a format error, as in MeCab and `lindera
-            // build`; skipping it would silently drop an unknown-word entry.
+            // dictionary build`; skipping it would silently drop an unknown-word entry.
             if parts.len() < 5 {
                 return Err(anyhow::anyhow!(
                     "unk.def line {}: expected at least 5 fields (category, left id, \
@@ -330,7 +330,7 @@ impl TrainerConfig {
         )?;
 
         // Check the unk.def categories against the char.def ones, as
-        // `lindera build` does with the exported files (#1195), so that a
+        // `lindera dictionary build` does with the exported files (#1195), so that a
         // mismatch fails before training rather than after it.
         check_unknown_word_categories(
             "unk.def",
@@ -1020,7 +1020,7 @@ mod tests {
     /// two as malformed entries.
     #[test]
     fn test_unk_def_line_without_a_feature_is_an_error() {
-        // MeCab and `lindera build` reject such a line; training must not
+        // MeCab and `lindera dictionary build` reject such a line; training must not
         // silently drop the entry.
         let result = TrainerConfig::from_readers(
             Cursor::new("東京,0,0,5000,名詞,固有名詞,地域,一般,*,*,東京,トウキョウ,トーキョー\n"),
@@ -1185,7 +1185,7 @@ mod tests {
         assert_eq!(config.default_category('a'), None);
     }
 
-    /// #1195: `char.def` and `unk.def` are checked as `lindera build`
+    /// #1195: `char.def` and `unk.def` are checked as `lindera dictionary build`
     /// checks them, so that a mismatch fails before training instead of in
     /// the build of the exported files: an undefined category on a range
     /// line used to panic in training, a category without an `unk.def` line

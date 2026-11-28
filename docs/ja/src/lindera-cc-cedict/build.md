@@ -7,7 +7,7 @@ CC-CEDICT-MeCab のソースファイルをダウンロード・展開し、辞�
 ```shell
 % curl -L -o /tmp/CC-CEDICT-MeCab-0.1.0-20261021.tar.gz "https://lindera.dev/CC-CEDICT-MeCab-0.1.0-20261021.tar.gz"
 % tar zxvf /tmp/CC-CEDICT-MeCab-0.1.0-20261021.tar.gz -C /tmp
-% lindera build \
+% lindera dictionary build \
   --src /tmp/CC-CEDICT-MeCab-0.1.0-20261021 \
   --dest /tmp/lindera-cc-cedict-0.1.0-20261021 \
   --metadata ./lindera-cc-cedict/metadata.json
@@ -16,7 +16,7 @@ CC-CEDICT-MeCab のソースファイルをダウンロード・展開し、辞�
 ## ユーザー辞書のビルド
 
 ```shell
-% lindera build \
+% lindera dictionary build \
   --src ./resources/user_dict/cc-cedict_simple_userdic.csv \
   --dest ./resources/user_dict \
   --metadata ./lindera-cc-cedict/metadata.json \

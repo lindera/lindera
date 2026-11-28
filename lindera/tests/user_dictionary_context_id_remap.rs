@@ -170,7 +170,7 @@ fn prebuilt_user_dictionary_bin_is_unaffected_by_context_id_remap() {
     let user_csv = user_dir.path().join("user.csv");
     fs::write(&user_csv, USER_CSV).unwrap();
 
-    // Compile the user dictionary the way `lindera build -u` does: metadata only, no
+    // Compile the user dictionary the way `lindera dictionary build -u` does: metadata only, no
     // system dictionary in sight, so its context IDs stay in the original space.
     let user_bin = user_dir.path().join("user.bin");
     DictionaryBuilder::new(Metadata::default())

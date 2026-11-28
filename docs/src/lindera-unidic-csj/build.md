@@ -12,7 +12,7 @@ Download NINJAL's full package, extract the four files the builder reads, and bu
 f737d26ce9daf96347e1ccaf34896a36651ffb7ceff91d4d8041591ff7a387e4  /tmp/unidic-csj-202512_full.zip
 % unzip /tmp/unidic-csj-202512_full.zip lex.csv matrix.def char.def unk.def -d /tmp/unidic-csj-202512
 
-% lindera build \
+% lindera dictionary build \
   --src /tmp/unidic-csj-202512 \
   --dest /tmp/lindera-unidic-csj-202512 \
   --metadata ./lindera-unidic-csj/metadata.json \
@@ -28,7 +28,7 @@ The package is 2.81 GiB, and the four files take 8.18 GiB, `matrix.def` 7.92 GiB
 Build a user dictionary from a CSV file. The simple format is the same as UniDic 2.1.2's:
 
 ```shell
-% lindera build \
+% lindera dictionary build \
   --src ./resources/user_dict/unidic_simple_userdic.csv \
   --dest ./resources/user_dict \
   --metadata ./lindera-unidic-csj/metadata.json \

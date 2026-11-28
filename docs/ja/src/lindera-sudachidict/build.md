@@ -10,7 +10,7 @@ SudachiDict のソースアーカイブをダウンロードし、辞書をビ�
 % curl -L -o /tmp/sudachidict-0.1.0-20260723.tar.gz "https://lindera.dev/sudachidict-0.1.0-20260723.tar.gz"
 % tar zxvf /tmp/sudachidict-0.1.0-20260723.tar.gz -C /tmp
 
-% lindera build \
+% lindera dictionary build \
   --src /tmp/sudachidict-0.1.0-20260723 \
   --dest /tmp/lindera-sudachidict \
   --metadata ./lindera-sudachidict/metadata.json
@@ -28,7 +28,7 @@ SudachiDict のソースアーカイブをダウンロードし、辞書をビ�
 CSV ファイルからユーザー辞書をビルドします:
 
 ```shell
-% lindera build \
+% lindera dictionary build \
   --src ./resources/user_dict/sudachidict_simple_userdic.csv \
   --dest ./resources/user_dict \
   --metadata ./lindera-sudachidict/metadata.json \

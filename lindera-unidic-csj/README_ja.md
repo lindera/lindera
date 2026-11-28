@@ -10,7 +10,7 @@ UniDic CSJ の見出し語と項目は、現代書き言葉UniDic である UniD
 
 ## 大きさ
 
-UniDic CSJ は、多くの辞書よりずっと大きい辞書です。連接表は 24,314 × 21,609 で、組み立てた辞書は 1.2 GB、そのうち 1,002 MiB が連接表です。`embed-unidic-csj` を使うと、実行ファイルはどれもこの 1.2 GB を含み、このクレートのコンパイルには、UniDic CWJ と同じく 8〜11 GiB のメモリを使います（macOS で計測したビルドでの値）。実行ファイルを小さく保つには、`lindera download unidic-csj` で辞書を取得し、そのディレクトリから読み込んでください。WASM のバインディングは `embed-unidic-csj` を提供しません。
+UniDic CSJ は、多くの辞書よりずっと大きい辞書です。連接表は 24,314 × 21,609 で、組み立てた辞書は 1.2 GB、そのうち 1,002 MiB が連接表です。`embed-unidic-csj` を使うと、実行ファイルはどれもこの 1.2 GB を含み、このクレートのコンパイルには、UniDic CWJ と同じく 8〜11 GiB のメモリを使います（macOS で計測したビルドでの値）。実行ファイルを小さく保つには、`lindera dictionary download unidic-csj` で辞書を取得し、そのディレクトリから読み込んでください。WASM のバインディングは `embed-unidic-csj` を提供しません。
 
 ## 辞書フォーマット
 

@@ -100,7 +100,7 @@ pub struct ModelInfo {
     /// Regularization coefficient used during training.
     pub regularization: f64,
     /// Regularization type used during training: `l1`, `l2` or `elasticnet`
-    /// (#1272). Absent from a `model_info` that `lindera export` wrote before
+    /// (#1272). Absent from a `model_info` that `lindera dictionary export` wrote before
     /// it recorded the type, and then left out when the metadata is written
     /// again.
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -123,8 +123,8 @@ pub struct Metadata {
     #[serde(default = "legacy_format_version")]
     pub format_version: u32,
     /// Version of Lindera that built the dictionary directory this metadata
-    /// was written into, such as `7.0.0` (#1303). `lindera list` shows it,
-    /// and `lindera download` downloads a dictionary again when it differs
+    /// was written into, such as `7.0.0` (#1303). `lindera dictionary list` shows it,
+    /// and `lindera dictionary download` downloads a dictionary again when it differs
     /// from the CLI's version.
     ///
     /// Absent from source `metadata.json` files and from dictionaries built
@@ -660,7 +660,7 @@ mod tests {
     /// `normalize_details`, which was removed (#1106). Every way Lindera and
     /// its bindings read the file ignores the field: `Metadata::load` (built
     /// dictionaries, WASM), `serde_json::from_str` (the bindings'
-    /// `from_json_file`) and `serde_json::from_reader` (`lindera build`).
+    /// `from_json_file`) and `serde_json::from_reader` (`lindera dictionary build`).
     /// Writing the metadata back drops the field.
     #[test]
     fn metadata_json_with_the_removed_normalize_details_field_loads() {

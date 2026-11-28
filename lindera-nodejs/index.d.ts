@@ -708,7 +708,7 @@ export type JsUserDictionary = UserDictionary
  * * `metadata` - Metadata configuration for the dictionary.
  * * `context_id_freq` - Optional path of a context-ID frequency histogram,
  *   such as the `context_id_freq.txt` of a dictionary crate, as `lindera
- *   build --context-id-freq` takes it. Read only with
+ *   dictionary build --context-id-freq` takes it. Read only with
  *   `connection_id_mapping`.
  */
 export declare function buildDictionary(inputDir: string, outputDir: string, metadata: JsMetadata, contextIdFreq?: string | undefined | null): void
@@ -752,7 +752,7 @@ export declare function buildUserDictionaryFor(inputFile: string, outputFile: st
 /**
  * Exports dictionary files from a trained model.
  *
- * Writes the files `lindera export` writes, with the same method
+ * Writes the files `lindera dictionary export` writes, with the same method
  * (`SerializableModel::export`): `lex.csv`, `matrix.def`, `unk.def`,
  * `char.def`, `feature.def`, `rewrite.def`, `left-id.def` and
  * `right-id.def`, and `metadata.json` when `options.metadata` is given.

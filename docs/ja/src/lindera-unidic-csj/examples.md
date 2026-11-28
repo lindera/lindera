@@ -4,7 +4,7 @@
 
 ## 外部 UniDic CSJ でトークナイズ
 
-`lindera download unidic-csj` で辞書を取得するか、[ビルド](./build.md)して、そのディレクトリを渡します:
+`lindera dictionary download unidic-csj` で辞書を取得するか、[ビルド](./build.md)して、そのディレクトリを渡します:
 
 ```shell
 % echo "そんなら君の指を切ってみろ。" | lindera tokenize \

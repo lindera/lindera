@@ -67,7 +67,7 @@ A built dictionary directory records the on-disk layout it was written in, as `f
 
 The check matters because most artifacts have no header of their own: `matrix.mtx`, `dict.vals` and `dict.words` are raw arrays, so a dictionary from an older layout that happens to be a plausible length decodes into garbage rather than failing. A source `metadata.json` — the hand-written kind checked into each dictionary crate — describes build *inputs*, carries no `format_version`, and is never format-checked.
 
-`build_metadata` stamps `lindera_version`, the version of Lindera that built the dictionary, in the same way. Loading does not check it: `lindera list` shows it, and `lindera download` downloads a dictionary again when it differs from the CLI's version. Dictionaries built before v7.0.0 do not have it.
+`build_metadata` stamps `lindera_version`, the version of Lindera that built the dictionary, in the same way. Loading does not check it: `lindera dictionary list` shows it, and `lindera dictionary download` downloads a dictionary again when it differs from the CLI's version. Dictionaries built before v7.0.0 do not have it.
 
 Bump `DICTIONARY_FORMAT_VERSION` on any change to the bytes of a built artifact. That includes upgrading a dependency whose serialized form is written verbatim (`crawdad` for `dict.trie`, `rkyv` for `char_def.bin` and `unk.bin`, `daachorse` inside user dictionary `.bin` files), which is easy to overlook because no line of this crate changes. The build cache is keyed on the format version for exactly that reason.
 

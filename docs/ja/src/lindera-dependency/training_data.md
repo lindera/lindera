@@ -13,10 +13,10 @@ cargo run --release -p lindera-cli --features embed-ipadic -- dependency convert
 
 `--dict` には、Lindera 用にビルドした辞書のディレクトリも渡せます。その場合は `train` feature だけで足ります。
 
-[スキーマ](./head_and_function_word.md)は、その辞書のものを使います。`convert` は、辞書の名前を辞書のメタデータから読みます。スキーマがあるのは `ipadic`・`unidic`・`unidic-cwj`・`unidic-csj` です。UniDic では、辞書のディレクトリを渡します。たとえば、[`lindera download`](../lindera-cli/commands.md) が入れたディレクトリです。
+[スキーマ](./head_and_function_word.md)は、その辞書のものを使います。`convert` は、辞書の名前を辞書のメタデータから読みます。スキーマがあるのは `ipadic`・`unidic`・`unidic-cwj`・`unidic-csj` です。UniDic では、辞書のディレクトリを渡します。たとえば、[`lindera dictionary download`](../lindera-cli/commands.md) が入れたディレクトリです。
 
 ```shell
-dictionary=$(lindera download unidic-cwj)
+dictionary=$(lindera dictionary download unidic-cwj)
 cargo run --release -p lindera-cli -- dependency convert \
     --dict "$dictionary" \
     --input ja_gsd-ud-train.conllu \

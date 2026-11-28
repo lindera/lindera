@@ -1,6 +1,6 @@
 # Lindera Trainer
 
-Lindera Trainer implements the CRF-based dictionary training pipeline (`lindera train`), turning an annotated corpus and a seed lexicon into a trained model that can be exported to MeCab-format dictionary source files and compiled into a binary dictionary. It builds on the runtime types of `lindera-dictionary` and the CRF core of `lindera-crf`. The crate can be used directly, or through the `lindera` facade's `train` feature, which re-exports it as `lindera::dictionary::trainer`.
+Lindera Trainer implements the CRF-based dictionary training pipeline (`lindera dictionary train`), turning an annotated corpus and a seed lexicon into a trained model that can be exported to MeCab-format dictionary source files and compiled into a binary dictionary. It builds on the runtime types of `lindera-dictionary` and the CRF core of `lindera-crf`. The crate can be used directly, or through the `lindera` facade's `train` feature, which re-exports it as `lindera::dictionary::trainer`.
 
 ## Key Features
 

@@ -1,5 +1,5 @@
 //! Lexicon CSV files in MeCab's format (`surface,left_id,right_id,cost,feature...`),
-//! read and written as `lindera build` reads `lex.csv`: with the CSV rules of
+//! read and written as `lindera dictionary build` reads `lex.csv`: with the CSV rules of
 //! the `csv` crate, with no comment lines (#1170).
 
 use std::borrow::Cow;
@@ -22,7 +22,7 @@ pub(crate) struct LexiconRow {
     /// as written, quotes included, without the line break that ends the
     /// record. MeCab keeps it the same way when the fifth field is not quoted
     /// (`tokenizeCSV(line, col, 5)` leaves the rest of the line in
-    /// `col[4]`), and written out as it is, it reads back in `lindera build`
+    /// `col[4]`), and written out as it is, it reads back in `lindera dictionary build`
     /// as the source does. A feature rebuilt from the parsed fields would
     /// lose the quotes of a column such as Jieba's `"authorized full-service
     /// car dealership (offering sales, ...)"`, whose commas would then split
@@ -35,7 +35,7 @@ pub(crate) struct LexiconRow {
 /// Reads the rows of a lexicon CSV file, such as the seed lexicon or a user
 /// lexicon.
 ///
-/// The records and their fields are read as `lindera build` reads `lex.csv`:
+/// The records and their fields are read as `lindera dictionary build` reads `lex.csv`:
 /// `csv_core::Reader::new()` has the defaults of `csv::ReaderBuilder::new()`
 /// (RFC 4180 quoting, no comment character). So a quoted field such as
 /// mecab-ko-dic's `","` surface is unquoted, and a line that starts with `#`,
@@ -161,7 +161,7 @@ fn line_number(content: &str, offset: usize) -> usize {
 /// break is enclosed in quotes, with its quotes doubled, as MeCab's
 /// `escape_csv_element` does for `,` and `"`; a line break would otherwise
 /// end the record. Any other value is returned as it is. The `csv` crate,
-/// which `lindera build` reads `lex.csv` with, reads the result back as
+/// which `lindera dictionary build` reads `lex.csv` with, reads the result back as
 /// `value` (#1170).
 ///
 /// # Arguments
@@ -183,7 +183,7 @@ pub(crate) fn csv_field(value: &str) -> Cow<'_, str> {
 mod tests {
     use super::*;
 
-    /// Reads `content` as `lindera build` reads `lex.csv`.
+    /// Reads `content` as `lindera dictionary build` reads `lex.csv`.
     fn read_as_dictionary_builder(content: &str) -> Vec<Vec<String>> {
         csv::ReaderBuilder::new()
             .has_headers(false)
@@ -369,7 +369,7 @@ mod tests {
         }
     }
 
-    /// A row read and written back reads the same in `lindera build`.
+    /// A row read and written back reads the same in `lindera dictionary build`.
     #[test]
     fn rows_written_back_read_the_same_in_the_dictionary_builder() {
         let content = "\",\",1792,3558,788,SC,*,*\n#,1,1,1,記号,\"a, b\",\"c\"\"d\"\n\

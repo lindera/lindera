@@ -1,7 +1,7 @@
 //! A user dictionary whose context IDs lie outside the system dictionary's connection
 //! matrix must be rejected when the two are combined, not panic at tokenization (#1171).
 //!
-//! A user dictionary can be built without the system dictionary (`lindera build --user`
+//! A user dictionary can be built without the system dictionary (`lindera dictionary build --user`
 //! without `--system-dict` reads only `metadata.json`), so nothing stops an entry from
 //! naming a context ID the matrix does not have. `Segmenter::new` accepts such a
 //! dictionary, and the lookup then indexes past the matrix when the entry matches the
@@ -159,7 +159,7 @@ fn try_new_rejects_a_right_id_outside_the_matrix() {
     assert!(err.contains("right context id 4 is out of range"), "{err}");
 }
 
-/// A pre-built `.bin` user dictionary is checked the same way: `lindera build --user`
+/// A pre-built `.bin` user dictionary is checked the same way: `lindera dictionary build --user`
 /// compiles it with no system dictionary in sight.
 #[test]
 fn try_new_rejects_a_prebuilt_bin_user_dictionary() {

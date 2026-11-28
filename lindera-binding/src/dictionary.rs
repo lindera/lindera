@@ -1,7 +1,7 @@
 //! Dictionary building shared by the bindings.
 //!
 //! [`build_dictionary`] builds a system dictionary from its source files,
-//! with an optional context-ID frequency histogram, as `lindera build
+//! with an optional context-ID frequency histogram, as `lindera dictionary build
 //! --context-id-freq` does.
 //!
 //! The bindings' standalone user dictionary builders take metadata only, so
@@ -9,7 +9,7 @@
 //! connection matrix is reported only when the result is combined with the
 //! system dictionary, by word id. [`build_user_dictionary_for`] builds for a
 //! loaded system dictionary instead, so such a row is reported by its CSV
-//! line and surface as the CSV is built, as `lindera build --user
+//! line and surface as the CSV is built, as `lindera dictionary build --user
 //! --system-dict` does.
 
 use std::path::Path;
@@ -17,7 +17,7 @@ use std::path::Path;
 use lindera::LinderaResult;
 use lindera::dictionary::{Dictionary, DictionaryBuilder, Metadata};
 
-/// Builds a system dictionary from its source files, as `lindera build`
+/// Builds a system dictionary from its source files, as `lindera dictionary build`
 /// does.
 ///
 /// When the metadata enables `connection_id_mapping`, as that of ko-dic and

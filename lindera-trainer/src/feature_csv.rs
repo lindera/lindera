@@ -8,7 +8,7 @@
 //! MeCab's learner splits it with `tokenizeCSV` (`src/utils.h`), and so does
 //! [`split_feature`], so a `feature.def` or `rewrite.def` written for MeCab
 //! reads the same columns. These are not the rules of the `csv` crate, which
-//! `lindera build` and [`crate::lexicon_csv`] read lexicon records with; the
+//! `lindera dictionary build` and [`crate::lexicon_csv`] read lexicon records with; the
 //! differences are listed on [`split_feature`].
 
 use std::borrow::Cow;

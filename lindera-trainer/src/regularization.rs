@@ -1,4 +1,4 @@
-//! Regularization types of training, by the names `lindera train
+//! Regularization types of training, by the names `lindera dictionary train
 //! --regularization` and the bindings' training functions take.
 
 use std::fmt;
@@ -8,7 +8,7 @@ use rkyv::{Archive, Deserialize as RkyvDeserialize, Serialize as RkyvSerialize};
 use serde::{Deserialize, Serialize};
 
 /// The default L1 ratio of Elastic Net regularization, which
-/// `lindera train --elastic-net-l1-ratio` and the bindings use: `0.5`, an
+/// `lindera dictionary train --elastic-net-l1-ratio` and the bindings use: `0.5`, an
 /// even mix of L1 and L2.
 pub const DEFAULT_ELASTIC_NET_L1_RATIO: f64 = 0.5;
 
@@ -17,7 +17,7 @@ pub const DEFAULT_ELASTIC_NET_L1_RATIO: f64 = 0.5;
 /// The default, [`Self::L2`], is the type a new trainer uses.
 ///
 /// A trained model records it in `model.dat` and in the `model_info` of the
-/// `metadata.json` that `lindera export` writes (#1272), where serde writes
+/// `metadata.json` that `lindera dictionary export` writes (#1272), where serde writes
 /// it by the name [`FromStr`] takes first: `l1`, `l2` or `elasticnet`.
 #[derive(
     Clone,
@@ -135,7 +135,7 @@ mod tests {
     }
 
     // The bindings use the default when the caller leaves the type out, so
-    // it must be the type of `Trainer::new` and of `lindera train`'s
+    // it must be the type of `Trainer::new` and of `lindera dictionary train`'s
     // `--regularization l2`.
     // serde writes a type by the name `FromStr` takes first, which is what
     // `model_info.regularization_type` in `metadata.json` holds (#1272).

@@ -393,7 +393,7 @@ Builds a user dictionary from CSV bytes (UTF-8) for a loaded system dictionary: 
 
 ### `loadUserDictionaryBinFromBytes(bytes)`
 
-Loads a prebuilt user dictionary (the output of `lindera build --user`) from bytes.
+Loads a prebuilt user dictionary (the output of `lindera dictionary build --user`) from bytes.
 
 - **Parameters**: `bytes` (Uint8Array) -- The `.bin` content
 - **Returns**: `UserDictionary`

@@ -489,7 +489,7 @@ jobs:
       # Built from source, as the checkout has no prebuilt.json (#1362);
       # LINDERA_BUILD_DICTIONARY_FROM_SOURCE makes sure of it. metadata.json
       # then carries this release's version as its lindera_version:
-      # `lindera download` takes an installed dictionary for current only when
+      # `lindera dictionary download` takes an installed dictionary for current only when
       # that equals the CLI's version. The dictionary crates published to
       # crates.io pin these archives (see publish-crates).
       - name: Build dictionary

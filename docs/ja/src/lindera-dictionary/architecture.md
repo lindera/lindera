@@ -67,7 +67,7 @@ Forward-DP Backward-A*アルゴリズムを使用してN-bestセグメンテー�
 
 この検証が重要なのは、ほとんどの成果物が自前のヘッダを持たないためです。`matrix.mtx`・`dict.vals`・`dict.words` は生の配列なので、古いレイアウトの辞書でも長さが辻褄の合う範囲なら**エラーにならず異常な値として解釈されます**。各辞書クレートに手書きでチェックインされている**ソース** `metadata.json` はビルドの**入力**を記述するもので、`format_version` を持たず、フォーマット検証の対象にもなりません。
 
-`build_metadata` は同じやり方で、その辞書をビルドした Lindera のバージョンを `lindera_version` として刻印します。ロード時には検証しません。`lindera list` が表示し、`lindera download` は CLI のバージョンと違うときに辞書を再ダウンロードします。v7.0.0 より前にビルドした辞書にはありません。
+`build_metadata` は同じやり方で、その辞書をビルドした Lindera のバージョンを `lindera_version` として刻印します。ロード時には検証しません。`lindera dictionary list` が表示し、`lindera dictionary download` は CLI のバージョンと違うときに辞書を再ダウンロードします。v7.0.0 より前にビルドした辞書にはありません。
 
 ビルド済み成果物のバイト列が変わる変更では必ず `DICTIONARY_FORMAT_VERSION` を上げてください。シリアライズ形式をそのまま書き出している依存クレートの更新（`dict.trie` の `crawdad`、`char_def.bin` / `unk.bin` の `rkyv`、ユーザー辞書 `.bin` 内の `daachorse`）も対象で、本クレートのコードが 1 行も変わらないため見落としやすい箇所です。ビルドキャッシュがフォーマットバージョンをキーに含めているのは、まさにこのためです。
 

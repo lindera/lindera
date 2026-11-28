@@ -6,7 +6,7 @@
 # Usage: filter_speed.sh [--dict <URI or path>] <model file> [<repetitions> [<data directory>]]
 #   --dict            The dictionary of the model, when it is not IPADIC:
 #                     the directory of a dictionary, such as the one
-#                     `lindera download unidic-cwj` installs. The embedded
+#                     `lindera dictionary download unidic-cwj` installs. The embedded
 #                     IPADIC when it is left out.
 #   <model file>      A model with a chunker and a parser for the
 #                     dictionary, as `parser_experiments.sh final` leaves it

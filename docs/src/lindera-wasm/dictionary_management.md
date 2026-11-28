@@ -153,7 +153,7 @@ const userDict = loadUserDictionaryFromBytesFor(csvBytes, dictionary);
 
 ### Loading a Prebuilt User Dictionary (`.bin`)
 
-A user dictionary compiled with `lindera build --user` loads directly:
+A user dictionary compiled with `lindera dictionary build --user` loads directly:
 
 ```javascript
 import { loadUserDictionaryBinFromBytes } from 'lindera-wasm';

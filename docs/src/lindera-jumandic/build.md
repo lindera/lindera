@@ -14,7 +14,7 @@ The source is `mecab-jumandic/` in the repository of MeCab. Download the archive
   mecab-61b90ba6e669dc2d7d533d4a80d206f3b31d52b1/mecab-jumandic
 
 # Build the dictionary
-% lindera build \
+% lindera dictionary build \
   --src /tmp/mecab-61b90ba6e669dc2d7d533d4a80d206f3b31d52b1/mecab-jumandic \
   --dest /tmp/lindera-jumandic-7.0-20130310 \
   --metadata ./lindera-jumandic/metadata.json
@@ -41,7 +41,7 @@ A dictionary in UTF-8 is not built from a row that is not UTF-8: the build fails
 Build a user dictionary from a CSV file:
 
 ```shell
-% lindera build \
+% lindera dictionary build \
   --src ./resources/user_dict/jumandic_simple_userdic.csv \
   --dest ./resources/user_dict \
   --metadata ./lindera-jumandic/metadata.json \
@@ -62,4 +62,4 @@ This allows using `embedded://jumandic` as the dictionary path without external 
 
 ## Training
 
-Training a dictionary of this form with `lindera train` has not been tried: there is no corpus with JUMAN's parts of speech to train on here.
+Training a dictionary of this form with `lindera dictionary train` has not been tried: there is no corpus with JUMAN's parts of speech to train on here.

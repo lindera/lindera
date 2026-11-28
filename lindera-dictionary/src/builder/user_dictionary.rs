@@ -350,7 +350,7 @@ impl UserDictionaryBuilder {
     /// browser input (#972). A simple row takes the default cost and context
     /// IDs; a detailed row has its own in columns 2 to 4. When the matrix
     /// size of a system dictionary is set, the context IDs must address a
-    /// cell of it, the bounds `lindera build` applies to the system
+    /// cell of it, the bounds `lindera dictionary build` applies to the system
     /// dictionary's own lexicon (#1182).
     ///
     /// # Arguments

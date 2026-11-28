@@ -18,7 +18,7 @@
 とうきょうスカイツリー駅,カスタム名詞,トウキョウスカイツリーエキ
 ```
 
-表層形（1 列目）は書いたとおりに使われます。先頭や末尾の空白も語の一部になり、空白だけの表層形も登録できます（IPADIC は U+3000 をこの形で登録しています）。読み飛ばされるのは空の表層形だけです。`lindera build` でビルドするシステム辞書の見出し語の CSV も同じです。
+表層形（1 列目）は書いたとおりに使われます。先頭や末尾の空白も語の一部になり、空白だけの表層形も登録できます（IPADIC は U+3000 をこの形で登録しています）。読み飛ばされるのは空の表層形だけです。`lindera dictionary build` でビルドするシステム辞書の見出し語の CSV も同じです。
 
 末尾が空白の語は、空白をラティス上で読み飛ばすとき（SudachiDict を除く同梱辞書のデフォルト。[空白文字の扱い](../lindera/segmenter.md#空白文字の扱い) を参照）も、MeCab と同じくその空白をトークンに含みます。ただし読み飛ばすときは、辞書の `SPACE` カテゴリの空白で始まる語や、その空白だけの語は一致しません。読み飛ばした空白から始まる語はないためです。U+3000 は `SPACE` カテゴリではないため、IPADIC の U+3000 の語は引き続き一致します。
 
@@ -30,11 +30,11 @@
 
 ## 文脈 ID
 
-詳細形式の見出し語の左右の文脈 ID は、組み合わせるシステム辞書の接続コスト行列のセルを指していなければなりません。左文脈 ID はそのシステム辞書の `matrix.def` のヘッダの 2 つ目の値より小さく、右文脈 ID は 1 つ目の値より小さくなければなりません。`lindera build` がシステム辞書自体に課すのと同じ範囲です。たとえば IPADIC の行列は 1316 x 1316 です。
+詳細形式の見出し語の左右の文脈 ID は、組み合わせるシステム辞書の接続コスト行列のセルを指していなければなりません。左文脈 ID はそのシステム辞書の `matrix.def` のヘッダの 2 つ目の値より小さく、右文脈 ID は 1 つ目の値より小さくなければなりません。`lindera dictionary build` がシステム辞書自体に課すのと同じ範囲です。たとえば IPADIC の行列は 1316 x 1316 です。
 
 CSV のユーザー辞書をシステム辞書と一緒にビルドするときは、ビルドしながら各行を確認し、行列の範囲外にある最初の行で、その CSV の行番号と表層形を示すエラーを出して失敗します。
 
-- `--system-dict` でシステム辞書を指定した `lindera build --user`（Rust API では `DictionaryBuilder::with_system_matrix`。[文脈 ID の確認](../lindera-cli/commands.md#文脈-id-の確認) を参照）
+- `--system-dict` でシステム辞書を指定した `lindera dictionary build --user`（Rust API では `DictionaryBuilder::with_system_matrix`。[文脈 ID の確認](../lindera-cli/commands.md#文脈-id-の確認) を参照）
 - 設定（`Segmenter::from_config`、`TokenizerBuilder`）や `lindera tokenize --user-dict` で指定した `.csv` のユーザー辞書と、Python・Node.js・Ruby・PHP のバインディングの `TokenizerBuilder` にパスで渡した `.csv` のユーザー辞書
 - 読み込み済みのシステム辞書に合わせてユーザー辞書を読み込む関数（Rust API・Python・Ruby の `load_user_dictionary_for`、Node.js の `loadUserDictionaryFor`、PHP の `Lindera\Dictionary::loadUserFor`、WebAssembly の `loadUserDictionaryFromBytesFor`）
 - 読み込み済みのシステム辞書に合わせてユーザー辞書をビルドする関数（Python・Ruby の `build_user_dictionary_for`、Node.js の `buildUserDictionaryFor`、PHP の `Lindera\Dictionary::buildUserFor`）
@@ -46,7 +46,7 @@ $ echo 東京スカイツリーへ行く | lindera tokenize -d embedded://ipadic
 Error: LinderaError { kind: Args, source: LinderaError(kind=Parse, source=failed to build tokenizer: LinderaError(kind=Content, source=user dictionary line 2 (surface: '東京スカイツリー'): left context id 60000 is out of range for the connection matrix (matrix.def size 1316 1316; left context ids must be below 1316)))
 ```
 
-それ以外のユーザー辞書は、システム辞書なしでビルドされます。`--system-dict` を指定せずに `lindera build --user` で書き出した `.bin`、バインディングのビルド関数でメタデータだけを使って書き出した `.bin`（Python・Ruby の `build_user_dictionary`、Node.js の `buildUserDictionary`、PHP の `Lindera\Dictionary::buildUser`）、メタデータだけで読み込んだユーザー辞書（Rust API・Python・Ruby の `load_user_dictionary`、Node.js の `loadUserDictionary`、PHP の `Lindera\Dictionary::loadUser`、WebAssembly の `loadUserDictionaryFromBytes`）です。この場合、文脈 ID は 2 つの辞書を組み合わせるときに確認します。`Segmenter::try_new`、設定からの構築、`lindera tokenize --user-dict`、各言語バインディングの `Tokenizer` のコンストラクタとビルダーは、行列の範囲外にある最初の見出し語についてエラーを返します。エラーは、見出し語をその単語 ID（表層形の順に並べた行を 0 から数えた番号）と詳細フィールドで示します。上の `userdic.csv` からビルドした `.bin` では次のようになります。
+それ以外のユーザー辞書は、システム辞書なしでビルドされます。`--system-dict` を指定せずに `lindera dictionary build --user` で書き出した `.bin`、バインディングのビルド関数でメタデータだけを使って書き出した `.bin`（Python・Ruby の `build_user_dictionary`、Node.js の `buildUserDictionary`、PHP の `Lindera\Dictionary::buildUser`）、メタデータだけで読み込んだユーザー辞書（Rust API・Python・Ruby の `load_user_dictionary`、Node.js の `loadUserDictionary`、PHP の `Lindera\Dictionary::loadUser`、WebAssembly の `loadUserDictionaryFromBytes`）です。この場合、文脈 ID は 2 つの辞書を組み合わせるときに確認します。`Segmenter::try_new`、設定からの構築、`lindera tokenize --user-dict`、各言語バインディングの `Tokenizer` のコンストラクタとビルダーは、行列の範囲外にある最初の見出し語についてエラーを返します。エラーは、見出し語をその単語 ID（表層形の順に並べた行を 0 から数えた番号）と詳細フィールドで示します。上の `userdic.csv` からビルドした `.bin` では次のようになります。
 
 ```text
 $ echo 東京スカイツリーへ行く | lindera tokenize -d embedded://ipadic -u user_dict/userdic.bin
@@ -135,7 +135,7 @@ token:  です    助動詞,*,*,*,特殊・デス,基本形,です,デス,デス
 CLIを使用して、CSVからバイナリ形式のユーザー辞書をビルドできます：
 
 ```shell
-lindera build --src <user_dictionary.csv> --dest <dest_dir> --metadata <metadata.json> --user [--system-dict <system_dictionary>]
+lindera dictionary build --src <user_dictionary.csv> --dest <dest_dir> --metadata <metadata.json> --user [--system-dict <system_dictionary>]
 ```
 
 `--system-dict` を指定すると、組み合わせるシステム辞書と照らし合わせて文脈 ID を確認します（[文脈 ID](#文脈-id) を参照）。
