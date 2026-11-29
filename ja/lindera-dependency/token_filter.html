@@ -342,7 +342,7 @@ fn main() -&gt; lindera::LinderaResult&lt;()&gt; {
 <p>トークンフィルター <code>japanese_dependency_pair</code> は、7.2.0 から使えます。<code>japanese_dependency</code> が書き込んだ結果を、検索エンジンの term に変えます。<code>japanese_dependency</code> の後に置くと、テキストのトークンを、ほかの文節に係る文節ごとのトークン 1 つに置き換えます。これが<strong>係り受けペア</strong>で、文節の主辞と、係り先の文節の主辞の組です。ペアの使いみちは、<a href="./reading_the_result.html#%E6%A4%9C%E7%B4%A2%E3%81%A7%E4%BD%BF%E3%81%86-%E4%BF%82%E3%82%8A%E5%8F%97%E3%81%91%E3%83%9A%E3%82%A2">検索で使う: 係り受けペア</a>にあります。</p>
 <pre><code class="language-shell">echo '頭痛を治す薬。' | lindera tokenize --dict embedded://ipadic --output wakati \
     --token-filter 'japanese_dependency:{"model":"ipadic.model"}' \
-    --token-filter 'japanese_dependency_pair:{}'
+    --token-filter japanese_dependency_pair
 </code></pre>
 <pre><code class="language-text">頭痛&gt;治す 治す&gt;薬
 </code></pre>

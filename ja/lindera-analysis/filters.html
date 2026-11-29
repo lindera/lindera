@@ -182,7 +182,7 @@
 <li><strong>文字フィルタ</strong>はセグメンテーションの<em>前に</em>入力テキストを変換します。バイトオフセットは自動的に補正されるため、変換後のテキストに対して生成されたトークンでも、元のフィルタ前のテキストにおける位置が正しく報告されます。</li>
 <li><strong>トークンフィルタ</strong>はSegmenterが生成したトークンのリストをセグメンテーションの<em>後に</em>変換します。</li>
 </ul>
-<p>どちらのフィルタも設定方法は共通で、<code>kind</code>文字列（CLIの<code>--character-filter</code> / <code>--token-filter</code>フラグでも<code>kind:{"json": "args"}</code>という形式で使用されます）と、フィルタ固有のパラメータを持つJSONの<code>args</code>オブジェクトで構成されます。</p>
+<p>どちらのフィルタも設定方法は共通で、<code>kind</code>文字列（CLIの<code>--char-filter</code> / <code>--token-filter</code>フラグでも<code>kind:{"json": "args"}</code>という形式で使用されます。引数の無いフィルタは<code>kind</code>だけで書けます）と、フィルタ固有のパラメータを持つJSONの<code>args</code>オブジェクトで構成されます。</p>
 <h2 id="文字フィルタ"><a class="header" href="#文字フィルタ">文字フィルタ</a></h2>
 <p>文字フィルタはYAML設定ファイルの<code>character_filters</code>キーで設定します。各エントリは順番に適用され、あるフィルタの出力が次のフィルタの入力になります。</p>
 <h3 id="unicode_normalize"><a class="header" href="#unicode_normalize">unicode_normalize</a></h3>

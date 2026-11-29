@@ -1861,7 +1861,7 @@ fn main() -&gt; LinderaResult&lt;()&gt; {
 <li><strong>文字フィルタ</strong>はセグメンテーションの<em>前に</em>入力テキストを変換します。バイトオフセットは自動的に補正されるため、変換後のテキストに対して生成されたトークンでも、元のフィルタ前のテキストにおける位置が正しく報告されます。</li>
 <li><strong>トークンフィルタ</strong>はSegmenterが生成したトークンのリストをセグメンテーションの<em>後に</em>変換します。</li>
 </ul>
-<p>どちらのフィルタも設定方法は共通で、<code>kind</code>文字列（CLIの<code>--character-filter</code> / <code>--token-filter</code>フラグでも<code>kind:{"json": "args"}</code>という形式で使用されます）と、フィルタ固有のパラメータを持つJSONの<code>args</code>オブジェクトで構成されます。</p>
+<p>どちらのフィルタも設定方法は共通で、<code>kind</code>文字列（CLIの<code>--char-filter</code> / <code>--token-filter</code>フラグでも<code>kind:{"json": "args"}</code>という形式で使用されます。引数の無いフィルタは<code>kind</code>だけで書けます）と、フィルタ固有のパラメータを持つJSONの<code>args</code>オブジェクトで構成されます。</p>
 <h2 id="文字フィルタ-1"><a class="header" href="#文字フィルタ-1">文字フィルタ</a></h2>
 <p>文字フィルタはYAML設定ファイルの<code>character_filters</code>キーで設定します。各エントリは順番に適用され、あるフィルタの出力が次のフィルタの入力になります。</p>
 <h3 id="unicode_normalize"><a class="header" href="#unicode_normalize">unicode_normalize</a></h3>
@@ -4565,7 +4565,7 @@ fn main() -&gt; lindera::LinderaResult&lt;()&gt; {
 <p>トークンフィルター <code>japanese_dependency_pair</code> は、7.2.0 から使えます。<code>japanese_dependency</code> が書き込んだ結果を、検索エンジンの term に変えます。<code>japanese_dependency</code> の後に置くと、テキストのトークンを、ほかの文節に係る文節ごとのトークン 1 つに置き換えます。これが<strong>係り受けペア</strong>で、文節の主辞と、係り先の文節の主辞の組です。ペアの使いみちは、<a href="lindera-dependency/./reading_the_result.html#%E6%A4%9C%E7%B4%A2%E3%81%A7%E4%BD%BF%E3%81%86-%E4%BF%82%E3%82%8A%E5%8F%97%E3%81%91%E3%83%9A%E3%82%A2">検索で使う: 係り受けペア</a>にあります。</p>
 <pre><code class="language-shell">echo '頭痛を治す薬。' | lindera tokenize --dict embedded://ipadic --output wakati \
     --token-filter 'japanese_dependency:{"model":"ipadic.model"}' \
-    --token-filter 'japanese_dependency_pair:{}'
+    --token-filter japanese_dependency_pair
 </code></pre>
 <pre><code class="language-text">頭痛&gt;治す 治す&gt;薬
 </code></pre>
@@ -5109,10 +5109,10 @@ paired sentences: both 887, first only 4, second only 12, neither 6121, McNemar 
 </ul>
 </li>
 <li>
-<p><code>--char-filter</code> / <code>-c</code>: 文字フィルタ設定 (JSON)</p>
+<p><code>--char-filter</code> / <code>-c</code>: 文字フィルタ。<code>&lt;name&gt;</code> か <code>&lt;name&gt;:&lt;JSON of its arguments&gt;</code> で書きます。複数回指定できます（<a href="lindera-cli/commands.html#%E3%83%95%E3%82%A3%E3%83%AB%E3%82%BF%E3%82%92%E4%BD%BF%E7%94%A8%E3%81%97%E3%81%9F%E9%AB%98%E5%BA%A6%E3%81%AA%E3%83%88%E3%83%BC%E3%82%AF%E3%83%8A%E3%82%A4%E3%82%BA">フィルタを使用した高度なトークナイズ</a>を参照）</p>
 </li>
 <li>
-<p><code>--token-filter</code> / <code>-t</code>: トークンフィルタ設定 (JSON)</p>
+<p><code>--token-filter</code> / <code>-t</code>: トークンフィルタ。同じ 2 つの形で書きます。複数回指定できます</p>
 </li>
 <li>
 <p><code>--keep-whitespace</code>: 空白文字のトークンを出力に含める。このとき空白はラティスにも残るため、他のトークンもデフォルトの出力と変わることがある（デフォルトでは空白は出力から除去され、辞書の <code>metadata.json</code> で無効にしていない限り（SudachiDict は無効）、MeCab と同様にラティス上で読み飛ばされる）</p>
@@ -5550,6 +5550,16 @@ NBEST 3 (cost=18365)
 もも    名詞,一般,*,*,*,*,もも,モモ,モモ
 もも    名詞,一般,*,*,*,*,もも,モモ,モモ
 EOS
+</code></pre>
+<p>フィルタは <code>&lt;name&gt;:&lt;JSON of its arguments&gt;</code> で書きます。引数の要らないフィルタは、名前だけで書けます。<code>&lt;name&gt;:{}</code> と同じ意味です。Lindera 7.1 以前では、<code>:{}</code> が必要です。</p>
+<pre><code class="language-shell">% echo "走った" | lindera tokenize --dict embedded://ipadic --output wakati \
+  --token-filter japanese_base_form
+</code></pre>
+<pre><code class="language-text">走る た
+</code></pre>
+<p>引数が必須のフィルタを名前だけで書くと、そのフィルタ自身のエラーになります（<code>japanese_keep_tags</code> なら <code>tags is required</code>）。<code>:</code> で終わるフラグと、JSON として読めない引数は、フラグを示すエラーになります。</p>
+<pre><code class="language-text">Error: LinderaError { kind: Args, source: token filter `japanese_base_form:`: nothing follows the `:` of the filter japanese_base_form; write `japanese_base_form` for no arguments, or `japanese_base_form:{"key": value}` }
+Error: LinderaError { kind: Args, source: token filter `length:{min}`: the arguments of the filter length are not JSON (key must be a string at line 1 column 2); write `length` for no arguments, or `length:{"key": value}` }
 </code></pre>
 <h2 id="dictionary"><a class="header" href="#dictionary">dictionary</a></h2>
 <p>辞書を扱います。7.1.0 から、辞書の操作は 1 つのコマンドのサブコマンドです。</p>

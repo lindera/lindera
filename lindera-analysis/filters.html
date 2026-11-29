@@ -182,7 +182,7 @@
 <li><strong>Character filters</strong> transform the input text <em>before</em> segmentation. Byte offsets are corrected automatically so that the resulting tokens still report positions relative to the original, unfiltered text.</li>
 <li><strong>Token filters</strong> transform the list of tokens produced by the segmenter <em>after</em> segmentation.</li>
 </ul>
-<p>Both kinds of filters are configured the same way: a <code>kind</code> string (also used with the CLI's <code>--character-filter</code> / <code>--token-filter</code> flags in the form <code>kind:{"json": "args"}</code>) and a JSON <code>args</code> object with filter-specific parameters.</p>
+<p>Both kinds of filters are configured the same way: a <code>kind</code> string (also used with the CLI's <code>--char-filter</code> / <code>--token-filter</code> flags, in the form <code>kind:{"json": "args"}</code>, or <code>kind</code> alone for a filter without arguments) and a JSON <code>args</code> object with filter-specific parameters.</p>
 <h2 id="character-filters"><a class="header" href="#character-filters">Character Filters</a></h2>
 <p>Character filters are configured under the <code>character_filters</code> key of the YAML configuration file. Each entry is applied in order, and each filter's output feeds into the next.</p>
 <h3 id="unicode_normalize"><a class="header" href="#unicode_normalize">unicode_normalize</a></h3>

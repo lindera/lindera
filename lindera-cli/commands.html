@@ -245,10 +245,10 @@
 </ul>
 </li>
 <li>
-<p><code>--char-filter</code> / <code>-c</code>: Character filter configuration (JSON)</p>
+<p><code>--char-filter</code> / <code>-c</code>: A character filter, as <code>&lt;name&gt;</code> or <code>&lt;name&gt;:&lt;JSON of its arguments&gt;</code>. It can be given several times (see <a href="#advanced-tokenization-with-filters">Advanced tokenization with filters</a>)</p>
 </li>
 <li>
-<p><code>--token-filter</code> / <code>-t</code>: Token filter configuration (JSON)</p>
+<p><code>--token-filter</code> / <code>-t</code>: A token filter, in the same two forms. It can be given several times</p>
 </li>
 <li>
 <p><code>--keep-whitespace</code>: Keep whitespace tokens in the output. Whitespace then also stays in the lattice, so the other tokens can differ from those of the default output, in which whitespace is dropped and, unless the dictionary's <code>metadata.json</code> turns it off (SudachiDict does), skipped in the lattice as MeCab does</p>
@@ -686,6 +686,16 @@ NBEST 3 (cost=18365)
 もも    名詞,一般,*,*,*,*,もも,モモ,モモ
 もも    名詞,一般,*,*,*,*,もも,モモ,モモ
 EOS
+</code></pre>
+<p>A filter is written as <code>&lt;name&gt;:&lt;JSON of its arguments&gt;</code>. A filter that needs no argument is written by its name alone, which is the same as <code>&lt;name&gt;:{}</code>. Lindera 7.1 and earlier need the <code>:{}</code>.</p>
+<pre><code class="language-shell">% echo "走った" | lindera tokenize --dict embedded://ipadic --output wakati \
+  --token-filter japanese_base_form
+</code></pre>
+<pre><code class="language-text">走る た
+</code></pre>
+<p>A filter that requires an argument gives its own error for its name alone (<code>tags is required</code> for <code>japanese_keep_tags</code>). A flag that ends with its <code>:</code>, and arguments that are not JSON, are errors that name the flag:</p>
+<pre><code class="language-text">Error: LinderaError { kind: Args, source: token filter `japanese_base_form:`: nothing follows the `:` of the filter japanese_base_form; write `japanese_base_form` for no arguments, or `japanese_base_form:{"key": value}` }
+Error: LinderaError { kind: Args, source: token filter `length:{min}`: the arguments of the filter length are not JSON (key must be a string at line 1 column 2); write `length` for no arguments, or `length:{"key": value}` }
 </code></pre>
 <h2 id="dictionary"><a class="header" href="#dictionary">dictionary</a></h2>
 <p>Works with dictionaries. From 7.1.0 on, the operations on dictionaries are subcommands of one command:</p>

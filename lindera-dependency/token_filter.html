@@ -342,7 +342,7 @@ fn main() -&gt; lindera::LinderaResult&lt;()&gt; {
 <p>The token filter <code>japanese_dependency_pair</code>, from 7.2.0 on, turns what <code>japanese_dependency</code> wrote into terms for a search engine. It goes after <code>japanese_dependency</code>, and replaces the tokens of a text with one token for each bunsetsu that depends on another: a <strong>dependency pair</strong>, the head word of the bunsetsu with the head word of the bunsetsu it depends on. <a href="./reading_the_result.html#in-search-dependency-pairs">In search: dependency pairs</a> says what the pairs are for.</p>
 <pre><code class="language-shell">echo '頭痛を治す薬。' | lindera tokenize --dict embedded://ipadic --output wakati \
     --token-filter 'japanese_dependency:{"model":"ipadic.model"}' \
-    --token-filter 'japanese_dependency_pair:{}'
+    --token-filter japanese_dependency_pair
 </code></pre>
 <pre><code class="language-text">頭痛&gt;治す 治す&gt;薬
 </code></pre>
