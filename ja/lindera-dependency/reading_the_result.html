@@ -566,6 +566,7 @@ fn main() -&gt; lindera::LinderaResult&lt;()&gt; {
 <li><strong>文で終わらない文字列。</strong> クエリは名詞で終わり、句点が無いことがよくあります。Lindera 7.1.0 は、このとき末尾の名詞を直前の文節につなげます（<a href="https://github.com/lindera/lindera/issues/1499">#1499</a>）。人を噛んだ犬 の文節は 噛んだ犬 になり、ペアは <code>人&gt;犬</code> です。句点を付けると、同じ文字列から <code>人&gt;噛む</code> と <code>噛む&gt;犬</code> が得られます。こうした文字列には、解析の前に 。 を足します。</li>
 <li><strong>ペアから分からないこと。</strong> 複合語の主辞は末尾の語です。市販薬 からは 薬 が得られます。名詞を修飾する節は、節と名詞のペア <code>噛む&gt;犬</code> になり、犬が噛んだ側であることは表しません。否定はペアに入りません。頭痛は治さずに からは <code>頭痛&gt;治す</code> が得られます。また、ペアは 1 つの係り受けです。最初の文の 薬 と 解説 は係り受け 2 つ分離れていて、ペアになりません。</li>
 </ul>
+<p>7.2.0 からは、トークンフィルター <a href="./token_filter.html#%E4%BF%82%E3%82%8A%E5%8F%97%E3%81%91%E3%83%9A%E3%82%A2"><code>japanese_dependency_pair</code></a>が、このペアをトークナイザーの中で作ります。1 つのフィルターが 1 つの形を出します。上のようなプログラムを書けない場所では設定ファイルにこのフィルターを書き、ペアのフィールドのトークナイザーにもこのフィルターを付けます。</p>
 <p>検索エンジンで動く例は <a href="https://github.com/lindera/lindera-tantivy#search-with-dependency-pairs">lindera-tantivy</a> にあります。<code>examples/dependency_pairs.rs</code> が 11 件の文書のペアを Tantivy の索引に入れ、README が 3 つのクエリについて、語だけの順位とペアを加えた順位を並べて示しています。</p>
 <h2 id="結果をどこまで信じてよいか"><a class="header" href="#結果をどこまで信じてよいか">結果をどこまで信じてよいか</a></h2>
 <p>解析は、UD Japanese-GSD で学習した統計的なモデルによるもので、誤る文があります。</p>

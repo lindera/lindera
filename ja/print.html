@@ -1978,6 +1978,22 @@ fn main() -&gt; LinderaResult&lt;()&gt; {
   }
 }
 </code></pre>
+<h3 id="japanese_dependency_pair"><a class="header" href="#japanese_dependency_pair">japanese_dependency_pair</a></h3>
+<p>テキストのトークンを、係り受けペアに置き換えます。ほかの文節に係る文節ごとにトークンを 1 つ作り、その表層を、文節の主辞と係り先の文節の主辞の組にします。頭痛を治す なら <code>頭痛&gt;治す</code> です。ペアを索引に入れると、検索で、クエリの語を含むだけの文書より、クエリと同じ関係を述べた文書を上位にできます。語は基本形で、<code>japanese_base_form</code> と同じ読み方をします。</p>
+<p>このフィルタは、<code>japanese_dependency</code> の後に置きます。その結果を読むためで、係り受けの無いトークンは、そのことを示すエラーで断ります。テキストそのもののトークンは残らないので、ペアは、専用のトークナイザーを付けた専用のフィールドに入れます。このフィルタは、7.2.0 から、どのビルドにも入ります。<code>japanese_dependency</code> には <code>dependency</code> feature が必要です。ペアのトークンが持つものと、ペアから分からないことは、<a href="lindera-analysis/../lindera-dependency/token_filter.html#%E4%BF%82%E3%82%8A%E5%8F%97%E3%81%91%E3%83%9A%E3%82%A2">係り受けペア</a>を参照してください。</p>
+<p><strong>パラメータ:</strong></p>
+<div class="table-wrapper"><table><thead><tr><th>パラメータ</th><th>型</th><th>必須</th><th>説明</th></tr></thead><tbody>
+<tr><td><code>form</code></td><td>string</td><td>いいえ</td><td>ペアの形。既定の <code>word</code> は <code>&lt;word&gt;&gt;&lt;head word&gt;</code> で、たとえば <code>頭痛&gt;治す</code> です。<code>word_particle</code> は <code>&lt;word&gt;/&lt;particle&gt;&gt;&lt;head word&gt;</code> で、たとえば <code>頭痛/を&gt;治す</code> です。助詞の無い文節からは何も出しません</td></tr>
+</tbody></table>
+</div>
+<p><strong>例:</strong></p>
+<pre><code class="language-json">{
+  "kind": "japanese_dependency_pair",
+  "args": {
+    "form": "word_particle"
+  }
+}
+</code></pre>
 <h3 id="japanese_kana"><a class="header" href="#japanese_kana">japanese_kana</a></h3>
 <p>トークンテキストをひらがなとカタカナの間で相互変換します。</p>
 <p><strong>パラメータ:</strong></p>
@@ -3091,6 +3107,7 @@ fn main() -&gt; lindera::LinderaResult&lt;()&gt; {
 <li><strong>文で終わらない文字列。</strong> クエリは名詞で終わり、句点が無いことがよくあります。Lindera 7.1.0 は、このとき末尾の名詞を直前の文節につなげます（<a href="https://github.com/lindera/lindera/issues/1499">#1499</a>）。人を噛んだ犬 の文節は 噛んだ犬 になり、ペアは <code>人&gt;犬</code> です。句点を付けると、同じ文字列から <code>人&gt;噛む</code> と <code>噛む&gt;犬</code> が得られます。こうした文字列には、解析の前に 。 を足します。</li>
 <li><strong>ペアから分からないこと。</strong> 複合語の主辞は末尾の語です。市販薬 からは 薬 が得られます。名詞を修飾する節は、節と名詞のペア <code>噛む&gt;犬</code> になり、犬が噛んだ側であることは表しません。否定はペアに入りません。頭痛は治さずに からは <code>頭痛&gt;治す</code> が得られます。また、ペアは 1 つの係り受けです。最初の文の 薬 と 解説 は係り受け 2 つ分離れていて、ペアになりません。</li>
 </ul>
+<p>7.2.0 からは、トークンフィルター <a href="lindera-dependency/./token_filter.html#%E4%BF%82%E3%82%8A%E5%8F%97%E3%81%91%E3%83%9A%E3%82%A2"><code>japanese_dependency_pair</code></a>が、このペアをトークナイザーの中で作ります。1 つのフィルターが 1 つの形を出します。上のようなプログラムを書けない場所では設定ファイルにこのフィルターを書き、ペアのフィールドのトークナイザーにもこのフィルターを付けます。</p>
 <p>検索エンジンで動く例は <a href="https://github.com/lindera/lindera-tantivy#search-with-dependency-pairs">lindera-tantivy</a> にあります。<code>examples/dependency_pairs.rs</code> が 11 件の文書のペアを Tantivy の索引に入れ、README が 3 つのクエリについて、語だけの順位とペアを加えた順位を並べて示しています。</p>
 <h2 id="結果をどこまで信じてよいか"><a class="header" href="#結果をどこまで信じてよいか">結果をどこまで信じてよいか</a></h2>
 <p>解析は、UD Japanese-GSD で学習した統計的なモデルによるもので、誤る文があります。</p>
@@ -4488,6 +4505,64 @@ fn main() -&gt; lindera::LinderaResult&lt;()&gt; {
 <pre><code class="language-text">japanese_dependency: token 1 ("赤い") is at position 2 with a length of 1: an earlier token filter removed or joined tokens; put this filter before it
 </code></pre>
 <p>これは、トークンの位置から見分けています。見分けられず、エラーなしに誤った解析になるものもあります。前のフィルターが書き換えた表層や素性（<code>japanese_base_form</code>、<code>lowercase</code>）と、テキストの末尾から消されたトークンです。文字フィルターは、辞書が読む前のテキストを変えます。これも、モデルが学習したテキストではなくなります。</p>
+<h2 id="係り受けペア"><a class="header" href="#係り受けペア">係り受けペア</a></h2>
+<p>トークンフィルター <code>japanese_dependency_pair</code> は、7.2.0 から使えます。<code>japanese_dependency</code> が書き込んだ結果を、検索エンジンの term に変えます。<code>japanese_dependency</code> の後に置くと、テキストのトークンを、ほかの文節に係る文節ごとのトークン 1 つに置き換えます。これが<strong>係り受けペア</strong>で、文節の主辞と、係り先の文節の主辞の組です。ペアの使いみちは、<a href="lindera-dependency/./reading_the_result.html#%E6%A4%9C%E7%B4%A2%E3%81%A7%E4%BD%BF%E3%81%86-%E4%BF%82%E3%82%8A%E5%8F%97%E3%81%91%E3%83%9A%E3%82%A2">検索で使う: 係り受けペア</a>にあります。</p>
+<pre><code class="language-shell">echo '頭痛を治す薬。' | lindera tokenize --dict embedded://ipadic --output wakati \
+    --token-filter 'japanese_dependency:{"model":"ipadic.model"}' \
+    --token-filter 'japanese_dependency_pair:{}'
+</code></pre>
+<pre><code class="language-text">頭痛&gt;治す 治す&gt;薬
+</code></pre>
+<p>引数 <code>form</code> で、2 つの形のどちらかを選びます。</p>
+<div class="table-wrapper"><table><thead><tr><th><code>form</code></th><th>ペア</th><th>頭痛を治す薬。 の結果</th></tr></thead><tbody>
+<tr><td><code>word</code>（既定）</td><td><code>&lt;word&gt;&gt;&lt;head word&gt;</code></td><td><code>頭痛&gt;治す</code> と <code>治す&gt;薬</code></td></tr>
+<tr><td><code>word_particle</code></td><td><code>&lt;word&gt;/&lt;particle&gt;&gt;&lt;head word&gt;</code></td><td><code>頭痛/を&gt;治す</code></td></tr>
+</tbody></table>
+</div>
+<ul>
+<li>文節の<strong>語</strong>は、主辞の基本形です。トークンフィルター <code>japanese_base_form</code> と同じ読み方をするので、治す と 治さ は同じペアになります。</li>
+<li><strong>助詞</strong>は、文節の機能語が助詞のときの、その語です。<code>word_particle</code> では、助詞の無い文節からペアは出ません。表の 治す がそうです。</li>
+<li>助詞なしのペアは役割を区別せず、助詞つきのペアは区別します。犬が人を噛んだ。人が犬を噛んだ。 は、<code>word</code> では <code>犬&gt;噛む</code>、<code>人&gt;噛む</code>、<code>人&gt;噛む</code>、<code>犬&gt;噛む</code> になり、<code>word_particle</code> では <code>犬/が&gt;噛む</code>、<code>人/を&gt;噛む</code>、<code>人/が&gt;噛む</code>、<code>犬/を&gt;噛む</code> になります。形ごとにトークナイザーを 1 つずつ用意して 2 つのフィールドに入れ、検索では 2 つ目の重みを大きくします。</li>
+<li>文の最後の文節はどこにも係らないので、ペアになりません。主辞の無い文節と、係り先に主辞が無い文節も同じです。同じペアがテキストに 2 回あれば、犬の例のように 2 回出します。</li>
+<li>区切りの <code>&gt;</code> と <code>/</code> は、語がそれを含むときも、そのまま書きます。</li>
+</ul>
+<p>ペアのトークンは、係る側の文節の主辞のトークンを、4 つの点で変えたものです。<code>surface</code> はペアです。バイト位置は、その文節の先頭から、係り先の文節の終わりまでです。位置は、ペアの中での順番で、0 から数えます。位置の長さは 1 です。トークンの詳細と <code>dependency</code> はそのまま残るので、JSON の出力には、その語の品詞と、係り受けの点数があります。<code>頭痛/を&gt;治す</code> のトークンは、次のとおりです。</p>
+<pre><code class="language-json">{
+  "base_form": "頭痛",
+  "byte_end": 15,
+  "byte_start": 0,
+  "conjugation_form": "*",
+  "conjugation_type": "*",
+  "dependency": {
+    "bunsetsu": 0,
+    "head": 1,
+    "role": "head",
+    "score": 1.8178298786960385,
+    "sentence": 0
+  },
+  "part_of_speech": "名詞",
+  "part_of_speech_subcategory_1": "一般",
+  "part_of_speech_subcategory_2": "*",
+  "part_of_speech_subcategory_3": "*",
+  "pronunciation": "ズツー",
+  "reading": "ズツウ",
+  "surface": "頭痛/を&gt;治す",
+  "word_id": 379590
+}
+</code></pre>
+<p>このフィルターは、トークンを読むだけでモデルが要らないので、どのビルドにも入ります。前に <code>japanese_dependency</code> が無いと読むものが無く、最初のテキストでエラーになります。</p>
+<pre><code class="language-text">Error: LinderaError { kind: Args, source: japanese_dependency_pair: token 0 ("頭痛") has no dependency; put the token filter japanese_dependency before this one }
+</code></pre>
+<p>名詞で終わるテキストに要る句点を、このフィルターは足せません（<a href="https://github.com/lindera/lindera/issues/1499">#1499</a>）。人を噛んだ犬 は <code>人&gt;犬</code> になり、人を噛んだ犬。 は <code>人&gt;噛む</code> と <code>噛む&gt;犬</code> になります。クエリのようなテキストには、トークナイズの前に 。 を足します。</p>
+<p>設定ファイルでは、<code>japanese_dependency</code> の後に 1 つ足すだけです。</p>
+<pre><code class="language-yaml">token_filters:
+  - kind: "japanese_dependency"
+    args:
+      model: "/path/to/ipadic.model"
+  - kind: "japanese_dependency_pair"
+    args:
+      form: "word_particle"
+</code></pre>
 <h2 id="辞書-1"><a class="header" href="#辞書-1">辞書</a></h2>
 <p>モデルは、別の辞書のトークンに対して、失敗せずに誤った答えを返します。フィルターは、トークンの辞書の名前をモデルファイルの中の名前と比べ、違えば止まります。</p>
 <pre><code class="language-text">the model is for the dictionary "unidic", and the morphemes are of "ipadic"
