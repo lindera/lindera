@@ -172,6 +172,29 @@ Put this filter before any token filter that removes, joins or rewrites tokens: 
 }
 ```
 
+### japanese_dependency_pair
+
+Replaces the tokens of a text with its dependency pairs: for each bunsetsu that depends on another, one token whose surface is the head word of the bunsetsu with the head word of the bunsetsu it depends on, such as `頭痛>治す` for 頭痛を治す. An index of the pairs lets a search prefer the documents that state the relation of a query over the ones that only have its words. The words are base forms, read as `japanese_base_form` reads them.
+
+Put this filter after `japanese_dependency`, whose result it reads: a token without a dependency is refused with an error that says so. Nothing of the text is left among the tokens, so the pairs go to a field of their own, with a tokenizer of its own. The filter is in every build, from 7.2.0 on; `japanese_dependency` needs the `dependency` feature. See [Dependency pairs](../lindera-dependency/token_filter.md#dependency-pairs) for what a pair token holds and what the pairs do not tell.
+
+**Parameters:**
+
+| Argument | Type | Required | Description |
+| --- | --- | --- | --- |
+| `form` | string | No | The form of a pair. `word`, the default, gives `<word>><head word>`, such as `頭痛>治す`. `word_particle` gives `<word>/<particle>><head word>`, such as `頭痛/を>治す`, and nothing for a bunsetsu without a particle |
+
+**Example:**
+
+```json
+{
+  "kind": "japanese_dependency_pair",
+  "args": {
+    "form": "word_particle"
+  }
+}
+```
+
 ### japanese_kana
 
 Converts token text between hiragana and katakana.

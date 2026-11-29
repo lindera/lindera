@@ -5,6 +5,7 @@ mod compound;
 /// - `japanese_base_form`: Contains the Japanese base form token filter.
 /// - `japanese_compound_word`: Contains the Japanese compound word token filter.
 /// - `japanese_dependency`: Contains the Japanese dependency token filter (feature `dependency`).
+/// - `japanese_dependency_pair`: Contains the Japanese dependency pair token filter.
 /// - `japanese_kana`: Contains the Japanese kana token filter.
 /// - `japanese_katakana_stem`: Contains the Japanese katakana stem token filter.
 /// - `japanese_keep_tags`: Contains the Japanese keep tags token filter.
@@ -41,6 +42,7 @@ pub mod japanese_base_form;
 pub mod japanese_compound_word;
 #[cfg(feature = "dependency")]
 pub mod japanese_dependency;
+pub mod japanese_dependency_pair;
 pub mod japanese_kana;
 pub mod japanese_katakana_stem;
 pub mod japanese_keep_tags;
@@ -76,6 +78,9 @@ use crate::token_filter::japanese_compound_word::{
 #[cfg(feature = "dependency")]
 use crate::token_filter::japanese_dependency::{
     JAPANESE_DEPENDENCY_TOKEN_FILTER_NAME, JapaneseDependencyTokenFilter,
+};
+use crate::token_filter::japanese_dependency_pair::{
+    JAPANESE_DEPENDENCY_PAIR_TOKEN_FILTER_NAME, JapaneseDependencyPairTokenFilter,
 };
 use crate::token_filter::japanese_kana::{
     JAPANESE_KANA_TOKEN_FILTER_NAME, JapaneseKanaTokenFilter,
@@ -214,6 +219,9 @@ impl TokenFilterLoader {
                 return Err(LinderaErrorKind::FeatureDisabled.with_error(anyhow::anyhow!(
                     "the token filter japanese_dependency needs a build with the feature `dependency`"
                 )));
+            }
+            JAPANESE_DEPENDENCY_PAIR_TOKEN_FILTER_NAME => {
+                BoxTokenFilter::from(JapaneseDependencyPairTokenFilter::from_config(value)?)
             }
             JAPANESE_KANA_TOKEN_FILTER_NAME => {
                 BoxTokenFilter::from(JapaneseKanaTokenFilter::from_config(value)?)

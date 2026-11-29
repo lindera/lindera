@@ -445,6 +445,8 @@ With the same line in `Cargo.toml` and the same two arguments as the program abo
 - **A text that does not end a sentence.** A query often ends with a noun and has no period. Lindera 7.1.0 then joins the noun to the bunsetsu before it ([#1499](https://github.com/lindera/lindera/issues/1499)): 人を噛んだ犬 has the bunsetsu 噛んだ犬, and gives `人>犬`. With a period after it, the same text gives `人>噛む` and `噛む>犬`. Add 。 to such a text before the analysis.
 - **What a pair does not say.** The head word of a compound is its last word: 市販薬 gives 薬. A clause that modifies a noun gives the pair of the clause and the noun, `噛む>犬`, and not that the dog is the one who bit. Negation is not in a pair: 頭痛は治さずに gives `頭痛>治す`. And a pair is one dependency: 薬 and 解説 in the first text, two dependencies apart, are in no pair.
 
+From 7.2.0 on, the token filter [`japanese_dependency_pair`](./token_filter.md#dependency-pairs) makes these pairs inside the tokenizer, one form for a filter. It is what a configuration file names where a program like the one above cannot be written, and what a tokenizer of a field of pairs has.
+
 [lindera-tantivy](https://github.com/lindera/lindera-tantivy#search-with-dependency-pairs) has an example that runs on a search engine: its `examples/dependency_pairs.rs` indexes the pairs of eleven documents with Tantivy, and its README shows the ranking of three queries by the words alone next to the ranking with the pairs.
 
 ## How far to trust the result

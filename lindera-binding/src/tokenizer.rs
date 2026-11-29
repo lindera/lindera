@@ -1744,6 +1744,38 @@ mod tests {
             views.iter().map(|view| view.surface.as_str()).collect()
         }
 
+        /// The token filter `japanese_dependency_pair` (#1502) is one more
+        /// name of the loader: it needs nothing of a binding.
+        #[test]
+        fn the_pair_filter_after_it_gives_the_pairs() {
+            let mut builder = builder();
+            builder.append_token_filter("japanese_dependency", &json!({ "model": MODEL_FILE }));
+            builder.append_token_filter(
+                "japanese_dependency_pair",
+                &json!({ "form": "word_particle" }),
+            );
+            let tokenizer = builder.build().expect("tokenizer");
+            let views = tokenizer.tokenize(TEXT).expect("tokens");
+            // A pair has the dependency of its word: 彼 and 本.
+            assert_eq!(
+                written(&views),
+                [
+                    ("彼/は>本", Some((0, Some(1), "head"))),
+                    ("本/を>読む", Some((1, Some(2), "head"))),
+                ]
+            );
+
+            // Without the dependencies, the first text is refused.
+            let mut builder = self::builder();
+            builder.append_token_filter("japanese_dependency_pair", &json!({}));
+            let tokenizer = builder.build().expect("tokenizer");
+            let error = match tokenizer.tokenize(TEXT) {
+                Ok(_) => panic!("tokens without dependencies gave pairs"),
+                Err(error) => error.to_string(),
+            };
+            assert!(error.contains("has no dependency"), "{error}");
+        }
+
         #[test]
         fn a_view_has_the_dependency_the_filter_wrote() {
             let mut builder = builder();

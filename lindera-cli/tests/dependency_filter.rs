@@ -108,6 +108,57 @@ fn a_model_file_that_cannot_be_read_ends_the_command_with_its_path() {
     assert!(output.stdout.is_empty());
 }
 
+/// The token filter `japanese_dependency_pair` after it (#1502): the pairs
+/// of the dependencies, in the two forms.
+#[test]
+fn the_pair_filter_after_it_writes_the_pairs() {
+    let filter = filter();
+    let text = "彼は本を読んだ。\n";
+    // Without a form, the pairs have the words alone.
+    let words = tokenize(
+        &[
+            "--output",
+            "wakati",
+            "--token-filter",
+            &filter,
+            "--token-filter",
+            "japanese_dependency_pair:{}",
+        ],
+        text,
+    );
+    assert_eq!(words, "彼>本 本>読む\n");
+    let with_particles = tokenize(
+        &[
+            "--output",
+            "wakati",
+            "--token-filter",
+            &filter,
+            "--token-filter",
+            "japanese_dependency_pair:{\"form\":\"word_particle\"}",
+        ],
+        text,
+    );
+    assert_eq!(with_particles, "彼/は>本 本/を>読む\n");
+}
+
+#[test]
+fn the_pair_filter_without_the_dependencies_ends_the_command_with_what_to_do() {
+    let output = Command::cargo_bin("lindera")
+        .expect("lindera binary should build")
+        .args(["tokenize", "--dict", "embedded://ipadic", "--token-filter"])
+        .arg("japanese_dependency_pair:{}")
+        .write_stdin("彼は本を読んだ。\n")
+        .output()
+        .unwrap();
+    assert!(!output.status.success());
+    let stderr = String::from_utf8_lossy(&output.stderr);
+    assert!(
+        stderr.contains("put the token filter japanese_dependency before this one"),
+        "{stderr}"
+    );
+    assert!(output.stdout.is_empty());
+}
+
 /// The `--token-filter` argument of the filter with the embedded model.
 fn embedded_filter() -> String {
     format!(
