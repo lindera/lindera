@@ -2964,6 +2964,134 @@ fn main() -&gt; lindera::LinderaResult&lt;()&gt; {
 <li><strong>1 文ずつ扱う</strong>。文節の番号は、文ごとに 0 から始まります。複数の文からなるテキストでは、トークンの <code>sentence</code> が文ごとに変わるので、文節は文ごとに組み立てます。<a href="lindera-dependency/./token_filter.html#%E6%96%87">文</a>を参照してください。</li>
 </ul>
 <p>同じ欄が、<a href="lindera-dependency/./token_filter.html#%E3%83%90%E3%82%A4%E3%83%B3%E3%83%87%E3%82%A3%E3%83%B3%E3%82%B0%E3%81%8B%E3%82%89">バインディング</a>のトークンと、<code>lindera tokenize</code> の JSON の出力にもあります。ほかの言語でも、プログラムは同じ形になります。</p>
+<h3 id="検索で使う-係り受けペア"><a class="header" href="#検索で使う-係り受けペア">検索で使う: 係り受けペア</a></h3>
+<p>検索エンジンでは、クエリの語を含む文書のうち、同じ関係を述べている文書を上位にするために結果を使えます。クエリ 頭痛を治す薬 の語は 頭痛, 治す, 薬 です。頭痛薬の選び方の文章にも、薬で頭痛が起きるという文章にも、この 3 語があります。違いは係り受けにあります。クエリと 1 つ目の文章では、頭痛を が 治す に係ります。</p>
+<p><strong>係り受けペア</strong>は、1 つの係り受けを 1 つの term として書いたものです。文節の主辞と、その係り先の文節の主辞を組にします。形は 2 つあります。</p>
+<ul>
+<li><code>&lt;word&gt;&gt;&lt;head word&gt;</code>。語と、係り先の語を並べます。たとえば <code>頭痛&gt;治す</code> です。</li>
+<li><code>&lt;word&gt;/&lt;particle&gt;&gt;&lt;head word&gt;</code>。語に助詞を添えます。たとえば <code>頭痛/を&gt;治す</code> です。機能語が助詞である文節から作ります。</li>
+</ul>
+<p>語には基本形を使うので、治す と 治さ は同じペアになります。</p>
+<p>次のプログラムは、8 つの文字列のペアを出力します。</p>
+<pre><pre class="playground"><code class="language-rust">use std::collections::BTreeMap;
+use std::path::Path;
+
+use lindera::analysis::token_filter::BoxTokenFilter;
+use lindera::analysis::token_filter::japanese_dependency::JapaneseDependencyTokenFilter;
+use lindera::analysis::tokenizer::Tokenizer;
+use lindera::dictionary::load_dictionary;
+use lindera::mode::Mode;
+use lindera::segmenter::Segmenter;
+use lindera::token::{BunsetsuRole, Token};
+
+/// What a pair needs of a bunsetsu.
+struct Bunsetsu {
+    /// The bunsetsu it depends on.
+    head: Option&lt;u32&gt;,
+    /// The base form of its head word.
+    word: Option&lt;String&gt;,
+    /// Its function word, when that is a particle.
+    particle: Option&lt;String&gt;,
+}
+
+/// The dependency pairs of a text: `&lt;word&gt;&gt;&lt;head word&gt;` for each bunsetsu
+/// that depends on another, and `&lt;word&gt;/&lt;particle&gt;&gt;&lt;head word&gt;` too when the
+/// bunsetsu has a particle.
+fn pairs_of(tokens: &amp;mut [Token]) -&gt; Vec&lt;String&gt; {
+    // The bunsetsu, by the number of their sentence and their number in it.
+    let mut bunsetsu: BTreeMap&lt;(u32, u32), Bunsetsu&gt; = BTreeMap::new();
+    for token in tokens {
+        let Some(dependency) = token.dependency().cloned() else {
+            continue;
+        };
+        let surface = token.surface.to_string();
+        let is_particle = token.get_detail(0) == Some("助詞");
+        let base_form = match token.get("base_form") {
+            Some(form) if form != "*" =&gt; form.to_string(),
+            _ =&gt; surface.clone(),
+        };
+        let one = bunsetsu
+            .entry((dependency.sentence, dependency.bunsetsu))
+            .or_insert(Bunsetsu {
+                head: dependency.head,
+                word: None,
+                particle: None,
+            });
+        match dependency.role {
+            BunsetsuRole::Head | BunsetsuRole::HeadAndFunction =&gt; one.word = Some(base_form),
+            BunsetsuRole::Function if is_particle =&gt; one.particle = Some(surface),
+            _ =&gt; {}
+        }
+    }
+
+    let mut pairs = Vec::new();
+    for (&amp;(sentence, _), one) in &amp;bunsetsu {
+        let head = one.head.and_then(|head| bunsetsu.get(&amp;(sentence, head)));
+        let (Some(word), Some(head_word)) = (&amp;one.word, head.and_then(|head| head.word.as_ref()))
+        else {
+            continue;
+        };
+        pairs.push(format!("{word}&gt;{head_word}"));
+        if let Some(particle) = &amp;one.particle {
+            pairs.push(format!("{word}/{particle}&gt;{head_word}"));
+        }
+    }
+    pairs
+}
+
+fn main() -&gt; lindera::LinderaResult&lt;()&gt; {
+    // The paths that `lindera dictionary download ipadic` and
+    // `lindera dependency download ipadic` print.
+    let mut args = std::env::args().skip(1);
+    let dictionary = args.next().expect("the directory of the dictionary");
+    let model = args.next().expect("the model file");
+
+    let dictionary = load_dictionary(&amp;dictionary)?;
+    let mut tokenizer = Tokenizer::new(Segmenter::new(Mode::Normal, dictionary, None));
+    let filter = JapaneseDependencyTokenFilter::from_path(Path::new(&amp;model))?;
+    tokenizer.append_token_filter(BoxTokenFilter::from(filter));
+
+    for text in [
+        "頭痛を素早く治す市販薬の選び方を解説する。",
+        "この薬を飲むと頭痛になることがある。",
+        "頭痛は治さずに放置した。",
+        "犬が人を噛んだ。",
+        "人が犬を噛んだ。",
+        "人が犬に噛まれた。",
+        "人を噛んだ犬。",
+        "人を噛んだ犬",
+    ] {
+        let mut tokens = tokenizer.tokenize(text)?;
+        println!("{text}");
+        println!("  {}", pairs_of(&amp;mut tokens).join(" "));
+    }
+    Ok(())
+}</code></pre></pre>
+<p>上のプログラムと同じ <code>Cargo.toml</code> の指定と 2 つの引数で実行すると、次のように出力します。</p>
+<pre><code class="language-text">頭痛を素早く治す市販薬の選び方を解説する。
+  頭痛&gt;治す 頭痛/を&gt;治す 素早い&gt;治す 治す&gt;薬 薬&gt;選び方 薬/の&gt;選び方 選び方&gt;解説 選び方/を&gt;解説
+この薬を飲むと頭痛になることがある。
+  この&gt;薬 薬&gt;飲む 薬/を&gt;飲む 飲む&gt;なる 飲む/と&gt;なる 頭痛&gt;なる 頭痛/に&gt;なる
+頭痛は治さずに放置した。
+  頭痛&gt;治す 頭痛/は&gt;治す 治す&gt;放置 治す/に&gt;放置
+犬が人を噛んだ。
+  犬&gt;噛む 犬/が&gt;噛む 人&gt;噛む 人/を&gt;噛む
+人が犬を噛んだ。
+  人&gt;噛む 人/が&gt;噛む 犬&gt;噛む 犬/を&gt;噛む
+人が犬に噛まれた。
+  人&gt;噛む 人/が&gt;噛む 犬&gt;噛む 犬/に&gt;噛む
+人を噛んだ犬。
+  人&gt;噛む 人/を&gt;噛む 噛む&gt;犬
+人を噛んだ犬
+  人&gt;犬 人/を&gt;犬
+</code></pre>
+<ul>
+<li><strong>索引に入れる。</strong> 文書のペアは、本文とは別のフィールドに、それ以上分割しない term として入れます。クエリは語で文書を探し、クエリのペアを持つ文書の点数を上げます。ペアは点数を上げるために使い、絞り込みには使いません。解析は一部の文節で誤りますし（<a href="lindera-dependency/reading_the_result.html#%E7%B5%90%E6%9E%9C%E3%82%92%E3%81%A9%E3%81%93%E3%81%BE%E3%81%A7%E4%BF%A1%E3%81%98%E3%81%A6%E3%82%88%E3%81%84%E3%81%8B">結果をどこまで信じてよいか</a>）、同じことを別の語で述べた文章（人 に対する 通行人）は、クエリと共通のペアを持たないためです。</li>
+<li><strong>助詞つきのペアは役割を区別する。</strong> 犬が人を噛んだ。 と 人が犬を噛んだ。 は、助詞なしのペアが <code>犬&gt;噛む</code> と <code>人&gt;噛む</code> で同じです。違うのは助詞つきのペアで、<code>犬/が&gt;噛む</code> と <code>犬/を&gt;噛む</code> です。助詞つきのペアの重みを大きくします。ただし、助詞は役割そのものではありません。受け身の 人が犬に噛まれた。 では、噛まれた側に が が付きます。</li>
+<li><strong>文で終わらない文字列。</strong> クエリは名詞で終わり、句点が無いことがよくあります。Lindera 7.1.0 は、このとき末尾の名詞を直前の文節につなげます（<a href="https://github.com/lindera/lindera/issues/1499">#1499</a>）。人を噛んだ犬 の文節は 噛んだ犬 になり、ペアは <code>人&gt;犬</code> です。句点を付けると、同じ文字列から <code>人&gt;噛む</code> と <code>噛む&gt;犬</code> が得られます。こうした文字列には、解析の前に 。 を足します。</li>
+<li><strong>ペアから分からないこと。</strong> 複合語の主辞は末尾の語です。市販薬 からは 薬 が得られます。名詞を修飾する節は、節と名詞のペア <code>噛む&gt;犬</code> になり、犬が噛んだ側であることは表しません。否定はペアに入りません。頭痛は治さずに からは <code>頭痛&gt;治す</code> が得られます。また、ペアは 1 つの係り受けです。最初の文の 薬 と 解説 は係り受け 2 つ分離れていて、ペアになりません。</li>
+</ul>
+<p>検索エンジンで動く例は <a href="https://github.com/lindera/lindera-tantivy#search-with-dependency-pairs">lindera-tantivy</a> にあります。<code>examples/dependency_pairs.rs</code> が 11 件の文書のペアを Tantivy の索引に入れ、README が 3 つのクエリについて、語だけの順位とペアを加えた順位を並べて示しています。</p>
 <h2 id="結果をどこまで信じてよいか"><a class="header" href="#結果をどこまで信じてよいか">結果をどこまで信じてよいか</a></h2>
 <p>解析は、UD Japanese-GSD で学習した統計的なモデルによるもので、誤る文があります。</p>
 <p><strong>どのくらい正しいか</strong>。評価用のファイルで、テキストから解析すると、文節の係り先が正しいのは、100 文節のうち約 85 文節です（UD Japanese-GSD の dev で 85.39%、test で 84.47%、UD Japanese-PUD で 86.19%）。係り先の無い、文の最後の文節は数えていません。係り先の誤りは、文節の区切りの誤りからも、解析器からも生じます。正しい文節を与えると、解析器だけでは 90.11%、88.53%、88.81% が正しくなります。数字と、UniDic の数字は、<a href="lindera-dependency/./parsing.html#%E7%B2%BE%E5%BA%A6">係り受けの解析</a>にあります。</p>
