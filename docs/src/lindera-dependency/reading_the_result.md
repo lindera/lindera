@@ -59,12 +59,12 @@ The result comes in two forms, with the same content:
 * 0 6D 0/1 0.000000
 太郎	名詞,固有名詞,人名,名,*,*,太郎,タロウ,タロー
 は	助詞,係助詞,*,*,*,*,は,ハ,ワ
-* 1 2D 0/0 0.865880
+* 1 2D 0/0 0.854030
 昨日	名詞,副詞可能,*,*,*,*,昨日,キノウ,キノー
-* 2 4D 0/1 1.393004
+* 2 4D 0/1 1.385440
 買っ	動詞,自立,*,*,五段・ワ行促音便,連用タ接続,買う,カッ,カッ
 た	助動詞,*,*,*,特殊・タ,基本形,た,タ,タ
-* 3 4D 0/0 1.364588
+* 3 4D 0/0 1.360641
 新しい	形容詞,自立,*,*,形容詞・イ段,基本形,新しい,アタラシイ,アタラシイ
 * 4 6D 0/1 0.000000
 本	名詞,一般,*,*,*,*,本,ホン,ホン
@@ -79,7 +79,7 @@ The result comes in two forms, with the same content:
 EOS
 ```
 
-A line that starts with `*` opens a bunsetsu, and the lines under it are its morphemes. Take `* 2 4D 0/1 1.393004`:
+A line that starts with `*` opens a bunsetsu, and the lines under it are its morphemes. Take `* 2 4D 0/1 1.385440`:
 
 | Part | Here | Meaning |
 | --- | --- | --- |
@@ -87,7 +87,7 @@ A line that starts with `*` opens a bunsetsu, and the lines under it are its mor
 | The number of its head | `4` | 買った depends on bunsetsu 4, 本を. `-1` for the last bunsetsu, which has no head |
 | The letter | `D` | A dependency. The parser gives every dependency this letter; the other letters of the format (`P`, `A`, `I`) are kinds of dependency that only annotated data has |
 | The two positions | `0/1` | The head word is morpheme 0 of the bunsetsu (買っ) and the function word morpheme 1 (た) |
-| The score | `1.393004` | The score of the decision: see [The score](#the-score) |
+| The score | `1.385440` | The score of the decision: see [The score](#the-score) |
 
 Read bunsetsu by bunsetsu, the sentence is:
 
@@ -118,10 +118,10 @@ The surface of each token of the JSON output with the fields of its `dependency`
 | --- | --- | --- | --- | --- | --- |
 | 太郎 | 0 | 0 | 4 | `head` | 0.0 |
 | は | 0 | 0 | 4 | `function` | 0.0 |
-| 花子 | 0 | 1 | 2 | `head` | 0.9120563246694273 |
-| が | 0 | 1 | 2 | `function` | 0.9120563246694273 |
-| 書い | 0 | 2 | 3 | `head` | 1.0015680641261748 |
-| た | 0 | 2 | 3 | `function` | 1.0015680641261748 |
+| 花子 | 0 | 1 | 2 | `head` | 0.9022112173766716 |
+| が | 0 | 1 | 2 | `function` | 0.9022112173766716 |
+| 書い | 0 | 2 | 3 | `head` | 0.9992820743791815 |
+| た | 0 | 2 | 3 | `function` | 0.9992820743791815 |
 | 手紙 | 0 | 3 | 4 | `head` | 0.0 |
 | を | 0 | 3 | 4 | `function` | 0.0 |
 | 読ん | 0 | 4 | `null` | `head` | 0.0 |
@@ -437,32 +437,68 @@ With the same line in `Cargo.toml` and the same two arguments as the program abo
 人を噛んだ犬。
   人>噛む 人/を>噛む 噛む>犬
 人を噛んだ犬
-  人>犬 人/を>犬
+  人>噛む 人/を>噛む 噛む>犬
 ```
 
 - **In an index.** The pairs of a document go into a field of their own, apart from the text, as terms that are not cut again. A query finds the documents by its words, and a document that has a pair of the query gets a higher score. The pairs raise a score and do not filter: the analysis is wrong for some bunsetsu ([How far to trust the result](#how-far-to-trust-the-result)), and a text that says the same with another word (通行人 for 人) has no pair in common with the query.
 - **The pairs with a particle tell the roles apart.** 犬が人を噛んだ。 and 人が犬を噛んだ。 have the same two pairs without a particle, `犬>噛む` and `人>噛む`, and differ in the pairs with one: `犬/が>噛む` against `犬/を>噛む`. Give the pairs with a particle more weight. The particle is not the role, though: in the passive 人が犬に噛まれた。, the one who is bitten has が.
-- **A text that does not end a sentence.** A query often ends with a noun and has no period. Lindera 7.1.0 then joins the noun to the bunsetsu before it ([#1499](https://github.com/lindera/lindera/issues/1499)): 人を噛んだ犬 has the bunsetsu 噛んだ犬, and gives `人>犬`. With a period after it, the same text gives `人>噛む` and `噛む>犬`. Add 。 to such a text before the analysis.
+- **A text that does not end a sentence.** A query often ends with a noun and has no period. It gives the pairs it gives with one: 人を噛んだ犬 and 人を噛んだ犬。 both have `人>噛む` and `噛む>犬`. Lindera 7.1 joined the last noun to the bunsetsu before it, which gave `人>犬`, and a 。 had to be added to such a text; from 7.2 on the chunker is trained with texts that have no period ([#1499](https://github.com/lindera/lindera/issues/1499)).
 - **What a pair does not say.** The head word of a compound is its last word: 市販薬 gives 薬. A clause that modifies a noun gives the pair of the clause and the noun, `噛む>犬`, and not that the dog is the one who bit. Negation is not in a pair: 頭痛は治さずに gives `頭痛>治す`. And a pair is one dependency: 薬 and 解説 in the first text, two dependencies apart, are in no pair.
 
 From 7.2.0 on, the token filter [`japanese_dependency_pair`](./token_filter.md#dependency-pairs) makes these pairs inside the tokenizer, one form for a filter. It is what a configuration file names where a program like the one above cannot be written, and what a tokenizer of a field of pairs has.
 
 [lindera-tantivy](https://github.com/lindera/lindera-tantivy#search-with-dependency-pairs) has an example that runs on a search engine: its `examples/dependency_pairs.rs` indexes the pairs of eleven documents with Tantivy, and its README shows the ranking of three queries by the words alone next to the ranking with the pairs.
 
+### Order, relation or meaning
+
+Three kinds of search look at three things:
+
+| Search | What has to match | What it is |
+| --- | --- | --- |
+| Phrase search | The **order**: the words of the query, next to each other | Exact, on the surface |
+| Dependency pairs | The **relation**: which word depends on which, inside one sentence | Exact, on the structure |
+| Vector search | The **meaning**: how near the text is to the query | Approximate |
+
+**Next to phrase search.** A phrase matches where its tokens stand in a row, and a pair where the relation holds, whatever stands in between. The query 人を噛んだ, as the phrase 人 / を / 噛ん / だ and as the pair `人/を>噛む`:
+
+| Text | The phrase | Its pairs with a particle | The pair |
+| --- | --- | --- | --- |
+| 人を噛んだ犬 | Yes | `人/を>噛む` | Yes |
+| 人を強く噛んだ犬 | No | `人/を>噛む` | Yes |
+| 人を昨日公園で噛んだ犬 | No | `人/を>噛む` `公園/で>噛む` | Yes |
+| 犬が人を噛んだ | Yes | `犬/が>噛む` `人/を>噛む` | Yes |
+| 人を犬が噛んだ | No | `人/を>噛む` `犬/が>噛む` | Yes |
+| 犬を噛んだ人 | No | `犬/を>噛む` | No |
+| 人を見て、犬が骨を噛んだ | No | `人/を>見る` `見る/て>噛む` `犬/が>噛む` `骨/を>噛む` | No |
+
+A word between the two (強く, 昨日公園で) or another order (人を犬が噛んだ) breaks the phrase and leaves the pair. A phrase search that allows words in between finds the second and the third text again, and with them texts in which 人を and 噛んだ are near each other without belonging together, as in the last one, where 人を depends on 見て.
+
+**Next to vector search.** A vector search ranks texts by how near their meaning is to the query, with an embedding model. It finds another wording of the same thing, which no pair does: 噛みついた is another word than 噛んだ. It is weaker where the words are the same and the relation is the other way round, as 人を噛んだ犬 and 犬を噛んだ人 are, since the two texts are close to each other for most models; the pairs of the two are different terms. A pair either matches or does not, and the pair that matched says why a document was found.
+
+A pair is a term of an inverted index, like a word. A search with pairs is as fast as a full-text search is, on the same index, and needs neither an embedding model nor a GPU; the cost is at indexing time, where the text is analyzed.
+
+**What the pairs do not do.**
+
+- The roles are told apart by the pairs with a particle only: 人を噛んだ and 人が噛んだ both give `人>噛む`.
+- A clause that modifies a noun and a sentence with the same event have different pairs: 人を噛んだ犬 gives `噛む>犬`, and 犬が人を噛んだ gives `犬/が>噛む`.
+- Where the analysis is wrong, a pair is missing or is another one ([How far to trust the result](#how-far-to-trust-the-result)). A phrase search does not depend on an analysis.
+
+The three go together. The words and the phrases of a query find the documents, a vector search adds those that say it in other words, and the pairs raise the documents that say the same relation.
+
 ## How far to trust the result
 
 The analysis is a statistical model, trained on UD Japanese-GSD, and it is wrong in some sentences.
 
-**How often it is right.** On the test files, from plain text, the head of a bunsetsu is right for about 85 bunsetsu in 100 (85.39% on the dev file of UD Japanese-GSD, 84.47% on its test file, 86.19% on UD Japanese-PUD), not counting the last bunsetsu of a sentence, which has no head. A wrong head can come from a bunsetsu cut at the wrong place or from the parser: with the bunsetsu given, the parser alone is right for 90.11%, 88.53% and 88.81%. [Parsing](./parsing.md#accuracy) has the numbers, and those for UniDic.
+**How often it is right.** On the test files, from plain text, the head of a bunsetsu is right for about 85 bunsetsu in 100 (85.53% on the dev file of UD Japanese-GSD, 84.57% on its test file, 86.07% on UD Japanese-PUD), not counting the last bunsetsu of a sentence, which has no head. A wrong head can come from a bunsetsu cut at the wrong place or from the parser: with the bunsetsu given, the parser alone is right for 90.09%, 88.66% and 88.72%. [Parsing](./parsing.md#accuracy) has the numbers, and those for UniDic.
 
 **A wrong answer**: 私は友人と京都の古い寺を訪ねた。
 
 | | Bunsetsu | Depends on | Score |
 | --- | --- | --- | --- |
 | 0 | 私は | 5 訪ねた。 | 0.000000 |
-| 1 | 友人と | 2 京都の | 0.205908 |
-| 2 | 京都の | 4 寺を | 1.087528 |
-| 3 | 古い | 4 寺を | 1.380217 |
+| 1 | 友人と | 2 京都の | 0.194373 |
+| 2 | 京都の | 4 寺を | 1.083599 |
+| 3 | 古い | 4 寺を | 1.377646 |
 | 4 | 寺を | 5 訪ねた。 | 0.000000 |
 | 5 | 訪ねた。 | | 0.000000 |
 
@@ -472,8 +508,8 @@ The analysis is a statistical model, trained on UD Japanese-GSD, and it is wrong
 
 | | Bunsetsu | Depends on | Score |
 | --- | --- | --- | --- |
-| 0 | 美しい | 1 水車小屋の | 0.566797 |
-| 1 | 水車小屋の | 2 娘が | 1.707006 |
+| 0 | 美しい | 1 水車小屋の | 0.572737 |
+| 1 | 水車小屋の | 2 娘が | 1.691532 |
 | 2 | 娘が | 3 歌った。 | 0.000000 |
 | 3 | 歌った。 | | 0.000000 |
 
@@ -483,6 +519,6 @@ Is the mill beautiful, or the girl? Both are Japanese, and the result has one of
 
 The score of a bunsetsu is the score of the decision that attached it to its head. The parser asks, for a bunsetsu and a candidate after it, whether the first depends on the second, and attaches it when the score is above 0 ([How a sentence is parsed](./parsing.md#how-a-sentence-is-parsed)).
 
-- A score near 0 is a decision that was close. 友人と above has 0.205908, the lowest score above 0 on this page, and is the wrong one.
+- A score near 0 is a decision that was close. 友人と above has 0.194373, the lowest score above 0 on this page, and is the wrong one.
 - A larger score is not a probability, and scores are not comparable between models.
 - **The score is 0 where nothing was decided**: for a bunsetsu that depends on the last bunsetsu of its sentence, and for the last one. Those are the bunsetsu no earlier candidate took, so the last bunsetsu is what is left for them. A 0 does not say that the dependency is in doubt, and does not say that it is sure.

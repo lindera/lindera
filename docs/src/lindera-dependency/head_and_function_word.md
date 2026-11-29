@@ -101,7 +101,9 @@ What is added to CaboCha's patterns comes from a measurement. UD Japanese-GSD ma
 | Rule | GSD train | GSD dev | GSD test | PUD |
 | --- | --- | --- | --- | --- |
 | The rule of CaboCha for IPA | 85.43% | 86.30% | 84.61% | 86.70% |
-| `Schema::ipadic()` | 96.55% (54,449 / 56,396) | 96.96% (4,021 / 4,147) | 96.92% (4,370 / 4,509) | 97.46% (9,593 / 9,843) |
+| `Schema::ipadic()` | 96.54% (54,443 / 56,396) | 96.99% (4,022 / 4,147) | 96.92% (4,370 / 4,509) | 97.45% (9,592 / 9,843) |
+
+The numbers are those of Lindera 7.2, where a bunsetsu without a head word has its [first word](#a-bunsetsu-without-a-head-word) as the head word ([#1507](https://github.com/lindera/lindera/issues/1507)). With the first morpheme, as in 7.1, GSD train was 96.55% (54,449 / 56,396) with IPADIC and 97.52% (55,320 / 56,724) with `unidic`: the brackets that were head words are gone, and with IPADIC 7 bunsetsu that agreed with the corpus no longer do: in them the dictionary cuts a word so that it starts with what is a particle elsewhere (に / も / かかわら / ず, から / 揚げ). The head word is then かかわら or 揚げ, and the corpus, which marks the word at its first character, has に or から.
 
 The largest difference is the verbal noun with する (利用 / し / た): CaboCha's rule makes し the head word, the corpus the noun. The steps between the two lines, and the variants that were not taken, are in the [README of the crate](https://github.com/lindera/lindera/blob/main/lindera-dependency/README.md#agreement-with-ud-japanese-gsd).
 
@@ -148,9 +150,9 @@ The same schema with each of the three dictionaries:
 
 | Dictionary | GSD train | GSD dev | GSD test | PUD |
 | --- | --- | --- | --- | --- |
-| `unidic` | 97.52% (55,320 / 56,724) | 97.60% (4,074 / 4,174) | 97.86% (4,440 / 4,537) | 97.84% (9,676 / 9,890) |
-| `unidic-cwj` | 97.70% (55,460 / 56,763) | 97.61% (4,076 / 4,176) | 97.95% (4,451 / 4,544) | 98.16% (9,707 / 9,889) |
-| `unidic-csj` | 97.55% (55,366 / 56,759) | 97.49% (4,071 / 4,176) | 97.91% (4,448 / 4,543) | 97.91% (9,682 / 9,889) |
+| `unidic` | 97.55% (55,336 / 56,724) | 97.60% (4,074 / 4,174) | 97.93% (4,443 / 4,537) | 97.85% (9,677 / 9,890) |
+| `unidic-cwj` | 97.73% (55,475 / 56,763) | 97.61% (4,076 / 4,176) | 98.02% (4,454 / 4,544) | 98.17% (9,708 / 9,889) |
+| `unidic-csj` | 97.56% (55,374 / 56,759) | 97.44% (4,069 / 4,176) | 97.95% (4,450 / 4,543) | 97.92% (9,683 / 9,889) |
 
 - **非自立可能 is the largest step.** UniDic gives it to する, いる, ある and なる, which the pattern of CaboCha takes as head words: in 利用 / する the corpus has the noun.
 - **Not taken.** A nominal suffix that is never a head lowers GSD train to 91.14% (51,736 / 56,763): the corpus has a suffix such as 長 or 内 as the head. So does one that is not a head after a number, 96.75% (54,917 / 56,763). UniDic tags a letter of the Latin alphabet 記号,文字; taking it out of the symbols gives 97.50% (55,346 / 56,763).

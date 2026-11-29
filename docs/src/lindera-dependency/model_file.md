@@ -119,7 +119,7 @@ The archive holds one directory, `lindera-dependency-ipadic`, with three files:
 | Dictionary | IPADIC (`ipadic`), as the `lindera-ipadic` crate builds it from mecab-ipadic 2.7.0 |
 | Training data | The train file of [UD Japanese-GSD](https://github.com/UniversalDependencies/UD_Japanese-GSD) at c662dc9, [converted](./training_data.md) with IPADIC: 7,024 sentences |
 | Settings | The defaults of [`train-chunker`](./chunking.md#training-a-model) and of [`train-parser`](./parsing.md#training-a-model) |
-| Size | 6,258,554 bytes |
+| Size | 6,304,265 bytes |
 | License | MIT, with a notice: see [License of the model](#license-of-the-model) |
 
 Only the train file is used. The dev and test files of UD Japanese-GSD and UD Japanese-PUD are not seen in training, and no setting was chosen on them, so the [accuracy](./parsing.md#accuracy) measured on them is the accuracy of the file itself.
@@ -216,14 +216,14 @@ A release of Lindera publishes a model for each of the three UniDic dictionaries
 | Building it again | [`build_model.sh --dictionary <name>`](#building-it-again), with `--dict` for the directory of the dictionary |
 | Training data | The train file of UD Japanese-GSD, [converted](./training_data.md) with that dictionary: 7,024 sentences |
 | Settings | The ones of [`train-chunker`](./chunking.md#with-unidic) for UniDic, and the defaults of `train-parser` |
-| Size | 6,257,154 bytes for `unidic`, 6,258,606 for `unidic-cwj`, 6,267,189 for `unidic-csj` |
+| Size | 6,291,245 bytes for `unidic`, 6,286,506 for `unidic-cwj`, 6,308,535 for `unidic-csj` |
 | License | MIT, with a notice that carries the notice of the dictionary. UniDic is under the GPL v2.0, the LGPL v2.1 or the BSD license, at the choice of the user |
 
 A model is for one dictionary. The three UniDic dictionaries do not segment and tag alike, and the model for `unidic-cwj` is [refused](#checking-the-dictionary) with the morphemes of `unidic`. UniDic CSJ is a dictionary for spoken language, and the training data is written language.
 
 Nothing embeds UniDic to train a model: `build_model.sh` takes the directory of the dictionary with `--dict`, or installs the one of the release of the version of the workspace with `lindera dictionary download`. A release trains each model with the dictionary it has just built, measures it on the files it was not trained on, and stops when a count is not the one of the [documentation](./parsing.md#with-unidic), as it does for IPADIC.
 
-The four models, on the test file of UD Japanese-GSD converted with each dictionary, on one core of an AMD Ryzen AI Max+ 395; the speeds are sentences per second, from one run each, and differ by a few percent from one run to another:
+The four models of Lindera 7.1, on the test file of UD Japanese-GSD converted with each dictionary, on one core of an AMD Ryzen AI Max+ 395; the speeds are sentences per second, from one run each, and differ by a few percent from one run to another. They were not measured again for the models of 7.2, whose chunkers are larger (309,774 bytes for IPADIC, 396,024, 388,687 and 405,169 for the three UniDic dictionaries):
 
 | Dictionary | Size of the file (bytes) | Of which the chunker | Chunking | Parsing the bunsetsu of the answer | Chunking and parsing | From text, with the tokenizer | Loading the dictionary and the model | The token filter, microseconds per token |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -298,7 +298,7 @@ The strings are sorted so that the same strings always give the same bytes; they
 
 ## Size and speed
 
-For the default model, the chunker and the parser trained on the train file of UD Japanese-GSD with IPADIC, measured on the 542 sentences of the test file:
+For the default model of Lindera 7.1, the chunker and the parser trained on the train file of UD Japanese-GSD with IPADIC, measured on the 542 sentences of the test file. The model of 7.2 has 6,304,265 bytes, of which the chunker 309,774, and 62,251 feature strings of the parser; the speeds were not measured again for it:
 
 | | |
 | --- | --- |

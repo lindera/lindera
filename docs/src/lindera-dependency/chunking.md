@@ -89,10 +89,10 @@ On the train file of UD Japanese-GSD converted with IPADIC, this takes a few sec
 
 ```text
 train.lattice: 7024 sentences
-iterations: 126
-feature strings: 4325
-weights: 8656
-bytes: 261857
+iterations: 167
+feature strings: 5408
+weights: 10822
+bytes: 309774
 ```
 
 The output is a [model file](./model_file.md) for the dictionary `ipadic`, with the chunker as its only part. Training the same data again gives the same bytes. The weights are `f64`. The format may change until the first release.
@@ -146,13 +146,15 @@ With the defaults, trained on the train file of UD Japanese-GSD (commit c662dc9)
 
 | | F | Precision | Recall | Sentences with every bunsetsu right |
 | --- | --- | --- | --- | --- |
-| UD Japanese-GSD dev | 96.85 | 97.02% (4,009 / 4,132) | 96.67% (4,009 / 4,147) | 432 / 506 |
-| UD Japanese-GSD test | 96.92 | 96.85% (4,373 / 4,515) | 96.98% (4,373 / 4,509) | 459 / 542 |
-| UD Japanese-PUD | 98.04 | 98.05% (9,649 / 9,841) | 98.03% (9,649 / 9,843) | 885 / 994 |
+| UD Japanese-GSD dev | 96.93 | 97.10% (4,013 / 4,133) | 96.77% (4,013 / 4,147) | 435 / 506 |
+| UD Japanese-GSD test | 96.89 | 96.83% (4,371 / 4,514) | 96.94% (4,371 / 4,509) | 457 / 542 |
+| UD Japanese-PUD | 98.03 | 98.06% (9,646 / 9,837) | 98.00% (9,646 / 9,843) | 882 / 994 |
 
 The defaults were chosen by a 10-fold cross-validation on the train file. The conjugation form helps, the conjugation type does not, and L1 is better than L2 with a model about fifty times smaller. The tables of the cross-validation are in the [README of the crate](https://github.com/lindera/lindera/blob/main/lindera-dependency/README.md#how-the-defaults-were-chosen), and [`scripts/dependency`](https://github.com/lindera/lindera/tree/main/scripts/dependency) runs them again.
 
 ## With UniDic
+
+The numbers of the two tables of this section are those of the experiments as they were run, with the chunker and the schema of Lindera 7.1: before the head word of a bunsetsu without one changed ([#1507](https://github.com/lindera/lindera/issues/1507)) and before the chunker was trained with texts that do not end as a sentence ([#1499](https://github.com/lindera/lindera/issues/1499)). They were not run again; the models of 7.2 do not differ from those of 7.1 on these files (McNemar's test, p = 0.09 or more for the four dictionaries).
 
 `train-chunker --dictionary-name unidic` (or `unidic-cwj`, `unidic-csj`) trains with other settings than for IPADIC: four columns, the surface, the part of speech, the conjugation form and the base form, with `Template::unidic()`, and L1 regularization with the coefficient 0.25. `TrainOptions::for_dictionary` gives the settings of a dictionary. As for IPADIC, an option of the command replaces any of them.
 
