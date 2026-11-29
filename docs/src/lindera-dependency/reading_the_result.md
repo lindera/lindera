@@ -309,6 +309,144 @@ With `lindera = { version = "7.1", features = ["dependency"] }` and the two path
 
 The same fields are on the tokens of the [bindings](./token_filter.md#from-the-bindings) and of the JSON output of `lindera tokenize`, and the program is the same in another language.
 
+### In search: dependency pairs
+
+A search engine can use the result to prefer, among the documents that have the words of a query, the ones that say the same relation. The query 頭痛を治す薬 has the words 頭痛, 治す and 薬. So do a text on how to choose a medicine for a headache and a text that says a medicine gives a headache. What tells them apart is a dependency: in the query and in the first text, 頭痛を depends on 治す.
+
+A **dependency pair** is one dependency written as a term: the head word of a bunsetsu with the head word of the bunsetsu it depends on. It has two forms:
+
+- `<word>><head word>`, such as `頭痛>治す`;
+- `<word>/<particle>><head word>`, such as `頭痛/を>治す`, for a bunsetsu whose function word is a particle.
+
+The words are base forms, so that 治す and 治さ give the same pair.
+
+This program prints the pairs of eight texts:
+
+```rust
+use std::collections::BTreeMap;
+use std::path::Path;
+
+use lindera::analysis::token_filter::BoxTokenFilter;
+use lindera::analysis::token_filter::japanese_dependency::JapaneseDependencyTokenFilter;
+use lindera::analysis::tokenizer::Tokenizer;
+use lindera::dictionary::load_dictionary;
+use lindera::mode::Mode;
+use lindera::segmenter::Segmenter;
+use lindera::token::{BunsetsuRole, Token};
+
+/// What a pair needs of a bunsetsu.
+struct Bunsetsu {
+    /// The bunsetsu it depends on.
+    head: Option<u32>,
+    /// The base form of its head word.
+    word: Option<String>,
+    /// Its function word, when that is a particle.
+    particle: Option<String>,
+}
+
+/// The dependency pairs of a text: `<word>><head word>` for each bunsetsu
+/// that depends on another, and `<word>/<particle>><head word>` too when the
+/// bunsetsu has a particle.
+fn pairs_of(tokens: &mut [Token]) -> Vec<String> {
+    // The bunsetsu, by the number of their sentence and their number in it.
+    let mut bunsetsu: BTreeMap<(u32, u32), Bunsetsu> = BTreeMap::new();
+    for token in tokens {
+        let Some(dependency) = token.dependency().cloned() else {
+            continue;
+        };
+        let surface = token.surface.to_string();
+        let is_particle = token.get_detail(0) == Some("助詞");
+        let base_form = match token.get("base_form") {
+            Some(form) if form != "*" => form.to_string(),
+            _ => surface.clone(),
+        };
+        let one = bunsetsu
+            .entry((dependency.sentence, dependency.bunsetsu))
+            .or_insert(Bunsetsu {
+                head: dependency.head,
+                word: None,
+                particle: None,
+            });
+        match dependency.role {
+            BunsetsuRole::Head | BunsetsuRole::HeadAndFunction => one.word = Some(base_form),
+            BunsetsuRole::Function if is_particle => one.particle = Some(surface),
+            _ => {}
+        }
+    }
+
+    let mut pairs = Vec::new();
+    for (&(sentence, _), one) in &bunsetsu {
+        let head = one.head.and_then(|head| bunsetsu.get(&(sentence, head)));
+        let (Some(word), Some(head_word)) = (&one.word, head.and_then(|head| head.word.as_ref()))
+        else {
+            continue;
+        };
+        pairs.push(format!("{word}>{head_word}"));
+        if let Some(particle) = &one.particle {
+            pairs.push(format!("{word}/{particle}>{head_word}"));
+        }
+    }
+    pairs
+}
+
+fn main() -> lindera::LinderaResult<()> {
+    // The paths that `lindera dictionary download ipadic` and
+    // `lindera dependency download ipadic` print.
+    let mut args = std::env::args().skip(1);
+    let dictionary = args.next().expect("the directory of the dictionary");
+    let model = args.next().expect("the model file");
+
+    let dictionary = load_dictionary(&dictionary)?;
+    let mut tokenizer = Tokenizer::new(Segmenter::new(Mode::Normal, dictionary, None));
+    let filter = JapaneseDependencyTokenFilter::from_path(Path::new(&model))?;
+    tokenizer.append_token_filter(BoxTokenFilter::from(filter));
+
+    for text in [
+        "頭痛を素早く治す市販薬の選び方を解説する。",
+        "この薬を飲むと頭痛になることがある。",
+        "頭痛は治さずに放置した。",
+        "犬が人を噛んだ。",
+        "人が犬を噛んだ。",
+        "人が犬に噛まれた。",
+        "人を噛んだ犬。",
+        "人を噛んだ犬",
+    ] {
+        let mut tokens = tokenizer.tokenize(text)?;
+        println!("{text}");
+        println!("  {}", pairs_of(&mut tokens).join(" "));
+    }
+    Ok(())
+}
+```
+
+With the same line in `Cargo.toml` and the same two arguments as the program above, it prints:
+
+```text
+頭痛を素早く治す市販薬の選び方を解説する。
+  頭痛>治す 頭痛/を>治す 素早い>治す 治す>薬 薬>選び方 薬/の>選び方 選び方>解説 選び方/を>解説
+この薬を飲むと頭痛になることがある。
+  この>薬 薬>飲む 薬/を>飲む 飲む>なる 飲む/と>なる 頭痛>なる 頭痛/に>なる
+頭痛は治さずに放置した。
+  頭痛>治す 頭痛/は>治す 治す>放置 治す/に>放置
+犬が人を噛んだ。
+  犬>噛む 犬/が>噛む 人>噛む 人/を>噛む
+人が犬を噛んだ。
+  人>噛む 人/が>噛む 犬>噛む 犬/を>噛む
+人が犬に噛まれた。
+  人>噛む 人/が>噛む 犬>噛む 犬/に>噛む
+人を噛んだ犬。
+  人>噛む 人/を>噛む 噛む>犬
+人を噛んだ犬
+  人>犬 人/を>犬
+```
+
+- **In an index.** The pairs of a document go into a field of their own, apart from the text, as terms that are not cut again. A query finds the documents by its words, and a document that has a pair of the query gets a higher score. The pairs raise a score and do not filter: the analysis is wrong for some bunsetsu ([How far to trust the result](#how-far-to-trust-the-result)), and a text that says the same with another word (通行人 for 人) has no pair in common with the query.
+- **The pairs with a particle tell the roles apart.** 犬が人を噛んだ。 and 人が犬を噛んだ。 have the same two pairs without a particle, `犬>噛む` and `人>噛む`, and differ in the pairs with one: `犬/が>噛む` against `犬/を>噛む`. Give the pairs with a particle more weight. The particle is not the role, though: in the passive 人が犬に噛まれた。, the one who is bitten has が.
+- **A text that does not end a sentence.** A query often ends with a noun and has no period. Lindera 7.1.0 then joins the noun to the bunsetsu before it ([#1499](https://github.com/lindera/lindera/issues/1499)): 人を噛んだ犬 has the bunsetsu 噛んだ犬, and gives `人>犬`. With a period after it, the same text gives `人>噛む` and `噛む>犬`. Add 。 to such a text before the analysis.
+- **What a pair does not say.** The head word of a compound is its last word: 市販薬 gives 薬. A clause that modifies a noun gives the pair of the clause and the noun, `噛む>犬`, and not that the dog is the one who bit. Negation is not in a pair: 頭痛は治さずに gives `頭痛>治す`. And a pair is one dependency: 薬 and 解説 in the first text, two dependencies apart, are in no pair.
+
+[lindera-tantivy](https://github.com/lindera/lindera-tantivy#search-with-dependency-pairs) has an example that runs on a search engine: its `examples/dependency_pairs.rs` indexes the pairs of eleven documents with Tantivy, and its README shows the ranking of three queries by the words alone next to the ranking with the pairs.
+
 ## How far to trust the result
 
 The analysis is a statistical model, trained on UD Japanese-GSD, and it is wrong in some sentences.
