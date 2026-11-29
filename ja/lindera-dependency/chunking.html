@@ -262,6 +262,7 @@ bytes: 261857
 <tr><td><code>--template</code></td><td>CaboCha の区切りのテンプレートに、3 列目の 5 行を足したもの</td><td>CRF++ の形式のファイル</td></tr>
 <tr><td><code>--max-iterations</code></td><td><code>1000</code></td><td>反復の上限</td></tr>
 <tr><td><code>--threads</code></td><td>CPU の数</td><td>スレッドの数</td></tr>
+<tr><td><code>--sentences-only</code></td><td>無効</td><td>文だけで学習する。<a href="#%E6%96%87%E3%81%A7%E7%B5%82%E3%82%8F%E3%82%89%E3%81%AA%E3%81%84%E3%83%86%E3%82%AD%E3%82%B9%E3%83%88">文から作るテキスト</a>を足さない</td></tr>
 </tbody></table>
 </div>
 <p><code>chunk</code> は、モデルでファイルの形態素を区切り直します。<a href="./evaluation.html"><code>evaluate</code></a> で正解と比べるためのものです。</p>
@@ -269,6 +270,26 @@ bytes: 261857
     --model chunker.model --input dev.lattice --output output.lattice
 </code></pre>
 <p>どの文節も次の文節に係るとして書き出します。区切りだけを測るためです。区切ってから解析するのは <a href="./command_line.html#%E5%88%86%E3%81%8B%E3%81%A1%E6%9B%B8%E3%81%8D%E6%B8%88%E3%81%BF%E3%81%AE%E5%85%A5%E5%8A%9B"><code>parse --input-layer morphemes</code></a> です。</p>
+<h2 id="文で終わらないテキスト"><a class="header" href="#文で終わらないテキスト">文で終わらないテキスト</a></h2>
+<p>コーパスの文は句点で終わります。文だけで学習した区切りは、テキストの終わりを句点からしか学習しません。そのため、題、名詞句、検索のクエリでは、最後の文節の切れ目を誤ります（<a href="https://github.com/lindera/lindera/issues/1499">#1499</a>）。人を噛んだ犬 は 人を / 噛んだ犬 になっていました。正しくは 人を / 噛んだ / 犬 です。そこで <code>train-chunker</code> は、入力の各文からテキストを 2 つ作り、それも学習に使います。</p>
+<ul>
+<li>最後の句点を除いた文。</li>
+<li>句。2 つ目から最後の 1 つ前までの文節のうち、ほかの語の後に助詞が続いて終わる最初の文節までを取り、その助詞を除いたもの（人を噛んだ犬が… から 人を噛んだ犬）。</li>
+</ul>
+<p>どちらも文の先頭からの一部で、文節はその部分での文の文節です。<code>--sentences-only</code> を付けると、文だけで学習します。ライブラリでは <code>TrainOptions::unfinished_texts</code> がこの設定です。係り受けの解析器は、文をそのまま使って学習します。</p>
+<p>テキストの最後の文節が正しい位置で始まる割合は、次のとおりです。区切りの学習に使っていないファイルから、同じ 2 つの方法でテキストを作り、形態素から区切りました。</p>
+<div class="table-wrapper"><table><thead><tr><th>辞書</th><th>テキスト</th><th>学習</th><th>GSD dev</th><th>GSD test</th><th>PUD</th></tr></thead><tbody>
+<tr><td>IPADIC</td><td>句点を除いた文</td><td>文だけ</td><td>86.71% (424 / 489)</td><td>83.33% (415 / 498)</td><td>93.58% (918 / 981)</td></tr>
+<tr><td>IPADIC</td><td>句点を除いた文</td><td>テキストを足す</td><td>98.16% (480 / 489)</td><td>96.79% (482 / 498)</td><td>98.47% (966 / 981)</td></tr>
+<tr><td>IPADIC</td><td>句</td><td>文だけ</td><td>69.69% (315 / 452)</td><td>65.83% (314 / 477)</td><td>75.82% (743 / 980)</td></tr>
+<tr><td>IPADIC</td><td>句</td><td>テキストを足す</td><td>97.12% (439 / 452)</td><td>97.27% (464 / 477)</td><td>99.18% (972 / 980)</td></tr>
+<tr><td>UniDic</td><td>句点を除いた文</td><td>文だけ</td><td>97.42% (491 / 504)</td><td>95.42% (500 / 524)</td><td>98.49% (976 / 991)</td></tr>
+<tr><td>UniDic</td><td>句点を除いた文</td><td>テキストを足す</td><td>98.21% (495 / 504)</td><td>96.95% (508 / 524)</td><td>98.49% (976 / 991)</td></tr>
+<tr><td>UniDic</td><td>句</td><td>文だけ</td><td>90.73% (411 / 453)</td><td>90.27% (427 / 473)</td><td>94.27% (922 / 978)</td></tr>
+<tr><td>UniDic</td><td>句</td><td>テキストを足す</td><td>96.25% (436 / 453)</td><td>97.25% (460 / 473)</td><td>99.18% (970 / 978)</td></tr>
+</tbody></table>
+</div>
+<p>ファイルをそのまま使うと、2 つの学習に差はありません。区切りの F は、IPADIC ではテキストを足して 96.93・96.89・98.03、文だけで 96.85・96.92・98.04 です。UniDic では 97.07・97.11・98.03 と 97.03・97.24・98.00 です（区切りがすべて正しい文についての McNemar 検定で、6 通りとも p = 0.17 以上）。IPADIC の区切りは、261,858 バイトから 309,774 バイトになります。名詞で終わる句だけを足す形も測りましたが、結果は同じでした。その形は、辞書が名詞に付ける品詞の名前を必要とします。</p>
 <h2 id="精度"><a class="header" href="#精度">精度</a></h2>
 <p>既定の設定で、UD Japanese-GSD（commit c662dc9）の train を IPADIC で学習したときの値です。</p>
 <div class="table-wrapper"><table><thead><tr><th></th><th>F</th><th>精度</th><th>再現率</th><th>すべての文節が合った文</th></tr></thead><tbody>

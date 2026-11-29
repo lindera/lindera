@@ -262,6 +262,7 @@ bytes: 261857
 <tr><td><code>--template</code></td><td>The template of CaboCha's chunker with five lines for a third column</td><td>A file in the format of CRF++</td></tr>
 <tr><td><code>--max-iterations</code></td><td><code>1000</code></td><td>The largest number of iterations</td></tr>
 <tr><td><code>--threads</code></td><td>The number of CPUs</td><td>The number of threads</td></tr>
+<tr><td><code>--sentences-only</code></td><td>Off</td><td>Train on the sentences alone, without the <a href="#texts-that-do-not-end-as-a-sentence">texts made from them</a></td></tr>
 </tbody></table>
 </div>
 <p><code>chunk</code> segments the morphemes of a file again with a model, for <a href="./evaluation.html"><code>evaluate</code></a> to compare with the answer:</p>
@@ -269,6 +270,26 @@ bytes: 261857
     --model chunker.model --input dev.lattice --output output.lattice
 </code></pre>
 <p>It writes every bunsetsu as depending on the next one: it measures the chunker alone. <a href="./command_line.html#input-that-is-tokenized-already"><code>parse --input-layer morphemes</code></a> segments and parses.</p>
+<h2 id="texts-that-do-not-end-as-a-sentence"><a class="header" href="#texts-that-do-not-end-as-a-sentence">Texts that do not end as a sentence</a></h2>
+<p>The sentences of a corpus end with a period, so a chunker trained on them alone learns the end of a text from periods only, and it cuts the last bunsetsu of a title, of a noun phrase or of a query wrongly (<a href="https://github.com/lindera/lindera/issues/1499">#1499</a>): 人を噛んだ犬 became 人を / 噛んだ犬, where it is 人を / 噛んだ / 犬. <code>train-chunker</code> therefore makes two more texts from each sentence of its input, and trains on them too:</p>
+<ul>
+<li>the sentence without its last period;</li>
+<li>a phrase: the sentence up to the first bunsetsu, from the second one to the one before the last, that ends with particles after another word, without those particles (人を噛んだ犬 from 人を噛んだ犬が…).</li>
+</ul>
+<p>Each is a start of the sentence, with the bunsetsu the sentence has there. <code>--sentences-only</code> trains on the sentences alone; in the library, the setting is <code>TrainOptions::unfinished_texts</code>. The parser is trained on the sentences as they are.</p>
+<p>How often the last bunsetsu of a text starts where it should, for texts made in the same two ways from files the chunker was not trained on, from their morphemes:</p>
+<div class="table-wrapper"><table><thead><tr><th>Dictionary</th><th>Texts</th><th>Training</th><th>GSD dev</th><th>GSD test</th><th>PUD</th></tr></thead><tbody>
+<tr><td>IPADIC</td><td>Sentences without their period</td><td>Sentences alone</td><td>86.71% (424 / 489)</td><td>83.33% (415 / 498)</td><td>93.58% (918 / 981)</td></tr>
+<tr><td>IPADIC</td><td>Sentences without their period</td><td>With the texts</td><td>98.16% (480 / 489)</td><td>96.79% (482 / 498)</td><td>98.47% (966 / 981)</td></tr>
+<tr><td>IPADIC</td><td>Phrases</td><td>Sentences alone</td><td>69.69% (315 / 452)</td><td>65.83% (314 / 477)</td><td>75.82% (743 / 980)</td></tr>
+<tr><td>IPADIC</td><td>Phrases</td><td>With the texts</td><td>97.12% (439 / 452)</td><td>97.27% (464 / 477)</td><td>99.18% (972 / 980)</td></tr>
+<tr><td>UniDic</td><td>Sentences without their period</td><td>Sentences alone</td><td>97.42% (491 / 504)</td><td>95.42% (500 / 524)</td><td>98.49% (976 / 991)</td></tr>
+<tr><td>UniDic</td><td>Sentences without their period</td><td>With the texts</td><td>98.21% (495 / 504)</td><td>96.95% (508 / 524)</td><td>98.49% (976 / 991)</td></tr>
+<tr><td>UniDic</td><td>Phrases</td><td>Sentences alone</td><td>90.73% (411 / 453)</td><td>90.27% (427 / 473)</td><td>94.27% (922 / 978)</td></tr>
+<tr><td>UniDic</td><td>Phrases</td><td>With the texts</td><td>96.25% (436 / 453)</td><td>97.25% (460 / 473)</td><td>99.18% (970 / 978)</td></tr>
+</tbody></table>
+</div>
+<p>On the files as they are, the two trainings do not differ: the F of the chunking is 96.93, 96.89 and 98.03 with the texts against 96.85, 96.92 and 98.04 for IPADIC, and 97.07, 97.11 and 98.03 against 97.03, 97.24 and 98.00 for UniDic (McNemar's test on the sentences segmented right: p = 0.17 or more in the six cases). The chunker for IPADIC grows from 261,858 to 309,774 bytes. Phrases that end with a noun only measured the same, and need the name a dictionary gives its nouns.</p>
 <h2 id="accuracy"><a class="header" href="#accuracy">Accuracy</a></h2>
 <p>With the defaults, trained on the train file of UD Japanese-GSD (commit c662dc9) with IPADIC:</p>
 <div class="table-wrapper"><table><thead><tr><th></th><th>F</th><th>Precision</th><th>Recall</th><th>Sentences with every bunsetsu right</th></tr></thead><tbody>

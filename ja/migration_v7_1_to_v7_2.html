@@ -177,10 +177,12 @@
                 <div id="content" class="content">
                     <main>
                         <h1 id="v71-から-v72-への移行"><a class="header" href="#v71-から-v72-への移行">v7.1 から v7.2 への移行</a></h1>
-<p>このガイドは、v7.2.0 で、既存のコードとファイルに影響する変更をまとめたものです。どれも文節の係り受け解析（<a href="./lindera-dependency.html">Lindera Dependency</a>）の変更です。破壊的変更は 1 つで、<code>lindera-dependency</code> の Rust の API にあります。マイナーの版に入れたのは、メンテナーの決定です（<a href="https://github.com/lindera/lindera/issues/1507">#1507</a>）。</p>
+<p>このガイドは、v7.2.0 で、既存のコードとファイルに影響する変更をまとめたものです。どれも文節の係り受け解析（<a href="./lindera-dependency.html">Lindera Dependency</a>）の変更です。破壊的変更は 2 つで、<code>lindera-dependency</code> の Rust の API にあります。マイナーの版に入れたのは、メンテナーの決定です（<a href="https://github.com/lindera/lindera/issues/1507">#1507</a>、<a href="https://github.com/lindera/lindera/issues/1499">#1499</a>）。</p>
 <h2 id="概要"><a class="header" href="#概要">概要</a></h2>
 <div class="table-wrapper"><table><thead><tr><th>変更</th><th>影響を受けるもの</th><th>すること</th></tr></thead><tbody>
 <tr><td><strong><code>Schema</code> に欄 <code>head_fallback</code> が増えた</strong></td><td>全部の欄を書いた構造体式で <code>lindera_dependency::Schema</code> を組み立てる Rust のコード</td><td><code>head_fallback</code> を足すか、式の最後に <code>..Schema::default()</code> を書く</td></tr>
+<tr><td><strong><code>chunker::TrainOptions</code> に欄 <code>unfinished_texts</code> が増えた</strong></td><td>全部の欄を書いた構造体式で <code>lindera_dependency::chunker::TrainOptions</code> を組み立てる Rust のコード</td><td><code>unfinished_texts</code> を足すか、式の最後に <code>..Default::default()</code> を書く</td></tr>
+<tr><td><strong><code>train-chunker</code> が、文から作ったテキストも学習に使う</strong></td><td>自分で学習する区切り。同じデータから、v7.1 とは別のモデルができる</td><td>何もしなくてよい。v7.1 と同じモデルが要るなら <code>--sentences-only</code> を付ける</td></tr>
 <tr><td><strong>モデルファイルが版 4 になった</strong></td><td>v7.2 で作ったモデルファイルを渡された v7.1 のプログラム</td><td>プログラムと同じ版のモデルを使う。v7.2 は v7.1 のモデルファイルを読める</td></tr>
 <tr><td><strong>空白は語ではなくなった</strong></td><td>全角空白を含むテキストの文節に頼るコード</td><td>何もしなくてよい。空白は、単独の文節にも主辞にもならなくなった</td></tr>
 </tbody></table>
@@ -191,6 +193,14 @@
 <pre><code class="language-text">error[E0063]: missing field `head_fallback` in initializer of `lindera_dependency::Schema`
 </code></pre>
 <p><code>head_fallback: HeadFallback::FirstMorpheme</code> を足してください。これまでのスキーマと同じ動きです。<code>HeadFallback::FirstWord</code> にすると、v7.2 からの <code>Schema::ipadic()</code> と <code>Schema::unidic()</code> と同じ動きになります。または、式の最後に <code>..Schema::default()</code> を書いてください。こう書くと、今後に欄が増えても影響を受けません。<code>Schema::ipadic()</code> や <code>Schema::unidic()</code> をそのまま使うコード、それらで式を終えるコード（<code>..Schema::ipadic()</code>）、モデルファイルのスキーマを使うコードは、影響を受けません。</p>
+<h2 id="区切りの-trainoptions-に欄が増えた"><a class="header" href="#区切りの-trainoptions-に欄が増えた">区切りの <code>TrainOptions</code> に欄が増えた</a></h2>
+<p><code>lindera_dependency::chunker::TrainOptions</code> に、欄 <code>unfinished_texts: bool</code> が増えました（<a href="https://github.com/lindera/lindera/issues/1499">#1499</a>）。<code>TrainOptions</code> は <code>#[non_exhaustive]</code> ではないので、全部の欄を書いた構造体式は、コンパイルできなくなります。</p>
+<pre><code class="language-text">error[E0063]: missing field `unfinished_texts` in initializer of `lindera_dependency::chunker::TrainOptions`
+</code></pre>
+<p><code>unfinished_texts: false</code> を足してください。これまでの学習と同じ動きです。<code>true</code> にすると、v7.2 からの既定と同じ動きになります。または、式の最後に <code>..Default::default()</code> か <code>..TrainOptions::for_dictionary(name)?</code> を書いてください。こう書くと、今後に欄が増えても影響を受けません。</p>
+<h2 id="train-chunker-が文から作ったテキストも学習に使う"><a class="header" href="#train-chunker-が文から作ったテキストも学習に使う"><code>train-chunker</code> が、文から作ったテキストも学習に使う</a></h2>
+<p><code>lindera dependency train-chunker</code> と <code>chunker::train</code> は、学習データの各文からテキストを 2 つ作り、それも学習に使います。最後の句点を除いた文と、文から切り出した句です（<a href="./lindera-dependency/chunking.html#%E6%96%87%E3%81%A7%E7%B5%82%E3%82%8F%E3%82%89%E3%81%AA%E3%81%84%E3%83%86%E3%82%AD%E3%82%B9%E3%83%88">文で終わらないテキスト</a>を参照）。文だけで学習した区切りは、句点だけをテキストの終わりとみなし、句点の無いテキストの最後の文節の切れ目を誤っていました。</p>
+<p>同じデータから、v7.1 とは別の、より大きいモデルができます。<code>--sentences-only</code> か <code>unfinished_texts: false</code> で、v7.1 と同じ学習になります。</p>
 <h2 id="モデルファイルが版-4-になった"><a class="header" href="#モデルファイルが版-4-になった">モデルファイルが版 4 になった</a></h2>
 <p>モデルファイルのスキーマが新しい設定を持つので、形式は版 4 になりました（<a href="./lindera-dependency/model_file.html#%E5%BD%A2%E5%BC%8F">形式</a>を参照）。</p>
 <ul>

@@ -3382,6 +3382,7 @@ bytes: 261857
 <tr><td><code>--template</code></td><td>CaboCha の区切りのテンプレートに、3 列目の 5 行を足したもの</td><td>CRF++ の形式のファイル</td></tr>
 <tr><td><code>--max-iterations</code></td><td><code>1000</code></td><td>反復の上限</td></tr>
 <tr><td><code>--threads</code></td><td>CPU の数</td><td>スレッドの数</td></tr>
+<tr><td><code>--sentences-only</code></td><td>無効</td><td>文だけで学習する。<a href="lindera-dependency/chunking.html#%E6%96%87%E3%81%A7%E7%B5%82%E3%82%8F%E3%82%89%E3%81%AA%E3%81%84%E3%83%86%E3%82%AD%E3%82%B9%E3%83%88">文から作るテキスト</a>を足さない</td></tr>
 </tbody></table>
 </div>
 <p><code>chunk</code> は、モデルでファイルの形態素を区切り直します。<a href="lindera-dependency/./evaluation.html"><code>evaluate</code></a> で正解と比べるためのものです。</p>
@@ -3389,6 +3390,26 @@ bytes: 261857
     --model chunker.model --input dev.lattice --output output.lattice
 </code></pre>
 <p>どの文節も次の文節に係るとして書き出します。区切りだけを測るためです。区切ってから解析するのは <a href="lindera-dependency/./command_line.html#%E5%88%86%E3%81%8B%E3%81%A1%E6%9B%B8%E3%81%8D%E6%B8%88%E3%81%BF%E3%81%AE%E5%85%A5%E5%8A%9B"><code>parse --input-layer morphemes</code></a> です。</p>
+<h2 id="文で終わらないテキスト"><a class="header" href="#文で終わらないテキスト">文で終わらないテキスト</a></h2>
+<p>コーパスの文は句点で終わります。文だけで学習した区切りは、テキストの終わりを句点からしか学習しません。そのため、題、名詞句、検索のクエリでは、最後の文節の切れ目を誤ります（<a href="https://github.com/lindera/lindera/issues/1499">#1499</a>）。人を噛んだ犬 は 人を / 噛んだ犬 になっていました。正しくは 人を / 噛んだ / 犬 です。そこで <code>train-chunker</code> は、入力の各文からテキストを 2 つ作り、それも学習に使います。</p>
+<ul>
+<li>最後の句点を除いた文。</li>
+<li>句。2 つ目から最後の 1 つ前までの文節のうち、ほかの語の後に助詞が続いて終わる最初の文節までを取り、その助詞を除いたもの（人を噛んだ犬が… から 人を噛んだ犬）。</li>
+</ul>
+<p>どちらも文の先頭からの一部で、文節はその部分での文の文節です。<code>--sentences-only</code> を付けると、文だけで学習します。ライブラリでは <code>TrainOptions::unfinished_texts</code> がこの設定です。係り受けの解析器は、文をそのまま使って学習します。</p>
+<p>テキストの最後の文節が正しい位置で始まる割合は、次のとおりです。区切りの学習に使っていないファイルから、同じ 2 つの方法でテキストを作り、形態素から区切りました。</p>
+<div class="table-wrapper"><table><thead><tr><th>辞書</th><th>テキスト</th><th>学習</th><th>GSD dev</th><th>GSD test</th><th>PUD</th></tr></thead><tbody>
+<tr><td>IPADIC</td><td>句点を除いた文</td><td>文だけ</td><td>86.71% (424 / 489)</td><td>83.33% (415 / 498)</td><td>93.58% (918 / 981)</td></tr>
+<tr><td>IPADIC</td><td>句点を除いた文</td><td>テキストを足す</td><td>98.16% (480 / 489)</td><td>96.79% (482 / 498)</td><td>98.47% (966 / 981)</td></tr>
+<tr><td>IPADIC</td><td>句</td><td>文だけ</td><td>69.69% (315 / 452)</td><td>65.83% (314 / 477)</td><td>75.82% (743 / 980)</td></tr>
+<tr><td>IPADIC</td><td>句</td><td>テキストを足す</td><td>97.12% (439 / 452)</td><td>97.27% (464 / 477)</td><td>99.18% (972 / 980)</td></tr>
+<tr><td>UniDic</td><td>句点を除いた文</td><td>文だけ</td><td>97.42% (491 / 504)</td><td>95.42% (500 / 524)</td><td>98.49% (976 / 991)</td></tr>
+<tr><td>UniDic</td><td>句点を除いた文</td><td>テキストを足す</td><td>98.21% (495 / 504)</td><td>96.95% (508 / 524)</td><td>98.49% (976 / 991)</td></tr>
+<tr><td>UniDic</td><td>句</td><td>文だけ</td><td>90.73% (411 / 453)</td><td>90.27% (427 / 473)</td><td>94.27% (922 / 978)</td></tr>
+<tr><td>UniDic</td><td>句</td><td>テキストを足す</td><td>96.25% (436 / 453)</td><td>97.25% (460 / 473)</td><td>99.18% (970 / 978)</td></tr>
+</tbody></table>
+</div>
+<p>ファイルをそのまま使うと、2 つの学習に差はありません。区切りの F は、IPADIC ではテキストを足して 96.93・96.89・98.03、文だけで 96.85・96.92・98.04 です。UniDic では 97.07・97.11・98.03 と 97.03・97.24・98.00 です（区切りがすべて正しい文についての McNemar 検定で、6 通りとも p = 0.17 以上）。IPADIC の区切りは、261,858 バイトから 309,774 バイトになります。名詞で終わる句だけを足す形も測りましたが、結果は同じでした。その形は、辞書が名詞に付ける品詞の名前を必要とします。</p>
 <h2 id="精度"><a class="header" href="#精度">精度</a></h2>
 <p>既定の設定で、UD Japanese-GSD（commit c662dc9）の train を IPADIC で学習したときの値です。</p>
 <div class="table-wrapper"><table><thead><tr><th></th><th>F</th><th>精度</th><th>再現率</th><th>すべての文節が合った文</th></tr></thead><tbody>
@@ -16760,10 +16781,12 @@ decompose モードを調整するには <code>Penalty</code> を渡す。実行
 <li>10 個目の辞書として、<a href="./lindera-jumandic.html">JUMAN 辞書</a>（辞書名 <code>jumandic</code>、クレート <code>lindera-jumandic</code>、feature <code>embed-jumandic</code>）が増えました。mecab-jumandic 7.0-20130310 から作ります（<a href="https://github.com/lindera/lindera/issues/1466">#1466</a>）。既定のビルドは、これを埋め込みません。<code>lindera dictionary download jumandic</code> で取得できます。この辞書の係り受け解析のモデルは、公開していません。CaboCha が配布する JUMAN のモデルを、この辞書用のモデルに<a href="./lindera-dependency/cabocha_models.html">変換できます</a>。</li>
 </ul>
 <div style="break-before: page; page-break-before: always;"></div><h1 id="v71-から-v72-への移行"><a class="header" href="#v71-から-v72-への移行">v7.1 から v7.2 への移行</a></h1>
-<p>このガイドは、v7.2.0 で、既存のコードとファイルに影響する変更をまとめたものです。どれも文節の係り受け解析（<a href="./lindera-dependency.html">Lindera Dependency</a>）の変更です。破壊的変更は 1 つで、<code>lindera-dependency</code> の Rust の API にあります。マイナーの版に入れたのは、メンテナーの決定です（<a href="https://github.com/lindera/lindera/issues/1507">#1507</a>）。</p>
+<p>このガイドは、v7.2.0 で、既存のコードとファイルに影響する変更をまとめたものです。どれも文節の係り受け解析（<a href="./lindera-dependency.html">Lindera Dependency</a>）の変更です。破壊的変更は 2 つで、<code>lindera-dependency</code> の Rust の API にあります。マイナーの版に入れたのは、メンテナーの決定です（<a href="https://github.com/lindera/lindera/issues/1507">#1507</a>、<a href="https://github.com/lindera/lindera/issues/1499">#1499</a>）。</p>
 <h2 id="概要-6"><a class="header" href="#概要-6">概要</a></h2>
 <div class="table-wrapper"><table><thead><tr><th>変更</th><th>影響を受けるもの</th><th>すること</th></tr></thead><tbody>
 <tr><td><strong><code>Schema</code> に欄 <code>head_fallback</code> が増えた</strong></td><td>全部の欄を書いた構造体式で <code>lindera_dependency::Schema</code> を組み立てる Rust のコード</td><td><code>head_fallback</code> を足すか、式の最後に <code>..Schema::default()</code> を書く</td></tr>
+<tr><td><strong><code>chunker::TrainOptions</code> に欄 <code>unfinished_texts</code> が増えた</strong></td><td>全部の欄を書いた構造体式で <code>lindera_dependency::chunker::TrainOptions</code> を組み立てる Rust のコード</td><td><code>unfinished_texts</code> を足すか、式の最後に <code>..Default::default()</code> を書く</td></tr>
+<tr><td><strong><code>train-chunker</code> が、文から作ったテキストも学習に使う</strong></td><td>自分で学習する区切り。同じデータから、v7.1 とは別のモデルができる</td><td>何もしなくてよい。v7.1 と同じモデルが要るなら <code>--sentences-only</code> を付ける</td></tr>
 <tr><td><strong>モデルファイルが版 4 になった</strong></td><td>v7.2 で作ったモデルファイルを渡された v7.1 のプログラム</td><td>プログラムと同じ版のモデルを使う。v7.2 は v7.1 のモデルファイルを読める</td></tr>
 <tr><td><strong>空白は語ではなくなった</strong></td><td>全角空白を含むテキストの文節に頼るコード</td><td>何もしなくてよい。空白は、単独の文節にも主辞にもならなくなった</td></tr>
 </tbody></table>
@@ -16774,6 +16797,14 @@ decompose モードを調整するには <code>Penalty</code> を渡す。実行
 <pre><code class="language-text">error[E0063]: missing field `head_fallback` in initializer of `lindera_dependency::Schema`
 </code></pre>
 <p><code>head_fallback: HeadFallback::FirstMorpheme</code> を足してください。これまでのスキーマと同じ動きです。<code>HeadFallback::FirstWord</code> にすると、v7.2 からの <code>Schema::ipadic()</code> と <code>Schema::unidic()</code> と同じ動きになります。または、式の最後に <code>..Schema::default()</code> を書いてください。こう書くと、今後に欄が増えても影響を受けません。<code>Schema::ipadic()</code> や <code>Schema::unidic()</code> をそのまま使うコード、それらで式を終えるコード（<code>..Schema::ipadic()</code>）、モデルファイルのスキーマを使うコードは、影響を受けません。</p>
+<h2 id="区切りの-trainoptions-に欄が増えた"><a class="header" href="#区切りの-trainoptions-に欄が増えた">区切りの <code>TrainOptions</code> に欄が増えた</a></h2>
+<p><code>lindera_dependency::chunker::TrainOptions</code> に、欄 <code>unfinished_texts: bool</code> が増えました（<a href="https://github.com/lindera/lindera/issues/1499">#1499</a>）。<code>TrainOptions</code> は <code>#[non_exhaustive]</code> ではないので、全部の欄を書いた構造体式は、コンパイルできなくなります。</p>
+<pre><code class="language-text">error[E0063]: missing field `unfinished_texts` in initializer of `lindera_dependency::chunker::TrainOptions`
+</code></pre>
+<p><code>unfinished_texts: false</code> を足してください。これまでの学習と同じ動きです。<code>true</code> にすると、v7.2 からの既定と同じ動きになります。または、式の最後に <code>..Default::default()</code> か <code>..TrainOptions::for_dictionary(name)?</code> を書いてください。こう書くと、今後に欄が増えても影響を受けません。</p>
+<h2 id="train-chunker-が文から作ったテキストも学習に使う"><a class="header" href="#train-chunker-が文から作ったテキストも学習に使う"><code>train-chunker</code> が、文から作ったテキストも学習に使う</a></h2>
+<p><code>lindera dependency train-chunker</code> と <code>chunker::train</code> は、学習データの各文からテキストを 2 つ作り、それも学習に使います。最後の句点を除いた文と、文から切り出した句です（<a href="./lindera-dependency/chunking.html#%E6%96%87%E3%81%A7%E7%B5%82%E3%82%8F%E3%82%89%E3%81%AA%E3%81%84%E3%83%86%E3%82%AD%E3%82%B9%E3%83%88">文で終わらないテキスト</a>を参照）。文だけで学習した区切りは、句点だけをテキストの終わりとみなし、句点の無いテキストの最後の文節の切れ目を誤っていました。</p>
+<p>同じデータから、v7.1 とは別の、より大きいモデルができます。<code>--sentences-only</code> か <code>unfinished_texts: false</code> で、v7.1 と同じ学習になります。</p>
 <h2 id="モデルファイルが版-4-になった"><a class="header" href="#モデルファイルが版-4-になった">モデルファイルが版 4 になった</a></h2>
 <p>モデルファイルのスキーマが新しい設定を持つので、形式は版 4 になりました（<a href="./lindera-dependency/model_file.html#%E5%BD%A2%E5%BC%8F">形式</a>を参照）。</p>
 <ul>
@@ -17514,6 +17545,7 @@ model.write_dictionary(&amp;mut lex_out, &amp;mut conn_out, &amp;mut unk_out, &a
 <tr><td>学習データには主辞と機能語の位置を書かない。読む側がスキーマから計算する。</td><td>規則を変えても、古い位置がファイルに残らない。</td><td>#1422</td></tr>
 <tr><td>規則で主辞が見つからない文節の主辞は、スキーマの設定にして、モデルファイルに書く。このクレートのスキーマは最初の語、CaboCha のモデルを変換したモデルは先頭の形態素。</td><td>CaboCha は先頭の形態素を取る。「 / する / 」 / と では括弧になる。規則そのものを変えると、変換したモデルが CaboCha と一致しなくなる。UD Japanese-GSD と PUD で、精度に差は無い（文節の F は同じ。係り受けは p = 0.125 以上）。</td><td>#1507</td></tr>
 <tr><td>空白は表層で見分け、文節の区切りと係り受けの解析は読まない。</td><td>辞書は空白に独自の品詞を与える（IPADIC は 記号,空白、UniDic は 空白）。学習データには空白が無い。モデルは空白を見たことがなく、文節や主辞にしていた。</td><td>#1507</td></tr>
+<tr><td>区切りは、文と、各文から作る 2 つのテキストで学習する。最後の句点を除いた文と、文から切り出した句。学習の既定にし、足さないオプションを付ける。</td><td>コーパスの文はすべて句点で終わるので、テキストの終わりを句点からしか学習していなかった。句点の無いテキストの最後の文節は、IPADIC の名詞句で 3 件に 1 件ほど誤っていた。コマンドの既定は、公開するモデルを作る設定である。ファイルをそのまま使うと、精度に差は無い。</td><td>#1499</td></tr>
 <tr><td>設定の比較は train の交差検証で行う。dev は僅差の設定の選択に使う。test と PUD は、報告する結果にだけ使う。</td><td>dev と test は小さい。90% 前後の精度の 95% 区間は、約 ±1 ポイントになる。</td><td>#1420</td></tr>
 <tr><td>精度の目標は、下の「目標」のとおりとする。</td><td>同じデータで測った基準の数字である。</td><td>#1417</td></tr>
 <tr><td>基準を測り直したあとも、目標の決め方は変えない。区切りと一貫の解析は CaboCha の数字、係り受けの精度は J.DepP から 1 ポイント引いた値とする。</td><td>測った J.DepP は、記録に残っていた数字より良く、ここの区切りと一貫の解析を上回る。目標は、このクレートが目指したもの（CaboCha と同等の区切りと、J.DepP に近い解析器）を表す。良いほうの基準が思っていたより良いと分かったときに、目標をそこまで上げるのは別の目的である。区切りについては、<a href="https://github.com/lindera/lindera/issues/1464">#1464</a> で、目標を上げる先になる差（偶然を超える差）は見つからなかった。</td><td><a href="https://github.com/lindera/lindera/issues/1433">#1433</a></td></tr>
