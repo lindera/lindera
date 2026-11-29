@@ -270,7 +270,7 @@ assert_eq!(model.dictionary(), "ipadic");
 <tr><td>辞書</td><td>IPADIC（<code>ipadic</code>）。<code>lindera-ipadic</code> クレートが mecab-ipadic 2.7.0 から作るもの</td></tr>
 <tr><td>学習データ</td><td><a href="https://github.com/UniversalDependencies/UD_Japanese-GSD">UD Japanese-GSD</a>（c662dc9）の train のファイルを、IPADIC で<a href="./training_data.html">変換</a>したもの。7,024 文</td></tr>
 <tr><td>設定</td><td><a href="./chunking.html#%E3%83%A2%E3%83%87%E3%83%AB%E3%82%92%E5%AD%A6%E7%BF%92%E3%81%99%E3%82%8B"><code>train-chunker</code></a> と <a href="./parsing.html#%E3%83%A2%E3%83%87%E3%83%AB%E3%82%92%E5%AD%A6%E7%BF%92%E3%81%99%E3%82%8B"><code>train-parser</code></a> の既定</td></tr>
-<tr><td>大きさ</td><td>6,258,554 バイト</td></tr>
+<tr><td>大きさ</td><td>6,304,265 バイト</td></tr>
 <tr><td>ライセンス</td><td>MIT。表示を添えます。<a href="#%E3%83%A2%E3%83%87%E3%83%AB%E3%81%AE%E3%83%A9%E3%82%A4%E3%82%BB%E3%83%B3%E3%82%B9">モデルのライセンス</a>を見てください</td></tr>
 </tbody></table>
 </div>
@@ -342,13 +342,13 @@ archive: ded5b4210be04910172f85d88cdb1fc8663040b8624a43b08fef400ad3fc0d81  linde
 <tr><td>作り直す</td><td><a href="#%E4%BD%9C%E3%82%8A%E7%9B%B4%E3%81%99"><code>build_model.sh --dictionary &lt;name&gt;</code></a>。辞書のディレクトリは <code>--dict</code> で渡す</td></tr>
 <tr><td>学習データ</td><td>その辞書で<a href="./training_data.html">変換した</a> UD Japanese-GSD の train。7,024 文</td></tr>
 <tr><td>設定</td><td>UniDic 用の <a href="./chunking.html#unidic-%E3%81%AE%E5%A0%B4%E5%90%88"><code>train-chunker</code></a> の設定と、<code>train-parser</code> の既定</td></tr>
-<tr><td>大きさ</td><td><code>unidic</code> は 6,257,154 バイト、<code>unidic-cwj</code> は 6,258,606 バイト、<code>unidic-csj</code> は 6,267,189 バイト</td></tr>
+<tr><td>大きさ</td><td><code>unidic</code> は 6,291,245 バイト、<code>unidic-cwj</code> は 6,286,506 バイト、<code>unidic-csj</code> は 6,308,535 バイト</td></tr>
 <tr><td>ライセンス</td><td>MIT。NOTICE に、辞書の NOTICE が入る。UniDic は、GPL v2.0・LGPL v2.1・BSD ライセンスのいずれかを利用者が選べる</td></tr>
 </tbody></table>
 </div>
 <p>モデルは 1 つの辞書のためのものです。3 つの UniDic の辞書は、分かち書きと品詞が同じではありません。<code>unidic-cwj</code> のモデルは、<code>unidic</code> の形態素では<a href="#%E8%BE%9E%E6%9B%B8%E3%81%AE%E7%85%A7%E5%90%88">断られます</a>。UniDic CSJ は話し言葉向けの辞書で、学習データは書き言葉です。</p>
 <p>モデルの学習のために UniDic を埋め込むことはありません。<code>build_model.sh</code> は、<code>--dict</code> で辞書のディレクトリを受け取るか、ワークスペースの版のリリースの辞書を <code>lindera dictionary download</code> で入れます。リリースは、組み立てたばかりの辞書で各モデルを学習し、学習に使っていないファイルで測り、数が<a href="./parsing.html#unidic-%E3%81%AE%E5%A0%B4%E5%90%88">文書</a>の値と違えば止まります。IPADIC の場合と同じです。</p>
-<p>4 つのモデルを、それぞれの辞書で変換した UD Japanese-GSD の test で、AMD Ryzen AI Max+ 395 の 1 コアで測りました。速さは 1 秒あたりの文の数です。それぞれ 1 回の計測の値で、計測ごとに数 % 変わります。</p>
+<p>Lindera 7.1 の 4 つのモデルを、それぞれの辞書で変換した UD Japanese-GSD の test で、AMD Ryzen AI Max+ 395 の 1 コアで測りました。速さは 1 秒あたりの文の数です。それぞれ 1 回の計測の値で、計測ごとに数 % 変わります。7.2 のモデルでは測り直していません。そのモデルは区切りが大きくなっています（IPADIC は 309,774 バイト、3 つの UniDic の辞書は 396,024・388,687・405,169 バイト）。</p>
 <div class="table-wrapper"><table><thead><tr><th>辞書</th><th>ファイルの大きさ（バイト）</th><th>うち区切り</th><th>区切り</th><th>正解の文節の解析</th><th>区切りと解析</th><th>テキストから（形態素解析を含む）</th><th>辞書とモデルの読み込み</th><th>トークンフィルター（1 トークンあたりのマイクロ秒）</th></tr></thead><tbody>
 <tr><td>IPADIC</td><td>6,258,554</td><td>261,857</td><td>20,500</td><td>17,500</td><td>8,900</td><td>7,000</td><td>5 ms</td><td>5.3</td></tr>
 <tr><td><code>unidic</code></td><td>6,257,154</td><td>360,875</td><td>13,100</td><td>17,400</td><td>6,900</td><td>5,300</td><td>59 ms</td><td>6.4</td></tr>
@@ -408,7 +408,7 @@ archive: ded5b4210be04910172f85d88cdb1fc8663040b8624a43b08fef400ad3fc0d81  linde
 <p>枠は、空なら 0、そうでなければ文字列の番号に 1 を足した値です。文字列は、ハッシュが指す枠から始めて、その後の最初の空いた枠に入ります。最後の枠の次は最初の枠です。ハッシュは、文字列のバイト列の 64 ビットの FNV-1a を 32 ビットに畳み（上位の半分と下位の半分の XOR）、枠の数で割った余りです。文字列は並びの順に入れ、表は 1 つの文字列に 2 つ以上の枠を持つように書きます。</p>
 <p>文字列を並べ替えてあるのは、同じ文字列から必ず同じバイト列ができるようにするためです。引くときは枠を使います。</p>
 <h2 id="大きさと速さ"><a class="header" href="#大きさと速さ">大きさと速さ</a></h2>
-<p>UD Japanese-GSD の train と IPADIC で学習した、既定のモデル（区切りと解析器）の値です。test の 542 文で測りました。</p>
+<p>UD Japanese-GSD の train と IPADIC で学習した、Lindera 7.1 の既定のモデル（区切りと解析器）の値です。test の 542 文で測りました。7.2 のモデルは 6,304,265 バイトで、そのうち区切りは 309,774 バイト、解析器の素性の文字列は 62,251 個です。このモデルでは、速さを測り直していません。</p>
 <div class="table-wrapper"><table><thead><tr><th></th><th></th></tr></thead><tbody>
 <tr><td>両方の部分を入れたファイルの大きさ</td><td>6,258,554 バイト</td></tr>
 <tr><td>そのうち区切りを、単独のファイルにした大きさ</td><td>261,857 バイト</td></tr>

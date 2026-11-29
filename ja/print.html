@@ -2532,9 +2532,9 @@ let surfaces: Vec&lt;Vec&lt;String&gt;&gt; = pool.tokenize_batch(&amp;lines, thr
 <p><a href="./lindera-dependency/installation.html">インストール</a>と<a href="./lindera-dependency/quickstart.html">クイックスタート</a>から始めてください。文節と係り受けとは何か、出てきた結果をどう読むかは、<a href="./lindera-dependency/reading_the_result.html">結果の読み方と使い方</a>にあります。作業は <a href="https://github.com/lindera/lindera/issues/1417">#1417</a> で追っています。</p>
 <h2 id="できること"><a class="header" href="#できること">できること</a></h2>
 <ul>
-<li><strong>文の形態素を文節に区切る</strong>（チャンキング）。条件付き確率場と、重みの表だけのモデルを使います。IPADIC では、UD Japanese-GSD の dev で F 値 96.85、test で 96.92 です。</li>
+<li><strong>文の形態素を文節に区切る</strong>（チャンキング）。条件付き確率場と、重みの表だけのモデルを使います。IPADIC では、UD Japanese-GSD の dev で F 値 96.93、test で 96.89 です。</li>
 <li><strong>モデルを辞書ごとの 1 つのファイルに持ち、その場で読む</strong>。プログラムに埋め込んだバイト列、ファイルから読んだバイト列、メモリマップのどれでも、表を写さずに読みます。ファイルは自分の辞書の名前を持ち、その辞書のものではありえない形態素は断ります。</li>
-<li><strong>文節の係り受けを解析する</strong>。CaboCha・J.DepP と同じく、shift-reduce と、素性とその対の上の分類器を使い、その分類器を学習します。IPADIC では、UD Japanese-GSD の dev で、正解の文節なら 90.11% の文節が正しい係り先になり（test は 88.53%）、形態素からなら 85.39% です（test は 84.47%）。</li>
+<li><strong>文節の係り受けを解析する</strong>。CaboCha・J.DepP と同じく、shift-reduce と、素性とその対の上の分類器を使い、その分類器を学習します。IPADIC では、UD Japanese-GSD の dev で、正解の文節なら 90.09% の文節が正しい係り先になり（test は 88.66%）、形態素からなら 85.53% です（test は 84.57%）。</li>
 <li><strong>コマンドラインでテキストを解析する</strong>。Lindera の辞書で分かち書きし、<code>cabocha -f1</code> と同じ形式で書き出します。</li>
 <li><strong>Lindera のトークンフィルターとして動く</strong>。<code>japanese_dependency</code> を、<code>lindera</code> コマンド、設定ファイル、Rust、5 つのバインディングから使えます。各トークンの文節と係り先が、JSON の出力と <code>Token</code> に入ります。</li>
 <li><strong>文節の主辞と機能語を求め</strong>、句読点と括弧を見分ける。辞書のスキーマから決めます。最初のスキーマは IPADIC です。</li>
@@ -2654,7 +2654,7 @@ lindera-dependency = "7.1"
 <pre><code class="language-text">* 0 3D 0/1 0.000000
 彼	名詞,代名詞,一般,*,*,*,彼,カレ,カレ
 は	助詞,係助詞,*,*,*,*,は,ハ,ワ
-* 1 2D 0/0 0.704616
+* 1 2D 0/0 0.699567
 赤い	形容詞,自立,*,*,形容詞・アウオ段,基本形,赤い,アカイ,アカイ
 * 2 3D 0/1 0.000000
 花	名詞,一般,*,*,*,*,花,ハナ,ハナ
@@ -2665,7 +2665,7 @@ lindera-dependency = "7.1"
 。	記号,句点,*,*,*,*,。,。,。
 EOS
 </code></pre>
-<p><code>* 1 2D 0/0 0.704616</code> のような行が、文節の始まりです。文節の番号、係り先の文節の番号、主辞と機能語、その判定の点数が並びます。<a href="lindera-dependency/./command_line.html">コマンドライン</a>を見てください。</p>
+<p><code>* 1 2D 0/0 0.699567</code> のような行が、文節の始まりです。文節の番号、係り先の文節の番号、主辞と機能語、その判定の点数が並びます。<a href="lindera-dependency/./command_line.html">コマンドライン</a>を見てください。</p>
 <h2 id="rust-から"><a class="header" href="#rust-から">Rust から</a></h2>
 <pre><code class="language-toml">[dependencies]
 lindera = { version = "7.1", features = ["dependency"] }
@@ -2758,12 +2758,12 @@ fn main() -&gt; lindera::LinderaResult&lt;()&gt; {
 <pre><code class="language-text">* 0 6D 0/1 0.000000
 太郎	名詞,固有名詞,人名,名,*,*,太郎,タロウ,タロー
 は	助詞,係助詞,*,*,*,*,は,ハ,ワ
-* 1 2D 0/0 0.865880
+* 1 2D 0/0 0.854030
 昨日	名詞,副詞可能,*,*,*,*,昨日,キノウ,キノー
-* 2 4D 0/1 1.393004
+* 2 4D 0/1 1.385440
 買っ	動詞,自立,*,*,五段・ワ行促音便,連用タ接続,買う,カッ,カッ
 た	助動詞,*,*,*,特殊・タ,基本形,た,タ,タ
-* 3 4D 0/0 1.364588
+* 3 4D 0/0 1.360641
 新しい	形容詞,自立,*,*,形容詞・イ段,基本形,新しい,アタラシイ,アタラシイ
 * 4 6D 0/1 0.000000
 本	名詞,一般,*,*,*,*,本,ホン,ホン
@@ -2777,13 +2777,13 @@ fn main() -&gt; lindera::LinderaResult&lt;()&gt; {
 。	記号,句点,*,*,*,*,。,。,。
 EOS
 </code></pre>
-<p><code>*</code> で始まる行が文節の始まりで、その下の行が、その文節の形態素です。<code>* 2 4D 0/1 1.393004</code> を例に取ります。</p>
+<p><code>*</code> で始まる行が文節の始まりで、その下の行が、その文節の形態素です。<code>* 2 4D 0/1 1.385440</code> を例に取ります。</p>
 <div class="table-wrapper"><table><thead><tr><th>部分</th><th>この例</th><th>意味</th></tr></thead><tbody>
 <tr><td>文節の番号</td><td><code>2</code></td><td>文の中で 0 から数えます。買った です</td></tr>
 <tr><td>係り先の番号</td><td><code>4</code></td><td>買った は、文節 4 の 本を に係ります。係り先の無い最後の文節は <code>-1</code> です</td></tr>
 <tr><td>文字</td><td><code>D</code></td><td>係り受けを表します。解析器は、どの係り受けにもこの文字を付けます。形式にあるほかの文字（<code>P</code>, <code>A</code>, <code>I</code>）は係り受けの種類で、正解を付けたデータにだけ現れます</td></tr>
 <tr><td>2 つの位置</td><td><code>0/1</code></td><td>主辞は文節の 0 番目の形態素（買っ）、機能語は 1 番目の形態素（た）です</td></tr>
-<tr><td>点数</td><td><code>1.393004</code></td><td>判定の点数です。<a href="lindera-dependency/reading_the_result.html#%E7%82%B9%E6%95%B0">点数</a>を参照してください</td></tr>
+<tr><td>点数</td><td><code>1.385440</code></td><td>判定の点数です。<a href="lindera-dependency/reading_the_result.html#%E7%82%B9%E6%95%B0">点数</a>を参照してください</td></tr>
 </tbody></table>
 </div>
 <p>文節ごとに読むと、この文は次のようになります。</p>
@@ -2807,10 +2807,10 @@ EOS
 <div class="table-wrapper"><table><thead><tr><th>トークン</th><th><code>sentence</code></th><th><code>bunsetsu</code></th><th><code>head</code></th><th><code>role</code></th><th><code>score</code></th></tr></thead><tbody>
 <tr><td>太郎</td><td>0</td><td>0</td><td>4</td><td><code>head</code></td><td>0.0</td></tr>
 <tr><td>は</td><td>0</td><td>0</td><td>4</td><td><code>function</code></td><td>0.0</td></tr>
-<tr><td>花子</td><td>0</td><td>1</td><td>2</td><td><code>head</code></td><td>0.9120563246694273</td></tr>
-<tr><td>が</td><td>0</td><td>1</td><td>2</td><td><code>function</code></td><td>0.9120563246694273</td></tr>
-<tr><td>書い</td><td>0</td><td>2</td><td>3</td><td><code>head</code></td><td>1.0015680641261748</td></tr>
-<tr><td>た</td><td>0</td><td>2</td><td>3</td><td><code>function</code></td><td>1.0015680641261748</td></tr>
+<tr><td>花子</td><td>0</td><td>1</td><td>2</td><td><code>head</code></td><td>0.9022112173766716</td></tr>
+<tr><td>が</td><td>0</td><td>1</td><td>2</td><td><code>function</code></td><td>0.9022112173766716</td></tr>
+<tr><td>書い</td><td>0</td><td>2</td><td>3</td><td><code>head</code></td><td>0.9992820743791815</td></tr>
+<tr><td>た</td><td>0</td><td>2</td><td>3</td><td><code>function</code></td><td>0.9992820743791815</td></tr>
 <tr><td>手紙</td><td>0</td><td>3</td><td>4</td><td><code>head</code></td><td>0.0</td></tr>
 <tr><td>を</td><td>0</td><td>3</td><td>4</td><td><code>function</code></td><td>0.0</td></tr>
 <tr><td>読ん</td><td>0</td><td>4</td><td><code>null</code></td><td><code>head</code></td><td>0.0</td></tr>
@@ -3099,25 +3099,54 @@ fn main() -&gt; lindera::LinderaResult&lt;()&gt; {
 人を噛んだ犬。
   人&gt;噛む 人/を&gt;噛む 噛む&gt;犬
 人を噛んだ犬
-  人&gt;犬 人/を&gt;犬
+  人&gt;噛む 人/を&gt;噛む 噛む&gt;犬
 </code></pre>
 <ul>
 <li><strong>索引に入れる。</strong> 文書のペアは、本文とは別のフィールドに、それ以上分割しない term として入れます。クエリは語で文書を探し、クエリのペアを持つ文書の点数を上げます。ペアは点数を上げるために使い、絞り込みには使いません。解析は一部の文節で誤りますし（<a href="lindera-dependency/reading_the_result.html#%E7%B5%90%E6%9E%9C%E3%82%92%E3%81%A9%E3%81%93%E3%81%BE%E3%81%A7%E4%BF%A1%E3%81%98%E3%81%A6%E3%82%88%E3%81%84%E3%81%8B">結果をどこまで信じてよいか</a>）、同じことを別の語で述べた文章（人 に対する 通行人）は、クエリと共通のペアを持たないためです。</li>
 <li><strong>助詞つきのペアは役割を区別する。</strong> 犬が人を噛んだ。 と 人が犬を噛んだ。 は、助詞なしのペアが <code>犬&gt;噛む</code> と <code>人&gt;噛む</code> で同じです。違うのは助詞つきのペアで、<code>犬/が&gt;噛む</code> と <code>犬/を&gt;噛む</code> です。助詞つきのペアの重みを大きくします。ただし、助詞は役割そのものではありません。受け身の 人が犬に噛まれた。 では、噛まれた側に が が付きます。</li>
-<li><strong>文で終わらない文字列。</strong> クエリは名詞で終わり、句点が無いことがよくあります。Lindera 7.1.0 は、このとき末尾の名詞を直前の文節につなげます（<a href="https://github.com/lindera/lindera/issues/1499">#1499</a>）。人を噛んだ犬 の文節は 噛んだ犬 になり、ペアは <code>人&gt;犬</code> です。句点を付けると、同じ文字列から <code>人&gt;噛む</code> と <code>噛む&gt;犬</code> が得られます。こうした文字列には、解析の前に 。 を足します。</li>
+<li><strong>文で終わらない文字列。</strong> クエリは名詞で終わり、句点が無いことがよくあります。句点を付けたときと同じペアが得られます。人を噛んだ犬 も 人を噛んだ犬。 も、<code>人&gt;噛む</code> と <code>噛む&gt;犬</code> です。Lindera 7.1 は、末尾の名詞を直前の文節につなげて <code>人&gt;犬</code> にしていたので、こうした文字列には 。 を足す必要がありました。7.2 からは、句点の無いテキストも使って区切りを学習しています（<a href="https://github.com/lindera/lindera/issues/1499">#1499</a>）。</li>
 <li><strong>ペアから分からないこと。</strong> 複合語の主辞は末尾の語です。市販薬 からは 薬 が得られます。名詞を修飾する節は、節と名詞のペア <code>噛む&gt;犬</code> になり、犬が噛んだ側であることは表しません。否定はペアに入りません。頭痛は治さずに からは <code>頭痛&gt;治す</code> が得られます。また、ペアは 1 つの係り受けです。最初の文の 薬 と 解説 は係り受け 2 つ分離れていて、ペアになりません。</li>
 </ul>
 <p>7.2.0 からは、トークンフィルター <a href="lindera-dependency/./token_filter.html#%E4%BF%82%E3%82%8A%E5%8F%97%E3%81%91%E3%83%9A%E3%82%A2"><code>japanese_dependency_pair</code></a>が、このペアをトークナイザーの中で作ります。1 つのフィルターが 1 つの形を出します。上のようなプログラムを書けない場所では設定ファイルにこのフィルターを書き、ペアのフィールドのトークナイザーにもこのフィルターを付けます。</p>
 <p>検索エンジンで動く例は <a href="https://github.com/lindera/lindera-tantivy#search-with-dependency-pairs">lindera-tantivy</a> にあります。<code>examples/dependency_pairs.rs</code> が 11 件の文書のペアを Tantivy の索引に入れ、README が 3 つのクエリについて、語だけの順位とペアを加えた順位を並べて示しています。</p>
+<h3 id="並びの一致関係の一致意味の近さ"><a class="header" href="#並びの一致関係の一致意味の近さ">並びの一致、関係の一致、意味の近さ</a></h3>
+<p>3 種類の検索は、それぞれ別のものを見ます。</p>
+<div class="table-wrapper"><table><thead><tr><th>検索</th><th>一致させるもの</th><th>性格</th></tr></thead><tbody>
+<tr><td>フレーズ検索</td><td><strong>並び</strong>。クエリの語が隣り合って並んでいること</td><td>厳密。表層を見る</td></tr>
+<tr><td>係り受けペア</td><td><strong>関係</strong>。1 つの文の中で、どの語がどの語に係るか</td><td>厳密。構造を見る</td></tr>
+<tr><td>ベクトル検索</td><td><strong>意味</strong>。テキストがクエリにどれだけ近いか</td><td>近似</td></tr>
+</tbody></table>
+</div>
+<p><strong>フレーズ検索との違い。</strong> フレーズは、トークンが続けて並んでいる場所に一致します。ペアは、間に何があっても、関係が成り立つ場所に一致します。クエリ 人を噛んだ を、フレーズ 人 / を / 噛ん / だ と、ペア <code>人/を&gt;噛む</code> で探した場合です。</p>
+<div class="table-wrapper"><table><thead><tr><th>テキスト</th><th>フレーズ</th><th>助詞つきのペア</th><th>ペア</th></tr></thead><tbody>
+<tr><td>人を噛んだ犬</td><td>一致</td><td><code>人/を&gt;噛む</code></td><td>一致</td></tr>
+<tr><td>人を強く噛んだ犬</td><td>一致しない</td><td><code>人/を&gt;噛む</code></td><td>一致</td></tr>
+<tr><td>人を昨日公園で噛んだ犬</td><td>一致しない</td><td><code>人/を&gt;噛む</code> <code>公園/で&gt;噛む</code></td><td>一致</td></tr>
+<tr><td>犬が人を噛んだ</td><td>一致</td><td><code>犬/が&gt;噛む</code> <code>人/を&gt;噛む</code></td><td>一致</td></tr>
+<tr><td>人を犬が噛んだ</td><td>一致しない</td><td><code>人/を&gt;噛む</code> <code>犬/が&gt;噛む</code></td><td>一致</td></tr>
+<tr><td>犬を噛んだ人</td><td>一致しない</td><td><code>犬/を&gt;噛む</code></td><td>一致しない</td></tr>
+<tr><td>人を見て、犬が骨を噛んだ</td><td>一致しない</td><td><code>人/を&gt;見る</code> <code>見る/て&gt;噛む</code> <code>犬/が&gt;噛む</code> <code>骨/を&gt;噛む</code></td><td>一致しない</td></tr>
+</tbody></table>
+</div>
+<p>2 つの語の間に語が入るか（強く、昨日公園で）、語順が変わると（人を犬が噛んだ）、フレーズは一致しなくなり、ペアは残ります。語の間隔を許すフレーズ検索は、2 つ目と 3 つ目のテキストを拾えます。ただし、人を と 噛んだ が近くにあるだけで関係の無いテキストも拾います。最後のテキストがそうで、人を は 見て に係っています。</p>
+<p><strong>ベクトル検索との違い。</strong> ベクトル検索は、埋め込みモデルを使い、意味がクエリに近い順にテキストを並べます。同じ内容の別の言い方を見つけられます。ペアにはできません。噛みついた は 噛んだ とは別の語です。一方、語が同じで関係が逆のテキストは苦手です。人を噛んだ犬 と 犬を噛んだ人 がそうで、多くのモデルでは 2 つのテキストが互いに近くなります。ペアでは、2 つは別の語です。ペアは一致するかしないかのどちらかで、文書が見つかった理由を、一致したペアで示せます。</p>
+<p>ペアは、語と同じく、転置インデックスの語です。ペアを使う検索は、同じ索引の上で、全文検索と同じ速さです。埋め込みモデルも GPU も要りません。コストは、テキストを解析する索引の作成のときにかかります。</p>
+<p><strong>ペアにできないこと。</strong></p>
+<ul>
+<li>役割を区別できるのは、助詞つきのペアだけです。人を噛んだ も 人が噛んだ も <code>人&gt;噛む</code> になります。</li>
+<li>名詞を修飾する節と、同じ出来事を述べる文では、ペアが違います。人を噛んだ犬 は <code>噛む&gt;犬</code>、犬が人を噛んだ は <code>犬/が&gt;噛む</code> です。</li>
+<li>解析が誤ると、ペアが欠けるか、別のペアになります（<a href="lindera-dependency/reading_the_result.html#%E7%B5%90%E6%9E%9C%E3%82%92%E3%81%A9%E3%81%93%E3%81%BE%E3%81%A7%E4%BF%A1%E3%81%98%E3%81%A6%E3%82%88%E3%81%84%E3%81%8B">結果をどこまで信じてよいか</a>）。フレーズ検索は解析に依りません。</li>
+</ul>
+<p>3 つは組み合わせて使います。クエリの語とフレーズで文書を見つけ、ベクトル検索で別の言い方の文書を足し、ペアで、同じ関係を述べている文書の順位を上げます。</p>
 <h2 id="結果をどこまで信じてよいか"><a class="header" href="#結果をどこまで信じてよいか">結果をどこまで信じてよいか</a></h2>
 <p>解析は、UD Japanese-GSD で学習した統計的なモデルによるもので、誤る文があります。</p>
-<p><strong>どのくらい正しいか</strong>。評価用のファイルで、テキストから解析すると、文節の係り先が正しいのは、100 文節のうち約 85 文節です（UD Japanese-GSD の dev で 85.39%、test で 84.47%、UD Japanese-PUD で 86.19%）。係り先の無い、文の最後の文節は数えていません。係り先の誤りは、文節の区切りの誤りからも、解析器からも生じます。正しい文節を与えると、解析器だけでは 90.11%、88.53%、88.81% が正しくなります。数字と、UniDic の数字は、<a href="lindera-dependency/./parsing.html#%E7%B2%BE%E5%BA%A6">係り受けの解析</a>にあります。</p>
+<p><strong>どのくらい正しいか</strong>。評価用のファイルで、テキストから解析すると、文節の係り先が正しいのは、100 文節のうち約 85 文節です（UD Japanese-GSD の dev で 85.53%、test で 84.57%、UD Japanese-PUD で 86.07%）。係り先の無い、文の最後の文節は数えていません。係り先の誤りは、文節の区切りの誤りからも、解析器からも生じます。正しい文節を与えると、解析器だけでは 90.09%、88.66%、88.72% が正しくなります。数字と、UniDic の数字は、<a href="lindera-dependency/./parsing.html#%E7%B2%BE%E5%BA%A6">係り受けの解析</a>にあります。</p>
 <p><strong>誤る例</strong>: 私は友人と京都の古い寺を訪ねた。</p>
 <div class="table-wrapper"><table><thead><tr><th></th><th>文節</th><th>係り先</th><th>点数</th></tr></thead><tbody>
 <tr><td>0</td><td>私は</td><td>5 訪ねた。</td><td>0.000000</td></tr>
-<tr><td>1</td><td>友人と</td><td>2 京都の</td><td>0.205908</td></tr>
-<tr><td>2</td><td>京都の</td><td>4 寺を</td><td>1.087528</td></tr>
-<tr><td>3</td><td>古い</td><td>4 寺を</td><td>1.380217</td></tr>
+<tr><td>1</td><td>友人と</td><td>2 京都の</td><td>0.194373</td></tr>
+<tr><td>2</td><td>京都の</td><td>4 寺を</td><td>1.083599</td></tr>
+<tr><td>3</td><td>古い</td><td>4 寺を</td><td>1.377646</td></tr>
 <tr><td>4</td><td>寺を</td><td>5 訪ねた。</td><td>0.000000</td></tr>
 <tr><td>5</td><td>訪ねた。</td><td></td><td>0.000000</td></tr>
 </tbody></table>
@@ -3125,8 +3154,8 @@ fn main() -&gt; lindera::LinderaResult&lt;()&gt; {
 <p>友人と は「友人と一緒に」の意味で、訪ねた。 に係るはずです。モデルは、「友人と京都」であるかのように、京都の に係らせています。と は 2 つの名詞を並べる助詞でもあり、すぐ後ろの名詞が、いちばん近い候補になるためです。</p>
 <p><strong>2 通りに読める文</strong>: 美しい水車小屋の娘が歌った。</p>
 <div class="table-wrapper"><table><thead><tr><th></th><th>文節</th><th>係り先</th><th>点数</th></tr></thead><tbody>
-<tr><td>0</td><td>美しい</td><td>1 水車小屋の</td><td>0.566797</td></tr>
-<tr><td>1</td><td>水車小屋の</td><td>2 娘が</td><td>1.707006</td></tr>
+<tr><td>0</td><td>美しい</td><td>1 水車小屋の</td><td>0.572737</td></tr>
+<tr><td>1</td><td>水車小屋の</td><td>2 娘が</td><td>1.691532</td></tr>
 <tr><td>2</td><td>娘が</td><td>3 歌った。</td><td>0.000000</td></tr>
 <tr><td>3</td><td>歌った。</td><td></td><td>0.000000</td></tr>
 </tbody></table>
@@ -3135,7 +3164,7 @@ fn main() -&gt; lindera::LinderaResult&lt;()&gt; {
 <h3 id="点数"><a class="header" href="#点数">点数</a></h3>
 <p>文節の点数は、その文節を係り先につないだ判定の点数です。解析器は、ある文節と、その後ろの候補について、前が後ろに係るかを判定し、点数が 0 より大きいときにつなぎます（<a href="lindera-dependency/./parsing.html#%E6%96%87%E3%82%92%E8%A7%A3%E6%9E%90%E3%81%99%E3%82%8B%E6%89%8B%E9%A0%86">文を解析する手順</a>）。</p>
 <ul>
-<li>0 に近い点数は、きわどい判定です。上の 友人と は 0.205908 で、このページの 0 より大きい点数の中でいちばん低く、これが誤っている係り受けです。</li>
+<li>0 に近い点数は、きわどい判定です。上の 友人と は 0.194373 で、このページの 0 より大きい点数の中でいちばん低く、これが誤っている係り受けです。</li>
 <li>点数は確率ではありません。違うモデルの点数どうしは、比べられません。</li>
 <li><strong>判定をしていないところの点数は 0 です</strong>。文の最後の文節に係る文節と、最後の文節がそうです。それより前のどの候補にもつながらなかった文節で、残った係り先が最後の文節です。0 は、その係り受けが疑わしいという意味でも、確かだという意味でもありません。</li>
 </ul>
@@ -3369,10 +3398,10 @@ EOS
 <p>モデルは IPADIC のものになります。<code>--dictionary-name</code> でほかの辞書（<code>unidic</code>・<code>unidic-cwj</code>・<code>unidic-csj</code>）を指定すると、その辞書の名前と<a href="lindera-dependency/./head_and_function_word.html">スキーマ</a>がモデルに入り、列・テンプレート・係数は<a href="lindera-dependency/chunking.html#unidic-%E3%81%AE%E5%A0%B4%E5%90%88">その辞書の設定</a>になります。</p>
 <p>IPADIC で変換した UD Japanese-GSD の train では、数秒で終わり、最後に次を出力します。</p>
 <pre><code class="language-text">train.lattice: 7024 sentences
-iterations: 126
-feature strings: 4325
-weights: 8656
-bytes: 261857
+iterations: 167
+feature strings: 5408
+weights: 10822
+bytes: 309774
 </code></pre>
 <p>出力は、辞書 <code>ipadic</code> の<a href="lindera-dependency/./model_file.html">モデルファイル</a>で、部分は区切りだけです。同じデータで学習し直すと、同じバイト列になります。重みは <code>f64</code> です。形式は、最初のリリースまでに変わることがあります。</p>
 <div class="table-wrapper"><table><thead><tr><th>オプション</th><th>既定</th><th>意味</th></tr></thead><tbody>
@@ -3413,13 +3442,14 @@ bytes: 261857
 <h2 id="精度"><a class="header" href="#精度">精度</a></h2>
 <p>既定の設定で、UD Japanese-GSD（commit c662dc9）の train を IPADIC で学習したときの値です。</p>
 <div class="table-wrapper"><table><thead><tr><th></th><th>F</th><th>精度</th><th>再現率</th><th>すべての文節が合った文</th></tr></thead><tbody>
-<tr><td>UD Japanese-GSD dev</td><td>96.85</td><td>97.02% (4,009 / 4,132)</td><td>96.67% (4,009 / 4,147)</td><td>432 / 506</td></tr>
-<tr><td>UD Japanese-GSD test</td><td>96.92</td><td>96.85% (4,373 / 4,515)</td><td>96.98% (4,373 / 4,509)</td><td>459 / 542</td></tr>
-<tr><td>UD Japanese-PUD</td><td>98.04</td><td>98.05% (9,649 / 9,841)</td><td>98.03% (9,649 / 9,843)</td><td>885 / 994</td></tr>
+<tr><td>UD Japanese-GSD dev</td><td>96.93</td><td>97.10% (4,013 / 4,133)</td><td>96.77% (4,013 / 4,147)</td><td>435 / 506</td></tr>
+<tr><td>UD Japanese-GSD test</td><td>96.89</td><td>96.83% (4,371 / 4,514)</td><td>96.94% (4,371 / 4,509)</td><td>457 / 542</td></tr>
+<tr><td>UD Japanese-PUD</td><td>98.03</td><td>98.06% (9,646 / 9,837)</td><td>98.00% (9,646 / 9,843)</td><td>882 / 994</td></tr>
 </tbody></table>
 </div>
 <p>既定の設定は、train の 10 分割の交差検証で選びました。活用形は効き、活用型は効かず、L1 は L2 より良く、モデルは約 50 分の 1 になります。交差検証の表は<a href="https://github.com/lindera/lindera/blob/main/lindera-dependency/README.md#how-the-defaults-were-chosen">クレートの README</a> にあり、<a href="https://github.com/lindera/lindera/tree/main/scripts/dependency"><code>scripts/dependency</code></a> で流し直せます。</p>
 <h2 id="unidic-の場合"><a class="header" href="#unidic-の場合">UniDic の場合</a></h2>
+<p>この節の 2 つの表の数字は、実験を行ったときの値で、Lindera 7.1 の区切りとスキーマによるものです。主辞が見つからない文節の主辞を変える前（<a href="https://github.com/lindera/lindera/issues/1507">#1507</a>）、文で終わらないテキストで区切りを学習する前（<a href="https://github.com/lindera/lindera/issues/1499">#1499</a>）の値です。実験は流し直していません。7.2 のモデルは、これらのファイルで 7.1 のモデルと差がありません（McNemar 検定で、4 つの辞書とも p は 0.09 以上）。</p>
 <p><code>train-chunker --dictionary-name unidic</code>（または <code>unidic-cwj</code>・<code>unidic-csj</code>）は、IPADIC とは別の設定で学習します。列は、表層・品詞・活用形・原形の 4 つで、テンプレートは <code>Template::unidic()</code>、正則化は L1 の係数 0.25 です。辞書の設定は <code>TrainOptions::for_dictionary</code> が返します。IPADIC の場合と同じく、コマンドのオプションで、どれも置き換えられます。</p>
 <p>設定は、train の交差検証で UniDic CWJ を使って選び直しました。残りの 2 つの辞書でも同じ結論です。UniDic の原形は語彙素で、表記が違っても同じ値になります。IPADIC では効かなかった原形が、ここでは効きます。10 分割の F、片方の設定だけが正しく区切った文の数、McNemar の検定の結果です。</p>
 <div class="table-wrapper"><table><thead><tr><th>辞書</th><th>IPADIC の設定</th><th>UniDic の設定</th><th>前者だけ / 後者だけ</th><th>p</th></tr></thead><tbody>
@@ -3482,7 +3512,7 @@ lattice::write(&amp;mut io::stdout(), &amp;sentence)?;
 <pre><code class="language-text">* 0 3D 0/1 0.000000
 彼	名詞,代名詞,一般,*,*,*,彼,カレ,カレ
 は	助詞,係助詞,*,*,*,*,は,ハ,ワ
-* 1 2D 0/0 0.704616
+* 1 2D 0/0 0.699567
 赤い	形容詞,自立,*,*,形容詞・アウオ段,基本形,赤い,アカイ,アカイ
 * 2 3D 0/1 0.000000
 花	名詞,一般,*,*,*,*,花,ハナ,ハナ
@@ -3691,10 +3721,10 @@ cargo run --release -p lindera-cli -- dependency train-parser \
 features: distance,source,target,left,right,children,gap,after
 instances: 66000
 passes: 19
-updates: 21374
-feature strings: 62380
-pair weights: 2762034
-bytes: 6258554
+updates: 21375
+feature strings: 62251
+pair weights: 2757286
+bytes: 6304265
 </code></pre>
 <p>この後に、学習の時間を書いた <code>seconds:</code> の行が続きます（ここでは省いています）。同じデータで学習し直すと、同じバイト列になります。</p>
 <div class="table-wrapper"><table><thead><tr><th>オプション</th><th>既定</th><th>意味</th></tr></thead><tbody>
@@ -3723,36 +3753,36 @@ cargo run --release -p lindera-cli -- dependency parse \
 <h2 id="精度-1"><a class="header" href="#精度-1">精度</a></h2>
 <p>UD Japanese-GSD（commit c662dc9）の train と IPADIC で、既定の設定で学習した値です。係り受けの精度は、各文の最後を除く文節で数えます（<a href="lindera-dependency/./evaluation.html">level 1</a>）。</p>
 <div class="table-wrapper"><table><thead><tr><th></th><th>正解の文節で</th><th>形態素から</th><th>区切りの F</th></tr></thead><tbody>
-<tr><td>UD Japanese-GSD dev</td><td>90.11% (3,281 / 3,641)</td><td>85.39% (3,109 / 3,641)</td><td>96.85</td></tr>
-<tr><td>UD Japanese-GSD test</td><td>88.53% (3,512 / 3,967)</td><td>84.47% (3,351 / 3,967)</td><td>96.92</td></tr>
-<tr><td>UD Japanese-PUD</td><td>88.81% (7,859 / 8,849)</td><td>86.19% (7,627 / 8,849)</td><td>98.04</td></tr>
+<tr><td>UD Japanese-GSD dev</td><td>90.09% (3,280 / 3,641)</td><td>85.53% (3,114 / 3,641)</td><td>96.93</td></tr>
+<tr><td>UD Japanese-GSD test</td><td>88.66% (3,517 / 3,967)</td><td>84.57% (3,355 / 3,967)</td><td>96.89</td></tr>
+<tr><td>UD Japanese-PUD</td><td>88.72% (7,851 / 8,849)</td><td>86.07% (7,616 / 8,849)</td><td>98.03</td></tr>
 </tbody></table>
 </div>
-<p>このプロジェクトの目標は、同じデータで学習した CaboCha・J.DepP の値から決めたもので、正解の文節で dev 89.1・test 87.7、形態素から dev 85.0・test 84.3 です。2 つのツールは、<a href="https://github.com/lindera/lindera/tree/main/scripts/dependency"><code>scripts/dependency/baselines.sh</code></a> で動かせます（<a href="https://github.com/lindera/lindera/issues/1433">#1433</a>）。CaboCha は、正解の文節で 89.84 と 88.51、形態素から 85.00 と 84.25 です。J.DepP は 90.11 と 88.71、85.99 と 84.65 です。J.DepP が形態素からの解析で上回るのは、区切りが良いためです（F 97.17 と 97.02）。<a href="https://github.com/lindera/lindera/issues/1464">#1464</a> を見てください。</p>
-<p>区切りと解析器を入れたモデルファイルは 6,258,554 バイトです。AMD Ryzen AI Max+ 395 の 1 コアで、読み込みは約 3 ms、区切りと解析を合わせて毎秒 約 8,700 文です。<a href="lindera-dependency/./model_file.html#%E5%A4%A7%E3%81%8D%E3%81%95%E3%81%A8%E9%80%9F%E3%81%95">モデルファイル</a>を参照してください。</p>
+<p>このプロジェクトの目標は、同じデータで学習した CaboCha・J.DepP の値から決めたもので、正解の文節で dev 89.1・test 87.7、形態素から dev 85.0・test 84.3 です。2 つのツールは、<a href="https://github.com/lindera/lindera/tree/main/scripts/dependency"><code>scripts/dependency/baselines.sh</code></a> で動かせます（<a href="https://github.com/lindera/lindera/issues/1433">#1433</a>）。CaboCha は、正解の文節で 89.84 と 88.51、形態素から 85.00 と 84.25 です。J.DepP は 90.11 と 88.71、85.99 と 84.65 です。2 つのツールの数字は #1433 のもので、上の表は 4 つの目標を満たしています。J.DepP が形態素からの解析で上回るのは、区切りが良いためです（F 97.17 と 97.02）。<a href="https://github.com/lindera/lindera/issues/1464">#1464</a> を見てください。</p>
+<p>区切りと解析器を入れたモデルファイルは 6,304,265 バイトです。AMD Ryzen AI Max+ 395 の 1 コアで、Lindera 7.1 のモデル（6,258,554 バイト）は、読み込みが約 3 ms、区切りと解析を合わせて毎秒 約 8,700 文です。<a href="lindera-dependency/./model_file.html#%E5%A4%A7%E3%81%8D%E3%81%95%E3%81%A8%E9%80%9F%E3%81%95">モデルファイル</a>を参照してください。</p>
 <h3 id="unidic-の場合-1"><a class="header" href="#unidic-の場合-1">UniDic の場合</a></h3>
 <p>3 つの UniDic の辞書のモデルです。それぞれ、その辞書で変換した train で、<a href="lindera-dependency/./chunking.html#unidic-%E3%81%AE%E5%A0%B4%E5%90%88">UniDic 用の区切りの設定</a>と <code>train-parser</code> の既定で学習しました。正解の文節を与えた場合です。</p>
 <div class="table-wrapper"><table><thead><tr><th>辞書</th><th>UD Japanese-GSD dev</th><th>UD Japanese-GSD test</th><th>UD Japanese-PUD</th></tr></thead><tbody>
-<tr><td>IPADIC</td><td>90.11% (3,281 / 3,641)</td><td>88.53% (3,512 / 3,967)</td><td>88.81% (7,859 / 8,849)</td></tr>
-<tr><td><code>unidic</code></td><td>89.67% (3,289 / 3,668)</td><td>88.69% (3,543 / 3,995)</td><td>88.67% (7,888 / 8,896)</td></tr>
-<tr><td><code>unidic-cwj</code></td><td>89.35% (3,279 / 3,670)</td><td>88.91% (3,558 / 4,002)</td><td>88.58% (7,879 / 8,895)</td></tr>
-<tr><td><code>unidic-csj</code></td><td>89.75% (3,294 / 3,670)</td><td>88.90% (3,557 / 4,001)</td><td>88.59% (7,880 / 8,895)</td></tr>
+<tr><td>IPADIC</td><td>90.09% (3,280 / 3,641)</td><td>88.66% (3,517 / 3,967)</td><td>88.72% (7,851 / 8,849)</td></tr>
+<tr><td><code>unidic</code></td><td>89.69% (3,290 / 3,668)</td><td>88.74% (3,545 / 3,995)</td><td>88.70% (7,891 / 8,896)</td></tr>
+<tr><td><code>unidic-cwj</code></td><td>89.35% (3,279 / 3,670)</td><td>88.91% (3,558 / 4,002)</td><td>88.52% (7,874 / 8,895)</td></tr>
+<tr><td><code>unidic-csj</code></td><td>89.81% (3,296 / 3,670)</td><td>88.88% (3,556 / 4,001)</td><td>88.60% (7,881 / 8,895)</td></tr>
 </tbody></table>
 </div>
 <p>形態素からの場合です。</p>
 <div class="table-wrapper"><table><thead><tr><th>辞書</th><th>UD Japanese-GSD dev</th><th>UD Japanese-GSD test</th><th>UD Japanese-PUD</th></tr></thead><tbody>
-<tr><td>IPADIC</td><td>85.39% (3,109 / 3,641)</td><td>84.47% (3,351 / 3,967)</td><td>86.19% (7,627 / 8,849)</td></tr>
-<tr><td><code>unidic</code></td><td>85.06% (3,120 / 3,668)</td><td>84.88% (3,391 / 3,995)</td><td>85.93% (7,644 / 8,896)</td></tr>
-<tr><td><code>unidic-cwj</code></td><td>84.22% (3,091 / 3,670)</td><td>84.71% (3,390 / 4,002)</td><td>85.73% (7,626 / 8,895)</td></tr>
-<tr><td><code>unidic-csj</code></td><td>84.58% (3,104 / 3,670)</td><td>84.65% (3,387 / 4,001)</td><td>85.58% (7,612 / 8,895)</td></tr>
+<tr><td>IPADIC</td><td>85.53% (3,114 / 3,641)</td><td>84.57% (3,355 / 3,967)</td><td>86.07% (7,616 / 8,849)</td></tr>
+<tr><td><code>unidic</code></td><td>84.98% (3,117 / 3,668)</td><td>84.81% (3,388 / 3,995)</td><td>85.97% (7,648 / 8,896)</td></tr>
+<tr><td><code>unidic-cwj</code></td><td>83.98% (3,082 / 3,670)</td><td>84.58% (3,385 / 4,002)</td><td>85.60% (7,614 / 8,895)</td></tr>
+<tr><td><code>unidic-csj</code></td><td>84.69% (3,108 / 3,670)</td><td>84.68% (3,388 / 4,001)</td><td>85.45% (7,601 / 8,895)</td></tr>
 </tbody></table>
 </div>
 <p>区切りの F です。</p>
 <div class="table-wrapper"><table><thead><tr><th>辞書</th><th>UD Japanese-GSD dev</th><th>UD Japanese-GSD test</th><th>UD Japanese-PUD</th></tr></thead><tbody>
-<tr><td>IPADIC</td><td>96.85</td><td>96.92</td><td>98.04</td></tr>
-<tr><td><code>unidic</code></td><td>97.03</td><td>97.24</td><td>98.00</td></tr>
-<tr><td><code>unidic-cwj</code></td><td>96.63</td><td>97.02</td><td>97.89</td></tr>
-<tr><td><code>unidic-csj</code></td><td>96.60</td><td>96.95</td><td>97.78</td></tr>
+<tr><td>IPADIC</td><td>96.93</td><td>96.89</td><td>98.03</td></tr>
+<tr><td><code>unidic</code></td><td>97.07</td><td>97.11</td><td>98.03</td></tr>
+<tr><td><code>unidic-cwj</code></td><td>96.52</td><td>96.88</td><td>97.81</td></tr>
+<tr><td><code>unidic-csj</code></td><td>96.67</td><td>96.91</td><td>97.70</td></tr>
 </tbody></table>
 </div>
 <p>2 つの辞書の数字は、同じ文節の上で数えたものではありません。コーパスの文節を分ける辞書では、その文節が次の文節と併合されるので、正解が変わります（dev の係り受けは、IPADIC で 3,641 本、UniDic CWJ で 3,670 本）。プロジェクトの目標は IPADIC について定めたもので、UniDic には目標を置いていません。目標のもとになった基準を、IPADIC で測ったためです。</p>
@@ -3766,6 +3796,7 @@ cargo run --release -p lindera-cli -- dependency parse \
 </div>
 <p>UniDic CWJ では、コスト 0.0015 が 88.79%、0.001 が 88.59%（p 0.0001）、0.003 が 88.71%（p 0.2556）です。</p>
 <h2 id="既定の選び方"><a class="header" href="#既定の選び方">既定の選び方</a></h2>
+<p>この節の数字は、実験を行ったときの値で、Lindera 7.1 の区切りとスキーマによるものです。主辞が見つからない文節の主辞を変える前（<a href="https://github.com/lindera/lindera/issues/1507">#1507</a>）、文で終わらないテキストで区切りを学習する前（<a href="https://github.com/lindera/lindera/issues/1499">#1499</a>）の値です。実験は流し直していません。7.2 のモデルは、これらのファイルで 7.1 のモデルと差がありません（McNemar 検定で、4 つの辞書とも p は 0.09 以上）。</p>
 <p>train の 10 分割交差検証を、正解の文節の上で行って選びました。有意な差の無い設定（係り受けごとの McNemar の正確検定）は同じとみなし、小さいほう・速いほうを選びます。交差検証で差の付かない大きさは、dev で選びます。</p>
 <div class="table-wrapper"><table><thead><tr><th>選んだもの</th><th>10 分割の level 1</th><th>分かったこと</th></tr></thead><tbody>
 <tr><td>dual coordinate descent、コスト 0.0015</td><td>88.96%</td><td>最良のコスト。0.003 は 88.91%（p = 0.47）、0.001 は 88.79%（p &lt; 0.001）</td></tr>
@@ -3872,7 +3903,7 @@ assert_eq!(model.dictionary(), "ipadic");
 <tr><td>辞書</td><td>IPADIC（<code>ipadic</code>）。<code>lindera-ipadic</code> クレートが mecab-ipadic 2.7.0 から作るもの</td></tr>
 <tr><td>学習データ</td><td><a href="https://github.com/UniversalDependencies/UD_Japanese-GSD">UD Japanese-GSD</a>（c662dc9）の train のファイルを、IPADIC で<a href="lindera-dependency/./training_data.html">変換</a>したもの。7,024 文</td></tr>
 <tr><td>設定</td><td><a href="lindera-dependency/./chunking.html#%E3%83%A2%E3%83%87%E3%83%AB%E3%82%92%E5%AD%A6%E7%BF%92%E3%81%99%E3%82%8B"><code>train-chunker</code></a> と <a href="lindera-dependency/./parsing.html#%E3%83%A2%E3%83%87%E3%83%AB%E3%82%92%E5%AD%A6%E7%BF%92%E3%81%99%E3%82%8B"><code>train-parser</code></a> の既定</td></tr>
-<tr><td>大きさ</td><td>6,258,554 バイト</td></tr>
+<tr><td>大きさ</td><td>6,304,265 バイト</td></tr>
 <tr><td>ライセンス</td><td>MIT。表示を添えます。<a href="lindera-dependency/model_file.html#%E3%83%A2%E3%83%87%E3%83%AB%E3%81%AE%E3%83%A9%E3%82%A4%E3%82%BB%E3%83%B3%E3%82%B9">モデルのライセンス</a>を見てください</td></tr>
 </tbody></table>
 </div>
@@ -3944,13 +3975,13 @@ archive: ded5b4210be04910172f85d88cdb1fc8663040b8624a43b08fef400ad3fc0d81  linde
 <tr><td>作り直す</td><td><a href="lindera-dependency/model_file.html#%E4%BD%9C%E3%82%8A%E7%9B%B4%E3%81%99"><code>build_model.sh --dictionary &lt;name&gt;</code></a>。辞書のディレクトリは <code>--dict</code> で渡す</td></tr>
 <tr><td>学習データ</td><td>その辞書で<a href="lindera-dependency/./training_data.html">変換した</a> UD Japanese-GSD の train。7,024 文</td></tr>
 <tr><td>設定</td><td>UniDic 用の <a href="lindera-dependency/./chunking.html#unidic-%E3%81%AE%E5%A0%B4%E5%90%88"><code>train-chunker</code></a> の設定と、<code>train-parser</code> の既定</td></tr>
-<tr><td>大きさ</td><td><code>unidic</code> は 6,257,154 バイト、<code>unidic-cwj</code> は 6,258,606 バイト、<code>unidic-csj</code> は 6,267,189 バイト</td></tr>
+<tr><td>大きさ</td><td><code>unidic</code> は 6,291,245 バイト、<code>unidic-cwj</code> は 6,286,506 バイト、<code>unidic-csj</code> は 6,308,535 バイト</td></tr>
 <tr><td>ライセンス</td><td>MIT。NOTICE に、辞書の NOTICE が入る。UniDic は、GPL v2.0・LGPL v2.1・BSD ライセンスのいずれかを利用者が選べる</td></tr>
 </tbody></table>
 </div>
 <p>モデルは 1 つの辞書のためのものです。3 つの UniDic の辞書は、分かち書きと品詞が同じではありません。<code>unidic-cwj</code> のモデルは、<code>unidic</code> の形態素では<a href="lindera-dependency/model_file.html#%E8%BE%9E%E6%9B%B8%E3%81%AE%E7%85%A7%E5%90%88">断られます</a>。UniDic CSJ は話し言葉向けの辞書で、学習データは書き言葉です。</p>
 <p>モデルの学習のために UniDic を埋め込むことはありません。<code>build_model.sh</code> は、<code>--dict</code> で辞書のディレクトリを受け取るか、ワークスペースの版のリリースの辞書を <code>lindera dictionary download</code> で入れます。リリースは、組み立てたばかりの辞書で各モデルを学習し、学習に使っていないファイルで測り、数が<a href="lindera-dependency/./parsing.html#unidic-%E3%81%AE%E5%A0%B4%E5%90%88">文書</a>の値と違えば止まります。IPADIC の場合と同じです。</p>
-<p>4 つのモデルを、それぞれの辞書で変換した UD Japanese-GSD の test で、AMD Ryzen AI Max+ 395 の 1 コアで測りました。速さは 1 秒あたりの文の数です。それぞれ 1 回の計測の値で、計測ごとに数 % 変わります。</p>
+<p>Lindera 7.1 の 4 つのモデルを、それぞれの辞書で変換した UD Japanese-GSD の test で、AMD Ryzen AI Max+ 395 の 1 コアで測りました。速さは 1 秒あたりの文の数です。それぞれ 1 回の計測の値で、計測ごとに数 % 変わります。7.2 のモデルでは測り直していません。そのモデルは区切りが大きくなっています（IPADIC は 309,774 バイト、3 つの UniDic の辞書は 396,024・388,687・405,169 バイト）。</p>
 <div class="table-wrapper"><table><thead><tr><th>辞書</th><th>ファイルの大きさ（バイト）</th><th>うち区切り</th><th>区切り</th><th>正解の文節の解析</th><th>区切りと解析</th><th>テキストから（形態素解析を含む）</th><th>辞書とモデルの読み込み</th><th>トークンフィルター（1 トークンあたりのマイクロ秒）</th></tr></thead><tbody>
 <tr><td>IPADIC</td><td>6,258,554</td><td>261,857</td><td>20,500</td><td>17,500</td><td>8,900</td><td>7,000</td><td>5 ms</td><td>5.3</td></tr>
 <tr><td><code>unidic</code></td><td>6,257,154</td><td>360,875</td><td>13,100</td><td>17,400</td><td>6,900</td><td>5,300</td><td>59 ms</td><td>6.4</td></tr>
@@ -4010,7 +4041,7 @@ archive: ded5b4210be04910172f85d88cdb1fc8663040b8624a43b08fef400ad3fc0d81  linde
 <p>枠は、空なら 0、そうでなければ文字列の番号に 1 を足した値です。文字列は、ハッシュが指す枠から始めて、その後の最初の空いた枠に入ります。最後の枠の次は最初の枠です。ハッシュは、文字列のバイト列の 64 ビットの FNV-1a を 32 ビットに畳み（上位の半分と下位の半分の XOR）、枠の数で割った余りです。文字列は並びの順に入れ、表は 1 つの文字列に 2 つ以上の枠を持つように書きます。</p>
 <p>文字列を並べ替えてあるのは、同じ文字列から必ず同じバイト列ができるようにするためです。引くときは枠を使います。</p>
 <h2 id="大きさと速さ"><a class="header" href="#大きさと速さ">大きさと速さ</a></h2>
-<p>UD Japanese-GSD の train と IPADIC で学習した、既定のモデル（区切りと解析器）の値です。test の 542 文で測りました。</p>
+<p>UD Japanese-GSD の train と IPADIC で学習した、Lindera 7.1 の既定のモデル（区切りと解析器）の値です。test の 542 文で測りました。7.2 のモデルは 6,304,265 バイトで、そのうち区切りは 309,774 バイト、解析器の素性の文字列は 62,251 個です。このモデルでは、速さを測り直していません。</p>
 <div class="table-wrapper"><table><thead><tr><th></th><th></th></tr></thead><tbody>
 <tr><td>両方の部分を入れたファイルの大きさ</td><td>6,258,554 バイト</td></tr>
 <tr><td>そのうち区切りを、単独のファイルにした大きさ</td><td>261,857 バイト</td></tr>
@@ -4308,7 +4339,7 @@ EOS
 <pre><code class="language-text">* 0 3D 0/1 0.000000
 彼	名詞,代名詞,一般,*,*,*,彼,カレ,カレ
 は	助詞,係助詞,*,*,*,*,は,ハ,ワ
-* 1 2D 0/0 0.704616
+* 1 2D 0/0 0.699567
 赤い	形容詞,自立,*,*,形容詞・アウオ段,基本形,赤い,アカイ,アカイ
 * 2 3D 0/1 0.000000
 花	名詞,一般,*,*,*,*,花,ハナ,ハナ
@@ -4415,7 +4446,7 @@ lindera = { version = "7.1", features = ["dependency"] }
 <p>8 つのトークンすべてを、表層と <code>dependency</code> だけで並べると、次のようになります。</p>
 <pre><code class="language-text">彼    {"bunsetsu": 0, "head": 3, "role": "head", "score": 0.0, "sentence": 0}
 は    {"bunsetsu": 0, "head": 3, "role": "function", "score": 0.0, "sentence": 0}
-赤い  {"bunsetsu": 1, "head": 2, "role": "head_function", "score": 0.7046164205315681, "sentence": 0}
+赤い  {"bunsetsu": 1, "head": 2, "role": "head_function", "score": 0.6995669465539138, "sentence": 0}
 花    {"bunsetsu": 2, "head": 3, "role": "head", "score": 0.0, "sentence": 0}
 を    {"bunsetsu": 2, "head": 3, "role": "function", "score": 0.0, "sentence": 0}
 見    {"bunsetsu": 3, "head": null, "role": "head", "score": 0.0, "sentence": 0}
@@ -4498,26 +4529,28 @@ fn main() -&gt; lindera::LinderaResult&lt;()&gt; {
 <li>最後の終わりの後に残ったものも、1 つの文です。</li>
 <li>改行はトークンではないので、文を終えません。<code>lindera tokenize</code> は入力を 1 行ずつ読むので、そこでは改行で分かれます。</li>
 </ul>
-<pre><code class="language-text">彼は「本を読んだ。面白かった！」と言った。本当？
+<pre><code class="language-text">彼は「駅に着いた。誰もいない！」と言った。本当？
 </code></pre>
-<pre><code class="language-text">彼        0  0  4     head
-は        0  0  4     function
-「        0  1  2     other
-本        0  1  2     head
-を        0  1  2     function
-読ん      0  2  3     head
-だ        0  2  3     function
-。        0  2  3     other
-面白かっ  0  3  4     head
-た        0  3  4     other
-！        0  3  4     other
-」        0  3  4     other
-と        0  3  4     function
-言っ      0  4  None  head
-た        0  4  None  function
-。        0  4  None  other
-本当      1  0  None  head_function
-？        1  0  None  other
+<pre><code class="language-text">彼    0  0  5     head
+は    0  0  5     function
+「    0  1  2     other
+駅    0  1  2     head
+に    0  1  2     function
+着い  0  2  4     head
+た    0  2  4     function
+。    0  2  4     other
+誰    0  3  4     head
+も    0  3  4     function
+い    0  4  5     head
+ない  0  4  5     other
+！    0  4  5     other
+」    0  4  5     other
+と    0  4  5     function
+言っ  0  5  None  head
+た    0  5  None  function
+。    0  5  None  other
+本当  1  0  None  head_function
+？    1  0  None  other
 </code></pre>
 <p>列は、表層、文、文節、係り先、役割です。括弧の中の句点と <code>！</code> では文が終わりません。2 つ目の文は 本当 から始まり、その文節の番号はまた 0 です。</p>
 <p>閉じられていない括弧があると、テキストの残りは 1 つの文になります。</p>
@@ -4559,7 +4592,7 @@ fn main() -&gt; lindera::LinderaResult&lt;()&gt; {
     "bunsetsu": 0,
     "head": 1,
     "role": "head",
-    "score": 1.8178298786960385,
+    "score": 1.819070260889429,
     "sentence": 0
   },
   "part_of_speech": "名詞",
@@ -4673,9 +4706,10 @@ assert!(schema.is_comma(&amp;comma));
 <p>CaboCha のパターンに足したものは、測定から決めました。UD Japanese-GSD は各文節の内容の主辞に印を付けていて、<a href="lindera-dependency/./training_data.html"><code>convert</code></a> が、スキーマの主辞がその語と一致する回数を数えます。</p>
 <div class="table-wrapper"><table><thead><tr><th>規則</th><th>GSD train</th><th>GSD dev</th><th>GSD test</th><th>PUD</th></tr></thead><tbody>
 <tr><td>CaboCha の IPA の規則</td><td>85.43%</td><td>86.30%</td><td>84.61%</td><td>86.70%</td></tr>
-<tr><td><code>Schema::ipadic()</code></td><td>96.55% (54,449 / 56,396)</td><td>96.96% (4,021 / 4,147)</td><td>96.92% (4,370 / 4,509)</td><td>97.46% (9,593 / 9,843)</td></tr>
+<tr><td><code>Schema::ipadic()</code></td><td>96.54% (54,443 / 56,396)</td><td>96.99% (4,022 / 4,147)</td><td>96.92% (4,370 / 4,509)</td><td>97.45% (9,592 / 9,843)</td></tr>
 </tbody></table>
 </div>
+<p>数字は Lindera 7.2 のものです。この版では、主辞が見つからない文節の主辞は、<a href="lindera-dependency/head_and_function_word.html#%E4%B8%BB%E8%BE%9E%E3%81%8C%E8%A6%8B%E3%81%A4%E3%81%8B%E3%82%89%E3%81%AA%E3%81%84%E6%96%87%E7%AF%80">最初の語</a>です（<a href="https://github.com/lindera/lindera/issues/1507">#1507</a>）。7.1 と同じく先頭の形態素にすると、GSD train は IPADIC で 96.55%（54,449 / 56,396）、<code>unidic</code> で 97.52%（55,320 / 56,724）でした。主辞になっていた括弧は無くなりました。IPADIC では、コーパスと合っていた文節のうち 7 つが合わなくなりました。辞書が 1 つの語を切り分けて、先頭がほかの場所では助詞になる形のものです（に / も / かかわら / ず、から / 揚げ）。このとき主辞は かかわら や 揚げ になり、コーパスは、語の最初の文字の位置を見るので、に や から を主辞にします。</p>
 <p>最大の違いは、サ変名詞 + する（利用 / し / た）です。CaboCha の規則は し を主辞にし、コーパスは名詞を主辞にします。2 つの行の間の段階と、採らなかった変種は、<a href="https://github.com/lindera/lindera/blob/main/lindera-dependency/README.md#agreement-with-ud-japanese-gsd">クレートの README</a> にあります。</p>
 <p>機能語は、スキーマだけで定義します。コーパスには、同じ意味の印がありません。</p>
 <h2 id="unidic-のスキーマ"><a class="header" href="#unidic-のスキーマ">UniDic のスキーマ</a></h2>
@@ -4714,9 +4748,9 @@ assert_eq!(schema.positions(&amp;bunsetsu), Some((0, 3)));
 </div>
 <p>同じスキーマを 3 つの辞書で測った値です。</p>
 <div class="table-wrapper"><table><thead><tr><th>辞書</th><th>GSD train</th><th>GSD dev</th><th>GSD test</th><th>PUD</th></tr></thead><tbody>
-<tr><td><code>unidic</code></td><td>97.52% (55,320 / 56,724)</td><td>97.60% (4,074 / 4,174)</td><td>97.86% (4,440 / 4,537)</td><td>97.84% (9,676 / 9,890)</td></tr>
-<tr><td><code>unidic-cwj</code></td><td>97.70% (55,460 / 56,763)</td><td>97.61% (4,076 / 4,176)</td><td>97.95% (4,451 / 4,544)</td><td>98.16% (9,707 / 9,889)</td></tr>
-<tr><td><code>unidic-csj</code></td><td>97.55% (55,366 / 56,759)</td><td>97.49% (4,071 / 4,176)</td><td>97.91% (4,448 / 4,543)</td><td>97.91% (9,682 / 9,889)</td></tr>
+<tr><td><code>unidic</code></td><td>97.55% (55,336 / 56,724)</td><td>97.60% (4,074 / 4,174)</td><td>97.93% (4,443 / 4,537)</td><td>97.85% (9,677 / 9,890)</td></tr>
+<tr><td><code>unidic-cwj</code></td><td>97.73% (55,475 / 56,763)</td><td>97.61% (4,076 / 4,176)</td><td>98.02% (4,454 / 4,544)</td><td>98.17% (9,708 / 9,889)</td></tr>
+<tr><td><code>unidic-csj</code></td><td>97.56% (55,374 / 56,759)</td><td>97.44% (4,069 / 4,176)</td><td>97.95% (4,450 / 4,543)</td><td>97.92% (9,683 / 9,889)</td></tr>
 </tbody></table>
 </div>
 <ul>
@@ -4884,16 +4918,16 @@ head words on the content head of the corpus: 54449 of 56396 (96.55%)
 <pre><code class="language-text">sentences: 506
 left out, different morphemes: 0
 not counted, no bunsetsu: 0
-chunking precision: 97.02% (4009/4132)
-chunking recall: 96.67% (4009/4147)
-chunking F: 96.85%
-chunking sentences: 85.38% (432/506)
-dependency level 0: 68.55% (2308/3367)
-dependency level 1: 63.92% (1876/2935)
-dependency level 2: 57.84% (1453/2512)
-dependency sentences: 16.90% (73/432)
-end to end: 60.12% (2189/3641)
-end to end sentences: 14.43% (73/506)
+chunking precision: 97.10% (4013/4133)
+chunking recall: 96.77% (4013/4147)
+chunking F: 96.93%
+chunking sentences: 85.97% (435/506)
+dependency level 0: 68.50% (2349/3429)
+dependency level 1: 63.93% (1914/2994)
+dependency level 2: 57.94% (1488/2568)
+dependency sentences: 16.55% (72/435)
+end to end: 60.29% (2195/3641)
+end to end sentences: 14.23% (72/506)
 </code></pre>
 <p>正解の文節を与えた「どの文節も次の文節に係る」は、どの解析器も超えなければならない基準です。レベル 1 で、dev は 64.10% (2,334 / 3,641)、test は 62.77% (2,490 / 3,967)、UD Japanese-PUD は 60.87% (5,386 / 8,849) です。</p>
 <h2 id="2-つの出力を比べる"><a class="header" href="#2-つの出力を比べる">2 つの出力を比べる</a></h2>
@@ -16788,6 +16822,7 @@ decompose モードを調整するには <code>Penalty</code> を渡す。実行
 <tr><td><strong><code>chunker::TrainOptions</code> に欄 <code>unfinished_texts</code> が増えた</strong></td><td>全部の欄を書いた構造体式で <code>lindera_dependency::chunker::TrainOptions</code> を組み立てる Rust のコード</td><td><code>unfinished_texts</code> を足すか、式の最後に <code>..Default::default()</code> を書く</td></tr>
 <tr><td><strong><code>train-chunker</code> が、文から作ったテキストも学習に使う</strong></td><td>自分で学習する区切り。同じデータから、v7.1 とは別のモデルができる</td><td>何もしなくてよい。v7.1 と同じモデルが要るなら <code>--sentences-only</code> を付ける</td></tr>
 <tr><td><strong>モデルファイルが版 4 になった</strong></td><td>v7.2 で作ったモデルファイルを渡された v7.1 のプログラム</td><td>プログラムと同じ版のモデルを使う。v7.2 は v7.1 のモデルファイルを読める</td></tr>
+<tr><td><strong>公開するモデルを作り直した</strong></td><td>スコアを比べるコード、句点の無いテキストに 。 を足しているコード</td><td>何もしなくてよい。。 は要らなくなった</td></tr>
 <tr><td><strong>空白は語ではなくなった</strong></td><td>全角空白を含むテキストの文節に頼るコード</td><td>何もしなくてよい。空白は、単独の文節にも主辞にもならなくなった</td></tr>
 </tbody></table>
 </div>
@@ -16810,6 +16845,13 @@ decompose モードを調整するには <code>Penalty</code> を渡す。実行
 <ul>
 <li><strong>v7.2 は、v7.1 のモデルファイル（版 3）を読めます。</strong> 公開されているモデルも、自分で学習したモデルも読めます。版 3 のスキーマにはこの設定が無いので、主辞が見つからない文節の主辞は、v7.1 と同じく先頭の形態素です。</li>
 <li><strong>v7.1 は、v7.2 のモデルファイルを断ります。</strong> エラーは <code>the model has the version 4, and this crate reads 3</code> です。<code>lindera dependency download</code> は、コマンドと同じ版のモデルを取得します。モデルを埋め込むビルドも、同じ版のモデルを使います。したがって、これが起きるのは、ファイルを手で別の版に持っていったときだけです。</li>
+</ul>
+<h2 id="公開するモデルを作り直した"><a class="header" href="#公開するモデルを作り直した">公開するモデルを作り直した</a></h2>
+<p>IPADIC と 3 つの UniDic の辞書のモデルは、上の変更を入れて学習し直しました。<code>lindera dependency download</code> と、モデルを埋め込むビルドは、v7.1 とは別のファイルを取得します。スコアも変わります。</p>
+<ul>
+<li>句点で終わらないテキストも、句点で終わるテキストと同じように区切ります。人を噛んだ犬 は 人を / 噛んだ / 犬 です。v7.1 では 人を / 噛んだ犬 でした。解析のためにクエリや題に足していた 。 は要らなくなりました。足したままでも害はありません。</li>
+<li>「する」と のような文節で、括弧が主辞になることは無くなりました。</li>
+<li>UD Japanese-GSD の dev・test と UD Japanese-PUD での精度は、v7.1 と差がありません（<a href="./lindera-dependency/parsing.html#%E7%B2%BE%E5%BA%A6">精度</a>）。</li>
 </ul>
 <h2 id="空白は語ではなくなった"><a class="header" href="#空白は語ではなくなった">空白は語ではなくなった</a></h2>
 <p>表層が空白文字だけのトークンは、文節の区切りと係り受けの解析が読まなくなりました（<a href="https://github.com/lindera/lindera/issues/1507">#1507</a>）。全角空白（U+3000）と、形態素解析が空白を残す設定のときの半角空白が、これに当たります。v7.1 のモデルファイルを使うときも同じです。</p>
@@ -17698,7 +17740,7 @@ model.write_dictionary(&amp;mut lex_out, &amp;mut conn_out, &amp;mut unk_out, &a
 <tr><td>一貫の係り受けの精度</td><td>85.0 以上</td><td>84.3 以上</td></tr>
 </tbody></table>
 </div>
-<p>係り受けの目標は J.DepP から 1 ポイント引いた値で、ほかの 2 つは CaboCha の数字です。UD Japanese-PUD での同じ数字も報告します。IPADIC で、3 つとも達成済みです。区切りは 96.85 と 96.92（#1421）、正解の文節での係り受けは 90.11 と 88.53、end to end は 85.39 と 84.47 です（#1437）。基準は、#1433 で、リポジトリのスクリプトから測り直しました。それまで記録に残っていた数字では、係り受けの目標は 89.0 と 87.8 でした。測った J.DepP は、区切り（97.17 と 97.02）と一貫の解析（85.99 と 84.65）で <code>lindera-dependency</code> を上回ります。目標はそこまでを求めていません。上の決定を見てください。区切りの差は、偶然の範囲です（#1464）。UniDic には目標を置きません（#1441）。UniDic の数字は、これらと並べて報告します。</p>
+<p>係り受けの目標は J.DepP から 1 ポイント引いた値で、ほかの 2 つは CaboCha の数字です。UD Japanese-PUD での同じ数字も報告します。IPADIC で、3 つとも達成済みです。区切りは 96.85 と 96.92（#1421）、正解の文節での係り受けは 90.11 と 88.53、end to end は 85.39 と 84.47 です（#1437）。Lindera 7.2 のモデル（#1507、#1499）では、96.93 と 96.89、90.09 と 88.66、85.53 と 84.57 です。基準は、#1433 で、リポジトリのスクリプトから測り直しました。それまで記録に残っていた数字では、係り受けの目標は 89.0 と 87.8 でした。測った J.DepP は、区切り（97.17 と 97.02）と一貫の解析（85.99 と 84.65）で <code>lindera-dependency</code> を上回ります。目標はそこまでを求めていません。上の決定を見てください。区切りの差は、偶然の範囲です（#1464）。UniDic には目標を置きません（#1441）。UniDic の数字は、これらと並べて報告します。</p>
 <p>精度のほかの目標: 推論が <code>wasm32-unknown-unknown</code> 向けにビルドできる。解析器がトークンフィルターとしてもコマンドとしても動く。モデルの大きさと処理速度を測って文書にする。モデルは、学習データの出どころとライセンスを明記して公開する。</p>
 <h2 id="数字"><a class="header" href="#数字">数字</a></h2>
 <p>決定の根拠になった数字と、その出どころです。データは UD Japanese-GSD c662dc9 と UD Japanese-PUD cf69c5c で、このリポジトリの IPADIC で解析しています。</p>
@@ -17788,6 +17830,7 @@ model.write_dictionary(&amp;mut lex_out, &amp;mut conn_out, &amp;mut unk_out, &a
 <div class="table-wrapper"><table><thead><tr><th>数字</th><th>値</th><th>出どころ</th></tr></thead><tbody>
 <tr><td>主辞が GSD の内容の主辞と一致する割合、CaboCha の IPA の規則</td><td>train 85.43%、dev 86.30%、test 84.61%、PUD 86.70%</td><td>スクリプト: <code>head_variants/</code></td></tr>
 <tr><td>同じ、<code>Schema::ipadic()</code></td><td>train 96.55%（54,449 / 56,396）、dev 96.96%、test 96.92%、PUD 97.46%</td><td><code>convert</code>、スクリプト: <code>head_variants/</code></td></tr>
+<tr><td>同じ、主辞が見つからない文節で最初の語を取る場合（#1507）</td><td>IPADIC: train 96.54%（54,443 / 56,396）、dev 96.99%、test 96.92%、PUD 97.45%。<code>unidic</code>: train 97.55%（55,336 / 56,724）。変更の前は 97.52%</td><td><code>convert</code></td></tr>
 <tr><td>接尾辞（名詞,接尾）をすべて主辞から外す</td><td>train 87.02%</td><td>スクリプト: <code>head_rules.py table</code></td></tr>
 <tr><td>助数詞（名詞,接尾,助数詞）を主辞から外す</td><td>train 93.45%</td><td>スクリプト: <code>head_rules.py table</code></td></tr>
 <tr><td>名詞,非自立,副詞可能 を主辞に残す</td><td>train 96.60%、dev 97.13%、test 96.83%</td><td>スクリプト: <code>head_rules.py table</code></td></tr>
@@ -17828,6 +17871,8 @@ model.write_dictionary(&amp;mut lex_out, &amp;mut conn_out, &amp;mut unk_out, &a
 <tr><td>既定: end to end</td><td>dev 85.39%（3,109 / 3,641）、test 84.47%（3,351 / 3,967）、PUD 86.19%（7,627 / 8,849）</td><td>スクリプト: <code>parser_experiments.sh final</code></td></tr>
 <tr><td>既定を CaboCha の素性の集合にした場合</td><td>正解の文節で dev 89.15%、test 88.30%、PUD 88.33%。end to end で dev 84.45%、test 84.30%、PUD 85.59%</td><td>スクリプト: <code>parser_experiments.sh final</code></td></tr>
 <tr><td>既定のモデル</td><td>区切りを含めて 6,258,554 バイト。素性の文字列 62,380 個。19 回り、66,000 件の判定のうちサポートベクター 21,374 件。約 3 秒。2 回学習して同じバイト列</td><td>スクリプト: <code>parser_experiments.sh final</code></td></tr>
+<tr><td>#1507 と #1499 の後の IPADIC のモデル（Lindera 7.2）</td><td>level 1: dev 90.09%（3,280 / 3,641）、test 88.66%（3,517 / 3,967）、PUD 88.72%（7,851 / 8,849）。end to end: 85.53%（3,114 / 3,641）、84.57%（3,355 / 3,967）、86.07%（7,616 / 8,849）。区切りの F は 96.93、96.89、98.03。6,304,265 バイトで、そのうち区切りは 309,774 バイト。7.1 のモデルと比べて、差のある組は無い（McNemar の p は 0.14 以上）。上の行は 7.1 の値</td><td>スクリプト: <code>build_model.sh</code>、<code>model_accuracy.py</code></td></tr>
+<tr><td>#1507 と #1499 の後の UniDic のモデル</td><td>dev・test・PUD の end to end: <code>unidic</code> 84.98%、84.81%、85.97%。<code>unidic-cwj</code> 83.98%、84.58%、85.60%。<code>unidic-csj</code> 84.69%、84.68%、85.45%。区切りの F: 97.07、97.11、98.03。96.52、96.88、97.81。96.67、96.91、97.70。7.1 のモデルと比べて、差のある組は無い（p は 0.09 以上）</td><td>同じ</td></tr>
 <tr><td>既定のモデルを test の 542 文で。AMD Ryzen AI Max+ 395 の 1 コア</td><td>読み込み 2,732 マイクロ秒。区切り毎秒 20,354 文、解析 16,678 文、両方で 8,718 文</td><td>スクリプト: <code>parser_experiments.sh speed</code></td></tr>
 <tr><td>同じものを、対のほかの持ち方で</td><td>ハッシュ・4 バイト: 19,028,606 バイト、解析 13,375 文。対ごとの重み・1 バイト: 24,514,594 バイト、2,741 文。4 バイト: 38,162,167 バイト、2,679 文</td><td>スクリプト: <code>parser_experiments.sh speed</code></td></tr>
 <tr><td>コマンドを、test の 543 文のテキストを 100 回繰り返した入力で。既定のモデルと、埋め込んだ IPADIC</td><td>テキストからラティス形式まで、毎秒約 6,600 文。辞書とモデルの読み込みは 5 ミリ秒</td><td>スクリプト: <code>parse_speed.sh</code></td></tr>

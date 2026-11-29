@@ -270,7 +270,7 @@ assert_eq!(model.dictionary(), "ipadic");
 <tr><td>Dictionary</td><td>IPADIC (<code>ipadic</code>), as the <code>lindera-ipadic</code> crate builds it from mecab-ipadic 2.7.0</td></tr>
 <tr><td>Training data</td><td>The train file of <a href="https://github.com/UniversalDependencies/UD_Japanese-GSD">UD Japanese-GSD</a> at c662dc9, <a href="./training_data.html">converted</a> with IPADIC: 7,024 sentences</td></tr>
 <tr><td>Settings</td><td>The defaults of <a href="./chunking.html#training-a-model"><code>train-chunker</code></a> and of <a href="./parsing.html#training-a-model"><code>train-parser</code></a></td></tr>
-<tr><td>Size</td><td>6,258,554 bytes</td></tr>
+<tr><td>Size</td><td>6,304,265 bytes</td></tr>
 <tr><td>License</td><td>MIT, with a notice: see <a href="#license-of-the-model">License of the model</a></td></tr>
 </tbody></table>
 </div>
@@ -342,13 +342,13 @@ archive: ded5b4210be04910172f85d88cdb1fc8663040b8624a43b08fef400ad3fc0d81  linde
 <tr><td>Building it again</td><td><a href="#building-it-again"><code>build_model.sh --dictionary &lt;name&gt;</code></a>, with <code>--dict</code> for the directory of the dictionary</td></tr>
 <tr><td>Training data</td><td>The train file of UD Japanese-GSD, <a href="./training_data.html">converted</a> with that dictionary: 7,024 sentences</td></tr>
 <tr><td>Settings</td><td>The ones of <a href="./chunking.html#with-unidic"><code>train-chunker</code></a> for UniDic, and the defaults of <code>train-parser</code></td></tr>
-<tr><td>Size</td><td>6,257,154 bytes for <code>unidic</code>, 6,258,606 for <code>unidic-cwj</code>, 6,267,189 for <code>unidic-csj</code></td></tr>
+<tr><td>Size</td><td>6,291,245 bytes for <code>unidic</code>, 6,286,506 for <code>unidic-cwj</code>, 6,308,535 for <code>unidic-csj</code></td></tr>
 <tr><td>License</td><td>MIT, with a notice that carries the notice of the dictionary. UniDic is under the GPL v2.0, the LGPL v2.1 or the BSD license, at the choice of the user</td></tr>
 </tbody></table>
 </div>
 <p>A model is for one dictionary. The three UniDic dictionaries do not segment and tag alike, and the model for <code>unidic-cwj</code> is <a href="#checking-the-dictionary">refused</a> with the morphemes of <code>unidic</code>. UniDic CSJ is a dictionary for spoken language, and the training data is written language.</p>
 <p>Nothing embeds UniDic to train a model: <code>build_model.sh</code> takes the directory of the dictionary with <code>--dict</code>, or installs the one of the release of the version of the workspace with <code>lindera dictionary download</code>. A release trains each model with the dictionary it has just built, measures it on the files it was not trained on, and stops when a count is not the one of the <a href="./parsing.html#with-unidic">documentation</a>, as it does for IPADIC.</p>
-<p>The four models, on the test file of UD Japanese-GSD converted with each dictionary, on one core of an AMD Ryzen AI Max+ 395; the speeds are sentences per second, from one run each, and differ by a few percent from one run to another:</p>
+<p>The four models of Lindera 7.1, on the test file of UD Japanese-GSD converted with each dictionary, on one core of an AMD Ryzen AI Max+ 395; the speeds are sentences per second, from one run each, and differ by a few percent from one run to another. They were not measured again for the models of 7.2, whose chunkers are larger (309,774 bytes for IPADIC, 396,024, 388,687 and 405,169 for the three UniDic dictionaries):</p>
 <div class="table-wrapper"><table><thead><tr><th>Dictionary</th><th>Size of the file (bytes)</th><th>Of which the chunker</th><th>Chunking</th><th>Parsing the bunsetsu of the answer</th><th>Chunking and parsing</th><th>From text, with the tokenizer</th><th>Loading the dictionary and the model</th><th>The token filter, microseconds per token</th></tr></thead><tbody>
 <tr><td>IPADIC</td><td>6,258,554</td><td>261,857</td><td>20,500</td><td>17,500</td><td>8,900</td><td>7,000</td><td>5 ms</td><td>5.3</td></tr>
 <tr><td><code>unidic</code></td><td>6,257,154</td><td>360,875</td><td>13,100</td><td>17,400</td><td>6,900</td><td>5,300</td><td>59 ms</td><td>6.4</td></tr>
@@ -408,7 +408,7 @@ archive: ded5b4210be04910172f85d88cdb1fc8663040b8624a43b08fef400ad3fc0d81  linde
 <p>A slot is 0 when it is empty, and otherwise one more than the index of a string. A string starts at the slot of its hash and goes to the next free slot after it, the first slot following the last. The hash is the 64-bit FNV-1a of the bytes of the string, folded to 32 bits (the high half XOR the low half), modulo the number of slots. The strings are put in by their order, and a table is written with at least two slots per string.</p>
 <p>The strings are sorted so that the same strings always give the same bytes; they are found through the slots.</p>
 <h2 id="size-and-speed"><a class="header" href="#size-and-speed">Size and speed</a></h2>
-<p>For the default model, the chunker and the parser trained on the train file of UD Japanese-GSD with IPADIC, measured on the 542 sentences of the test file:</p>
+<p>For the default model of Lindera 7.1, the chunker and the parser trained on the train file of UD Japanese-GSD with IPADIC, measured on the 542 sentences of the test file. The model of 7.2 has 6,304,265 bytes, of which the chunker 309,774, and 62,251 feature strings of the parser; the speeds were not measured again for it:</p>
 <div class="table-wrapper"><table><thead><tr><th></th><th></th></tr></thead><tbody>
 <tr><td>Size of the file, with both parts</td><td>6,258,554 bytes</td></tr>
 <tr><td>Of which the chunker, in a file of its own</td><td>261,857 bytes</td></tr>

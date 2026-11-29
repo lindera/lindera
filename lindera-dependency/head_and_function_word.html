@@ -257,9 +257,10 @@ assert!(schema.is_comma(&amp;comma));
 <p>What is added to CaboCha's patterns comes from a measurement. UD Japanese-GSD marks the content head of each bunsetsu, and <a href="./training_data.html"><code>convert</code></a> counts how often the head word of the schema is that word:</p>
 <div class="table-wrapper"><table><thead><tr><th>Rule</th><th>GSD train</th><th>GSD dev</th><th>GSD test</th><th>PUD</th></tr></thead><tbody>
 <tr><td>The rule of CaboCha for IPA</td><td>85.43%</td><td>86.30%</td><td>84.61%</td><td>86.70%</td></tr>
-<tr><td><code>Schema::ipadic()</code></td><td>96.55% (54,449 / 56,396)</td><td>96.96% (4,021 / 4,147)</td><td>96.92% (4,370 / 4,509)</td><td>97.46% (9,593 / 9,843)</td></tr>
+<tr><td><code>Schema::ipadic()</code></td><td>96.54% (54,443 / 56,396)</td><td>96.99% (4,022 / 4,147)</td><td>96.92% (4,370 / 4,509)</td><td>97.45% (9,592 / 9,843)</td></tr>
 </tbody></table>
 </div>
+<p>The numbers are those of Lindera 7.2, where a bunsetsu without a head word has its <a href="#a-bunsetsu-without-a-head-word">first word</a> as the head word (<a href="https://github.com/lindera/lindera/issues/1507">#1507</a>). With the first morpheme, as in 7.1, GSD train was 96.55% (54,449 / 56,396) with IPADIC and 97.52% (55,320 / 56,724) with <code>unidic</code>: the brackets that were head words are gone, and with IPADIC 7 bunsetsu that agreed with the corpus no longer do: in them the dictionary cuts a word so that it starts with what is a particle elsewhere (に / も / かかわら / ず, から / 揚げ). The head word is then かかわら or 揚げ, and the corpus, which marks the word at its first character, has に or から.</p>
 <p>The largest difference is the verbal noun with する (利用 / し / た): CaboCha's rule makes し the head word, the corpus the noun. The steps between the two lines, and the variants that were not taken, are in the <a href="https://github.com/lindera/lindera/blob/main/lindera-dependency/README.md#agreement-with-ud-japanese-gsd">README of the crate</a>.</p>
 <p>The function word is defined by the schema alone: the corpus has no label that means the same.</p>
 <h2 id="the-schema-of-unidic"><a class="header" href="#the-schema-of-unidic">The schema of UniDic</a></h2>
@@ -298,9 +299,9 @@ assert_eq!(schema.positions(&amp;bunsetsu), Some((0, 3)));
 </div>
 <p>The same schema with each of the three dictionaries:</p>
 <div class="table-wrapper"><table><thead><tr><th>Dictionary</th><th>GSD train</th><th>GSD dev</th><th>GSD test</th><th>PUD</th></tr></thead><tbody>
-<tr><td><code>unidic</code></td><td>97.52% (55,320 / 56,724)</td><td>97.60% (4,074 / 4,174)</td><td>97.86% (4,440 / 4,537)</td><td>97.84% (9,676 / 9,890)</td></tr>
-<tr><td><code>unidic-cwj</code></td><td>97.70% (55,460 / 56,763)</td><td>97.61% (4,076 / 4,176)</td><td>97.95% (4,451 / 4,544)</td><td>98.16% (9,707 / 9,889)</td></tr>
-<tr><td><code>unidic-csj</code></td><td>97.55% (55,366 / 56,759)</td><td>97.49% (4,071 / 4,176)</td><td>97.91% (4,448 / 4,543)</td><td>97.91% (9,682 / 9,889)</td></tr>
+<tr><td><code>unidic</code></td><td>97.55% (55,336 / 56,724)</td><td>97.60% (4,074 / 4,174)</td><td>97.93% (4,443 / 4,537)</td><td>97.85% (9,677 / 9,890)</td></tr>
+<tr><td><code>unidic-cwj</code></td><td>97.73% (55,475 / 56,763)</td><td>97.61% (4,076 / 4,176)</td><td>98.02% (4,454 / 4,544)</td><td>98.17% (9,708 / 9,889)</td></tr>
+<tr><td><code>unidic-csj</code></td><td>97.56% (55,374 / 56,759)</td><td>97.44% (4,069 / 4,176)</td><td>97.95% (4,450 / 4,543)</td><td>97.92% (9,683 / 9,889)</td></tr>
 </tbody></table>
 </div>
 <ul>

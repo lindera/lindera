@@ -249,10 +249,10 @@ EOS
 <p>モデルは IPADIC のものになります。<code>--dictionary-name</code> でほかの辞書（<code>unidic</code>・<code>unidic-cwj</code>・<code>unidic-csj</code>）を指定すると、その辞書の名前と<a href="./head_and_function_word.html">スキーマ</a>がモデルに入り、列・テンプレート・係数は<a href="#unidic-%E3%81%AE%E5%A0%B4%E5%90%88">その辞書の設定</a>になります。</p>
 <p>IPADIC で変換した UD Japanese-GSD の train では、数秒で終わり、最後に次を出力します。</p>
 <pre><code class="language-text">train.lattice: 7024 sentences
-iterations: 126
-feature strings: 4325
-weights: 8656
-bytes: 261857
+iterations: 167
+feature strings: 5408
+weights: 10822
+bytes: 309774
 </code></pre>
 <p>出力は、辞書 <code>ipadic</code> の<a href="./model_file.html">モデルファイル</a>で、部分は区切りだけです。同じデータで学習し直すと、同じバイト列になります。重みは <code>f64</code> です。形式は、最初のリリースまでに変わることがあります。</p>
 <div class="table-wrapper"><table><thead><tr><th>オプション</th><th>既定</th><th>意味</th></tr></thead><tbody>
@@ -293,13 +293,14 @@ bytes: 261857
 <h2 id="精度"><a class="header" href="#精度">精度</a></h2>
 <p>既定の設定で、UD Japanese-GSD（commit c662dc9）の train を IPADIC で学習したときの値です。</p>
 <div class="table-wrapper"><table><thead><tr><th></th><th>F</th><th>精度</th><th>再現率</th><th>すべての文節が合った文</th></tr></thead><tbody>
-<tr><td>UD Japanese-GSD dev</td><td>96.85</td><td>97.02% (4,009 / 4,132)</td><td>96.67% (4,009 / 4,147)</td><td>432 / 506</td></tr>
-<tr><td>UD Japanese-GSD test</td><td>96.92</td><td>96.85% (4,373 / 4,515)</td><td>96.98% (4,373 / 4,509)</td><td>459 / 542</td></tr>
-<tr><td>UD Japanese-PUD</td><td>98.04</td><td>98.05% (9,649 / 9,841)</td><td>98.03% (9,649 / 9,843)</td><td>885 / 994</td></tr>
+<tr><td>UD Japanese-GSD dev</td><td>96.93</td><td>97.10% (4,013 / 4,133)</td><td>96.77% (4,013 / 4,147)</td><td>435 / 506</td></tr>
+<tr><td>UD Japanese-GSD test</td><td>96.89</td><td>96.83% (4,371 / 4,514)</td><td>96.94% (4,371 / 4,509)</td><td>457 / 542</td></tr>
+<tr><td>UD Japanese-PUD</td><td>98.03</td><td>98.06% (9,646 / 9,837)</td><td>98.00% (9,646 / 9,843)</td><td>882 / 994</td></tr>
 </tbody></table>
 </div>
 <p>既定の設定は、train の 10 分割の交差検証で選びました。活用形は効き、活用型は効かず、L1 は L2 より良く、モデルは約 50 分の 1 になります。交差検証の表は<a href="https://github.com/lindera/lindera/blob/main/lindera-dependency/README.md#how-the-defaults-were-chosen">クレートの README</a> にあり、<a href="https://github.com/lindera/lindera/tree/main/scripts/dependency"><code>scripts/dependency</code></a> で流し直せます。</p>
 <h2 id="unidic-の場合"><a class="header" href="#unidic-の場合">UniDic の場合</a></h2>
+<p>この節の 2 つの表の数字は、実験を行ったときの値で、Lindera 7.1 の区切りとスキーマによるものです。主辞が見つからない文節の主辞を変える前（<a href="https://github.com/lindera/lindera/issues/1507">#1507</a>）、文で終わらないテキストで区切りを学習する前（<a href="https://github.com/lindera/lindera/issues/1499">#1499</a>）の値です。実験は流し直していません。7.2 のモデルは、これらのファイルで 7.1 のモデルと差がありません（McNemar 検定で、4 つの辞書とも p は 0.09 以上）。</p>
 <p><code>train-chunker --dictionary-name unidic</code>（または <code>unidic-cwj</code>・<code>unidic-csj</code>）は、IPADIC とは別の設定で学習します。列は、表層・品詞・活用形・原形の 4 つで、テンプレートは <code>Template::unidic()</code>、正則化は L1 の係数 0.25 です。辞書の設定は <code>TrainOptions::for_dictionary</code> が返します。IPADIC の場合と同じく、コマンドのオプションで、どれも置き換えられます。</p>
 <p>設定は、train の交差検証で UniDic CWJ を使って選び直しました。残りの 2 つの辞書でも同じ結論です。UniDic の原形は語彙素で、表記が違っても同じ値になります。IPADIC では効かなかった原形が、ここでは効きます。10 分割の F、片方の設定だけが正しく区切った文の数、McNemar の検定の結果です。</p>
 <div class="table-wrapper"><table><thead><tr><th>辞書</th><th>IPADIC の設定</th><th>UniDic の設定</th><th>前者だけ / 後者だけ</th><th>p</th></tr></thead><tbody>

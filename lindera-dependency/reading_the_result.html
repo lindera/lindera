@@ -217,12 +217,12 @@
 <pre><code class="language-text">* 0 6D 0/1 0.000000
 太郎	名詞,固有名詞,人名,名,*,*,太郎,タロウ,タロー
 は	助詞,係助詞,*,*,*,*,は,ハ,ワ
-* 1 2D 0/0 0.865880
+* 1 2D 0/0 0.854030
 昨日	名詞,副詞可能,*,*,*,*,昨日,キノウ,キノー
-* 2 4D 0/1 1.393004
+* 2 4D 0/1 1.385440
 買っ	動詞,自立,*,*,五段・ワ行促音便,連用タ接続,買う,カッ,カッ
 た	助動詞,*,*,*,特殊・タ,基本形,た,タ,タ
-* 3 4D 0/0 1.364588
+* 3 4D 0/0 1.360641
 新しい	形容詞,自立,*,*,形容詞・イ段,基本形,新しい,アタラシイ,アタラシイ
 * 4 6D 0/1 0.000000
 本	名詞,一般,*,*,*,*,本,ホン,ホン
@@ -236,13 +236,13 @@
 。	記号,句点,*,*,*,*,。,。,。
 EOS
 </code></pre>
-<p>A line that starts with <code>*</code> opens a bunsetsu, and the lines under it are its morphemes. Take <code>* 2 4D 0/1 1.393004</code>:</p>
+<p>A line that starts with <code>*</code> opens a bunsetsu, and the lines under it are its morphemes. Take <code>* 2 4D 0/1 1.385440</code>:</p>
 <div class="table-wrapper"><table><thead><tr><th>Part</th><th>Here</th><th>Meaning</th></tr></thead><tbody>
 <tr><td>The number of the bunsetsu</td><td><code>2</code></td><td>Counted from 0 in the sentence: 買った</td></tr>
 <tr><td>The number of its head</td><td><code>4</code></td><td>買った depends on bunsetsu 4, 本を. <code>-1</code> for the last bunsetsu, which has no head</td></tr>
 <tr><td>The letter</td><td><code>D</code></td><td>A dependency. The parser gives every dependency this letter; the other letters of the format (<code>P</code>, <code>A</code>, <code>I</code>) are kinds of dependency that only annotated data has</td></tr>
 <tr><td>The two positions</td><td><code>0/1</code></td><td>The head word is morpheme 0 of the bunsetsu (買っ) and the function word morpheme 1 (た)</td></tr>
-<tr><td>The score</td><td><code>1.393004</code></td><td>The score of the decision: see <a href="#the-score">The score</a></td></tr>
+<tr><td>The score</td><td><code>1.385440</code></td><td>The score of the decision: see <a href="#the-score">The score</a></td></tr>
 </tbody></table>
 </div>
 <p>Read bunsetsu by bunsetsu, the sentence is:</p>
@@ -266,10 +266,10 @@ EOS
 <div class="table-wrapper"><table><thead><tr><th>Token</th><th><code>sentence</code></th><th><code>bunsetsu</code></th><th><code>head</code></th><th><code>role</code></th><th><code>score</code></th></tr></thead><tbody>
 <tr><td>太郎</td><td>0</td><td>0</td><td>4</td><td><code>head</code></td><td>0.0</td></tr>
 <tr><td>は</td><td>0</td><td>0</td><td>4</td><td><code>function</code></td><td>0.0</td></tr>
-<tr><td>花子</td><td>0</td><td>1</td><td>2</td><td><code>head</code></td><td>0.9120563246694273</td></tr>
-<tr><td>が</td><td>0</td><td>1</td><td>2</td><td><code>function</code></td><td>0.9120563246694273</td></tr>
-<tr><td>書い</td><td>0</td><td>2</td><td>3</td><td><code>head</code></td><td>1.0015680641261748</td></tr>
-<tr><td>た</td><td>0</td><td>2</td><td>3</td><td><code>function</code></td><td>1.0015680641261748</td></tr>
+<tr><td>花子</td><td>0</td><td>1</td><td>2</td><td><code>head</code></td><td>0.9022112173766716</td></tr>
+<tr><td>が</td><td>0</td><td>1</td><td>2</td><td><code>function</code></td><td>0.9022112173766716</td></tr>
+<tr><td>書い</td><td>0</td><td>2</td><td>3</td><td><code>head</code></td><td>0.9992820743791815</td></tr>
+<tr><td>た</td><td>0</td><td>2</td><td>3</td><td><code>function</code></td><td>0.9992820743791815</td></tr>
 <tr><td>手紙</td><td>0</td><td>3</td><td>4</td><td><code>head</code></td><td>0.0</td></tr>
 <tr><td>を</td><td>0</td><td>3</td><td>4</td><td><code>function</code></td><td>0.0</td></tr>
 <tr><td>読ん</td><td>0</td><td>4</td><td><code>null</code></td><td><code>head</code></td><td>0.0</td></tr>
@@ -558,25 +558,54 @@ fn main() -&gt; lindera::LinderaResult&lt;()&gt; {
 人を噛んだ犬。
   人&gt;噛む 人/を&gt;噛む 噛む&gt;犬
 人を噛んだ犬
-  人&gt;犬 人/を&gt;犬
+  人&gt;噛む 人/を&gt;噛む 噛む&gt;犬
 </code></pre>
 <ul>
 <li><strong>In an index.</strong> The pairs of a document go into a field of their own, apart from the text, as terms that are not cut again. A query finds the documents by its words, and a document that has a pair of the query gets a higher score. The pairs raise a score and do not filter: the analysis is wrong for some bunsetsu (<a href="#how-far-to-trust-the-result">How far to trust the result</a>), and a text that says the same with another word (通行人 for 人) has no pair in common with the query.</li>
 <li><strong>The pairs with a particle tell the roles apart.</strong> 犬が人を噛んだ。 and 人が犬を噛んだ。 have the same two pairs without a particle, <code>犬&gt;噛む</code> and <code>人&gt;噛む</code>, and differ in the pairs with one: <code>犬/が&gt;噛む</code> against <code>犬/を&gt;噛む</code>. Give the pairs with a particle more weight. The particle is not the role, though: in the passive 人が犬に噛まれた。, the one who is bitten has が.</li>
-<li><strong>A text that does not end a sentence.</strong> A query often ends with a noun and has no period. Lindera 7.1.0 then joins the noun to the bunsetsu before it (<a href="https://github.com/lindera/lindera/issues/1499">#1499</a>): 人を噛んだ犬 has the bunsetsu 噛んだ犬, and gives <code>人&gt;犬</code>. With a period after it, the same text gives <code>人&gt;噛む</code> and <code>噛む&gt;犬</code>. Add 。 to such a text before the analysis.</li>
+<li><strong>A text that does not end a sentence.</strong> A query often ends with a noun and has no period. It gives the pairs it gives with one: 人を噛んだ犬 and 人を噛んだ犬。 both have <code>人&gt;噛む</code> and <code>噛む&gt;犬</code>. Lindera 7.1 joined the last noun to the bunsetsu before it, which gave <code>人&gt;犬</code>, and a 。 had to be added to such a text; from 7.2 on the chunker is trained with texts that have no period (<a href="https://github.com/lindera/lindera/issues/1499">#1499</a>).</li>
 <li><strong>What a pair does not say.</strong> The head word of a compound is its last word: 市販薬 gives 薬. A clause that modifies a noun gives the pair of the clause and the noun, <code>噛む&gt;犬</code>, and not that the dog is the one who bit. Negation is not in a pair: 頭痛は治さずに gives <code>頭痛&gt;治す</code>. And a pair is one dependency: 薬 and 解説 in the first text, two dependencies apart, are in no pair.</li>
 </ul>
 <p>From 7.2.0 on, the token filter <a href="./token_filter.html#dependency-pairs"><code>japanese_dependency_pair</code></a> makes these pairs inside the tokenizer, one form for a filter. It is what a configuration file names where a program like the one above cannot be written, and what a tokenizer of a field of pairs has.</p>
 <p><a href="https://github.com/lindera/lindera-tantivy#search-with-dependency-pairs">lindera-tantivy</a> has an example that runs on a search engine: its <code>examples/dependency_pairs.rs</code> indexes the pairs of eleven documents with Tantivy, and its README shows the ranking of three queries by the words alone next to the ranking with the pairs.</p>
+<h3 id="order-relation-or-meaning"><a class="header" href="#order-relation-or-meaning">Order, relation or meaning</a></h3>
+<p>Three kinds of search look at three things:</p>
+<div class="table-wrapper"><table><thead><tr><th>Search</th><th>What has to match</th><th>What it is</th></tr></thead><tbody>
+<tr><td>Phrase search</td><td>The <strong>order</strong>: the words of the query, next to each other</td><td>Exact, on the surface</td></tr>
+<tr><td>Dependency pairs</td><td>The <strong>relation</strong>: which word depends on which, inside one sentence</td><td>Exact, on the structure</td></tr>
+<tr><td>Vector search</td><td>The <strong>meaning</strong>: how near the text is to the query</td><td>Approximate</td></tr>
+</tbody></table>
+</div>
+<p><strong>Next to phrase search.</strong> A phrase matches where its tokens stand in a row, and a pair where the relation holds, whatever stands in between. The query 人を噛んだ, as the phrase 人 / を / 噛ん / だ and as the pair <code>人/を&gt;噛む</code>:</p>
+<div class="table-wrapper"><table><thead><tr><th>Text</th><th>The phrase</th><th>Its pairs with a particle</th><th>The pair</th></tr></thead><tbody>
+<tr><td>人を噛んだ犬</td><td>Yes</td><td><code>人/を&gt;噛む</code></td><td>Yes</td></tr>
+<tr><td>人を強く噛んだ犬</td><td>No</td><td><code>人/を&gt;噛む</code></td><td>Yes</td></tr>
+<tr><td>人を昨日公園で噛んだ犬</td><td>No</td><td><code>人/を&gt;噛む</code> <code>公園/で&gt;噛む</code></td><td>Yes</td></tr>
+<tr><td>犬が人を噛んだ</td><td>Yes</td><td><code>犬/が&gt;噛む</code> <code>人/を&gt;噛む</code></td><td>Yes</td></tr>
+<tr><td>人を犬が噛んだ</td><td>No</td><td><code>人/を&gt;噛む</code> <code>犬/が&gt;噛む</code></td><td>Yes</td></tr>
+<tr><td>犬を噛んだ人</td><td>No</td><td><code>犬/を&gt;噛む</code></td><td>No</td></tr>
+<tr><td>人を見て、犬が骨を噛んだ</td><td>No</td><td><code>人/を&gt;見る</code> <code>見る/て&gt;噛む</code> <code>犬/が&gt;噛む</code> <code>骨/を&gt;噛む</code></td><td>No</td></tr>
+</tbody></table>
+</div>
+<p>A word between the two (強く, 昨日公園で) or another order (人を犬が噛んだ) breaks the phrase and leaves the pair. A phrase search that allows words in between finds the second and the third text again, and with them texts in which 人を and 噛んだ are near each other without belonging together, as in the last one, where 人を depends on 見て.</p>
+<p><strong>Next to vector search.</strong> A vector search ranks texts by how near their meaning is to the query, with an embedding model. It finds another wording of the same thing, which no pair does: 噛みついた is another word than 噛んだ. It is weaker where the words are the same and the relation is the other way round, as 人を噛んだ犬 and 犬を噛んだ人 are, since the two texts are close to each other for most models; the pairs of the two are different terms. A pair either matches or does not, and the pair that matched says why a document was found.</p>
+<p>A pair is a term of an inverted index, like a word. A search with pairs is as fast as a full-text search is, on the same index, and needs neither an embedding model nor a GPU; the cost is at indexing time, where the text is analyzed.</p>
+<p><strong>What the pairs do not do.</strong></p>
+<ul>
+<li>The roles are told apart by the pairs with a particle only: 人を噛んだ and 人が噛んだ both give <code>人&gt;噛む</code>.</li>
+<li>A clause that modifies a noun and a sentence with the same event have different pairs: 人を噛んだ犬 gives <code>噛む&gt;犬</code>, and 犬が人を噛んだ gives <code>犬/が&gt;噛む</code>.</li>
+<li>Where the analysis is wrong, a pair is missing or is another one (<a href="#how-far-to-trust-the-result">How far to trust the result</a>). A phrase search does not depend on an analysis.</li>
+</ul>
+<p>The three go together. The words and the phrases of a query find the documents, a vector search adds those that say it in other words, and the pairs raise the documents that say the same relation.</p>
 <h2 id="how-far-to-trust-the-result"><a class="header" href="#how-far-to-trust-the-result">How far to trust the result</a></h2>
 <p>The analysis is a statistical model, trained on UD Japanese-GSD, and it is wrong in some sentences.</p>
-<p><strong>How often it is right.</strong> On the test files, from plain text, the head of a bunsetsu is right for about 85 bunsetsu in 100 (85.39% on the dev file of UD Japanese-GSD, 84.47% on its test file, 86.19% on UD Japanese-PUD), not counting the last bunsetsu of a sentence, which has no head. A wrong head can come from a bunsetsu cut at the wrong place or from the parser: with the bunsetsu given, the parser alone is right for 90.11%, 88.53% and 88.81%. <a href="./parsing.html#accuracy">Parsing</a> has the numbers, and those for UniDic.</p>
+<p><strong>How often it is right.</strong> On the test files, from plain text, the head of a bunsetsu is right for about 85 bunsetsu in 100 (85.53% on the dev file of UD Japanese-GSD, 84.57% on its test file, 86.07% on UD Japanese-PUD), not counting the last bunsetsu of a sentence, which has no head. A wrong head can come from a bunsetsu cut at the wrong place or from the parser: with the bunsetsu given, the parser alone is right for 90.09%, 88.66% and 88.72%. <a href="./parsing.html#accuracy">Parsing</a> has the numbers, and those for UniDic.</p>
 <p><strong>A wrong answer</strong>: 私は友人と京都の古い寺を訪ねた。</p>
 <div class="table-wrapper"><table><thead><tr><th></th><th>Bunsetsu</th><th>Depends on</th><th>Score</th></tr></thead><tbody>
 <tr><td>0</td><td>私は</td><td>5 訪ねた。</td><td>0.000000</td></tr>
-<tr><td>1</td><td>友人と</td><td>2 京都の</td><td>0.205908</td></tr>
-<tr><td>2</td><td>京都の</td><td>4 寺を</td><td>1.087528</td></tr>
-<tr><td>3</td><td>古い</td><td>4 寺を</td><td>1.380217</td></tr>
+<tr><td>1</td><td>友人と</td><td>2 京都の</td><td>0.194373</td></tr>
+<tr><td>2</td><td>京都の</td><td>4 寺を</td><td>1.083599</td></tr>
+<tr><td>3</td><td>古い</td><td>4 寺を</td><td>1.377646</td></tr>
 <tr><td>4</td><td>寺を</td><td>5 訪ねた。</td><td>0.000000</td></tr>
 <tr><td>5</td><td>訪ねた。</td><td></td><td>0.000000</td></tr>
 </tbody></table>
@@ -584,8 +613,8 @@ fn main() -&gt; lindera::LinderaResult&lt;()&gt; {
 <p>友人と, "with a friend", belongs to 訪ねた。. The model attaches it to 京都の, as if it were "a friend and Kyoto": と is also the particle that joins two nouns, and the noun right after it is the nearest candidate.</p>
 <p><strong>A sentence with two readings</strong>: 美しい水車小屋の娘が歌った。</p>
 <div class="table-wrapper"><table><thead><tr><th></th><th>Bunsetsu</th><th>Depends on</th><th>Score</th></tr></thead><tbody>
-<tr><td>0</td><td>美しい</td><td>1 水車小屋の</td><td>0.566797</td></tr>
-<tr><td>1</td><td>水車小屋の</td><td>2 娘が</td><td>1.707006</td></tr>
+<tr><td>0</td><td>美しい</td><td>1 水車小屋の</td><td>0.572737</td></tr>
+<tr><td>1</td><td>水車小屋の</td><td>2 娘が</td><td>1.691532</td></tr>
 <tr><td>2</td><td>娘が</td><td>3 歌った。</td><td>0.000000</td></tr>
 <tr><td>3</td><td>歌った。</td><td></td><td>0.000000</td></tr>
 </tbody></table>
@@ -594,7 +623,7 @@ fn main() -&gt; lindera::LinderaResult&lt;()&gt; {
 <h3 id="the-score"><a class="header" href="#the-score">The score</a></h3>
 <p>The score of a bunsetsu is the score of the decision that attached it to its head. The parser asks, for a bunsetsu and a candidate after it, whether the first depends on the second, and attaches it when the score is above 0 (<a href="./parsing.html#how-a-sentence-is-parsed">How a sentence is parsed</a>).</p>
 <ul>
-<li>A score near 0 is a decision that was close. 友人と above has 0.205908, the lowest score above 0 on this page, and is the wrong one.</li>
+<li>A score near 0 is a decision that was close. 友人と above has 0.194373, the lowest score above 0 on this page, and is the wrong one.</li>
 <li>A larger score is not a probability, and scores are not comparable between models.</li>
 <li><strong>The score is 0 where nothing was decided</strong>: for a bunsetsu that depends on the last bunsetsu of its sentence, and for the last one. Those are the bunsetsu no earlier candidate took, so the last bunsetsu is what is left for them. A 0 does not say that the dependency is in doubt, and does not say that it is sure.</li>
 </ul>

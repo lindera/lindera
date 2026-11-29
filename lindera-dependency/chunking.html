@@ -249,10 +249,10 @@ EOS
 <p>The model is for IPADIC unless <code>--dictionary-name</code> names another dictionary (<code>unidic</code>, <code>unidic-cwj</code> or <code>unidic-csj</code>): the name and the <a href="./head_and_function_word.html">schema</a> of that dictionary then go into the model, and the columns, the template and the coefficient are <a href="#with-unidic">the ones for it</a>.</p>
 <p>On the train file of UD Japanese-GSD converted with IPADIC, this takes a few seconds and ends with:</p>
 <pre><code class="language-text">train.lattice: 7024 sentences
-iterations: 126
-feature strings: 4325
-weights: 8656
-bytes: 261857
+iterations: 167
+feature strings: 5408
+weights: 10822
+bytes: 309774
 </code></pre>
 <p>The output is a <a href="./model_file.html">model file</a> for the dictionary <code>ipadic</code>, with the chunker as its only part. Training the same data again gives the same bytes. The weights are <code>f64</code>. The format may change until the first release.</p>
 <div class="table-wrapper"><table><thead><tr><th>Option</th><th>Default</th><th>Meaning</th></tr></thead><tbody>
@@ -293,13 +293,14 @@ bytes: 261857
 <h2 id="accuracy"><a class="header" href="#accuracy">Accuracy</a></h2>
 <p>With the defaults, trained on the train file of UD Japanese-GSD (commit c662dc9) with IPADIC:</p>
 <div class="table-wrapper"><table><thead><tr><th></th><th>F</th><th>Precision</th><th>Recall</th><th>Sentences with every bunsetsu right</th></tr></thead><tbody>
-<tr><td>UD Japanese-GSD dev</td><td>96.85</td><td>97.02% (4,009 / 4,132)</td><td>96.67% (4,009 / 4,147)</td><td>432 / 506</td></tr>
-<tr><td>UD Japanese-GSD test</td><td>96.92</td><td>96.85% (4,373 / 4,515)</td><td>96.98% (4,373 / 4,509)</td><td>459 / 542</td></tr>
-<tr><td>UD Japanese-PUD</td><td>98.04</td><td>98.05% (9,649 / 9,841)</td><td>98.03% (9,649 / 9,843)</td><td>885 / 994</td></tr>
+<tr><td>UD Japanese-GSD dev</td><td>96.93</td><td>97.10% (4,013 / 4,133)</td><td>96.77% (4,013 / 4,147)</td><td>435 / 506</td></tr>
+<tr><td>UD Japanese-GSD test</td><td>96.89</td><td>96.83% (4,371 / 4,514)</td><td>96.94% (4,371 / 4,509)</td><td>457 / 542</td></tr>
+<tr><td>UD Japanese-PUD</td><td>98.03</td><td>98.06% (9,646 / 9,837)</td><td>98.00% (9,646 / 9,843)</td><td>882 / 994</td></tr>
 </tbody></table>
 </div>
 <p>The defaults were chosen by a 10-fold cross-validation on the train file. The conjugation form helps, the conjugation type does not, and L1 is better than L2 with a model about fifty times smaller. The tables of the cross-validation are in the <a href="https://github.com/lindera/lindera/blob/main/lindera-dependency/README.md#how-the-defaults-were-chosen">README of the crate</a>, and <a href="https://github.com/lindera/lindera/tree/main/scripts/dependency"><code>scripts/dependency</code></a> runs them again.</p>
 <h2 id="with-unidic"><a class="header" href="#with-unidic">With UniDic</a></h2>
+<p>The numbers of the two tables of this section are those of the experiments as they were run, with the chunker and the schema of Lindera 7.1: before the head word of a bunsetsu without one changed (<a href="https://github.com/lindera/lindera/issues/1507">#1507</a>) and before the chunker was trained with texts that do not end as a sentence (<a href="https://github.com/lindera/lindera/issues/1499">#1499</a>). They were not run again; the models of 7.2 do not differ from those of 7.1 on these files (McNemar's test, p = 0.09 or more for the four dictionaries).</p>
 <p><code>train-chunker --dictionary-name unidic</code> (or <code>unidic-cwj</code>, <code>unidic-csj</code>) trains with other settings than for IPADIC: four columns, the surface, the part of speech, the conjugation form and the base form, with <code>Template::unidic()</code>, and L1 regularization with the coefficient 0.25. <code>TrainOptions::for_dictionary</code> gives the settings of a dictionary. As for IPADIC, an option of the command replaces any of them.</p>
 <p>The settings were chosen again by the cross-validation on the train file, with UniDic CWJ, and hold with the two other dictionaries. The base form of UniDic is the lexeme (語彙素), which is the same for the ways a word is written; it helps here, and it did not with IPADIC. F over the 10 folds, the sentences only one of the two settings segments right, and McNemar's test:</p>
 <div class="table-wrapper"><table><thead><tr><th>Dictionary</th><th>The settings for IPADIC</th><th>The settings for UniDic</th><th>First only / second only</th><th>p</th></tr></thead><tbody>

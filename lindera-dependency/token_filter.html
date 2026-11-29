@@ -224,7 +224,7 @@ lindera = { version = "7.1", features = ["dependency"] }
 <p>And all eight, as the surface and the <code>dependency</code> of each:</p>
 <pre><code class="language-text">彼    {"bunsetsu": 0, "head": 3, "role": "head", "score": 0.0, "sentence": 0}
 は    {"bunsetsu": 0, "head": 3, "role": "function", "score": 0.0, "sentence": 0}
-赤い  {"bunsetsu": 1, "head": 2, "role": "head_function", "score": 0.7046164205315681, "sentence": 0}
+赤い  {"bunsetsu": 1, "head": 2, "role": "head_function", "score": 0.6995669465539138, "sentence": 0}
 花    {"bunsetsu": 2, "head": 3, "role": "head", "score": 0.0, "sentence": 0}
 を    {"bunsetsu": 2, "head": 3, "role": "function", "score": 0.0, "sentence": 0}
 見    {"bunsetsu": 3, "head": null, "role": "head", "score": 0.0, "sentence": 0}
@@ -307,26 +307,28 @@ fn main() -&gt; lindera::LinderaResult&lt;()&gt; {
 <li>What is left after the last end is a sentence.</li>
 <li>A line break is not a token and ends no sentence. <code>lindera tokenize</code> reads its input line by line, so there a line break does separate.</li>
 </ul>
-<pre><code class="language-text">彼は「本を読んだ。面白かった！」と言った。本当？
+<pre><code class="language-text">彼は「駅に着いた。誰もいない！」と言った。本当？
 </code></pre>
-<pre><code class="language-text">彼        0  0  4     head
-は        0  0  4     function
-「        0  1  2     other
-本        0  1  2     head
-を        0  1  2     function
-読ん      0  2  3     head
-だ        0  2  3     function
-。        0  2  3     other
-面白かっ  0  3  4     head
-た        0  3  4     other
-！        0  3  4     other
-」        0  3  4     other
-と        0  3  4     function
-言っ      0  4  None  head
-た        0  4  None  function
-。        0  4  None  other
-本当      1  0  None  head_function
-？        1  0  None  other
+<pre><code class="language-text">彼    0  0  5     head
+は    0  0  5     function
+「    0  1  2     other
+駅    0  1  2     head
+に    0  1  2     function
+着い  0  2  4     head
+た    0  2  4     function
+。    0  2  4     other
+誰    0  3  4     head
+も    0  3  4     function
+い    0  4  5     head
+ない  0  4  5     other
+！    0  4  5     other
+」    0  4  5     other
+と    0  4  5     function
+言っ  0  5  None  head
+た    0  5  None  function
+。    0  5  None  other
+本当  1  0  None  head_function
+？    1  0  None  other
 </code></pre>
 <p>The columns are the surface, the sentence, the bunsetsu, the head and the role. The period and the <code>！</code> inside the brackets end nothing; the second sentence starts at 本当, and its bunsetsu is number 0 again.</p>
 <p>A bracket that is never closed keeps the rest of the text in one sentence.</p>
@@ -368,7 +370,7 @@ fn main() -&gt; lindera::LinderaResult&lt;()&gt; {
     "bunsetsu": 0,
     "head": 1,
     "role": "head",
-    "score": 1.8178298786960385,
+    "score": 1.819070260889429,
     "sentence": 0
   },
   "part_of_speech": "名詞",

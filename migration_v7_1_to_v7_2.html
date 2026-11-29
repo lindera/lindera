@@ -184,6 +184,7 @@
 <tr><td><strong><code>chunker::TrainOptions</code> has a new field, <code>unfinished_texts</code></strong></td><td>Rust code that builds a <code>lindera_dependency::chunker::TrainOptions</code> with a struct expression that names every field</td><td>Add <code>unfinished_texts</code>, or end the expression with <code>..Default::default()</code></td></tr>
 <tr><td><strong><code>train-chunker</code> trains on texts it makes from the sentences</strong></td><td>A chunker you train: it is another model than v7.1 trained from the same data</td><td>Nothing, or <code>--sentences-only</code> for the model of v7.1</td></tr>
 <tr><td><strong>The model file is version 4</strong></td><td>A program of v7.1 that is given a model file made by v7.2</td><td>Give each program the model of its own version. v7.2 reads the model files of v7.1</td></tr>
+<tr><td><strong>The published models are built again</strong></td><td>Code that compares scores, or that adds a 。 to a text without one</td><td>Nothing: the 。 is not needed any more</td></tr>
 <tr><td><strong>A space is no word</strong></td><td>Code that counts on the bunsetsu of a text with full-width spaces</td><td>Nothing: a space is no longer a bunsetsu of its own or a head word</td></tr>
 </tbody></table>
 </div>
@@ -206,6 +207,13 @@
 <ul>
 <li><strong>v7.2 reads the model files of v7.1</strong> (version 3): the published ones, and the ones you trained. Their schema has no such setting, and a bunsetsu without a head word has its first morpheme as the head word, as in v7.1.</li>
 <li><strong>v7.1 refuses a model file of v7.2</strong>, with <code>the model has the version 4, and this crate reads 3</code>. <code>lindera dependency download</code> gets the model of the version of the command, and a build that embeds a model takes the one of its own version, so this only happens when a file is carried from one version to the other by hand.</li>
+</ul>
+<h2 id="the-published-models-are-built-again"><a class="header" href="#the-published-models-are-built-again">The published models are built again</a></h2>
+<p>The models for IPADIC and for the three UniDic dictionaries are trained with the changes above, so <code>lindera dependency download</code> and a build that embeds a model get other files than with v7.1, with other scores.</p>
+<ul>
+<li>A text that does not end with a period is cut as one that does: 人を噛んだ犬 is 人を / 噛んだ / 犬, where v7.1 gave 人を / 噛んだ犬. A 。 that was added to a query or a title for the analysis is not needed any more, and does no harm.</li>
+<li>A bracket is no longer the head word of a bunsetsu such as 「する」と.</li>
+<li>On the dev and test files of UD Japanese-GSD and on UD Japanese-PUD the accuracy does not differ from the one of v7.1 (<a href="./lindera-dependency/parsing.html#accuracy">Accuracy</a>).</li>
 </ul>
 <h2 id="a-space-is-no-word"><a class="header" href="#a-space-is-no-word">A space is no word</a></h2>
 <p>A token whose surface is of white space alone, which is the full-width space (U+3000) and a half-width space when the tokenizer keeps white space, is no longer read by the chunker and the parser (<a href="https://github.com/lindera/lindera/issues/1507">#1507</a>). This holds with the model files of v7.1 too.</p>
