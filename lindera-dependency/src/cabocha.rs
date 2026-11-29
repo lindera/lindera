@@ -56,7 +56,9 @@ use crate::chunker::{ChunkerModel, Column, Template};
 use crate::error::{Error, Result};
 use crate::model::ModelBuilder;
 use crate::parser::{FeatureSet, PairWeights, ParserModel, Quantization};
-use crate::schema::{HeadRule, Marks, Normalization, Pattern, Schema, SurfaceRule, Symbols};
+use crate::schema::{
+    HeadFallback, HeadRule, Marks, Normalization, Pattern, Schema, SurfaceRule, Symbols,
+};
 
 /// The table of `src/normalizer.rule` of CaboCha: a line is what is
 /// replaced, a tab, and what it is replaced by.
@@ -335,6 +337,8 @@ pub fn schema(part_of_speech_set: PartOfSpeechSet) -> Schema {
             },
             normalization: normalization(),
             head_rule: HeadRule::FunctionWordsApart,
+            // What CaboCha does: the first morpheme, whatever it is.
+            head_fallback: HeadFallback::FirstMorpheme,
         },
         PartOfSpeechSet::Juman => Schema {
             part_of_speech: 0..2,
@@ -360,6 +364,8 @@ pub fn schema(part_of_speech_set: PartOfSpeechSet) -> Schema {
             },
             normalization: normalization(),
             head_rule: HeadRule::LastWords,
+            // What CaboCha does: the first morpheme, whatever it is.
+            head_fallback: HeadFallback::FirstMorpheme,
         },
         PartOfSpeechSet::Unidic => Schema {
             part_of_speech: 0..4,
@@ -391,6 +397,8 @@ pub fn schema(part_of_speech_set: PartOfSpeechSet) -> Schema {
             },
             normalization: normalization(),
             head_rule: HeadRule::FunctionWordsApart,
+            // What CaboCha does: the first morpheme, whatever it is.
+            head_fallback: HeadFallback::FirstMorpheme,
         },
     }
 }

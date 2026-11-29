@@ -36,11 +36,35 @@ The rule is the one of CaboCha (`findHead`):
 2. From the left, a morpheme that matches a function word pattern becomes the function word. A morpheme that matches none of them, is not a symbol, and is not in the list of what is not a head becomes the head word.
 3. A head word after the function word becomes the function word too.
 
-So a bunsetsu without a function word has both at its head word (本 alone: `0/0`), and a bunsetsu of symbols only has both at its first morpheme.
+So a bunsetsu without a function word has both at its head word (本 alone: `0/0`), and a bunsetsu of symbols only has both at its first morpheme. When step 2 finds no head word, the schema says which morpheme is taken: see [A bunsetsu without a head word](#a-bunsetsu-without-a-head-word).
 
 A schema can have the other form `findHead` has, the one CaboCha uses for JUMAN (`HeadRule::LastWords` in `Schema::head_rule`): the function word is the last morpheme that is not a symbol, and the head word the last one that is neither a symbol nor in the list of what is not a head. The two are found apart, the patterns of the function words are not read, and step 3 is left out. The schemas of this crate do not use it; a model converted from [CaboCha's for JUMAN](./cabocha_models.md) does, with 特殊 as its symbols and 助詞 and 接尾辞 as what is not a head: 読んで / いる has `0/1`, as いる is a 接尾辞 there.
 
 A pattern is a prefix of the part-of-speech levels (動詞, 非自立), optionally with the base forms the morpheme may have and with a pattern for the morpheme before it in the bunsetsu. A morpheme with fewer feature columns than the schema names matches no pattern on the missing ones; nothing panics.
+
+## A bunsetsu without a head word
+
+Step 2 finds no head word in a bunsetsu whose words are all function words: する alone in brackets, 「 / する / 」 / と, since する is a function word of the schema. What step 1 left is the first morpheme, the bracket. `Schema::head_fallback` says which morpheme is the head word of such a bunsetsu:
+
+| `Schema::head_fallback` | The head word | Which schema has it |
+| --- | --- | --- |
+| `HeadFallback::FirstWord` | The first morpheme that is not a comma, a period, a bracket, a space or a particle. The first morpheme when there is none | `Schema::ipadic()` and `Schema::unidic()` |
+| `HeadFallback::FirstMorpheme` | The first morpheme, whatever it is, as CaboCha does | A model converted from [CaboCha's](./cabocha_models.md), and a model file of version 3 (Lindera 7.1), which has no such setting |
+
+| Bunsetsu | `FirstMorpheme` | `FirstWord` |
+| --- | --- | --- |
+| 「 / する / 」 / と (IPADIC) | `0/3`: the bracket | `1/3`: する |
+| 「 / 治す / 」 / と (UniDic, where 治す is 動詞,非自立可能) | `0/3`: the bracket | `1/3`: 治す |
+| S / i / r / i / の (UniDic, which cuts the word into letters and calls them symbols) | `0/4`: S | `0/4`: S |
+| ♂ / の (UniDic) | `0/1`: ♂ | `0/1`: ♂, as a particle is not taken |
+
+A bunsetsu in which the rule finds a head word is the same with both.
+
+## Spaces
+
+A morpheme whose surface is of white space alone is a space: the full-width space (U+3000), which a tokenizer gives as a token, and a half-width one when the tokenizer keeps white space. It is told by its surface (`lindera_dependency::morpheme::is_space`), so it is the same for every dictionary, whatever part of speech the dictionary gives it.
+
+A space is no word. It is neither the head word nor the function word of a bunsetsu, with either value of `Schema::head_fallback`, unless the bunsetsu is of spaces alone. The chunker and the parser do not read it: see [Chunking](./chunking.md).
 
 ## Punctuation and brackets
 

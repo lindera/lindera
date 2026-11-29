@@ -164,6 +164,7 @@
 - [v5 から v6 への移行](./migration_v5_to_v6.md)
 - [v6 から v7 への移行](./migration_v6_to_v7.md)
 - [v7.0 から v7.1 への移行](./migration_v7_0_to_v7_1.md)
+- [v7.1 から v7.2 への移行](./migration_v7_1_to_v7_2.md)
 
 ---
 

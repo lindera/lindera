@@ -163,7 +163,7 @@ The tokens with the same `sentence` and `bunsetsu` are one bunsetsu. `head` is t
 
 A model is trained on sentences, so the filter cuts the text into sentences and analyzes each on its own. The bunsetsu of each sentence are numbered from 0.
 
-- A sentence ends after a token of `。`, `！` or `？` (and `!`, `?`), when it is not inside brackets. More of them, and closing brackets, that follow go to the same sentence.
+- A sentence ends after a token of `。`, `！` or `？` (and `!`, `?`), when it is not inside brackets. More of them, closing brackets and spaces (a full-width space is a token) that follow go to the same sentence.
 - The full-width period `．` ends a sentence unless a digit follows it, as in `３．１４`.
 - The half-width period `.` ends none. It stands in numbers (`4.20`), in `...` and in names.
 - What is left after the last end is a sentence.
