@@ -180,7 +180,7 @@
 <p>A Lindera release builds the ten official dictionaries (IPADIC, IPADIC NEologd, UniDic, UniDic CWJ, UniDic CSJ, SudachiDict, the JUMAN dictionary, ko-dic, CC-CEDICT and Jieba) from source and puts them on the page of its version, next to the binaries (<a href="https://github.com/lindera/lindera/issues/1362">#1362</a>). <code>lindera dictionary download</code> installs these archives, and an <code>embed-*</code> build of a dictionary crate from crates.io embeds its archive instead of building the dictionary from source (<a href="https://github.com/lindera/lindera/issues/1336">#1336</a>). This page describes what is published, how a build gets its dictionary, and the steps of a release.</p>
 <p>Only these ten dictionaries are published and embedded. A dictionary that a user builds is not embedded: it is built with <code>lindera dictionary build</code> and loaded from its directory at runtime.</p>
 <h2 id="what-is-published"><a class="header" href="#what-is-published">What is published</a></h2>
-<p>The release <code>v&lt;version&gt;</code> holds one archive per dictionary, <code>lindera-&lt;name&gt;-&lt;version&gt;.zip</code>, for example <code>lindera-ipadic-7.0.0.zip</code> in <code>v7.0.0</code>. The archive holds one directory named <code>lindera-&lt;name&gt;</code>, with the nine files that the dictionary crate embeds (<code>char_def.bin</code>, <code>matrix.mtx</code>, <code>dict.trie</code>, <code>dict.valsidx</code>, <code>dict.vals</code>, <code>dict.wordsidx</code>, <code>dict.words</code>, <code>unk.bin</code> and <code>metadata.json</code>) and the crate's <code>NOTICE.txt</code>. Its <code>metadata.json</code> names the release's version as <code>lindera_version</code>: <code>lindera dictionary download</code> takes an installed dictionary for current only when that equals the version of the CLI.</p>
+<p>The release <code>v&lt;version&gt;</code> holds one archive per dictionary, <code>lindera-&lt;name&gt;-&lt;version&gt;.zip</code>, for example <code>lindera-ipadic-7.1.0.zip</code> in <code>v7.1.0</code>. The archive holds one directory named <code>lindera-&lt;name&gt;</code>, with the nine files that the dictionary crate embeds (<code>char_def.bin</code>, <code>matrix.mtx</code>, <code>dict.trie</code>, <code>dict.valsidx</code>, <code>dict.vals</code>, <code>dict.wordsidx</code>, <code>dict.words</code>, <code>unk.bin</code> and <code>metadata.json</code>) and the crate's <code>NOTICE.txt</code>. Its <code>metadata.json</code> names the release's version as <code>lindera_version</code>: <code>lindera dictionary download</code> takes an installed dictionary for current only when that equals the version of the CLI.</p>
 <p>The <code>build-dictionary</code> job of <code>release.yml</code> builds the archives on the tag. The dictionary crates published on crates.io pin them, so a release's archives are never replaced or deleted.</p>
 <h2 id="how-a-build-gets-its-dictionary"><a class="header" href="#how-a-build-gets-its-dictionary">How a build gets its dictionary</a></h2>
 <p>A dictionary crate published on crates.io has a <code>prebuilt.json</code> next to its <code>metadata.json</code>, which the release writes just before it publishes the crate:</p>
@@ -188,7 +188,7 @@
   "key": "lindera-ipadic",
   "format_version": 3,
   "base_url": "https://github.com/lindera/lindera/releases/download",
-  "path": "v7.0.0/lindera-ipadic-7.0.0.zip",
+  "path": "v7.1.0/lindera-ipadic-7.1.0.zip",
   "sha256": "&lt;SHA-256 of the archive&gt;"
 }
 </code></pre>
