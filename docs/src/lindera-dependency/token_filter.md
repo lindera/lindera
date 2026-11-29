@@ -210,6 +210,80 @@ japanese_dependency: token 1 ("赤い") is at position 2 with a length of 1: an 
 
 This is seen from the positions of the tokens. What is not seen, and gives a wrong analysis without an error: a surface or a feature that an earlier filter rewrote (`japanese_base_form`, `lowercase`), and tokens removed from the end of the text. A character filter changes the text before the dictionary reads it, which the model was not trained on either.
 
+## Dependency pairs
+
+The token filter `japanese_dependency_pair`, from 7.2.0 on, turns what `japanese_dependency` wrote into terms for a search engine. It goes after `japanese_dependency`, and replaces the tokens of a text with one token for each bunsetsu that depends on another: a **dependency pair**, the head word of the bunsetsu with the head word of the bunsetsu it depends on. [In search: dependency pairs](./reading_the_result.md#in-search-dependency-pairs) says what the pairs are for.
+
+```shell
+echo '頭痛を治す薬。' | lindera tokenize --dict embedded://ipadic --output wakati \
+    --token-filter 'japanese_dependency:{"model":"ipadic.model"}' \
+    --token-filter 'japanese_dependency_pair:{}'
+```
+
+```text
+頭痛>治す 治す>薬
+```
+
+The argument `form` chooses one of two forms:
+
+| `form` | A pair | 頭痛を治す薬。 gives |
+| --- | --- | --- |
+| `word` (the default) | `<word>><head word>` | `頭痛>治す` and `治す>薬` |
+| `word_particle` | `<word>/<particle>><head word>` | `頭痛/を>治す` |
+
+- The **word** of a bunsetsu is the base form of its head word, read as the token filter `japanese_base_form` reads it, so that 治す and 治さ give the same pair.
+- The **particle** is the function word of the bunsetsu, when that is a particle (助詞). With `word_particle`, a bunsetsu without one gives no pair: 治す in the table.
+- A pair without a particle does not tell the roles apart, and one with a particle does. 犬が人を噛んだ。人が犬を噛んだ。 gives `犬>噛む`, `人>噛む`, `人>噛む` and `犬>噛む` with `word`, and `犬/が>噛む`, `人/を>噛む`, `人/が>噛む` and `犬/を>噛む` with `word_particle`. Two tokenizers, one for each form, fill two fields, and a search gives the second more weight.
+- No pair is made for the last bunsetsu of a sentence, which depends on nothing, for a bunsetsu without a head word, or when the bunsetsu it depends on has none. A pair that a text has twice is given twice, as the example of the dogs shows.
+- The separators `>` and `/` are written as they are, also when a word holds one of them.
+
+A pair token is the token of the head word of the dependent bunsetsu, with four changes: its `surface` is the pair; its bytes go from the start of that bunsetsu to the end of the bunsetsu it depends on; its position is its number among the pairs, from 0; and its position length is 1. The details and the `dependency` of the token stay, so the JSON output has the part of speech of the word and the score of the dependency. The token of `頭痛/を>治す`:
+
+```json
+{
+  "base_form": "頭痛",
+  "byte_end": 15,
+  "byte_start": 0,
+  "conjugation_form": "*",
+  "conjugation_type": "*",
+  "dependency": {
+    "bunsetsu": 0,
+    "head": 1,
+    "role": "head",
+    "score": 1.8178298786960385,
+    "sentence": 0
+  },
+  "part_of_speech": "名詞",
+  "part_of_speech_subcategory_1": "一般",
+  "part_of_speech_subcategory_2": "*",
+  "part_of_speech_subcategory_3": "*",
+  "pronunciation": "ズツー",
+  "reading": "ズツウ",
+  "surface": "頭痛/を>治す",
+  "word_id": 379590
+}
+```
+
+The filter reads the tokens and needs no model, so it is in every build. Without `japanese_dependency` before it there is nothing to read, and the first text is an error:
+
+```text
+Error: LinderaError { kind: Args, source: japanese_dependency_pair: token 0 ("頭痛") has no dependency; put the token filter japanese_dependency before this one }
+```
+
+The filter cannot add the period that a text ending with a noun needs ([#1499](https://github.com/lindera/lindera/issues/1499)): 人を噛んだ犬 gives `人>犬`, and 人を噛んだ犬。 gives `人>噛む` and `噛む>犬`. Add 。 to such a text, a query for example, before it is tokenized.
+
+In a configuration file, the filter is one more entry after `japanese_dependency`:
+
+```yaml
+token_filters:
+  - kind: "japanese_dependency"
+    args:
+      model: "/path/to/ipadic.model"
+  - kind: "japanese_dependency_pair"
+    args:
+      form: "word_particle"
+```
+
 ## The dictionary
 
 A model gives wrong answers on the tokens of another dictionary without failing. The filter compares the name of the dictionary of the tokens with the name in the model file, and stops when they differ:

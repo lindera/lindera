@@ -39,30 +39,49 @@ impl TokenFilter for JapaneseBaseFormTokenFilter {
 
     fn apply(&self, tokens: &mut Vec<Token<'_>>) -> LinderaResult<()> {
         for token in tokens.iter_mut() {
-            // Skip unknown tokens. Their details come from `unk.def`, so the
-            // first one is a real part of speech rather than the `UNK` sentinel
-            // this used to test for.
-            if token.word_id.is_unknown() {
-                continue;
-            }
-
-            // `*` is the MeCab placeholder for an absent field, and `details` is
-            // padded with it to the schema width, so an entry that carries no
-            // base form yields `Some("*")` rather than `None`.
-            if let Some(base_form) = token.get("base_form")
-                && base_form != "*"
-            {
-                token.surface = Cow::Owned(base_form.to_string());
-            }
-            if let Some(base_form) = token.get("orthographic_base_form")
-                && base_form != "*"
-            {
-                token.surface = Cow::Owned(base_form.to_string());
+            if let Some(base_form) = base_form(token) {
+                token.surface = Cow::Owned(base_form);
             }
         }
 
         Ok(())
     }
+}
+
+/// The base form of a token, as its dictionary gives it.
+///
+/// It is what [`JapaneseBaseFormTokenFilter`] writes as the surface, and the
+/// word of a pair of the token filter `japanese_dependency_pair`.
+///
+/// # Arguments
+///
+/// * `token` - The token. Its details are loaded when they are not yet.
+///
+/// # Returns
+///
+/// The field `orthographic_base_form` when the dictionary has one, and
+/// `base_form` otherwise; `None` for an unknown word and for an entry
+/// without a base form, whose surface is then the form to use.
+pub(crate) fn base_form(token: &mut Token<'_>) -> Option<String> {
+    // Skip unknown tokens. Their details come from `unk.def`, so the first
+    // one is a real part of speech rather than the `UNK` sentinel this used
+    // to test for.
+    if token.word_id.is_unknown() {
+        return None;
+    }
+
+    // `*` is the MeCab placeholder for an absent field, and `details` is
+    // padded with it to the schema width, so an entry that carries no base
+    // form yields `Some("*")` rather than `None`. The later field wins.
+    let mut form = None;
+    for field in ["base_form", "orthographic_base_form"] {
+        if let Some(value) = token.get(field)
+            && value != "*"
+        {
+            form = Some(value.to_string());
+        }
+    }
+    form
 }
 
 #[cfg(test)]

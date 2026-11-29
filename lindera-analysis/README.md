@@ -69,7 +69,9 @@ With the `dependency` feature, the token filter `japanese_dependency` writes
 on each token its bunsetsu and the bunsetsu that one depends on, with a model
 of `lindera-dependency`. The feature is not in the default build of this
 crate and of `lindera`; the `lindera` command and the bindings have it by
-default.
+default. The token filter `japanese_dependency_pair`, which is in every
+build, goes after it and replaces the tokens with the pairs of their
+dependencies (`頭痛>治す`), as terms for a search engine.
 
 ## License
 
