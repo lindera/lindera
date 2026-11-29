@@ -42,7 +42,7 @@ crates.io に公開した辞書クレートには、`metadata.json` の隣に `p
 
 ## Lindera のリリース
 
-1. pull request でバージョンを上げ（`scripts/bump-up-version.sh <バージョン>`）、マージします。
+1. pull request でバージョンを上げ（`scripts/bump-up-version.sh <バージョン>`）、マージします。このスクリプトは、マニフェストと、バージョンだけで決まるドキュメントの行を書き換えます。そのあと、古いバージョンにまだ触れている行を一覧にします。先に、コードブロック・マニフェスト・ソースの中の行、続いて、ドキュメントの地の文の行です。前半を読み、バージョンに合わせて変わるべきだった行があれば、スクリプトに足します。地の文は、ふつう、あるバージョンで何が変わったかを述べたもので、そのまま残します。
 2. 必要なら、`main` で `release.yml` を手動で実行します（`workflow_dispatch`）。この dry run は、リリースの全テストと全ビルドを実行し、成果物を集めて、欠けがないことを確かめます（`scripts/check_release_assets.sh`）。アップロードも公開もしません。
 3. リリースのタグ（`v<バージョン>`）を打ちます。`release.yml` は次の順に進めます。どの手順も、前の手順が通ってから始まります（[#1413](https://github.com/lindera/lindera/issues/1413)）。
    1. テストを実行し、すべての成果物をビルドします。辞書（上のとおりソースから）、`lindera-dependency` のモデル、CLI のバイナリ、wheel と sdist、gem、PIE のバイナリ、WASM のパッケージ、Node.js のバイナリです。
