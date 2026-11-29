@@ -105,6 +105,7 @@ The output is a [model file](./model_file.md) for the dictionary `ipadic`, with 
 | `--template` | The template of CaboCha's chunker with five lines for a third column | A file in the format of CRF++ |
 | `--max-iterations` | `1000` | The largest number of iterations |
 | `--threads` | The number of CPUs | The number of threads |
+| `--sentences-only` | Off | Train on the sentences alone, without the [texts made from them](#texts-that-do-not-end-as-a-sentence) |
 
 `chunk` segments the morphemes of a file again with a model, for [`evaluate`](./evaluation.md) to compare with the answer:
 
@@ -114,6 +115,30 @@ cargo run --release -p lindera-cli -- dependency chunk \
 ```
 
 It writes every bunsetsu as depending on the next one: it measures the chunker alone. [`parse --input-layer morphemes`](./command_line.md#input-that-is-tokenized-already) segments and parses.
+
+## Texts that do not end as a sentence
+
+The sentences of a corpus end with a period, so a chunker trained on them alone learns the end of a text from periods only, and it cuts the last bunsetsu of a title, of a noun phrase or of a query wrongly ([#1499](https://github.com/lindera/lindera/issues/1499)): 人を噛んだ犬 became 人を / 噛んだ犬, where it is 人を / 噛んだ / 犬. `train-chunker` therefore makes two more texts from each sentence of its input, and trains on them too:
+
+- the sentence without its last period;
+- a phrase: the sentence up to the first bunsetsu, from the second one to the one before the last, that ends with particles after another word, without those particles (人を噛んだ犬 from 人を噛んだ犬が…).
+
+Each is a start of the sentence, with the bunsetsu the sentence has there. `--sentences-only` trains on the sentences alone; in the library, the setting is `TrainOptions::unfinished_texts`. The parser is trained on the sentences as they are.
+
+How often the last bunsetsu of a text starts where it should, for texts made in the same two ways from files the chunker was not trained on, from their morphemes:
+
+| Dictionary | Texts | Training | GSD dev | GSD test | PUD |
+| --- | --- | --- | --- | --- | --- |
+| IPADIC | Sentences without their period | Sentences alone | 86.71% (424 / 489) | 83.33% (415 / 498) | 93.58% (918 / 981) |
+| IPADIC | Sentences without their period | With the texts | 98.16% (480 / 489) | 96.79% (482 / 498) | 98.47% (966 / 981) |
+| IPADIC | Phrases | Sentences alone | 69.69% (315 / 452) | 65.83% (314 / 477) | 75.82% (743 / 980) |
+| IPADIC | Phrases | With the texts | 97.12% (439 / 452) | 97.27% (464 / 477) | 99.18% (972 / 980) |
+| UniDic | Sentences without their period | Sentences alone | 97.42% (491 / 504) | 95.42% (500 / 524) | 98.49% (976 / 991) |
+| UniDic | Sentences without their period | With the texts | 98.21% (495 / 504) | 96.95% (508 / 524) | 98.49% (976 / 991) |
+| UniDic | Phrases | Sentences alone | 90.73% (411 / 453) | 90.27% (427 / 473) | 94.27% (922 / 978) |
+| UniDic | Phrases | With the texts | 96.25% (436 / 453) | 97.25% (460 / 473) | 99.18% (970 / 978) |
+
+On the files as they are, the two trainings do not differ: the F of the chunking is 96.93, 96.89 and 98.03 with the texts against 96.85, 96.92 and 98.04 for IPADIC, and 97.07, 97.11 and 98.03 against 97.03, 97.24 and 98.00 for UniDic (McNemar's test on the sentences segmented right: p = 0.17 or more in the six cases). The chunker for IPADIC grows from 261,858 to 309,774 bytes. Phrases that end with a noun only measured the same, and need the name a dictionary gives its nouns.
 
 ## Accuracy
 

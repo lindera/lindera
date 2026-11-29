@@ -176,6 +176,12 @@ pub(crate) struct TrainChunkerArgs {
         help = "Number of threads (default: the number of CPUs)"
     )]
     threads: Option<NonZeroUsize>,
+    /// Whether the sentences alone are the training data.
+    #[clap(
+        long = "sentences-only",
+        help = "Train on the sentences of the input alone, without the texts that do not end as a sentence does and that are made from them by default (each sentence without its last period, and a phrase cut out of it)"
+    )]
+    sentences_only: bool,
 }
 
 /// The arguments of `instances`.
@@ -663,6 +669,7 @@ pub(crate) fn train_chunker(args: TrainChunkerArgs) -> Result<(), CommandError> 
             .threads
             .or_else(|| std::thread::available_parallelism().ok())
             .map_or(1, NonZeroUsize::get),
+        unfinished_texts: !args.sentences_only,
     };
     let sentences = read_lattice(&args.input)?;
     let trained = chunker::train(&sentences, &options)

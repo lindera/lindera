@@ -1,12 +1,14 @@
 # v7.1 から v7.2 への移行
 
-このガイドは、v7.2.0 で、既存のコードとファイルに影響する変更をまとめたものです。どれも文節の係り受け解析（[Lindera Dependency](./lindera-dependency.md)）の変更です。破壊的変更は 1 つで、`lindera-dependency` の Rust の API にあります。マイナーの版に入れたのは、メンテナーの決定です（[#1507](https://github.com/lindera/lindera/issues/1507)）。
+このガイドは、v7.2.0 で、既存のコードとファイルに影響する変更をまとめたものです。どれも文節の係り受け解析（[Lindera Dependency](./lindera-dependency.md)）の変更です。破壊的変更は 2 つで、`lindera-dependency` の Rust の API にあります。マイナーの版に入れたのは、メンテナーの決定です（[#1507](https://github.com/lindera/lindera/issues/1507)、[#1499](https://github.com/lindera/lindera/issues/1499)）。
 
 ## 概要
 
 | 変更 | 影響を受けるもの | すること |
 | --- | --- | --- |
 | **`Schema` に欄 `head_fallback` が増えた** | 全部の欄を書いた構造体式で `lindera_dependency::Schema` を組み立てる Rust のコード | `head_fallback` を足すか、式の最後に `..Schema::default()` を書く |
+| **`chunker::TrainOptions` に欄 `unfinished_texts` が増えた** | 全部の欄を書いた構造体式で `lindera_dependency::chunker::TrainOptions` を組み立てる Rust のコード | `unfinished_texts` を足すか、式の最後に `..Default::default()` を書く |
+| **`train-chunker` が、文から作ったテキストも学習に使う** | 自分で学習する区切り。同じデータから、v7.1 とは別のモデルができる | 何もしなくてよい。v7.1 と同じモデルが要るなら `--sentences-only` を付ける |
 | **モデルファイルが版 4 になった** | v7.2 で作ったモデルファイルを渡された v7.1 のプログラム | プログラムと同じ版のモデルを使う。v7.2 は v7.1 のモデルファイルを読める |
 | **空白は語ではなくなった** | 全角空白を含むテキストの文節に頼るコード | 何もしなくてよい。空白は、単独の文節にも主辞にもならなくなった |
 
@@ -21,6 +23,22 @@ error[E0063]: missing field `head_fallback` in initializer of `lindera_dependenc
 ```
 
 `head_fallback: HeadFallback::FirstMorpheme` を足してください。これまでのスキーマと同じ動きです。`HeadFallback::FirstWord` にすると、v7.2 からの `Schema::ipadic()` と `Schema::unidic()` と同じ動きになります。または、式の最後に `..Schema::default()` を書いてください。こう書くと、今後に欄が増えても影響を受けません。`Schema::ipadic()` や `Schema::unidic()` をそのまま使うコード、それらで式を終えるコード（`..Schema::ipadic()`）、モデルファイルのスキーマを使うコードは、影響を受けません。
+
+## 区切りの `TrainOptions` に欄が増えた
+
+`lindera_dependency::chunker::TrainOptions` に、欄 `unfinished_texts: bool` が増えました（[#1499](https://github.com/lindera/lindera/issues/1499)）。`TrainOptions` は `#[non_exhaustive]` ではないので、全部の欄を書いた構造体式は、コンパイルできなくなります。
+
+```text
+error[E0063]: missing field `unfinished_texts` in initializer of `lindera_dependency::chunker::TrainOptions`
+```
+
+`unfinished_texts: false` を足してください。これまでの学習と同じ動きです。`true` にすると、v7.2 からの既定と同じ動きになります。または、式の最後に `..Default::default()` か `..TrainOptions::for_dictionary(name)?` を書いてください。こう書くと、今後に欄が増えても影響を受けません。
+
+## `train-chunker` が、文から作ったテキストも学習に使う
+
+`lindera dependency train-chunker` と `chunker::train` は、学習データの各文からテキストを 2 つ作り、それも学習に使います。最後の句点を除いた文と、文から切り出した句です（[文で終わらないテキスト](./lindera-dependency/chunking.md#文で終わらないテキスト)を参照）。文だけで学習した区切りは、句点だけをテキストの終わりとみなし、句点の無いテキストの最後の文節の切れ目を誤っていました。
+
+同じデータから、v7.1 とは別の、より大きいモデルができます。`--sentences-only` か `unfinished_texts: false` で、v7.1 と同じ学習になります。
 
 ## モデルファイルが版 4 になった
 

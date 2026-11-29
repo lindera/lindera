@@ -92,6 +92,13 @@ columns_of() {
     esac
 }
 
+# The settings were compared with chunkers trained on the sentences alone,
+# before `train-chunker` added the texts that do not end as a sentence does
+# (#1499). The stages that compare settings still train that way, so that
+# they give the numbers the documentation has; the `default` stage trains
+# as `train-chunker` does without an option.
+sentences_only=(--sentences-only)
+
 # cross_validate <set of columns> <l1|l2> <coefficient>
 cross_validate() {
     local columns template
@@ -102,7 +109,7 @@ cross_validate() {
     fi
     "${experiment[@]}" cv "$bin" "$work/folds" "$work" "$1-$2-$3" \
         --regularization "$2" --lambda "$3" --columns "$columns" \
-        --template "$work/templates/$template.template" "${named[@]}"
+        --template "$work/templates/$template.template" "${named[@]}" "${sentences_only[@]}"
 }
 
 table() {
@@ -113,7 +120,7 @@ table() {
             "cabocha-$regularization-$coefficient" ja_gsd-ud-dev,ja_gsd-ud-test \
             --regularization "$regularization" --lambda "$coefficient" \
             --columns surface,pos --template "$work/templates/cabocha.template" \
-            "${named[@]}"
+            "${named[@]}" "${sentences_only[@]}"
     done
 }
 

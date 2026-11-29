@@ -276,6 +276,12 @@ cargo run --release -p lindera-cli -- dependency chunk \
     --model chunker.model --input dev.lattice --output output.lattice
 ```
 
+`train-chunker` also trains on two texts it makes from each sentence, the
+sentence without its last period and a phrase cut out of it, so that the
+chunker does not take a period for the only end of a text (a title, a noun
+phrase, a query); `--sentences-only` leaves them out, and
+`TrainOptions::unfinished_texts` is the setting in the library.
+
 `chunk` segments the morphemes of its input again, for `evaluate` to compare
 with the answer. On UD Japanese-GSD converted as above with IPADIC,
 `train-chunker` without an option takes a few seconds and writes:
