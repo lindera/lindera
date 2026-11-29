@@ -219,7 +219,7 @@ The token filter `japanese_dependency_pair`, from 7.2.0 on, turns what `japanese
 ```shell
 echo '頭痛を治す薬。' | lindera tokenize --dict embedded://ipadic --output wakati \
     --token-filter 'japanese_dependency:{"model":"ipadic.model"}' \
-    --token-filter 'japanese_dependency_pair:{}'
+    --token-filter japanese_dependency_pair
 ```
 
 ```text

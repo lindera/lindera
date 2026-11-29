@@ -481,14 +481,15 @@ impl CharacterFilterLoader {
     ///
     /// # Errors
     ///
-    /// - If the CLI flag cannot be parsed, an error is returned.
+    /// - If the CLI flag cannot be parsed, an error is returned: a flag is `<name>`, for a filter
+    ///   with no arguments, or `<name>:<JSON of the arguments>`.
     /// - If the filter kind or its configuration is invalid, an error is returned during the filter loading process.
     ///
     /// # Details
     ///
     /// - The CLI flag is parsed into a filter kind and arguments. These are then used to load the appropriate character filter using the `load_from_value` function.
     pub fn load_from_cli_flag(cli_flag: &str) -> LinderaResult<BoxCharacterFilter> {
-        let (kind, args) = parse_cli_flag(cli_flag)?;
+        let (kind, args) = parse_cli_flag("character", cli_flag)?;
 
         let character_filter = Self::load_from_value(kind, &args)?;
 
@@ -587,5 +588,67 @@ mod tests {
 
         let composed = mapping1.compose(mapping2);
         assert_eq!(composed.transformations.len(), 2);
+    }
+
+    #[test]
+    fn a_flag_with_the_name_alone_loads_a_filter_without_arguments() {
+        // The one character filter that has no argument.
+        let filter = CharacterFilterLoader::load_from_cli_flag("japanese_iteration_mark").unwrap();
+        assert_eq!(filter.name(), "japanese_iteration_mark");
+        let with_object =
+            CharacterFilterLoader::load_from_cli_flag("japanese_iteration_mark:{}").unwrap();
+        assert_eq!(with_object.name(), "japanese_iteration_mark");
+    }
+
+    #[test]
+    fn a_flag_with_the_name_alone_of_a_filter_that_requires_an_argument_gives_its_error() {
+        for (kind, message) in [
+            ("unicode_normalize", "missing kind config."),
+            ("regex", "missing pattern config."),
+            ("mapping", "mapping must be an object."),
+            (
+                "no_such_filter",
+                "unsupported character filter: no_such_filter",
+            ),
+        ] {
+            let error = CharacterFilterLoader::load_from_cli_flag(kind)
+                .err()
+                .unwrap();
+            assert!(error.to_string().contains(message), "{kind}: {error}");
+            // The same error as with the empty object.
+            let with_object = CharacterFilterLoader::load_from_cli_flag(&format!("{kind}:{{}}"))
+                .err()
+                .unwrap();
+            assert_eq!(error.to_string(), with_object.to_string(), "{kind}");
+        }
+    }
+
+    #[test]
+    fn a_flag_that_cannot_be_read_names_the_character_filter() {
+        let error = CharacterFilterLoader::load_from_cli_flag("unicode_normalize:")
+            .err()
+            .unwrap();
+        assert_eq!(error.kind(), LinderaErrorKind::Args);
+        assert!(
+            error.to_string().contains(
+                "character filter `unicode_normalize:`: nothing follows the `:` of the filter unicode_normalize"
+            ),
+            "{error}"
+        );
+        let error = CharacterFilterLoader::load_from_cli_flag("unicode_normalize:{kind: nfkc}")
+            .err()
+            .unwrap();
+        assert_eq!(error.kind(), LinderaErrorKind::Args);
+        assert!(
+            error.to_string().contains(
+                "character filter `unicode_normalize:{kind: nfkc}`: the arguments of the filter unicode_normalize are not JSON"
+            ),
+            "{error}"
+        );
+        // With arguments, as before.
+        let filter =
+            CharacterFilterLoader::load_from_cli_flag(r#"unicode_normalize:{"kind": "nfkc"}"#)
+                .unwrap();
+        assert_eq!(filter.name(), "unicode_normalize");
     }
 }

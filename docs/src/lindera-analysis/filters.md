@@ -5,7 +5,7 @@ Character filters and token filters are the two pre/post-processing stages of th
 - **Character filters** transform the input text *before* segmentation. Byte offsets are corrected automatically so that the resulting tokens still report positions relative to the original, unfiltered text.
 - **Token filters** transform the list of tokens produced by the segmenter *after* segmentation.
 
-Both kinds of filters are configured the same way: a `kind` string (also used with the CLI's `--character-filter` / `--token-filter` flags in the form `kind:{"json": "args"}`) and a JSON `args` object with filter-specific parameters.
+Both kinds of filters are configured the same way: a `kind` string (also used with the CLI's `--char-filter` / `--token-filter` flags, in the form `kind:{"json": "args"}`, or `kind` alone for a filter without arguments) and a JSON `args` object with filter-specific parameters.
 
 ## Character Filters
 

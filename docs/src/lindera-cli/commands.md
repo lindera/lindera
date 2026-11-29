@@ -57,8 +57,8 @@ Perform morphological analysis (tokenization) on Japanese, Chinese, or Korean te
 - `--mode` / `-m`: Tokenization mode (default: normal)
   - `normal`: Standard tokenization
   - `decompose`: Decompose compound words
-- `--char-filter` / `-c`: Character filter configuration (JSON)
-- `--token-filter` / `-t`: Token filter configuration (JSON)
+- `--char-filter` / `-c`: A character filter, as `<name>` or `<name>:<JSON of its arguments>`. It can be given several times (see [Advanced tokenization with filters](#advanced-tokenization-with-filters))
+- `--token-filter` / `-t`: A token filter, in the same two forms. It can be given several times
 - `--keep-whitespace`: Keep whitespace tokens in the output. Whitespace then also stays in the lattice, so the other tokens can differ from those of the default output, in which whitespace is dropped and, unless the dictionary's `metadata.json` turns it off (SudachiDict does), skipped in the lattice as MeCab does
 - `--disable-skip-whitespace`: Keep whitespace in the lattice as a node of its own (a whitespace dictionary entry or the `SPACE` unknown word) instead of skipping it, while still dropping it from the output (the behavior before v7). With ko-dic, whose connection costs for that node are all zero, every space then resets the connection context. Skipping is on by default for every dictionary whose `metadata.json` does not turn it off (SudachiDict does). No effect with `--keep-whitespace`. See the [Segmenter](../lindera/segmenter.md#whitespace-handling) documentation
 - `--max-grouping-len`: Cap on unknown-word grouping, in characters beyond the first (MeCab's `max-grouping-size`; MeCab defaults to 24). The cap is applied at each position: a run (characters that each share a `char.def` category with the one before, as in MeCab) longer than the cap is not grouped there, the single-character candidate (plus the length ladder and dictionary words) remains, and the remaining tail is grouped again once it fits, so no unknown token exceeds cap+1 characters. `0` or omitted: unbounded. See the [Segmenter](../lindera/segmenter.md#unknown-word-grouping) documentation for an example
@@ -612,6 +612,24 @@ Lindera provides an analytical framework that combines character filters, tokeni
 もも    名詞,一般,*,*,*,*,もも,モモ,モモ
 もも    名詞,一般,*,*,*,*,もも,モモ,モモ
 EOS
+```
+
+A filter is written as `<name>:<JSON of its arguments>`. A filter that needs no argument is written by its name alone, which is the same as `<name>:{}`. Lindera 7.1 and earlier need the `:{}`.
+
+```shell
+% echo "走った" | lindera tokenize --dict embedded://ipadic --output wakati \
+  --token-filter japanese_base_form
+```
+
+```text
+走る た
+```
+
+A filter that requires an argument gives its own error for its name alone (`tags is required` for `japanese_keep_tags`). A flag that ends with its `:`, and arguments that are not JSON, are errors that name the flag:
+
+```text
+Error: LinderaError { kind: Args, source: token filter `japanese_base_form:`: nothing follows the `:` of the filter japanese_base_form; write `japanese_base_form` for no arguments, or `japanese_base_form:{"key": value}` }
+Error: LinderaError { kind: Args, source: token filter `length:{min}`: the arguments of the filter length are not JSON (key must be a string at line 1 column 2); write `length` for no arguments, or `length:{"key": value}` }
 ```
 
 ## dictionary
