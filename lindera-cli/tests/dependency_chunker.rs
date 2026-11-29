@@ -442,3 +442,45 @@ fn fails_with_the_cause() {
     );
     assert!(!output_path.exists());
 }
+
+/// `--sentences-only` leaves out the texts that do not end as a sentence
+/// does, which `train-chunker` makes from the sentences by default (#1499).
+#[test]
+fn the_sentences_alone_are_the_training_data_with_sentences_only() {
+    let directory = tempfile::tempdir().unwrap();
+    let train_path = directory.path().join("train.lattice");
+    fs::write(&train_path, training_data()).unwrap();
+    let train = |name: &str, options: &[&str]| {
+        let model_path = directory.path().join(name);
+        let mut arguments = vec!["train-chunker", "--threads", "1"];
+        arguments.extend(options);
+        let summary = success(run(
+            &arguments,
+            &[("--input", &train_path), ("--output", &model_path)],
+        ));
+        // The summary counts the sentences of the input, with or without
+        // the option.
+        assert!(summary.contains("train.lattice: 5 sentences"), "{summary}");
+        fs::read(&model_path).unwrap()
+    };
+    let default = train("default.model", &[]);
+    let sentences_only = train("sentences.model", &["--sentences-only"]);
+    // The training data has sentences of three bunsetsu, which give
+    // phrases: the two models are not the same, and each is the one the
+    // library trains with the setting.
+    assert_ne!(default, sentences_only);
+    let sentences = lindera_dependency::lattice::parse(&training_data()).unwrap();
+    for (bytes, unfinished_texts) in [(default, true), (sentences_only, false)] {
+        let options = lindera_dependency::chunker::TrainOptions {
+            unfinished_texts,
+            ..Default::default()
+        };
+        let trained = lindera_dependency::chunker::train(&sentences, &options).unwrap();
+        let expected = lindera_dependency::model::ModelBuilder::new("ipadic", Schema::ipadic())
+            .unwrap()
+            .chunker(&trained.model)
+            .unwrap()
+            .to_bytes();
+        assert_eq!(bytes, expected, "unfinished_texts: {unfinished_texts}");
+    }
+}

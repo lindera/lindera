@@ -51,6 +51,10 @@ pub struct TrainOptions {
     pub max_iterations: u64,
     /// The number of threads.
     pub threads: usize,
+    /// Whether texts that do not end as a sentence does are made from the
+    /// sentences and added to the training data: each sentence without its
+    /// last period, and a phrase cut out of each sentence. See [`train`].
+    pub unfinished_texts: bool,
 }
 
 impl Default for TrainOptions {
@@ -72,6 +76,7 @@ impl Default for TrainOptions {
             lambda: 0.5,
             max_iterations: 1000,
             threads: 1,
+            unfinished_texts: true,
         }
     }
 }
@@ -221,6 +226,55 @@ struct Raw {
     converged: bool,
 }
 
+/// Where the texts that do not end as a sentence does end in a sentence:
+/// what [`TrainOptions::unfinished_texts`] adds to the training data.
+///
+/// The sentences of a corpus end with a period, so a chunker trained on
+/// them alone has learned the end of a text from periods only, and cuts the
+/// last bunsetsu of a title, of a noun phrase or of a query wrongly. Two
+/// texts are made from a sentence, both a start of it:
+///
+/// - the sentence without its last period;
+/// - a phrase: the sentence up to the first bunsetsu, from the second one
+///   to the one before the last, that ends with particles after another
+///   word, without those particles (人を噛んだ犬 from 人を噛んだ犬が…).
+///   The word before the particles is of any part of speech: phrases
+///   that end with a noun only measured the same on UD Japanese-GSD and
+///   PUD (#1499), and need the name a dictionary gives its nouns.
+///
+/// # Arguments
+///
+/// * `schema` - The schema of the dictionary of the words.
+/// * `words` - The words of the sentence: its morphemes without the spaces.
+/// * `labels` - The label of each word.
+///
+/// # Returns
+///
+/// The numbers of words of the texts, each smaller than the number of words
+/// of the sentence and larger than 0; none for a sentence that gives none.
+fn unfinished_ends<M: Morpheme>(schema: &Schema, words: &[M], labels: &[Label]) -> Vec<usize> {
+    let mut ends = Vec::new();
+    if words.len() > 1 && schema.is_period(&words[words.len() - 1]) {
+        ends.push(words.len() - 1);
+    }
+    let starts: Vec<usize> = (0..labels.len())
+        .filter(|&index| index == 0 || labels[index] == Label::Begin)
+        .collect();
+    for number in 1..starts.len().saturating_sub(1) {
+        let bunsetsu = &words[starts[number]..starts[number + 1]];
+        let mut end = bunsetsu.len();
+        while end > 0 && schema.is_particle(bunsetsu, end - 1) {
+            end -= 1;
+        }
+        if end == 0 || end == bunsetsu.len() {
+            continue;
+        }
+        ends.push(starts[number] + end);
+        break;
+    }
+    ends
+}
+
 /// Trains a model of `lindera-crf`.
 ///
 /// # Arguments
@@ -280,29 +334,42 @@ fn train_raw<M: Morpheme>(sentences: &[Sentence<M>], options: &TrainOptions) -> 
             .map(|&index| &sentence.morphemes[index])
             .collect();
 
-        let features = extract(&options.schema, &options.columns, &options.template, &kept);
-        let mut lattice = Lattice::new(features.len()).map_err(crf_error)?;
-        for (position, features) in features.into_iter().enumerate() {
-            let ids: Vec<u32> = features
-                .into_iter()
-                .map(|feature| {
-                    let next = strings.len() as u32;
-                    *strings.entry(feature).or_insert(next)
-                })
-                .collect();
-            // The gold edge first: `lindera-crf` takes the first edge of a
-            // position as the positive example. The first morpheme always
-            // starts a bunsetsu, so it has no other edge.
-            add_edge(&mut lattice, &mut provider, position, gold[position], &ids)?;
-            if position > 0 {
-                let other = match gold[position] {
-                    Label::Begin => Label::Inside,
-                    Label::Inside => Label::Begin,
-                };
-                add_edge(&mut lattice, &mut provider, position, other, &ids)?;
-            }
+        // The sentence, then the texts made from it: each is the words of
+        // the sentence up to an end, with the labels they have there.
+        let mut ends = vec![kept.len()];
+        if options.unfinished_texts {
+            ends.extend(unfinished_ends(&options.schema, &kept, &gold));
         }
-        lattices.push(lattice);
+        for end in ends {
+            let features = extract(
+                &options.schema,
+                &options.columns,
+                &options.template,
+                &kept[..end],
+            );
+            let mut lattice = Lattice::new(features.len()).map_err(crf_error)?;
+            for (position, features) in features.into_iter().enumerate() {
+                let ids: Vec<u32> = features
+                    .into_iter()
+                    .map(|feature| {
+                        let next = strings.len() as u32;
+                        *strings.entry(feature).or_insert(next)
+                    })
+                    .collect();
+                // The gold edge first: `lindera-crf` takes the first edge of
+                // a position as the positive example. The first morpheme
+                // always starts a bunsetsu, so it has no other edge.
+                add_edge(&mut lattice, &mut provider, position, gold[position], &ids)?;
+                if position > 0 {
+                    let other = match gold[position] {
+                        Label::Begin => Label::Inside,
+                        Label::Inside => Label::Begin,
+                    };
+                    add_edge(&mut lattice, &mut provider, position, other, &ids)?;
+                }
+            }
+            lattices.push(lattice);
+        }
     }
     if lattices.is_empty() {
         return Err(Error::Chunker(
@@ -829,5 +896,188 @@ mod tests {
             train(&spaces, &options).unwrap_err().to_string(),
             "the training data has no sentence"
         );
+    }
+
+    /// The ends [`unfinished_ends`] gives for a sentence of bunsetsu given
+    /// as [`sentence`] takes them.
+    fn ends(bunsetsu: &[&[&str]]) -> Vec<usize> {
+        let sentences = lattice::parse(&sentence(bunsetsu)).unwrap();
+        let one = &sentences[0];
+        let labels = gold_labels(one);
+        unfinished_ends(&Schema::ipadic(), &one.morphemes, &labels)
+    }
+
+    #[test]
+    fn the_texts_made_from_a_sentence_end_before_its_period_and_after_a_phrase() {
+        // 彼は / 本を / 読む。: without the period (5 words), and 彼は本
+        // (3 words), the second bunsetsu without its particle.
+        assert_eq!(
+            ends(&[
+                &["彼/名詞", "は/助詞"],
+                &["本/名詞", "を/助詞"],
+                &["読む/動詞", "。/記号,句点"],
+            ]),
+            [5, 3]
+        );
+        // The phrase ends in the first bunsetsu that has particles after
+        // another word: not in 赤い, which has no particle, and not in a
+        // bunsetsu of particles alone. The word before the particles need
+        // not be a noun (走っ / て).
+        assert_eq!(
+            ends(&[
+                &["彼/名詞", "は/助詞"],
+                &["赤い/形容詞"],
+                &["は/助詞"],
+                &["走っ/動詞", "て/助詞", "も/助詞"],
+                &["本/名詞", "を/助詞"],
+                &["読む/動詞", "。/記号,句点"],
+            ]),
+            [10, 5]
+        );
+        // The first bunsetsu and the last one give no phrase: two bunsetsu
+        // give the sentence without its period only.
+        assert_eq!(
+            ends(&[&["犬/名詞", "が/助詞"], &["走る/動詞", "。/記号,句点"]]),
+            [3]
+        );
+        // The last bunsetsu is not cut, and a sentence without a period
+        // gives the phrase only.
+        assert_eq!(
+            ends(&[
+                &["彼/名詞", "は/助詞"],
+                &["本/名詞", "を/助詞"],
+                &["読む/動詞", "と/助詞"],
+            ]),
+            [3]
+        );
+        // Nothing: no period, and no bunsetsu between the first and the
+        // last that ends with particles.
+        assert!(ends(&[&["犬/名詞", "が/助詞"], &["走る/動詞"]]).is_empty());
+        assert!(ends(&[&["彼/名詞", "は/助詞"], &["赤い/形容詞"], &["本/名詞"]]).is_empty());
+        // A period alone is not made an empty text.
+        assert!(ends(&[&["。/記号,句点"]]).is_empty());
+    }
+
+    #[test]
+    fn the_training_adds_the_texts_made_from_the_sentences() {
+        let full: &[&[&str]] = &[
+            &["彼/名詞", "は/助詞"],
+            &["本/名詞", "を/助詞"],
+            &["読む/動詞", "。/記号,句点"],
+        ];
+        let data = |texts: &[&[&[&str]]]| {
+            let mut sentences = training_data();
+            for text in texts {
+                sentences.extend(lattice::parse(&sentence(text)).unwrap());
+            }
+            sentences
+        };
+        // The data of the other tests has no period, and gives phrases of
+        // its own: they are written out too, where the training adds them.
+        let written_out = {
+            let mut sentences = Vec::new();
+            for one in data(&[full]) {
+                let labels = gold_labels(&one);
+                let ends = unfinished_ends(&Schema::ipadic(), &one.morphemes, &labels);
+                let starts: Vec<usize> = one
+                    .bunsetsu
+                    .iter()
+                    .map(|bunsetsu| bunsetsu.morphemes.start)
+                    .collect();
+                sentences.push(one.clone());
+                for end in ends {
+                    let mut text = String::new();
+                    let mut number = 0;
+                    for (index, morpheme) in one.morphemes[..end].iter().enumerate() {
+                        if starts.contains(&index) {
+                            text.push_str(&format!("* {number} -1D \n"));
+                            number += 1;
+                        }
+                        text.push_str(&format!(
+                            "{}\t{}\n",
+                            morpheme.surface(),
+                            morpheme.features()
+                        ));
+                    }
+                    text.push_str("EOS\n");
+                    sentences.extend(lattice::parse(&text).unwrap());
+                }
+            }
+            sentences
+        };
+        // Two texts for the sentence with a period, and the phrases of the
+        // other sentences.
+        assert!(written_out.len() >= data(&[full]).len() + 2);
+
+        let with = TrainOptions {
+            unfinished_texts: true,
+            ..options(Regularization::L2, 0.01)
+        };
+        let without = TrainOptions {
+            unfinished_texts: false,
+            ..with.clone()
+        };
+        assert!(TrainOptions::default().unfinished_texts);
+        let trained = train(&data(&[full]), &with).unwrap();
+        // The same model as the texts written out give without the option,
+        // and another one than the sentences alone give.
+        assert_eq!(trained.model, train(&written_out, &without).unwrap().model);
+        assert_ne!(
+            trained.model,
+            train(&data(&[full]), &without).unwrap().model
+        );
+    }
+
+    #[test]
+    fn a_chunker_trained_with_the_texts_cuts_a_text_without_a_period() {
+        // Sentences that all end with a period after a verb, and whose
+        // nouns are followed by a particle everywhere but at the end of a
+        // phrase: 「noun noun」 inside a sentence is one bunsetsu (東京 / 都).
+        let mut text = String::new();
+        for (subject, object, verb) in [
+            ("彼", "本", "読む"),
+            ("私", "水", "飲む"),
+            ("犬", "魚", "食べる"),
+            ("猫", "道", "歩く"),
+        ] {
+            text.push_str(&sentence(&[
+                &[&format!("{subject}/名詞"), "は/助詞"],
+                &[&format!("{object}/名詞"), "を/助詞"],
+                &[&format!("{verb}/動詞"), "。/記号,句点"],
+            ]));
+        }
+        let sentences = lattice::parse(&text).unwrap();
+        let with = options(Regularization::L2, 0.01);
+        let without = TrainOptions {
+            unfinished_texts: false,
+            ..with.clone()
+        };
+        // 彼は / 本を / 読む, without the period.
+        let unfinished = lattice::parse(&sentence(&[
+            &["彼/名詞", "は/助詞"],
+            &["本/名詞", "を/助詞"],
+            &["読む/動詞"],
+        ]))
+        .unwrap();
+        let morphemes = &unfinished[0].morphemes;
+        let chunk = |options: &TrainOptions| {
+            Chunker::new(train(&sentences, options).unwrap().model)
+                .chunk(morphemes)
+                .unwrap()
+        };
+        assert_eq!(chunk(&with), [0..2, 2..4, 4..5]);
+        // Both models cut the sentences themselves as the answer does.
+        for options in [&with, &without] {
+            let chunker = Chunker::new(train(&sentences, options).unwrap().model);
+            for one in &sentences {
+                assert_eq!(
+                    chunker.chunk(&one.morphemes).unwrap(),
+                    one.bunsetsu
+                        .iter()
+                        .map(|bunsetsu| bunsetsu.morphemes.clone())
+                        .collect::<Vec<_>>()
+                );
+            }
+        }
     }
 }

@@ -1,12 +1,14 @@
 # Migrating from v7.1 to v7.2
 
-This guide lists what v7.2.0 changes for existing code and files. All of it is in bunsetsu dependency analysis ([Lindera Dependency](./lindera-dependency.md)). There is one breaking change, in the Rust API of `lindera-dependency`, and it is in a minor version by a decision of the maintainer ([#1507](https://github.com/lindera/lindera/issues/1507)).
+This guide lists what v7.2.0 changes for existing code and files. All of it is in bunsetsu dependency analysis ([Lindera Dependency](./lindera-dependency.md)). There are two breaking changes, in the Rust API of `lindera-dependency`, and they are in a minor version by a decision of the maintainer ([#1507](https://github.com/lindera/lindera/issues/1507), [#1499](https://github.com/lindera/lindera/issues/1499)).
 
 ## Overview
 
 | Change | Affects | What you do |
 | --- | --- | --- |
 | **`Schema` has a new field, `head_fallback`** | Rust code that builds a `lindera_dependency::Schema` with a struct expression that names every field | Add `head_fallback`, or end the expression with `..Schema::default()` |
+| **`chunker::TrainOptions` has a new field, `unfinished_texts`** | Rust code that builds a `lindera_dependency::chunker::TrainOptions` with a struct expression that names every field | Add `unfinished_texts`, or end the expression with `..Default::default()` |
+| **`train-chunker` trains on texts it makes from the sentences** | A chunker you train: it is another model than v7.1 trained from the same data | Nothing, or `--sentences-only` for the model of v7.1 |
 | **The model file is version 4** | A program of v7.1 that is given a model file made by v7.2 | Give each program the model of its own version. v7.2 reads the model files of v7.1 |
 | **A space is no word** | Code that counts on the bunsetsu of a text with full-width spaces | Nothing: a space is no longer a bunsetsu of its own or a head word |
 
@@ -21,6 +23,22 @@ error[E0063]: missing field `head_fallback` in initializer of `lindera_dependenc
 ```
 
 Add `head_fallback: HeadFallback::FirstMorpheme`, which is what every schema did before, or `HeadFallback::FirstWord`, which is what `Schema::ipadic()` and `Schema::unidic()` have from v7.2 on. Or end the expression with `..Schema::default()`, which later fields then do not break. Code that takes `Schema::ipadic()` or `Schema::unidic()`, that ends its expression with one of them (`..Schema::ipadic()`), or that takes the schema of a model file is not affected.
+
+## `TrainOptions` of the chunker has a new field
+
+`lindera_dependency::chunker::TrainOptions` has the field `unfinished_texts: bool` ([#1499](https://github.com/lindera/lindera/issues/1499)). `TrainOptions` is not `#[non_exhaustive]`, so a struct expression that names every field no longer compiles:
+
+```text
+error[E0063]: missing field `unfinished_texts` in initializer of `lindera_dependency::chunker::TrainOptions`
+```
+
+Add `unfinished_texts: false`, which is what every training did before, or `true`, which is the default from v7.2 on. Or end the expression with `..Default::default()` or `..TrainOptions::for_dictionary(name)?`, which later fields then do not break.
+
+## `train-chunker` trains on texts it makes from the sentences
+
+`lindera dependency train-chunker` and `chunker::train` make two texts from each sentence of the training data, the sentence without its last period and a phrase cut out of it, and train on them too (see [Texts that do not end as a sentence](./lindera-dependency/chunking.md#texts-that-do-not-end-as-a-sentence)). A chunker trained on sentences alone took a period for the only end of a text, and cut the last bunsetsu of a text without one wrongly.
+
+The model is another one than v7.1 trained from the same data, and it is larger. `--sentences-only`, or `unfinished_texts: false`, trains as v7.1 did.
 
 ## The model file is version 4
 
