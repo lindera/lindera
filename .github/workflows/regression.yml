@@ -509,6 +509,7 @@ jobs:
             scripts:
               - 'scripts/benchmarks/**'
               - 'scripts/dependency/**'
+              - 'scripts/version_mentions.py'
               - 'docs/mermaid-init.js'
               - 'docs/ja/mermaid-init.js'
               - 'lindera-python/pyproject.toml'

@@ -84,6 +84,33 @@ sed -i "s/$CURRENT_RE/$NEW_VERSION/g" lindera-nodejs/index.js
 sed -i "/console\.log(version())/s/$CURRENT_RE/$NEW_VERSION/" docs/src/lindera-wasm/tokenizer_api.md
 sed -i "/console\.log(version())/s/$CURRENT_RE/$NEW_VERSION/" docs/ja/src/lindera-wasm/tokenizer_api.md
 
+# --- docs: output and examples whose only variable part is the version ---
+# What a reader of the released version sees (#1497). Each `sed` picks its
+# lines by their form and replaces the version on them only, as above: the
+# same pages say what earlier versions did, and those lines must stay. A line
+# that is reworded so that it is no longer picked is not replaced, and shows
+# up in the list at the end of this script.
+#
+# Output that a release alone decides (the SHA-256 of the archive of the model
+# in lindera-dependency/model_file.md) is not here: the page says which
+# release it is from.
+for book in docs/src docs/ja/src; do
+  # The rows of the tables of `lindera dictionary list` and `lindera
+  # dependency list`, and the URL `lindera dictionary download` prints.
+  sed -i \
+    -e "/^[a-z-]\+ \+$CURRENT_RE \+ok /s/$CURRENT_RE/$NEW_VERSION/" \
+    -e "/^Downloading https:/s/$CURRENT_RE/$NEW_VERSION/g" \
+    "$book/lindera-cli/commands.md"
+  # The warnings of a build script, and the URL a build downloads from a mirror.
+  sed -i \
+    -e "/^warning: lindera-[a-z-]*@$CURRENT_RE:/s/$CURRENT_RE/$NEW_VERSION/" \
+    -e "/^https:\/\/mirror\.example\//s/$CURRENT_RE/$NEW_VERSION/g" \
+    "$book/getting_started/environment_variables.md"
+  # The example of the name of an archive and of the pin of a published crate.
+  sed -i "/lindera-ipadic-$CURRENT_RE\.zip/s/$CURRENT_RE/$NEW_VERSION/g" \
+    "$book/development/dictionary_release.md"
+done
+
 # --- package.json files: edit structurally via jq (same idiom as the
 # --- Makefile's own wasm-package-json version sync) to avoid formatting risk.
 for pkg_json in lindera-nodejs/package.json lindera-wasm/example/package.json; do
@@ -95,26 +122,18 @@ done
 # --- Sanity check: Cargo.lock must still agree with Cargo.toml ---
 cargo metadata --locked --format-version=1 >/dev/null
 
-# --- Safety net: warn about any other tracked file still mentioning the old
-# --- version, so this script's file list can be extended before something is
-# --- missed. `git grep` (fixed-string, tracked files only) keeps this scoped
-# --- to real source: it never wanders into build artifacts, .gitignore'd
-# --- vendored reference code, or generated docs output the way a plain
-# --- recursive grep would. Changelogs legitimately keep old version numbers
-# --- as history, and this script's own usage example isn't a real version
-# --- reference either, so both are excluded.
-leftovers="$(git grep -l --fixed-strings "$CURRENT_VERSION" -- . \
-  ':(exclude)Cargo.lock' \
-  ':(exclude)**/CHANGES.md' \
-  ':(exclude)**/CHANGELOG.md' \
-  ':(exclude)scripts/bump-up-version.sh' \
-  2>/dev/null || true)"
-if [[ -n "$leftovers" ]]; then
-  echo
-  echo "warning: the following files still mention $CURRENT_VERSION and were not updated by this script:" >&2
-  echo "$leftovers" >&2
-  echo "Review them and extend scripts/bump-up-version.sh if they should track the version." >&2
-fi
+# --- Safety net: list what still mentions the old version, so this script
+# --- can be extended before a line that should follow the version is missed.
+# --- scripts/version_mentions.py looks at tracked files only (never build
+# --- artifacts, .gitignore'd vendored reference code or generated docs
+# --- output), leaves out the changelogs, which keep old versions as history,
+# --- and this script's own usage example, and lists each mention with its
+# --- line: first those in code blocks, manifests and sources, then those in
+# --- the sentences of the documentation, which as a rule say what a version
+# --- did. It is a warning: a version bump is not stopped by it (#1498).
+echo
+python3 scripts/version_mentions.py "$CURRENT_VERSION" >&2 ||
+  echo "warning: scripts/version_mentions.py failed; look for $CURRENT_VERSION by hand (git grep)" >&2
 
 echo
 echo "Done. Review the diff, then run cargo fmt/clippy/test before committing."

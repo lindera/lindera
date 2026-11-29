@@ -297,8 +297,9 @@ lint: ## Lint all crates and the scripts outside them
 # from scripts/). CI runs lint-scripts in the "Lint scripts" job.
 SCRIPTS_DIR = scripts/benchmarks/
 # The measurement scripts of lindera-dependency are Python and shell; ruff
-# checks the Python as it checks the benchmark harness (#1423).
-PYTHON_SCRIPTS = $(SCRIPTS_DIR) scripts/dependency/
+# checks the Python as it checks the benchmark harness (#1423), and the script
+# that lists the mentions of a version after a bump (#1498).
+PYTHON_SCRIPTS = $(SCRIPTS_DIR) scripts/dependency/ scripts/version_mentions.py
 DOCS_JS     = docs/mermaid-init.js docs/ja/mermaid-init.js
 
 format-scripts: setup-ruff ## Format the scripts outside the crates

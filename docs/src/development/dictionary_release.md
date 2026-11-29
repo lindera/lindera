@@ -42,7 +42,7 @@ The `build-dependency-model` job of `release.yml` makes it, with `scripts/depend
 
 ## Releasing Lindera
 
-1. Raise the version (`scripts/bump-up-version.sh <version>`) in a pull request, and merge it.
+1. Raise the version (`scripts/bump-up-version.sh <version>`) in a pull request, and merge it. The script rewrites the manifests and the lines of the documentation whose only variable part is the version, and then lists the lines that still name the old version: first those in code blocks, manifests and sources, then those in the sentences of the documentation. Read the first part for a line that should have followed the version, and add it to the script; the sentences say as a rule what a version did, and stay.
 2. Optionally, run `release.yml` by hand on `main` (`workflow_dispatch`). This dry run runs every test and every build of a release, gathers the assets and checks that none is missing (`scripts/check_release_assets.sh`). It uploads and publishes nothing.
 3. Tag the release (`v<version>`). `release.yml` then goes through these steps, each only after the one before has passed ([#1413](https://github.com/lindera/lindera/issues/1413)):
    1. runs the tests and builds every asset: the dictionaries from source, as above, the model of `lindera-dependency`, the CLI binaries, the wheels and the sdist, the gem, the PIE binaries, the WASM package and the Node.js binaries;
