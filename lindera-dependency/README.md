@@ -249,7 +249,9 @@ Chunking is in the default build and needs no other crate: the model is a
 table from feature string to the weights of `B` and `I`, with the weights of
 the transitions, and the labels are found by Viterbi. `Chunker::chunk` takes
 `&self`, and a chunker is `Send + Sync`. The first morpheme always starts a
-bunsetsu, and an empty sentence has none. A morpheme with fewer feature
+bunsetsu, and an empty sentence has none. A space, such as the full-width
+space a tokenizer gives as a token, is not given to the model, and is in the
+bunsetsu of the word after it. A morpheme with fewer feature
 columns than the schema of the model reads is refused with an error: it is
 not of the dictionary of the model.
 
@@ -327,7 +329,7 @@ name of the dictionary, and a morpheme with fewer feature columns than the
 schema reads is refused when it is analyzed. Morphemes of another dictionary
 that are wide enough are told apart by the name only.
 
-The format is version 3: a magic number (`LDMODEL`), the version, the name of
+The format is version 4: a magic number (`LDMODEL`), the version, the name of
 the dictionary, the schema, a list of the parts, and the parts. A table of
 strings is stored sorted, with a hash table over it, and is looked up where
 it is. The
@@ -483,6 +485,14 @@ function word pattern becomes the function word; a morpheme that matches
 none of them, is not a symbol and is not in the list of what is not a head
 becomes the head. A head after the function word becomes the function word
 too. A bunsetsu of symbols only has both at its first morpheme.
+
+When the rule finds no head word (する alone in brackets, 「 / する / 」 / と,
+as する is a function word), `Schema::head_fallback` says which morpheme is
+taken. The schemas of this crate take the first morpheme that is not a
+comma, a period, a bracket, a space or a particle (する), and a model
+converted from CaboCha's takes the first morpheme, as CaboCha does. A space
+(a morpheme whose surface is of white space alone) is neither the head word
+nor the function word.
 
 A pattern is a prefix of the part-of-speech levels, optionally with the base
 forms the morpheme may have and with a pattern for the morpheme before it in

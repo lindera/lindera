@@ -15,7 +15,7 @@ use std::fmt;
 use std::ops::Range;
 
 use crate::error::{Error, Result};
-use crate::morpheme::Morpheme;
+use crate::morpheme::{Morpheme, is_space};
 use crate::schema::Schema;
 
 /// The value of a feature column that holds nothing.
@@ -575,6 +575,42 @@ impl Strings {
     ///
     /// The strings.
     fn new<M: Morpheme>(
+        schema: &Schema,
+        levels: Range<usize>,
+        morphemes: &[M],
+        first: bool,
+        last: bool,
+    ) -> Self {
+        // A space is no word: the features are those of the bunsetsu
+        // without its spaces, so that the first morpheme, the last one and
+        // the one after the head are words. A bunsetsu of spaces alone is
+        // read as it is.
+        let words: Vec<&M> = morphemes
+            .iter()
+            .filter(|morpheme| !is_space(*morpheme))
+            .collect();
+        if words.is_empty() || words.len() == morphemes.len() {
+            Self::of_words(schema, levels, morphemes, first, last)
+        } else {
+            Self::of_words(schema, levels, &words, first, last)
+        }
+    }
+
+    /// Makes the feature strings of a bunsetsu from its words.
+    ///
+    /// # Arguments
+    ///
+    /// * `schema` - The schema of the dictionary of the morphemes.
+    /// * `levels` - The columns of the part of speech the features read.
+    /// * `morphemes` - The morphemes of the bunsetsu that are not spaces, at
+    ///   least one, or its spaces when it has nothing else.
+    /// * `first` - Whether it is the first bunsetsu of the sentence.
+    /// * `last` - Whether it is the last bunsetsu of the sentence.
+    ///
+    /// # Returns
+    ///
+    /// The strings.
+    fn of_words<M: Morpheme>(
         schema: &Schema,
         levels: Range<usize>,
         morphemes: &[M],
@@ -1343,5 +1379,42 @@ mod tests {
             .collect();
         assert!(accepted.is_empty(), "not refused: {accepted:?}");
         assert!(matches!(FeatureSet::new(&[]), Err(Error::Parser(_))));
+    }
+
+    #[test]
+    fn the_features_of_a_bunsetsu_are_those_of_its_words() {
+        let schema = Schema::ipadic();
+        let space =
+            LatticeMorpheme::new("\u{3000}", "記号,空白,*,*,*,*,\u{3000},\u{3000},\u{3000}");
+        let hon = LatticeMorpheme::new("本", "名詞,一般,*,*,*,*,本,ホン,ホン");
+        let wo = LatticeMorpheme::new("を", "助詞,格助詞,一般,*,*,*,を,ヲ,ヲ");
+        let levels = FeatureSet::default().levels(&schema);
+        let strings = |morphemes: &[LatticeMorpheme]| {
+            Strings::new(&schema, levels.clone(), morphemes, false, false)
+        };
+        let plain = strings(&[hon.clone(), wo.clone()]);
+        // A space at the start, after the head and at the end: the first
+        // morpheme, the one after the head and the last one are words.
+        for spaced in [
+            vec![space.clone(), hon.clone(), wo.clone()],
+            vec![hon.clone(), space.clone(), wo.clone()],
+            vec![hon.clone(), wo.clone(), space.clone()],
+            vec![
+                space.clone(),
+                hon.clone(),
+                space.clone(),
+                wo.clone(),
+                space.clone(),
+            ],
+        ] {
+            assert_eq!(strings(&spaced), plain);
+        }
+        assert!(plain.statics.contains(&"LS:本".to_string()));
+        assert!(plain.statics.contains(&"RS:を".to_string()));
+        assert_eq!(plain.after, ["NS:を", "NP0:助詞", "NP1:格助詞", "NP2:一般"]);
+
+        // A bunsetsu of spaces alone is read as it is.
+        let spaces = strings(&[space.clone(), space]);
+        assert!(spaces.statics.contains(&"HS:\u{3000}".to_string()));
     }
 }

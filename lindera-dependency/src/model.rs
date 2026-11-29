@@ -16,15 +16,19 @@
 //!
 //! # The format
 //!
-//! Version 3, little endian. A string is its length in bytes as a `u32`,
-//! then its UTF-8.
+//! Version 4, little endian. A string is its length in bytes as a `u32`,
+//! then its UTF-8. A file of version 3 is read too: its schema ends with
+//! the rule of the head word, and the head word of a bunsetsu without one
+//! is its first morpheme
+//! ([`HeadFallback::FirstMorpheme`](crate::HeadFallback::FirstMorpheme)).
 //!
 //! ```text
 //! the magic number         8 bytes, "LDMODEL" and a zero
 //! the version              u32
 //! the name of the dictionary  string
-//! the schema, with its normalization of the surface and its rule of the
-//!                          head word
+//! the schema, with its normalization of the surface, its rule of the
+//!                          head word, and the head word of a bunsetsu
+//!                          without one
 //! the number of parts      u32
 //! for each part:           its kind u32 (1 the chunker, 2 the parser),
 //!                          its offset from the first byte of the file u64,
@@ -108,8 +112,12 @@ use table::{Layout, Table};
 /// The first bytes of a model file.
 const MAGIC: &[u8; 8] = b"LDMODEL\0";
 
-/// The version of the format.
-pub(crate) const VERSION: u32 = 3;
+/// The version of the format that is written.
+pub(crate) const VERSION: u32 = 4;
+
+/// The oldest version of the format that is read: the one of the models of
+/// Lindera 7.1.0, whose schema has no head word for a bunsetsu without one.
+const OLDEST_VERSION: u32 = 3;
 
 /// The kind of the chunker part.
 const KIND_CHUNKER: u32 = 1;
@@ -183,16 +191,16 @@ impl<B: AsRef<[u8]>> Model<B> {
             ));
         }
         let version = reader.u32()?;
-        if version != VERSION {
+        if !(OLDEST_VERSION..=VERSION).contains(&version) {
             return Err(Error::Model(format!(
-                "the model has the version {version}, and this crate reads {VERSION}"
+                "the model has the version {version}, and this crate reads {OLDEST_VERSION} to {VERSION}"
             )));
         }
         let dictionary = reader.string()?;
         if dictionary.is_empty() {
             return Err(reader.error("has no name of a dictionary"));
         }
-        let schema = Schema::read(&mut reader)?;
+        let schema = Schema::read(&mut reader, version)?;
 
         let count = reader.u32()?;
         let mut parts: Vec<(u32, Range<usize>)> = Vec::new();
@@ -702,7 +710,7 @@ mod tests {
     use super::*;
     use crate::chunker::model::tests::model as chunker_model;
     use crate::lattice::LatticeMorpheme;
-    use crate::schema::{HeadRule, Normalization, Pattern};
+    use crate::schema::{HeadFallback, HeadRule, Normalization, Pattern};
 
     /// A chunker for which a particle continues a bunsetsu and anything
     /// else starts one, with weights that are told apart.
@@ -768,6 +776,7 @@ mod tests {
             symbols: Schema::ipadic().symbols,
             normalization: Normalization::new(&[("ｶﾞ", "ガ"), ("１", "1")]).unwrap(),
             head_rule: HeadRule::LastWords,
+            head_fallback: HeadFallback::FirstWord,
         };
         let transitions = [
             [0.0, 0.25, -3.0],
@@ -800,7 +809,7 @@ mod tests {
             .unwrap();
         let bytes = builder.to_bytes();
         assert_eq!(&bytes[..8], b"LDMODEL\0");
-        assert_eq!(bytes[8..12], [3, 0, 0, 0]);
+        assert_eq!(bytes[8..12], [4, 0, 0, 0]);
         // The same parts give the same bytes, whatever the order of the
         // table of the chunker in memory.
         assert_eq!(builder.to_bytes(), bytes);
@@ -972,12 +981,12 @@ mod tests {
             error(b"LDCHUNK\0\x03\0\0\0"),
             "not a model file: the magic number is missing"
         );
-        for version in [0, 1, 2, 4] {
+        for version in [0, 1, 2, 5] {
             let mut other = bytes.clone();
             other[8] = version;
             assert_eq!(
                 error(&other),
-                format!("the model has the version {version}, and this crate reads 3")
+                format!("the model has the version {version}, and this crate reads 3 to 4")
             );
         }
 
@@ -1440,5 +1449,41 @@ mod parser_tests {
             }
         }
         assert!(read > 0);
+    }
+
+    /// The model file of the tests of the other crates, as the version 3
+    /// wrote it (Lindera 7.1.0), and as it is written now.
+    #[test]
+    fn a_file_of_version_3_is_read_and_takes_the_first_morpheme() {
+        use crate::schema::HeadFallback;
+
+        let directory = concat!(env!("CARGO_MANIFEST_DIR"), "/../resources/dependency");
+        let old = std::fs::read(format!("{directory}/test_model_ipadic_v3.bin")).unwrap();
+        let new = std::fs::read(format!("{directory}/test_model_ipadic.bin")).unwrap();
+        assert_eq!(old[8..12], [3, 0, 0, 0]);
+        assert_eq!(new[8..12], [VERSION as u8, 0, 0, 0]);
+        // The schema has one byte more.
+        assert_eq!(new.len(), old.len() + 1);
+
+        let old = Model::new(old).unwrap();
+        let new = Model::new(new).unwrap();
+        assert_eq!(old.dictionary(), "ipadic");
+        assert_eq!(old.schema().head_fallback, HeadFallback::FirstMorpheme);
+        assert_eq!(new.schema().head_fallback, HeadFallback::FirstWord);
+        // But for that, the two are one model.
+        assert_eq!(
+            *old.schema(),
+            Schema {
+                head_fallback: HeadFallback::FirstMorpheme,
+                ..new.schema().clone()
+            }
+        );
+        let morphemes = morphemes();
+        let chunks = old.chunker().unwrap().chunk(&morphemes).unwrap();
+        assert_eq!(chunks, new.chunker().unwrap().chunk(&morphemes).unwrap());
+        assert_eq!(
+            old.parser().unwrap().parse(&morphemes, &chunks).unwrap(),
+            new.parser().unwrap().parse(&morphemes, &chunks).unwrap()
+        );
     }
 }

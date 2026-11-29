@@ -1,0 +1,38 @@
+# v7.1 から v7.2 への移行
+
+このガイドは、v7.2.0 で、既存のコードとファイルに影響する変更をまとめたものです。どれも文節の係り受け解析（[Lindera Dependency](./lindera-dependency.md)）の変更です。破壊的変更は 1 つで、`lindera-dependency` の Rust の API にあります。マイナーの版に入れたのは、メンテナーの決定です（[#1507](https://github.com/lindera/lindera/issues/1507)）。
+
+## 概要
+
+| 変更 | 影響を受けるもの | すること |
+| --- | --- | --- |
+| **`Schema` に欄 `head_fallback` が増えた** | 全部の欄を書いた構造体式で `lindera_dependency::Schema` を組み立てる Rust のコード | `head_fallback` を足すか、式の最後に `..Schema::default()` を書く |
+| **モデルファイルが版 4 になった** | v7.2 で作ったモデルファイルを渡された v7.1 のプログラム | プログラムと同じ版のモデルを使う。v7.2 は v7.1 のモデルファイルを読める |
+| **空白は語ではなくなった** | 全角空白を含むテキストの文節に頼るコード | 何もしなくてよい。空白は、単独の文節にも主辞にもならなくなった |
+
+このクレートのモデルで、`lindera dependency parse` やトークンフィルター `japanese_dependency` を使ってテキストを解析するコードは、変更が要りません。
+
+## `Schema` に欄が増えた
+
+`lindera_dependency::Schema` に、欄 `head_fallback: HeadFallback` が増えました（[#1507](https://github.com/lindera/lindera/issues/1507)）。規則で主辞が見つからない文節で、どの形態素を主辞にするかを決めます。括弧の中に する だけがある文節がそうです（[主辞が見つからない文節](./lindera-dependency/head_and_function_word.md#主辞が見つからない文節)を参照）。`Schema` は `#[non_exhaustive]` ではないので、全部の欄を書いた構造体式は、コンパイルできなくなります。
+
+```text
+error[E0063]: missing field `head_fallback` in initializer of `lindera_dependency::Schema`
+```
+
+`head_fallback: HeadFallback::FirstMorpheme` を足してください。これまでのスキーマと同じ動きです。`HeadFallback::FirstWord` にすると、v7.2 からの `Schema::ipadic()` と `Schema::unidic()` と同じ動きになります。または、式の最後に `..Schema::default()` を書いてください。こう書くと、今後に欄が増えても影響を受けません。`Schema::ipadic()` や `Schema::unidic()` をそのまま使うコード、それらで式を終えるコード（`..Schema::ipadic()`）、モデルファイルのスキーマを使うコードは、影響を受けません。
+
+## モデルファイルが版 4 になった
+
+モデルファイルのスキーマが新しい設定を持つので、形式は版 4 になりました（[形式](./lindera-dependency/model_file.md#形式)を参照）。
+
+- **v7.2 は、v7.1 のモデルファイル（版 3）を読めます。** 公開されているモデルも、自分で学習したモデルも読めます。版 3 のスキーマにはこの設定が無いので、主辞が見つからない文節の主辞は、v7.1 と同じく先頭の形態素です。
+- **v7.1 は、v7.2 のモデルファイルを断ります。** エラーは `the model has the version 4, and this crate reads 3` です。`lindera dependency download` は、コマンドと同じ版のモデルを取得します。モデルを埋め込むビルドも、同じ版のモデルを使います。したがって、これが起きるのは、ファイルを手で別の版に持っていったときだけです。
+
+## 空白は語ではなくなった
+
+表層が空白文字だけのトークンは、文節の区切りと係り受けの解析が読まなくなりました（[#1507](https://github.com/lindera/lindera/issues/1507)）。全角空白（U+3000）と、形態素解析が空白を残す設定のときの半角空白が、これに当たります。v7.1 のモデルファイルを使うときも同じです。
+
+- 空白は、後ろの語の文節に入ります。文の最後の空白は、最後の文節に入ります。v7.1 では、空白が単独の文節になることがあり、その後ろの文節の番号がずれました。
+- 空白は、文節の主辞にも機能語にもなりません。v7.1 では、空白で始まる文節の主辞になることがありました。
+- トークンフィルター `japanese_dependency` は、文の終わりの後の空白を、その文に入れます。v7.1 では、次の文の先頭になりました。

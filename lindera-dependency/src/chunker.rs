@@ -76,7 +76,7 @@ pub use template::Template;
 pub use train::{Regularization, TrainOptions, Trained, train};
 
 use crate::error::Result;
-use crate::morpheme::Morpheme;
+use crate::morpheme::{Morpheme, is_space};
 use crate::schema::Schema;
 
 /// The feature strings of each morpheme of a sentence.
@@ -189,21 +189,62 @@ impl<D: ChunkerData> Chunker<D> {
     /// `morphemes`. They cover the morphemes without a gap: the first
     /// morpheme always starts a bunsetsu. An empty sentence has none.
     ///
+    /// A space (a morpheme whose surface is of white space alone, such as
+    /// the full-width space a tokenizer gives as a token) is no word, and
+    /// the model does not see it: the bunsetsu are those of the sentence
+    /// without its spaces. A space is then in the bunsetsu of the word
+    /// after it, and the spaces at the end of the sentence in the last
+    /// bunsetsu. A sentence of spaces alone is one bunsetsu.
+    ///
     /// [`Error::Dictionary`](crate::Error::Dictionary) for a morpheme with
     /// fewer feature columns than the schema of the model reads
     /// ([`Schema::check`]): it is not of the dictionary of the model.
     pub fn chunk<M: Morpheme>(&self, morphemes: &[M]) -> Result<Vec<Range<usize>>> {
         self.model.schema().check(morphemes)?;
-        let labels = self.labels(&self.features(morphemes));
+        let words = words(morphemes);
+        let labels = if words.len() == morphemes.len() {
+            self.labels(&self.features(morphemes))
+        } else {
+            let kept: Vec<&M> = words.iter().map(|&index| &morphemes[index]).collect();
+            self.labels(&self.features(&kept))
+        };
         let mut bunsetsu: Vec<Range<usize>> = Vec::new();
-        for (index, label) in labels.iter().enumerate() {
+        for (position, label) in labels.iter().enumerate() {
+            // A bunsetsu starts right after the word before it: the spaces
+            // in between are at its start.
+            let start = position
+                .checked_sub(1)
+                .map_or(0, |before| words[before] + 1);
+            let end = words[position] + 1;
             match (label, bunsetsu.last_mut()) {
-                (Label::Inside, Some(last)) => last.end = index + 1,
-                _ => bunsetsu.push(index..index + 1),
+                (Label::Inside, Some(last)) => last.end = end,
+                _ => bunsetsu.push(start..end),
             }
+        }
+        match bunsetsu.last_mut() {
+            // The spaces after the last word.
+            Some(last) => last.end = morphemes.len(),
+            // No word: the spaces, when there are any, are one bunsetsu.
+            None if !morphemes.is_empty() => bunsetsu.push(0..morphemes.len()),
+            None => {}
         }
         Ok(bunsetsu)
     }
+}
+
+/// The words of a sentence: its morphemes that are not spaces.
+///
+/// # Arguments
+///
+/// * `morphemes` - The morphemes of the sentence.
+///
+/// # Returns
+///
+/// The indices of the morphemes the chunker reads, in order.
+pub(crate) fn words<M: Morpheme>(morphemes: &[M]) -> Vec<usize> {
+    (0..morphemes.len())
+        .filter(|&index| !is_space(&morphemes[index]))
+        .collect()
 }
 
 #[cfg(test)]
@@ -292,6 +333,51 @@ mod tests {
             chunker.chunk(&morphemes()).unwrap(),
             [0..1, 1..2, 2..3, 3..4, 4..5]
         );
+    }
+
+    /// A full-width space, as IPADIC gives it.
+    fn space() -> LatticeMorpheme {
+        LatticeMorpheme::new("\u{3000}", "記号,空白,*,*,*,*,\u{3000},\u{3000},\u{3000}")
+    }
+
+    #[test]
+    fn a_space_is_not_read_and_is_in_the_bunsetsu_of_the_word_after_it() {
+        let chunker = chunker();
+        let words = morphemes();
+        // A half-width space, which a tokenizer gives when it keeps them.
+        let narrow = LatticeMorpheme::new(" ", "記号,空白,*,*,*,*,*,*,*");
+        // 彼は / 本を / 読む, with spaces at the start, between two
+        // bunsetsu, inside one and at the end.
+        let sentence = vec![
+            space(),
+            words[0].clone(),
+            words[1].clone(),
+            space(),
+            narrow,
+            words[2].clone(),
+            space(),
+            words[3].clone(),
+            words[4].clone(),
+            space(),
+        ];
+        assert_eq!(super::words(&sentence), [1, 2, 5, 7, 8]);
+        // The bunsetsu of the sentence without its spaces, with each space
+        // in the bunsetsu of the word after it, and the last one in the
+        // last bunsetsu.
+        assert_eq!(chunker.chunk(&sentence).unwrap(), [0..3, 3..8, 8..10]);
+
+        // A space where the model would start a bunsetsu changes nothing:
+        // with a model in which everything continues, there is one bunsetsu.
+        let chunker = Chunker::new(model(&[], [[0.0; 3], [0.0, 0.0, 1.0], [0.0, 0.0, 1.0]]));
+        assert_eq!(chunker.chunk(&sentence).unwrap(), [0..10]);
+    }
+
+    #[test]
+    fn a_sentence_of_spaces_alone_is_one_bunsetsu() {
+        let chunker = chunker();
+        assert_eq!(chunker.chunk(&[space()]).unwrap(), [0..1]);
+        assert_eq!(chunker.chunk(&[space(), space()]).unwrap(), [0..2]);
+        assert!(super::words(&[space(), space()]).is_empty());
     }
 
     #[test]

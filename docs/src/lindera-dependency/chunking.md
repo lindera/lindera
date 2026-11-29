@@ -33,6 +33,8 @@ assert_eq!(ranges, [0..2, 2..4, 4..7]);
 
 `Chunker::chunk` takes `&self`, and a chunker is `Send + Sync`, so one chunker serves several threads. The first morpheme always starts a bunsetsu, and an empty sentence has none.
 
+A space (a morpheme whose surface is of white space alone, such as the full-width space a tokenizer gives as a token) is not given to the model: the bunsetsu are those of the sentence without its spaces. A space is then in the bunsetsu of the word after it, and the spaces at the end of the sentence are in the last bunsetsu. A sentence of spaces alone is one bunsetsu. Training leaves the spaces of its sentences out in the same way, and the features of the parser are those of a bunsetsu without its spaces.
+
 The morphemes have to come from the dictionary the model was trained with, tokenized with the same settings: a model belongs to one dictionary. A morpheme with fewer feature columns than the schema of the model reads is refused with an error; see [Checking the dictionary](./model_file.md#checking-the-dictionary).
 
 ### With the head word and the function word

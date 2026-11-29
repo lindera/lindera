@@ -87,6 +87,58 @@ pub trait Morpheme {
     }
 }
 
+/// A reference to a morpheme is a morpheme: a selection of the morphemes of
+/// a sentence, such as those that are not spaces, is read as a sentence
+/// without a copy.
+impl<M: Morpheme + ?Sized> Morpheme for &M {
+    fn surface(&self) -> &str {
+        (**self).surface()
+    }
+
+    fn feature(&self, index: usize) -> Option<&str> {
+        (**self).feature(index)
+    }
+
+    fn features(&self) -> Cow<'_, str> {
+        (**self).features()
+    }
+
+    fn named_entity(&self) -> Option<&str> {
+        (**self).named_entity()
+    }
+}
+
+/// Whether a morpheme is a space: its surface is of white space alone.
+///
+/// A tokenizer gives a full-width space (U+3000) as a token, and a
+/// half-width one when it is told to keep white space. A space is no word:
+/// the chunker and the parser do not read it, and it is neither the head
+/// word nor the function word of a bunsetsu. It is told by its surface, so
+/// that it is the same for every dictionary, whatever part of speech the
+/// dictionary gives it.
+///
+/// # Arguments
+///
+/// * `morpheme` - The morpheme.
+///
+/// # Returns
+///
+/// Whether the surface has a character and every one is white space.
+///
+/// # Examples
+///
+/// ```
+/// use lindera_dependency::lattice::LatticeMorpheme;
+/// use lindera_dependency::morpheme::is_space;
+///
+/// assert!(is_space(&LatticeMorpheme::new("\u{3000}", "記号,空白")));
+/// assert!(!is_space(&LatticeMorpheme::new("本", "名詞,一般")));
+/// ```
+pub fn is_space<M: Morpheme>(morpheme: &M) -> bool {
+    let surface = morpheme.surface();
+    !surface.is_empty() && surface.chars().all(char::is_whitespace)
+}
+
 /// Appends a feature column to a feature string, quoted when it holds a comma
 /// or a double quote.
 ///

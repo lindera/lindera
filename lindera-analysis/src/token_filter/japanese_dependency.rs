@@ -17,8 +17,9 @@
 //! brackets; such tokens and closing brackets that follow go to the
 //! sentence they end. The full-width period `．` ends a sentence too,
 //! unless a digit follows it (`３．１４`). The half-width `.` ends none:
-//! it stands in numbers (`4.20`), in `...` and in names. What is left
-//! after the last end is a sentence too. The bunsetsu of each sentence are
+//! it stands in numbers (`4.20`), in `...` and in names. Spaces after the
+//! end of a sentence (a full-width space is a token) stay with it. What is
+//! left after the last end is a sentence too. The bunsetsu of each sentence are
 //! numbered from 0, and [`TokenDependency::sentence`] tells the sentences
 //! apart. A line break is not a token, and ends no sentence.
 //!
@@ -68,6 +69,7 @@ use std::path::Path;
 use std::sync::Arc;
 
 use lindera_dependency::model::Model;
+use lindera_dependency::morpheme::is_space;
 use lindera_dependency::{Bunsetsu, Morpheme, Schema};
 use serde_json::Value;
 
@@ -292,9 +294,13 @@ fn sentence_ends<M: Morpheme>(schema: &Schema, morphemes: &[M]) -> Vec<usize> {
         } else if schema.is_close_bracket(morpheme) {
             depth = depth.saturating_sub(1);
         } else if depth == 0 && is_sentence_end(morpheme, morphemes.get(index)) {
-            // What follows and still belongs to the sentence.
+            // What follows and still belongs to the sentence: more ends,
+            // closing brackets, and spaces, which are no start of a
+            // sentence.
             while morphemes.get(index).is_some_and(|next| {
-                is_sentence_end(next, morphemes.get(index + 1)) || schema.is_close_bracket(next)
+                is_sentence_end(next, morphemes.get(index + 1))
+                    || schema.is_close_bracket(next)
+                    || is_space(next)
             }) {
                 index += 1;
             }
@@ -451,6 +457,7 @@ mod sentence_tests {
                     "！" | "？" | "!" | "?" | "！？" => {
                         format!("記号,一般,*,*,*,*,{surface},{surface},{surface}")
                     }
+                    "\u{3000}" => format!("記号,空白,*,*,*,*,{surface},{surface},{surface}"),
                     _ => format!("名詞,一般,*,*,*,*,{surface},{surface},{surface}"),
                 };
                 LatticeMorpheme::new(*surface, features)
@@ -516,6 +523,19 @@ mod sentence_tests {
         assert_eq!(ends(&["本", "。", "。", "本"]), [3, 4]);
         assert_eq!(ends(&["本", "！", "？", "本"]), [3, 4]);
         assert_eq!(ends(&["本", "。", "」", "本", "。"]), [3, 5]);
+    }
+
+    #[test]
+    fn the_spaces_after_an_end_stay_with_the_sentence() {
+        // 本。␣本。␣␣: no sentence starts with a space, and none is of
+        // spaces alone.
+        assert_eq!(
+            ends(&["本", "。", "\u{3000}", "本", "。", "\u{3000}", "\u{3000}"]),
+            [3, 7]
+        );
+        // A space elsewhere ends nothing.
+        assert_eq!(ends(&["本", "\u{3000}", "本", "。"]), [4]);
+        assert_eq!(ends(&["\u{3000}", "本"]), [2]);
     }
 
     #[test]

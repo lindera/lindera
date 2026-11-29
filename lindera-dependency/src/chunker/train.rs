@@ -15,9 +15,9 @@ use std::num::NonZeroU32;
 use lindera_crf::{Edge, FeatureProvider, FeatureSet, Lattice, RawModel, StopReason, Trainer};
 
 use super::columns::Column;
-use super::extract;
 use super::model::{ChunkerModel, Label};
 use super::template::Template;
+use super::{extract, words};
 use crate::error::{Error, Result};
 use crate::morpheme::Morpheme;
 use crate::schema::Schema;
@@ -254,17 +254,33 @@ fn train_raw<M: Morpheme>(sentences: &[Sentence<M>], options: &TrainOptions) -> 
                 index + 1
             )));
         }
-        let mut gold = vec![Label::Inside; sentence.morphemes.len()];
+        let mut starts = vec![false; sentence.morphemes.len()];
         for bunsetsu in &sentence.bunsetsu {
-            gold[bunsetsu.morphemes.start] = Label::Begin;
+            starts[bunsetsu.morphemes.start] = true;
         }
+        // The words: the chunker does not read a space (`Chunker::chunk`),
+        // so the training does not either. A bunsetsu that starts with
+        // spaces starts at its first word.
+        let words = words(&sentence.morphemes);
+        if words.is_empty() {
+            continue;
+        }
+        let mut gold = Vec::with_capacity(words.len());
+        let mut next = 0;
+        for &word in &words {
+            gold.push(if starts[next..=word].contains(&true) {
+                Label::Begin
+            } else {
+                Label::Inside
+            });
+            next = word + 1;
+        }
+        let kept: Vec<&M> = words
+            .iter()
+            .map(|&index| &sentence.morphemes[index])
+            .collect();
 
-        let features = extract(
-            &options.schema,
-            &options.columns,
-            &options.template,
-            &sentence.morphemes,
-        );
+        let features = extract(&options.schema, &options.columns, &options.template, &kept);
         let mut lattice = Lattice::new(features.len()).map_err(crf_error)?;
         for (position, features) in features.into_iter().enumerate() {
             let ids: Vec<u32> = features
@@ -764,5 +780,54 @@ mod tests {
                 );
             }
         }
+    }
+
+    #[test]
+    fn the_spaces_of_the_training_data_are_not_read() {
+        // The same sentence with spaces at the start of a bunsetsu, inside
+        // one and at the end: the bunsetsu of the answer start at a space.
+        let plain = sentence(&[
+            &["彼/名詞", "は/助詞"],
+            &["本/名詞", "を/助詞"],
+            &["読む/動詞"],
+        ]);
+        let spaced = sentence(&[
+            &["\u{3000}/記号", "彼/名詞", "は/助詞"],
+            &["\u{3000}/記号", "本/名詞", "\u{3000}/記号", "を/助詞"],
+            &["読む/動詞", "\u{3000}/記号"],
+        ]);
+        let options = options(Regularization::L2, 0.01);
+        let mut without = training_data();
+        without.extend(lattice::parse(&plain).unwrap());
+        let mut with = training_data();
+        with.extend(lattice::parse(&spaced).unwrap());
+        assert_ne!(with, without);
+        let with = train(&with, &options).unwrap();
+        let without = train(&without, &options).unwrap();
+        assert_eq!(with.model, without.model);
+        assert_eq!(with.iterations, without.iterations);
+        // No feature of the model has a space in it.
+        let bytes = ModelFile::new(
+            ModelBuilder::new("ipadic", options.schema.clone())
+                .unwrap()
+                .chunker(&with.model)
+                .unwrap()
+                .to_bytes(),
+        )
+        .unwrap();
+        assert!(!String::from_utf8_lossy(bytes.as_bytes()).contains('\u{3000}'));
+
+        // A sentence of spaces alone is no training data.
+        let spaces = lattice::parse(&sentence(&[&["\u{3000}/記号", "\u{3000}/記号"]])).unwrap();
+        let mut with_spaces = training_data();
+        with_spaces.extend(spaces.clone());
+        assert_eq!(
+            train(&with_spaces, &options).unwrap().model,
+            train(&training_data(), &options).unwrap().model
+        );
+        assert_eq!(
+            train(&spaces, &options).unwrap_err().to_string(),
+            "the training data has no sentence"
+        );
     }
 }
