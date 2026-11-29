@@ -26,16 +26,16 @@ CaboCha の `cabocha-system-eval` と J.DepP と同じものを数えるので�
 sentences: 506
 left out, different morphemes: 0
 not counted, no bunsetsu: 0
-chunking precision: 97.02% (4009/4132)
-chunking recall: 96.67% (4009/4147)
-chunking F: 96.85%
-chunking sentences: 85.38% (432/506)
-dependency level 0: 68.55% (2308/3367)
-dependency level 1: 63.92% (1876/2935)
-dependency level 2: 57.84% (1453/2512)
-dependency sentences: 16.90% (73/432)
-end to end: 60.12% (2189/3641)
-end to end sentences: 14.43% (73/506)
+chunking precision: 97.10% (4013/4133)
+chunking recall: 96.77% (4013/4147)
+chunking F: 96.93%
+chunking sentences: 85.97% (435/506)
+dependency level 0: 68.50% (2349/3429)
+dependency level 1: 63.93% (1914/2994)
+dependency level 2: 57.94% (1488/2568)
+dependency sentences: 16.55% (72/435)
+end to end: 60.29% (2195/3641)
+end to end sentences: 14.23% (72/506)
 ```
 
 正解の文節を与えた「どの文節も次の文節に係る」は、どの解析器も超えなければならない基準です。レベル 1 で、dev は 64.10% (2,334 / 3,641)、test は 62.77% (2,490 / 3,967)、UD Japanese-PUD は 60.87% (5,386 / 8,849) です。

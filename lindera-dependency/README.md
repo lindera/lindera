@@ -72,7 +72,7 @@ echo "彼は赤い花を見た。" | target/release/lindera dependency parse \
 * 0 3D 0/1 0.000000
 彼	名詞,代名詞,一般,*,*,*,彼,カレ,カレ
 は	助詞,係助詞,*,*,*,*,は,ハ,ワ
-* 1 2D 0/0 0.704616
+* 1 2D 0/0 0.699567
 赤い	形容詞,自立,*,*,形容詞・アウオ段,基本形,赤い,アカイ,アカイ
 * 2 3D 0/1 0.000000
 花	名詞,一般,*,*,*,*,花,ハナ,ハナ
@@ -288,17 +288,17 @@ with the answer. On UD Japanese-GSD converted as above with IPADIC,
 
 ```text
 ja_gsd-ud-train.lattice: 7024 sentences
-iterations: 126
-feature strings: 4325
-weights: 8656
-bytes: 261857
+iterations: 167
+feature strings: 5408
+weights: 10822
+bytes: 309774
 ```
 
 | | F | Precision | Recall | Sentences with every bunsetsu right |
 | --- | --- | --- | --- | --- |
-| UD Japanese-GSD dev | 96.85 | 97.02% (4,009 / 4,132) | 96.67% (4,009 / 4,147) | 432 / 506 |
-| UD Japanese-GSD test | 96.92 | 96.85% (4,373 / 4,515) | 96.98% (4,373 / 4,509) | 459 / 542 |
-| UD Japanese-PUD | 98.04 | 98.05% (9,649 / 9,841) | 98.03% (9,649 / 9,843) | 885 / 994 |
+| UD Japanese-GSD dev | 96.93 | 97.10% (4,013 / 4,133) | 96.77% (4,013 / 4,147) | 435 / 506 |
+| UD Japanese-GSD test | 96.89 | 96.83% (4,371 / 4,514) | 96.94% (4,371 / 4,509) | 457 / 542 |
+| UD Japanese-PUD | 98.03 | 98.06% (9,646 / 9,837) | 98.00% (9,646 / 9,843) | 882 / 994 |
 
 The output is a model file, described in the next section.
 
@@ -345,6 +345,11 @@ field. `ModelBuilder` writes a file. The chunker-only bytes that
 longer read: train the model again.
 
 ### How the defaults were chosen
+
+The numbers of this section are those of the experiments as they were
+run, with the chunker and the schema of Lindera 7.1 (before #1507 and #1499).
+They were not run again; the models of 7.2 do not differ from those
+of 7.1 on these files (McNemar's test, p = 0.09 or more).
 
 The defaults are three columns (the surface, the part of speech as its
 levels joined by `-`, the conjugation form), the template of CaboCha's
@@ -395,6 +400,11 @@ smallest: 8,656 weights, against 10,934 for the 13 lines and the coefficient
 0.25. The dev file does not tell them apart (F from 96.78 to 96.85).
 
 ### The settings for UniDic
+
+The numbers of this section are those of the experiments as they were
+run, with the chunker and the schema of Lindera 7.1 (before #1507 and #1499).
+They were not run again; the models of 7.2 do not differ from those
+of 7.1 on these files (McNemar's test, p = 0.09 or more).
 
 For `unidic`, `unidic-cwj` and `unidic-csj` the chunker is trained with four
 columns (the surface, the part of speech, the conjugation form, the base
@@ -560,6 +570,7 @@ last line is `Schema::ipadic()`:
 | And the suffix 的 is not a head | 95.81% | 96.24% | 96.01% | 96.51% |
 | And the suffix さ is not a head | 95.89% | 96.43% | 96.32% | 96.65% |
 | And a verb after a particle is not a head | 96.55% (54,449 / 56,396) | 96.96% (4,021 / 4,147) | 96.92% (4,370 / 4,509) | 97.46% (9,593 / 9,843) |
+| And a bunsetsu without a head word has its first word, not its first morpheme (#1507, the schema of 7.2) | 96.54% (54,443 / 56,396) | 96.99% (4,022 / 4,147) | 96.92% (4,370 / 4,509) | 97.45% (9,592 / 9,843) |
 
 The additions were chosen on the train file. The largest is the verbal noun
 with する (利用 / し / た): CaboCha's rule makes し the head, the corpus the
@@ -593,13 +604,15 @@ For UniDic the same measurement, with UniDic CWJ; the last line is
 | And a formal noun after a predicate is not a head | 97.63% | 97.49% | 97.69% | 98.04% |
 | And a nominal suffix after an adjective is not a head | 97.70% (55,460 / 56,763) | 97.61% (4,076 / 4,176) | 97.95% (4,451 / 4,544) | 98.16% (9,707 / 9,889) |
 
-The same schema with each of the three dictionaries:
+The same schema with each of the three dictionaries, with the first word
+in a bunsetsu without a head word (#1507; with the first morpheme GSD train
+was 97.52%, 97.70% and 97.55%):
 
 | Dictionary | GSD train | GSD dev | GSD test | PUD |
 | --- | --- | --- | --- | --- |
-| `unidic` | 97.52% (55,320 / 56,724) | 97.60% (4,074 / 4,174) | 97.86% (4,440 / 4,537) | 97.84% (9,676 / 9,890) |
-| `unidic-cwj` | 97.70% (55,460 / 56,763) | 97.61% (4,076 / 4,176) | 97.95% (4,451 / 4,544) | 98.16% (9,707 / 9,889) |
-| `unidic-csj` | 97.55% (55,366 / 56,759) | 97.49% (4,071 / 4,176) | 97.91% (4,448 / 4,543) | 97.91% (9,682 / 9,889) |
+| `unidic` | 97.55% (55,336 / 56,724) | 97.60% (4,074 / 4,174) | 97.93% (4,443 / 4,537) | 97.85% (9,677 / 9,890) |
+| `unidic-cwj` | 97.73% (55,475 / 56,763) | 97.61% (4,076 / 4,176) | 98.02% (4,454 / 4,544) | 98.17% (9,708 / 9,889) |
+| `unidic-csj` | 97.56% (55,374 / 56,759) | 97.44% (4,069 / 4,176) | 97.95% (4,450 / 4,543) | 97.92% (9,683 / 9,889) |
 
 非自立可能 is the largest step: UniDic gives it to する, いる, ある and なる,
 which the pattern of CaboCha takes as head words. Three changes were
@@ -773,10 +786,10 @@ train.lattice: 7024 sentences
 features: distance,source,target,left,right,children,gap,after
 instances: 66000
 passes: 19
-updates: 21374
-feature strings: 62380
-pair weights: 2762034
-bytes: 6258554
+updates: 21375
+feature strings: 62251
+pair weights: 2757286
+bytes: 6304265
 ```
 
 A last line, `seconds:`, has the time of the training; it is left out here.
@@ -786,9 +799,9 @@ The dependency accuracy counts every bunsetsu but the last of each sentence
 
 | | With the bunsetsu of the answer | From the morphemes | Chunking F |
 | --- | --- | --- | --- |
-| UD Japanese-GSD dev | 90.11% (3,281 / 3,641) | 85.39% (3,109 / 3,641) | 96.85 |
-| UD Japanese-GSD test | 88.53% (3,512 / 3,967) | 84.47% (3,351 / 3,967) | 96.92 |
-| UD Japanese-PUD | 88.81% (7,859 / 8,849) | 86.19% (7,627 / 8,849) | 98.04 |
+| UD Japanese-GSD dev | 90.09% (3,280 / 3,641) | 85.53% (3,114 / 3,641) | 96.93 |
+| UD Japanese-GSD test | 88.66% (3,517 / 3,967) | 84.57% (3,355 / 3,967) | 96.89 |
+| UD Japanese-PUD | 88.72% (7,851 / 8,849) | 86.07% (7,616 / 8,849) | 98.03 |
 
 The targets of the project are 89.1 on dev and 87.7 on test with the
 bunsetsu of the answer, and 85.0 and 84.3 from the morphemes: from the
@@ -809,6 +822,11 @@ a weight of its own (`--pairs exact`). The weights are written as one byte
 each (`--quantization i8`, the default), two (`i16`) or four (`f32`).
 
 ### How the defaults of the parser were chosen
+
+The numbers of this section are those of the experiments as they were
+run, with the chunker and the schema of Lindera 7.1 (before #1507 and #1499).
+They were not run again; the models of 7.2 do not differ from those
+of 7.1 on these files (McNemar's test, p = 0.09 or more).
 
 By a 10-fold cross-validation on the train file, on the bunsetsu of the
 answer; `scripts/dependency/parser_experiments.sh` gives every number of

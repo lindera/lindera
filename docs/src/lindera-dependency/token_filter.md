@@ -70,7 +70,7 @@ And all eight, as the surface and the `dependency` of each:
 ```text
 彼    {"bunsetsu": 0, "head": 3, "role": "head", "score": 0.0, "sentence": 0}
 は    {"bunsetsu": 0, "head": 3, "role": "function", "score": 0.0, "sentence": 0}
-赤い  {"bunsetsu": 1, "head": 2, "role": "head_function", "score": 0.7046164205315681, "sentence": 0}
+赤い  {"bunsetsu": 1, "head": 2, "role": "head_function", "score": 0.6995669465539138, "sentence": 0}
 花    {"bunsetsu": 2, "head": 3, "role": "head", "score": 0.0, "sentence": 0}
 を    {"bunsetsu": 2, "head": 3, "role": "function", "score": 0.0, "sentence": 0}
 見    {"bunsetsu": 3, "head": null, "role": "head", "score": 0.0, "sentence": 0}
@@ -170,28 +170,30 @@ A model is trained on sentences, so the filter cuts the text into sentences and 
 - A line break is not a token and ends no sentence. `lindera tokenize` reads its input line by line, so there a line break does separate.
 
 ```text
-彼は「本を読んだ。面白かった！」と言った。本当？
+彼は「駅に着いた。誰もいない！」と言った。本当？
 ```
 
 ```text
-彼        0  0  4     head
-は        0  0  4     function
-「        0  1  2     other
-本        0  1  2     head
-を        0  1  2     function
-読ん      0  2  3     head
-だ        0  2  3     function
-。        0  2  3     other
-面白かっ  0  3  4     head
-た        0  3  4     other
-！        0  3  4     other
-」        0  3  4     other
-と        0  3  4     function
-言っ      0  4  None  head
-た        0  4  None  function
-。        0  4  None  other
-本当      1  0  None  head_function
-？        1  0  None  other
+彼    0  0  5     head
+は    0  0  5     function
+「    0  1  2     other
+駅    0  1  2     head
+に    0  1  2     function
+着い  0  2  4     head
+た    0  2  4     function
+。    0  2  4     other
+誰    0  3  4     head
+も    0  3  4     function
+い    0  4  5     head
+ない  0  4  5     other
+！    0  4  5     other
+」    0  4  5     other
+と    0  4  5     function
+言っ  0  5  None  head
+た    0  5  None  function
+。    0  5  None  other
+本当  1  0  None  head_function
+？    1  0  None  other
 ```
 
 The columns are the surface, the sentence, the bunsetsu, the head and the role. The period and the `！` inside the brackets end nothing; the second sentence starts at 本当, and its bunsetsu is number 0 again.
@@ -250,7 +252,7 @@ A pair token is the token of the head word of the dependent bunsetsu, with four 
     "bunsetsu": 0,
     "head": 1,
     "role": "head",
-    "score": 1.8178298786960385,
+    "score": 1.819070260889429,
     "sentence": 0
   },
   "part_of_speech": "名詞",

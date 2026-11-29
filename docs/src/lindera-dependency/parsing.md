@@ -43,7 +43,7 @@ lattice::write(&mut io::stdout(), &sentence)?;
 * 0 3D 0/1 0.000000
 彼	名詞,代名詞,一般,*,*,*,彼,カレ,カレ
 は	助詞,係助詞,*,*,*,*,は,ハ,ワ
-* 1 2D 0/0 0.704616
+* 1 2D 0/0 0.699567
 赤い	形容詞,自立,*,*,形容詞・アウオ段,基本形,赤い,アカイ,アカイ
 * 2 3D 0/1 0.000000
 花	名詞,一般,*,*,*,*,花,ハナ,ハナ
@@ -301,10 +301,10 @@ train.lattice: 7024 sentences
 features: distance,source,target,left,right,children,gap,after
 instances: 66000
 passes: 19
-updates: 21374
-feature strings: 62380
-pair weights: 2762034
-bytes: 6258554
+updates: 21375
+feature strings: 62251
+pair weights: 2757286
+bytes: 6304265
 ```
 
 A last line, `seconds:`, has the time of the training; it is left out here. Training the same data again gives the same bytes.
@@ -342,13 +342,13 @@ With the defaults, trained on the train file of UD Japanese-GSD (commit c662dc9)
 
 | | With the bunsetsu of the answer | From the morphemes | Chunking F |
 | --- | --- | --- | --- |
-| UD Japanese-GSD dev | 90.11% (3,281 / 3,641) | 85.39% (3,109 / 3,641) | 96.85 |
-| UD Japanese-GSD test | 88.53% (3,512 / 3,967) | 84.47% (3,351 / 3,967) | 96.92 |
-| UD Japanese-PUD | 88.81% (7,859 / 8,849) | 86.19% (7,627 / 8,849) | 98.04 |
+| UD Japanese-GSD dev | 90.09% (3,280 / 3,641) | 85.53% (3,114 / 3,641) | 96.93 |
+| UD Japanese-GSD test | 88.66% (3,517 / 3,967) | 84.57% (3,355 / 3,967) | 96.89 |
+| UD Japanese-PUD | 88.72% (7,851 / 8,849) | 86.07% (7,616 / 8,849) | 98.03 |
 
-The targets of the project, from CaboCha and J.DepP trained on the same data, are 89.1 on dev and 87.7 on test with the bunsetsu of the answer, and 85.0 on dev and 84.3 on test from the morphemes. The two tools are run by [`scripts/dependency/baselines.sh`](https://github.com/lindera/lindera/tree/main/scripts/dependency) ([#1433](https://github.com/lindera/lindera/issues/1433)): CaboCha gives 89.84 and 88.51 with the bunsetsu of the answer and 85.00 and 84.25 from the morphemes, J.DepP 90.11 and 88.71, and 85.99 and 84.65. J.DepP is ahead from the morphemes because it chunks better (F 97.17 and 97.02): see [#1464](https://github.com/lindera/lindera/issues/1464).
+The targets of the project, from CaboCha and J.DepP trained on the same data, are 89.1 on dev and 87.7 on test with the bunsetsu of the answer, and 85.0 on dev and 84.3 on test from the morphemes. The two tools are run by [`scripts/dependency/baselines.sh`](https://github.com/lindera/lindera/tree/main/scripts/dependency) ([#1433](https://github.com/lindera/lindera/issues/1433)): CaboCha gives 89.84 and 88.51 with the bunsetsu of the answer and 85.00 and 84.25 from the morphemes, J.DepP 90.11 and 88.71, and 85.99 and 84.65. The numbers of the two tools are those of #1433, and the table above meets the four targets. J.DepP is ahead from the morphemes because it chunks better (F 97.17 and 97.02): see [#1464](https://github.com/lindera/lindera/issues/1464).
 
-The model file with the chunker and the parser has 6,258,554 bytes. On one core of an AMD Ryzen AI Max+ 395 it is read in about 3 ms, and chunks and parses about 8,700 sentences per second; see [Model File](./model_file.md#size-and-speed).
+The model file with the chunker and the parser has 6,304,265 bytes. On one core of an AMD Ryzen AI Max+ 395, the model of Lindera 7.1 (6,258,554 bytes) is read in about 3 ms, and chunks and parses about 8,700 sentences per second; see [Model File](./model_file.md#size-and-speed).
 
 ### With UniDic
 
@@ -356,28 +356,28 @@ The models for the three UniDic dictionaries, each trained on the train file con
 
 | Dictionary | UD Japanese-GSD dev | UD Japanese-GSD test | UD Japanese-PUD |
 | --- | --- | --- | --- |
-| IPADIC | 90.11% (3,281 / 3,641) | 88.53% (3,512 / 3,967) | 88.81% (7,859 / 8,849) |
-| `unidic` | 89.67% (3,289 / 3,668) | 88.69% (3,543 / 3,995) | 88.67% (7,888 / 8,896) |
-| `unidic-cwj` | 89.35% (3,279 / 3,670) | 88.91% (3,558 / 4,002) | 88.58% (7,879 / 8,895) |
-| `unidic-csj` | 89.75% (3,294 / 3,670) | 88.90% (3,557 / 4,001) | 88.59% (7,880 / 8,895) |
+| IPADIC | 90.09% (3,280 / 3,641) | 88.66% (3,517 / 3,967) | 88.72% (7,851 / 8,849) |
+| `unidic` | 89.69% (3,290 / 3,668) | 88.74% (3,545 / 3,995) | 88.70% (7,891 / 8,896) |
+| `unidic-cwj` | 89.35% (3,279 / 3,670) | 88.91% (3,558 / 4,002) | 88.52% (7,874 / 8,895) |
+| `unidic-csj` | 89.81% (3,296 / 3,670) | 88.88% (3,556 / 4,001) | 88.60% (7,881 / 8,895) |
 
 From the morphemes:
 
 | Dictionary | UD Japanese-GSD dev | UD Japanese-GSD test | UD Japanese-PUD |
 | --- | --- | --- | --- |
-| IPADIC | 85.39% (3,109 / 3,641) | 84.47% (3,351 / 3,967) | 86.19% (7,627 / 8,849) |
-| `unidic` | 85.06% (3,120 / 3,668) | 84.88% (3,391 / 3,995) | 85.93% (7,644 / 8,896) |
-| `unidic-cwj` | 84.22% (3,091 / 3,670) | 84.71% (3,390 / 4,002) | 85.73% (7,626 / 8,895) |
-| `unidic-csj` | 84.58% (3,104 / 3,670) | 84.65% (3,387 / 4,001) | 85.58% (7,612 / 8,895) |
+| IPADIC | 85.53% (3,114 / 3,641) | 84.57% (3,355 / 3,967) | 86.07% (7,616 / 8,849) |
+| `unidic` | 84.98% (3,117 / 3,668) | 84.81% (3,388 / 3,995) | 85.97% (7,648 / 8,896) |
+| `unidic-cwj` | 83.98% (3,082 / 3,670) | 84.58% (3,385 / 4,002) | 85.60% (7,614 / 8,895) |
+| `unidic-csj` | 84.69% (3,108 / 3,670) | 84.68% (3,388 / 4,001) | 85.45% (7,601 / 8,895) |
 
 Chunking F:
 
 | Dictionary | UD Japanese-GSD dev | UD Japanese-GSD test | UD Japanese-PUD |
 | --- | --- | --- | --- |
-| IPADIC | 96.85 | 96.92 | 98.04 |
-| `unidic` | 97.03 | 97.24 | 98.00 |
-| `unidic-cwj` | 96.63 | 97.02 | 97.89 |
-| `unidic-csj` | 96.60 | 96.95 | 97.78 |
+| IPADIC | 96.93 | 96.89 | 98.03 |
+| `unidic` | 97.07 | 97.11 | 98.03 |
+| `unidic-cwj` | 96.52 | 96.88 | 97.81 |
+| `unidic-csj` | 96.67 | 96.91 | 97.70 |
 
 The numbers of two dictionaries are not counted on the same bunsetsu: a dictionary that splits a bunsetsu of the corpus merges it with the next, so the answers differ (3,641 arcs on dev with IPADIC, 3,670 with UniDic CWJ). The targets of the project are stated for IPADIC, and none is set for UniDic: the baselines they come from were measured with IPADIC.
 
@@ -394,6 +394,8 @@ The settings of the parser were not carried over: the cross-validations were run
 With UniDic CWJ the cost 0.0015 gives 88.79%, 0.001 gives 88.59% (p 0.0001) and 0.003 gives 88.71% (p 0.2556).
 
 ## How the defaults were chosen
+
+The numbers of this section are those of the experiments as they were run, with the chunker and the schema of Lindera 7.1: before the head word of a bunsetsu without one changed ([#1507](https://github.com/lindera/lindera/issues/1507)) and before the chunker was trained with texts that do not end as a sentence ([#1499](https://github.com/lindera/lindera/issues/1499)). They were not run again; the models of 7.2 do not differ from those of 7.1 on these files (McNemar's test, p = 0.09 or more for the four dictionaries).
 
 By a 10-fold cross-validation on the train file, on the bunsetsu of the answer. Settings that do not differ significantly (McNemar's exact test on the arcs) are taken as equal, and the smaller or faster one is chosen; the dev file chooses between sizes the cross-validation does not tell apart.
 

@@ -89,10 +89,10 @@ IPADIC で変換した UD Japanese-GSD の train では、数秒で終わり、�
 
 ```text
 train.lattice: 7024 sentences
-iterations: 126
-feature strings: 4325
-weights: 8656
-bytes: 261857
+iterations: 167
+feature strings: 5408
+weights: 10822
+bytes: 309774
 ```
 
 出力は、辞書 `ipadic` の[モデルファイル](./model_file.md)で、部分は区切りだけです。同じデータで学習し直すと、同じバイト列になります。重みは `f64` です。形式は、最初のリリースまでに変わることがあります。
@@ -146,13 +146,15 @@ cargo run --release -p lindera-cli -- dependency chunk \
 
 | | F | 精度 | 再現率 | すべての文節が合った文 |
 | --- | --- | --- | --- | --- |
-| UD Japanese-GSD dev | 96.85 | 97.02% (4,009 / 4,132) | 96.67% (4,009 / 4,147) | 432 / 506 |
-| UD Japanese-GSD test | 96.92 | 96.85% (4,373 / 4,515) | 96.98% (4,373 / 4,509) | 459 / 542 |
-| UD Japanese-PUD | 98.04 | 98.05% (9,649 / 9,841) | 98.03% (9,649 / 9,843) | 885 / 994 |
+| UD Japanese-GSD dev | 96.93 | 97.10% (4,013 / 4,133) | 96.77% (4,013 / 4,147) | 435 / 506 |
+| UD Japanese-GSD test | 96.89 | 96.83% (4,371 / 4,514) | 96.94% (4,371 / 4,509) | 457 / 542 |
+| UD Japanese-PUD | 98.03 | 98.06% (9,646 / 9,837) | 98.00% (9,646 / 9,843) | 882 / 994 |
 
 既定の設定は、train の 10 分割の交差検証で選びました。活用形は効き、活用型は効かず、L1 は L2 より良く、モデルは約 50 分の 1 になります。交差検証の表は[クレートの README](https://github.com/lindera/lindera/blob/main/lindera-dependency/README.md#how-the-defaults-were-chosen) にあり、[`scripts/dependency`](https://github.com/lindera/lindera/tree/main/scripts/dependency) で流し直せます。
 
 ## UniDic の場合
+
+この節の 2 つの表の数字は、実験を行ったときの値で、Lindera 7.1 の区切りとスキーマによるものです。主辞が見つからない文節の主辞を変える前（[#1507](https://github.com/lindera/lindera/issues/1507)）、文で終わらないテキストで区切りを学習する前（[#1499](https://github.com/lindera/lindera/issues/1499)）の値です。実験は流し直していません。7.2 のモデルは、これらのファイルで 7.1 のモデルと差がありません（McNemar 検定で、4 つの辞書とも p は 0.09 以上）。
 
 `train-chunker --dictionary-name unidic`（または `unidic-cwj`・`unidic-csj`）は、IPADIC とは別の設定で学習します。列は、表層・品詞・活用形・原形の 4 つで、テンプレートは `Template::unidic()`、正則化は L1 の係数 0.25 です。辞書の設定は `TrainOptions::for_dictionary` が返します。IPADIC の場合と同じく、コマンドのオプションで、どれも置き換えられます。
 

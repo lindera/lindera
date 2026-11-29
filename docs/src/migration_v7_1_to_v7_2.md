@@ -10,6 +10,7 @@ This guide lists what v7.2.0 changes for existing code and files. All of it is i
 | **`chunker::TrainOptions` has a new field, `unfinished_texts`** | Rust code that builds a `lindera_dependency::chunker::TrainOptions` with a struct expression that names every field | Add `unfinished_texts`, or end the expression with `..Default::default()` |
 | **`train-chunker` trains on texts it makes from the sentences** | A chunker you train: it is another model than v7.1 trained from the same data | Nothing, or `--sentences-only` for the model of v7.1 |
 | **The model file is version 4** | A program of v7.1 that is given a model file made by v7.2 | Give each program the model of its own version. v7.2 reads the model files of v7.1 |
+| **The published models are built again** | Code that compares scores, or that adds a 。 to a text without one | Nothing: the 。 is not needed any more |
 | **A space is no word** | Code that counts on the bunsetsu of a text with full-width spaces | Nothing: a space is no longer a bunsetsu of its own or a head word |
 
 Code that analyzes text with a model of this crate, with `lindera dependency parse` or with the token filter `japanese_dependency`, needs no change.
@@ -46,6 +47,14 @@ The schema of a model file holds the new setting, so the format is version 4 (se
 
 - **v7.2 reads the model files of v7.1** (version 3): the published ones, and the ones you trained. Their schema has no such setting, and a bunsetsu without a head word has its first morpheme as the head word, as in v7.1.
 - **v7.1 refuses a model file of v7.2**, with `the model has the version 4, and this crate reads 3`. `lindera dependency download` gets the model of the version of the command, and a build that embeds a model takes the one of its own version, so this only happens when a file is carried from one version to the other by hand.
+
+## The published models are built again
+
+The models for IPADIC and for the three UniDic dictionaries are trained with the changes above, so `lindera dependency download` and a build that embeds a model get other files than with v7.1, with other scores.
+
+- A text that does not end with a period is cut as one that does: 人を噛んだ犬 is 人を / 噛んだ / 犬, where v7.1 gave 人を / 噛んだ犬. A 。 that was added to a query or a title for the analysis is not needed any more, and does no harm.
+- A bracket is no longer the head word of a bunsetsu such as 「する」と.
+- On the dev and test files of UD Japanese-GSD and on UD Japanese-PUD the accuracy does not differ from the one of v7.1 ([Accuracy](./lindera-dependency/parsing.md#accuracy)).
 
 ## A space is no word
 

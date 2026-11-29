@@ -119,7 +119,7 @@ assert_eq!(model.dictionary(), "ipadic");
 | 辞書 | IPADIC（`ipadic`）。`lindera-ipadic` クレートが mecab-ipadic 2.7.0 から作るもの |
 | 学習データ | [UD Japanese-GSD](https://github.com/UniversalDependencies/UD_Japanese-GSD)（c662dc9）の train のファイルを、IPADIC で[変換](./training_data.md)したもの。7,024 文 |
 | 設定 | [`train-chunker`](./chunking.md#モデルを学習する) と [`train-parser`](./parsing.md#モデルを学習する) の既定 |
-| 大きさ | 6,258,554 バイト |
+| 大きさ | 6,304,265 バイト |
 | ライセンス | MIT。表示を添えます。[モデルのライセンス](#モデルのライセンス)を見てください |
 
 使うのは train のファイルだけです。UD Japanese-GSD の dev と test、UD Japanese-PUD は学習で見ておらず、設定の選択にも使っていません。そのため、これらで測った[精度](./parsing.md#精度)は、このファイルそのものの精度です。
@@ -216,14 +216,14 @@ Lindera のリリースは、7.1.0 から、3 つの UniDic の辞書のモデ�
 | 作り直す | [`build_model.sh --dictionary <name>`](#作り直す)。辞書のディレクトリは `--dict` で渡す |
 | 学習データ | その辞書で[変換した](./training_data.md) UD Japanese-GSD の train。7,024 文 |
 | 設定 | UniDic 用の [`train-chunker`](./chunking.md#unidic-の場合) の設定と、`train-parser` の既定 |
-| 大きさ | `unidic` は 6,257,154 バイト、`unidic-cwj` は 6,258,606 バイト、`unidic-csj` は 6,267,189 バイト |
+| 大きさ | `unidic` は 6,291,245 バイト、`unidic-cwj` は 6,286,506 バイト、`unidic-csj` は 6,308,535 バイト |
 | ライセンス | MIT。NOTICE に、辞書の NOTICE が入る。UniDic は、GPL v2.0・LGPL v2.1・BSD ライセンスのいずれかを利用者が選べる |
 
 モデルは 1 つの辞書のためのものです。3 つの UniDic の辞書は、分かち書きと品詞が同じではありません。`unidic-cwj` のモデルは、`unidic` の形態素では[断られます](#辞書の照合)。UniDic CSJ は話し言葉向けの辞書で、学習データは書き言葉です。
 
 モデルの学習のために UniDic を埋め込むことはありません。`build_model.sh` は、`--dict` で辞書のディレクトリを受け取るか、ワークスペースの版のリリースの辞書を `lindera dictionary download` で入れます。リリースは、組み立てたばかりの辞書で各モデルを学習し、学習に使っていないファイルで測り、数が[文書](./parsing.md#unidic-の場合)の値と違えば止まります。IPADIC の場合と同じです。
 
-4 つのモデルを、それぞれの辞書で変換した UD Japanese-GSD の test で、AMD Ryzen AI Max+ 395 の 1 コアで測りました。速さは 1 秒あたりの文の数です。それぞれ 1 回の計測の値で、計測ごとに数 % 変わります。
+Lindera 7.1 の 4 つのモデルを、それぞれの辞書で変換した UD Japanese-GSD の test で、AMD Ryzen AI Max+ 395 の 1 コアで測りました。速さは 1 秒あたりの文の数です。それぞれ 1 回の計測の値で、計測ごとに数 % 変わります。7.2 のモデルでは測り直していません。そのモデルは区切りが大きくなっています（IPADIC は 309,774 バイト、3 つの UniDic の辞書は 396,024・388,687・405,169 バイト）。
 
 | 辞書 | ファイルの大きさ（バイト） | うち区切り | 区切り | 正解の文節の解析 | 区切りと解析 | テキストから（形態素解析を含む） | 辞書とモデルの読み込み | トークンフィルター（1 トークンあたりのマイクロ秒） |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -298,7 +298,7 @@ UniDic の区切りは、4 つの列を 36 行のテンプレートで読みま�
 
 ## 大きさと速さ
 
-UD Japanese-GSD の train と IPADIC で学習した、既定のモデル（区切りと解析器）の値です。test の 542 文で測りました。
+UD Japanese-GSD の train と IPADIC で学習した、Lindera 7.1 の既定のモデル（区切りと解析器）の値です。test の 542 文で測りました。7.2 のモデルは 6,304,265 バイトで、そのうち区切りは 309,774 バイト、解析器の素性の文字列は 62,251 個です。このモデルでは、速さを測り直していません。
 
 | | |
 | --- | --- |

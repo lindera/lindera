@@ -53,7 +53,7 @@ The sentence has four bunsetsu: 彼は (0) and 花を (2) depend on 見た。 (3
 * 0 3D 0/1 0.000000
 彼	名詞,代名詞,一般,*,*,*,彼,カレ,カレ
 は	助詞,係助詞,*,*,*,*,は,ハ,ワ
-* 1 2D 0/0 0.704616
+* 1 2D 0/0 0.699567
 赤い	形容詞,自立,*,*,形容詞・アウオ段,基本形,赤い,アカイ,アカイ
 * 2 3D 0/1 0.000000
 花	名詞,一般,*,*,*,*,花,ハナ,ハナ
@@ -65,7 +65,7 @@ The sentence has four bunsetsu: 彼は (0) and 花を (2) depend on 見た。 (3
 EOS
 ```
 
-A line `* 1 2D 0/0 0.704616` starts a bunsetsu: its number, the number of the bunsetsu it depends on, its head word and function word, and the score of the decision. See [Command Line](./command_line.md).
+A line `* 1 2D 0/0 0.699567` starts a bunsetsu: its number, the number of the bunsetsu it depends on, its head word and function word, and the score of the decision. See [Command Line](./command_line.md).
 
 ## From Rust
 
