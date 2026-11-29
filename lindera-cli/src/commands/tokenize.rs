@@ -54,13 +54,13 @@ pub struct TokenizeArgs {
     #[clap(
         short = 'c',
         long = "char-filter",
-        help = "Character filter config (JSON)"
+        help = "Character filter: <name>, or <name>:<JSON of its arguments>, such as 'unicode_normalize:{\"kind\":\"nfkc\"}'"
     )]
     character_filters: Option<Vec<String>>,
     #[clap(
         short = 't',
         long = "token-filter",
-        help = "Token filter config (JSON)"
+        help = "Token filter: <name>, or <name>:<JSON of its arguments>, such as lowercase or 'length:{\"min\":2}'"
     )]
     token_filters: Option<Vec<String>>,
     #[clap(

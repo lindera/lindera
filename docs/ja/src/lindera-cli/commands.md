@@ -57,8 +57,8 @@ v6.2.0 までは、コマンドは失敗していました。[移行ガイド](.
 - `--mode` / `-m`: トークナイズモード (デフォルト: normal)
   - `normal`: 標準的なトークナイズ
   - `decompose`: 複合語を分解する
-- `--char-filter` / `-c`: 文字フィルタ設定 (JSON)
-- `--token-filter` / `-t`: トークンフィルタ設定 (JSON)
+- `--char-filter` / `-c`: 文字フィルタ。`<name>` か `<name>:<JSON of its arguments>` で書きます。複数回指定できます（[フィルタを使用した高度なトークナイズ](#フィルタを使用した高度なトークナイズ)を参照）
+- `--token-filter` / `-t`: トークンフィルタ。同じ 2 つの形で書きます。複数回指定できます
 - `--keep-whitespace`: 空白文字のトークンを出力に含める。このとき空白はラティスにも残るため、他のトークンもデフォルトの出力と変わることがある（デフォルトでは空白は出力から除去され、辞書の `metadata.json` で無効にしていない限り（SudachiDict は無効）、MeCab と同様にラティス上で読み飛ばされる）
 - `--disable-skip-whitespace`: 空白を読み飛ばさず、独立したノード（空白の見出し語か `SPACE` の未知語）としてラティスに残す（出力からは引き続き除去する。v7 より前の動作）。そのノードの連接コストがすべて 0 の ko-dic では、空白のたびに連接の文脈が途切れる。読み飛ばしは、`metadata.json` で無効にしていない辞書（SudachiDict は無効）ではデフォルトで有効。`--keep-whitespace` と併用した場合は効果がない。[Segmenter](../lindera/segmenter.md#空白文字の扱い) のドキュメントを参照
 - `--max-grouping-len`: 未知語グルーピングの上限（先頭を除いた文字数。MeCab の `max-grouping-size` に相当し、MeCab のデフォルトは 24）。上限は各位置で判定され、ラン（MeCab と同じく、どの文字も直前の文字と `char.def` の文字種を共有する連続）が上限を超える位置ではグルーピング候補を出さず、1 文字候補（および候補ラダーと辞書語）が残ります。残りの末尾は上限に収まった時点で再びグルーピングされるため、未知語トークンは最長で上限 + 1 文字になります。`0` または省略: 無制限。例は [Segmenter](../lindera/segmenter.md) のドキュメントを参照
@@ -612,6 +612,24 @@ Linderaは、文字フィルタ、トークナイザー、トークンフィル�
 もも    名詞,一般,*,*,*,*,もも,モモ,モモ
 もも    名詞,一般,*,*,*,*,もも,モモ,モモ
 EOS
+```
+
+フィルタは `<name>:<JSON of its arguments>` で書きます。引数の要らないフィルタは、名前だけで書けます。`<name>:{}` と同じ意味です。Lindera 7.1 以前では、`:{}` が必要です。
+
+```shell
+% echo "走った" | lindera tokenize --dict embedded://ipadic --output wakati \
+  --token-filter japanese_base_form
+```
+
+```text
+走る た
+```
+
+引数が必須のフィルタを名前だけで書くと、そのフィルタ自身のエラーになります（`japanese_keep_tags` なら `tags is required`）。`:` で終わるフラグと、JSON として読めない引数は、フラグを示すエラーになります。
+
+```text
+Error: LinderaError { kind: Args, source: token filter `japanese_base_form:`: nothing follows the `:` of the filter japanese_base_form; write `japanese_base_form` for no arguments, or `japanese_base_form:{"key": value}` }
+Error: LinderaError { kind: Args, source: token filter `length:{min}`: the arguments of the filter length are not JSON (key must be a string at line 1 column 2); write `length` for no arguments, or `length:{"key": value}` }
 ```
 
 ## dictionary

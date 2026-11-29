@@ -308,14 +308,15 @@ impl TokenFilterLoader {
     ///
     /// # Errors
     ///
-    /// - If the CLI flag cannot be parsed, an error is returned.
+    /// - If the CLI flag cannot be parsed, an error is returned: a flag is `<name>`, for a filter
+    ///   with no arguments, or `<name>:<JSON of the arguments>`.
     /// - If the filter kind or its configuration is invalid, an error is returned during the filter loading process.
     ///
     /// # Details
     ///
     /// - The CLI flag is parsed into a filter kind and arguments. These are then used to load the appropriate token filter using the `load_from_value` function.
     pub fn load_from_cli_flag(cli_flag: &str) -> LinderaResult<BoxTokenFilter> {
-        let (kind, args) = parse_cli_flag(cli_flag)?;
+        let (kind, args) = parse_cli_flag("token", cli_flag)?;
 
         let character_filter = Self::load_from_value(kind, &args)?;
 
@@ -340,5 +341,87 @@ mod tests {
                 .to_string()
                 .contains("unsupported token filter: no_such_filter")
         );
+    }
+
+    /// The filters that have no argument, or a default for each.
+    const WITHOUT_ARGUMENTS: [&str; 11] = [
+        "japanese_base_form",
+        "japanese_dependency_pair",
+        "japanese_number",
+        "japanese_reading_form",
+        "korean_decompound",
+        "korean_number",
+        "korean_reading_form",
+        "length",
+        "lowercase",
+        "remove_diacritical_mark",
+        "uppercase",
+    ];
+
+    #[test]
+    fn a_flag_with_the_name_alone_loads_a_filter_without_arguments() {
+        for kind in WITHOUT_ARGUMENTS {
+            let filter = TokenFilterLoader::load_from_cli_flag(kind)
+                .unwrap_or_else(|error| panic!("{kind}: {error}"));
+            assert_eq!(filter.name(), kind);
+            // As the empty object does.
+            let with_object = TokenFilterLoader::load_from_cli_flag(&format!("{kind}:{{}}"))
+                .unwrap_or_else(|error| panic!("{kind}:{{}}: {error}"));
+            assert_eq!(with_object.name(), kind);
+        }
+    }
+
+    #[test]
+    fn a_flag_with_the_name_alone_of_a_filter_that_requires_an_argument_gives_its_error() {
+        for (kind, message) in [
+            ("japanese_keep_tags", "tags is required"),
+            ("japanese_kana", "missing kind config."),
+            ("stop_words", "words is required"),
+            ("mapping", "mapping must be an object."),
+        ] {
+            let error = TokenFilterLoader::load_from_cli_flag(kind).err().unwrap();
+            assert!(error.to_string().contains(message), "{kind}: {error}");
+            // The same error as with the empty object.
+            let with_object = TokenFilterLoader::load_from_cli_flag(&format!("{kind}:{{}}"))
+                .err()
+                .unwrap();
+            assert_eq!(error.to_string(), with_object.to_string(), "{kind}");
+        }
+        let error = TokenFilterLoader::load_from_cli_flag("no_such_filter")
+            .err()
+            .unwrap();
+        assert!(
+            error
+                .to_string()
+                .contains("unsupported token filter: no_such_filter"),
+            "{error}"
+        );
+    }
+
+    #[test]
+    fn a_flag_that_cannot_be_read_names_the_token_filter() {
+        let error = TokenFilterLoader::load_from_cli_flag("lowercase:")
+            .err()
+            .unwrap();
+        assert_eq!(error.kind(), LinderaErrorKind::Args);
+        assert!(
+            error.to_string().contains(
+                "token filter `lowercase:`: nothing follows the `:` of the filter lowercase"
+            ),
+            "{error}"
+        );
+        let error = TokenFilterLoader::load_from_cli_flag("length:{min}")
+            .err()
+            .unwrap();
+        assert_eq!(error.kind(), LinderaErrorKind::Args);
+        assert!(
+            error.to_string().contains(
+                "token filter `length:{min}`: the arguments of the filter length are not JSON"
+            ),
+            "{error}"
+        );
+        // With arguments, as before.
+        let filter = TokenFilterLoader::load_from_cli_flag(r#"length:{"min": 2}"#).unwrap();
+        assert_eq!(filter.name(), "length");
     }
 }

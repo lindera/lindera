@@ -219,7 +219,7 @@ japanese_dependency: token 1 ("赤い") is at position 2 with a length of 1: an 
 ```shell
 echo '頭痛を治す薬。' | lindera tokenize --dict embedded://ipadic --output wakati \
     --token-filter 'japanese_dependency:{"model":"ipadic.model"}' \
-    --token-filter 'japanese_dependency_pair:{}'
+    --token-filter japanese_dependency_pair
 ```
 
 ```text
