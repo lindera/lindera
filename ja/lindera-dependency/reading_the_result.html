@@ -568,6 +568,7 @@ fn main() -&gt; lindera::LinderaResult&lt;()&gt; {
 </ul>
 <p>7.2.0 からは、トークンフィルター <a href="./token_filter.html#%E4%BF%82%E3%82%8A%E5%8F%97%E3%81%91%E3%83%9A%E3%82%A2"><code>japanese_dependency_pair</code></a>が、このペアをトークナイザーの中で作ります。1 つのフィルターが 1 つの形を出します。上のようなプログラムを書けない場所では設定ファイルにこのフィルターを書き、ペアのフィールドのトークナイザーにもこのフィルターを付けます。</p>
 <p>検索エンジンで動く例は <a href="https://github.com/lindera/lindera-tantivy#search-with-dependency-pairs">lindera-tantivy</a> にあります。<code>examples/dependency_pairs.rs</code> が 11 件の文書のペアを Tantivy の索引に入れ、README が 3 つのクエリについて、語だけの順位とペアを加えた順位を並べて示しています。</p>
+<p>同じ例を SQLite で動かしたものが <a href="https://github.com/lindera/lindera-sqlite#search-with-dependency-pairs">lindera-sqlite</a> にあります。文書とクエリは同じです。<code>e2e/examples/dependency_pairs/main.rs</code> は、テキストを Lindera のトークナイザーの FTS5 の表に、ペアを通常の表に入れます。FTS5 のトークナイザーは、ペアを索引に渡せないためです。1 つの SQL 文が、文書の <code>bm25()</code> に、クエリのペアごとの重みを足します。</p>
 <h3 id="並びの一致関係の一致意味の近さ"><a class="header" href="#並びの一致関係の一致意味の近さ">並びの一致、関係の一致、意味の近さ</a></h3>
 <p>3 種類の検索は、それぞれ別のものを見ます。</p>
 <div class="table-wrapper"><table><thead><tr><th>検索</th><th>一致させるもの</th><th>性格</th></tr></thead><tbody>

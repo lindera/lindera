@@ -568,6 +568,7 @@ fn main() -&gt; lindera::LinderaResult&lt;()&gt; {
 </ul>
 <p>From 7.2.0 on, the token filter <a href="./token_filter.html#dependency-pairs"><code>japanese_dependency_pair</code></a> makes these pairs inside the tokenizer, one form for a filter. It is what a configuration file names where a program like the one above cannot be written, and what a tokenizer of a field of pairs has.</p>
 <p><a href="https://github.com/lindera/lindera-tantivy#search-with-dependency-pairs">lindera-tantivy</a> has an example that runs on a search engine: its <code>examples/dependency_pairs.rs</code> indexes the pairs of eleven documents with Tantivy, and its README shows the ranking of three queries by the words alone next to the ranking with the pairs.</p>
+<p><a href="https://github.com/lindera/lindera-sqlite#search-with-dependency-pairs">lindera-sqlite</a> has the same example on SQLite, with the same documents and queries. Its <code>e2e/examples/dependency_pairs/main.rs</code> keeps the text in an FTS5 table with the Lindera tokenizer and the pairs in a plain table, since a tokenizer of FTS5 passes no pair to the index, and one statement adds a weight for each pair of the query to the <code>bm25()</code> of a document.</p>
 <h3 id="order-relation-or-meaning"><a class="header" href="#order-relation-or-meaning">Order, relation or meaning</a></h3>
 <p>Three kinds of search look at three things:</p>
 <div class="table-wrapper"><table><thead><tr><th>Search</th><th>What has to match</th><th>What it is</th></tr></thead><tbody>
