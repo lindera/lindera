@@ -449,6 +449,8 @@ From 7.2.0 on, the token filter [`japanese_dependency_pair`](./token_filter.md#d
 
 [lindera-tantivy](https://github.com/lindera/lindera-tantivy#search-with-dependency-pairs) has an example that runs on a search engine: its `examples/dependency_pairs.rs` indexes the pairs of eleven documents with Tantivy, and its README shows the ranking of three queries by the words alone next to the ranking with the pairs.
 
+[lindera-sqlite](https://github.com/lindera/lindera-sqlite#search-with-dependency-pairs) has the same example on SQLite, with the same documents and queries. Its `e2e/examples/dependency_pairs/main.rs` keeps the text in an FTS5 table with the Lindera tokenizer and the pairs in a plain table, since a tokenizer of FTS5 passes no pair to the index, and one statement adds a weight for each pair of the query to the `bm25()` of a document.
+
 ### Order, relation or meaning
 
 Three kinds of search look at three things:

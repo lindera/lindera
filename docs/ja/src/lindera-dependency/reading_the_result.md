@@ -449,6 +449,8 @@ fn main() -> lindera::LinderaResult<()> {
 
 検索エンジンで動く例は [lindera-tantivy](https://github.com/lindera/lindera-tantivy#search-with-dependency-pairs) にあります。`examples/dependency_pairs.rs` が 11 件の文書のペアを Tantivy の索引に入れ、README が 3 つのクエリについて、語だけの順位とペアを加えた順位を並べて示しています。
 
+同じ例を SQLite で動かしたものが [lindera-sqlite](https://github.com/lindera/lindera-sqlite#search-with-dependency-pairs) にあります。文書とクエリは同じです。`e2e/examples/dependency_pairs/main.rs` は、テキストを Lindera のトークナイザーの FTS5 の表に、ペアを通常の表に入れます。FTS5 のトークナイザーは、ペアを索引に渡せないためです。1 つの SQL 文が、文書の `bm25()` に、クエリのペアごとの重みを足します。
+
 ### 並びの一致、関係の一致、意味の近さ
 
 3 種類の検索は、それぞれ別のものを見ます。
