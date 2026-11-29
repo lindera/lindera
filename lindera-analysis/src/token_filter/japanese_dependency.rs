@@ -1073,7 +1073,11 @@ mod tests {
         );
     }
 
-    /// The JSON of the tokens of a text, with a filter.
+    /// The JSON of the tokens of a text, with a filter. Only the test of
+    /// the embedded model calls it, so it is in the builds that test has:
+    /// without the attribute, clippy fails on it as dead code in a build
+    /// with `dependency` and no embedded model for IPADIC (#1506).
+    #[cfg(feature = "embed-dependency-ipadic")]
     fn values(filter: JapaneseDependencyTokenFilter) -> Vec<Value> {
         let mut tokenizer = tokenizer();
         tokenizer.append_token_filter(BoxTokenFilter::from(filter));
