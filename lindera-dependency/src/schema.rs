@@ -59,16 +59,17 @@ pub use symbols::{Marks, SurfaceRule, Symbols};
 
 use crate::bytes::{Reader, push_u32};
 use crate::error::{Error, Result};
-use crate::morpheme::{Morpheme, is_space};
+use crate::morpheme::{Morpheme, is_sentence_end, is_space};
 
 /// The value that stands for a column the schema does not have, in its
 /// bytes.
 const NO_COLUMN: u32 = u32::MAX;
 
 /// The first version of the model file whose schema holds
-/// [`Schema::head_fallback`]. In an older file the schema ends with the rule
-/// of the head, and the head word of a bunsetsu without one is its first
-/// morpheme.
+/// [`Schema::head_fallback`] and [`Schema::sentence_split`]. In an older
+/// file the schema ends with the rule of the head: the head word of a
+/// bunsetsu without one is its first morpheme, and a text is not cut into
+/// sentences.
 const HEAD_FALLBACK_VERSION: u32 = 4;
 
 /// The value of a feature column that holds nothing.
@@ -194,6 +195,54 @@ impl HeadFallback {
     }
 }
 
+/// Whether a chunker cuts a text into sentences before it gives it to its
+/// model.
+///
+/// A chunker is trained on sentences, and no sentence of its training data
+/// goes on after its period: what a model does with the word after a `。` in
+/// the middle of a text is not learned. With [`SentenceSplit::AfterEnds`]
+/// the chunker cuts the text there and gives each part to the model on its
+/// own ([`Schema::sentence_starts`]).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum SentenceSplit {
+    /// The text is one sentence for the model. What CaboCha does, so the
+    /// schema of a model converted from CaboCha has it, and so does the
+    /// schema of a model file older than the version 4, which has no such
+    /// setting.
+    #[default]
+    None,
+    /// The text is cut after each sentence end
+    /// ([`is_sentence_end`]). The schemas
+    /// of this crate have it.
+    AfterEnds,
+}
+
+impl SentenceSplit {
+    /// The two settings with their codes in a model file.
+    const ALL: [(SentenceSplit, u8); 2] = [(SentenceSplit::None, 0), (SentenceSplit::AfterEnds, 1)];
+
+    /// The code of the setting in the bytes of a model.
+    fn code(self) -> u8 {
+        Self::ALL
+            .iter()
+            .find(|(split, _)| *split == self)
+            .map_or(0, |(_, code)| *code)
+    }
+
+    /// The setting of a code, or the error of a code that is not one.
+    fn from_code(code: u8) -> Result<Self> {
+        Self::ALL
+            .iter()
+            .find(|(_, one)| *one == code)
+            .map(|(split, _)| *split)
+            .ok_or_else(|| {
+                Error::Schema(format!(
+                    "{code} is not the code of a way to cut a text into sentences"
+                ))
+            })
+    }
+}
+
 /// What is known about a dictionary: which feature columns hold the part of
 /// speech, the conjugation and the base form, which morphemes are function
 /// words, which are not heads, and which are symbols.
@@ -234,6 +283,9 @@ pub struct Schema {
     pub head_rule: HeadRule,
     /// The head word of a bunsetsu in which the rule finds none.
     pub head_fallback: HeadFallback,
+    /// Whether a chunker cuts a text into sentences before it gives it to
+    /// its model.
+    pub sentence_split: SentenceSplit,
 }
 
 impl Schema {
@@ -311,6 +363,7 @@ impl Schema {
             normalization: Normalization::default(),
             head_rule: HeadRule::FunctionWordsApart,
             head_fallback: HeadFallback::FirstWord,
+            sentence_split: SentenceSplit::AfterEnds,
         }
     }
 
@@ -406,6 +459,7 @@ impl Schema {
             normalization: Normalization::default(),
             head_rule: HeadRule::FunctionWordsApart,
             head_fallback: HeadFallback::FirstWord,
+            sentence_split: SentenceSplit::AfterEnds,
         }
     }
 
@@ -512,6 +566,97 @@ impl Schema {
             function = head;
         }
         Some((head, function))
+    }
+
+    /// Where the sentences of a text start, for a chunker: the words at
+    /// which it cuts the text, so that its model is given one sentence at a
+    /// time.
+    ///
+    /// With [`SentenceSplit::AfterEnds`], a sentence end
+    /// ([`is_sentence_end`]) takes the
+    /// ends and the closing brackets that follow it, and the word after
+    /// them starts a sentence: 読んだ / 。 / 面白かっ / た is cut before
+    /// 面白かっ. Two cases are left whole, where the word after the end
+    /// belongs to the bunsetsu of a quotation:
+    ///
+    /// - a function word after a closing bracket, as と in
+    ///   …。 / 」 / と / 言っ / た;
+    /// - the particle of a quotation, と or って, also without a bracket, as
+    ///   in …な / の / か / ？ / と / 、.
+    ///
+    /// Another function word without a closing bracket starts a sentence as
+    /// any word does: …。 / だ / が, and …。 / で / も, which UniDic gives as
+    /// two particles.
+    ///
+    /// # Arguments
+    ///
+    /// * `words` - The words of the text: its morphemes without the spaces.
+    ///
+    /// # Returns
+    ///
+    /// The indices of the words that start a sentence, in order, each
+    /// larger than 0: the first word starts one in any case and is not
+    /// listed. Empty with [`SentenceSplit::None`], and for a text of one
+    /// sentence.
+    pub fn sentence_starts<M: Morpheme>(&self, words: &[M]) -> Vec<usize> {
+        let mut starts = Vec::new();
+        if self.sentence_split == SentenceSplit::None {
+            return starts;
+        }
+        let mut index = 0;
+        while index < words.len() {
+            if !is_sentence_end(&words[index], words.get(index + 1)) {
+                index += 1;
+                continue;
+            }
+            index += 1;
+            // What follows and still belongs to the sentence.
+            let mut closed = false;
+            while index < words.len()
+                && (is_sentence_end(&words[index], words.get(index + 1))
+                    || self.is_close_bracket(&words[index]))
+            {
+                closed |= self.is_close_bracket(&words[index]);
+                index += 1;
+            }
+            if index < words.len()
+                && !self.is_quotation_particle(words, index)
+                && !(closed && self.is_function_word(words, index))
+            {
+                starts.push(index);
+            }
+        }
+        starts
+    }
+
+    /// Whether a morpheme is a particle that closes a quotation: と or って.
+    ///
+    /// # Arguments
+    ///
+    /// * `morphemes` - The morphemes around it.
+    /// * `index` - Its index among them.
+    ///
+    /// # Returns
+    ///
+    /// Whether it is a particle of the schema with one of the two surfaces.
+    fn is_quotation_particle<M: Morpheme>(&self, morphemes: &[M], index: usize) -> bool {
+        matches!(morphemes[index].surface(), "と" | "って") && self.is_particle(morphemes, index)
+    }
+
+    /// Whether a morpheme matches a function word pattern of the schema.
+    ///
+    /// # Arguments
+    ///
+    /// * `morphemes` - The morphemes around it.
+    /// * `index` - Its index among them.
+    ///
+    /// # Returns
+    ///
+    /// Whether one of [`Schema::function_words`] matches it.
+    fn is_function_word<M: Morpheme>(&self, morphemes: &[M], index: usize) -> bool {
+        self.function_words
+            .iter()
+            .any(|one| one.matches(self, morphemes, index))
     }
 
     /// The first morpheme of a bunsetsu that is a word, for
@@ -783,6 +928,7 @@ impl Schema {
         self.normalization.write(bytes);
         bytes.push(self.head_rule.code());
         bytes.push(self.head_fallback.code());
+        bytes.push(self.sentence_split.code());
     }
 
     /// Reads a schema from the bytes of a model.
@@ -816,6 +962,17 @@ impl Schema {
         let not_heads = patterns()?;
         let particles = patterns()?;
         let lexicalized = patterns()?;
+        let symbols = Symbols::read(reader)?;
+        let normalization = Normalization::read(reader)?;
+        let head_rule = HeadRule::from_code(reader.u8()?)?;
+        let (head_fallback, sentence_split) = if version >= HEAD_FALLBACK_VERSION {
+            (
+                HeadFallback::from_code(reader.u8()?)?,
+                SentenceSplit::from_code(reader.u8()?)?,
+            )
+        } else {
+            (HeadFallback::FirstMorpheme, SentenceSplit::None)
+        };
         Ok(Self {
             part_of_speech: start..end,
             conjugation_type,
@@ -825,14 +982,11 @@ impl Schema {
             not_heads,
             particles,
             lexicalized,
-            symbols: Symbols::read(reader)?,
-            normalization: Normalization::read(reader)?,
-            head_rule: HeadRule::from_code(reader.u8()?)?,
-            head_fallback: if version >= HEAD_FALLBACK_VERSION {
-                HeadFallback::from_code(reader.u8()?)?
-            } else {
-                HeadFallback::FirstMorpheme
-            },
+            symbols,
+            normalization,
+            head_rule,
+            head_fallback,
+            sentence_split,
         })
     }
 }
@@ -1412,8 +1566,8 @@ mod tests {
             };
             let mut bytes = Vec::new();
             schema.write(&mut bytes);
-            // The rule is the byte before the last of a schema.
-            assert_eq!(bytes[bytes.len() - 2], code);
+            // The rule is the third byte from the end of a schema.
+            assert_eq!(bytes[bytes.len() - 3], code);
             let mut reader = Reader::new(&bytes, "test bytes", Error::Chunker);
             assert_eq!(
                 Schema::read(&mut reader, crate::model::VERSION).unwrap(),
@@ -1424,7 +1578,7 @@ mod tests {
         // A byte that is not a rule is refused.
         let mut bytes = Vec::new();
         last_words().write(&mut bytes);
-        let rule = bytes.len() - 2;
+        let rule = bytes.len() - 3;
         bytes[rule] = 2;
         let mut reader = Reader::new(&bytes, "test bytes", Error::Chunker);
         assert_eq!(
@@ -1684,6 +1838,244 @@ mod tests {
             };
             let mut bytes = Vec::new();
             schema.write(&mut bytes);
+            // It is the byte before the last of a schema.
+            assert_eq!(bytes[bytes.len() - 2], code);
+            let mut reader = Reader::new(&bytes, "test bytes", Error::Chunker);
+            assert_eq!(
+                Schema::read(&mut reader, crate::model::VERSION).unwrap(),
+                schema
+            );
+            assert_eq!(reader.remaining(), 0);
+        }
+        // A byte that is not one is refused.
+        let mut bytes = Vec::new();
+        last_words().write(&mut bytes);
+        let fallback = bytes.len() - 2;
+        bytes[fallback] = 2;
+        let mut reader = Reader::new(&bytes, "test bytes", Error::Chunker);
+        assert_eq!(
+            Schema::read(&mut reader, crate::model::VERSION)
+                .unwrap_err()
+                .to_string(),
+            "2 is not the code of a head word for a bunsetsu without one"
+        );
+    }
+
+    #[test]
+    fn the_schema_of_a_file_of_version_3_ends_with_the_rule_and_takes_the_first_morpheme() {
+        // What the version 3 wrote: the bytes of today without the last
+        // two.
+        let schema = Schema {
+            head_fallback: HeadFallback::FirstWord,
+            sentence_split: SentenceSplit::AfterEnds,
+            ..last_words()
+        };
+        let mut bytes = Vec::new();
+        schema.write(&mut bytes);
+        bytes.pop();
+        bytes.pop();
+        let mut reader = Reader::new(&bytes, "test bytes", Error::Chunker);
+        let read = Schema::read(&mut reader, 3).unwrap();
+        assert_eq!(reader.remaining(), 0);
+        assert_eq!(
+            read,
+            Schema {
+                head_fallback: HeadFallback::FirstMorpheme,
+                sentence_split: SentenceSplit::None,
+                ..schema
+            }
+        );
+        // Read as the version 4, the same bytes end early.
+        let mut reader = Reader::new(&bytes, "test bytes", Error::Chunker);
+        assert!(Schema::read(&mut reader, 4).is_err());
+    }
+
+    const HATENA: (&str, &str) = ("？", "記号,一般,*,*,*,*,？,？,？");
+
+    /// The words at which the schema of IPADIC cuts a text.
+    fn starts(pairs: &[(&str, &str)]) -> Vec<usize> {
+        Schema::ipadic().sentence_starts(&morphemes(pairs))
+    }
+
+    #[test]
+    fn the_schemas_of_this_crate_cut_a_text_into_sentences() {
+        assert_eq!(Schema::ipadic().sentence_split, SentenceSplit::AfterEnds);
+        assert_eq!(Schema::unidic().sentence_split, SentenceSplit::AfterEnds);
+        assert_eq!(Schema::default().sentence_split, SentenceSplit::None);
+    }
+
+    /// The schema of a model converted from CaboCha's: the `cabocha` module
+    /// is behind the `train` feature.
+    #[cfg(feature = "train")]
+    #[test]
+    fn the_schemas_of_cabocha_do_not_cut_a_text() {
+        use crate::cabocha::{self, PartOfSpeechSet};
+
+        for set in [
+            PartOfSpeechSet::Ipa,
+            PartOfSpeechSet::Juman,
+            PartOfSpeechSet::Unidic,
+        ] {
+            let schema = cabocha::schema(set);
+            assert_eq!(schema.sentence_split, SentenceSplit::None, "{set:?}");
+            assert!(
+                schema
+                    .sentence_starts(&morphemes(&[HON, MARU, HON, WO]))
+                    .is_empty(),
+                "{set:?}"
+            );
+        }
+    }
+
+    #[test]
+    fn a_text_is_cut_after_its_sentence_ends() {
+        // 本 / 。 / 本 / を: the word after the period starts a sentence.
+        assert_eq!(starts(&[HON, MARU, HON, WO]), [2]);
+        // A sentence of its own has no start but its first word.
+        assert!(starts(&[HON, WO, YOMU, MARU]).is_empty());
+        assert!(starts(&[HON, WO, YOMU]).is_empty());
+        assert!(starts(&[]).is_empty());
+        // Three sentences, the second one a word alone.
+        assert_eq!(starts(&[HON, MARU, YOMU, MARU, HON, MARU]), [2, 4]);
+        // ？ and ！ end a sentence as 。 does, and ends in a row are one.
+        assert_eq!(starts(&[HON, HATENA, HON]), [2]);
+        assert_eq!(starts(&[HON, HATENA, HATENA, MARU, HON]), [4]);
+        assert_eq!(
+            starts(&[HON, ("！？", "記号,一般,*,*,*,*,*,*,*"), HON]),
+            [2]
+        );
+        // A comma ends nothing.
+        assert!(starts(&[HON, TEN, HON]).is_empty());
+    }
+
+    #[test]
+    fn a_closing_bracket_stays_with_the_sentence_it_closes() {
+        // 「 / 本 / 。 / 」 / 本: the bracket is of the first sentence.
+        assert_eq!(starts(&[KAGI, HON, MARU, KAGI_TOJI, HON]), [4]);
+        // Nothing after the bracket: one sentence.
+        assert!(starts(&[KAGI, HON, MARU, KAGI_TOJI]).is_empty());
+        // An opening bracket starts the next sentence.
+        assert_eq!(starts(&[HON, MARU, KAGI, HON, KAGI_TOJI]), [2]);
+    }
+
+    #[test]
+    fn a_function_word_after_a_closing_bracket_does_not_start_a_sentence() {
+        // 「 / 本 / を / 読む / 。 / 」 / と / 読む: と is of the bunsetsu of
+        // the quotation.
+        assert!(starts(&[KAGI, HON, WO, YOMU, MARU, KAGI_TOJI, TO, YOMU]).is_empty());
+        // An auxiliary too: …。 / 」 / だ.
+        assert!(starts(&[KAGI, HON, MARU, KAGI_TOJI, DA]).is_empty());
+        // The sentence in the quotation that is not the last one is cut,
+        // and the function word after the bracket is not.
+        assert_eq!(
+            starts(&[KAGI, YOMU, MARU, HON, WO, YOMU, MARU, KAGI_TOJI, TO, YOMU]),
+            [3]
+        );
+        // Without a closing bracket, a function word starts a sentence as
+        // any word does: 読む / 。 / だ / が (だが).
+        assert_eq!(starts(&[YOMU, MARU, DA, GA, HON]), [2]);
+        assert_eq!(starts(&[YOMU, MARU, DE, HON]), [2]);
+        assert_eq!(starts(&[YOMU, MARU, NI, HON]), [2]);
+        // A word that is no function word starts one after a bracket.
+        assert_eq!(starts(&[KAGI, YOMU, MARU, KAGI_TOJI, HON, WO]), [4]);
+    }
+
+    #[test]
+    fn the_particle_of_a_quotation_does_not_start_a_sentence() {
+        // 読む / ？ / と / 、 / 読む: a quotation without brackets.
+        assert!(starts(&[YOMU, HATENA, TO, TEN, YOMU]).is_empty());
+        assert!(starts(&[YOMU, MARU, TO, YOMU]).is_empty());
+        let tte = ("って", "助詞,格助詞,連語,*,*,*,って,ッテ,ッテ");
+        assert!(starts(&[YOMU, HATENA, tte, YOMU]).is_empty());
+        // The sentence before it in the same text is cut.
+        assert_eq!(starts(&[YOMU, HATENA, HON, HATENA, TO, YOMU]), [2]);
+        // と that is no particle starts a sentence: by the part of speech,
+        // and not by the surface alone.
+        let noun = ("と", "名詞,一般,*,*,*,*,と,ト,ト");
+        assert_eq!(starts(&[YOMU, MARU, noun, YOMU]), [2]);
+        // The other particles do: UniDic gives でも as で / も, and
+        // にもかかわらず as に / も / ….
+        let schema = Schema::unidic();
+        let text = [
+            unidic("本", "名詞,普通名詞", "本"),
+            unidic("。", "補助記号,句点", "。"),
+            unidic("で", "助詞,格助詞", "で"),
+            unidic("も", "助詞,係助詞", "も"),
+            unidic("本", "名詞,普通名詞", "本"),
+        ];
+        assert_eq!(schema.sentence_starts(&text), [2]);
+        let text = [
+            unidic("本", "名詞,普通名詞", "本"),
+            unidic("？", "補助記号,句点", "？"),
+            unidic("と", "助詞,格助詞", "と"),
+            unidic("本", "名詞,普通名詞", "本"),
+        ];
+        assert!(schema.sentence_starts(&text).is_empty());
+    }
+
+    #[test]
+    fn a_half_width_period_and_a_period_before_a_digit_end_nothing() {
+        // IPADIC: 4 / . / 20.
+        let digits = |surface: &'static str| (surface, "名詞,数,*,*,*,*,*");
+        assert!(starts(&[digits("4"), (".", "記号,句点,*,*,*,*,.,.,."), digits("20")]).is_empty());
+        // ３ / ． / １４ is a number, and 本 / ． / 本 two sentences.
+        let wide = ("．", "記号,句点,*,*,*,*,．,．,．");
+        assert!(starts(&[digits("３"), wide, digits("１４")]).is_empty());
+        assert_eq!(starts(&[HON, wide, HON]), [2]);
+        // UniDic calls the half-width period 補助記号,句点: 1 / . / 060 is
+        // one number, and L / . / E / . / D one word.
+        let schema = Schema::unidic();
+        let dot = || unidic(".", "補助記号,句点", ".");
+        let number = [
+            unidic("1", "名詞,数詞", "1"),
+            dot(),
+            unidic("060", "名詞,数詞", "060"),
+        ];
+        assert!(schema.sentence_starts(&number).is_empty());
+        let letters = [
+            unidic("L", "記号,文字", "L"),
+            dot(),
+            unidic("E", "記号,文字", "E"),
+            dot(),
+            unidic("D", "記号,文字", "D"),
+        ];
+        assert!(schema.sentence_starts(&letters).is_empty());
+        // And cuts after 。 as IPADIC does.
+        let text = [
+            unidic("本", "名詞,普通名詞", "本"),
+            unidic("。", "補助記号,句点", "。"),
+            unidic("本", "名詞,普通名詞", "本"),
+        ];
+        assert_eq!(schema.sentence_starts(&text), [2]);
+    }
+
+    #[test]
+    fn a_schema_that_does_not_cut_gives_no_start() {
+        let whole = Schema {
+            sentence_split: SentenceSplit::None,
+            ..Schema::ipadic()
+        };
+        for text in [
+            &[HON, MARU, HON, WO][..],
+            &[HON, HATENA, HON],
+            &[KAGI, HON, MARU, KAGI_TOJI, HON],
+        ] {
+            assert!(whole.sentence_starts(&morphemes(text)).is_empty());
+            assert!(!starts(text).is_empty());
+        }
+    }
+
+    #[test]
+    fn the_cut_into_sentences_comes_back_from_the_bytes() {
+        for (split, code) in SentenceSplit::ALL {
+            assert_eq!(split.code(), code);
+            assert_eq!(SentenceSplit::from_code(code).unwrap(), split);
+            let schema = Schema {
+                sentence_split: split,
+                ..last_words()
+            };
+            let mut bytes = Vec::new();
+            schema.write(&mut bytes);
             // It is the last byte of a schema.
             assert_eq!(bytes.last(), Some(&code));
             let mut reader = Reader::new(&bytes, "test bytes", Error::Chunker);
@@ -1702,32 +2094,7 @@ mod tests {
             Schema::read(&mut reader, crate::model::VERSION)
                 .unwrap_err()
                 .to_string(),
-            "2 is not the code of a head word for a bunsetsu without one"
+            "2 is not the code of a way to cut a text into sentences"
         );
-    }
-
-    #[test]
-    fn the_schema_of_a_file_of_version_3_ends_with_the_rule_and_takes_the_first_morpheme() {
-        // What the version 3 wrote: the bytes of today without the last.
-        let schema = Schema {
-            head_fallback: HeadFallback::FirstWord,
-            ..last_words()
-        };
-        let mut bytes = Vec::new();
-        schema.write(&mut bytes);
-        bytes.pop();
-        let mut reader = Reader::new(&bytes, "test bytes", Error::Chunker);
-        let read = Schema::read(&mut reader, 3).unwrap();
-        assert_eq!(reader.remaining(), 0);
-        assert_eq!(
-            read,
-            Schema {
-                head_fallback: HeadFallback::FirstMorpheme,
-                ..schema
-            }
-        );
-        // Read as the version 4, the same bytes end early.
-        let mut reader = Reader::new(&bytes, "test bytes", Error::Chunker);
-        assert!(Schema::read(&mut reader, 4).is_err());
     }
 }

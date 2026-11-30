@@ -196,6 +196,12 @@ impl<D: ChunkerData> Chunker<D> {
     /// after it, and the spaces at the end of the sentence in the last
     /// bunsetsu. A sentence of spaces alone is one bunsetsu.
     ///
+    /// A text of several sentences is cut after each sentence end when the
+    /// schema of the model says so ([`Schema::sentence_starts`]), and each
+    /// part is given to the model on its own: a word after a `。` starts a
+    /// bunsetsu, inside brackets as outside. The model was trained on
+    /// sentences, and has seen no word after a period.
+    ///
     /// [`Error::Dictionary`](crate::Error::Dictionary) for a morpheme with
     /// fewer feature columns than the schema of the model reads
     /// ([`Schema::check`]): it is not of the dictionary of the model.
@@ -203,10 +209,10 @@ impl<D: ChunkerData> Chunker<D> {
         self.model.schema().check(morphemes)?;
         let words = words(morphemes);
         let labels = if words.len() == morphemes.len() {
-            self.labels(&self.features(morphemes))
+            self.labels_of_sentences(morphemes)
         } else {
             let kept: Vec<&M> = words.iter().map(|&index| &morphemes[index]).collect();
-            self.labels(&self.features(&kept))
+            self.labels_of_sentences(&kept)
         };
         let mut bunsetsu: Vec<Range<usize>> = Vec::new();
         for (position, label) in labels.iter().enumerate() {
@@ -229,6 +235,33 @@ impl<D: ChunkerData> Chunker<D> {
             None => {}
         }
         Ok(bunsetsu)
+    }
+}
+
+impl<D: ChunkerData> Chunker<D> {
+    /// The labels of the words of a text, each sentence of it decoded on
+    /// its own.
+    ///
+    /// # Arguments
+    ///
+    /// * `words` - The words of the text: its morphemes without the spaces.
+    ///
+    /// # Returns
+    ///
+    /// One label per word. The first word of each sentence
+    /// ([`Schema::sentence_starts`]) has [`Label::Begin`].
+    fn labels_of_sentences<M: Morpheme>(&self, words: &[M]) -> Vec<Label> {
+        let starts = self.model.schema().sentence_starts(words);
+        if starts.is_empty() {
+            return self.labels(&self.features(words));
+        }
+        let mut labels = Vec::with_capacity(words.len());
+        let mut from = 0;
+        for to in starts.into_iter().chain([words.len()]) {
+            labels.extend(self.labels(&self.features(&words[from..to])));
+            from = to;
+        }
+        labels
     }
 }
 
@@ -407,5 +440,99 @@ mod tests {
             error.to_string().starts_with("the morpheme 4 (\"を\")"),
             "{error}"
         );
+    }
+
+    /// 。 as IPADIC gives it.
+    fn period() -> LatticeMorpheme {
+        LatticeMorpheme::new("。", "記号,句点,*,*,*,*,。,。,。")
+    }
+
+    /// A chunker that never starts a bunsetsu but at the first word: with
+    /// it, a bunsetsu that starts elsewhere is the work of the cut.
+    fn continues() -> Chunker {
+        Chunker::new(model(&[], [[0.0; 3], [0.0, 0.0, 1.0], [0.0, 0.0, 1.0]]))
+    }
+
+    #[test]
+    fn a_text_of_two_sentences_is_cut_after_the_period() {
+        let chunker = continues();
+        let words = morphemes();
+        // 彼は本を読む。彼は。
+        let text = vec![
+            words[0].clone(),
+            words[1].clone(),
+            words[2].clone(),
+            words[3].clone(),
+            words[4].clone(),
+            period(),
+            words[0].clone(),
+            words[1].clone(),
+            period(),
+        ];
+        assert_eq!(chunker.model().schema().sentence_starts(&text), [6]);
+        // The model continues everywhere: one bunsetsu per sentence.
+        assert_eq!(chunker.chunk(&text).unwrap(), [0..6, 6..9]);
+        // One sentence is one bunsetsu, as before.
+        assert_eq!(chunker.chunk(&text[..6]).unwrap(), [0..6]);
+
+        // Each sentence is decoded as a sentence of its own: the labels of
+        // the text are those of its sentences, one after the other.
+        let chunker = self::chunker();
+        let first = chunker.chunk(&text[..6]).unwrap();
+        let second = chunker.chunk(&text[6..]).unwrap();
+        let mut expected = first.clone();
+        expected.extend(second.iter().map(|range| range.start + 6..range.end + 6));
+        assert_eq!(chunker.chunk(&text).unwrap(), expected);
+        assert_eq!(first.last().unwrap().end, 6);
+    }
+
+    #[test]
+    fn a_model_whose_schema_does_not_cut_gives_the_text_to_the_model_whole() {
+        use crate::schema::SentenceSplit;
+
+        let whole = |split: SentenceSplit| {
+            let cut = continues();
+            let model = cut.model();
+            Chunker::new(
+                ChunkerModel::new(
+                    Schema {
+                        sentence_split: split,
+                        ..model.schema().clone()
+                    },
+                    model.columns().to_vec(),
+                    model.template().clone(),
+                    [[0.0; 3], [0.0, 0.0, 1.0], [0.0, 0.0, 1.0]],
+                    Default::default(),
+                )
+                .unwrap(),
+            )
+        };
+        let words = morphemes();
+        let text = vec![words[0].clone(), period(), words[2].clone(), period()];
+        assert_eq!(whole(SentenceSplit::None).chunk(&text).unwrap(), [0..4]);
+        assert_eq!(
+            whole(SentenceSplit::AfterEnds).chunk(&text).unwrap(),
+            [0..2, 2..4]
+        );
+    }
+
+    #[test]
+    fn the_spaces_of_a_text_of_two_sentences_go_to_the_word_after_them() {
+        let chunker = continues();
+        let words = morphemes();
+        // 彼 。 ␣ 本 。 ␣: the space after the first period is at the start
+        // of the second sentence, and the last one in the last bunsetsu.
+        let text = vec![
+            words[0].clone(),
+            period(),
+            space(),
+            words[2].clone(),
+            period(),
+            space(),
+        ];
+        assert_eq!(chunker.chunk(&text).unwrap(), [0..2, 2..6]);
+        // A space before the period changes nothing.
+        let text = vec![words[0].clone(), space(), period(), words[2].clone()];
+        assert_eq!(chunker.chunk(&text).unwrap(), [0..3, 3..4]);
     }
 }

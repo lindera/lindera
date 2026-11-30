@@ -6,24 +6,25 @@ This guide lists what v7.2.0 changes for existing code and files. All of it is i
 
 | Change | Affects | What you do |
 | --- | --- | --- |
-| **`Schema` has a new field, `head_fallback`** | Rust code that builds a `lindera_dependency::Schema` with a struct expression that names every field | Add `head_fallback`, or end the expression with `..Schema::default()` |
+| **`Schema` has two new fields, `head_fallback` and `sentence_split`** | Rust code that builds a `lindera_dependency::Schema` with a struct expression that names every field | Add the two fields, or end the expression with `..Schema::default()` |
 | **`chunker::TrainOptions` has a new field, `unfinished_texts`** | Rust code that builds a `lindera_dependency::chunker::TrainOptions` with a struct expression that names every field | Add `unfinished_texts`, or end the expression with `..Default::default()` |
 | **`train-chunker` trains on texts it makes from the sentences** | A chunker you train: it is another model than v7.1 trained from the same data | Nothing, or `--sentences-only` for the model of v7.1 |
 | **The model file is version 4** | A program of v7.1 that is given a model file made by v7.2 | Give each program the model of its own version. v7.2 reads the model files of v7.1 |
 | **The published models are built again** | Code that compares scores, or that adds a 。 to a text without one | Nothing: the 。 is not needed any more |
+| **A text of several sentences is cut into sentences** | Code that counts on the bunsetsu of a text with a `。` in its middle | Nothing: a bunsetsu starts after the `。` |
 | **A space is no word** | Code that counts on the bunsetsu of a text with full-width spaces | Nothing: a space is no longer a bunsetsu of its own or a head word |
 
 Code that analyzes text with a model of this crate, with `lindera dependency parse` or with the token filter `japanese_dependency`, needs no change.
 
-## `Schema` has a new field
+## `Schema` has two new fields
 
-`lindera_dependency::Schema` has the field `head_fallback: HeadFallback` ([#1507](https://github.com/lindera/lindera/issues/1507)): which morpheme is the head word of a bunsetsu in which the rule finds none, such as する alone in brackets (see [A bunsetsu without a head word](./lindera-dependency/head_and_function_word.md#a-bunsetsu-without-a-head-word)). `Schema` is not `#[non_exhaustive]`, so a struct expression that names every field no longer compiles:
+`lindera_dependency::Schema` has the field `head_fallback: HeadFallback` ([#1507](https://github.com/lindera/lindera/issues/1507)): which morpheme is the head word of a bunsetsu in which the rule finds none, such as する alone in brackets (see [A bunsetsu without a head word](./lindera-dependency/head_and_function_word.md#a-bunsetsu-without-a-head-word)). It also has the field `sentence_split: SentenceSplit` ([#1512](https://github.com/lindera/lindera/issues/1512)): whether a chunker cuts a text into sentences before it gives it to its model (see [A text of several sentences](./lindera-dependency/chunking.md#a-text-of-several-sentences)). `Schema` is not `#[non_exhaustive]`, so a struct expression that names every field no longer compiles:
 
 ```text
-error[E0063]: missing field `head_fallback` in initializer of `lindera_dependency::Schema`
+error[E0063]: missing fields `head_fallback` and `sentence_split` in initializer of `lindera_dependency::Schema`
 ```
 
-Add `head_fallback: HeadFallback::FirstMorpheme`, which is what every schema did before, or `HeadFallback::FirstWord`, which is what `Schema::ipadic()` and `Schema::unidic()` have from v7.2 on. Or end the expression with `..Schema::default()`, which later fields then do not break. Code that takes `Schema::ipadic()` or `Schema::unidic()`, that ends its expression with one of them (`..Schema::ipadic()`), or that takes the schema of a model file is not affected.
+Add `head_fallback: HeadFallback::FirstMorpheme` and `sentence_split: SentenceSplit::None`, which is what every schema did before, or `HeadFallback::FirstWord` and `SentenceSplit::AfterEnds`, which is what `Schema::ipadic()` and `Schema::unidic()` have from v7.2 on. Or end the expression with `..Schema::default()`, which later fields then do not break. Code that takes `Schema::ipadic()` or `Schema::unidic()`, that ends its expression with one of them (`..Schema::ipadic()`), or that takes the schema of a model file is not affected.
 
 ## `TrainOptions` of the chunker has a new field
 
@@ -55,6 +56,13 @@ The models for IPADIC and for the three UniDic dictionaries are trained with the
 - A text that does not end with a period is cut as one that does: 人を噛んだ犬 is 人を / 噛んだ / 犬, where v7.1 gave 人を / 噛んだ犬. A 。 that was added to a query or a title for the analysis is not needed any more, and does no harm.
 - A bracket is no longer the head word of a bunsetsu such as 「する」と.
 - On the dev and test files of UD Japanese-GSD and on UD Japanese-PUD the accuracy does not differ from the one of v7.1 ([Accuracy](./lindera-dependency/parsing.md#accuracy)).
+
+## A text of several sentences is cut into sentences
+
+A chunker with a model of v7.2 cuts its text after each sentence end (`。`, `！`, `？`) and gives each part to the model on its own, inside brackets as outside ([#1512](https://github.com/lindera/lindera/issues/1512); see [A text of several sentences](./lindera-dependency/chunking.md#a-text-of-several-sentences)). In v7.1 the word after a `。` in the middle of a text often started no bunsetsu: 読んだ。 and 面白かった」と were one bunsetsu in 彼は「本を読んだ。面白かった」と言った。.
+
+- A text of one sentence is cut as before, but for the sentences that have an end inside them, such as a quotation of two sentences.
+- With a model file of v7.1, and with a model converted from CaboCha's, the text is given to the model whole, as in v7.1.
 
 ## A space is no word
 

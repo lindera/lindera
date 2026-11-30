@@ -152,6 +152,7 @@ pub mod sentence;
 pub use error::{Error, Result};
 pub use morpheme::{DictionaryMorpheme, Morpheme};
 pub use schema::{
-    HeadFallback, HeadRule, Marks, Normalization, Pattern, Schema, SurfaceRule, Symbols,
+    HeadFallback, HeadRule, Marks, Normalization, Pattern, Schema, SentenceSplit, SurfaceRule,
+    Symbols,
 };
 pub use sentence::{ArcType, Bunsetsu, Sentence, Violation, tree_violations};

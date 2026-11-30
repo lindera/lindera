@@ -119,7 +119,7 @@ The archive holds one directory, `lindera-dependency-ipadic`, with three files:
 | Dictionary | IPADIC (`ipadic`), as the `lindera-ipadic` crate builds it from mecab-ipadic 2.7.0 |
 | Training data | The train file of [UD Japanese-GSD](https://github.com/UniversalDependencies/UD_Japanese-GSD) at c662dc9, [converted](./training_data.md) with IPADIC: 7,024 sentences |
 | Settings | The defaults of [`train-chunker`](./chunking.md#training-a-model) and of [`train-parser`](./parsing.md#training-a-model) |
-| Size | 6,304,265 bytes |
+| Size | 6,304,266 bytes |
 | License | MIT, with a notice: see [License of the model](#license-of-the-model) |
 
 Only the train file is used. The dev and test files of UD Japanese-GSD and UD Japanese-PUD are not seen in training, and no setting was chosen on them, so the [accuracy](./parsing.md#accuracy) measured on them is the accuracy of the file itself.
@@ -216,14 +216,14 @@ A release of Lindera publishes a model for each of the three UniDic dictionaries
 | Building it again | [`build_model.sh --dictionary <name>`](#building-it-again), with `--dict` for the directory of the dictionary |
 | Training data | The train file of UD Japanese-GSD, [converted](./training_data.md) with that dictionary: 7,024 sentences |
 | Settings | The ones of [`train-chunker`](./chunking.md#with-unidic) for UniDic, and the defaults of `train-parser` |
-| Size | 6,291,245 bytes for `unidic`, 6,286,506 for `unidic-cwj`, 6,308,535 for `unidic-csj` |
+| Size | 6,291,246 bytes for `unidic`, 6,286,507 for `unidic-cwj`, 6,308,536 for `unidic-csj` |
 | License | MIT, with a notice that carries the notice of the dictionary. UniDic is under the GPL v2.0, the LGPL v2.1 or the BSD license, at the choice of the user |
 
 A model is for one dictionary. The three UniDic dictionaries do not segment and tag alike, and the model for `unidic-cwj` is [refused](#checking-the-dictionary) with the morphemes of `unidic`. UniDic CSJ is a dictionary for spoken language, and the training data is written language.
 
 Nothing embeds UniDic to train a model: `build_model.sh` takes the directory of the dictionary with `--dict`, or installs the one of the release of the version of the workspace with `lindera dictionary download`. A release trains each model with the dictionary it has just built, measures it on the files it was not trained on, and stops when a count is not the one of the [documentation](./parsing.md#with-unidic), as it does for IPADIC.
 
-The four models of Lindera 7.1, on the test file of UD Japanese-GSD converted with each dictionary, on one core of an AMD Ryzen AI Max+ 395; the speeds are sentences per second, from one run each, and differ by a few percent from one run to another. They were not measured again for the models of 7.2, whose chunkers are larger (309,774 bytes for IPADIC, 396,024, 388,687 and 405,169 for the three UniDic dictionaries):
+The four models of Lindera 7.1, on the test file of UD Japanese-GSD converted with each dictionary, on one core of an AMD Ryzen AI Max+ 395; the speeds are sentences per second, from one run each, and differ by a few percent from one run to another. They were not measured again for the models of 7.2, whose chunkers are larger (309,775 bytes for IPADIC, 396,025, 388,688 and 405,170 for the three UniDic dictionaries):
 
 | Dictionary | Size of the file (bytes) | Of which the chunker | Chunking | Parsing the bunsetsu of the answer | Chunking and parsing | From text, with the tokenizer | Loading the dictionary and the model | The token filter, microseconds per token |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -243,12 +243,12 @@ Version 4. Every number is little endian. A string is its length in bytes as a `
 | Magic number | 8 bytes | `LDMODEL` and a zero byte |
 | Version | `u32` | 4 |
 | Dictionary | string | The name of the dictionary, not empty |
-| Schema | | The columns of the part of speech, of the conjugation and of the base form; the patterns of the function words, of what is not a head, of the particles and of the function words taken by their surface; the symbols, with one byte for how a surface is matched against their characters (0: every character of it is one of them; 1: it is one of them, and a mark by its surface is still a word); the normalization of the surface, as the number of its rules and for each two strings, what is replaced and by what, sorted; one byte for the rule of the head word (0: a function word is not the head, and the function word is moved to a head after it; 1: the last morpheme that is not a symbol is the function word, and the two are found apart); one byte for the head word of a bunsetsu in which the rule finds none (0: the first morpheme; 1: the first morpheme that is not a comma, a period, a bracket, a space or a particle) |
+| Schema | | The columns of the part of speech, of the conjugation and of the base form; the patterns of the function words, of what is not a head, of the particles and of the function words taken by their surface; the symbols, with one byte for how a surface is matched against their characters (0: every character of it is one of them; 1: it is one of them, and a mark by its surface is still a word); the normalization of the surface, as the number of its rules and for each two strings, what is replaced and by what, sorted; one byte for the rule of the head word (0: a function word is not the head, and the function word is moved to a head after it; 1: the last morpheme that is not a symbol is the function word, and the two are found apart); one byte for the head word of a bunsetsu in which the rule finds none (0: the first morpheme; 1: the first morpheme that is not a comma, a period, a bracket, a space or a particle); one byte for the sentences of a text (0: the chunker gives the text to its model whole; 1: it cuts the text after each sentence end) |
 | Number of parts | `u32` | |
 | For each part | `u32`, `u64`, `u64` | Its kind, its offset from the first byte of the file, its length |
 | The parts | | One after the other, in the order of the list, up to the end of the file |
 
-The kind of the chunker part is 1 and the kind of the parser part 2, in this order. A file with a part of another kind, with the same kind twice, with parts that are not one after the other, or with bytes after the last part is refused, and so is a file of another version, but for version 3, the one of Lindera 7.1: its schema ends with the rule of the head word, and a bunsetsu in which the rule finds no head word has its first morpheme as the head word (0). A program of Lindera 7.1 refuses a file of version 4. Version 1 had no rule for the surface of a mark and no normalization, and version 2 no rule of the head word; neither was in a release.
+The kind of the chunker part is 1 and the kind of the parser part 2, in this order. A file with a part of another kind, with the same kind twice, with parts that are not one after the other, or with bytes after the last part is refused, and so is a file of another version, but for version 3, the one of Lindera 7.1: its schema ends with the rule of the head word, a bunsetsu in which the rule finds no head word has its first morpheme as the head word (0), and a text is not cut into sentences (0). A program of Lindera 7.1 refuses a file of version 4. Version 1 had no rule for the surface of a mark and no normalization, and version 2 no rule of the head word; neither was in a release.
 
 ### The chunker part
 
@@ -298,7 +298,7 @@ The strings are sorted so that the same strings always give the same bytes; they
 
 ## Size and speed
 
-For the default model of Lindera 7.1, the chunker and the parser trained on the train file of UD Japanese-GSD with IPADIC, measured on the 542 sentences of the test file. The model of 7.2 has 6,304,265 bytes, of which the chunker 309,774, and 62,251 feature strings of the parser; the speeds were not measured again for it:
+For the default model of Lindera 7.1, the chunker and the parser trained on the train file of UD Japanese-GSD with IPADIC, measured on the 542 sentences of the test file. The model of 7.2 has 6,304,266 bytes, of which the chunker 309,775, and 62,251 feature strings of the parser; the speeds were not measured again for it:
 
 | | |
 | --- | --- |

@@ -139,6 +139,56 @@ pub fn is_space<M: Morpheme>(morpheme: &M) -> bool {
     !surface.is_empty() && surface.chars().all(char::is_whitespace)
 }
 
+/// Whether a morpheme ends a sentence.
+///
+/// The marks are told by the surface, so that they are the same for every
+/// dictionary: UniDic gives the part of speech of a period (補助記号,句点)
+/// to the half-width `.` of `1.060` and of `L.E.D.`, which ends nothing.
+///
+/// The token filter `japanese_dependency` cuts a text into sentences where
+/// this holds outside brackets, and a chunker cuts its words after it
+/// ([`Schema::sentence_starts`](crate::Schema::sentence_starts)).
+///
+/// # Arguments
+///
+/// * `morpheme` - The morpheme.
+/// * `next` - The morpheme after it, when there is one.
+///
+/// # Returns
+///
+/// Whether its surface is of `。`, `！`, `？`, `!` and `?` alone, or is
+/// `．` and no digit follows. The half-width `.` is not an end: it is in
+/// `4.20` and in `...`.
+///
+/// # Examples
+///
+/// ```
+/// use lindera_dependency::lattice::LatticeMorpheme;
+/// use lindera_dependency::morpheme::is_sentence_end;
+///
+/// let period = LatticeMorpheme::new("。", "記号,句点");
+/// let dot = LatticeMorpheme::new(".", "記号,句点");
+/// let word = LatticeMorpheme::new("本", "名詞,一般");
+/// assert!(is_sentence_end(&period, Some(&word)));
+/// assert!(is_sentence_end(&period, None));
+/// assert!(!is_sentence_end(&dot, Some(&word)));
+/// assert!(!is_sentence_end(&word, None));
+/// ```
+pub fn is_sentence_end<M: Morpheme>(morpheme: &M, next: Option<&M>) -> bool {
+    let surface = morpheme.surface();
+    if surface == "．" {
+        return !next.is_some_and(|next| {
+            next.surface().starts_with(|letter: char| {
+                letter.is_ascii_digit() || ('０'..='９').contains(&letter)
+            })
+        });
+    }
+    !surface.is_empty()
+        && surface
+            .chars()
+            .all(|letter| matches!(letter, '。' | '！' | '？' | '!' | '?'))
+}
+
 /// Appends a feature column to a feature string, quoted when it holds a comma
 /// or a double quote.
 ///
@@ -378,5 +428,56 @@ mod tests {
     #[test]
     fn a_morpheme_has_no_named_entity_by_default() {
         assert_eq!(Columns(vec!["名詞"]).named_entity(), None);
+    }
+
+    /// A morpheme by its surface alone.
+    struct Surface(&'static str);
+
+    impl Morpheme for Surface {
+        fn surface(&self) -> &str {
+            self.0
+        }
+
+        fn feature(&self, _index: usize) -> Option<&str> {
+            None
+        }
+    }
+
+    #[test]
+    fn the_marks_that_end_a_sentence() {
+        for mark in ["。", "！", "？", "!", "?", "！？", "。。", "?!"] {
+            assert!(is_sentence_end(&Surface(mark), None), "{mark}");
+            assert!(
+                is_sentence_end(&Surface(mark), Some(&Surface("本"))),
+                "{mark}"
+            );
+            assert!(
+                is_sentence_end(&Surface(mark), Some(&Surface("3"))),
+                "{mark}"
+            );
+        }
+        // The half-width period, a comma, a word, a mark with something
+        // else, and no surface.
+        for other in [".", "...", "、", "，", "本", "。本", "」", "\u{3000}", ""] {
+            assert!(!is_sentence_end(&Surface(other), None), "{other:?}");
+            assert!(
+                !is_sentence_end(&Surface(other), Some(&Surface("本"))),
+                "{other:?}"
+            );
+        }
+    }
+
+    #[test]
+    fn a_full_width_period_ends_a_sentence_unless_a_digit_follows() {
+        let period = Surface("．");
+        assert!(is_sentence_end(&period, None));
+        assert!(is_sentence_end(&period, Some(&Surface("本"))));
+        assert!(is_sentence_end(&period, Some(&Surface(""))));
+        for digits in ["1", "14", "１４", "9本"] {
+            assert!(
+                !is_sentence_end(&period, Some(&Surface(digits))),
+                "{digits}"
+            );
+        }
     }
 }

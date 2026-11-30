@@ -710,7 +710,7 @@ mod tests {
     use super::*;
     use crate::chunker::model::tests::model as chunker_model;
     use crate::lattice::LatticeMorpheme;
-    use crate::schema::{HeadFallback, HeadRule, Normalization, Pattern};
+    use crate::schema::{HeadFallback, HeadRule, Normalization, Pattern, SentenceSplit};
 
     /// A chunker for which a particle continues a bunsetsu and anything
     /// else starts one, with weights that are told apart.
@@ -777,6 +777,7 @@ mod tests {
             normalization: Normalization::new(&[("ｶﾞ", "ガ"), ("１", "1")]).unwrap(),
             head_rule: HeadRule::LastWords,
             head_fallback: HeadFallback::FirstWord,
+            sentence_split: SentenceSplit::AfterEnds,
         };
         let transitions = [
             [0.0, 0.25, -3.0],
@@ -1455,26 +1456,29 @@ mod parser_tests {
     /// wrote it (Lindera 7.1.0), and as it is written now.
     #[test]
     fn a_file_of_version_3_is_read_and_takes_the_first_morpheme() {
-        use crate::schema::HeadFallback;
+        use crate::schema::{HeadFallback, SentenceSplit};
 
         let directory = concat!(env!("CARGO_MANIFEST_DIR"), "/../resources/dependency");
         let old = std::fs::read(format!("{directory}/test_model_ipadic_v3.bin")).unwrap();
         let new = std::fs::read(format!("{directory}/test_model_ipadic.bin")).unwrap();
         assert_eq!(old[8..12], [3, 0, 0, 0]);
         assert_eq!(new[8..12], [VERSION as u8, 0, 0, 0]);
-        // The schema has one byte more.
-        assert_eq!(new.len(), old.len() + 1);
+        // The schema has two bytes more: its two settings.
+        assert_eq!(new.len(), old.len() + 2);
 
         let old = Model::new(old).unwrap();
         let new = Model::new(new).unwrap();
         assert_eq!(old.dictionary(), "ipadic");
         assert_eq!(old.schema().head_fallback, HeadFallback::FirstMorpheme);
         assert_eq!(new.schema().head_fallback, HeadFallback::FirstWord);
+        assert_eq!(old.schema().sentence_split, SentenceSplit::None);
+        assert_eq!(new.schema().sentence_split, SentenceSplit::AfterEnds);
         // But for that, the two are one model.
         assert_eq!(
             *old.schema(),
             Schema {
                 head_fallback: HeadFallback::FirstMorpheme,
+                sentence_split: SentenceSplit::None,
                 ..new.schema().clone()
             }
         );
