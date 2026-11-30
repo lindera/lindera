@@ -161,7 +161,7 @@ The tokens with the same `sentence` and `bunsetsu` are one bunsetsu. `head` is t
 
 ## Sentences
 
-A model is trained on sentences, so the filter cuts the text into sentences and analyzes each on its own. The bunsetsu of each sentence are numbered from 0.
+A model is trained on sentences, so the filter cuts the text into sentences and analyzes each on its own. The bunsetsu of each sentence are numbered from 0. [`lindera dependency parse`](./command_line.md#a-line-of-several-sentences) cuts a line of text by the same rule (`Schema::sentence_ends` of `lindera-dependency`), so a text gets the same analysis through either.
 
 - A sentence ends after a token of `。`, `！` or `？` (and `!`, `?`), when it is not inside brackets. More of them, closing brackets and spaces (a full-width space is a token) that follow go to the same sentence.
 - The full-width period `．` ends a sentence unless a digit follows it, as in `３．１４`.

@@ -1233,7 +1233,7 @@ MODEL=$(lindera dependency download ipadic)
 echo "彼は赤い花を見た。" | lindera dependency parse --model "$MODEL" --dict "$DICT"
 ```
 
-It writes the bunsetsu of each sentence and their dependencies in the lattice format, which is what `cabocha -f1` writes. [Quick Start](../lindera-dependency/quickstart.md) has the output, and [Reading and Using the Result](../lindera-dependency/reading_the_result.md) says how to read it.
+It cuts each line into sentences, and writes the bunsetsu of each sentence and their dependencies in the lattice format, which is what `cabocha -f1` writes; `--line-as-sentence` takes a line as a single sentence, as CaboCha does. [Quick Start](../lindera-dependency/quickstart.md) has the output, and [Reading and Using the Result](../lindera-dependency/reading_the_result.md) says how to read it.
 
 `tokenize` gives the same analysis on the tokens of its output, with the token filter `japanese_dependency`: see [Token Filter](../lindera-dependency/token_filter.md).
 

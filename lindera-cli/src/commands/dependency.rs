@@ -1,9 +1,11 @@
 //! The `lindera dependency` command: the bunsetsu dependency analysis of
 //! `lindera-dependency`, from the command line.
 //!
-//! `parse` reads plain text, one sentence per line, tokenizes it with a
-//! Lindera dictionary, and writes the bunsetsu of each sentence and their
-//! dependencies in the lattice format, which is what `cabocha -f1` writes:
+//! `parse` reads plain text, tokenizes each line with a Lindera dictionary,
+//! cuts it into sentences as the token filter `japanese_dependency` does
+//! (or takes a line as one sentence with `--line-as-sentence`), and writes
+//! the bunsetsu of each sentence and their dependencies in the lattice
+//! format, which is what `cabocha -f1` writes:
 //!
 //! ```text
 //! lindera dependency parse --model ipadic.model --dict /path/to/ipadic < text.txt

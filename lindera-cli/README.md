@@ -32,7 +32,7 @@ The easiest way to obtain a dictionary is the `dictionary download` command, whi
 
 `lindera dictionary list` shows the dictionaries in place and those embedded in the binary.
 
-`lindera dependency parse` writes the bunsetsu of each sentence and their dependencies, from 7.1.0 on: see the chapter of [`lindera-dependency`](https://lindera.github.io/lindera/lindera-dependency/command_line.html).
+`lindera dependency parse` cuts each line of its text into sentences and writes the bunsetsu of each sentence and their dependencies, from 7.1.0 on: see the chapter of [`lindera-dependency`](https://lindera.github.io/lindera/lindera-dependency/command_line.html).
 
 Available dictionary names: `ipadic`, `ipadic-neologd`, `unidic`, `unidic-cwj`, `unidic-csj`, `sudachidict`, `jumandic`, `ko-dic`, `cc-cedict`, `jieba`.
 

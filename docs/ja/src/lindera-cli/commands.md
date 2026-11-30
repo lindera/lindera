@@ -1233,7 +1233,7 @@ MODEL=$(lindera dependency download ipadic)
 echo "彼は赤い花を見た。" | lindera dependency parse --model "$MODEL" --dict "$DICT"
 ```
 
-各文の文節とその係り受けを、ラティス形式で書き出します。`cabocha -f1` が書く形式です。出力は[クイックスタート](../lindera-dependency/quickstart.md)に、読み方は[結果の読み方と使い方](../lindera-dependency/reading_the_result.md)にあります。
+行を文に分け、各文の文節とその係り受けを、ラティス形式で書き出します。`cabocha -f1` が書く形式です。`--line-as-sentence` を付けると、CaboCha と同じく、行をそのままひとつの文として解析します。出力は[クイックスタート](../lindera-dependency/quickstart.md)に、読み方は[結果の読み方と使い方](../lindera-dependency/reading_the_result.md)にあります。
 
 `tokenize` は、トークンフィルター `japanese_dependency` で、同じ解析の結果を出力のトークンに書きます。[トークンフィルター](../lindera-dependency/token_filter.md)を参照してください。
 
