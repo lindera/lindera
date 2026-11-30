@@ -3417,7 +3417,7 @@ bytes: 309775
 </code></pre>
 <p>It writes every bunsetsu as depending on the next one: it measures the chunker alone. <a href="lindera-dependency/./command_line.html#input-that-is-tokenized-already"><code>parse --input-layer morphemes</code></a> segments and parses.</p>
 <h2 id="a-text-of-several-sentences"><a class="header" href="#a-text-of-several-sentences">A text of several sentences</a></h2>
-<p>A chunker is trained on sentences, and no sentence of its training data goes on after its period: in the train file of UD Japanese-GSD, <code>。</code> is the last morpheme of a sentence and nothing else. What a model does with the word after a <code>。</code> in the middle of a text is not learned, and it often starts no bunsetsu there (<a href="https://github.com/lindera/lindera/issues/1512">#1512</a>): 読んだ。 and 面白かった」と were one bunsetsu in 彼は「本を読んだ。面白かった」と言った。.</p>
+<p>A chunker is trained on sentences, and no sentence of its training data goes on after its period: in the train file of UD Japanese-GSD, <code>。</code> is the last morpheme of a sentence and nothing else. What a model does with the word after a <code>。</code> in the middle of a text is not learned, and it often starts no bunsetsu there (<a href="https://github.com/lindera/lindera/issues/1512">#1512</a>): with the model of Lindera 7.1, 雨が降った。試合は中止になった。 is 雨が / 降った / 。試合は / 中止に / なった。, with the 。 in the bunsetsu of the word after it.</p>
 <p>So <code>Chunker::chunk</code> cuts the words of a text into sentences, and gives each to the model on its own:</p>
 <ul>
 <li>A sentence ends after a morpheme whose surface is of <code>。</code>, <code>！</code>, <code>？</code>, <code>!</code> and <code>?</code> alone, and after <code>．</code> unless a digit follows (<code>lindera_dependency::morpheme::is_sentence_end</code>). The half-width <code>.</code> ends none: UniDic gives it the part of speech of a period in <code>1.060</code> and in <code>L.E.D.</code>.</li>
@@ -3951,14 +3951,14 @@ cargo build --release -p lindera-cli --features embed-ipadic,embed-dependency-ip
 <p>One script builds the file from the corpus and the sources of the repository:</p>
 <pre><code class="language-shell">scripts/dependency/build_model.sh
 </code></pre>
-<p>It gets UD Japanese-GSD at its fixed commit, builds the <code>lindera</code> command with a named toolchain and the dependencies of <code>Cargo.lock</code>, converts the train file, trains the chunker and the parser, and writes the directory of the archive and the archive to <code>scripts/dependency/data/model</code>. It takes about 15 seconds after the build. At its end it names the commit of Lindera, and then says what else it used and what it made. In the release of v7.1.0:</p>
+<p>It gets UD Japanese-GSD at its fixed commit, builds the <code>lindera</code> command with a named toolchain and the dependencies of <code>Cargo.lock</code>, converts the train file, trains the chunker and the parser, and writes the directory of the archive and the archive to <code>scripts/dependency/data/model</code>. It takes about 15 seconds after the build. At its end it names the commit of Lindera, and then says what else it used and what it made. In the release of v7.2.0:</p>
 <pre><code class="language-text">corpus: UD Japanese-GSD c662dc96ed5ee5ac0fc8b5e44261557e431f50e6
 toolchain: rustc 1.100.1 (20ddd0171 2026-11-25)
 platform: x86_64-unknown-linux-gnu, glibc 2.43
 training data: 5075c95f2518b6af791e6a9ea2bd5f9f63eeaa5b316f3801d8068d71436e5064  train.lattice
-chunker: 3de637c03f8d5d0a5cd4aebe3f9d5d1865f345404efbc636e29adf830b0ffa92  chunker.model
-model: 15219d04e8536e9eab5c2ad63fb3ff62203618bd9df7343afefe902619346655  lindera-dependency-ipadic/dependency.model (6258554 bytes)
-archive: ded5b4210be04910172f85d88cdb1fc8663040b8624a43b08fef400ad3fc0d81  lindera-dependency-ipadic-7.1.0.zip
+chunker: fc9ab7e0ca83c7cf3f34bed44476a672a53e3b37b755d85c25ae047e6fa6235a  chunker.model
+model: 53ff5be09de7bd3051751fbaaebd4cc9334936ed9ac053979b8f175263019e55  lindera-dependency-ipadic/dependency.model (6304266 bytes)
+archive: 46047eacbd8c4ba1dde9e14a81f86c564cdae75ce599a7bc57547a4524abfccb  lindera-dependency-ipadic-7.2.0.zip
 </code></pre>
 <p><code>--check &lt;sha256&gt;</code> makes the script fail when the file it built has another SHA-256. The script refuses a tree with uncommitted changes, so that the commit it names is what the file was built from.</p>
 <p>The same sources, corpus, toolchain and platform give the same bytes: nothing in the training depends on the time, on the number of threads or on the order of a hash table. Whether another platform gives the same bytes is not known. The training of the chunker calls <code>exp</code> and <code>ln_1p</code> of the mathematics library of the platform, and their last bit can differ from one library to another. The notice of a file (<code>NOTICE.txt</code>) names the platform it was built on. The model of a release is built by the runner of the release, so its bytes can differ from those of another machine; the SHA-256 of its archive is in the <code>prebuilt.json</code> of the published crate. The release measures the model it built on dev, test and PUD, and stops when a count is not the one of this documentation (<a href="lindera-dependency/../development/dictionary_release.html#the-model-of-lindera-dependency">Dictionary Release</a>).</p>
@@ -17339,7 +17339,7 @@ CLI warning items.</li>
 <li>On the dev and test files of UD Japanese-GSD and on UD Japanese-PUD the accuracy does not differ from the one of v7.1 (<a href="./lindera-dependency/parsing.html#accuracy">Accuracy</a>).</li>
 </ul>
 <h2 id="a-text-of-several-sentences-is-cut-into-sentences"><a class="header" href="#a-text-of-several-sentences-is-cut-into-sentences">A text of several sentences is cut into sentences</a></h2>
-<p>A chunker with a model of v7.2 cuts its text after each sentence end (<code>。</code>, <code>！</code>, <code>？</code>) and gives each part to the model on its own, inside brackets as outside (<a href="https://github.com/lindera/lindera/issues/1512">#1512</a>; see <a href="./lindera-dependency/chunking.html#a-text-of-several-sentences">A text of several sentences</a>). In v7.1 the word after a <code>。</code> in the middle of a text often started no bunsetsu: 読んだ。 and 面白かった」と were one bunsetsu in 彼は「本を読んだ。面白かった」と言った。.</p>
+<p>A chunker with a model of v7.2 cuts its text after each sentence end (<code>。</code>, <code>！</code>, <code>？</code>) and gives each part to the model on its own, inside brackets as outside (<a href="https://github.com/lindera/lindera/issues/1512">#1512</a>; see <a href="./lindera-dependency/chunking.html#a-text-of-several-sentences">A text of several sentences</a>). In v7.1 the word after a <code>。</code> in the middle of a text often started no bunsetsu: 雨が降った。試合は中止になった。 was 雨が / 降った / 。試合は / 中止に / なった。, with the 。 in the bunsetsu of the word after it. In v7.2 it is 雨が / 降った。 / 試合は / 中止に / なった。.</p>
 <ul>
 <li>A text of one sentence is cut as before, but for the sentences that have an end inside them, such as a quotation of two sentences.</li>
 <li>With a model file of v7.1, and with a model converted from CaboCha's, the text is given to the model whole, as in v7.1.</li>

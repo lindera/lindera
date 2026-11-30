@@ -271,7 +271,7 @@ bytes: 309775
 </code></pre>
 <p>どの文節も次の文節に係るとして書き出します。区切りだけを測るためです。区切ってから解析するのは <a href="./command_line.html#%E5%88%86%E3%81%8B%E3%81%A1%E6%9B%B8%E3%81%8D%E6%B8%88%E3%81%BF%E3%81%AE%E5%85%A5%E5%8A%9B"><code>parse --input-layer morphemes</code></a> です。</p>
 <h2 id="複数の文を含むテキスト"><a class="header" href="#複数の文を含むテキスト">複数の文を含むテキスト</a></h2>
-<p>区切りは文を単位に学習しています。学習データの文は、句点の後に続きません。UD Japanese-GSD の train では、<code>。</code> は文の最後の形態素にしか現れません。そのため、テキストの途中の <code>。</code> の後の語をどう扱うかを、モデルは学習していません。そこで文節を始めないことが、よくありました（<a href="https://github.com/lindera/lindera/issues/1512">#1512</a>）。彼は「本を読んだ。面白かった」と言った。 では、読んだ。 と 面白かった」と が 1 つの文節になっていました。</p>
+<p>区切りは文を単位に学習しています。学習データの文は、句点の後に続きません。UD Japanese-GSD の train では、<code>。</code> は文の最後の形態素にしか現れません。そのため、テキストの途中の <code>。</code> の後の語をどう扱うかを、モデルは学習していません。そこで文節を始めないことが、よくありました（<a href="https://github.com/lindera/lindera/issues/1512">#1512</a>）。Lindera 7.1 のモデルでは、雨が降った。試合は中止になった。 は 雨が / 降った / 。試合は / 中止に / なった。 になり、。 が後ろの語の文節に入ります。</p>
 <p>そこで <code>Chunker::chunk</code> は、テキストの語を文に分け、文ごとにモデルに渡します。</p>
 <ul>
 <li>文は、表層が <code>。</code>、<code>！</code>、<code>？</code>、<code>!</code>、<code>?</code> だけの形態素の後で終わります。<code>．</code> の後でも、数字が続かなければ終わります（<code>lindera_dependency::morpheme::is_sentence_end</code>）。半角の <code>.</code> では終わりません。UniDic は、<code>1.060</code> や <code>L.E.D.</code> の中の点にも句点の品詞を付けます。</li>
