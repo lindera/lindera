@@ -457,7 +457,7 @@ cargo run --release -p lindera-cli -- dependency parse \
 <p>With the defaults, trained on the train file of UD Japanese-GSD (commit c662dc9) with IPADIC. The dependency accuracy counts every bunsetsu but the last of each sentence (<a href="./evaluation.html">level 1</a>).</p>
 <div class="table-wrapper"><table><thead><tr><th></th><th>With the bunsetsu of the answer</th><th>From the morphemes</th><th>Chunking F</th></tr></thead><tbody>
 <tr><td>UD Japanese-GSD dev</td><td>90.09% (3,280 / 3,641)</td><td>85.55% (3,115 / 3,641)</td><td>96.97</td></tr>
-<tr><td>UD Japanese-GSD test</td><td>88.66% (3,517 / 3,967)</td><td>84.57% (3,355 / 3,967)</td><td>96.89</td></tr>
+<tr><td>UD Japanese-GSD test</td><td>88.66% (3,517 / 3,967)</td><td>84.72% (3,361 / 3,967)</td><td>97.02</td></tr>
 <tr><td>UD Japanese-PUD</td><td>88.72% (7,851 / 8,849)</td><td>86.11% (7,620 / 8,849)</td><td>98.04</td></tr>
 </tbody></table>
 </div>
@@ -474,7 +474,7 @@ cargo run --release -p lindera-cli -- dependency parse \
 </div>
 <p>From the morphemes:</p>
 <div class="table-wrapper"><table><thead><tr><th>Dictionary</th><th>UD Japanese-GSD dev</th><th>UD Japanese-GSD test</th><th>UD Japanese-PUD</th></tr></thead><tbody>
-<tr><td>IPADIC</td><td>85.55% (3,115 / 3,641)</td><td>84.57% (3,355 / 3,967)</td><td>86.11% (7,620 / 8,849)</td></tr>
+<tr><td>IPADIC</td><td>85.55% (3,115 / 3,641)</td><td>84.72% (3,361 / 3,967)</td><td>86.11% (7,620 / 8,849)</td></tr>
 <tr><td><code>unidic</code></td><td>85.01% (3,118 / 3,668)</td><td>84.81% (3,388 / 3,995)</td><td>86.00% (7,651 / 8,896)</td></tr>
 <tr><td><code>unidic-cwj</code></td><td>84.01% (3,083 / 3,670)</td><td>84.58% (3,385 / 4,002)</td><td>85.64% (7,618 / 8,895)</td></tr>
 <tr><td><code>unidic-csj</code></td><td>84.71% (3,109 / 3,670)</td><td>84.68% (3,388 / 4,001)</td><td>85.50% (7,605 / 8,895)</td></tr>
@@ -482,7 +482,7 @@ cargo run --release -p lindera-cli -- dependency parse \
 </div>
 <p>Chunking F:</p>
 <div class="table-wrapper"><table><thead><tr><th>Dictionary</th><th>UD Japanese-GSD dev</th><th>UD Japanese-GSD test</th><th>UD Japanese-PUD</th></tr></thead><tbody>
-<tr><td>IPADIC</td><td>96.97</td><td>96.89</td><td>98.04</td></tr>
+<tr><td>IPADIC</td><td>96.97</td><td>97.02</td><td>98.04</td></tr>
 <tr><td><code>unidic</code></td><td>97.11</td><td>97.11</td><td>98.05</td></tr>
 <tr><td><code>unidic-cwj</code></td><td>96.56</td><td>96.88</td><td>97.83</td></tr>
 <tr><td><code>unidic-csj</code></td><td>96.70</td><td>96.91</td><td>97.72</td></tr>

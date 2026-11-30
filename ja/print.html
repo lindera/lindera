@@ -2532,9 +2532,9 @@ let surfaces: Vec&lt;Vec&lt;String&gt;&gt; = pool.tokenize_batch(&amp;lines, thr
 <p><a href="./lindera-dependency/installation.html">インストール</a>と<a href="./lindera-dependency/quickstart.html">クイックスタート</a>から始めてください。文節と係り受けとは何か、出てきた結果をどう読むかは、<a href="./lindera-dependency/reading_the_result.html">結果の読み方と使い方</a>にあります。作業は <a href="https://github.com/lindera/lindera/issues/1417">#1417</a> で追っています。</p>
 <h2 id="できること"><a class="header" href="#できること">できること</a></h2>
 <ul>
-<li><strong>文の形態素を文節に区切る</strong>（チャンキング）。条件付き確率場と、重みの表だけのモデルを使います。IPADIC では、UD Japanese-GSD の dev で F 値 96.97、test で 96.89 です。</li>
+<li><strong>文の形態素を文節に区切る</strong>（チャンキング）。条件付き確率場と、重みの表だけのモデルを使います。IPADIC では、UD Japanese-GSD の dev で F 値 96.97、test で 97.02 です。</li>
 <li><strong>モデルを辞書ごとの 1 つのファイルに持ち、その場で読む</strong>。プログラムに埋め込んだバイト列、ファイルから読んだバイト列、メモリマップのどれでも、表を写さずに読みます。ファイルは自分の辞書の名前を持ち、その辞書のものではありえない形態素は断ります。</li>
-<li><strong>文節の係り受けを解析する</strong>。CaboCha・J.DepP と同じく、shift-reduce と、素性とその対の上の分類器を使い、その分類器を学習します。IPADIC では、UD Japanese-GSD の dev で、正解の文節なら 90.09% の文節が正しい係り先になり（test は 88.66%）、形態素からなら 85.55% です（test は 84.57%）。</li>
+<li><strong>文節の係り受けを解析する</strong>。CaboCha・J.DepP と同じく、shift-reduce と、素性とその対の上の分類器を使い、その分類器を学習します。IPADIC では、UD Japanese-GSD の dev で、正解の文節なら 90.09% の文節が正しい係り先になり（test は 88.66%）、形態素からなら 85.55% です（test は 84.72%）。</li>
 <li><strong>コマンドラインでテキストを解析する</strong>。Lindera の辞書で分かち書きし、<code>cabocha -f1</code> と同じ形式で書き出します。</li>
 <li><strong>Lindera のトークンフィルターとして動く</strong>。<code>japanese_dependency</code> を、<code>lindera</code> コマンド、設定ファイル、Rust、5 つのバインディングから使えます。各トークンの文節と係り先が、JSON の出力と <code>Token</code> に入ります。</li>
 <li><strong>文節の主辞と機能語を求め</strong>、句読点と括弧を見分ける。辞書のスキーマから決めます。最初のスキーマは IPADIC です。</li>
@@ -3141,7 +3141,7 @@ fn main() -&gt; lindera::LinderaResult&lt;()&gt; {
 <p>3 つは組み合わせて使います。クエリの語とフレーズで文書を見つけ、ベクトル検索で別の言い方の文書を足し、ペアで、同じ関係を述べている文書の順位を上げます。</p>
 <h2 id="結果をどこまで信じてよいか"><a class="header" href="#結果をどこまで信じてよいか">結果をどこまで信じてよいか</a></h2>
 <p>解析は、UD Japanese-GSD で学習した統計的なモデルによるもので、誤る文があります。</p>
-<p><strong>どのくらい正しいか</strong>。評価用のファイルで、テキストから解析すると、文節の係り先が正しいのは、100 文節のうち約 85 文節です（UD Japanese-GSD の dev で 85.55%、test で 84.57%、UD Japanese-PUD で 86.11%）。係り先の無い、文の最後の文節は数えていません。係り先の誤りは、文節の区切りの誤りからも、解析器からも生じます。正しい文節を与えると、解析器だけでは 90.09%、88.66%、88.72% が正しくなります。数字と、UniDic の数字は、<a href="lindera-dependency/./parsing.html#%E7%B2%BE%E5%BA%A6">係り受けの解析</a>にあります。</p>
+<p><strong>どのくらい正しいか</strong>。評価用のファイルで、テキストから解析すると、文節の係り先が正しいのは、100 文節のうち約 85 文節です（UD Japanese-GSD の dev で 85.55%、test で 84.72%、UD Japanese-PUD で 86.11%）。係り先の無い、文の最後の文節は数えていません。係り先の誤りは、文節の区切りの誤りからも、解析器からも生じます。正しい文節を与えると、解析器だけでは 90.09%、88.66%、88.72% が正しくなります。数字と、UniDic の数字は、<a href="lindera-dependency/./parsing.html#%E7%B2%BE%E5%BA%A6">係り受けの解析</a>にあります。</p>
 <p><strong>誤る例</strong>: 私は友人と京都の古い寺を訪ねた。</p>
 <div class="table-wrapper"><table><thead><tr><th></th><th>文節</th><th>係り先</th><th>点数</th></tr></thead><tbody>
 <tr><td>0</td><td>私は</td><td>5 訪ねた。</td><td>0.000000</td></tr>
@@ -3427,6 +3427,8 @@ bytes: 309775
 <li>文は、表層が <code>。</code>、<code>！</code>、<code>？</code>、<code>!</code>、<code>?</code> だけの形態素の後で終わります。<code>．</code> の後でも、数字が続かなければ終わります（<code>lindera_dependency::morpheme::is_sentence_end</code>）。半角の <code>.</code> では終わりません。UniDic は、<code>1.060</code> や <code>L.E.D.</code> の中の点にも句点の品詞を付けます。</li>
 <li>文の終わりに続く文の終わりと閉じ括弧は、その文に入ります。その次の語が、文を始めます。つまり、文節を始めます。</li>
 <li><strong>切らない場合が 2 つあります</strong>。どちらも、文の終わりの後の語が、引用の文節の一部になる場合です。1 つは、閉じ括弧の後にスキーマの機能語が続くときです（<code>…要請している。」と言った。</code> の と）。もう 1 つは、引用の助詞の と か って が続くときで、括弧が無くても切りません（<code>…同業者なのか？と、…</code>）。閉じ括弧が無ければ、ほかの機能語は、ほかの語と同じく文を始めます（<code>…なりました。だが、…</code>）。</li>
+<li><strong>記号だけの語は、記号ごとに読みます。</strong> 辞書は、記号をまとめて語にすることがあります。IPADIC の語には半角の記号が無く、<code>面白い(笑)。</code> は <code>(</code>、笑、<code>)。</code> に、<code>「本当?」</code> は <code>「</code>、本当、<code>?」</code> になります。こうした語は、閉じ括弧を除いた最後の記号が文の終わりなら、文を終えます。<code>~。</code>、<code>)。</code>、<code>?」</code>、<code>(?)</code> は終えます。記号が別々の語のときと同じです。<code>,“</code> は終えません。<code>?」</code> の閉じ括弧は、機能語の場合の閉じ括弧に数えます。文字や数字を含む語は、こう読みません。モーニング娘。 は文を終えません。Lindera 7.2.0 は、記号を語の全体で読んでいて、これらの後では切りませんでした。</li>
+<li><strong>文の終わりは、文節を始めません。</strong> 文の終わりと、それに続く文の終わり・閉じ括弧は、モデルの結果にかかわらず、前の文節に入ります。テキストの最初の語は別です。モデルは、IPADIC が未知語として返す半角の記号を、名詞として見ます。Lindera 7.2.0 では、行くの!? が 行くの / !? に、「すごい!」と が 「すごい / !」と になっていました。</li>
 </ul>
 <p>括弧の中でも外でも同じです。<a href="lindera-dependency/./token_filter.html#%E6%96%87">トークンフィルター</a>は、係り受けの解析のためにも、括弧の外の文の終わりでテキストを分けます。引用の中の文は、外の文と一緒に解析され、文節はここで分かれます。</p>
 <p>区切りが文に分けるかどうかは、モデルのスキーマの設定 <code>Schema::sentence_split</code> で決まります。<code>Schema::ipadic()</code> と <code>Schema::unidic()</code> は分けます（<code>SentenceSplit::AfterEnds</code>）。<a href="lindera-dependency/./cabocha_models.html">CaboCha のモデル</a>を変換したモデルは分けません（<code>SentenceSplit::None</code>）。CaboCha は、テキスト全体をそのまま区切りに渡すためです。版 3 のモデルファイル（Lindera 7.1）も分けません。<code>train-chunker</code> も、学習データの文を同じ位置で分けます。</p>
@@ -3463,7 +3465,7 @@ bytes: 309775
 <p>既定の設定で、UD Japanese-GSD（commit c662dc9）の train を IPADIC で学習したときの値です。</p>
 <div class="table-wrapper"><table><thead><tr><th></th><th>F</th><th>精度</th><th>再現率</th><th>すべての文節が合った文</th></tr></thead><tbody>
 <tr><td>UD Japanese-GSD dev</td><td>96.97</td><td>97.12% (4,015 / 4,134)</td><td>96.82% (4,015 / 4,147)</td><td>436 / 506</td></tr>
-<tr><td>UD Japanese-GSD test</td><td>96.89</td><td>96.83% (4,371 / 4,514)</td><td>96.94% (4,371 / 4,509)</td><td>457 / 542</td></tr>
+<tr><td>UD Japanese-GSD test</td><td>97.02</td><td>97.01% (4,375 / 4,510)</td><td>97.03% (4,375 / 4,509)</td><td>460 / 542</td></tr>
 <tr><td>UD Japanese-PUD</td><td>98.04</td><td>98.07% (9,648 / 9,838)</td><td>98.02% (9,648 / 9,843)</td><td>883 / 994</td></tr>
 </tbody></table>
 </div>
@@ -3774,7 +3776,7 @@ cargo run --release -p lindera-cli -- dependency parse \
 <p>UD Japanese-GSD（commit c662dc9）の train と IPADIC で、既定の設定で学習した値です。係り受けの精度は、各文の最後を除く文節で数えます（<a href="lindera-dependency/./evaluation.html">level 1</a>）。</p>
 <div class="table-wrapper"><table><thead><tr><th></th><th>正解の文節で</th><th>形態素から</th><th>区切りの F</th></tr></thead><tbody>
 <tr><td>UD Japanese-GSD dev</td><td>90.09% (3,280 / 3,641)</td><td>85.55% (3,115 / 3,641)</td><td>96.97</td></tr>
-<tr><td>UD Japanese-GSD test</td><td>88.66% (3,517 / 3,967)</td><td>84.57% (3,355 / 3,967)</td><td>96.89</td></tr>
+<tr><td>UD Japanese-GSD test</td><td>88.66% (3,517 / 3,967)</td><td>84.72% (3,361 / 3,967)</td><td>97.02</td></tr>
 <tr><td>UD Japanese-PUD</td><td>88.72% (7,851 / 8,849)</td><td>86.11% (7,620 / 8,849)</td><td>98.04</td></tr>
 </tbody></table>
 </div>
@@ -3791,7 +3793,7 @@ cargo run --release -p lindera-cli -- dependency parse \
 </div>
 <p>形態素からの場合です。</p>
 <div class="table-wrapper"><table><thead><tr><th>辞書</th><th>UD Japanese-GSD dev</th><th>UD Japanese-GSD test</th><th>UD Japanese-PUD</th></tr></thead><tbody>
-<tr><td>IPADIC</td><td>85.55% (3,115 / 3,641)</td><td>84.57% (3,355 / 3,967)</td><td>86.11% (7,620 / 8,849)</td></tr>
+<tr><td>IPADIC</td><td>85.55% (3,115 / 3,641)</td><td>84.72% (3,361 / 3,967)</td><td>86.11% (7,620 / 8,849)</td></tr>
 <tr><td><code>unidic</code></td><td>85.01% (3,118 / 3,668)</td><td>84.81% (3,388 / 3,995)</td><td>86.00% (7,651 / 8,896)</td></tr>
 <tr><td><code>unidic-cwj</code></td><td>84.01% (3,083 / 3,670)</td><td>84.58% (3,385 / 4,002)</td><td>85.64% (7,618 / 8,895)</td></tr>
 <tr><td><code>unidic-csj</code></td><td>84.71% (3,109 / 3,670)</td><td>84.68% (3,388 / 4,001)</td><td>85.50% (7,605 / 8,895)</td></tr>
@@ -3799,7 +3801,7 @@ cargo run --release -p lindera-cli -- dependency parse \
 </div>
 <p>区切りの F です。</p>
 <div class="table-wrapper"><table><thead><tr><th>辞書</th><th>UD Japanese-GSD dev</th><th>UD Japanese-GSD test</th><th>UD Japanese-PUD</th></tr></thead><tbody>
-<tr><td>IPADIC</td><td>96.97</td><td>96.89</td><td>98.04</td></tr>
+<tr><td>IPADIC</td><td>96.97</td><td>97.02</td><td>98.04</td></tr>
 <tr><td><code>unidic</code></td><td>97.11</td><td>97.11</td><td>98.05</td></tr>
 <tr><td><code>unidic-cwj</code></td><td>96.56</td><td>96.88</td><td>97.83</td></tr>
 <tr><td><code>unidic-csj</code></td><td>96.70</td><td>96.91</td><td>97.72</td></tr>
@@ -4549,6 +4551,7 @@ fn main() -&gt; lindera::LinderaResult&lt;()&gt; {
 <li>半角のピリオド <code>.</code> は、文を終えません。数（<code>4.20</code>）や <code>...</code>、名前の中に現れるためです。</li>
 <li>最後の終わりの後に残ったものも、1 つの文です。</li>
 <li>括弧の中の文の終わりでは、ここでは文を終えません。引用は、外の文と一緒に解析します。文節は、区切りが分けます（<a href="lindera-dependency/./chunking.html#%E8%A4%87%E6%95%B0%E3%81%AE%E6%96%87%E3%82%92%E5%90%AB%E3%82%80%E3%83%86%E3%82%AD%E3%82%B9%E3%83%88">複数の文を含むテキスト</a>）。</li>
+<li>辞書がまとめた記号だけのトークンは、文の終わりも括弧も、記号ごとに読みます。IPADIC では、<code>(笑)。</code> は <code>(</code>、笑、<code>)。</code> になり、その <code>)</code> が括弧を閉じ、<code>。</code> が文を終えます。<code>「</code> の後の <code>?」</code> は、文を終えずに括弧を閉じます。Lindera 7.2.0 は、どちらも括弧として読まず、その後のテキストでは文を切りませんでした。</li>
 <li>改行はトークンではないので、文を終えません。<code>lindera tokenize</code> は入力を 1 行ずつ読むので、そこでは改行で分かれます。</li>
 </ul>
 <pre><code class="language-text">彼は「駅に着いた。誰もいない！」と言った。本当？
@@ -4575,7 +4578,7 @@ fn main() -&gt; lindera::LinderaResult&lt;()&gt; {
 ？    1  0  None  other
 </code></pre>
 <p>列は、表層、文、文節、係り先、役割です。括弧の中の句点と <code>！</code> では文が終わりません。2 つ目の文は 本当 から始まり、その文節の番号はまた 0 です。</p>
-<p>閉じられていない括弧があると、テキストの残りは 1 つの文になります。</p>
+<p>テキストの中で閉じられない開き括弧は、括弧として数えません。<code>:(</code> や、<code>）</code> の無い <code>（</code> の後の文も、その前の文と同じように分かれます。Lindera 7.2.0 では、テキストの残りが 1 つの文になっていました。</p>
 <h2 id="フィルターを置く位置"><a class="header" href="#フィルターを置く位置">フィルターを置く位置</a></h2>
 <p>このフィルターは、トークンフィルターの最初に置きます。モデルは、辞書が返したままのトークンを読みます。後ろのフィルターは、このフィルターが書き込んだトークンを受け取ります。上の設定では、<code>japanese_stop_tags</code> が助詞を消し、残ったトークンは <code>dependency</code> を持ったままです。</p>
 <p>前のフィルターが消したりつないだりしたトークンは、断ります。</p>
@@ -17628,6 +17631,7 @@ model.write_dictionary(&amp;mut lex_out, &amp;mut conn_out, &amp;mut unk_out, &a
 <tr><td>空白は表層で見分け、文節の区切りと係り受けの解析は読まない。</td><td>辞書は空白に独自の品詞を与える（IPADIC は 記号,空白、UniDic は 空白）。学習データには空白が無い。モデルは空白を見たことがなく、文節や主辞にしていた。</td><td>#1507</td></tr>
 <tr><td>区切りは、文と、各文から作る 2 つのテキストで学習する。最後の句点を除いた文と、文から切り出した句。学習の既定にし、足さないオプションを付ける。</td><td>コーパスの文はすべて句点で終わるので、テキストの終わりを句点からしか学習していなかった。句点の無いテキストの最後の文節は、IPADIC の名詞句で 3 件に 1 件ほど誤っていた。コマンドの既定は、公開するモデルを作る設定である。ファイルをそのまま使うと、精度に差は無い。</td><td>#1499</td></tr>
 <tr><td>区切りは、文の終わりの後でテキストを分け、部分ごとにモデルに渡す。閉じ括弧の後に機能語が続くときと、引用の助詞（と、って）が続くときは分けない。スキーマの設定にし、CaboCha のモデルを変換したモデルでは無効にする。</td><td>学習データの文は <code>。</code> の後に続かないので、テキストの途中の句点の後の語が、文節を始めないことがよくあった（2 文をつないだテキストで、IPADIC は 30〜38%、UniDic は 64〜69%）。文をつないで学習する方法は、<code>…。」と言った。</code> の と の前でも切る（引用の形の F は 89〜91。規則では 97〜98）。例外の無い規則も同じ。機能語すべてを例外にすると、。だが が切れなくなる。助詞すべてを例外にすると、UniDic で 。でも が切れなくなる。重みは変わらない。</td><td>#1512</td></tr>
+<tr><td>記号だけの語は、記号ごとに読む。閉じ括弧を除いた最後の記号が文の終わりなら、文を終える。語の中の括弧は、トークンフィルターの文の分け方で数える。そこでは、閉じられない開き括弧は括弧として数えない。テキストを分けるスキーマでは、文の終わりは文節を始めない。スキーマの欄もモデルファイルの形式も変えない。</td><td>IPADIC の語には半角の記号が無く、記号の未知語は、続く記号の全体になる。<code>)。</code>、<code>?」</code>、<code>~。</code> は、それぞれ 1 語になり（train の 162,456 形態素のうち 73 が、種類の混ざった記号の語）、全体としては句点でも括弧でもない。そのため、トークンフィルターは <code>(笑)。</code> の後のテキストで文を切らず、モデルは <code>!?</code> から文節を始めていた。文の終わりを含むこうした語は、train ではどれも文の最後にあるので、モデルは同じバイト列になる。test で IPADIC の区切りが文の終わりから始めていた文節は、正しくなった（F は 96.89 から 97.02）。</td><td>#1520</td></tr>
 <tr><td>設定の比較は train の交差検証で行う。dev は僅差の設定の選択に使う。test と PUD は、報告する結果にだけ使う。</td><td>dev と test は小さい。90% 前後の精度の 95% 区間は、約 ±1 ポイントになる。</td><td>#1420</td></tr>
 <tr><td>精度の目標は、下の「目標」のとおりとする。</td><td>同じデータで測った基準の数字である。</td><td>#1417</td></tr>
 <tr><td>基準を測り直したあとも、目標の決め方は変えない。区切りと一貫の解析は CaboCha の数字、係り受けの精度は J.DepP から 1 ポイント引いた値とする。</td><td>測った J.DepP は、記録に残っていた数字より良く、ここの区切りと一貫の解析を上回る。目標は、このクレートが目指したもの（CaboCha と同等の区切りと、J.DepP に近い解析器）を表す。良いほうの基準が思っていたより良いと分かったときに、目標をそこまで上げるのは別の目的である。区切りについては、<a href="https://github.com/lindera/lindera/issues/1464">#1464</a> で、目標を上げる先になる差（偶然を超える差）は見つからなかった。</td><td><a href="https://github.com/lindera/lindera/issues/1433">#1433</a></td></tr>
@@ -17780,7 +17784,7 @@ model.write_dictionary(&amp;mut lex_out, &amp;mut conn_out, &amp;mut unk_out, &a
 <tr><td>一貫の係り受けの精度</td><td>85.0 以上</td><td>84.3 以上</td></tr>
 </tbody></table>
 </div>
-<p>係り受けの目標は J.DepP から 1 ポイント引いた値で、ほかの 2 つは CaboCha の数字です。UD Japanese-PUD での同じ数字も報告します。IPADIC で、3 つとも達成済みです。区切りは 96.85 と 96.92（#1421）、正解の文節での係り受けは 90.11 と 88.53、end to end は 85.39 と 84.47 です（#1437）。Lindera 7.2 のモデル（#1507、#1499、#1512）では、96.97 と 96.89、90.09 と 88.66、85.55 と 84.57 です。基準は、#1433 で、リポジトリのスクリプトから測り直しました。それまで記録に残っていた数字では、係り受けの目標は 89.0 と 87.8 でした。測った J.DepP は、区切り（97.17 と 97.02）と一貫の解析（85.99 と 84.65）で <code>lindera-dependency</code> を上回ります。目標はそこまでを求めていません。上の決定を見てください。区切りの差は、偶然の範囲です（#1464）。UniDic には目標を置きません（#1441）。UniDic の数字は、これらと並べて報告します。</p>
+<p>係り受けの目標は J.DepP から 1 ポイント引いた値で、ほかの 2 つは CaboCha の数字です。UD Japanese-PUD での同じ数字も報告します。IPADIC で、3 つとも達成済みです。区切りは 96.85 と 96.92（#1421）、正解の文節での係り受けは 90.11 と 88.53、end to end は 85.39 と 84.47 です（#1437）。Lindera 7.2 のモデル（#1507、#1499、#1512、#1520）では、96.97 と 97.02、90.09 と 88.66、85.55 と 84.72 です。基準は、#1433 で、リポジトリのスクリプトから測り直しました。それまで記録に残っていた数字では、係り受けの目標は 89.0 と 87.8 でした。測った J.DepP は、区切り（97.17 と 97.02）と一貫の解析（85.99 と 84.65）で <code>lindera-dependency</code> を上回ります。目標はそこまでを求めていません。上の決定を見てください。区切りの差は、偶然の範囲です（#1464）。UniDic には目標を置きません（#1441）。UniDic の数字は、これらと並べて報告します。</p>
 <p>精度のほかの目標: 推論が <code>wasm32-unknown-unknown</code> 向けにビルドできる。解析器がトークンフィルターとしてもコマンドとしても動く。モデルの大きさと処理速度を測って文書にする。モデルは、学習データの出どころとライセンスを明記して公開する。</p>
 <h2 id="数字"><a class="header" href="#数字">数字</a></h2>
 <p>決定の根拠になった数字と、その出どころです。データは UD Japanese-GSD c662dc9 と UD Japanese-PUD cf69c5c で、このリポジトリの IPADIC で解析しています。</p>

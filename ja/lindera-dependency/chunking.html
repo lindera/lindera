@@ -277,6 +277,8 @@ bytes: 309775
 <li>文は、表層が <code>。</code>、<code>！</code>、<code>？</code>、<code>!</code>、<code>?</code> だけの形態素の後で終わります。<code>．</code> の後でも、数字が続かなければ終わります（<code>lindera_dependency::morpheme::is_sentence_end</code>）。半角の <code>.</code> では終わりません。UniDic は、<code>1.060</code> や <code>L.E.D.</code> の中の点にも句点の品詞を付けます。</li>
 <li>文の終わりに続く文の終わりと閉じ括弧は、その文に入ります。その次の語が、文を始めます。つまり、文節を始めます。</li>
 <li><strong>切らない場合が 2 つあります</strong>。どちらも、文の終わりの後の語が、引用の文節の一部になる場合です。1 つは、閉じ括弧の後にスキーマの機能語が続くときです（<code>…要請している。」と言った。</code> の と）。もう 1 つは、引用の助詞の と か って が続くときで、括弧が無くても切りません（<code>…同業者なのか？と、…</code>）。閉じ括弧が無ければ、ほかの機能語は、ほかの語と同じく文を始めます（<code>…なりました。だが、…</code>）。</li>
+<li><strong>記号だけの語は、記号ごとに読みます。</strong> 辞書は、記号をまとめて語にすることがあります。IPADIC の語には半角の記号が無く、<code>面白い(笑)。</code> は <code>(</code>、笑、<code>)。</code> に、<code>「本当?」</code> は <code>「</code>、本当、<code>?」</code> になります。こうした語は、閉じ括弧を除いた最後の記号が文の終わりなら、文を終えます。<code>~。</code>、<code>)。</code>、<code>?」</code>、<code>(?)</code> は終えます。記号が別々の語のときと同じです。<code>,“</code> は終えません。<code>?」</code> の閉じ括弧は、機能語の場合の閉じ括弧に数えます。文字や数字を含む語は、こう読みません。モーニング娘。 は文を終えません。Lindera 7.2.0 は、記号を語の全体で読んでいて、これらの後では切りませんでした。</li>
+<li><strong>文の終わりは、文節を始めません。</strong> 文の終わりと、それに続く文の終わり・閉じ括弧は、モデルの結果にかかわらず、前の文節に入ります。テキストの最初の語は別です。モデルは、IPADIC が未知語として返す半角の記号を、名詞として見ます。Lindera 7.2.0 では、行くの!? が 行くの / !? に、「すごい!」と が 「すごい / !」と になっていました。</li>
 </ul>
 <p>括弧の中でも外でも同じです。<a href="./token_filter.html#%E6%96%87">トークンフィルター</a>は、係り受けの解析のためにも、括弧の外の文の終わりでテキストを分けます。引用の中の文は、外の文と一緒に解析され、文節はここで分かれます。</p>
 <p>区切りが文に分けるかどうかは、モデルのスキーマの設定 <code>Schema::sentence_split</code> で決まります。<code>Schema::ipadic()</code> と <code>Schema::unidic()</code> は分けます（<code>SentenceSplit::AfterEnds</code>）。<a href="./cabocha_models.html">CaboCha のモデル</a>を変換したモデルは分けません（<code>SentenceSplit::None</code>）。CaboCha は、テキスト全体をそのまま区切りに渡すためです。版 3 のモデルファイル（Lindera 7.1）も分けません。<code>train-chunker</code> も、学習データの文を同じ位置で分けます。</p>
@@ -313,7 +315,7 @@ bytes: 309775
 <p>既定の設定で、UD Japanese-GSD（commit c662dc9）の train を IPADIC で学習したときの値です。</p>
 <div class="table-wrapper"><table><thead><tr><th></th><th>F</th><th>精度</th><th>再現率</th><th>すべての文節が合った文</th></tr></thead><tbody>
 <tr><td>UD Japanese-GSD dev</td><td>96.97</td><td>97.12% (4,015 / 4,134)</td><td>96.82% (4,015 / 4,147)</td><td>436 / 506</td></tr>
-<tr><td>UD Japanese-GSD test</td><td>96.89</td><td>96.83% (4,371 / 4,514)</td><td>96.94% (4,371 / 4,509)</td><td>457 / 542</td></tr>
+<tr><td>UD Japanese-GSD test</td><td>97.02</td><td>97.01% (4,375 / 4,510)</td><td>97.03% (4,375 / 4,509)</td><td>460 / 542</td></tr>
 <tr><td>UD Japanese-PUD</td><td>98.04</td><td>98.07% (9,648 / 9,838)</td><td>98.02% (9,648 / 9,843)</td><td>883 / 994</td></tr>
 </tbody></table>
 </div>
