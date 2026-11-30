@@ -249,17 +249,29 @@ impl<D: ChunkerData> Chunker<D> {
     /// # Returns
     ///
     /// One label per word. The first word of each sentence
-    /// ([`Schema::sentence_starts`]) has [`Label::Begin`].
+    /// ([`Schema::sentence_starts`]) has [`Label::Begin`]. A sentence end,
+    /// and an end or a closing bracket after it, has [`Label::Inside`]
+    /// unless it is the first word of the text: it belongs to the sentence
+    /// it ends, and so to the bunsetsu before it. A model takes a
+    /// half-width mark that its dictionary gives as an unknown word for a
+    /// noun, and can start a bunsetsu at it (行くの / !?).
     fn labels_of_sentences<M: Morpheme>(&self, words: &[M]) -> Vec<Label> {
-        let starts = self.model.schema().sentence_starts(words);
-        if starts.is_empty() {
-            return self.labels(&self.features(words));
-        }
-        let mut labels = Vec::with_capacity(words.len());
-        let mut from = 0;
-        for to in starts.into_iter().chain([words.len()]) {
-            labels.extend(self.labels(&self.features(&words[from..to])));
-            from = to;
+        let (starts, tails) = self.model.schema().sentence_parts(words);
+        let mut labels = if starts.is_empty() {
+            self.labels(&self.features(words))
+        } else {
+            let mut labels = Vec::with_capacity(words.len());
+            let mut from = 0;
+            for to in starts.into_iter().chain([words.len()]) {
+                labels.extend(self.labels(&self.features(&words[from..to])));
+                from = to;
+            }
+            labels
+        };
+        for index in tails {
+            if index > 0 {
+                labels[index] = Label::Inside;
+            }
         }
         labels
     }
@@ -484,6 +496,90 @@ mod tests {
         expected.extend(second.iter().map(|range| range.start + 6..range.end + 6));
         assert_eq!(chunker.chunk(&text).unwrap(), expected);
         assert_eq!(first.last().unwrap().end, 6);
+    }
+
+    /// A chunker that starts a bunsetsu at every word: with it, a word
+    /// that continues a bunsetsu is the work of a rule.
+    fn begins() -> Chunker {
+        Chunker::new(model(&[], [[0.0; 3], [0.0, 1.0, 0.0], [0.0, 1.0, 0.0]]))
+    }
+
+    /// A word of marks that IPADIC does not have, as it gives it.
+    fn joined(surface: &str) -> LatticeMorpheme {
+        LatticeMorpheme::new(surface, "名詞,サ変接続,*,*,*,*,*,*,*")
+    }
+
+    /// 」 as IPADIC gives it.
+    fn close() -> LatticeMorpheme {
+        LatticeMorpheme::new("」", "記号,括弧閉,*,*,*,*,」,」,」")
+    }
+
+    #[test]
+    fn a_sentence_end_starts_no_bunsetsu() {
+        let chunker = begins();
+        let words = morphemes();
+        // The model starts a bunsetsu at every word.
+        assert_eq!(chunker.chunk(&words[..3]).unwrap(), [0..1, 1..2, 2..3]);
+        // 彼 / は / 。: the period is of the bunsetsu before it.
+        let text = vec![words[0].clone(), words[1].clone(), period()];
+        assert_eq!(chunker.chunk(&text).unwrap(), [0..1, 1..3]);
+        // 彼 / !? / 」 / 本 / )。: the ends that the dictionary joined, and
+        // the closing bracket after an end.
+        let text = vec![
+            words[0].clone(),
+            joined("!?"),
+            close(),
+            words[2].clone(),
+            joined(")。"),
+        ];
+        assert_eq!(chunker.chunk(&text).unwrap(), [0..3, 3..5]);
+        // 「 … ?」 / と: before a word that starts no sentence too.
+        let text = vec![words[0].clone(), joined("?」"), words[1].clone()];
+        assert_eq!(chunker.chunk(&text).unwrap(), [0..2, 2..3]);
+        // A closing bracket that follows no end is left to the model.
+        let text = vec![words[0].clone(), close(), words[2].clone()];
+        assert_eq!(chunker.chunk(&text).unwrap(), [0..1, 1..2, 2..3]);
+        // The first word of a text starts its bunsetsu, whatever it is.
+        let text = vec![period(), words[0].clone()];
+        assert_eq!(chunker.chunk(&text).unwrap(), [0..1, 1..2]);
+        assert_eq!(
+            chunker.labels_of_sentences(&text),
+            [Label::Begin, Label::Begin]
+        );
+        let text = vec![words[0].clone(), period()];
+        assert_eq!(
+            chunker.labels_of_sentences(&text),
+            [Label::Begin, Label::Inside]
+        );
+        // A space before the end is of its bunsetsu: 彼 ␣ 。 本.
+        let text = vec![words[0].clone(), space(), period(), words[2].clone()];
+        assert_eq!(chunker.chunk(&text).unwrap(), [0..3, 3..4]);
+    }
+
+    #[test]
+    fn a_model_whose_schema_does_not_cut_lets_a_sentence_end_start_a_bunsetsu() {
+        use crate::schema::SentenceSplit;
+
+        let cut = begins();
+        let model = cut.model();
+        let whole = Chunker::new(
+            ChunkerModel::new(
+                Schema {
+                    sentence_split: SentenceSplit::None,
+                    ..model.schema().clone()
+                },
+                model.columns().to_vec(),
+                model.template().clone(),
+                [[0.0; 3], [0.0, 1.0, 0.0], [0.0, 1.0, 0.0]],
+                Default::default(),
+            )
+            .unwrap(),
+        );
+        let words = morphemes();
+        let text = vec![words[0].clone(), period(), words[2].clone()];
+        // The labels are the model's: CaboCha's chunker has no such rule.
+        assert_eq!(whole.chunk(&text).unwrap(), [0..1, 1..2, 2..3]);
+        assert_eq!(cut.chunk(&text).unwrap(), [0..2, 2..3]);
     }
 
     #[test]

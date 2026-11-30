@@ -59,7 +59,7 @@ pub use symbols::{Marks, SurfaceRule, Symbols};
 
 use crate::bytes::{Reader, push_u32};
 use crate::error::{Error, Result};
-use crate::morpheme::{Morpheme, is_sentence_end, is_space};
+use crate::morpheme::{Morpheme, is_space, sentence_end};
 
 /// The value that stands for a column the schema does not have, in its
 /// bytes.
@@ -87,10 +87,10 @@ const PERIODS: &str = "。．.";
 
 /// The opening brackets: those CaboCha knows, and the other ones of the
 /// same blocks.
-const OPEN_BRACKETS: &str = "(（[［{｛「『【〔〈《〘〚‘“";
+pub(crate) const OPEN_BRACKETS: &str = "(（[［{｛「『【〔〈《〘〚‘“";
 
 /// The closing brackets, in the order of [`OPEN_BRACKETS`].
-const CLOSE_BRACKETS: &str = ")）]］}｝」』】〕〉》〙〛’”";
+pub(crate) const CLOSE_BRACKETS: &str = ")）]］}｝」』】〕〉》〙〛’”";
 
 /// The other characters of symbols: the punctuation of ASCII with its
 /// full-width forms, and marks of Japanese text. `%` and `°` are not here:
@@ -212,7 +212,7 @@ pub enum SentenceSplit {
     #[default]
     None,
     /// The text is cut after each sentence end
-    /// ([`is_sentence_end`]). The schemas
+    /// ([`is_sentence_end`](crate::morpheme::is_sentence_end)). The schemas
     /// of this crate have it.
     AfterEnds,
 }
@@ -573,7 +573,7 @@ impl Schema {
     /// time.
     ///
     /// With [`SentenceSplit::AfterEnds`], a sentence end
-    /// ([`is_sentence_end`]) takes the
+    /// ([`is_sentence_end`](crate::morpheme::is_sentence_end)) takes the
     /// ends and the closing brackets that follow it, and the word after
     /// them starts a sentence: 読んだ / 。 / 面白かっ / た is cut before
     /// 面白かっ. Two cases are left whole, where the word after the end
@@ -588,6 +588,10 @@ impl Schema {
     /// any word does: …。 / だ / が, and …。 / で / も, which UniDic gives as
     /// two particles.
     ///
+    /// A sentence end that a dictionary joined with other marks is one too,
+    /// and its closing bracket counts as one: IPADIC gives 本当 / ?」 / と,
+    /// and nothing is cut before と.
+    ///
     /// # Arguments
     ///
     /// * `words` - The words of the text: its morphemes without the spaces.
@@ -599,24 +603,44 @@ impl Schema {
     /// listed. Empty with [`SentenceSplit::None`], and for a text of one
     /// sentence.
     pub fn sentence_starts<M: Morpheme>(&self, words: &[M]) -> Vec<usize> {
+        self.sentence_parts(words).0
+    }
+
+    /// Where the sentences of a text start ([`Schema::sentence_starts`]),
+    /// and the words that stay with the end of a sentence.
+    ///
+    /// # Arguments
+    ///
+    /// * `words` - The words of the text: its morphemes without the spaces.
+    ///
+    /// # Returns
+    ///
+    /// The indices of the words that start a sentence, and those of the
+    /// sentence ends with the ends and the closing brackets that follow
+    /// them, each in order. Both empty with [`SentenceSplit::None`].
+    pub(crate) fn sentence_parts<M: Morpheme>(&self, words: &[M]) -> (Vec<usize>, Vec<usize>) {
         let mut starts = Vec::new();
+        let mut tails = Vec::new();
         if self.sentence_split == SentenceSplit::None {
-            return starts;
+            return (starts, tails);
         }
         let mut index = 0;
         while index < words.len() {
-            if !is_sentence_end(&words[index], words.get(index + 1)) {
+            let Some(mut closed) = sentence_end(&words[index], words.get(index + 1)) else {
                 index += 1;
                 continue;
-            }
+            };
+            tails.push(index);
             index += 1;
             // What follows and still belongs to the sentence.
-            let mut closed = false;
-            while index < words.len()
-                && (is_sentence_end(&words[index], words.get(index + 1))
-                    || self.is_close_bracket(&words[index]))
-            {
-                closed |= self.is_close_bracket(&words[index]);
+            while index < words.len() {
+                let end = sentence_end(&words[index], words.get(index + 1));
+                let bracket = self.is_close_bracket(&words[index]);
+                if end.is_none() && !bracket {
+                    break;
+                }
+                closed |= bracket || end == Some(true);
+                tails.push(index);
                 index += 1;
             }
             if index < words.len()
@@ -626,7 +650,7 @@ impl Schema {
                 starts.push(index);
             }
         }
-        starts
+        (starts, tails)
     }
 
     /// Whether a morpheme is a particle that closes a quotation: と or って.
@@ -1956,6 +1980,76 @@ mod tests {
         assert!(starts(&[KAGI, HON, MARU, KAGI_TOJI]).is_empty());
         // An opening bracket starts the next sentence.
         assert_eq!(starts(&[HON, MARU, KAGI, HON, KAGI_TOJI]), [2]);
+    }
+
+    /// A word of marks that IPADIC does not have: an unknown word, with
+    /// the part of speech of a noun.
+    fn joined(surface: &str) -> (&str, &str) {
+        (surface, "名詞,サ変接続,*,*,*,*,*,*,*")
+    }
+
+    #[test]
+    fn a_sentence_end_joined_with_other_marks_cuts_the_text() {
+        // 読む / ~。 / 本, 読む / )。 / 本 and 読む / %。 / 本.
+        for end in ["~。", ")。", "%。", "!?"] {
+            assert_eq!(starts(&[YOMU, joined(end), HON]), [2], "{end}");
+        }
+        // The ends and the closing brackets after it stay with it.
+        assert_eq!(
+            starts(&[YOMU, joined("~。"), KAGI_TOJI, joined(")。"), HON]),
+            [4]
+        );
+        // Marks without an end.
+        for other in [",“", "~」", "()"] {
+            assert!(starts(&[YOMU, joined(other), HON]).is_empty(), "{other}");
+        }
+        // 本 / (?) / 本 is cut as 本 / ( / ? / ) / 本 is, and not before a
+        // function word: its bracket is closed.
+        assert_eq!(starts(&[HON, joined("(?)"), HON]), [2]);
+        assert_eq!(starts(&[HON, joined("("), HATENA, joined(")"), HON]), [4]);
+        assert!(starts(&[HON, joined("(?)"), GA, YOMU]).is_empty());
+        assert!(starts(&[HON, joined("("), HATENA, joined(")"), GA, YOMU]).is_empty());
+    }
+
+    #[test]
+    fn the_closing_bracket_of_a_joined_sentence_end_is_one_of_the_exception() {
+        // 「 / 本 / ?」 / で / 読む: で follows a closing bracket, the one of
+        // ?」, and is of the bunsetsu of the quotation.
+        assert!(starts(&[KAGI, HON, joined("?」"), DE, YOMU]).is_empty());
+        assert!(starts(&[KAGI, HON, joined("?」"), DA]).is_empty());
+        // Another word after it starts a sentence.
+        assert_eq!(starts(&[KAGI, HON, joined("?」"), HON]), [3]);
+        // The same when ?」 follows another end: 本 / 。 / ?」 / で.
+        assert!(starts(&[HON, MARU, joined("?」"), DE, YOMU]).is_empty());
+        // A closing bracket before the end closes nothing after it: で
+        // starts a sentence, as after 。 alone.
+        assert_eq!(starts(&[HON, joined(")。"), DE, YOMU]), [2]);
+        assert_eq!(starts(&[HON, MARU, DE, YOMU]), [2]);
+    }
+
+    #[test]
+    fn the_words_that_stay_with_the_end_of_a_sentence() {
+        let tails = |pairs: &[(&str, &str)]| Schema::ipadic().sentence_parts(&morphemes(pairs)).1;
+        // 本 / 。 / 」 / 本 / ？: the period, the bracket after it, and the
+        // last mark.
+        assert_eq!(tails(&[HON, MARU, KAGI_TOJI, HON, HATENA]), [1, 2, 4]);
+        // A closing bracket that follows no end is none of them, and an
+        // end joined with marks is one.
+        assert_eq!(tails(&[KAGI, HON, KAGI_TOJI, HON, joined(")。")]), [4]);
+        // Before a word that starts no sentence too.
+        assert_eq!(tails(&[KAGI, HON, joined("?」"), TO, YOMU]), [2]);
+        // A text that starts with an end.
+        assert_eq!(tails(&[MARU, HON]), [0]);
+        assert!(tails(&[HON, WO, YOMU]).is_empty());
+        // A schema that does not cut names none.
+        let whole = Schema {
+            sentence_split: SentenceSplit::None,
+            ..Schema::ipadic()
+        };
+        assert_eq!(
+            whole.sentence_parts(&morphemes(&[HON, MARU, HON])),
+            (Vec::new(), Vec::new())
+        );
     }
 
     #[test]
