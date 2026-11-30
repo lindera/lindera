@@ -17,9 +17,9 @@ Start with the [Installation](./lindera-dependency/installation.md) and the [Qui
 
 ## What it can do
 
-- **Segment the morphemes of a sentence into bunsetsu** (chunking), with a conditional random field and a model that is a table of weights. With IPADIC, the F-score is 96.97 on the dev file and 96.89 on the test file of UD Japanese-GSD.
+- **Segment the morphemes of a sentence into bunsetsu** (chunking), with a conditional random field and a model that is a table of weights. With IPADIC, the F-score is 96.97 on the dev file and 97.02 on the test file of UD Japanese-GSD.
 - **Keep a model in one file per dictionary and read it in place**: from bytes embedded in a program, read from a file or mapped into memory, without copying its tables. The file names its dictionary, and morphemes that cannot be of that dictionary are refused.
-- **Parse the dependencies of the bunsetsu** with shift-reduce and a classifier over features and pairs of features, as CaboCha and J.DepP do, and train that classifier. With IPADIC, 90.09% of the bunsetsu of the dev file of UD Japanese-GSD get the right head with the bunsetsu of the answer (88.66% on the test file), and 85.55% from the morphemes (84.57%).
+- **Parse the dependencies of the bunsetsu** with shift-reduce and a classifier over features and pairs of features, as CaboCha and J.DepP do, and train that classifier. With IPADIC, 90.09% of the bunsetsu of the dev file of UD Japanese-GSD get the right head with the bunsetsu of the answer (88.66% on the test file), and 85.55% from the morphemes (84.72%).
 - **Parse plain text from the command line**, tokenized with a Lindera dictionary, and write what `cabocha -f1` writes.
 - **Run as a token filter of Lindera**, `japanese_dependency`: from the `lindera` command, a configuration file, Rust and the five bindings, with the bunsetsu and the head of each token in the JSON output and on the `Token`.
 - **Give the head word and the function word of a bunsetsu**, and recognize punctuation and brackets, from a schema of the dictionary. IPADIC is the first schema.

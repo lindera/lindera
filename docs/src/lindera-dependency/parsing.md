@@ -343,7 +343,7 @@ With the defaults, trained on the train file of UD Japanese-GSD (commit c662dc9)
 | | With the bunsetsu of the answer | From the morphemes | Chunking F |
 | --- | --- | --- | --- |
 | UD Japanese-GSD dev | 90.09% (3,280 / 3,641) | 85.55% (3,115 / 3,641) | 96.97 |
-| UD Japanese-GSD test | 88.66% (3,517 / 3,967) | 84.57% (3,355 / 3,967) | 96.89 |
+| UD Japanese-GSD test | 88.66% (3,517 / 3,967) | 84.72% (3,361 / 3,967) | 97.02 |
 | UD Japanese-PUD | 88.72% (7,851 / 8,849) | 86.11% (7,620 / 8,849) | 98.04 |
 
 The targets of the project, from CaboCha and J.DepP trained on the same data, are 89.1 on dev and 87.7 on test with the bunsetsu of the answer, and 85.0 on dev and 84.3 on test from the morphemes. The two tools are run by [`scripts/dependency/baselines.sh`](https://github.com/lindera/lindera/tree/main/scripts/dependency) ([#1433](https://github.com/lindera/lindera/issues/1433)): CaboCha gives 89.84 and 88.51 with the bunsetsu of the answer and 85.00 and 84.25 from the morphemes, J.DepP 90.11 and 88.71, and 85.99 and 84.65. The numbers of the two tools are those of #1433, and the table above meets the four targets. J.DepP is ahead from the morphemes because it chunks better (F 97.17 and 97.02): see [#1464](https://github.com/lindera/lindera/issues/1464).
@@ -365,7 +365,7 @@ From the morphemes:
 
 | Dictionary | UD Japanese-GSD dev | UD Japanese-GSD test | UD Japanese-PUD |
 | --- | --- | --- | --- |
-| IPADIC | 85.55% (3,115 / 3,641) | 84.57% (3,355 / 3,967) | 86.11% (7,620 / 8,849) |
+| IPADIC | 85.55% (3,115 / 3,641) | 84.72% (3,361 / 3,967) | 86.11% (7,620 / 8,849) |
 | `unidic` | 85.01% (3,118 / 3,668) | 84.81% (3,388 / 3,995) | 86.00% (7,651 / 8,896) |
 | `unidic-cwj` | 84.01% (3,083 / 3,670) | 84.58% (3,385 / 4,002) | 85.64% (7,618 / 8,895) |
 | `unidic-csj` | 84.71% (3,109 / 3,670) | 84.68% (3,388 / 4,001) | 85.50% (7,605 / 8,895) |
@@ -374,7 +374,7 @@ Chunking F:
 
 | Dictionary | UD Japanese-GSD dev | UD Japanese-GSD test | UD Japanese-PUD |
 | --- | --- | --- | --- |
-| IPADIC | 96.97 | 96.89 | 98.04 |
+| IPADIC | 96.97 | 97.02 | 98.04 |
 | `unidic` | 97.11 | 97.11 | 98.05 |
 | `unidic-cwj` | 96.56 | 96.88 | 97.83 |
 | `unidic-csj` | 96.70 | 96.91 | 97.72 |

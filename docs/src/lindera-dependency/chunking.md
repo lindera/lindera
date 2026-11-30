@@ -125,6 +125,8 @@ So `Chunker::chunk` cuts the words of a text into sentences, and gives each to t
 - A sentence ends after a morpheme whose surface is of `。`, `！`, `？`, `!` and `?` alone, and after `．` unless a digit follows (`lindera_dependency::morpheme::is_sentence_end`). The half-width `.` ends none: UniDic gives it the part of speech of a period in `1.060` and in `L.E.D.`.
 - The ends and the closing brackets that follow an end stay with it, and the word after them starts a sentence, and so a bunsetsu.
 - **Two cases are not cut**, where the word after the end belongs to the bunsetsu of a quotation: a function word of the schema after a closing bracket, as と in `…要請している。」と言った。`, and the particle of a quotation, と or って, also without a bracket, as in `…同業者なのか？と、…`. Another function word without a closing bracket starts a sentence as any word does (`…なりました。だが、…`).
+- **A word of marks is read mark by mark.** A dictionary can join marks into a word: IPADIC has no half-width symbol among its words, and gives `面白い(笑)。` as `(`, 笑 and `)。`, and `「本当?」` as `「`, 本当 and `?」`. Such a word ends a sentence when its last mark that is no closing bracket is a sentence end: `~。`, `)。`, `?」` and `(?)` do, as their marks do when they are words of their own, and `,“` does not. The closing bracket of `?」` is a closing bracket for the case of the function word. A word with a letter or a digit is not read so: モーニング娘。 ends no sentence. Lindera 7.2.0 read a mark by its whole word, and cut after none of these.
+- **A sentence end starts no bunsetsu.** A sentence end, and an end or a closing bracket after it, is in the bunsetsu before it, whatever the model gives it, unless it is the first word of the text. A model takes a half-width mark that IPADIC gives as an unknown word for a noun: with Lindera 7.2.0, 行くの!? was 行くの / !?, and 「すごい!」と was 「すごい / !」と.
 
 This holds inside brackets as outside. The [token filter](./token_filter.md#sentences) cuts a text at the sentence ends outside brackets for the parser too; a sentence inside a quotation is parsed with the sentence around it, and its bunsetsu are cut here.
 
@@ -172,7 +174,7 @@ With the defaults, trained on the train file of UD Japanese-GSD (commit c662dc9)
 | | F | Precision | Recall | Sentences with every bunsetsu right |
 | --- | --- | --- | --- | --- |
 | UD Japanese-GSD dev | 96.97 | 97.12% (4,015 / 4,134) | 96.82% (4,015 / 4,147) | 436 / 506 |
-| UD Japanese-GSD test | 96.89 | 96.83% (4,371 / 4,514) | 96.94% (4,371 / 4,509) | 457 / 542 |
+| UD Japanese-GSD test | 97.02 | 97.01% (4,375 / 4,510) | 97.03% (4,375 / 4,509) | 460 / 542 |
 | UD Japanese-PUD | 98.04 | 98.07% (9,648 / 9,838) | 98.02% (9,648 / 9,843) | 883 / 994 |
 
 The defaults were chosen by a 10-fold cross-validation on the train file. The conjugation form helps, the conjugation type does not, and L1 is better than L2 with a model about fifty times smaller. The tables of the cross-validation are in the [README of the crate](https://github.com/lindera/lindera/blob/main/lindera-dependency/README.md#how-the-defaults-were-chosen), and [`scripts/dependency`](https://github.com/lindera/lindera/tree/main/scripts/dependency) runs them again.

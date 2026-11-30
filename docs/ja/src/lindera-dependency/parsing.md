@@ -343,7 +343,7 @@ UD Japanese-GSD（commit c662dc9）の train と IPADIC で、既定の設定で
 | | 正解の文節で | 形態素から | 区切りの F |
 | --- | --- | --- | --- |
 | UD Japanese-GSD dev | 90.09% (3,280 / 3,641) | 85.55% (3,115 / 3,641) | 96.97 |
-| UD Japanese-GSD test | 88.66% (3,517 / 3,967) | 84.57% (3,355 / 3,967) | 96.89 |
+| UD Japanese-GSD test | 88.66% (3,517 / 3,967) | 84.72% (3,361 / 3,967) | 97.02 |
 | UD Japanese-PUD | 88.72% (7,851 / 8,849) | 86.11% (7,620 / 8,849) | 98.04 |
 
 このプロジェクトの目標は、同じデータで学習した CaboCha・J.DepP の値から決めたもので、正解の文節で dev 89.1・test 87.7、形態素から dev 85.0・test 84.3 です。2 つのツールは、[`scripts/dependency/baselines.sh`](https://github.com/lindera/lindera/tree/main/scripts/dependency) で動かせます（[#1433](https://github.com/lindera/lindera/issues/1433)）。CaboCha は、正解の文節で 89.84 と 88.51、形態素から 85.00 と 84.25 です。J.DepP は 90.11 と 88.71、85.99 と 84.65 です。2 つのツールの数字は #1433 のもので、上の表は 4 つの目標を満たしています。J.DepP が形態素からの解析で上回るのは、区切りが良いためです（F 97.17 と 97.02）。[#1464](https://github.com/lindera/lindera/issues/1464) を見てください。
@@ -365,7 +365,7 @@ UD Japanese-GSD（commit c662dc9）の train と IPADIC で、既定の設定で
 
 | 辞書 | UD Japanese-GSD dev | UD Japanese-GSD test | UD Japanese-PUD |
 | --- | --- | --- | --- |
-| IPADIC | 85.55% (3,115 / 3,641) | 84.57% (3,355 / 3,967) | 86.11% (7,620 / 8,849) |
+| IPADIC | 85.55% (3,115 / 3,641) | 84.72% (3,361 / 3,967) | 86.11% (7,620 / 8,849) |
 | `unidic` | 85.01% (3,118 / 3,668) | 84.81% (3,388 / 3,995) | 86.00% (7,651 / 8,896) |
 | `unidic-cwj` | 84.01% (3,083 / 3,670) | 84.58% (3,385 / 4,002) | 85.64% (7,618 / 8,895) |
 | `unidic-csj` | 84.71% (3,109 / 3,670) | 84.68% (3,388 / 4,001) | 85.50% (7,605 / 8,895) |
@@ -374,7 +374,7 @@ UD Japanese-GSD（commit c662dc9）の train と IPADIC で、既定の設定で
 
 | 辞書 | UD Japanese-GSD dev | UD Japanese-GSD test | UD Japanese-PUD |
 | --- | --- | --- | --- |
-| IPADIC | 96.97 | 96.89 | 98.04 |
+| IPADIC | 96.97 | 97.02 | 98.04 |
 | `unidic` | 97.11 | 97.11 | 98.05 |
 | `unidic-cwj` | 96.56 | 96.88 | 97.83 |
 | `unidic-csj` | 96.70 | 96.91 | 97.72 |

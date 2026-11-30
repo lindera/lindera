@@ -491,7 +491,7 @@ The three go together. The words and the phrases of a query find the documents, 
 
 The analysis is a statistical model, trained on UD Japanese-GSD, and it is wrong in some sentences.
 
-**How often it is right.** On the test files, from plain text, the head of a bunsetsu is right for about 85 bunsetsu in 100 (85.55% on the dev file of UD Japanese-GSD, 84.57% on its test file, 86.11% on UD Japanese-PUD), not counting the last bunsetsu of a sentence, which has no head. A wrong head can come from a bunsetsu cut at the wrong place or from the parser: with the bunsetsu given, the parser alone is right for 90.09%, 88.66% and 88.72%. [Parsing](./parsing.md#accuracy) has the numbers, and those for UniDic.
+**How often it is right.** On the test files, from plain text, the head of a bunsetsu is right for about 85 bunsetsu in 100 (85.55% on the dev file of UD Japanese-GSD, 84.72% on its test file, 86.11% on UD Japanese-PUD), not counting the last bunsetsu of a sentence, which has no head. A wrong head can come from a bunsetsu cut at the wrong place or from the parser: with the bunsetsu given, the parser alone is right for 90.09%, 88.66% and 88.72%. [Parsing](./parsing.md#accuracy) has the numbers, and those for UniDic.
 
 **A wrong answer**: 私は友人と京都の古い寺を訪ねた。
 

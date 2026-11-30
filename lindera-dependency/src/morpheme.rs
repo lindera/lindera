@@ -2,6 +2,8 @@
 
 use std::borrow::Cow;
 
+use crate::schema::{CLOSE_BRACKETS, OPEN_BRACKETS};
+
 /// A morpheme: a surface and the feature columns of its dictionary.
 ///
 /// The crate works on any sequence of morphemes, so a type outside Lindera
@@ -139,6 +141,108 @@ pub fn is_space<M: Morpheme>(morpheme: &M) -> bool {
     !surface.is_empty() && surface.chars().all(char::is_whitespace)
 }
 
+/// What a character of a morpheme made of marks is, for the sentences of a
+/// text: see [`marks`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Mark {
+    /// A mark that ends a sentence: `。`, `！`, `？`, `!` or `?`.
+    SentenceEnd,
+    /// An opening bracket, such as `(` and `「`.
+    OpenBracket,
+    /// A closing bracket, such as `)` and `」`.
+    CloseBracket,
+    /// Any other mark, such as `~`, `%` and `、`.
+    Other,
+}
+
+/// The marks of a surface, one for each of its characters.
+///
+/// A dictionary can join marks into one word. IPADIC has no half-width
+/// symbol among its words, and an unknown word of symbols is the whole run
+/// of them: `(笑)。` comes out as `(`, 笑 and `)。`, and `「本当?」` as
+/// `「`, 本当 and `?」`. Such a word is no period and no bracket as a
+/// whole, so it is read one character at a time: `)。` is a closing
+/// bracket and then a sentence end.
+///
+/// # Arguments
+///
+/// * `surface` - The surface of a morpheme.
+///
+/// # Returns
+///
+/// The marks, when the surface has a character and no letter, no digit and
+/// no white space; nothing otherwise, as for モーニング娘。, a word that
+/// ends with a `。` and ends no sentence. The brackets are those of the
+/// schemas of this crate.
+///
+/// # Examples
+///
+/// ```
+/// use lindera_dependency::morpheme::{Mark, marks};
+///
+/// let read = |surface| marks(surface).map(|marks| marks.collect::<Vec<_>>());
+/// assert_eq!(read(")。"), Some(vec![Mark::CloseBracket, Mark::SentenceEnd]));
+/// assert_eq!(read("~"), Some(vec![Mark::Other]));
+/// assert_eq!(read("本。"), None);
+/// ```
+pub fn marks(surface: &str) -> Option<impl Iterator<Item = Mark> + '_> {
+    if surface.is_empty()
+        || surface
+            .chars()
+            .any(|letter| letter.is_alphanumeric() || letter.is_whitespace())
+    {
+        return None;
+    }
+    Some(surface.chars().map(|letter| match letter {
+        '。' | '！' | '？' | '!' | '?' => Mark::SentenceEnd,
+        _ if OPEN_BRACKETS.contains(letter) => Mark::OpenBracket,
+        _ if CLOSE_BRACKETS.contains(letter) => Mark::CloseBracket,
+        _ => Mark::Other,
+    }))
+}
+
+/// Whether a morpheme ends a sentence, and whether a closing bracket of
+/// the morpheme follows the end.
+///
+/// # Arguments
+///
+/// * `morpheme` - The morpheme.
+/// * `next` - The morpheme after it, when there is one.
+///
+/// # Returns
+///
+/// Nothing when the morpheme ends no sentence ([`is_sentence_end`]);
+/// otherwise whether it closes a bracket after its end, as `?」` does.
+pub(crate) fn sentence_end<M: Morpheme>(morpheme: &M, next: Option<&M>) -> Option<bool> {
+    let surface = morpheme.surface();
+    if surface == "．" {
+        let digit = next.is_some_and(|next| {
+            next.surface().starts_with(|letter: char| {
+                letter.is_ascii_digit() || ('０'..='９').contains(&letter)
+            })
+        });
+        return (!digit).then_some(false);
+    }
+    // Whether the last mark that is no closing bracket is an end, and
+    // whether a bracket was closed since the ends it is the last of began:
+    // what holds for an end and the ends and closing brackets after it
+    // when they are words of their own. The brackets around the end are
+    // not looked at, as they are not for 。 inside 「…」.
+    let mut ended = false;
+    let mut closed = false;
+    for mark in marks(surface)? {
+        match mark {
+            Mark::SentenceEnd => ended = true,
+            Mark::CloseBracket => closed |= ended,
+            Mark::OpenBracket | Mark::Other => {
+                ended = false;
+                closed = false;
+            }
+        }
+    }
+    ended.then_some(closed)
+}
+
 /// Whether a morpheme ends a sentence.
 ///
 /// The marks are told by the surface, so that they are the same for every
@@ -160,6 +264,12 @@ pub fn is_space<M: Morpheme>(morpheme: &M) -> bool {
 /// `．` and no digit follows. The half-width `.` is not an end: it is in
 /// `4.20` and in `...`.
 ///
+/// A morpheme of several [`marks`], which a dictionary joined into one
+/// word, also ends a sentence when its last mark that is no closing
+/// bracket is one of the five: `~。`, `)。`, `?」` and `(?)` do, as `。`
+/// and `?` do when they are words of their own, and `,“` and `~」` do not.
+/// Whether the end is inside brackets is not asked here.
+///
 /// # Examples
 ///
 /// ```
@@ -173,20 +283,13 @@ pub fn is_space<M: Morpheme>(morpheme: &M) -> bool {
 /// assert!(is_sentence_end(&period, None));
 /// assert!(!is_sentence_end(&dot, Some(&word)));
 /// assert!(!is_sentence_end(&word, None));
+///
+/// // IPADIC gives `)。` as one unknown word.
+/// let joined = LatticeMorpheme::new(")。", "名詞,サ変接続");
+/// assert!(is_sentence_end(&joined, Some(&word)));
 /// ```
 pub fn is_sentence_end<M: Morpheme>(morpheme: &M, next: Option<&M>) -> bool {
-    let surface = morpheme.surface();
-    if surface == "．" {
-        return !next.is_some_and(|next| {
-            next.surface().starts_with(|letter: char| {
-                letter.is_ascii_digit() || ('０'..='９').contains(&letter)
-            })
-        });
-    }
-    !surface.is_empty()
-        && surface
-            .chars()
-            .all(|letter| matches!(letter, '。' | '！' | '？' | '!' | '?'))
+    sentence_end(morpheme, next).is_some()
 }
 
 /// Appends a feature column to a feature string, quoted when it holds a comma
@@ -467,6 +570,125 @@ mod tests {
         }
     }
 
+    /// The marks of a surface, written with one letter each.
+    fn read(surface: &str) -> Option<String> {
+        marks(surface).map(|marks| {
+            marks
+                .map(|mark| match mark {
+                    Mark::SentenceEnd => 'E',
+                    Mark::OpenBracket => 'O',
+                    Mark::CloseBracket => 'C',
+                    Mark::Other => 'X',
+                })
+                .collect()
+        })
+    }
+
+    #[test]
+    fn the_marks_of_a_surface_are_read_one_character_at_a_time() {
+        assert_eq!(read(")。").as_deref(), Some("CE"));
+        assert_eq!(read("?」").as_deref(), Some("EC"));
+        assert_eq!(read("(?)").as_deref(), Some("OEC"));
+        assert_eq!(read("~。").as_deref(), Some("XE"));
+        assert_eq!(read(",“").as_deref(), Some("XO"));
+        // Each of the five ends, in both widths, and the two periods that
+        // are none.
+        assert_eq!(read("。！？!?").as_deref(), Some("EEEEE"));
+        assert_eq!(read("．.、").as_deref(), Some("XXX"));
+        // The brackets of both widths.
+        assert_eq!(read("(（「『").as_deref(), Some("OOOO"));
+        assert_eq!(read(")）」』").as_deref(), Some("CCCC"));
+        // One mark is read as several are.
+        assert_eq!(read("。").as_deref(), Some("E"));
+    }
+
+    #[test]
+    fn a_surface_with_a_letter_a_digit_or_a_space_has_no_marks() {
+        for surface in [
+            "",
+            "本",
+            "本。",
+            "モーニング娘。",
+            "a!",
+            "1。",
+            "１。",
+            "ー。",
+        ] {
+            assert_eq!(read(surface), None, "{surface:?}");
+        }
+        for surface in [" 。", "。 ", "\u{3000}。", "\u{3000}"] {
+            assert_eq!(read(surface), None, "{surface:?}");
+        }
+    }
+
+    #[test]
+    fn marks_joined_into_one_word_end_a_sentence_by_their_last_mark() {
+        // An end after other marks, and after a closing bracket.
+        for joined in [
+            "~。",
+            "%。",
+            "......。",
+            ")。",
+            "~!",
+            "～？",
+            "」。",
+            "(笑)。",
+        ] {
+            let expected = read(joined).is_some();
+            assert_eq!(
+                is_sentence_end(&Surface(joined), Some(&Surface("本"))),
+                expected,
+                "{joined}"
+            );
+        }
+        for joined in ["~。", "%。", "......。", ")。", "~!", "～？", "」。"] {
+            assert!(is_sentence_end(&Surface(joined), None), "{joined}");
+            assert_eq!(
+                sentence_end(&Surface(joined), Some(&Surface("本"))),
+                Some(false),
+                "{joined}"
+            );
+        }
+        // A closing bracket after the end: the end is still the end, and
+        // the bracket is closed after it.
+        for joined in [
+            "?」",
+            "!”",
+            "。）",
+            "!?」』",
+            "~。)",
+            "?」。",
+            "?」)。",
+            "(?)",
+            "「。」",
+            "(?)。",
+        ] {
+            assert_eq!(
+                sentence_end(&Surface(joined), Some(&Surface("本"))),
+                Some(true),
+                "{joined}"
+            );
+        }
+        // No end, an end that is not the last mark, and a word with a
+        // letter.
+        for other in [",“", "~」", "%、", "。~", "?「", "()", "本。", "...", "~．"] {
+            assert_eq!(sentence_end(&Surface(other), None), None, "{other}");
+            assert!(
+                !is_sentence_end(&Surface(other), Some(&Surface("本"))),
+                "{other}"
+            );
+        }
+        // A bracket the word opens before the end changes nothing: (?) is
+        // as ( / ? / ) are, and an end right after it closes nothing.
+        assert_eq!(sentence_end(&Surface("(?"), None), Some(false));
+        assert_eq!(sentence_end(&Surface(":(。"), None), Some(false));
+        assert_eq!(sentence_end(&Surface("?)"), None), Some(true));
+        // A bracket closed before another mark, or before a bracket that
+        // opens, is not one closed after the end: the end is a new one.
+        assert_eq!(sentence_end(&Surface("?」~。"), None), Some(false));
+        assert_eq!(sentence_end(&Surface("?」()。"), None), Some(false));
+    }
+
     #[test]
     fn a_full_width_period_ends_a_sentence_unless_a_digit_follows() {
         let period = Surface("．");
@@ -479,5 +701,7 @@ mod tests {
                 "{digits}"
             );
         }
+        // It closes no bracket.
+        assert_eq!(sentence_end(&period, None), Some(false));
     }
 }

@@ -255,7 +255,9 @@ bunsetsu of the word after it. A text of several sentences is cut after each
 sentence end (`。`, `！`, `？`), and each part is given to the model on its
 own, so that a word after a `。` starts a bunsetsu; a function word after a
 closing bracket (`…。」と`) is not cut off, nor is the particle of a
-quotation (`…か？と、`). `Schema::sentence_split` is the
+quotation (`…か？と、`). A word of marks that a dictionary joined, as
+`)。` and `?」` of IPADIC, is read mark by mark, and a sentence end
+starts no bunsetsu. `Schema::sentence_split` is the
 setting, off for a model converted from CaboCha's. A morpheme with fewer feature
 columns than the schema of the model reads is refused with an error: it is
 not of the dictionary of the model.
@@ -302,7 +304,7 @@ bytes: 309775
 | | F | Precision | Recall | Sentences with every bunsetsu right |
 | --- | --- | --- | --- | --- |
 | UD Japanese-GSD dev | 96.97 | 97.12% (4,015 / 4,134) | 96.82% (4,015 / 4,147) | 436 / 506 |
-| UD Japanese-GSD test | 96.89 | 96.83% (4,371 / 4,514) | 96.94% (4,371 / 4,509) | 457 / 542 |
+| UD Japanese-GSD test | 97.02 | 97.01% (4,375 / 4,510) | 97.03% (4,375 / 4,509) | 460 / 542 |
 | UD Japanese-PUD | 98.04 | 98.07% (9,648 / 9,838) | 98.02% (9,648 / 9,843) | 883 / 994 |
 
 The output is a model file, described in the next section.
@@ -805,7 +807,7 @@ The dependency accuracy counts every bunsetsu but the last of each sentence
 | | With the bunsetsu of the answer | From the morphemes | Chunking F |
 | --- | --- | --- | --- |
 | UD Japanese-GSD dev | 90.09% (3,280 / 3,641) | 85.55% (3,115 / 3,641) | 96.97 |
-| UD Japanese-GSD test | 88.66% (3,517 / 3,967) | 84.57% (3,355 / 3,967) | 96.89 |
+| UD Japanese-GSD test | 88.66% (3,517 / 3,967) | 84.72% (3,361 / 3,967) | 97.02 |
 | UD Japanese-PUD | 88.72% (7,851 / 8,849) | 86.11% (7,620 / 8,849) | 98.04 |
 
 The targets of the project are 89.1 on dev and 87.7 on test with the

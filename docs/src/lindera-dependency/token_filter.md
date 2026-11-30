@@ -168,6 +168,7 @@ A model is trained on sentences, so the filter cuts the text into sentences and 
 - The half-width period `.` ends none. It stands in numbers (`4.20`), in `...` and in names.
 - What is left after the last end is a sentence.
 - A sentence end inside brackets ends no sentence here: a quotation is parsed with the sentence around it. Its bunsetsu are cut all the same, by the chunker ([A text of several sentences](./chunking.md#a-text-of-several-sentences)).
+- A token of marks that the dictionary joined is read mark by mark, for the ends and for the brackets. With IPADIC, `(笑)。` is `(`, 笑 and `)。`, whose `)` closes the bracket and whose `。` ends the sentence; `?」` after `「` ends nothing and closes the bracket. Lindera 7.2.0 read neither as a bracket, and cut no sentence in the rest of the text after one.
 - A line break is not a token and ends no sentence. `lindera tokenize` reads its input line by line, so there a line break does separate.
 
 ```text
@@ -199,7 +200,7 @@ A model is trained on sentences, so the filter cuts the text into sentences and 
 
 The columns are the surface, the sentence, the bunsetsu, the head and the role. The period and the `！` inside the brackets end nothing; the second sentence starts at 本当, and its bunsetsu is number 0 again.
 
-A bracket that is never closed keeps the rest of the text in one sentence.
+An opening bracket that nothing in the text closes is no bracket: the sentences after `:(` or after a `（` without its `）` are cut as the ones before it. Lindera 7.2.0 kept the rest of the text in one sentence.
 
 ## Where the filter goes
 
