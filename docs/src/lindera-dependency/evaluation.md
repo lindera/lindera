@@ -26,15 +26,15 @@ For the output of the [chunker](./chunking.md) with its defaults on the dev file
 sentences: 506
 left out, different morphemes: 0
 not counted, no bunsetsu: 0
-chunking precision: 97.10% (4013/4133)
-chunking recall: 96.77% (4013/4147)
-chunking F: 96.93%
-chunking sentences: 85.97% (435/506)
-dependency level 0: 68.50% (2349/3429)
-dependency level 1: 63.93% (1914/2994)
-dependency level 2: 57.94% (1488/2568)
-dependency sentences: 16.55% (72/435)
-end to end: 60.29% (2195/3641)
+chunking precision: 97.12% (4015/4134)
+chunking recall: 96.82% (4015/4147)
+chunking F: 96.97%
+chunking sentences: 86.17% (436/506)
+dependency level 0: 68.52% (2355/3437)
+dependency level 1: 63.95% (1919/3001)
+dependency level 2: 57.96% (1492/2574)
+dependency sentences: 16.51% (72/436)
+end to end: 60.34% (2197/3641)
 end to end sentences: 14.23% (72/506)
 ```
 

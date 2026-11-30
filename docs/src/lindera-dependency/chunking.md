@@ -92,7 +92,7 @@ train.lattice: 7024 sentences
 iterations: 167
 feature strings: 5408
 weights: 10822
-bytes: 309774
+bytes: 309775
 ```
 
 The output is a [model file](./model_file.md) for the dictionary `ipadic`, with the chunker as its only part. Training the same data again gives the same bytes. The weights are `f64`. The format may change until the first release.
@@ -115,6 +115,31 @@ cargo run --release -p lindera-cli -- dependency chunk \
 ```
 
 It writes every bunsetsu as depending on the next one: it measures the chunker alone. [`parse --input-layer morphemes`](./command_line.md#input-that-is-tokenized-already) segments and parses.
+
+## A text of several sentences
+
+A chunker is trained on sentences, and no sentence of its training data goes on after its period: in the train file of UD Japanese-GSD, `。` is the last morpheme of a sentence and nothing else. What a model does with the word after a `。` in the middle of a text is not learned, and it often starts no bunsetsu there ([#1512](https://github.com/lindera/lindera/issues/1512)): 読んだ。 and 面白かった」と were one bunsetsu in 彼は「本を読んだ。面白かった」と言った。.
+
+So `Chunker::chunk` cuts the words of a text into sentences, and gives each to the model on its own:
+
+- A sentence ends after a morpheme whose surface is of `。`, `！`, `？`, `!` and `?` alone, and after `．` unless a digit follows (`lindera_dependency::morpheme::is_sentence_end`). The half-width `.` ends none: UniDic gives it the part of speech of a period in `1.060` and in `L.E.D.`.
+- The ends and the closing brackets that follow an end stay with it, and the word after them starts a sentence, and so a bunsetsu.
+- **Two cases are not cut**, where the word after the end belongs to the bunsetsu of a quotation: a function word of the schema after a closing bracket, as と in `…要請している。」と言った。`, and the particle of a quotation, と or って, also without a bracket, as in `…同業者なのか？と、…`. Another function word without a closing bracket starts a sentence as any word does (`…なりました。だが、…`).
+
+This holds inside brackets as outside. The [token filter](./token_filter.md#sentences) cuts a text at the sentence ends outside brackets for the parser too; a sentence inside a quotation is parsed with the sentence around it, and its bunsetsu are cut here.
+
+Whether a chunker cuts is a setting of the schema of its model, `Schema::sentence_split`. `Schema::ipadic()` and `Schema::unidic()` cut (`SentenceSplit::AfterEnds`). A model converted from [CaboCha's](./cabocha_models.md) does not (`SentenceSplit::None`), as CaboCha gives its chunker the whole text, and neither does a model file of version 3 (Lindera 7.1). `train-chunker` cuts the sentences of its training data in the same places.
+
+Each sentence of the dev and test files of UD Japanese-GSD and of UD Japanese-PUD joined to the next one, as it is and inside brackets followed by と言った。 (953 texts with IPADIC, 1,000 with UniDic), from their morphemes, before this rule and with it:
+
+| Dictionary | Texts | A bunsetsu starts after the period in the middle, before | With the rule | F of the bunsetsu, before | With the rule |
+| --- | --- | --- | --- | --- | --- |
+| IPADIC | Joined | 70.04%, 61.90%, 67.84% | 100%, 100%, 100% | 94.42, 93.84, 95.59 | 97.07, 97.15, 98.05 |
+| IPADIC | Quoted | 70.04%, 61.90%, 67.84% | 100%, 100%, 100% | 94.78, 94.11, 95.79 | 97.27, 97.24, 98.13 |
+| UniDic | Joined | 30.56%, 35.83%, 36.03% | 100%, 100%, 100% | 90.65, 91.18, 93.08 | 97.09, 97.06, 98.03 |
+| UniDic | Quoted | 30.56%, 35.83%, 36.03% | 100%, 100%, 100% | 91.13, 91.54, 93.40 | 97.19, 97.13, 98.11 |
+
+The weights of a model are the same with and without the rule. On the files of the corpus as they are, no sentence of the train file changes, and one sentence of the dev file and one of PUD do, both to the bunsetsu of the answer. Training with joined sentences was tried in place of a rule: it also cuts before と in `…。」と言った。`, and the F of the quoted texts falls to 89 to 91. An exception for every particle was tried too: a sentence that starts with でも or にもかかわらず is then not cut off, as UniDic gives these as particles.
 
 ## Texts that do not end as a sentence
 
@@ -146,9 +171,9 @@ With the defaults, trained on the train file of UD Japanese-GSD (commit c662dc9)
 
 | | F | Precision | Recall | Sentences with every bunsetsu right |
 | --- | --- | --- | --- | --- |
-| UD Japanese-GSD dev | 96.93 | 97.10% (4,013 / 4,133) | 96.77% (4,013 / 4,147) | 435 / 506 |
+| UD Japanese-GSD dev | 96.97 | 97.12% (4,015 / 4,134) | 96.82% (4,015 / 4,147) | 436 / 506 |
 | UD Japanese-GSD test | 96.89 | 96.83% (4,371 / 4,514) | 96.94% (4,371 / 4,509) | 457 / 542 |
-| UD Japanese-PUD | 98.03 | 98.06% (9,646 / 9,837) | 98.00% (9,646 / 9,843) | 882 / 994 |
+| UD Japanese-PUD | 98.04 | 98.07% (9,648 / 9,838) | 98.02% (9,648 / 9,843) | 883 / 994 |
 
 The defaults were chosen by a 10-fold cross-validation on the train file. The conjugation form helps, the conjugation type does not, and L1 is better than L2 with a model about fifty times smaller. The tables of the cross-validation are in the [README of the crate](https://github.com/lindera/lindera/blob/main/lindera-dependency/README.md#how-the-defaults-were-chosen), and [`scripts/dependency`](https://github.com/lindera/lindera/tree/main/scripts/dependency) runs them again.
 

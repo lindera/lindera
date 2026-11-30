@@ -69,7 +69,7 @@ use std::path::Path;
 use std::sync::Arc;
 
 use lindera_dependency::model::Model;
-use lindera_dependency::morpheme::is_space;
+use lindera_dependency::morpheme::{is_sentence_end, is_space};
 use lindera_dependency::{Bunsetsu, Morpheme, Schema};
 use serde_json::Value;
 
@@ -242,33 +242,6 @@ impl Morpheme for TokenMorpheme<'_, '_> {
     fn feature(&self, index: usize) -> Option<&str> {
         self.details.get(index).map(|detail| detail.as_ref())
     }
-}
-
-/// Whether a morpheme ends a sentence.
-///
-/// # Arguments
-///
-/// * `morpheme` - The morpheme.
-/// * `next` - The morpheme after it, when there is one.
-///
-/// # Returns
-///
-/// Whether its surface is of `。`, `！`, `？`, `!` and `?` alone, or is
-/// `．` and no digit follows. The half-width `.` is not an end: it is in
-/// `4.20` and in `...`.
-fn is_sentence_end<M: Morpheme>(morpheme: &M, next: Option<&M>) -> bool {
-    let surface = morpheme.surface();
-    if surface == "．" {
-        return !next.is_some_and(|next| {
-            next.surface().starts_with(|letter: char| {
-                letter.is_ascii_digit() || ('０'..='９').contains(&letter)
-            })
-        });
-    }
-    !surface.is_empty()
-        && surface
-            .chars()
-            .all(|letter| matches!(letter, '。' | '！' | '？' | '!' | '?'))
 }
 
 /// Cuts the morphemes of a text into sentences.

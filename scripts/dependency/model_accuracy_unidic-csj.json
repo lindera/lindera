@@ -1,8 +1,8 @@
 {
   "ja_gsd-ud-dev": {
     "level 1": [3296, 3670],
-    "end to end": [3108, 3670],
-    "chunking F": "96.67"
+    "end to end": [3109, 3670],
+    "chunking F": "96.70"
   },
   "ja_gsd-ud-test": {
     "level 1": [3556, 4001],
@@ -11,7 +11,7 @@
   },
   "ja_pud-ud-test": {
     "level 1": [7881, 8895],
-    "end to end": [7601, 8895],
-    "chunking F": "97.70"
+    "end to end": [7605, 8895],
+    "chunking F": "97.72"
   }
 }

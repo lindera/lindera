@@ -57,7 +57,8 @@ use crate::error::{Error, Result};
 use crate::model::ModelBuilder;
 use crate::parser::{FeatureSet, PairWeights, ParserModel, Quantization};
 use crate::schema::{
-    HeadFallback, HeadRule, Marks, Normalization, Pattern, Schema, SurfaceRule, Symbols,
+    HeadFallback, HeadRule, Marks, Normalization, Pattern, Schema, SentenceSplit, SurfaceRule,
+    Symbols,
 };
 
 /// The table of `src/normalizer.rule` of CaboCha: a line is what is
@@ -339,6 +340,8 @@ pub fn schema(part_of_speech_set: PartOfSpeechSet) -> Schema {
             head_rule: HeadRule::FunctionWordsApart,
             // What CaboCha does: the first morpheme, whatever it is.
             head_fallback: HeadFallback::FirstMorpheme,
+            // What CaboCha does: its chunker is given the whole text.
+            sentence_split: SentenceSplit::None,
         },
         PartOfSpeechSet::Juman => Schema {
             part_of_speech: 0..2,
@@ -366,6 +369,8 @@ pub fn schema(part_of_speech_set: PartOfSpeechSet) -> Schema {
             head_rule: HeadRule::LastWords,
             // What CaboCha does: the first morpheme, whatever it is.
             head_fallback: HeadFallback::FirstMorpheme,
+            // What CaboCha does: its chunker is given the whole text.
+            sentence_split: SentenceSplit::None,
         },
         PartOfSpeechSet::Unidic => Schema {
             part_of_speech: 0..4,
@@ -399,6 +404,8 @@ pub fn schema(part_of_speech_set: PartOfSpeechSet) -> Schema {
             head_rule: HeadRule::FunctionWordsApart,
             // What CaboCha does: the first morpheme, whatever it is.
             head_fallback: HeadFallback::FirstMorpheme,
+            // What CaboCha does: its chunker is given the whole text.
+            sentence_split: SentenceSplit::None,
         },
     }
 }

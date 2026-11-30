@@ -167,6 +167,7 @@ A model is trained on sentences, so the filter cuts the text into sentences and 
 - The full-width period `．` ends a sentence unless a digit follows it, as in `３．１４`.
 - The half-width period `.` ends none. It stands in numbers (`4.20`), in `...` and in names.
 - What is left after the last end is a sentence.
+- A sentence end inside brackets ends no sentence here: a quotation is parsed with the sentence around it. Its bunsetsu are cut all the same, by the chunker ([A text of several sentences](./chunking.md#a-text-of-several-sentences)).
 - A line break is not a token and ends no sentence. `lindera tokenize` reads its input line by line, so there a line break does separate.
 
 ```text

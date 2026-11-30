@@ -334,41 +334,58 @@ fn train_raw<M: Morpheme>(sentences: &[Sentence<M>], options: &TrainOptions) -> 
             .map(|&index| &sentence.morphemes[index])
             .collect();
 
-        // The sentence, then the texts made from it: each is the words of
-        // the sentence up to an end, with the labels they have there.
-        let mut ends = vec![kept.len()];
-        if options.unfinished_texts {
-            ends.extend(unfinished_ends(&options.schema, &kept, &gold));
-        }
-        for end in ends {
-            let features = extract(
-                &options.schema,
-                &options.columns,
-                &options.template,
-                &kept[..end],
-            );
-            let mut lattice = Lattice::new(features.len()).map_err(crf_error)?;
-            for (position, features) in features.into_iter().enumerate() {
-                let ids: Vec<u32> = features
-                    .into_iter()
-                    .map(|feature| {
-                        let next = strings.len() as u32;
-                        *strings.entry(feature).or_insert(next)
-                    })
-                    .collect();
-                // The gold edge first: `lindera-crf` takes the first edge of
-                // a position as the positive example. The first morpheme
-                // always starts a bunsetsu, so it has no other edge.
-                add_edge(&mut lattice, &mut provider, position, gold[position], &ids)?;
-                if position > 0 {
-                    let other = match gold[position] {
-                        Label::Begin => Label::Inside,
-                        Label::Inside => Label::Begin,
-                    };
-                    add_edge(&mut lattice, &mut provider, position, other, &ids)?;
-                }
+        // The sentences of the text: the chunker gives each to the model on
+        // its own (`Schema::sentence_starts`), so each is trained on apart.
+        // The first word of a sentence starts a bunsetsu, whatever the
+        // answer has there. A sentence of the corpus is one sentence, and
+        // has one part.
+        let mut from = 0;
+        for to in options
+            .schema
+            .sentence_starts(&kept)
+            .into_iter()
+            .chain([kept.len()])
+        {
+            let kept = &kept[from..to];
+            let mut gold = gold[from..to].to_vec();
+            gold[0] = Label::Begin;
+            from = to;
+            // The sentence, then the texts made from it: each is the words of
+            // the sentence up to an end, with the labels they have there.
+            let mut ends = vec![kept.len()];
+            if options.unfinished_texts {
+                ends.extend(unfinished_ends(&options.schema, kept, &gold));
             }
-            lattices.push(lattice);
+            for end in ends {
+                let features = extract(
+                    &options.schema,
+                    &options.columns,
+                    &options.template,
+                    &kept[..end],
+                );
+                let mut lattice = Lattice::new(features.len()).map_err(crf_error)?;
+                for (position, features) in features.into_iter().enumerate() {
+                    let ids: Vec<u32> = features
+                        .into_iter()
+                        .map(|feature| {
+                            let next = strings.len() as u32;
+                            *strings.entry(feature).or_insert(next)
+                        })
+                        .collect();
+                    // The gold edge first: `lindera-crf` takes the first edge of
+                    // a position as the positive example. The first morpheme
+                    // always starts a bunsetsu, so it has no other edge.
+                    add_edge(&mut lattice, &mut provider, position, gold[position], &ids)?;
+                    if position > 0 {
+                        let other = match gold[position] {
+                            Label::Begin => Label::Inside,
+                            Label::Inside => Label::Begin,
+                        };
+                        add_edge(&mut lattice, &mut provider, position, other, &ids)?;
+                    }
+                }
+                lattices.push(lattice);
+            }
         }
     }
     if lattices.is_empty() {
@@ -450,7 +467,9 @@ fn chunker_model(raw: &Raw, options: &TrainOptions) -> Result<ChunkerModel> {
 /// # Arguments
 ///
 /// * `sentences` - The training data: sentences with their bunsetsu. A
-///   sentence without morphemes is skipped.
+///   sentence without morphemes is skipped. A text of several sentences
+///   is cut where the chunker cuts one ([`Schema::sentence_starts`]), and
+///   each part is training data of its own.
 /// * `options` - The settings.
 ///
 /// # Returns
@@ -1079,5 +1098,50 @@ mod tests {
                 );
             }
         }
+    }
+
+    #[test]
+    fn a_text_of_several_sentences_is_trained_on_as_its_sentences() {
+        let first: &[&[&str]] = &[
+            &["彼/名詞", "は/助詞"],
+            &["本/名詞", "を/助詞"],
+            &["読む/動詞", "。/記号,句点"],
+        ];
+        let second: &[&[&str]] = &[&["犬/名詞", "が/助詞"], &["走る/動詞", "。/記号,句点"]];
+        // The two as one text, the second one continuing the bunsetsu of
+        // the period in the answer: the cut makes 犬 start a bunsetsu.
+        let joined: &[&[&str]] = &[
+            &["彼/名詞", "は/助詞"],
+            &["本/名詞", "を/助詞"],
+            &["読む/動詞", "。/記号,句点", "犬/名詞", "が/助詞"],
+            &["走る/動詞", "。/記号,句点"],
+        ];
+        let data = |texts: &[&[&[&str]]]| {
+            let mut sentences = training_data();
+            for text in texts {
+                sentences.extend(lattice::parse(&sentence(text)).unwrap());
+            }
+            sentences
+        };
+        let options = options(Regularization::L2, 0.01);
+        assert_eq!(
+            options.schema.sentence_split,
+            crate::schema::SentenceSplit::AfterEnds
+        );
+        let apart = train(&data(&[first, second]), &options).unwrap();
+        let together = train(&data(&[joined]), &options).unwrap();
+        assert_eq!(together.model, apart.model);
+
+        // A schema that does not cut trains on the text as it is.
+        let whole = TrainOptions {
+            schema: Schema {
+                sentence_split: crate::schema::SentenceSplit::None,
+                ..options.schema.clone()
+            },
+            ..options.clone()
+        };
+        let uncut = train(&data(&[joined]), &whole).unwrap();
+        let uncut_apart = train(&data(&[first, second]), &whole).unwrap();
+        assert_ne!(uncut.model, uncut_apart.model);
     }
 }

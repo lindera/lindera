@@ -6,24 +6,25 @@
 
 | 変更 | 影響を受けるもの | すること |
 | --- | --- | --- |
-| **`Schema` に欄 `head_fallback` が増えた** | 全部の欄を書いた構造体式で `lindera_dependency::Schema` を組み立てる Rust のコード | `head_fallback` を足すか、式の最後に `..Schema::default()` を書く |
+| **`Schema` に欄 `head_fallback` と `sentence_split` が増えた** | 全部の欄を書いた構造体式で `lindera_dependency::Schema` を組み立てる Rust のコード | 2 つの欄を足すか、式の最後に `..Schema::default()` を書く |
 | **`chunker::TrainOptions` に欄 `unfinished_texts` が増えた** | 全部の欄を書いた構造体式で `lindera_dependency::chunker::TrainOptions` を組み立てる Rust のコード | `unfinished_texts` を足すか、式の最後に `..Default::default()` を書く |
 | **`train-chunker` が、文から作ったテキストも学習に使う** | 自分で学習する区切り。同じデータから、v7.1 とは別のモデルができる | 何もしなくてよい。v7.1 と同じモデルが要るなら `--sentences-only` を付ける |
 | **モデルファイルが版 4 になった** | v7.2 で作ったモデルファイルを渡された v7.1 のプログラム | プログラムと同じ版のモデルを使う。v7.2 は v7.1 のモデルファイルを読める |
 | **公開するモデルを作り直した** | スコアを比べるコード、句点の無いテキストに 。 を足しているコード | 何もしなくてよい。。 は要らなくなった |
+| **複数の文を含むテキストを、文に分けて区切る** | 途中に `。` があるテキストの文節に頼るコード | 何もしなくてよい。`。` の後で文節が始まる |
 | **空白は語ではなくなった** | 全角空白を含むテキストの文節に頼るコード | 何もしなくてよい。空白は、単独の文節にも主辞にもならなくなった |
 
 このクレートのモデルで、`lindera dependency parse` やトークンフィルター `japanese_dependency` を使ってテキストを解析するコードは、変更が要りません。
 
-## `Schema` に欄が増えた
+## `Schema` に欄が 2 つ増えた
 
-`lindera_dependency::Schema` に、欄 `head_fallback: HeadFallback` が増えました（[#1507](https://github.com/lindera/lindera/issues/1507)）。規則で主辞が見つからない文節で、どの形態素を主辞にするかを決めます。括弧の中に する だけがある文節がそうです（[主辞が見つからない文節](./lindera-dependency/head_and_function_word.md#主辞が見つからない文節)を参照）。`Schema` は `#[non_exhaustive]` ではないので、全部の欄を書いた構造体式は、コンパイルできなくなります。
+`lindera_dependency::Schema` に、欄 `head_fallback: HeadFallback` が増えました（[#1507](https://github.com/lindera/lindera/issues/1507)）。規則で主辞が見つからない文節で、どの形態素を主辞にするかを決めます。括弧の中に する だけがある文節がそうです（[主辞が見つからない文節](./lindera-dependency/head_and_function_word.md#主辞が見つからない文節)を参照）。欄 `sentence_split: SentenceSplit` も増えました（[#1512](https://github.com/lindera/lindera/issues/1512)）。区切りが、テキストを文に分けてからモデルに渡すかどうかを決めます（[複数の文を含むテキスト](./lindera-dependency/chunking.md#複数の文を含むテキスト)を参照）。`Schema` は `#[non_exhaustive]` ではないので、全部の欄を書いた構造体式は、コンパイルできなくなります。
 
 ```text
-error[E0063]: missing field `head_fallback` in initializer of `lindera_dependency::Schema`
+error[E0063]: missing fields `head_fallback` and `sentence_split` in initializer of `lindera_dependency::Schema`
 ```
 
-`head_fallback: HeadFallback::FirstMorpheme` を足してください。これまでのスキーマと同じ動きです。`HeadFallback::FirstWord` にすると、v7.2 からの `Schema::ipadic()` と `Schema::unidic()` と同じ動きになります。または、式の最後に `..Schema::default()` を書いてください。こう書くと、今後に欄が増えても影響を受けません。`Schema::ipadic()` や `Schema::unidic()` をそのまま使うコード、それらで式を終えるコード（`..Schema::ipadic()`）、モデルファイルのスキーマを使うコードは、影響を受けません。
+`head_fallback: HeadFallback::FirstMorpheme` と `sentence_split: SentenceSplit::None` を足してください。これまでのスキーマと同じ動きです。`HeadFallback::FirstWord` と `SentenceSplit::AfterEnds` にすると、v7.2 からの `Schema::ipadic()` と `Schema::unidic()` と同じ動きになります。または、式の最後に `..Schema::default()` を書いてください。こう書くと、今後に欄が増えても影響を受けません。`Schema::ipadic()` や `Schema::unidic()` をそのまま使うコード、それらで式を終えるコード（`..Schema::ipadic()`）、モデルファイルのスキーマを使うコードは、影響を受けません。
 
 ## 区切りの `TrainOptions` に欄が増えた
 
@@ -55,6 +56,13 @@ IPADIC と 3 つの UniDic の辞書のモデルは、上の変更を入れて�
 - 句点で終わらないテキストも、句点で終わるテキストと同じように区切ります。人を噛んだ犬 は 人を / 噛んだ / 犬 です。v7.1 では 人を / 噛んだ犬 でした。解析のためにクエリや題に足していた 。 は要らなくなりました。足したままでも害はありません。
 - 「する」と のような文節で、括弧が主辞になることは無くなりました。
 - UD Japanese-GSD の dev・test と UD Japanese-PUD での精度は、v7.1 と差がありません（[精度](./lindera-dependency/parsing.md#精度)）。
+
+## 複数の文を含むテキストを、文に分けて区切る
+
+v7.2 のモデルの区切りは、文の終わり（`。`、`！`、`？`）の後でテキストを分け、部分ごとにモデルに渡します。括弧の中でも外でも同じです（[#1512](https://github.com/lindera/lindera/issues/1512)。[複数の文を含むテキスト](./lindera-dependency/chunking.md#複数の文を含むテキスト)を参照）。v7.1 では、テキストの途中の `。` の後の語が、文節を始めないことがよくありました。彼は「本を読んだ。面白かった」と言った。 では、読んだ。 と 面白かった」と が 1 つの文節になっていました。
+
+- 1 つの文のテキストは、今までどおりに区切ります。変わるのは、2 文の引用のように、途中に文の終わりがある文だけです。
+- v7.1 のモデルファイルと、CaboCha のモデルを変換したモデルでは、v7.1 と同じく、テキスト全体をモデルに渡します。
 
 ## 空白は語ではなくなった
 
