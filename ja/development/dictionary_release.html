@@ -180,7 +180,7 @@
 <p>Lindera のリリースは、公式の 10 個の辞書（IPADIC、IPADIC NEologd、UniDic、UniDic CWJ、UniDic CSJ、SudachiDict、JUMAN 辞書、ko-dic、CC-CEDICT、Jieba）をソースからビルドし、そのバージョンのリリースのページに、バイナリと一緒に置きます（<a href="https://github.com/lindera/lindera/issues/1362">#1362</a>）。<code>lindera dictionary download</code> はこのアーカイブをインストールし、crates.io の辞書クレートの <code>embed-*</code> のビルドは、辞書をソースからビルドする代わりにこのアーカイブを埋め込みます（<a href="https://github.com/lindera/lindera/issues/1336">#1336</a>）。このページでは、公開するもの、ビルドが辞書を得る方法、リリースの手順を説明します。</p>
 <p>公開して埋め込むのは、この 10 個の辞書だけです。利用者がビルドする辞書は埋め込みません。<code>lindera dictionary build</code> でビルドし、実行時にそのディレクトリから読み込みます。</p>
 <h2 id="公開するもの"><a class="header" href="#公開するもの">公開するもの</a></h2>
-<p>リリース <code>v&lt;バージョン&gt;</code> には、辞書ごとに 1 つのアーカイブ <code>lindera-&lt;名前&gt;-&lt;バージョン&gt;.zip</code> があります。たとえば <code>v7.1.0</code> の <code>lindera-ipadic-7.1.0.zip</code> です。アーカイブには <code>lindera-&lt;名前&gt;</code> という名前のディレクトリが 1 つあり、辞書クレートが埋め込む 9 つのファイル（<code>char_def.bin</code>、<code>matrix.mtx</code>、<code>dict.trie</code>、<code>dict.valsidx</code>、<code>dict.vals</code>、<code>dict.wordsidx</code>、<code>dict.words</code>、<code>unk.bin</code>、<code>metadata.json</code>）と、クレートの <code>NOTICE.txt</code> が入っています。<code>metadata.json</code> の <code>lindera_version</code> は、そのリリースのバージョンです。<code>lindera dictionary download</code> は、入っている辞書の <code>lindera_version</code> が CLI のバージョンと同じときだけ最新とみなします。</p>
+<p>リリース <code>v&lt;バージョン&gt;</code> には、辞書ごとに 1 つのアーカイブ <code>lindera-&lt;名前&gt;-&lt;バージョン&gt;.zip</code> があります。たとえば <code>v7.2.0</code> の <code>lindera-ipadic-7.2.0.zip</code> です。アーカイブには <code>lindera-&lt;名前&gt;</code> という名前のディレクトリが 1 つあり、辞書クレートが埋め込む 9 つのファイル（<code>char_def.bin</code>、<code>matrix.mtx</code>、<code>dict.trie</code>、<code>dict.valsidx</code>、<code>dict.vals</code>、<code>dict.wordsidx</code>、<code>dict.words</code>、<code>unk.bin</code>、<code>metadata.json</code>）と、クレートの <code>NOTICE.txt</code> が入っています。<code>metadata.json</code> の <code>lindera_version</code> は、そのリリースのバージョンです。<code>lindera dictionary download</code> は、入っている辞書の <code>lindera_version</code> が CLI のバージョンと同じときだけ最新とみなします。</p>
 <p>アーカイブは、タグで <code>release.yml</code> の <code>build-dictionary</code> のジョブがビルドします。crates.io に公開した辞書クレートがアーカイブを固定しているので、リリースのアーカイブは置き換えも削除もしません。</p>
 <h2 id="ビルドが辞書を得る方法"><a class="header" href="#ビルドが辞書を得る方法">ビルドが辞書を得る方法</a></h2>
 <p>crates.io に公開した辞書クレートには、<code>metadata.json</code> の隣に <code>prebuilt.json</code> があります。リリースが、クレートを公開する直前に書いたものです。</p>
@@ -188,7 +188,7 @@
   "key": "lindera-ipadic",
   "format_version": 3,
   "base_url": "https://github.com/lindera/lindera/releases/download",
-  "path": "v7.1.0/lindera-ipadic-7.1.0.zip",
+  "path": "v7.2.0/lindera-ipadic-7.2.0.zip",
   "sha256": "&lt;アーカイブの SHA-256&gt;"
 }
 </code></pre>
