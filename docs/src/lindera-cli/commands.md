@@ -677,8 +677,8 @@ This command takes no arguments. It looks for dictionaries in the directory name
 ```text
 Skipped /home/user/.local/share/lindera/dictionaries/6.2.0: not a dictionary (no metadata.json) and not a model (no model.json)
 NAME    VERSION  STATUS  DICT
-ipadic  7.1.0    ok      embedded://ipadic
-ipadic  7.1.0    ok      /home/user/.local/share/lindera/dictionaries/ipadic
+ipadic  7.2.0    ok      embedded://ipadic
+ipadic  7.2.0    ok      /home/user/.local/share/lindera/dictionaries/ipadic
 ```
 
 The table, on stdout, has one dictionary per line: the embedded dictionaries first, then the subdirectories of the dictionaries directory, by name.
@@ -714,7 +714,7 @@ A complete dictionary already in place is kept when the CLI's version built it, 
 ```
 
 ```text
-Downloading https://github.com/lindera/lindera/releases/download/v7.1.0/lindera-ipadic-7.1.0.zip
+Downloading https://github.com/lindera/lindera/releases/download/v7.2.0/lindera-ipadic-7.2.0.zip
 Downloaded dictionary 'ipadic'
 /home/user/.local/share/lindera/dictionaries/ipadic
 ```
@@ -1277,7 +1277,7 @@ The filter needs a build of the CLI with the `dependency` feature. The model bel
 
 ```text
 DICTIONARY  VERSION  STATUS  MODEL
-ipadic      7.1.0    ok      /home/user/.local/share/lindera/dictionaries/dependency-ipadic/dependency.model
+ipadic      7.2.0    ok      /home/user/.local/share/lindera/dictionaries/dependency-ipadic/dependency.model
 ```
 
 - `DICTIONARY` is the dictionary the model is for: the name `lindera dependency download` takes.
