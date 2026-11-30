@@ -118,7 +118,7 @@ It writes every bunsetsu as depending on the next one: it measures the chunker a
 
 ## A text of several sentences
 
-A chunker is trained on sentences, and no sentence of its training data goes on after its period: in the train file of UD Japanese-GSD, `。` is the last morpheme of a sentence and nothing else. What a model does with the word after a `。` in the middle of a text is not learned, and it often starts no bunsetsu there ([#1512](https://github.com/lindera/lindera/issues/1512)): 読んだ。 and 面白かった」と were one bunsetsu in 彼は「本を読んだ。面白かった」と言った。.
+A chunker is trained on sentences, and no sentence of its training data goes on after its period: in the train file of UD Japanese-GSD, `。` is the last morpheme of a sentence and nothing else. What a model does with the word after a `。` in the middle of a text is not learned, and it often starts no bunsetsu there ([#1512](https://github.com/lindera/lindera/issues/1512)): with the model of Lindera 7.1, 雨が降った。試合は中止になった。 is 雨が / 降った / 。試合は / 中止に / なった。, with the 。 in the bunsetsu of the word after it.
 
 So `Chunker::chunk` cuts the words of a text into sentences, and gives each to the model on its own:
 

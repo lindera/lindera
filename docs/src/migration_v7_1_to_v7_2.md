@@ -59,7 +59,7 @@ The models for IPADIC and for the three UniDic dictionaries are trained with the
 
 ## A text of several sentences is cut into sentences
 
-A chunker with a model of v7.2 cuts its text after each sentence end (`。`, `！`, `？`) and gives each part to the model on its own, inside brackets as outside ([#1512](https://github.com/lindera/lindera/issues/1512); see [A text of several sentences](./lindera-dependency/chunking.md#a-text-of-several-sentences)). In v7.1 the word after a `。` in the middle of a text often started no bunsetsu: 読んだ。 and 面白かった」と were one bunsetsu in 彼は「本を読んだ。面白かった」と言った。.
+A chunker with a model of v7.2 cuts its text after each sentence end (`。`, `！`, `？`) and gives each part to the model on its own, inside brackets as outside ([#1512](https://github.com/lindera/lindera/issues/1512); see [A text of several sentences](./lindera-dependency/chunking.md#a-text-of-several-sentences)). In v7.1 the word after a `。` in the middle of a text often started no bunsetsu: 雨が降った。試合は中止になった。 was 雨が / 降った / 。試合は / 中止に / なった。, with the 。 in the bunsetsu of the word after it. In v7.2 it is 雨が / 降った。 / 試合は / 中止に / なった。.
 
 - A text of one sentence is cut as before, but for the sentences that have an end inside them, such as a quotation of two sentences.
 - With a model file of v7.1, and with a model converted from CaboCha's, the text is given to the model whole, as in v7.1.
