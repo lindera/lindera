@@ -162,16 +162,16 @@ cargo build --release -p lindera-cli --features embed-ipadic,embed-dependency-ip
 scripts/dependency/build_model.sh
 ```
 
-スクリプトは、UD Japanese-GSD を固定の commit で取り、`lindera` コマンドを、名指しした toolchain と `Cargo.lock` の依存でビルドします。続けて、train のファイルを変換し、区切りと解析器を学習して、`scripts/dependency/data/model` に、アーカイブのディレクトリとアーカイブを書きます。ビルドの後は 15 秒ほどで終わります。最後に、Lindera の commit を表示し、続けて、ほかに使ったものと作ったものを表示します。v7.1.0 のリリースでは、次のとおりでした。
+スクリプトは、UD Japanese-GSD を固定の commit で取り、`lindera` コマンドを、名指しした toolchain と `Cargo.lock` の依存でビルドします。続けて、train のファイルを変換し、区切りと解析器を学習して、`scripts/dependency/data/model` に、アーカイブのディレクトリとアーカイブを書きます。ビルドの後は 15 秒ほどで終わります。最後に、Lindera の commit を表示し、続けて、ほかに使ったものと作ったものを表示します。v7.2.0 のリリースでは、次のとおりでした。
 
 ```text
 corpus: UD Japanese-GSD c662dc96ed5ee5ac0fc8b5e44261557e431f50e6
 toolchain: rustc 1.100.1 (20ddd0171 2026-11-25)
 platform: x86_64-unknown-linux-gnu, glibc 2.43
 training data: 5075c95f2518b6af791e6a9ea2bd5f9f63eeaa5b316f3801d8068d71436e5064  train.lattice
-chunker: 3de637c03f8d5d0a5cd4aebe3f9d5d1865f345404efbc636e29adf830b0ffa92  chunker.model
-model: 15219d04e8536e9eab5c2ad63fb3ff62203618bd9df7343afefe902619346655  lindera-dependency-ipadic/dependency.model (6258554 bytes)
-archive: ded5b4210be04910172f85d88cdb1fc8663040b8624a43b08fef400ad3fc0d81  lindera-dependency-ipadic-7.1.0.zip
+chunker: fc9ab7e0ca83c7cf3f34bed44476a672a53e3b37b755d85c25ae047e6fa6235a  chunker.model
+model: 53ff5be09de7bd3051751fbaaebd4cc9334936ed9ac053979b8f175263019e55  lindera-dependency-ipadic/dependency.model (6304266 bytes)
+archive: 46047eacbd8c4ba1dde9e14a81f86c564cdae75ce599a7bc57547a4524abfccb  lindera-dependency-ipadic-7.2.0.zip
 ```
 
 `--check <sha256>` を付けると、作ったファイルの SHA-256 が違うときに、スクリプトが失敗します。未コミットの変更がある作業ツリーでは、スクリプトは動きません。表示する commit が、ファイルの元になったソースと一致するようにするためです。
