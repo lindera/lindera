@@ -28,7 +28,7 @@ members = [
 resolver = "2"
 
 [workspace.package]
-version = "7.1.0"
+version = "7.2.0"
 edition = "2024"
 # Edition 2024 alone implies 1.85, but lindera-dictionary uses
 # `slice::as_chunks` (the WordEntry decode path, stable since 1.88) and
@@ -57,33 +57,33 @@ csv-core = "0.1.13"
 crawdad = "=0.4.1"
 daachorse = "5.0.0"
 hashbrown = "0.17.1"
-lindera = { version = "7.1.0", path = "lindera" }
-lindera-analysis = { version = "7.1.0", path = "lindera-analysis", default-features = false }
-lindera-binding = { version = "7.1.0", path = "lindera-binding" }
-lindera-crf = { version = "7.1.0", path = "lindera-crf", default-features = false }
-lindera-dependency = { version = "7.1.0", path = "lindera-dependency", default-features = false }
-lindera-cc-cedict = { version = "7.1.0", path = "lindera-cc-cedict" }
-lindera-cli = { version = "7.1.0", path = "lindera-cli" }
+lindera = { version = "7.2.0", path = "lindera" }
+lindera-analysis = { version = "7.2.0", path = "lindera-analysis", default-features = false }
+lindera-binding = { version = "7.2.0", path = "lindera-binding" }
+lindera-crf = { version = "7.2.0", path = "lindera-crf", default-features = false }
+lindera-dependency = { version = "7.2.0", path = "lindera-dependency", default-features = false }
+lindera-cc-cedict = { version = "7.2.0", path = "lindera-cc-cedict" }
+lindera-cli = { version = "7.2.0", path = "lindera-cli" }
 # Without its default features, so that `mmap` (and `memmap2`) is built only
 # for a crate that turns it on, as the `mmap` feature of lindera-segmenter
 # does; the dictionary crates and lindera-trainer do not need it (#1414).
-lindera-dictionary = { version = "7.1.0", path = "lindera-dictionary", default-features = false }
-lindera-trainer = { version = "7.1.0", path = "lindera-trainer" }
-lindera-ipadic = { version = "7.1.0", path = "lindera-ipadic" }
-lindera-ipadic-neologd = { version = "7.1.0", path = "lindera-ipadic-neologd" }
-lindera-jieba = { version = "7.1.0", path = "lindera-jieba" }
-lindera-jumandic = { version = "7.1.0", path = "lindera-jumandic" }
-lindera-ko-dic = { version = "7.1.0", path = "lindera-ko-dic" }
-lindera-nodejs = { version = "7.1.0", path = "lindera-nodejs" }
-lindera-sudachidict = { version = "7.1.0", path = "lindera-sudachidict" }
-lindera-python = { version = "7.1.0", path = "lindera-python" }
-lindera-ruby = { version = "7.1.0", path = "lindera-ruby" }
-lindera-segmenter = { version = "7.1.0", path = "lindera-segmenter", default-features = false }
-lindera-unidic = { version = "7.1.0", path = "lindera-unidic" }
-lindera-unidic-cwj = { version = "7.1.0", path = "lindera-unidic-cwj" }
-lindera-unidic-csj = { version = "7.1.0", path = "lindera-unidic-csj" }
-lindera-php = { version = "7.1.0", path = "lindera-php" }
-lindera-wasm = { version = "7.1.0", path = "lindera-wasm" }
+lindera-dictionary = { version = "7.2.0", path = "lindera-dictionary", default-features = false }
+lindera-trainer = { version = "7.2.0", path = "lindera-trainer" }
+lindera-ipadic = { version = "7.2.0", path = "lindera-ipadic" }
+lindera-ipadic-neologd = { version = "7.2.0", path = "lindera-ipadic-neologd" }
+lindera-jieba = { version = "7.2.0", path = "lindera-jieba" }
+lindera-jumandic = { version = "7.2.0", path = "lindera-jumandic" }
+lindera-ko-dic = { version = "7.2.0", path = "lindera-ko-dic" }
+lindera-nodejs = { version = "7.2.0", path = "lindera-nodejs" }
+lindera-sudachidict = { version = "7.2.0", path = "lindera-sudachidict" }
+lindera-python = { version = "7.2.0", path = "lindera-python" }
+lindera-ruby = { version = "7.2.0", path = "lindera-ruby" }
+lindera-segmenter = { version = "7.2.0", path = "lindera-segmenter", default-features = false }
+lindera-unidic = { version = "7.2.0", path = "lindera-unidic" }
+lindera-unidic-cwj = { version = "7.2.0", path = "lindera-unidic-cwj" }
+lindera-unidic-csj = { version = "7.2.0", path = "lindera-unidic-csj" }
+lindera-php = { version = "7.2.0", path = "lindera-php" }
+lindera-wasm = { version = "7.2.0", path = "lindera-wasm" }
 log = "0.4.33"
 num_cpus = "1.17.0"
 once_cell = "1.21.4"
