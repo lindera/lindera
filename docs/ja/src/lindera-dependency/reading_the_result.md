@@ -447,9 +447,9 @@ fn main() -> lindera::LinderaResult<()> {
 
 7.2.0 からは、トークンフィルター [`japanese_dependency_pair`](./token_filter.md#係り受けペア)が、このペアをトークナイザーの中で作ります。1 つのフィルターが 1 つの形を出します。上のようなプログラムを書けない場所では設定ファイルにこのフィルターを書き、ペアのフィールドのトークナイザーにもこのフィルターを付けます。
 
-検索エンジンで動く例は [lindera-tantivy](https://github.com/lindera/lindera-tantivy#search-with-dependency-pairs) にあります。`examples/dependency_pairs.rs` が 11 件の文書のペアを Tantivy の索引に入れ、README が 3 つのクエリについて、語だけの順位とペアを加えた順位を並べて示しています。
+検索エンジンで動く例は [lindera-tantivy](https://github.com/lindera/lindera-tantivy#search-with-dependency-pairs) にあります。`examples/dependency_pairs.rs` が 20 件の文書を Tantivy の索引に入れ、ペアはトークンフィルター `japanese_dependency_pair` が専用のフィールドに入れます。README は、3 つのクエリについて、5 通りの検索を比べています。語の OR・AND・フレーズ、OR にクエリのペアごとの重みを足すもの、助詞つきのペアを持つ文書に絞る OR です。
 
-同じ例を SQLite で動かしたものが [lindera-sqlite](https://github.com/lindera/lindera-sqlite#search-with-dependency-pairs) にあります。文書とクエリは同じです。`e2e/examples/dependency_pairs/main.rs` は、テキストを Lindera のトークナイザーの FTS5 の表に、ペアを通常の表に入れます。FTS5 のトークナイザーは、ペアを索引に渡せないためです。1 つの SQL 文が、文書の `bm25()` に、クエリのペアごとの重みを足します。
+同じ例を SQLite で動かしたものが [lindera-sqlite](https://github.com/lindera/lindera-sqlite#search-with-dependency-pairs) にあります。文書、クエリ、検索の比べ方は同じです。`e2e/examples/dependency_pairs/main.rs` は、テキストを Lindera のトークナイザーの FTS5 の表に、ペアを通常の表に入れます。FTS5 のトークナイザーは、ペアを索引に渡せないためです。1 つの SQL 文が、文書の `bm25()` に、クエリのペアごとの重みを足します。
 
 ### 並びの一致、関係の一致、意味の近さ
 
