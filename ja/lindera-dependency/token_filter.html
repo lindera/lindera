@@ -299,7 +299,7 @@ fn main() -&gt; lindera::LinderaResult&lt;()&gt; {
 </div>
 <p><code>sentence</code> と <code>bunsetsu</code> が同じトークンが、1 つの文節です。<code>head</code> は文節の主辞、<code>function</code> は機能語です。<code>head_function</code> は両方を兼ねるトークンで、上の例の 赤い がそうです。<code>other</code> は、記号のように、どちらでもないものです。規則は<a href="./head_and_function_word.html">主辞と機能語</a>にあります。</p>
 <h2 id="文"><a class="header" href="#文">文</a></h2>
-<p>モデルは文を単位に学習しているので、フィルターはテキストを文に分け、文ごとに解析します。文節の番号は、文ごとに 0 から振ります。</p>
+<p>モデルは文を単位に学習しているので、フィルターはテキストを文に分け、文ごとに解析します。文節の番号は、文ごとに 0 から振ります。<a href="./command_line.html#%E8%A4%87%E6%95%B0%E3%81%AE%E6%96%87%E3%82%92%E5%90%AB%E3%82%80%E8%A1%8C"><code>lindera dependency parse</code></a> も、テキストの行を同じ規則（<code>lindera-dependency</code> の <code>Schema::sentence_ends</code>）で分けるので、同じテキストは、どちらから入れても同じ解析になります。</p>
 <ul>
 <li>文は、括弧の外にある <code>。</code>、<code>！</code>、<code>？</code>（と <code>!</code>、<code>?</code>）のトークンの後で終わります。その後に続く同じ種類のトークン、閉じ括弧、空白（全角空白はトークンです）は、同じ文に入ります。</li>
 <li>全角のピリオド <code>．</code> は、<code>３．１４</code> のように直後が数字のときを除いて、文を終えます。</li>

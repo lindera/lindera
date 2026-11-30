@@ -4355,7 +4355,7 @@ EOS
 </code></pre>
 <p>バイナリは <code>target/release/lindera</code> です。<code>lindera dependency</code> の利用者向けのサブコマンドは、<code>parse</code> と <a href="lindera-dependency/./chunking.html"><code>chunk</code></a> の 2 つです。<code>train</code> feature（これも既定のビルドに入っています）を付けると、学習データを作る、学習する、評価するサブコマンドが加わります。クレート <code>lindera-dependency</code> 自体はライブラリで、コマンドを持ちません。</p>
 <h2 id="テキストを解析する"><a class="header" href="#テキストを解析する">テキストを解析する</a></h2>
-<p>入力の 1 行が 1 文です。</p>
+<p>入力の行は文に分けられ、文ごとに解析されます。文が 1 つだけの行の例です。</p>
 <pre><code class="language-shell">echo "彼は赤い花を見た。" | lindera dependency parse \
     --model ipadic.model --dict embedded://ipadic
 </code></pre>
@@ -4377,14 +4377,42 @@ EOS
 <ul>
 <li>テキストは、<a href="lindera-dependency/./training_data.html">学習データ</a>と同じく、Lindera の既定の設定で分かち書きします。空白は形態素になりません。</li>
 <li>空行のように形態素の無い行は、CaboCha と同じく、<code>EOS</code> だけになります。</li>
-<li>コマンドは、文章を文に区切りません。2 つの文がある行は、1 つの文として解析します。</li>
+<li>行は、括弧の外の文の終わりで文に分かれます。<a href="lindera-dependency/./token_filter.html#%E6%96%87">トークンフィルター</a>と同じ規則です。モデルが、文を単位に学習しているためです。<a href="lindera-dependency/command_line.html#%E8%A4%87%E6%95%B0%E3%81%AE%E6%96%87%E3%82%92%E5%90%AB%E3%82%80%E8%A1%8C">複数の文を含む行</a>を参照してください。</li>
 <li>1 文ずつ読んで、解析して、書きます。そのため、パイプの中で使えます。ある文で失敗すると、そこまでに書いた出力は残り、メッセージがその行を示します。</li>
 </ul>
+<h3 id="複数の文を含む行"><a class="header" href="#複数の文を含む行">複数の文を含む行</a></h3>
+<p>行の中の文は、文ごとに <code>EOS</code> を付けて書き出されます。それぞれの文の最後の文節は、どこにも係りません。</p>
+<pre><code class="language-shell">echo "雨が降った。試合は中止になった。" | lindera dependency parse \
+    --model ipadic.model --dict embedded://ipadic
+</code></pre>
+<pre><code class="language-text">* 0 1D 0/1 0.000000
+雨	名詞,一般,*,*,*,*,雨,アメ,アメ
+が	助詞,格助詞,一般,*,*,*,が,ガ,ガ
+* 1 -1D 0/1 0.000000
+降っ	動詞,自立,*,*,五段・ラ行,連用タ接続,降る,フッ,フッ
+た	助動詞,*,*,*,特殊・タ,基本形,た,タ,タ
+。	記号,句点,*,*,*,*,。,。,。
+EOS
+* 0 2D 0/1 0.000000
+試合	名詞,サ変接続,*,*,*,*,試合,シアイ,シアイ
+は	助詞,係助詞,*,*,*,*,は,ハ,ワ
+* 1 2D 0/1 0.000000
+中止	名詞,サ変接続,*,*,*,*,中止,チュウシ,チューシ
+に	助詞,格助詞,一般,*,*,*,に,ニ,ニ
+* 2 -1D 0/1 0.000000
+なっ	動詞,自立,*,*,五段・ラ行,連用タ接続,なる,ナッ,ナッ
+た	助動詞,*,*,*,特殊・タ,基本形,た,タ,タ
+。	記号,句点,*,*,*,*,。,。,。
+EOS
+</code></pre>
+<p>文の分け方は、同じテキストにトークンフィルター <code>japanese_dependency</code> を使ったときと同じで、文節と係り先も同じになります。括弧の中の文の終わりでは、文は終わりません。彼は「駅に着いた。誰もいない！」と言った。 は、ひとつの文です。</p>
+<p><code>--line-as-sentence</code> を付けると、行をそのままひとつの文として解析します。CaboCha が行をそう扱い、Lindera 7.2.0 もそうしていました。解析器は、渡されたものから木をひとつ作ります。そのため、文の最後の文節が、次の文の文節に係ります。このオプションを付けると、上の 降った。 は 試合は に係り、行の終わりに <code>EOS</code> がひとつだけ出ます。UD Japanese-GSD の dev と test の文とその次の文をつないだ 501 行では、先の文の文節の 24.32%（4,161 のうち 1,012）で、係り先が、その文だけを解析したときと違いました。行がすでに文になっていて、出力の文を入力の行と対応させたいときに、このオプションを使います。</p>
 <h2 id="オプション"><a class="header" href="#オプション">オプション</a></h2>
 <div class="table-wrapper"><table><thead><tr><th>オプション</th><th>既定</th><th>意味</th></tr></thead><tbody>
 <tr><td><code>-m</code>、<code>--model</code></td><td>必須</td><td>モデルファイル</td></tr>
 <tr><td><code>-d</code>、<code>--dict</code></td><td>テキストでは必須</td><td>テキストを分かち書きする辞書。ディレクトリか、<code>embed-ipadic</code> のビルドでは <code>embedded://ipadic</code></td></tr>
 <tr><td><code>-I</code>、<code>--input-layer</code></td><td><code>text</code></td><td>入力がすでに持っているもの。<code>text</code>、<code>morphemes</code>、<code>bunsetsu</code></td></tr>
+<tr><td><code>--line-as-sentence</code></td><td>無効</td><td>テキストで、行をそのままひとつの文とし、文に分けない</td></tr>
 <tr><td><code>-i</code>、<code>--input</code></td><td>標準入力</td><td>解析するファイル</td></tr>
 <tr><td><code>-o</code>、<code>--output</code></td><td>標準出力</td><td>書き出すファイル</td></tr>
 </tbody></table>
@@ -4396,7 +4424,7 @@ EOS
 <h2 id="分かち書き済みの入力"><a class="header" href="#分かち書き済みの入力">分かち書き済みの入力</a></h2>
 <p><code>--input-layer</code> は、入力が何を持っているかを指定します。<code>morphemes</code> と <code>bunsetsu</code> では、入力はラティス形式で、辞書は読み込みません。<code>--dict</code> を付けるとエラーになります。</p>
 <div class="table-wrapper"><table><thead><tr><th>層</th><th>入力</th><th>コマンドがすること</th><th>CaboCha では</th></tr></thead><tbody>
-<tr><td><code>text</code></td><td>1 行 1 文のテキスト</td><td>分かち書きし、文節に区切り、解析する</td><td><code>-I0</code></td></tr>
+<tr><td><code>text</code></td><td>テキスト</td><td>分かち書きし、行を文に分け、文節に区切り、解析する</td><td><code>-I0</code>。文には分けない</td></tr>
 <tr><td><code>morphemes</code></td><td>ラティス形式の形態素。文節の行は読まない</td><td>文節に区切り、解析する</td><td><code>-I1</code></td></tr>
 <tr><td><code>bunsetsu</code></td><td>ラティス形式の形態素と文節</td><td>入力の文節を解析する</td><td><code>-I2</code></td></tr>
 </tbody></table>
@@ -4412,6 +4440,7 @@ lindera dependency parse --model ipadic.model --input-layer bunsetsu \
 <tr><td><code>-f1</code>、ラティス形式</td><td>唯一の出力形式</td></tr>
 <tr><td><code>-f0</code> 木、<code>-f2</code>、<code>-f3</code> XML、<code>-f4</code> CoNLL</td><td>無い</td></tr>
 <tr><td><code>-I0</code>、<code>-I1</code>、<code>-I2</code>、入力の層</td><td><code>--input-layer</code></td></tr>
+<tr><td><code>-I0</code> の行は、ひとつの文</td><td><code>--line-as-sentence</code>。既定では、行を文に分ける</td></tr>
 <tr><td><code>-O1</code>、<code>-O2</code>、<code>-O4</code>、出力の層</td><td>無い。形態素は <code>lindera tokenize</code> が、文節は <code>chunk</code> が書く</td></tr>
 <tr><td><code>-n</code>、固有表現</td><td>無い</td></tr>
 </tbody></table>
@@ -4544,7 +4573,7 @@ fn main() -&gt; lindera::LinderaResult&lt;()&gt; {
 </div>
 <p><code>sentence</code> と <code>bunsetsu</code> が同じトークンが、1 つの文節です。<code>head</code> は文節の主辞、<code>function</code> は機能語です。<code>head_function</code> は両方を兼ねるトークンで、上の例の 赤い がそうです。<code>other</code> は、記号のように、どちらでもないものです。規則は<a href="lindera-dependency/./head_and_function_word.html">主辞と機能語</a>にあります。</p>
 <h2 id="文"><a class="header" href="#文">文</a></h2>
-<p>モデルは文を単位に学習しているので、フィルターはテキストを文に分け、文ごとに解析します。文節の番号は、文ごとに 0 から振ります。</p>
+<p>モデルは文を単位に学習しているので、フィルターはテキストを文に分け、文ごとに解析します。文節の番号は、文ごとに 0 から振ります。<a href="lindera-dependency/./command_line.html#%E8%A4%87%E6%95%B0%E3%81%AE%E6%96%87%E3%82%92%E5%90%AB%E3%82%80%E8%A1%8C"><code>lindera dependency parse</code></a> も、テキストの行を同じ規則（<code>lindera-dependency</code> の <code>Schema::sentence_ends</code>）で分けるので、同じテキストは、どちらから入れても同じ解析になります。</p>
 <ul>
 <li>文は、括弧の外にある <code>。</code>、<code>！</code>、<code>？</code>（と <code>!</code>、<code>?</code>）のトークンの後で終わります。その後に続く同じ種類のトークン、閉じ括弧、空白（全角空白はトークンです）は、同じ文に入ります。</li>
 <li>全角のピリオド <code>．</code> は、<code>３．１４</code> のように直後が数字のときを除いて、文を終えます。</li>
@@ -6028,7 +6057,7 @@ EOS
 MODEL=$(lindera dependency download ipadic)
 echo "彼は赤い花を見た。" | lindera dependency parse --model "$MODEL" --dict "$DICT"
 </code></pre>
-<p>各文の文節とその係り受けを、ラティス形式で書き出します。<code>cabocha -f1</code> が書く形式です。出力は<a href="lindera-cli/../lindera-dependency/quickstart.html">クイックスタート</a>に、読み方は<a href="lindera-cli/../lindera-dependency/reading_the_result.html">結果の読み方と使い方</a>にあります。</p>
+<p>行を文に分け、各文の文節とその係り受けを、ラティス形式で書き出します。<code>cabocha -f1</code> が書く形式です。<code>--line-as-sentence</code> を付けると、CaboCha と同じく、行をそのままひとつの文として解析します。出力は<a href="lindera-cli/../lindera-dependency/quickstart.html">クイックスタート</a>に、読み方は<a href="lindera-cli/../lindera-dependency/reading_the_result.html">結果の読み方と使い方</a>にあります。</p>
 <p><code>tokenize</code> は、トークンフィルター <code>japanese_dependency</code> で、同じ解析の結果を出力のトークンに書きます。<a href="lindera-cli/../lindera-dependency/token_filter.html">トークンフィルター</a>を参照してください。</p>
 <h3 id="係り受け解析のモデルのダウンロード"><a class="header" href="#係り受け解析のモデルのダウンロード">係り受け解析のモデルのダウンロード</a></h3>
 <p><code>lindera dependency download ipadic</code> は、トークンフィルター <code>japanese_dependency</code> の <a href="lindera-cli/../lindera-dependency/model_file.html#ipadic-%E3%81%AE%E3%83%A2%E3%83%87%E3%83%AB">IPADIC のモデル</a>を取得します。CLI のバージョンのリリースのページにある <code>lindera-dependency-ipadic-&lt;version&gt;.zip</code> で、7.1.0 以降のリリースにあります。辞書と並べて <code>&lt;辞書ディレクトリ&gt;/dependency-ipadic/</code> にインストールし、その中のモデルファイルのパスを表示します。<code>lindera dependency parse</code> の <code>--model</code> と、フィルターの <code>model</code> に渡す値です。<code>unidic</code>・<code>unidic-cwj</code>・<code>unidic-csj</code> は、同じやり方で <a href="lindera-cli/../lindera-dependency/model_file.html#unidic-%E3%81%AE%E3%83%A2%E3%83%87%E3%83%AB">UniDic のモデル</a>を取得します。</p>
@@ -17632,6 +17661,7 @@ model.write_dictionary(&amp;mut lex_out, &amp;mut conn_out, &amp;mut unk_out, &a
 <tr><td>区切りは、文と、各文から作る 2 つのテキストで学習する。最後の句点を除いた文と、文から切り出した句。学習の既定にし、足さないオプションを付ける。</td><td>コーパスの文はすべて句点で終わるので、テキストの終わりを句点からしか学習していなかった。句点の無いテキストの最後の文節は、IPADIC の名詞句で 3 件に 1 件ほど誤っていた。コマンドの既定は、公開するモデルを作る設定である。ファイルをそのまま使うと、精度に差は無い。</td><td>#1499</td></tr>
 <tr><td>区切りは、文の終わりの後でテキストを分け、部分ごとにモデルに渡す。閉じ括弧の後に機能語が続くときと、引用の助詞（と、って）が続くときは分けない。スキーマの設定にし、CaboCha のモデルを変換したモデルでは無効にする。</td><td>学習データの文は <code>。</code> の後に続かないので、テキストの途中の句点の後の語が、文節を始めないことがよくあった（2 文をつないだテキストで、IPADIC は 30〜38%、UniDic は 64〜69%）。文をつないで学習する方法は、<code>…。」と言った。</code> の と の前でも切る（引用の形の F は 89〜91。規則では 97〜98）。例外の無い規則も同じ。機能語すべてを例外にすると、。だが が切れなくなる。助詞すべてを例外にすると、UniDic で 。でも が切れなくなる。重みは変わらない。</td><td>#1512</td></tr>
 <tr><td>記号だけの語は、記号ごとに読む。閉じ括弧を除いた最後の記号が文の終わりなら、文を終える。語の中の括弧は、トークンフィルターの文の分け方で数える。そこでは、閉じられない開き括弧は括弧として数えない。テキストを分けるスキーマでは、文の終わりは文節を始めない。スキーマの欄もモデルファイルの形式も変えない。</td><td>IPADIC の語には半角の記号が無く、記号の未知語は、続く記号の全体になる。<code>)。</code>、<code>?」</code>、<code>~。</code> は、それぞれ 1 語になり（train の 162,456 形態素のうち 73 が、種類の混ざった記号の語）、全体としては句点でも括弧でもない。そのため、トークンフィルターは <code>(笑)。</code> の後のテキストで文を切らず、モデルは <code>!?</code> から文節を始めていた。文の終わりを含むこうした語は、train ではどれも文の最後にあるので、モデルは同じバイト列になる。test で IPADIC の区切りが文の終わりから始めていた文節は、正しくなった（F は 96.89 から 97.02）。</td><td>#1520</td></tr>
+<tr><td><code>lindera dependency parse</code> は、テキストの行を文に分ける。規則はトークンフィルターと同じ <code>Schema::sentence_ends</code>。<code>--line-as-sentence</code> を付けると、CaboCha と同じく、行をそのまま文とする。ラティス形式の層は分けない。</td><td>解析器は、渡されたものから木をひとつ作る。複数の文の行では、文の最後の文節が次の文の文節に係り、501 行の先の文の文節の 24.32% で、係り先が、その文だけのときと違っていた。トークンフィルターはもともとテキストを分けていたので、同じテキストの解析が、コマンドとフィルターで違っていた。ラティス形式のファイルでは <code>EOS</code> が文を決め、コーパスのファイルはそう読まれる。</td><td>#1521</td></tr>
 <tr><td>設定の比較は train の交差検証で行う。dev は僅差の設定の選択に使う。test と PUD は、報告する結果にだけ使う。</td><td>dev と test は小さい。90% 前後の精度の 95% 区間は、約 ±1 ポイントになる。</td><td>#1420</td></tr>
 <tr><td>精度の目標は、下の「目標」のとおりとする。</td><td>同じデータで測った基準の数字である。</td><td>#1417</td></tr>
 <tr><td>基準を測り直したあとも、目標の決め方は変えない。区切りと一貫の解析は CaboCha の数字、係り受けの精度は J.DepP から 1 ポイント引いた値とする。</td><td>測った J.DepP は、記録に残っていた数字より良く、ここの区切りと一貫の解析を上回る。目標は、このクレートが目指したもの（CaboCha と同等の区切りと、J.DepP に近い解析器）を表す。良いほうの基準が思っていたより良いと分かったときに、目標をそこまで上げるのは別の目的である。区切りについては、<a href="https://github.com/lindera/lindera/issues/1464">#1464</a> で、目標を上げる先になる差（偶然を超える差）は見つからなかった。</td><td><a href="https://github.com/lindera/lindera/issues/1433">#1433</a></td></tr>

@@ -299,7 +299,7 @@ fn main() -&gt; lindera::LinderaResult&lt;()&gt; {
 </div>
 <p>The tokens with the same <code>sentence</code> and <code>bunsetsu</code> are one bunsetsu. <code>head</code> is the head word of the bunsetsu and <code>function</code> its function word; <code>head_function</code> is a token that is both, as 赤い above, and <code>other</code> is what is neither, as a symbol. <a href="./head_and_function_word.html">Head and Function Word</a> has the rule.</p>
 <h2 id="sentences"><a class="header" href="#sentences">Sentences</a></h2>
-<p>A model is trained on sentences, so the filter cuts the text into sentences and analyzes each on its own. The bunsetsu of each sentence are numbered from 0.</p>
+<p>A model is trained on sentences, so the filter cuts the text into sentences and analyzes each on its own. The bunsetsu of each sentence are numbered from 0. <a href="./command_line.html#a-line-of-several-sentences"><code>lindera dependency parse</code></a> cuts a line of text by the same rule (<code>Schema::sentence_ends</code> of <code>lindera-dependency</code>), so a text gets the same analysis through either.</p>
 <ul>
 <li>A sentence ends after a token of <code>。</code>, <code>！</code> or <code>？</code> (and <code>!</code>, <code>?</code>), when it is not inside brackets. More of them, closing brackets and spaces (a full-width space is a token) that follow go to the same sentence.</li>
 <li>The full-width period <code>．</code> ends a sentence unless a digit follows it, as in <code>３．１４</code>.</li>

@@ -1140,7 +1140,7 @@ EOS
 MODEL=$(lindera dependency download ipadic)
 echo "彼は赤い花を見た。" | lindera dependency parse --model "$MODEL" --dict "$DICT"
 </code></pre>
-<p>各文の文節とその係り受けを、ラティス形式で書き出します。<code>cabocha -f1</code> が書く形式です。出力は<a href="../lindera-dependency/quickstart.html">クイックスタート</a>に、読み方は<a href="../lindera-dependency/reading_the_result.html">結果の読み方と使い方</a>にあります。</p>
+<p>行を文に分け、各文の文節とその係り受けを、ラティス形式で書き出します。<code>cabocha -f1</code> が書く形式です。<code>--line-as-sentence</code> を付けると、CaboCha と同じく、行をそのままひとつの文として解析します。出力は<a href="../lindera-dependency/quickstart.html">クイックスタート</a>に、読み方は<a href="../lindera-dependency/reading_the_result.html">結果の読み方と使い方</a>にあります。</p>
 <p><code>tokenize</code> は、トークンフィルター <code>japanese_dependency</code> で、同じ解析の結果を出力のトークンに書きます。<a href="../lindera-dependency/token_filter.html">トークンフィルター</a>を参照してください。</p>
 <h3 id="係り受け解析のモデルのダウンロード"><a class="header" href="#係り受け解析のモデルのダウンロード">係り受け解析のモデルのダウンロード</a></h3>
 <p><code>lindera dependency download ipadic</code> は、トークンフィルター <code>japanese_dependency</code> の <a href="../lindera-dependency/model_file.html#ipadic-%E3%81%AE%E3%83%A2%E3%83%87%E3%83%AB">IPADIC のモデル</a>を取得します。CLI のバージョンのリリースのページにある <code>lindera-dependency-ipadic-&lt;version&gt;.zip</code> で、7.1.0 以降のリリースにあります。辞書と並べて <code>&lt;辞書ディレクトリ&gt;/dependency-ipadic/</code> にインストールし、その中のモデルファイルのパスを表示します。<code>lindera dependency parse</code> の <code>--model</code> と、フィルターの <code>model</code> に渡す値です。<code>unidic</code>・<code>unidic-cwj</code>・<code>unidic-csj</code> は、同じやり方で <a href="../lindera-dependency/model_file.html#unidic-%E3%81%AE%E3%83%A2%E3%83%87%E3%83%AB">UniDic のモデル</a>を取得します。</p>

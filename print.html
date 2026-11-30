@@ -4351,7 +4351,7 @@ EOS
 </code></pre>
 <p>The binary is <code>target/release/lindera</code>. <code>lindera dependency</code> has two subcommands for a user, <code>parse</code> and <a href="lindera-dependency/./chunking.html"><code>chunk</code></a>; the <code>train</code> feature, which is in the default build too, adds the ones that make training data, train and evaluate. The crate <code>lindera-dependency</code> itself is a library, and has no command.</p>
 <h2 id="parsing-text"><a class="header" href="#parsing-text">Parsing text</a></h2>
-<p>One line of the input is one sentence:</p>
+<p>A line of the input is cut into its sentences, and each sentence is parsed on its own. A line with a single sentence:</p>
 <pre><code class="language-shell">echo "彼は赤い花を見た。" | lindera dependency parse \
     --model ipadic.model --dict embedded://ipadic
 </code></pre>
@@ -4373,14 +4373,42 @@ EOS
 <ul>
 <li>The text is tokenized with the default settings of Lindera, as the <a href="lindera-dependency/./training_data.html">training data</a> is. The tokenizer gives no morpheme for a space.</li>
 <li>A line without a morpheme, such as an empty line, gives <code>EOS</code> alone, as in CaboCha.</li>
-<li>The command does not split text into sentences: a line with two sentences is parsed as one.</li>
+<li>A line is cut into sentences at its sentence ends outside brackets, by the rule of the <a href="lindera-dependency/./token_filter.html#sentences">token filter</a>: the models are trained on single sentences. See <a href="lindera-dependency/command_line.html#a-line-of-several-sentences">A line of several sentences</a>.</li>
 <li>A sentence is read, parsed and written before the next one is read, so the command can stand in a pipe. When a sentence fails, what was written before it stays, and the message names the line.</li>
 </ul>
+<h3 id="a-line-of-several-sentences"><a class="header" href="#a-line-of-several-sentences">A line of several sentences</a></h3>
+<p>Each sentence of a line is written with an <code>EOS</code> of its own, and its last bunsetsu depends on nothing:</p>
+<pre><code class="language-shell">echo "雨が降った。試合は中止になった。" | lindera dependency parse \
+    --model ipadic.model --dict embedded://ipadic
+</code></pre>
+<pre><code class="language-text">* 0 1D 0/1 0.000000
+雨	名詞,一般,*,*,*,*,雨,アメ,アメ
+が	助詞,格助詞,一般,*,*,*,が,ガ,ガ
+* 1 -1D 0/1 0.000000
+降っ	動詞,自立,*,*,五段・ラ行,連用タ接続,降る,フッ,フッ
+た	助動詞,*,*,*,特殊・タ,基本形,た,タ,タ
+。	記号,句点,*,*,*,*,。,。,。
+EOS
+* 0 2D 0/1 0.000000
+試合	名詞,サ変接続,*,*,*,*,試合,シアイ,シアイ
+は	助詞,係助詞,*,*,*,*,は,ハ,ワ
+* 1 2D 0/1 0.000000
+中止	名詞,サ変接続,*,*,*,*,中止,チュウシ,チューシ
+に	助詞,格助詞,一般,*,*,*,に,ニ,ニ
+* 2 -1D 0/1 0.000000
+なっ	動詞,自立,*,*,五段・ラ行,連用タ接続,なる,ナッ,ナッ
+た	助動詞,*,*,*,特殊・タ,基本形,た,タ,タ
+。	記号,句点,*,*,*,*,。,。,。
+EOS
+</code></pre>
+<p>The sentences are those the token filter <code>japanese_dependency</code> gives for the same text, with the same bunsetsu and the same heads. A sentence end inside brackets ends no sentence: 彼は「駅に着いた。誰もいない！」と言った。 is a single sentence.</p>
+<p><code>--line-as-sentence</code> takes a line as a single sentence. That is what CaboCha does with a line, and what Lindera 7.2.0 did. A parser makes a single tree of what it is given, so the last bunsetsu of a sentence then depends on a bunsetsu of the next: with the option, 降った。 above depends on 試合は, and the line ends with its only <code>EOS</code>. On 501 lines made of a sentence of the dev and test files of UD Japanese-GSD and the next, 24.32% of the bunsetsu of the first sentence (1,012 of 4,161) then get another head than in the sentence alone. Give the option when each line is a sentence already and the sentences of the output have to be the lines of the input.</p>
 <h2 id="options"><a class="header" href="#options">Options</a></h2>
 <div class="table-wrapper"><table><thead><tr><th>Option</th><th>Default</th><th>Meaning</th></tr></thead><tbody>
 <tr><td><code>-m</code>, <code>--model</code></td><td>Required</td><td>The model file</td></tr>
 <tr><td><code>-d</code>, <code>--dict</code></td><td>Required for text</td><td>The dictionary the text is tokenized with: a directory, or <code>embedded://ipadic</code> in a build with <code>embed-ipadic</code></td></tr>
 <tr><td><code>-I</code>, <code>--input-layer</code></td><td><code>text</code></td><td>What the input holds already: <code>text</code>, <code>morphemes</code> or <code>bunsetsu</code></td></tr>
+<tr><td><code>--line-as-sentence</code></td><td>Off</td><td>For text: a line is a single sentence, and is not cut</td></tr>
 <tr><td><code>-i</code>, <code>--input</code></td><td>The standard input</td><td>The file to parse</td></tr>
 <tr><td><code>-o</code>, <code>--output</code></td><td>The standard output</td><td>The file to write</td></tr>
 </tbody></table>
@@ -4392,7 +4420,7 @@ EOS
 <h2 id="input-that-is-tokenized-already"><a class="header" href="#input-that-is-tokenized-already">Input that is tokenized already</a></h2>
 <p><code>--input-layer</code> says what the input holds. With <code>morphemes</code> and <code>bunsetsu</code> the input is in the lattice format, no dictionary is loaded, and <code>--dict</code> is refused.</p>
 <div class="table-wrapper"><table><thead><tr><th>Layer</th><th>The input</th><th>What the command does</th><th>In CaboCha</th></tr></thead><tbody>
-<tr><td><code>text</code></td><td>Plain text, one sentence per line</td><td>Tokenizes, segments into bunsetsu, parses</td><td><code>-I0</code></td></tr>
+<tr><td><code>text</code></td><td>Plain text</td><td>Tokenizes, cuts each line into sentences, segments into bunsetsu, parses</td><td><code>-I0</code>, without the cut into sentences</td></tr>
 <tr><td><code>morphemes</code></td><td>Morphemes in the lattice format; bunsetsu lines are not read</td><td>Segments into bunsetsu, parses</td><td><code>-I1</code></td></tr>
 <tr><td><code>bunsetsu</code></td><td>Morphemes and bunsetsu in the lattice format</td><td>Parses the bunsetsu of the input</td><td><code>-I2</code></td></tr>
 </tbody></table>
@@ -4408,6 +4436,7 @@ lindera dependency parse --model ipadic.model --input-layer bunsetsu \
 <tr><td><code>-f1</code>, the lattice format</td><td>The only output format</td></tr>
 <tr><td><code>-f0</code> the tree, <code>-f2</code>, <code>-f3</code> XML, <code>-f4</code> CoNLL</td><td>Not kept</td></tr>
 <tr><td><code>-I0</code>, <code>-I1</code>, <code>-I2</code>, the input layer</td><td><code>--input-layer</code></td></tr>
+<tr><td>A line of <code>-I0</code> is a single sentence</td><td><code>--line-as-sentence</code>; by default a line is cut into sentences</td></tr>
 <tr><td><code>-O1</code>, <code>-O2</code>, <code>-O4</code>, the output layer</td><td>Not kept: <code>lindera tokenize</code> writes the morphemes, and <code>chunk</code> the bunsetsu</td></tr>
 <tr><td><code>-n</code>, named entities</td><td>Not kept</td></tr>
 </tbody></table>
@@ -4540,7 +4569,7 @@ fn main() -&gt; lindera::LinderaResult&lt;()&gt; {
 </div>
 <p>The tokens with the same <code>sentence</code> and <code>bunsetsu</code> are one bunsetsu. <code>head</code> is the head word of the bunsetsu and <code>function</code> its function word; <code>head_function</code> is a token that is both, as 赤い above, and <code>other</code> is what is neither, as a symbol. <a href="lindera-dependency/./head_and_function_word.html">Head and Function Word</a> has the rule.</p>
 <h2 id="sentences"><a class="header" href="#sentences">Sentences</a></h2>
-<p>A model is trained on sentences, so the filter cuts the text into sentences and analyzes each on its own. The bunsetsu of each sentence are numbered from 0.</p>
+<p>A model is trained on sentences, so the filter cuts the text into sentences and analyzes each on its own. The bunsetsu of each sentence are numbered from 0. <a href="lindera-dependency/./command_line.html#a-line-of-several-sentences"><code>lindera dependency parse</code></a> cuts a line of text by the same rule (<code>Schema::sentence_ends</code> of <code>lindera-dependency</code>), so a text gets the same analysis through either.</p>
 <ul>
 <li>A sentence ends after a token of <code>。</code>, <code>！</code> or <code>？</code> (and <code>!</code>, <code>?</code>), when it is not inside brackets. More of them, closing brackets and spaces (a full-width space is a token) that follow go to the same sentence.</li>
 <li>The full-width period <code>．</code> ends a sentence unless a digit follows it, as in <code>３．１４</code>.</li>
@@ -6024,7 +6053,7 @@ EOS
 MODEL=$(lindera dependency download ipadic)
 echo "彼は赤い花を見た。" | lindera dependency parse --model "$MODEL" --dict "$DICT"
 </code></pre>
-<p>It writes the bunsetsu of each sentence and their dependencies in the lattice format, which is what <code>cabocha -f1</code> writes. <a href="lindera-cli/../lindera-dependency/quickstart.html">Quick Start</a> has the output, and <a href="lindera-cli/../lindera-dependency/reading_the_result.html">Reading and Using the Result</a> says how to read it.</p>
+<p>It cuts each line into sentences, and writes the bunsetsu of each sentence and their dependencies in the lattice format, which is what <code>cabocha -f1</code> writes; <code>--line-as-sentence</code> takes a line as a single sentence, as CaboCha does. <a href="lindera-cli/../lindera-dependency/quickstart.html">Quick Start</a> has the output, and <a href="lindera-cli/../lindera-dependency/reading_the_result.html">Reading and Using the Result</a> says how to read it.</p>
 <p><code>tokenize</code> gives the same analysis on the tokens of its output, with the token filter <code>japanese_dependency</code>: see <a href="lindera-cli/../lindera-dependency/token_filter.html">Token Filter</a>.</p>
 <h3 id="downloading-the-model-of-the-dependency-parser"><a class="header" href="#downloading-the-model-of-the-dependency-parser">Downloading the model of the dependency parser</a></h3>
 <p><code>lindera dependency download ipadic</code> gets the <a href="lindera-cli/../lindera-dependency/model_file.html#the-model-for-ipadic">model for IPADIC</a> of the token filter <code>japanese_dependency</code>, <code>lindera-dependency-ipadic-&lt;version&gt;.zip</code> on the page of the release of the CLI's version, from 7.1.0 on. It installs it in <code>&lt;dictionaries directory&gt;/dependency-ipadic/</code>, next to the dictionaries, and prints the path of the model file in it, which is what <code>lindera dependency parse</code> takes as <code>--model</code> and the filter as <code>model</code>. <code>unidic</code>, <code>unidic-cwj</code> and <code>unidic-csj</code> get the <a href="lindera-cli/../lindera-dependency/model_file.html#the-models-for-unidic">models for UniDic</a> the same way:</p>
@@ -18085,6 +18114,7 @@ model.write_dictionary(&amp;mut lex_out, &amp;mut conn_out, &amp;mut unk_out, &a
 <tr><td>The chunker is trained on its sentences and on two texts made from each: the sentence without its last period, and a phrase cut out of it. It is the default of the training, with an option to leave them out.</td><td>Every sentence of the corpus ends with a period, so the end of a text was learned from periods only, and the last bunsetsu of a text without one was wrong for about one noun phrase in three with IPADIC. The command's default is what the published model is made with. On the files as they are the accuracy does not differ.</td><td>#1499</td></tr>
 <tr><td>The chunker cuts a text after each sentence end and gives each part to its model on its own, without a cut before a function word that follows a closing bracket, or before the particle of a quotation (と, って). It is a setting of the schema, off for a model converted from CaboCha's.</td><td>No sentence of the training data goes on after its <code>。</code>, so the word after one in the middle of a text often started no bunsetsu (in 30% to 38% of two sentences joined with IPADIC, 64% to 69% with UniDic). Training with joined sentences cuts before と in <code>…。」と言った。</code> too (F 89 to 91 on quotations, against 97 to 98 with the rule), and so does a rule without the exception; an exception for every function word leaves 。だが whole, and one for every particle 。でも with UniDic. The weights do not change.</td><td>#1512</td></tr>
 <tr><td>A word made of marks alone is read mark by mark: it ends a sentence when its last mark that is no closing bracket is a sentence end, its brackets count for the sentences of the token filter, where an opening bracket that nothing closes is none, and a sentence end starts no bunsetsu with a schema that cuts. No field of the schema and no change of the model file.</td><td>IPADIC has no half-width symbol among its words, and an unknown word of symbols is the whole run of them: <code>)。</code>, <code>?」</code> and <code>~。</code> are one word each (73 of the 162,456 morphemes of the train file are of marks of several kinds), which is no period and no bracket as a whole. The token filter then cut no sentence in the rest of a text after <code>(笑)。</code>, and the model started a bunsetsu at <code>!?</code>. Every such word with a sentence end is the last of its sentence in the train file, so the models are the same bytes; the bunsetsu the chunker with IPADIC started at a sentence end in the test file are right now (F 96.89 to 97.02).</td><td>#1520</td></tr>
+<tr><td><code>lindera dependency parse</code> cuts a line of text into sentences, by the rule of the token filter, which is <code>Schema::sentence_ends</code>; <code>--line-as-sentence</code> takes a line as a sentence, as CaboCha does. The lattice layers are not cut.</td><td>A parser makes a single tree of what it is given: in a line of several sentences, the last bunsetsu of a sentence depended on a bunsetsu of the next, and 24.32% of the bunsetsu of the first sentence of 501 lines had another head than in the sentence alone. The token filter cut its text already, so a text had another analysis through the command than through the filter. In a lattice file a sentence is what an <code>EOS</code> ends, and the files of the corpus are read so.</td><td>#1521</td></tr>
 <tr><td>Settings are compared by cross-validation on the train file; the dev file chooses between close settings; the test file and PUD are for the reported result only.</td><td>Dev and test are small: the 95% interval of an accuracy near 90% is about ±1 point on them.</td><td>#1420</td></tr>
 <tr><td>The accuracy targets are the ones under "Targets" below.</td><td>They are the baselines measured on the same data.</td><td>#1417</td></tr>
 <tr><td>The targets keep their definition after the baselines were measured again: CaboCha's numbers for the chunking and for the whole analysis, J.DepP less one point for the dependency accuracy.</td><td>J.DepP, measured, is better than the numbers that were on record, and ahead of the chunking and of the whole analysis here. The targets say what the crate set out to reach, a chunker as good as CaboCha's and a parser close to J.DepP's; raising them to the better baseline when it is found to be better is another goal. For the chunking, <a href="https://github.com/lindera/lindera/issues/1464">#1464</a> found no difference beyond chance to raise it to.</td><td><a href="https://github.com/lindera/lindera/issues/1433">#1433</a></td></tr>
