@@ -140,7 +140,8 @@ fn parses_text_into_the_lattice_format() {
     let text = "彼は本を読んだ。\n彼は本を読んだ人を見た。\n";
     let output = success(run(&IPADIC, &[("--model", &model)], text));
 
-    // One sentence per line, read back by the reader of the crate.
+    // A line of one sentence gives one, read back by the reader of the
+    // crate.
     let sentences = lattice::parse(&output).unwrap();
     assert_eq!(sentences.len(), 2);
     let named = |surface: &str, head| (surface.to_string(), head);
@@ -202,9 +203,9 @@ fn parses_text_into_the_lattice_format() {
 #[test]
 fn every_line_gives_a_sentence() {
     let (_directory, model) = directory();
-    // An empty line, one morpheme, symbols only, spaces, and a line that
-    // ends in a carriage return.
-    let text = "\n本\n。「」\n彼は 本を\n彼は本を読んだ。\r\n";
+    // An empty line, one morpheme, symbols only (a period inside brackets
+    // ends no sentence), spaces, and a line that ends in a carriage return.
+    let text = "\n本\n「。」\n彼は 本を\n彼は本を読んだ。\r\n";
     let output = success(run(&IPADIC, &[("--model", &model)], text));
     let sentences = lattice::parse(&output).unwrap();
     assert_eq!(sentences.len(), 5);
@@ -242,6 +243,78 @@ fn every_line_gives_a_sentence() {
     );
     // No input: no output.
     assert_eq!(success(run(&IPADIC, &[("--model", &model)], "")), "");
+}
+
+#[test]
+fn a_line_of_several_sentences_is_cut_into_sentences() {
+    let (_directory, model) = directory();
+    let parse = |options: &[&str], text: &str| {
+        let mut arguments = options.to_vec();
+        arguments.extend_from_slice(&IPADIC);
+        success(run(&arguments, &[("--model", &model)], text))
+    };
+    let count = |output: &str| lattice::parse(output).unwrap().len();
+
+    // Two sentences on one line are written as they are on two lines: each
+    // has its `EOS`, and its own last bunsetsu without a head.
+    let joined = "彼は本を読んだ。彼は本を読んだ人を見た。\n";
+    let apart = "彼は本を読んだ。\n彼は本を読んだ人を見た。\n";
+    let output = parse(&[], joined);
+    assert_eq!(output, parse(&[], apart));
+    let sentences = lattice::parse(&output).unwrap();
+    assert_eq!(sentences.len(), 2);
+    assert_eq!(
+        bunsetsu(&sentences[0]).last().unwrap(),
+        &("読んだ。".to_string(), None)
+    );
+    assert_eq!(
+        bunsetsu(&sentences[1]).last().unwrap(),
+        &("見た。".to_string(), None)
+    );
+
+    // The sentences are those of the token filter: a sentence end inside
+    // brackets ends none, and an opening bracket that nothing closes is no
+    // bracket.
+    assert_eq!(
+        count(&parse(&[], "「彼は本を読んだ。彼は本を読んだ。」\n")),
+        1
+    );
+    assert_eq!(
+        count(&parse(&[], "「彼は本を読んだ。彼は本を読んだ。\n")),
+        2
+    );
+    // Three sentences, the middle one shorter than the first.
+    assert_eq!(
+        parse(
+            &[],
+            "彼は本を読んだ人を見た。本を読んだ。彼は本を読んだ。\n"
+        ),
+        parse(
+            &[],
+            "彼は本を読んだ人を見た。\n本を読んだ。\n彼は本を読んだ。\n"
+        )
+    );
+    // What is left after the last end is a sentence.
+    assert_eq!(count(&parse(&[], "彼は本を読んだ。彼は本\n")), 2);
+
+    // With --line-as-sentence a line is one sentence, as CaboCha has it:
+    // the first sentence depends on the second.
+    let output = parse(&["--line-as-sentence"], joined);
+    let sentences = lattice::parse(&output).unwrap();
+    assert_eq!(sentences.len(), 1);
+    let one = bunsetsu(&sentences[0]);
+    assert_eq!(one[2], ("読んだ。".to_string(), Some(one.len() - 1)));
+    assert_eq!(one.last().unwrap(), &("見た。".to_string(), None));
+    // Lines of one sentence, an empty line and no input are written the
+    // same way with it.
+    for text in [apart, "\n本\n「。」\n", "\n", ""] {
+        assert_eq!(
+            parse(&["--line-as-sentence"], text),
+            parse(&[], text),
+            "{text:?}"
+        );
+    }
+    assert_eq!(parse(&["--line-as-sentence"], "\n"), "EOS\n");
 }
 
 #[test]
@@ -382,6 +455,20 @@ fn fails_with_the_cause() {
         ),
         "{error}"
     );
+    // A line is no unit of a lattice input.
+    for layer in ["morphemes", "bunsetsu"] {
+        let error = failure(run(
+            &["--input-layer", layer, "--line-as-sentence"],
+            &[("--model", &model)],
+            text,
+        ));
+        assert!(
+            error.starts_with(
+                "Error: LinderaError { kind: Content, source: --line-as-sentence is for the input layer text"
+            ),
+            "{layer}: {error}"
+        );
+    }
     let error = failure(run(
         &["--dict", "/no/such/dictionary"],
         &[("--model", &model)],

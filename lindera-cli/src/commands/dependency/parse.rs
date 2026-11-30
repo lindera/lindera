@@ -15,7 +15,7 @@ use lindera_dependency::chunker::{Chunker, ChunkerData};
 use lindera_dependency::lattice;
 use lindera_dependency::model::Model;
 use lindera_dependency::parser::{Classifier, Parser};
-use lindera_dependency::{Bunsetsu, DictionaryMorpheme, Morpheme, Sentence};
+use lindera_dependency::{Bunsetsu, DictionaryMorpheme, Morpheme, Schema, Sentence};
 
 use super::{CommandError, read_lattice, read_model};
 use crate::commands::stdout_err;
@@ -23,8 +23,8 @@ use crate::commands::stdout_err;
 /// What the input of `parse` holds already.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, clap::ValueEnum)]
 pub(super) enum InputLayer {
-    /// Plain text, one sentence per line: it is tokenized, segmented and
-    /// parsed.
+    /// Plain text: each line is tokenized and cut into sentences, which
+    /// are segmented and parsed.
     Text,
     /// Morphemes in the lattice format: they are segmented and parsed, and
     /// bunsetsu of the input are not read.
@@ -36,7 +36,7 @@ pub(super) enum InputLayer {
 /// The arguments of `parse`.
 #[derive(Debug, clap::Args)]
 #[clap(
-    about = "Read sentences, one per line, tokenize them with a dictionary, and write their bunsetsu and dependencies in the lattice format (what `cabocha -f1` writes); or take input that is tokenized or segmented already"
+    about = "Read text, tokenize each line with a dictionary, cut it into sentences, and write their bunsetsu and dependencies in the lattice format (what `cabocha -f1` writes); or take input that is tokenized or segmented already"
 )]
 pub(super) struct ParseArgs {
     /// The model.
@@ -59,9 +59,15 @@ pub(super) struct ParseArgs {
         long = "input-layer",
         value_enum,
         default_value = "text",
-        help = "What the input holds: text (one sentence per line), morphemes or bunsetsu (both in the lattice format)"
+        help = "What the input holds: text (each line is cut into sentences), morphemes or bunsetsu (both in the lattice format)"
     )]
     input_layer: InputLayer,
+    /// Whether a line of text is one sentence.
+    #[clap(
+        long = "line-as-sentence",
+        help = "For the input layer text: take each line as one sentence, as CaboCha does (default: a line is cut at its sentence ends outside brackets, and each sentence is written with its own EOS)"
+    )]
+    line_as_sentence: bool,
     /// The sentences.
     #[clap(
         short = 'i',
@@ -241,6 +247,10 @@ fn write_parsed<D: ChunkerData, C: Classifier, M: Morpheme, W: Write>(
 /// the command can stand in a pipe and its memory does not grow with the
 /// input. When a sentence fails, what was written before it stays.
 ///
+/// In the layer of text, a line is cut into sentences
+/// ([`Schema::sentence_ends`]) unless `--line-as-sentence` is given, and
+/// each sentence is written on its own.
+///
 /// When the reader of the standard output has exited, as `head` does once
 /// it has its lines, the command stops and returns the error `main` ends
 /// quietly on, as the other commands of `lindera` do (#1316).
@@ -293,6 +303,14 @@ pub(super) fn parse(args: ParseArgs) -> Result<(), CommandError> {
         }
         (_, None) => None,
     };
+    if args.line_as_sentence && args.input_layer != InputLayer::Text {
+        return Err(
+            "--line-as-sentence is for the input layer text: in a lattice input, a sentence is what an EOS ends".into(),
+        );
+    }
+    // The schema that cuts a line of text into sentences, unless a line is
+    // one sentence. A lattice input has no lines, and does not read it.
+    let cut = (!args.line_as_sentence).then(|| model.schema());
 
     let name = args.input.as_ref().map_or_else(
         || "the standard input".to_string(),
@@ -320,6 +338,7 @@ pub(super) fn parse(args: ParseArgs) -> Result<(), CommandError> {
 
     let result = write_sentences(
         segmenter.as_ref(),
+        cut,
         chunker.as_ref(),
         &parser,
         &name,
@@ -343,6 +362,8 @@ pub(super) fn parse(args: ParseArgs) -> Result<(), CommandError> {
 ///
 /// * `segmenter` - The segmenter that tokenizes the lines of a text input,
 ///   or `None` for an input in the lattice format.
+/// * `cut` - The schema that cuts a line of a text input into sentences
+///   ([`Schema::sentence_ends`]), or `None` to take a line as one sentence.
 /// * `chunker` - The chunker, or `None` to parse the bunsetsu of the input.
 /// * `parser` - The parser.
 /// * `name` - The name of the input, for the messages.
@@ -355,6 +376,7 @@ pub(super) fn parse(args: ParseArgs) -> Result<(), CommandError> {
 /// which names the line or the sentence.
 fn write_sentences<D: ChunkerData, C: Classifier>(
     segmenter: Option<&Segmenter>,
+    cut: Option<&Schema>,
     chunker: Option<&Chunker<D>>,
     parser: &Parser<C>,
     name: &str,
@@ -366,8 +388,8 @@ fn write_sentences<D: ChunkerData, C: Classifier>(
             for (index, line) in input.lines().enumerate() {
                 let named = |error: CommandError| format!("{name}: line {}: {error}", index + 1);
                 let line = line.map_err(|error| named(error.into()))?;
-                // One line is one sentence. `lines` leaves out the line
-                // feed, and a carriage return before it.
+                // `lines` leaves out the line feed, and a carriage return
+                // before it.
                 let mut tokens = segmenter
                     .segment(Cow::Borrowed(line.as_str()))
                     .map_err(|error| named(error.into()))?;
@@ -378,8 +400,24 @@ fn write_sentences<D: ChunkerData, C: Classifier>(
                         DictionaryMorpheme::new(token.surface.to_string(), features)
                     })
                     .collect();
-                write_parsed(chunker, parser, morphemes, &[], Vec::new(), &mut output)
-                    .map_err(named)?;
+                // The sentences of the line, as the token filter cuts them:
+                // the models are trained on single sentences, and a parser
+                // given two makes the first depend on the second. A line
+                // that is not cut, and one without a morpheme, is one
+                // sentence.
+                let ends = match cut.map(|schema| schema.sentence_ends(&morphemes)) {
+                    Some(ends) if !ends.is_empty() => ends,
+                    _ => vec![morphemes.len()],
+                };
+                let mut morphemes = morphemes.into_iter();
+                let mut start = 0;
+                for end in ends {
+                    let sentence: Vec<DictionaryMorpheme> =
+                        morphemes.by_ref().take(end - start).collect();
+                    start = end;
+                    write_parsed(chunker, parser, sentence, &[], Vec::new(), &mut output)
+                        .map_err(named)?;
+                }
             }
         }
         None => {
