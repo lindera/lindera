@@ -252,7 +252,7 @@ EOS
 iterations: 167
 feature strings: 5408
 weights: 10822
-bytes: 309774
+bytes: 309775
 </code></pre>
 <p>The output is a <a href="./model_file.html">model file</a> for the dictionary <code>ipadic</code>, with the chunker as its only part. Training the same data again gives the same bytes. The weights are <code>f64</code>. The format may change until the first release.</p>
 <div class="table-wrapper"><table><thead><tr><th>Option</th><th>Default</th><th>Meaning</th></tr></thead><tbody>
@@ -270,6 +270,25 @@ bytes: 309774
     --model chunker.model --input dev.lattice --output output.lattice
 </code></pre>
 <p>It writes every bunsetsu as depending on the next one: it measures the chunker alone. <a href="./command_line.html#input-that-is-tokenized-already"><code>parse --input-layer morphemes</code></a> segments and parses.</p>
+<h2 id="a-text-of-several-sentences"><a class="header" href="#a-text-of-several-sentences">A text of several sentences</a></h2>
+<p>A chunker is trained on sentences, and no sentence of its training data goes on after its period: in the train file of UD Japanese-GSD, <code>。</code> is the last morpheme of a sentence and nothing else. What a model does with the word after a <code>。</code> in the middle of a text is not learned, and it often starts no bunsetsu there (<a href="https://github.com/lindera/lindera/issues/1512">#1512</a>): 読んだ。 and 面白かった」と were one bunsetsu in 彼は「本を読んだ。面白かった」と言った。.</p>
+<p>So <code>Chunker::chunk</code> cuts the words of a text into sentences, and gives each to the model on its own:</p>
+<ul>
+<li>A sentence ends after a morpheme whose surface is of <code>。</code>, <code>！</code>, <code>？</code>, <code>!</code> and <code>?</code> alone, and after <code>．</code> unless a digit follows (<code>lindera_dependency::morpheme::is_sentence_end</code>). The half-width <code>.</code> ends none: UniDic gives it the part of speech of a period in <code>1.060</code> and in <code>L.E.D.</code>.</li>
+<li>The ends and the closing brackets that follow an end stay with it, and the word after them starts a sentence, and so a bunsetsu.</li>
+<li><strong>Two cases are not cut</strong>, where the word after the end belongs to the bunsetsu of a quotation: a function word of the schema after a closing bracket, as と in <code>…要請している。」と言った。</code>, and the particle of a quotation, と or って, also without a bracket, as in <code>…同業者なのか？と、…</code>. Another function word without a closing bracket starts a sentence as any word does (<code>…なりました。だが、…</code>).</li>
+</ul>
+<p>This holds inside brackets as outside. The <a href="./token_filter.html#sentences">token filter</a> cuts a text at the sentence ends outside brackets for the parser too; a sentence inside a quotation is parsed with the sentence around it, and its bunsetsu are cut here.</p>
+<p>Whether a chunker cuts is a setting of the schema of its model, <code>Schema::sentence_split</code>. <code>Schema::ipadic()</code> and <code>Schema::unidic()</code> cut (<code>SentenceSplit::AfterEnds</code>). A model converted from <a href="./cabocha_models.html">CaboCha's</a> does not (<code>SentenceSplit::None</code>), as CaboCha gives its chunker the whole text, and neither does a model file of version 3 (Lindera 7.1). <code>train-chunker</code> cuts the sentences of its training data in the same places.</p>
+<p>Each sentence of the dev and test files of UD Japanese-GSD and of UD Japanese-PUD joined to the next one, as it is and inside brackets followed by と言った。 (953 texts with IPADIC, 1,000 with UniDic), from their morphemes, before this rule and with it:</p>
+<div class="table-wrapper"><table><thead><tr><th>Dictionary</th><th>Texts</th><th>A bunsetsu starts after the period in the middle, before</th><th>With the rule</th><th>F of the bunsetsu, before</th><th>With the rule</th></tr></thead><tbody>
+<tr><td>IPADIC</td><td>Joined</td><td>70.04%, 61.90%, 67.84%</td><td>100%, 100%, 100%</td><td>94.42, 93.84, 95.59</td><td>97.07, 97.15, 98.05</td></tr>
+<tr><td>IPADIC</td><td>Quoted</td><td>70.04%, 61.90%, 67.84%</td><td>100%, 100%, 100%</td><td>94.78, 94.11, 95.79</td><td>97.27, 97.24, 98.13</td></tr>
+<tr><td>UniDic</td><td>Joined</td><td>30.56%, 35.83%, 36.03%</td><td>100%, 100%, 100%</td><td>90.65, 91.18, 93.08</td><td>97.09, 97.06, 98.03</td></tr>
+<tr><td>UniDic</td><td>Quoted</td><td>30.56%, 35.83%, 36.03%</td><td>100%, 100%, 100%</td><td>91.13, 91.54, 93.40</td><td>97.19, 97.13, 98.11</td></tr>
+</tbody></table>
+</div>
+<p>The weights of a model are the same with and without the rule. On the files of the corpus as they are, no sentence of the train file changes, and one sentence of the dev file and one of PUD do, both to the bunsetsu of the answer. Training with joined sentences was tried in place of a rule: it also cuts before と in <code>…。」と言った。</code>, and the F of the quoted texts falls to 89 to 91. An exception for every particle was tried too: a sentence that starts with でも or にもかかわらず is then not cut off, as UniDic gives these as particles.</p>
 <h2 id="texts-that-do-not-end-as-a-sentence"><a class="header" href="#texts-that-do-not-end-as-a-sentence">Texts that do not end as a sentence</a></h2>
 <p>The sentences of a corpus end with a period, so a chunker trained on them alone learns the end of a text from periods only, and it cuts the last bunsetsu of a title, of a noun phrase or of a query wrongly (<a href="https://github.com/lindera/lindera/issues/1499">#1499</a>): 人を噛んだ犬 became 人を / 噛んだ犬, where it is 人を / 噛んだ / 犬. <code>train-chunker</code> therefore makes two more texts from each sentence of its input, and trains on them too:</p>
 <ul>
@@ -293,9 +312,9 @@ bytes: 309774
 <h2 id="accuracy"><a class="header" href="#accuracy">Accuracy</a></h2>
 <p>With the defaults, trained on the train file of UD Japanese-GSD (commit c662dc9) with IPADIC:</p>
 <div class="table-wrapper"><table><thead><tr><th></th><th>F</th><th>Precision</th><th>Recall</th><th>Sentences with every bunsetsu right</th></tr></thead><tbody>
-<tr><td>UD Japanese-GSD dev</td><td>96.93</td><td>97.10% (4,013 / 4,133)</td><td>96.77% (4,013 / 4,147)</td><td>435 / 506</td></tr>
+<tr><td>UD Japanese-GSD dev</td><td>96.97</td><td>97.12% (4,015 / 4,134)</td><td>96.82% (4,015 / 4,147)</td><td>436 / 506</td></tr>
 <tr><td>UD Japanese-GSD test</td><td>96.89</td><td>96.83% (4,371 / 4,514)</td><td>96.94% (4,371 / 4,509)</td><td>457 / 542</td></tr>
-<tr><td>UD Japanese-PUD</td><td>98.03</td><td>98.06% (9,646 / 9,837)</td><td>98.00% (9,646 / 9,843)</td><td>882 / 994</td></tr>
+<tr><td>UD Japanese-PUD</td><td>98.04</td><td>98.07% (9,648 / 9,838)</td><td>98.02% (9,648 / 9,843)</td><td>883 / 994</td></tr>
 </tbody></table>
 </div>
 <p>The defaults were chosen by a 10-fold cross-validation on the train file. The conjugation form helps, the conjugation type does not, and L1 is better than L2 with a model about fifty times smaller. The tables of the cross-validation are in the <a href="https://github.com/lindera/lindera/blob/main/lindera-dependency/README.md#how-the-defaults-were-chosen">README of the crate</a>, and <a href="https://github.com/lindera/lindera/tree/main/scripts/dependency"><code>scripts/dependency</code></a> runs them again.</p>

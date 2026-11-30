@@ -305,6 +305,7 @@ fn main() -&gt; lindera::LinderaResult&lt;()&gt; {
 <li>The full-width period <code>．</code> ends a sentence unless a digit follows it, as in <code>３．１４</code>.</li>
 <li>The half-width period <code>.</code> ends none. It stands in numbers (<code>4.20</code>), in <code>...</code> and in names.</li>
 <li>What is left after the last end is a sentence.</li>
+<li>A sentence end inside brackets ends no sentence here: a quotation is parsed with the sentence around it. Its bunsetsu are cut all the same, by the chunker (<a href="./chunking.html#a-text-of-several-sentences">A text of several sentences</a>).</li>
 <li>A line break is not a token and ends no sentence. <code>lindera tokenize</code> reads its input line by line, so there a line break does separate.</li>
 </ul>
 <pre><code class="language-text">彼は「駅に着いた。誰もいない！」と言った。本当？

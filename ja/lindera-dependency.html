@@ -190,9 +190,9 @@
 <p><a href="./lindera-dependency/installation.html">インストール</a>と<a href="./lindera-dependency/quickstart.html">クイックスタート</a>から始めてください。文節と係り受けとは何か、出てきた結果をどう読むかは、<a href="./lindera-dependency/reading_the_result.html">結果の読み方と使い方</a>にあります。作業は <a href="https://github.com/lindera/lindera/issues/1417">#1417</a> で追っています。</p>
 <h2 id="できること"><a class="header" href="#できること">できること</a></h2>
 <ul>
-<li><strong>文の形態素を文節に区切る</strong>（チャンキング）。条件付き確率場と、重みの表だけのモデルを使います。IPADIC では、UD Japanese-GSD の dev で F 値 96.93、test で 96.89 です。</li>
+<li><strong>文の形態素を文節に区切る</strong>（チャンキング）。条件付き確率場と、重みの表だけのモデルを使います。IPADIC では、UD Japanese-GSD の dev で F 値 96.97、test で 96.89 です。</li>
 <li><strong>モデルを辞書ごとの 1 つのファイルに持ち、その場で読む</strong>。プログラムに埋め込んだバイト列、ファイルから読んだバイト列、メモリマップのどれでも、表を写さずに読みます。ファイルは自分の辞書の名前を持ち、その辞書のものではありえない形態素は断ります。</li>
-<li><strong>文節の係り受けを解析する</strong>。CaboCha・J.DepP と同じく、shift-reduce と、素性とその対の上の分類器を使い、その分類器を学習します。IPADIC では、UD Japanese-GSD の dev で、正解の文節なら 90.09% の文節が正しい係り先になり（test は 88.66%）、形態素からなら 85.53% です（test は 84.57%）。</li>
+<li><strong>文節の係り受けを解析する</strong>。CaboCha・J.DepP と同じく、shift-reduce と、素性とその対の上の分類器を使い、その分類器を学習します。IPADIC では、UD Japanese-GSD の dev で、正解の文節なら 90.09% の文節が正しい係り先になり（test は 88.66%）、形態素からなら 85.55% です（test は 84.57%）。</li>
 <li><strong>コマンドラインでテキストを解析する</strong>。Lindera の辞書で分かち書きし、<code>cabocha -f1</code> と同じ形式で書き出します。</li>
 <li><strong>Lindera のトークンフィルターとして動く</strong>。<code>japanese_dependency</code> を、<code>lindera</code> コマンド、設定ファイル、Rust、5 つのバインディングから使えます。各トークンの文節と係り先が、JSON の出力と <code>Token</code> に入ります。</li>
 <li><strong>文節の主辞と機能語を求め</strong>、句読点と括弧を見分ける。辞書のスキーマから決めます。最初のスキーマは IPADIC です。</li>
