@@ -203,6 +203,7 @@
 <tr><td>UniDic の区切りは、独自の設定を持つ。原形を 4 つ目の列にし、L1 の係数を 0.25 にする。解析器の設定は IPADIC と同じ。</td><td>train の交差検証が選ぶ。UniDic の原形（語彙素）は、IPADIC の原形が効かなかったところで効く。学習に使っていないファイルは 2 つの設定を見分けず、UD Japanese-PUD は新しい設定で少し低い。IPADIC と同じく、交差検証に従って選ぶ。解析器は、交差検証を流し直し、IPADIC と同じ設定が選ばれた。</td><td><a href="https://github.com/lindera/lindera/issues/1441">#1441</a></td></tr>
 <tr><td>UniDic には精度の目標を置かない。数字は IPADIC の数字と並べて報告する。</td><td>目標は IPADIC で測った基準から来ている。また、2 つの辞書の数字は、同じ文節の上で数えたものではない。</td><td><a href="https://github.com/lindera/lindera/issues/1441">#1441</a></td></tr>
 <tr><td>文節の区切りは、<code>B</code> と <code>I</code> の 2 ラベルの条件付き確率場で、<code>lindera-crf</code> で学習する。</td><td>CaboCha と同じ方法で、このクレートは CaboCha の形式とモデルに合わせている。境界ごとにカーネルの分類器で独立に決める J.DepP のほうが、両方を測ると数字は高いが、その差は偶然の範囲である。既定は変えない（<a href="https://github.com/lindera/lindera/issues/1464">#1464</a>。<a href="#jdepp-%E3%81%AE%E5%8C%BA%E5%88%87%E3%82%8A">J.DepP の区切り</a>を参照）。</td><td>#1417、#1421、<a href="https://github.com/lindera/lindera/issues/1433">#1433</a></td></tr>
+<tr><td>区切りの学習は、<code>lindera dictionary train</code> と同じく、MeCab の収束判定で止める。コストの相対変化が 5e-5 を下回る反復が 3 回続くと止まる。許容値は <code>train-chunker --eta</code> と <code>TrainOptions::eta</code> で設定する。</td><td>判定を厳しくすると、コストは最小に近づき、重みは 1e-7 で 19%〜23% 減るが、IPADIC でも UniDic CWJ でも、交差検証で偶然を超えて良くはならない。モデルファイルは 0.8%〜1.2% 小さくなるだけで、学習は 11〜18.5 倍かかる。<a href="#%E5%8C%BA%E5%88%87%E3%82%8A%E3%81%AE%E5%AD%A6%E7%BF%92%E3%81%AE%E5%8F%8E%E6%9D%9F%E5%88%A4%E5%AE%9A">区切りの学習の収束判定</a>を参照。</td><td><a href="https://github.com/lindera/lindera/issues/1529">#1529</a></td></tr>
 <tr><td>区切りの推論は、重みの表に対する自前の Viterbi で行い、<code>lindera-crf</code> を使わない。</td><td><code>lindera-crf</code> の <code>search_best_path</code> は、辺のラベルをすべてモデルに登録しておく必要があり（<code>&amp;mut self</code>）、見たことのない文に向かない。既定のビルドを依存なしに保つためでもある。</td><td>#1417、#1421</td></tr>
 <tr><td>解析は shift-reduce で、素性と素性の対に対する線形の二値分類器を使う。</td><td>参照した実装が両方ともこの方法で、文の長さに対して線形の時間で済む。</td><td>#1417</td></tr>
 <tr><td>辞書について分かっていることは、スキーマという 1 つの値に、データとして置く。列の役割、機能語のパターン、記号。</td><td>区切り・解析器・出力が共有する。2 つ目の辞書は 2 つ目の値で、2 つ目のコードの経路ではない。</td><td>#1421、#1422</td></tr>
@@ -452,6 +453,57 @@
 <li>調べていないこと: 一貫の解析。形態素からでは、J.DepP が dev で 0.6 ポイント、test で 0.2 ポイント上です。これは、それぞれの解析器が自分の文節を解析した結果です。正解の文節を与えると、dev では 2 つの解析器の精度は同じです。</li>
 </ul>
 <p>PUD の基準は、#1417 では 5,385 で、ここでは 5,386 です。PUD の 1 文（<code>w01040101</code>）に、外に係る語が 2 つある文節があり、変換は最後の語を採ります。</p>
+<h3 id="区切りの学習の収束判定"><a class="header" href="#区切りの学習の収束判定">区切りの学習の収束判定</a></h3>
+<p><a href="https://github.com/lindera/lindera/issues/1529">#1529</a> で、区切りの学習をコストの最小にもっと近づけると、区切りが小さくなるか、良くなるかを調べました。学習の数式を別のコードで確かめたところ、7.2.0 の IPADIC のモデルは、別の最適化が到達したもっとも低いコストより 0.49% 高いところで止まっていました。判定を厳しくしても偶然を超えて良くはならず、既定は変えません。</p>
+<p>学習は、コストの相対変化が許容値を下回る反復が 3 回続くと止まります。MeCab の学習器と同じ判定です。<code>chunker_experiments.sh eta</code> は、既定の設定で、許容値 5e-5（既定）、1e-5、1e-6、1e-7 と、判定なし（<code>--eta 0</code>、20,000 反復まで）で学習します。どの区切りも、<code>build_model.sh</code> と同じく、同じ解析器と一緒にモデルファイルにします。5e-5 では、どちらの辞書も公開のモデルの数を出します。ステージを 2 回流すと、時間を除いて同じ数字になります。</p>
+<p><strong>学習データの全部で学習したもの</strong>。秒数は 32 CPU での壁時計の時間です。ほかの作業で、端末の load average は 2.7〜8.2 でした。目安として見てください。</p>
+<div class="table-wrapper"><table><thead><tr><th>辞書</th><th>許容値</th><th>反復</th><th>秒</th><th>最後のコスト</th><th>重み</th><th>モデルファイル</th></tr></thead><tbody>
+<tr><td>IPADIC</td><td>5e-5</td><td>167</td><td>8.8</td><td>4376.889</td><td>10,822</td><td>6,304,266 バイト</td></tr>
+<tr><td>IPADIC</td><td>1e-5</td><td>365</td><td>16.9</td><td>4362.901</td><td>9,924</td><td>6,282,763 バイト</td></tr>
+<tr><td>IPADIC</td><td>1e-6</td><td>786</td><td>42.0</td><td>4356.989</td><td>9,256</td><td>6,266,841 バイト</td></tr>
+<tr><td>IPADIC</td><td>1e-7</td><td>1,689</td><td>98.0</td><td>4355.695</td><td>8,733</td><td>6,255,594 バイト</td></tr>
+<tr><td>IPADIC</td><td>判定なし、20,000 で止めた</td><td>20,000</td><td>1,387.0</td><td>4355.342</td><td>7,973</td><td>6,206,316 バイト</td></tr>
+<tr><td>UniDic CWJ</td><td>5e-5</td><td>224</td><td>14.7</td><td>2464.583</td><td>14,214</td><td>6,286,507 バイト</td></tr>
+<tr><td>UniDic CWJ</td><td>1e-5</td><td>512</td><td>32.2</td><td>2450.513</td><td>12,836</td><td>6,253,588 バイト</td></tr>
+<tr><td>UniDic CWJ</td><td>1e-6</td><td>1,230</td><td>89.0</td><td>2445.717</td><td>11,800</td><td>6,229,179 バイト</td></tr>
+<tr><td>UniDic CWJ</td><td>1e-7</td><td>3,513</td><td>272.0</td><td>2444.070</td><td>10,996</td><td>6,211,628 バイト</td></tr>
+<tr><td>UniDic CWJ</td><td>判定なし、20,000 で止めた</td><td>20,000</td><td>1,609.2</td><td>2443.543</td><td>9,953</td><td>6,189,725 バイト</td></tr>
+</tbody></table>
+</div>
+<p><strong>交差検証</strong>（学習データの 10 分割）。決定はこれに基づきます。対は、片方だけが正しく区切った文で、McNemar の正確検定で比べます。</p>
+<div class="table-wrapper"><table><thead><tr><th>辞書</th><th>許容値</th><th>F</th><th>5e-5 だけ正しい / それだけ正しい</th><th>p</th></tr></thead><tbody>
+<tr><td>IPADIC</td><td>5e-5</td><td>96.98</td><td></td><td></td></tr>
+<tr><td>IPADIC</td><td>1e-5</td><td>96.97</td><td>25 / 20</td><td>0.55</td></tr>
+<tr><td>IPADIC</td><td>1e-6</td><td>96.97</td><td>29 / 25</td><td>0.68</td></tr>
+<tr><td>IPADIC</td><td>1e-7</td><td>96.98</td><td>30 / 33</td><td>0.80</td></tr>
+<tr><td>UniDic CWJ</td><td>5e-5</td><td>97.22</td><td></td><td></td></tr>
+<tr><td>UniDic CWJ</td><td>1e-5</td><td>97.23</td><td>18 / 23</td><td>0.53</td></tr>
+<tr><td>UniDic CWJ</td><td>1e-6</td><td>97.24</td><td>28 / 33</td><td>0.61</td></tr>
+<tr><td>UniDic CWJ</td><td>1e-7</td><td>97.22</td><td>36 / 32</td><td>0.72</td></tr>
+</tbody></table>
+</div>
+<p><strong>dev・test・PUD</strong>。区切りの F と、形態素からの一貫の解析の精度です。</p>
+<div class="table-wrapper"><table><thead><tr><th>辞書</th><th>許容値</th><th>区切りの F（dev / test / PUD）</th><th>一貫（dev / test / PUD）</th></tr></thead><tbody>
+<tr><td>IPADIC</td><td>5e-5</td><td>96.97 / 97.02 / 98.04</td><td>85.55 / 84.72 / 86.11</td></tr>
+<tr><td>IPADIC</td><td>1e-5</td><td>96.97 / 97.15 / 98.02</td><td>85.55 / 84.93 / 86.12</td></tr>
+<tr><td>IPADIC</td><td>1e-6</td><td>96.97 / 97.15 / 97.99</td><td>85.55 / 84.90 / 86.01</td></tr>
+<tr><td>IPADIC</td><td>1e-7</td><td>96.93 / 97.15 / 97.98</td><td>85.50 / 84.90 / 86.00</td></tr>
+<tr><td>IPADIC</td><td>判定なし</td><td>96.90 / 97.15 / 97.95</td><td>85.42 / 84.90 / 86.01</td></tr>
+<tr><td>UniDic CWJ</td><td>5e-5</td><td>96.56 / 96.88 / 97.83</td><td>84.01 / 84.58 / 85.64</td></tr>
+<tr><td>UniDic CWJ</td><td>1e-5</td><td>96.56 / 96.82 / 97.87</td><td>83.98 / 84.56 / 85.69</td></tr>
+<tr><td>UniDic CWJ</td><td>1e-6</td><td>96.51 / 96.82 / 97.81</td><td>83.90 / 84.51 / 85.56</td></tr>
+<tr><td>UniDic CWJ</td><td>1e-7</td><td>96.51 / 96.75 / 97.79</td><td>83.90 / 84.46 / 85.55</td></tr>
+<tr><td>UniDic CWJ</td><td>判定なし</td><td>96.51 / 96.75 / 97.82</td><td>83.90 / 84.46 / 85.62</td></tr>
+</tbody></table>
+</div>
+<p>この 3 つのファイルでの 5e-5 との対 48 組（許容値ごと、ファイルごとに、区切りと一貫の係りで比べたもの）のうち、p が 0.05 を下回るのは 1 組だけです。IPADIC の 1e-5 の test の一貫の係りで、0 対 8（p = 0.0078）です。48 組に 1 組は偶然で出る範囲で、交差検証には現れません。</p>
+<p><strong>決定: 既定は 5e-5 のままにします。</strong></p>
+<ul>
+<li>判定を厳しくしても、どちらの辞書でも、交差検証でも 3 つのファイルでも、偶然を超えて良くも悪くもなりません。</li>
+<li>重みは減りますが、区切りはモデルファイルの 5%〜6% です。ファイルは 1e-7 で 0.8%（IPADIC）と 1.2%（UniDic CWJ）、判定なしでも 1.5% 小さくなるだけです。学習は 1e-7 で 98 秒と 272 秒かかり、既定の 9 秒と 15 秒を大きく超えます。</li>
+<li>許容値は、<code>lindera dictionary train</code> と同じく設定（<code>train-chunker --eta</code> と <code>TrainOptions::eta</code>）にします。ここの数字はこの設定で作りました。時間より大きさが大事なときは、最小に近いモデルを学習できます。</li>
+<li>正則化の係数は、5e-5 の判定のもとで交差検証して選びました（#1421、#1441）。既定を変えないので、選び直しません。</li>
+</ul>
 <h3 id="文節の区切り"><a class="header" href="#文節の区切り">文節の区切り</a></h3>
 <div class="table-wrapper"><table><thead><tr><th>数字</th><th>値</th><th>出どころ</th></tr></thead><tbody>
 <tr><td>既定の設定での区切りの F</td><td>dev 96.85、test 96.92、PUD 98.04</td><td>スクリプト: <code>chunker_experiments.sh default</code></td></tr>
@@ -570,6 +622,7 @@
 <tr><td><a href="https://github.com/lindera/lindera/issues/1442">#1442</a></td><td>CaboCha のモデルの変換器</td><td>済み。IPA・JUMAN・UniDic のモデル</td></tr>
 <tr><td><a href="https://github.com/lindera/lindera/issues/1466">#1466</a></td><td>mecab-jumandic から作る JUMAN の辞書</td><td>済み</td></tr>
 <tr><td><a href="https://github.com/lindera/lindera/issues/1464">#1464</a></td><td>J.DepP の区切りがどこで勝っているか、ここの区切りが同じだけ良くなるか</td><td>済み。差は偶然の範囲で、既定は変えない</td></tr>
+<tr><td><a href="https://github.com/lindera/lindera/issues/1529">#1529</a></td><td>収束判定を厳しくすると区切りがどう変わるか</td><td>済み。偶然を超える差はなく、既定は変えない。許容値は設定にした</td></tr>
 </tbody></table>
 </div>
 <h2 id="参考"><a class="header" href="#参考">参考</a></h2>

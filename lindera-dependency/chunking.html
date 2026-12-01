@@ -261,6 +261,7 @@ bytes: 309775
 <tr><td><code>--columns</code></td><td><code>surface,pos,cform</code></td><td>The columns the template reads: <code>surface</code>, <code>pos</code> (the part of speech as its levels joined by <code>-</code>), <code>ctype</code> (conjugation type), <code>cform</code> (conjugation form), <code>base</code> (base form)</td></tr>
 <tr><td><code>--template</code></td><td>The template of CaboCha's chunker with five lines for a third column</td><td>A file in the format of CRF++</td></tr>
 <tr><td><code>--max-iterations</code></td><td><code>1000</code></td><td>The largest number of iterations</td></tr>
+<tr><td><code>--eta</code></td><td><code>0.00005</code>, the default of MeCab's learner</td><td>The tolerance of the convergence test: the training stops before <code>--max-iterations</code> once the relative change of the objective stays below it for 3 iterations in a row. <code>0</code> turns the test off</td></tr>
 <tr><td><code>--threads</code></td><td>The number of CPUs</td><td>The number of threads</td></tr>
 <tr><td><code>--sentences-only</code></td><td>Off</td><td>Train on the sentences alone, without the <a href="#texts-that-do-not-end-as-a-sentence">texts made from them</a></td></tr>
 </tbody></table>

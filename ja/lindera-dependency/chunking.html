@@ -261,6 +261,7 @@ bytes: 309775
 <tr><td><code>--columns</code></td><td><code>surface,pos,cform</code></td><td>テンプレートが読む列。<code>surface</code>（表層）、<code>pos</code>（品詞の階層を <code>-</code> でつないだもの）、<code>ctype</code>（活用型）、<code>cform</code>（活用形）、<code>base</code>（原形）</td></tr>
 <tr><td><code>--template</code></td><td>CaboCha の区切りのテンプレートに、3 列目の 5 行を足したもの</td><td>CRF++ の形式のファイル</td></tr>
 <tr><td><code>--max-iterations</code></td><td><code>1000</code></td><td>反復の上限</td></tr>
+<tr><td><code>--eta</code></td><td><code>0.00005</code>（MeCab の学習器の既定と同じ）</td><td>収束判定の許容値。目的関数の相対変化がこの値を 3 回続けて下回ると、<code>--max-iterations</code> より前に学習を止める。<code>0</code> で判定を切る</td></tr>
 <tr><td><code>--threads</code></td><td>CPU の数</td><td>スレッドの数</td></tr>
 <tr><td><code>--sentences-only</code></td><td>無効</td><td>文だけで学習する。<a href="#%E6%96%87%E3%81%A7%E7%B5%82%E3%82%8F%E3%82%89%E3%81%AA%E3%81%84%E3%83%86%E3%82%AD%E3%82%B9%E3%83%88">文から作るテキスト</a>を足さない</td></tr>
 </tbody></table>
