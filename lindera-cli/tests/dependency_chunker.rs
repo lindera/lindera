@@ -382,12 +382,14 @@ fn fails_with_the_cause() {
         error.contains("train.lattice: the template reads 3 columns, and 1 are given"),
         "{error}"
     );
-    // A coefficient lindera-crf refuses.
-    let error = failure(run(&["train-chunker", "--lambda=-1"], &train));
-    assert!(
-        error.contains("train.lattice: training failed: "),
-        "{error}"
-    );
+    // A coefficient and a tolerance lindera-crf refuses.
+    for option in ["--lambda=-1", "--eta=-1"] {
+        let error = failure(run(&["train-chunker", option], &train));
+        assert!(
+            error.contains("train.lattice: training failed: "),
+            "{option}: {error}"
+        );
+    }
     assert!(!model_path.exists());
 
     // A file that is not a model, and no model.
@@ -441,6 +443,43 @@ fn fails_with_the_cause() {
         "{error}"
     );
     assert!(!output_path.exists());
+}
+
+/// `--eta` is the tolerance of the convergence test, `0` turning it off
+/// (#1529).
+#[test]
+fn the_tolerance_of_the_convergence_test_is_an_option() {
+    let directory = tempfile::tempdir().unwrap();
+    let train_path = directory.path().join("train.lattice");
+    let model_path = directory.path().join("chunker.model");
+    fs::write(&train_path, training_data()).unwrap();
+    // The line of the summary with the iterations.
+    let iterations = |options: &[&str]| {
+        let mut arguments = vec!["train-chunker", "--threads", "1"];
+        arguments.extend(options);
+        let summary = success(run(
+            &arguments,
+            &[("--input", &train_path), ("--output", &model_path)],
+        ));
+        summary
+            .lines()
+            .find(|line| line.starts_with("iterations: "))
+            .unwrap_or_else(|| panic!("{summary}"))
+            .to_string()
+    };
+    let count = |line: &str| -> u64 { line["iterations: ".len()..].parse().unwrap() };
+
+    // The default stops before the cap, and a tolerance every change
+    // passes stops earlier, after the 3 iterations in a row that the test
+    // needs.
+    let default = count(&iterations(&[]));
+    let loose = count(&iterations(&["--eta", "1"]));
+    assert!(loose < default, "{loose} and {default}");
+    // Without the test, the cap stops the training.
+    assert_eq!(
+        iterations(&["--eta", "0", "--max-iterations", "3"]),
+        "iterations: 3 (not converged)"
+    );
 }
 
 /// `--sentences-only` leaves out the texts that do not end as a sentence

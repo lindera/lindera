@@ -170,6 +170,12 @@ pub(crate) struct TrainChunkerArgs {
         help = "Largest number of iterations of the optimizer"
     )]
     max_iterations: u64,
+    /// The tolerance of the convergence test.
+    #[clap(
+        long = "eta",
+        help = "Tolerance of the convergence test: training stops before --max-iterations once the relative change of the objective stays below this value for 3 iterations in a row; 0 disables the test (default: 0.00005, the default of MeCab's learner)"
+    )]
+    eta: Option<f64>,
     /// The number of threads.
     #[clap(
         long = "threads",
@@ -665,6 +671,7 @@ pub(crate) fn train_chunker(args: TrainChunkerArgs) -> Result<(), CommandError> 
         },
         lambda: args.lambda.unwrap_or(defaults.lambda),
         max_iterations: args.max_iterations,
+        eta: args.eta.unwrap_or(defaults.eta),
         threads: args
             .threads
             .or_else(|| std::thread::available_parallelism().ok())

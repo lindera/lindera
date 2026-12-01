@@ -34,7 +34,17 @@
 #            the default with J.DepP's own chunker in the same folds, when
 #            jdepp_chunker_cv.sh was run. Needs no other stage, and is not
 #            part of `all`.
-#   all      Every stage but jdepp, in this order.
+#   eta      What #1529 measured: the defaults of `train-chunker` with the
+#            tolerances 5e-5 (the default), 1e-5, 1e-6 and 1e-7 of the
+#            convergence test, and without the test. Each is trained on the
+#            whole train file into a model file with the parser, as
+#            build_model.sh makes one, and parsed on dev, test and PUD: the
+#            iterations, the time, the last cost, the sizes, the counts of
+#            model_accuracy.py, and the pairs with 5e-5, whose counts have to
+#            be those of model_accuracy_<dictionary>.json. Then the four
+#            tolerances in the cross-validation, and their pairs with 5e-5.
+#            Needs no other stage, and is not part of `all`.
+#   all      Every stage but jdepp and eta, in this order.
 #
 # The cross-validation trains ten models per setting: cv and small take
 # about an hour together.
@@ -234,9 +244,41 @@ default() {
     fi
 }
 
+eta() {
+    local files=ja_gsd-ud-dev,ja_gsd-ud-test,ja_pud-ud-test tolerance
+    # A cap the tolerances do not reach: the line of each says how many
+    # iterations it took, and `(not converged)` if the cap stopped it.
+    local cap=(--max-iterations 100000)
+    # The default: the model of build_model.sh, as its counts show.
+    "${experiment[@]}" model "$bin" "$lattice" "$work" eta-5e-5 "$files" \
+        --expect "$here/model_accuracy_$dictionary.json" \
+        --eta 5e-5 "${cap[@]}" "${named[@]}"
+    for tolerance in 1e-5 1e-6 1e-7; do
+        "${experiment[@]}" model "$bin" "$lattice" "$work" "eta-$tolerance" "$files" \
+            --baseline eta-5e-5 --eta "$tolerance" "${cap[@]}" "${named[@]}"
+    done
+    # Without the test, argmin's own tests or a cap stop the training: how
+    # far down lindera-crf itself gets.
+    "${experiment[@]}" model "$bin" "$lattice" "$work" eta-0 "$files" \
+        --baseline eta-5e-5 --eta 0 --max-iterations 20000 "${named[@]}"
+    # The cross-validation, with the texts made from the sentences as
+    # `train-chunker` trains by default.
+    if [ ! -d "$work/folds" ]; then
+        "$bin" dependency split --input "$lattice/ja_gsd-ud-train.lattice" --folds 10 \
+            --output-dir "$work/folds" > /dev/null
+    fi
+    for tolerance in 5e-5 1e-5 1e-6 1e-7; do
+        "${experiment[@]}" cv "$bin" "$work/folds" "$work" "eta-$tolerance" \
+            --eta "$tolerance" "${cap[@]}" "${named[@]}"
+    done
+    for tolerance in 1e-5 1e-6 1e-7; do
+        "${experiment[@]}" compare "$bin" "$work" eta-5e-5 "eta-$tolerance"
+    done
+}
+
 for stage in "${stages[@]}"; do
     case "$stage" in
-    table | cv | small | compare | base | check | default | jdepp) "$stage" ;;
+    table | cv | small | compare | base | check | default | jdepp | eta) "$stage" ;;
     all)
         table
         cv

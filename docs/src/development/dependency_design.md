@@ -39,6 +39,7 @@ Each decision has the issue that made it. A decision is changed by a pull reques
 | The chunker for UniDic has settings of its own: the base form as a fourth column, and L1 with the coefficient 0.25. The settings of the parser are the same as for IPADIC. | The cross-validation on the train file chooses them: the base form of UniDic, the lexeme, helps where the one of IPADIC did not. The files that are not trained on do not tell the two settings apart, and UD Japanese-PUD is a little lower with the new ones; the choice follows the cross-validation, as for IPADIC. For the parser the cross-validations were run again and choose what they chose for IPADIC. | [#1441](https://github.com/lindera/lindera/issues/1441) |
 | No accuracy target is set for UniDic. The numbers are reported next to those of IPADIC. | The targets come from baselines measured with IPADIC, and the numbers of two dictionaries are not counted on the same bunsetsu. | [#1441](https://github.com/lindera/lindera/issues/1441) |
 | Chunking is a conditional random field over `B` and `I`, trained with `lindera-crf`. | It is what CaboCha does, whose format and models the crate follows. J.DepP, which decides each boundary by itself with a kernel classifier, has the higher numbers when both are measured, by no more than chance: the defaults stay ([#1464](https://github.com/lindera/lindera/issues/1464), see [The chunking of J.DepP](#the-chunking-of-jdepp)). | #1417, #1421, [#1433](https://github.com/lindera/lindera/issues/1433) |
+| The training of the chunker stops with MeCab's convergence test, as `lindera dictionary train` does: the relative change of the cost below 5e-5 for 3 iterations in a row. `train-chunker --eta` and `TrainOptions::eta` set the tolerance. | A tighter test takes the cost closer to its minimum and leaves 19% to 23% fewer weights at 1e-7, and chunks no better than chance says in the cross-validation, for IPADIC and UniDic CWJ. The model file is 0.8% to 1.2% smaller, for a training 11 to 18.5 times as long. See [Convergence of the training of the chunker](#convergence-of-the-training-of-the-chunker). | [#1529](https://github.com/lindera/lindera/issues/1529) |
 | Chunking inference has a Viterbi of its own over a table of weights, and does not use `lindera-crf`. | `search_best_path` of `lindera-crf` needs every label of an edge registered in the model, through `&mut self`, so it does not fit sentences it has not seen; and the default build stays without a dependency. | #1417, #1421 |
 | Parsing is shift-reduce with a linear binary classifier over features and pairs of features. | Both reference implementations do this; it is linear in the length of the sentence. | #1417 |
 | What is known about a dictionary is in one value, the schema, as data: the columns by role, the function word patterns, the symbols. | The chunker, the parser and the output share it, and a second dictionary is a second value, not a second code path. | #1421, #1422 |
@@ -310,6 +311,64 @@ The baselines of CaboCha and J.DepP are trained on the GSD train file, on the mo
 
 The baseline on PUD was 5,385 in #1417 and is 5,386 here: in one sentence of PUD (`w01040101`) a bunsetsu has two words whose head is outside it, and the conversion takes the last one.
 
+### Convergence of the training of the chunker
+
+[#1529](https://github.com/lindera/lindera/issues/1529) asked whether the chunker would be smaller or better if its training went closer to the minimum of its cost. A check of the formulas of the training, by code of its own, had found the IPADIC model of 7.2.0 stopped 0.49% above the lowest cost another optimizer reached. A tighter test is not better beyond chance, and the default stays.
+
+The training stops when the relative change of the cost stays below a tolerance for 3 iterations in a row, as MeCab's learner does. `chunker_experiments.sh eta` trains with the defaults and the tolerances 5e-5 (the default), 1e-5, 1e-6 and 1e-7, and without the test (`--eta 0`) up to 20,000 iterations. Each chunker goes into a model file with the same parser, as `build_model.sh` makes one. With 5e-5 both dictionaries give the counts of their released models, and two runs of the stage give the same numbers but the times.
+
+**On the whole train file.** The seconds are wall time on 32 CPUs, with the load average of the machine between 2.7 and 8.2 from other work: a guide only.
+
+| Dictionary | Tolerance | Iterations | Seconds | Last cost | Weights | Model file |
+| --- | --- | --- | --- | --- | --- | --- |
+| IPADIC | 5e-5 | 167 | 8.8 | 4376.889 | 10,822 | 6,304,266 bytes |
+| IPADIC | 1e-5 | 365 | 16.9 | 4362.901 | 9,924 | 6,282,763 bytes |
+| IPADIC | 1e-6 | 786 | 42.0 | 4356.989 | 9,256 | 6,266,841 bytes |
+| IPADIC | 1e-7 | 1,689 | 98.0 | 4355.695 | 8,733 | 6,255,594 bytes |
+| IPADIC | No test, stopped at 20,000 | 20,000 | 1,387.0 | 4355.342 | 7,973 | 6,206,316 bytes |
+| UniDic CWJ | 5e-5 | 224 | 14.7 | 2464.583 | 14,214 | 6,286,507 bytes |
+| UniDic CWJ | 1e-5 | 512 | 32.2 | 2450.513 | 12,836 | 6,253,588 bytes |
+| UniDic CWJ | 1e-6 | 1,230 | 89.0 | 2445.717 | 11,800 | 6,229,179 bytes |
+| UniDic CWJ | 1e-7 | 3,513 | 272.0 | 2444.070 | 10,996 | 6,211,628 bytes |
+| UniDic CWJ | No test, stopped at 20,000 | 20,000 | 1,609.2 | 2443.543 | 9,953 | 6,189,725 bytes |
+
+**Cross-validated**, on the 10 folds of the train file, which is what the decision rests on. The pairs are sentences segmented right by one of the two alone, with McNemar's exact test.
+
+| Dictionary | Tolerance | F | Only 5e-5 right / only it right | p |
+| --- | --- | --- | --- | --- |
+| IPADIC | 5e-5 | 96.98 | | |
+| IPADIC | 1e-5 | 96.97 | 25 / 20 | 0.55 |
+| IPADIC | 1e-6 | 96.97 | 29 / 25 | 0.68 |
+| IPADIC | 1e-7 | 96.98 | 30 / 33 | 0.80 |
+| UniDic CWJ | 5e-5 | 97.22 | | |
+| UniDic CWJ | 1e-5 | 97.23 | 18 / 23 | 0.53 |
+| UniDic CWJ | 1e-6 | 97.24 | 28 / 33 | 0.61 |
+| UniDic CWJ | 1e-7 | 97.22 | 36 / 32 | 0.72 |
+
+**On dev, test and PUD**, the chunking F and the end-to-end accuracy, from the morphemes:
+
+| Dictionary | Tolerance | Chunking F, dev / test / PUD | End to end, dev / test / PUD |
+| --- | --- | --- | --- |
+| IPADIC | 5e-5 | 96.97 / 97.02 / 98.04 | 85.55 / 84.72 / 86.11 |
+| IPADIC | 1e-5 | 96.97 / 97.15 / 98.02 | 85.55 / 84.93 / 86.12 |
+| IPADIC | 1e-6 | 96.97 / 97.15 / 97.99 | 85.55 / 84.90 / 86.01 |
+| IPADIC | 1e-7 | 96.93 / 97.15 / 97.98 | 85.50 / 84.90 / 86.00 |
+| IPADIC | No test | 96.90 / 97.15 / 97.95 | 85.42 / 84.90 / 86.01 |
+| UniDic CWJ | 5e-5 | 96.56 / 96.88 / 97.83 | 84.01 / 84.58 / 85.64 |
+| UniDic CWJ | 1e-5 | 96.56 / 96.82 / 97.87 | 83.98 / 84.56 / 85.69 |
+| UniDic CWJ | 1e-6 | 96.51 / 96.82 / 97.81 | 83.90 / 84.51 / 85.56 |
+| UniDic CWJ | 1e-7 | 96.51 / 96.75 / 97.79 | 83.90 / 84.46 / 85.55 |
+| UniDic CWJ | No test | 96.51 / 96.75 / 97.82 | 83.90 / 84.46 / 85.62 |
+
+Of the 48 pairs with 5e-5 on these files (each tolerance, each file, by segmentation and by end-to-end arc), one has p below 0.05: the end-to-end arcs of IPADIC with 1e-5 on test, 0 against 8 (p = 0.0078). One in 48 is what chance gives, and the cross-validation does not show it.
+
+**The decision: the default stays 5e-5.**
+
+- A tighter test is neither better nor worse than chance says, for either dictionary, in the cross-validation or on the three files.
+- It leaves fewer weights, but the chunker is 5% to 6% of the model file, which gets 0.8% (IPADIC) and 1.2% (UniDic CWJ) smaller at 1e-7, and 1.5% without the test. The training takes 98 and 272 seconds at 1e-7, against 9 and 15.
+- The tolerance is a setting, `train-chunker --eta` and `TrainOptions::eta`, as for `lindera dictionary train`: the numbers here are made with it, and a model can be trained closer to the minimum when its size matters more than the time.
+- The coefficients of the regularization were chosen by cross-validation with the test at 5e-5 (#1421, #1441). With the default unchanged, they are not chosen again.
+
 ### Chunker
 
 | Number | Value | From |
@@ -441,6 +500,7 @@ The default chunker model, on one core of an AMD Ryzen AI Max+ 395, with Rust 1.
 | [#1442](https://github.com/lindera/lindera/issues/1442) | Converter for the models of CaboCha | Done: the models for IPA, for JUMAN and for UniDic |
 | [#1466](https://github.com/lindera/lindera/issues/1466) | A JUMAN dictionary built from mecab-jumandic | Done |
 | [#1464](https://github.com/lindera/lindera/issues/1464) | Where the chunker of J.DepP gains, and whether the chunker can gain the same | Done: the difference is within chance, and the defaults stay |
+| [#1529](https://github.com/lindera/lindera/issues/1529) | What a tighter convergence test gives the chunker | Done: no gain beyond chance, and the default stays; the tolerance is a setting |
 
 ## References
 

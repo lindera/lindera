@@ -56,7 +56,7 @@ Run everything from the root of the repository.
 | `cabocha_agreement.py` | The lines `cabocha_models.sh` prints: two outputs in the lattice format compared, on the same morphemes or on the same text |
 | `mecab_morphemes.sh` | The agreement of the morphemes of `lindera tokenize` with those of MeCab, for a dictionary both have: the JUMAN dictionary (the default) or IPADIC, with `--dictionary`. The text is the sentences of the four corpus files. It prints the sentences with the same segmentation and with the same features, what the first difference of a sentence is, and the same counts without break characters. Under a minute, after `build_baselines.sh`; it builds `lindera` with the dictionary embedded |
 | `mecab_agreement.py` | The lines `mecab_morphemes.sh` prints: two outputs in MeCab's format compared |
-| `chunker_experiments.sh` | The experiments behind the defaults of the chunker: the cross-validation, the pairs of settings, the result. `--dictionary <name>` runs them with a UniDic dictionary; the stage `base` has the pairs around the base form, which the settings for UniDic rest on, and the stage `check` the settings for UniDic and their neighbours only |
+| `chunker_experiments.sh` | The experiments behind the defaults of the chunker: the cross-validation, the pairs of settings, the result. `--dictionary <name>` runs them with a UniDic dictionary; the stage `base` has the pairs around the base form, which the settings for UniDic rest on, and the stage `check` the settings for UniDic and their neighbours only. The stage `eta` trains with tolerances of the convergence test, each into a model file with the parser, and evaluates it from the morphemes (#1529) |
 | `chunker_experiment.py`, `make_templates.py` | The driver and the feature templates of `chunker_experiments.sh` |
 | `chunker_differences.py` | The morpheme boundaries two chunkers decide differently, against the answer: the wrong boundaries of each, the boundaries only one of the two has right with McNemar's exact test, and with `--kinds` the parts of speech before and after them (#1464) |
 | `jdepp_chunker_cv.sh` | The chunker of J.DepP trained and run in the 10 folds of the cross-validation of `chunker_experiments.sh`, and left where its stage `jdepp` and `chunker_differences.py` compare it with the chunker here (#1464) |
@@ -136,6 +136,12 @@ scripts/dependency/chunker_differences.py "$data/lattice/ja_gsd-ud-dev.lattice" 
 scripts/dependency/chunker_differences.py "$data/chunker/cv/jdepp/gold.lattice" \
     "$data/chunker/cv/jdepp/system.lattice" \
     "$data/chunker/cv/cform-light-l1-0.5/system.lattice"
+
+# The tolerance of the convergence test of the chunker: about 45 minutes,
+# half of it the training without the test. The same for UniDic CWJ, after
+# convert_corpora.sh --dictionary unidic-cwj: about an hour and a half.
+scripts/dependency/chunker_experiments.sh eta
+scripts/dependency/chunker_experiments.sh --dictionary unidic-cwj eta
 
 # The parser: every experiment, about ten minutes. The model of the
 # defaults is $data/parser/full/default/model.
@@ -228,6 +234,8 @@ chunker pass `--sentences-only`.
 | `chunker_experiments.sh default` | F 96.97 on dev, 97.02 on test, 98.04 on PUD; 5,408 feature strings, 10,822 weights, 309,775 bytes |
 | `chunker_experiments.sh cv` | F over the 10 folds of train, such as 96.83 for CaboCha's columns with L1 and 0.25, and 96.93 for the default setting; the README of the crate has the table |
 | `jdepp_chunker_cv.sh` | `cv jdepp: F 96.98 P 97.07 R 96.90` |
+| `chunker_experiments.sh eta` | 167, 365, 786, 1,689 and 20,000 iterations for 5e-5, 1e-5, 1e-6, 1e-7 and no test, and `the counts are those of model_accuracy_ipadic.json` for 5e-5. Over the 10 folds, F 96.98, 96.97, 96.97 and 96.98; the pairs with 5e-5 `first only 25 second only 20`, `29` and `25`, `30` and `33`, with `p 0.5515`, `0.6835`, `0.8013`. The design notes have every number ("Convergence of the training of the chunker") |
+| `chunker_experiments.sh --dictionary unidic-cwj eta` | With the dictionary of the release 7.2.0: 224, 512, 1,230, 3,513 and 20,000 iterations, and `the counts are those of model_accuracy_unidic-cwj.json` for 5e-5. Over the 10 folds, F 97.22, 97.23, 97.24 and 97.22; the pairs with 5e-5 `first only 18 second only 23`, `28` and `33`, `36` and `32`, with `p 0.5327`, `0.6089`, `0.7163` |
 | `chunker_experiments.sh jdepp` | F over the 10 folds: 96.93 for the default setting, 96.92, 96.96 and 96.95 for the three templates with L1 0.5, 96.83 for the largest with L1 1.0. The pairs with the default: `first only 46 second only 46 p 1.0000`, `34` and `43` with `p 0.3620`, `54` and `61` with `p 0.5760`, `107` and `74` with `p 0.0171`; and with J.DepP `first only 188 second only 203 neither 806 p 0.4790` |
 | `chunker_differences.py` | J.DepP as the first and the default chunker as the second. On dev: `boundaries 11428`, wrong 86 and 93, `the two differ on 37 boundaries: only the first right 22, only the second right 15, p 0.3240`, 29 kinds. Over the cross-validation: `boundaries 155432`, wrong 1203 and 1220, `the two differ on 537 boundaries: only the first right 277, only the second right 260, p 0.4899` |
 | `model_speed/` | 261,857 bytes; about 228 microseconds to read the file; chunking the train file at about 18,223 sentences per second with the model in memory and 16,896 on the bytes of the file. The times depend on the machine: these are of one core of an AMD Ryzen AI Max+ 395 |

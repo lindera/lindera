@@ -104,6 +104,7 @@ The output is a [model file](./model_file.md) for the dictionary `ipadic`, with 
 | `--columns` | `surface,pos,cform` | The columns the template reads: `surface`, `pos` (the part of speech as its levels joined by `-`), `ctype` (conjugation type), `cform` (conjugation form), `base` (base form) |
 | `--template` | The template of CaboCha's chunker with five lines for a third column | A file in the format of CRF++ |
 | `--max-iterations` | `1000` | The largest number of iterations |
+| `--eta` | `0.00005`, the default of MeCab's learner | The tolerance of the convergence test: the training stops before `--max-iterations` once the relative change of the objective stays below it for 3 iterations in a row. `0` turns the test off |
 | `--threads` | The number of CPUs | The number of threads |
 | `--sentences-only` | Off | Train on the sentences alone, without the [texts made from them](#texts-that-do-not-end-as-a-sentence) |
 
