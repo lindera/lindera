@@ -12,7 +12,9 @@
 use std::collections::HashMap;
 use std::num::NonZeroU32;
 
-use lindera_crf::{Edge, FeatureProvider, FeatureSet, Lattice, RawModel, StopReason, Trainer};
+use lindera_crf::{
+    DEFAULT_ETA, Edge, FeatureProvider, FeatureSet, Lattice, RawModel, StopReason, Trainer,
+};
 
 use super::columns::Column;
 use super::model::{ChunkerModel, Label};
@@ -49,6 +51,11 @@ pub struct TrainOptions {
     pub lambda: f64,
     /// The largest number of iterations of the optimizer.
     pub max_iterations: u64,
+    /// The tolerance of the convergence test: the optimizer stops before
+    /// [`Self::max_iterations`] once the relative change of the objective
+    /// stays below it for 3 iterations in a row. `0.0` turns the test off.
+    /// It must be finite and not negative.
+    pub eta: f64,
     /// The number of threads.
     pub threads: usize,
     /// Whether texts that do not end as a sentence does are made from the
@@ -61,8 +68,10 @@ impl Default for TrainOptions {
     /// The schema of IPADIC; the surface, the part of speech and the
     /// conjugation form as columns, with the default template; L1
     /// regularization with the coefficient 0.5; at most 1,000 iterations;
-    /// one thread. The columns, the template and the regularization are the
-    /// ones a cross-validation on UD Japanese-GSD chose (#1421).
+    /// the tolerance 0.00005 of the convergence test, the default of
+    /// MeCab's learner; one thread. The columns, the template and the
+    /// regularization are the ones a cross-validation on UD Japanese-GSD
+    /// chose (#1421).
     fn default() -> Self {
         Self {
             schema: Schema::ipadic(),
@@ -75,6 +84,7 @@ impl Default for TrainOptions {
             regularization: Regularization::L1,
             lambda: 0.5,
             max_iterations: 1000,
+            eta: DEFAULT_ETA,
             threads: 1,
             unfinished_texts: true,
         }
@@ -403,6 +413,8 @@ fn train_raw<M: Morpheme>(sentences: &[Sentence<M>], options: &TrainOptions) -> 
         .map_err(crf_error)?
         .max_iter(options.max_iterations)
         .map_err(crf_error)?
+        .eta(options.eta)
+        .map_err(crf_error)?
         .n_threads(options.threads)
         .map_err(crf_error)?;
     let (model, stats) = trainer.train_with_stats(&lattices, provider);
@@ -478,8 +490,8 @@ fn chunker_model(raw: &Raw, options: &TrainOptions) -> Result<ChunkerModel> {
 /// [`Error::Structure`] for a sentence [`Sentence::check`] refuses,
 /// [`Error::Chunker`] for a template that reads more columns than are
 /// given, a sentence without bunsetsu, training data without a sentence, or
-/// settings `lindera-crf` refuses (a coefficient that is negative or not
-/// finite, no iteration, no thread).
+/// settings `lindera-crf` refuses (a coefficient or a tolerance that is
+/// negative or not finite, no iteration, no thread).
 pub fn train<M: Morpheme>(sentences: &[Sentence<M>], options: &TrainOptions) -> Result<Trained> {
     let raw = train_raw(sentences, options)?;
     Ok(Trained {
@@ -760,6 +772,7 @@ mod tests {
             assert_eq!(options.template, Template::unidic(), "{name}");
             assert_eq!(options.regularization, Regularization::L1, "{name}");
             assert_eq!(options.lambda, 0.25, "{name}");
+            assert_eq!(options.eta, DEFAULT_ETA, "{name}");
             // The template reads no column the settings do not give.
             assert_eq!(options.template.columns(), options.columns.len());
         }
@@ -788,6 +801,32 @@ mod tests {
         assert!(l1.weight_count() < l2.weight_count());
         // No feature string of a model has only weights that are 0.
         assert!(l1.weight_count() >= l1.feature_count());
+    }
+
+    #[test]
+    fn the_tolerance_of_the_convergence_test_reaches_the_optimizer() {
+        let training = training_data();
+        let run = |eta: f64, max_iterations: u64| {
+            let options = TrainOptions {
+                eta,
+                max_iterations,
+                ..TrainOptions::default()
+            };
+            let trained = train(&training, &options).unwrap();
+            (trained.iterations, trained.converged)
+        };
+        // The default, the tolerance of MeCab, stops the training before
+        // the cap.
+        assert_eq!(TrainOptions::default().eta, DEFAULT_ETA);
+        let (iterations, converged) = run(DEFAULT_ETA, 1000);
+        assert!(converged && iterations < 1000, "{iterations}");
+        // A tolerance every change passes stops it after the 3 iterations
+        // in a row that the test needs, earlier than the default.
+        let (loose, converged) = run(1.0, 1000);
+        assert!(converged && loose < iterations, "{loose} and {iterations}");
+        // Without the test, the same cap that the default stops under
+        // stops the training, which has not converged.
+        assert_eq!(run(0.0, iterations), (iterations, false));
     }
 
     #[test]
@@ -822,6 +861,18 @@ mod tests {
             },
             TrainOptions {
                 max_iterations: 0,
+                ..TrainOptions::default()
+            },
+            TrainOptions {
+                eta: -1e-9,
+                ..TrainOptions::default()
+            },
+            TrainOptions {
+                eta: f64::NAN,
+                ..TrainOptions::default()
+            },
+            TrainOptions {
+                eta: f64::INFINITY,
                 ..TrainOptions::default()
             },
             TrainOptions {
