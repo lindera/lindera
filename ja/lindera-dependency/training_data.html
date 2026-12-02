@@ -202,6 +202,7 @@ cargo run --release -p lindera-cli -- dependency convert \
 <li><strong>文節を、辞書の形態素に合わせる。</strong> 文章を、解析器を使うときと同じ、その辞書と Lindera の既定の設定で分かち書きします。文節の境界が形態素の途中に来たら、次に合う境界まで文節をつなぎます。つないだ文節は、CaboCha の <code>tools/kc2cabocha.pl</code> と同じく、最後の文節の係り先を引き継ぎます。</li>
 <li>根が 1 つで最後の文節であり、係り先がすべて右にあり、係りが交差しない文だけを残し、<strong>それ以外の文は落とす。</strong></li>
 </ol>
+<p><code>P</code> になる並列は、UD Japanese-GSD が関係 <code>conj</code> で並列とした箇所で、ほとんどが と の並列です。や の並列は修飾（<code>nmod</code>）として付いているので <code>D</code> になり、述語の並列も <code>D</code> です。train では、<code>P</code> の 489 個のうち 460 個が と で終わる文節からで、や で終わる 514 個の文節は 1 つも <code>P</code> ではありません（<a href="https://github.com/lindera/lindera/issues/1527">#1527</a>）。解析器がどの係り受けにも <code>D</code> を付けるのは、このためです（<a href="./reading_the_result.html#%E3%83%A9%E3%83%86%E3%82%A3%E3%82%B9%E5%BD%A2%E5%BC%8F">結果の読み方と使い方</a>）。</p>
 <h2 id="出力"><a class="header" href="#出力">出力</a></h2>
 <p>出力は<a href="./architecture.html#%E3%83%A9%E3%83%86%E3%82%A3%E3%82%B9%E5%BD%A2%E5%BC%8F">ラティス形式</a>で、文節の行は係り先と係りの種類だけを持ちます。</p>
 <pre><code class="language-text">* 0 6D 

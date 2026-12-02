@@ -240,7 +240,7 @@ EOS
 <div class="table-wrapper"><table><thead><tr><th>Part</th><th>Here</th><th>Meaning</th></tr></thead><tbody>
 <tr><td>The number of the bunsetsu</td><td><code>2</code></td><td>Counted from 0 in the sentence: 買った</td></tr>
 <tr><td>The number of its head</td><td><code>4</code></td><td>買った depends on bunsetsu 4, 本を. <code>-1</code> for the last bunsetsu, which has no head</td></tr>
-<tr><td>The letter</td><td><code>D</code></td><td>A dependency. The parser gives every dependency this letter; the other letters of the format (<code>P</code>, <code>A</code>, <code>I</code>) are kinds of dependency that only annotated data has</td></tr>
+<tr><td>The letter</td><td><code>D</code></td><td>A dependency. The parser gives every dependency this letter; the other letters of the format (<code>P</code>, <code>A</code>, <code>I</code>) are kinds of dependency that only annotated data has. A coordination is <code>D</code> too: in the training data only a coordination with と is <code>P</code>, and one with や or of predicates is <code>D</code>, so a <code>P</code> learned from it would be one of と alone (<a href="https://github.com/lindera/lindera/issues/1527">#1527</a>, <a href="../development/dependency_design.html#the-type-of-a-dependency">design notes</a>)</td></tr>
 <tr><td>The two positions</td><td><code>0/1</code></td><td>The head word is morpheme 0 of the bunsetsu (買っ) and the function word morpheme 1 (た)</td></tr>
 <tr><td>The score</td><td><code>1.385440</code></td><td>The score of the decision: see <a href="#the-score">The score</a></td></tr>
 </tbody></table>

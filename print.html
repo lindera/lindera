@@ -2777,7 +2777,7 @@ EOS
 <div class="table-wrapper"><table><thead><tr><th>Part</th><th>Here</th><th>Meaning</th></tr></thead><tbody>
 <tr><td>The number of the bunsetsu</td><td><code>2</code></td><td>Counted from 0 in the sentence: 買った</td></tr>
 <tr><td>The number of its head</td><td><code>4</code></td><td>買った depends on bunsetsu 4, 本を. <code>-1</code> for the last bunsetsu, which has no head</td></tr>
-<tr><td>The letter</td><td><code>D</code></td><td>A dependency. The parser gives every dependency this letter; the other letters of the format (<code>P</code>, <code>A</code>, <code>I</code>) are kinds of dependency that only annotated data has</td></tr>
+<tr><td>The letter</td><td><code>D</code></td><td>A dependency. The parser gives every dependency this letter; the other letters of the format (<code>P</code>, <code>A</code>, <code>I</code>) are kinds of dependency that only annotated data has. A coordination is <code>D</code> too: in the training data only a coordination with と is <code>P</code>, and one with や or of predicates is <code>D</code>, so a <code>P</code> learned from it would be one of と alone (<a href="https://github.com/lindera/lindera/issues/1527">#1527</a>, <a href="lindera-dependency/../development/dependency_design.html#the-type-of-a-dependency">design notes</a>)</td></tr>
 <tr><td>The two positions</td><td><code>0/1</code></td><td>The head word is morpheme 0 of the bunsetsu (買っ) and the function word morpheme 1 (た)</td></tr>
 <tr><td>The score</td><td><code>1.385440</code></td><td>The score of the decision: see <a href="lindera-dependency/reading_the_result.html#the-score">The score</a></td></tr>
 </tbody></table>
@@ -4874,6 +4874,7 @@ cargo run --release -p lindera-cli -- dependency convert \
 <li><strong>lays the bunsetsu over the morphemes of the dictionary.</strong> The text of the sentence is tokenized with the dictionary and the default settings of Lindera, as the parser will be used. Where a bunsetsu boundary falls inside a morpheme, the bunsetsu are merged up to the next boundary that fits, and the merged bunsetsu takes the head of the last one, as <code>tools/kc2cabocha.pl</code> of CaboCha does;</li>
 <li><strong>leaves the sentence out</strong> unless it has one root that is its last bunsetsu, every head to the right, and no crossing arcs.</li>
 </ol>
+<p>The coordinations that become <code>P</code> are those UD Japanese-GSD marks with the relation <code>conj</code>, which are coordinations with と, nearly all. A coordination with や is attached as <code>nmod</code>, a modification, and is <code>D</code>, as a coordination of predicates is. In train, 460 of the 489 arcs <code>P</code> come from a bunsetsu that ends with と, and none of the 514 bunsetsu that end with や is <code>P</code> (<a href="https://github.com/lindera/lindera/issues/1527">#1527</a>). This is why the parser gives every dependency <code>D</code> (<a href="lindera-dependency/./reading_the_result.html#the-lattice-format">Reading and Using the Result</a>).</p>
 <h2 id="the-output"><a class="header" href="#the-output">The output</a></h2>
 <p>The output is in the <a href="lindera-dependency/./architecture.html#the-lattice-format">lattice format</a>, with bunsetsu lines that hold the head and the arc type only:</p>
 <pre><code class="language-text">* 0 6D 
@@ -18101,6 +18102,7 @@ model.write_dictionary(&amp;mut lex_out, &amp;mut conn_out, &amp;mut unk_out, &a
 <tr><td>A model holds what makes its features: the schema, the columns, the template; for the parser, the feature set.</td><td>Training and inference cannot disagree.</td><td>#1421, #1422, #1436</td></tr>
 <tr><td>The features of the parser are strings with CaboCha's names (<code>SHS:</code>, <code>DFP0:</code>, <code>GCASE:</code>, <code>a:</code>), made by one function for parsing and for training instances.</td><td>A model of CaboCha can be converted without renaming its features; a feature of training cannot differ from the one of parsing.</td><td>#1436</td></tr>
 <tr><td>A と that means "with" and that the parser takes for a coordination (友人と京都の) is an error the documentation names, with its score as the sign; nothing of the parser is changed for it. The group <code>agree</code>, which compares the heads as J.DepP's feature of the same surface does, can be chosen and is not in the default set.</td><td>In a cross-validation on the train file, neither the group <code>agree</code> nor one part of speech for と is better than the defaults beyond chance, and J.DepP's tournament, which gets more of these bunsetsu right, makes the true coordinations and every arc worse: telling the two apart takes meaning, which the morphemes do not have. See <a href="development/dependency_design.html#a-%E3%81%A8-that-is-no-coordination">A と that is no coordination</a>.</td><td><a href="https://github.com/lindera/lindera/issues/1528">#1528</a></td></tr>
+<tr><td>The parser gives every dependency <code>D</code>, as CaboCha does, and no <code>P</code> for a coordination.</td><td>In the training data a coordination with と is <code>P</code> and one with や or of predicates is <code>D</code>, as UD Japanese-GSD marks them: a <code>P</code> learned from it would mark coordinations with と alone, and be right for 70 to 79 in 100 by F on the parser's own heads. The Kyoto University Text Corpus, which marks every coordination, cannot train a model released under the MIT license. See <a href="development/dependency_design.html#the-type-of-a-dependency">The type of a dependency</a>.</td><td><a href="https://github.com/lindera/lindera/issues/1527">#1527</a></td></tr>
 <tr><td>Which groups of features a model uses is data (a feature set), not code.</td><td>Feature sets are compared without a change of code, as templates of the chunker are.</td><td>#1436</td></tr>
 <tr><td>The particles, and the function words taken by their surface as the feature of a child, are patterns of the schema.</td><td>The parser names no part of speech and no column. The schema is in the bytes of a model.</td><td>#1436</td></tr>
 <tr><td>The classifier is behind an interface in two steps: a number for a feature string, a score for the numbers of a decision.</td><td>The strings of a bunsetsu are looked up once per sentence, as in CaboCha; how weights are stored can change without the parser.</td><td>#1436</td></tr>
@@ -18515,6 +18517,34 @@ model.write_dictionary(&amp;mut lex_out, &amp;mut conn_out, &amp;mut unk_out, &a
 <li>What tells the two apart is meaning (a friend and a city do not go together; 訪ねる takes a companion), which neither the morphemes nor the 93 examples of the training data give. More training data was not measured: the scripts use UD Japanese-GSD alone.</li>
 <li>"Reading and Using the Result" names the error, and the score as its sign: below 0.25, such a bunsetsu is wrong more often than right. The group <code>agree</code> stays a group a model can be trained with, so that the numbers here can be made again.</li>
 </ul>
+<h3 id="the-type-of-a-dependency"><a class="header" href="#the-type-of-a-dependency">The type of a dependency</a></h3>
+<p><a href="https://github.com/lindera/lindera/issues/1527">#1527</a> asked whether the parser should give the type of a dependency besides its head: <code>P</code> for a coordination, where it gives <code>D</code> to every dependency, as CaboCha does. It does not.</p>
+<p><strong>What the training data has</strong> (<code>arc_types.py kinds</code>). The conversion gives <code>P</code> to the arcs between the conjuncts UD Japanese-GSD marks with the relation <code>conj</code> (523 words in train). No file has <code>A</code> or <code>I</code>.</p>
+<div class="table-wrapper"><table><thead><tr><th>File</th><th>Arcs <code>P</code></th><th>Head the next bunsetsu</th><th>Source ends with と of 並立助詞, of 格助詞</th><th>Bunsetsu ending with や that are <code>P</code></th></tr></thead><tbody>
+<tr><td>train</td><td>489</td><td>366</td><td>386, 74</td><td>0 of 514</td></tr>
+<tr><td>dev</td><td>42</td><td>33</td><td>32, 8</td><td>0 of 39</td></tr>
+<tr><td>test</td><td>30</td><td>26</td><td>23, 6</td><td>0 of 45</td></tr>
+<tr><td>PUD</td><td>115</td><td>77</td><td>98, 16</td><td>0 of 71</td></tr>
+</tbody></table>
+</div>
+<p>A coordination with や is attached as <code>nmod</code> (492 of the 525 や of train), a modification, and is <code>D</code>; no source of a <code>P</code> of train ends with a verb or an auxiliary.</p>
+<p><strong>How well <code>P</code> could be told</strong> (<code>arc_types.py estimate</code>): a decision on an arc already made, trained on train, as a rule (<code>P</code> when the source ends with と of 並立助詞) or learned (logistic regression on features of the two bunsetsu, simpler than those of the parser). Precision, recall and F of <code>P</code>; with the heads of the parser, an arc <code>P</code> is right when its head is right too.</p>
+<div class="table-wrapper"><table><thead><tr><th>File</th><th>Way</th><th>With the heads of the answer</th><th>With the heads of the parser</th></tr></thead><tbody>
+<tr><td>dev</td><td>Rule</td><td>86.5, 76.2, 81.0</td><td>78.4, 69.0, 73.4</td></tr>
+<tr><td>dev</td><td>Learned</td><td>92.5, 88.1, 90.2</td><td>82.1, 76.2, 79.0</td></tr>
+<tr><td>test</td><td>Rule</td><td>76.7, 76.7, 76.7</td><td>66.7, 66.7, 66.7</td></tr>
+<tr><td>test</td><td>Learned</td><td>87.1, 90.0, 88.5</td><td>71.4, 83.3, 76.9</td></tr>
+<tr><td>PUD</td><td>Rule</td><td>89.1, 85.2, 87.1</td><td>63.6, 60.9, 62.2</td></tr>
+<tr><td>PUD</td><td>Learned</td><td>96.6, 97.4, 97.0</td><td>71.4, 69.6, 70.5</td></tr>
+</tbody></table>
+</div>
+<p><strong>Other data.</strong> The Kyoto University Text Corpus has the four letters, and links the heads of every coordination with <code>P</code>, those with や and of predicates too (section 4.2 of its guideline, <code>doc/syn_guideline.pdf</code>). Its repository holds the annotation only: the sentences are those of the Mainichi Shimbun of 1995, put back from its CD-ROM, and a model made from them is limited to research and personal use, as CaboCha's are (<a href="development/../lindera-dependency/cabocha_models.html">CaboCha's Models</a>). The models of this crate are released under the MIT license and built again by each release from UD Japanese-GSD.</p>
+<p><strong>The decision: <code>P</code> is not added.</strong></p>
+<ul>
+<li>A <code>P</code> from this data would mark coordinations with と and not those with や or of predicates: a reader would take it for "coordination", which it is not.</li>
+<li>With the right head the letter is nearly decided. On the parser's output it is wrong where the head is, the error of <a href="development/dependency_design.html#a-%E3%81%A8-that-is-no-coordination">A と that is no coordination</a> among them: one time in four or five.</li>
+<li>The output stays that of CaboCha, which programs read. "Reading and Using the Result" and "Training Data" say why there is no <code>P</code>.</li>
+</ul>
 <h3 id="model-file-1"><a class="header" href="#model-file-1">Model file</a></h3>
 <p>The default chunker model, on one core of an AMD Ryzen AI Max+ 395, with Rust 1.100.0. Chunking is measured on the 7,024 sentences of the train file, the best of seven rounds.</p>
 <div class="table-wrapper"><table><thead><tr><th>Number</th><th>Value</th><th>From</th></tr></thead><tbody>
@@ -18567,6 +18597,7 @@ model.write_dictionary(&amp;mut lex_out, &amp;mut conn_out, &amp;mut unk_out, &a
 <tr><td><a href="https://github.com/lindera/lindera/issues/1464">#1464</a></td><td>Where the chunker of J.DepP gains, and whether the chunker can gain the same</td><td>Done: the difference is within chance, and the defaults stay</td></tr>
 <tr><td><a href="https://github.com/lindera/lindera/issues/1529">#1529</a></td><td>What a tighter convergence test gives the chunker</td><td>Done: no gain beyond chance, and the default stays; the tolerance is a setting</td></tr>
 <tr><td><a href="https://github.com/lindera/lindera/issues/1528">#1528</a></td><td>A と that means "with", taken for a coordination</td><td>Done: no candidate is better beyond chance; the error and its score are in "Reading and Using the Result", and the group <code>agree</code> can be chosen</td></tr>
+<tr><td><a href="https://github.com/lindera/lindera/issues/1527">#1527</a></td><td>The type of a dependency, <code>P</code> for a coordination</td><td>Done: not added, as the training data has <code>P</code> for coordinations with と alone; the documentation says why</td></tr>
 </tbody></table>
 </div>
 <h2 id="references"><a class="header" href="#references">References</a></h2>

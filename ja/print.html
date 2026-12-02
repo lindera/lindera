@@ -2781,7 +2781,7 @@ EOS
 <div class="table-wrapper"><table><thead><tr><th>部分</th><th>この例</th><th>意味</th></tr></thead><tbody>
 <tr><td>文節の番号</td><td><code>2</code></td><td>文の中で 0 から数えます。買った です</td></tr>
 <tr><td>係り先の番号</td><td><code>4</code></td><td>買った は、文節 4 の 本を に係ります。係り先の無い最後の文節は <code>-1</code> です</td></tr>
-<tr><td>文字</td><td><code>D</code></td><td>係り受けを表します。解析器は、どの係り受けにもこの文字を付けます。形式にあるほかの文字（<code>P</code>, <code>A</code>, <code>I</code>）は係り受けの種類で、正解を付けたデータにだけ現れます</td></tr>
+<tr><td>文字</td><td><code>D</code></td><td>係り受けを表します。解析器は、どの係り受けにもこの文字を付けます。形式にあるほかの文字（<code>P</code>, <code>A</code>, <code>I</code>）は係り受けの種類で、正解を付けたデータにだけ現れます。並列も <code>D</code> です。学習データでは、と の並列だけが <code>P</code> で、や の並列や述語の並列は <code>D</code> なので、そこから学んだ <code>P</code> は と だけのものになります（<a href="https://github.com/lindera/lindera/issues/1527">#1527</a>、<a href="lindera-dependency/../development/dependency_design.html#%E4%BF%82%E3%82%8A%E5%8F%97%E3%81%91%E3%81%AE%E7%A8%AE%E9%A1%9E">設計メモ</a>）</td></tr>
 <tr><td>2 つの位置</td><td><code>0/1</code></td><td>主辞は文節の 0 番目の形態素（買っ）、機能語は 1 番目の形態素（た）です</td></tr>
 <tr><td>点数</td><td><code>1.385440</code></td><td>判定の点数です。<a href="lindera-dependency/reading_the_result.html#%E7%82%B9%E6%95%B0">点数</a>を参照してください</td></tr>
 </tbody></table>
@@ -4878,6 +4878,7 @@ cargo run --release -p lindera-cli -- dependency convert \
 <li><strong>文節を、辞書の形態素に合わせる。</strong> 文章を、解析器を使うときと同じ、その辞書と Lindera の既定の設定で分かち書きします。文節の境界が形態素の途中に来たら、次に合う境界まで文節をつなぎます。つないだ文節は、CaboCha の <code>tools/kc2cabocha.pl</code> と同じく、最後の文節の係り先を引き継ぎます。</li>
 <li>根が 1 つで最後の文節であり、係り先がすべて右にあり、係りが交差しない文だけを残し、<strong>それ以外の文は落とす。</strong></li>
 </ol>
+<p><code>P</code> になる並列は、UD Japanese-GSD が関係 <code>conj</code> で並列とした箇所で、ほとんどが と の並列です。や の並列は修飾（<code>nmod</code>）として付いているので <code>D</code> になり、述語の並列も <code>D</code> です。train では、<code>P</code> の 489 個のうち 460 個が と で終わる文節からで、や で終わる 514 個の文節は 1 つも <code>P</code> ではありません（<a href="https://github.com/lindera/lindera/issues/1527">#1527</a>）。解析器がどの係り受けにも <code>D</code> を付けるのは、このためです（<a href="lindera-dependency/./reading_the_result.html#%E3%83%A9%E3%83%86%E3%82%A3%E3%82%B9%E5%BD%A2%E5%BC%8F">結果の読み方と使い方</a>）。</p>
 <h2 id="出力"><a class="header" href="#出力">出力</a></h2>
 <p>出力は<a href="lindera-dependency/./architecture.html#%E3%83%A9%E3%83%86%E3%82%A3%E3%82%B9%E5%BD%A2%E5%BC%8F">ラティス形式</a>で、文節の行は係り先と係りの種類だけを持ちます。</p>
 <pre><code class="language-text">* 0 6D 
@@ -17648,6 +17649,7 @@ model.write_dictionary(&amp;mut lex_out, &amp;mut conn_out, &amp;mut unk_out, &a
 <tr><td>モデルは、素性を作るもの（スキーマ、列、テンプレート。解析器では素性の集合）を一緒に持つ。</td><td>学習と推論が食い違わない。</td><td>#1421、#1422、#1436</td></tr>
 <tr><td>解析器の素性は文字列で、名前は CaboCha と同じ（<code>SHS:</code>、<code>DFP0:</code>、<code>GCASE:</code>、<code>a:</code>）。解析と学習事例を、同じ 1 つの関数で作る。</td><td>CaboCha のモデルを、素性の名前を変えずに変換できる。学習の素性が、解析の素性と食い違わない。</td><td>#1436</td></tr>
 <tr><td>「一緒に」の意味の と を解析器が並列と取り違える誤り（友人と京都の）は、docs に書き、点数を目印として示す。解析器はこのために変えない。主辞を比べる群 <code>agree</code>（J.DepP の「表層が同じ」と同じ考え）は選べる群とし、既定の集合には入れない。</td><td>train の交差検証で、群 <code>agree</code> も、と の品詞を 1 つにする案も、既定との差は偶然の範囲である。この文節をより多く正しく係らせる J.DepP の tournament は、本当の並列とすべての係り受けを悪くする。2 つを分けるには意味が要り、形態素には無い。<a href="development/dependency_design.html#%E4%B8%A6%E5%88%97%E3%81%A7%E3%81%AA%E3%81%84-%E3%81%A8">並列でない と</a>を参照。</td><td><a href="https://github.com/lindera/lindera/issues/1528">#1528</a></td></tr>
+<tr><td>解析器は、CaboCha と同じく、どの係り受けにも <code>D</code> を付け、並列の <code>P</code> は出さない。</td><td>UD Japanese-GSD の付け方のため、学習データでは と の並列が <code>P</code>、や の並列や述語の並列は <code>D</code> である。そこから学んだ <code>P</code> は と の並列だけの印になり、解析器が決めた係り先の上では F で 70〜79 しか当たらない。すべての並列に印を付けた京大コーパスでは、MIT ライセンスで配るモデルを学習できない。<a href="development/dependency_design.html#%E4%BF%82%E3%82%8A%E5%8F%97%E3%81%91%E3%81%AE%E7%A8%AE%E9%A1%9E">係り受けの種類</a>を参照。</td><td><a href="https://github.com/lindera/lindera/issues/1527">#1527</a></td></tr>
 <tr><td>モデルがどの群の素性を使うかは、コードではなくデータ（素性の集合）にする。</td><td>文節の区切りのテンプレートと同じく、コードを変えずに素性の集合を比べられる。</td><td>#1436</td></tr>
 <tr><td>助詞と、係った文節の素性に表層を使う機能語は、スキーマのパターンにする。</td><td>解析器に、品詞の名前も列の番号も書かない。スキーマはモデルのバイト列に入る。</td><td>#1436</td></tr>
 <tr><td>分類器は、2 段のインターフェースの裏に置く。素性の文字列に番号を返す段と、1 回の判定の番号に点数を付ける段。</td><td>CaboCha と同じく、文節の文字列を文ごとに 1 回だけ引く。重みの持ち方を、解析器を変えずに変えられる。</td><td>#1436</td></tr>
@@ -18062,6 +18064,34 @@ model.write_dictionary(&amp;mut lex_out, &amp;mut conn_out, &amp;mut unk_out, &a
 <li>2 つを分けるのは意味です（友人と都市は並ばない、訪ねる は同行者を取る）。形態素にも、学習データの 93 個の例にも、それはありません。学習データを増やす案は測っていません。スクリプトは UD Japanese-GSD だけを使います。</li>
 <li>「結果の読み方と使い方」に、この誤りと、目印としての点数を書きます。点数が 0.25 未満なら、こうした文節は正しいより誤りのほうが多くなります。群 <code>agree</code> は、ここの数字を作り直せるように、学習で選べる群として残します。</li>
 </ul>
+<h3 id="係り受けの種類"><a class="header" href="#係り受けの種類">係り受けの種類</a></h3>
+<p><a href="https://github.com/lindera/lindera/issues/1527">#1527</a> で、解析器が係り先に加えて係り受けの種類も出すべきかを調べました。並列の <code>P</code> のことで、今は CaboCha と同じく、どの係り受けにも <code>D</code> を付けています。種類は出さないことにしました。</p>
+<p><strong>学習データにあるもの</strong>（<code>arc_types.py kinds</code>）。変換は、UD Japanese-GSD が関係 <code>conj</code> で付けた並列の要素の間の係りに <code>P</code> を付けます（train の <code>conj</code> は 523 語）。<code>A</code> と <code>I</code> は、どのファイルにもありません。</p>
+<div class="table-wrapper"><table><thead><tr><th>ファイル</th><th><code>P</code> の係り</th><th>係り先が次の文節</th><th>係り元が 並立助詞 の と、格助詞 の と で終わる</th><th>や で終わる文節のうち <code>P</code></th></tr></thead><tbody>
+<tr><td>train</td><td>489</td><td>366</td><td>386、74</td><td>514 のうち 0</td></tr>
+<tr><td>dev</td><td>42</td><td>33</td><td>32、8</td><td>39 のうち 0</td></tr>
+<tr><td>test</td><td>30</td><td>26</td><td>23、6</td><td>45 のうち 0</td></tr>
+<tr><td>PUD</td><td>115</td><td>77</td><td>98、16</td><td>71 のうち 0</td></tr>
+</tbody></table>
+</div>
+<p>や の並列は修飾の <code>nmod</code> で付いていて（train の や 525 のうち 492）、<code>D</code> になります。train の <code>P</code> の係り元に、動詞や助動詞で終わるものはありません。</p>
+<p><strong><code>P</code> をどこまで当てられるか</strong>（<code>arc_types.py estimate</code>）。決まった係りに種類を付ける判定を、train で作りました。規則（係り元が 並立助詞 の と で終われば <code>P</code>）と、学習（2 つの文節の素性によるロジスティック回帰。解析器の素性より簡単なもの）の 2 通りです。<code>P</code> の適合率、再現率、F で、解析器の係り先の上では、係り先も合っている <code>P</code> だけを正しいとします。</p>
+<div class="table-wrapper"><table><thead><tr><th>ファイル</th><th>やり方</th><th>正解の係り先の上</th><th>解析器の係り先の上</th></tr></thead><tbody>
+<tr><td>dev</td><td>規則</td><td>86.5、76.2、81.0</td><td>78.4、69.0、73.4</td></tr>
+<tr><td>dev</td><td>学習</td><td>92.5、88.1、90.2</td><td>82.1、76.2、79.0</td></tr>
+<tr><td>test</td><td>規則</td><td>76.7、76.7、76.7</td><td>66.7、66.7、66.7</td></tr>
+<tr><td>test</td><td>学習</td><td>87.1、90.0、88.5</td><td>71.4、83.3、76.9</td></tr>
+<tr><td>PUD</td><td>規則</td><td>89.1、85.2、87.1</td><td>63.6、60.9、62.2</td></tr>
+<tr><td>PUD</td><td>学習</td><td>96.6、97.4、97.0</td><td>71.4、69.6、70.5</td></tr>
+</tbody></table>
+</div>
+<p><strong>ほかのデータ</strong>。京大コーパスは 4 つの文字を持ち、並列の主辞の間を、や の並列も述語の並列も含めて、すべて <code>P</code> でつなぎます（注釈の手引き <code>doc/syn_guideline.pdf</code> の 4.2 節）。そのリポジトリは注釈だけを持ちます。文は 1995 年の毎日新聞で、その CD-ROM から復元します。そこから作ったモデルは、CaboCha のモデルと同じく、研究と個人の利用に限られます（<a href="development/../lindera-dependency/cabocha_models.html">CaboCha のモデル</a>）。このクレートのモデルは MIT ライセンスで配り、リリースのたびに UD Japanese-GSD から作り直します。</p>
+<p><strong>決定: <code>P</code> は加えません。</strong></p>
+<ul>
+<li>このデータから作る <code>P</code> は、と の並列には付き、や の並列や述語の並列には付きません。読み手は「並列」の印と受け取りますが、そうではありません。</li>
+<li>係り先が正しければ、種類はほぼ決まります。解析器の出力では、係り先を誤るところで外れます。<a href="development/dependency_design.html#%E4%B8%A6%E5%88%97%E3%81%A7%E3%81%AA%E3%81%84-%E3%81%A8">並列でない と</a>の誤りもその 1 つで、4〜5 回に 1 回外れます。</li>
+<li>出力は、プログラムが読む CaboCha の出力のままにします。「結果の読み方と使い方」と「学習データ」に、<code>P</code> が無い理由を書きます。</li>
+</ul>
 <h3 id="モデルファイル-1"><a class="header" href="#モデルファイル-1">モデルファイル</a></h3>
 <p>既定の区切りのモデルを、AMD Ryzen AI Max+ 395 の 1 コアで、Rust 1.100.0 を使って測りました。区切りは、train の 7,024 文で測り、7 回のうち最も速い回の値です。</p>
 <div class="table-wrapper"><table><thead><tr><th>数字</th><th>値</th><th>出どころ</th></tr></thead><tbody>
@@ -18114,6 +18144,7 @@ model.write_dictionary(&amp;mut lex_out, &amp;mut conn_out, &amp;mut unk_out, &a
 <tr><td><a href="https://github.com/lindera/lindera/issues/1464">#1464</a></td><td>J.DepP の区切りがどこで勝っているか、ここの区切りが同じだけ良くなるか</td><td>済み。差は偶然の範囲で、既定は変えない</td></tr>
 <tr><td><a href="https://github.com/lindera/lindera/issues/1529">#1529</a></td><td>収束判定を厳しくすると区切りがどう変わるか</td><td>済み。偶然を超える差はなく、既定は変えない。許容値は設定にした</td></tr>
 <tr><td><a href="https://github.com/lindera/lindera/issues/1528">#1528</a></td><td>「一緒に」の意味の と を並列と取り違える誤り</td><td>済み。偶然を超えて良くなる候補は無い。誤りと点数の目安は「結果の読み方と使い方」に書き、群 <code>agree</code> は選べる</td></tr>
+<tr><td><a href="https://github.com/lindera/lindera/issues/1527">#1527</a></td><td>係り受けの種類（並列の <code>P</code>）</td><td>済み。学習データの <code>P</code> は と の並列だけなので加えない。理由は docs に書いた</td></tr>
 </tbody></table>
 </div>
 <h2 id="参考"><a class="header" href="#参考">参考</a></h2>

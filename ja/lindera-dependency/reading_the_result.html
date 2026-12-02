@@ -240,7 +240,7 @@ EOS
 <div class="table-wrapper"><table><thead><tr><th>部分</th><th>この例</th><th>意味</th></tr></thead><tbody>
 <tr><td>文節の番号</td><td><code>2</code></td><td>文の中で 0 から数えます。買った です</td></tr>
 <tr><td>係り先の番号</td><td><code>4</code></td><td>買った は、文節 4 の 本を に係ります。係り先の無い最後の文節は <code>-1</code> です</td></tr>
-<tr><td>文字</td><td><code>D</code></td><td>係り受けを表します。解析器は、どの係り受けにもこの文字を付けます。形式にあるほかの文字（<code>P</code>, <code>A</code>, <code>I</code>）は係り受けの種類で、正解を付けたデータにだけ現れます</td></tr>
+<tr><td>文字</td><td><code>D</code></td><td>係り受けを表します。解析器は、どの係り受けにもこの文字を付けます。形式にあるほかの文字（<code>P</code>, <code>A</code>, <code>I</code>）は係り受けの種類で、正解を付けたデータにだけ現れます。並列も <code>D</code> です。学習データでは、と の並列だけが <code>P</code> で、や の並列や述語の並列は <code>D</code> なので、そこから学んだ <code>P</code> は と だけのものになります（<a href="https://github.com/lindera/lindera/issues/1527">#1527</a>、<a href="../development/dependency_design.html#%E4%BF%82%E3%82%8A%E5%8F%97%E3%81%91%E3%81%AE%E7%A8%AE%E9%A1%9E">設計メモ</a>）</td></tr>
 <tr><td>2 つの位置</td><td><code>0/1</code></td><td>主辞は文節の 0 番目の形態素（買っ）、機能語は 1 番目の形態素（た）です</td></tr>
 <tr><td>点数</td><td><code>1.385440</code></td><td>判定の点数です。<a href="#%E7%82%B9%E6%95%B0">点数</a>を参照してください</td></tr>
 </tbody></table>
