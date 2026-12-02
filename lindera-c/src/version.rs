@@ -198,8 +198,10 @@ mod tests {
         // The names of `[features]` in Cargo.toml, without `default`, the
         // marker `capi` of cargo-c, and the group `embed-cjk`, which only
         // turns other features on.
-        let manifest =
-            std::fs::read_to_string(concat!(env!("CARGO_MANIFEST_DIR"), "/Cargo.toml")).unwrap();
+        // A checkout on Windows can have CRLF line endings.
+        let manifest = std::fs::read_to_string(concat!(env!("CARGO_MANIFEST_DIR"), "/Cargo.toml"))
+            .unwrap()
+            .replace("\r\n", "\n");
         let features = manifest
             .split("\n[features]\n")
             .nth(1)
