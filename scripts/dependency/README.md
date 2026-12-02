@@ -64,6 +64,7 @@ Run everything from the root of the repository.
 | `parser_experiments.sh` | The experiments behind the defaults of the parser: the cross-validations of the algorithm, the feature set, the pairs, their table and the quantization, the pairs of settings, the result on dev, test and PUD, and the speed. `--dictionary <name>` runs them with a UniDic dictionary. The stage `comitative` measures what #1528 tried for a と that means "with" and that the parser takes for a coordination |
 | `parser_experiment.py` | The driver of `parser_experiments.sh` |
 | `to_bunsetsu.py` | The bunsetsu that end with と, against the answer: by the part of speech of the と and the kind of its head, the ones each output has right, the pairs of two outputs with McNemar's exact test, and the scores of a と attached to the next bunsetsu; and a lattice file with the と of 並立助詞 written as a と of 格助詞 (#1528) |
+| `arc_types.py` | The letter of an arc, `P` against `D`: the arcs `P` of the training data and the ends of their sources, the bunsetsu that end with や and the other coordinating particles; and an estimate of how well a decision on an arc could give `P`, by a rule and by logistic regression, with the heads of the answer and with those of the parser (#1527) |
 | `jdepp_parser_cv.sh` | The parser of J.DepP trained and run in the 10 folds of `parser_experiments.sh`, with its algorithms shift-reduce, backward and tournament, and left where the stage `comitative` compares them (#1528) |
 | `parse_speed.sh` | The sentences per second of `lindera dependency parse` on plain text, in the build with `cli,embed-ipadic`: the text of the test file of UD Japanese-GSD, with and without the time to load the dictionary and the model. `--dict` gives another dictionary than the embedded IPADIC |
 | `filter_speed.sh` | What the token filter `japanese_dependency` costs in `lindera tokenize`, in the build with `embed-ipadic,dependency`: the tokens per second without and with the filter on the text of the test file of UD Japanese-GSD, and the time the filter adds to a token. `--dict` as for `parse_speed.sh` |
@@ -154,6 +155,15 @@ scripts/dependency/parser_experiments.sh all
 # stage, about a minute and a half.
 scripts/dependency/jdepp_parser_cv.sh
 scripts/dependency/parser_experiments.sh comitative
+
+# The letter P of an arc: what the files have, then the estimate on the
+# outputs of the stage final above, a few seconds.
+scripts/dependency/arc_types.py conllu "$data/gsd/ja_gsd-ud-train.conllu"
+scripts/dependency/arc_types.py kinds "$data/lattice/ja_gsd-ud-train.lattice"
+scripts/dependency/arc_types.py estimate "$data/lattice/ja_gsd-ud-train.lattice" \
+    "$data/lattice/ja_gsd-ud-dev.lattice=$data/parser/full/default/ja_gsd-ud-dev.gold.lattice" \
+    "$data/lattice/ja_gsd-ud-test.lattice=$data/parser/full/default/ja_gsd-ud-test.gold.lattice" \
+    "$data/lattice/ja_pud-ud-test.lattice=$data/parser/full/default/ja_pud-ud-test.gold.lattice"
 
 # The model file: its size, the time to read it, the speed; and the chunker
 # in memory against the chunker of a file.
@@ -253,6 +263,9 @@ chunker pass `--sentences-only`.
 | `parser_experiments.sh algorithm` and the other stages | Level 1 over the 10 folds of train, such as 88.96% for CaboCha's feature set and 89.21% for the default setting; the README of the crate has the tables |
 | `jdepp_parser_cv.sh` | `cv jdepp-0: level 1 89.01 (43944/49372)`, `cv jdepp-2: level 1 86.75 (42829/49372)`, `cv jdepp-3: level 1 88.36 (43627/49372)` |
 | `parser_experiments.sh comitative` | `to comitative-default: farther 310/518, with 13/93, next P 325/346, all 44027/49372`, the group `agree` 314, 14, 325 and 44043, the と of 並立助詞 written as 格助詞 302, 15, 323 and 44028; against the defaults, `farther: ... p 0.3877` and `p 0.1849`. The design notes have every number ("A と that is no coordination") |
+| `arc_types.py conllu` | On train: `conj: 523`, `before や: nmod 492 of 525` |
+| `arc_types.py kinds` | On train: `P: 489, head next 366, farther 123`, `P end と 助詞,並立助詞: 386 of 523`, `P end と 助詞,格助詞: 74 of 1590`, `coordinating や 助詞,並立助詞: P 0 of 514` |
+| `arc_types.py estimate` | `ja_gsd-ud-dev.lattice learned, heads of the output: precision 82.1 (32/39) recall 76.2 (32/42) F 79.0`, 76.9 on test and 70.5 on PUD; the design notes have every number ("The type of a dependency") |
 | `parser_experiments.sh speed` | About 16,700 sentences per second for parsing and 8,700 for chunking and parsing with the default model; the times depend on the machine |
 | `parse_speed.sh <model>` | 543 sentences; about 6,600 sentences per second from the text to the lattice format, about 5 ms to load; the times depend on the machine |
 | `filter_speed.sh <model>` | 12,644 tokens in 543 sentences, 20 times; about 2,900,000 tokens per second without the filter and 180,000 with it (7,700 sentences); the filter adds about 5.2 microseconds per token, and making it takes about 4 ms; the times depend on the machine |

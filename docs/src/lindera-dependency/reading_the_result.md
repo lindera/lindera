@@ -85,7 +85,7 @@ A line that starts with `*` opens a bunsetsu, and the lines under it are its mor
 | --- | --- | --- |
 | The number of the bunsetsu | `2` | Counted from 0 in the sentence: 買った |
 | The number of its head | `4` | 買った depends on bunsetsu 4, 本を. `-1` for the last bunsetsu, which has no head |
-| The letter | `D` | A dependency. The parser gives every dependency this letter; the other letters of the format (`P`, `A`, `I`) are kinds of dependency that only annotated data has |
+| The letter | `D` | A dependency. The parser gives every dependency this letter; the other letters of the format (`P`, `A`, `I`) are kinds of dependency that only annotated data has. A coordination is `D` too: in the training data only a coordination with と is `P`, and one with や or of predicates is `D`, so a `P` learned from it would be one of と alone ([#1527](https://github.com/lindera/lindera/issues/1527), [design notes](../development/dependency_design.md#the-type-of-a-dependency)) |
 | The two positions | `0/1` | The head word is morpheme 0 of the bunsetsu (買っ) and the function word morpheme 1 (た) |
 | The score | `1.385440` | The score of the decision: see [The score](#the-score) |
 
