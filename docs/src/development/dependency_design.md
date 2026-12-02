@@ -47,6 +47,7 @@ Each decision has the issue that made it. A decision is changed by a pull reques
 | A model holds what makes its features: the schema, the columns, the template; for the parser, the feature set. | Training and inference cannot disagree. | #1421, #1422, #1436 |
 | The features of the parser are strings with CaboCha's names (`SHS:`, `DFP0:`, `GCASE:`, `a:`), made by one function for parsing and for training instances. | A model of CaboCha can be converted without renaming its features; a feature of training cannot differ from the one of parsing. | #1436 |
 | A と that means "with" and that the parser takes for a coordination (友人と京都の) is an error the documentation names, with its score as the sign; nothing of the parser is changed for it. The group `agree`, which compares the heads as J.DepP's feature of the same surface does, can be chosen and is not in the default set. | In a cross-validation on the train file, neither the group `agree` nor one part of speech for と is better than the defaults beyond chance, and J.DepP's tournament, which gets more of these bunsetsu right, makes the true coordinations and every arc worse: telling the two apart takes meaning, which the morphemes do not have. See [A と that is no coordination](#a-と-that-is-no-coordination). | [#1528](https://github.com/lindera/lindera/issues/1528) |
+| The parser gives every dependency `D`, as CaboCha does, and no `P` for a coordination. | In the training data a coordination with と is `P` and one with や or of predicates is `D`, as UD Japanese-GSD marks them: a `P` learned from it would mark coordinations with と alone, and be right for 70 to 79 in 100 by F on the parser's own heads. The Kyoto University Text Corpus, which marks every coordination, cannot train a model released under the MIT license. See [The type of a dependency](#the-type-of-a-dependency). | [#1527](https://github.com/lindera/lindera/issues/1527) |
 | Which groups of features a model uses is data (a feature set), not code. | Feature sets are compared without a change of code, as templates of the chunker are. | #1436 |
 | The particles, and the function words taken by their surface as the feature of a child, are patterns of the schema. | The parser names no part of speech and no column. The schema is in the bytes of a model. | #1436 |
 | The classifier is behind an interface in two steps: a number for a feature string, a score for the numbers of a decision. | The strings of a bunsetsu are looked up once per sentence, as in CaboCha; how weights are stored can change without the parser. | #1436 |
@@ -503,6 +504,40 @@ On the whole train file, with the chunker, level 1 and end to end on dev / test 
 - What tells the two apart is meaning (a friend and a city do not go together; 訪ねる takes a companion), which neither the morphemes nor the 93 examples of the training data give. More training data was not measured: the scripts use UD Japanese-GSD alone.
 - "Reading and Using the Result" names the error, and the score as its sign: below 0.25, such a bunsetsu is wrong more often than right. The group `agree` stays a group a model can be trained with, so that the numbers here can be made again.
 
+### The type of a dependency
+
+[#1527](https://github.com/lindera/lindera/issues/1527) asked whether the parser should give the type of a dependency besides its head: `P` for a coordination, where it gives `D` to every dependency, as CaboCha does. It does not.
+
+**What the training data has** (`arc_types.py kinds`). The conversion gives `P` to the arcs between the conjuncts UD Japanese-GSD marks with the relation `conj` (523 words in train). No file has `A` or `I`.
+
+| File | Arcs `P` | Head the next bunsetsu | Source ends with と of 並立助詞, of 格助詞 | Bunsetsu ending with や that are `P` |
+| --- | --- | --- | --- | --- |
+| train | 489 | 366 | 386, 74 | 0 of 514 |
+| dev | 42 | 33 | 32, 8 | 0 of 39 |
+| test | 30 | 26 | 23, 6 | 0 of 45 |
+| PUD | 115 | 77 | 98, 16 | 0 of 71 |
+
+A coordination with や is attached as `nmod` (492 of the 525 や of train), a modification, and is `D`; no source of a `P` of train ends with a verb or an auxiliary.
+
+**How well `P` could be told** (`arc_types.py estimate`): a decision on an arc already made, trained on train, as a rule (`P` when the source ends with と of 並立助詞) or learned (logistic regression on features of the two bunsetsu, simpler than those of the parser). Precision, recall and F of `P`; with the heads of the parser, an arc `P` is right when its head is right too.
+
+| File | Way | With the heads of the answer | With the heads of the parser |
+| --- | --- | --- | --- |
+| dev | Rule | 86.5, 76.2, 81.0 | 78.4, 69.0, 73.4 |
+| dev | Learned | 92.5, 88.1, 90.2 | 82.1, 76.2, 79.0 |
+| test | Rule | 76.7, 76.7, 76.7 | 66.7, 66.7, 66.7 |
+| test | Learned | 87.1, 90.0, 88.5 | 71.4, 83.3, 76.9 |
+| PUD | Rule | 89.1, 85.2, 87.1 | 63.6, 60.9, 62.2 |
+| PUD | Learned | 96.6, 97.4, 97.0 | 71.4, 69.6, 70.5 |
+
+**Other data.** The Kyoto University Text Corpus has the four letters, and links the heads of every coordination with `P`, those with や and of predicates too (section 4.2 of its guideline, `doc/syn_guideline.pdf`). Its repository holds the annotation only: the sentences are those of the Mainichi Shimbun of 1995, put back from its CD-ROM, and a model made from them is limited to research and personal use, as CaboCha's are ([CaboCha's Models](../lindera-dependency/cabocha_models.md)). The models of this crate are released under the MIT license and built again by each release from UD Japanese-GSD.
+
+**The decision: `P` is not added.**
+
+- A `P` from this data would mark coordinations with と and not those with や or of predicates: a reader would take it for "coordination", which it is not.
+- With the right head the letter is nearly decided. On the parser's output it is wrong where the head is, the error of [A と that is no coordination](#a-と-that-is-no-coordination) among them: one time in four or five.
+- The output stays that of CaboCha, which programs read. "Reading and Using the Result" and "Training Data" say why there is no `P`.
+
 ### Model file
 
 The default chunker model, on one core of an AMD Ryzen AI Max+ 395, with Rust 1.100.0. Chunking is measured on the 7,024 sentences of the train file, the best of seven rounds.
@@ -562,6 +597,7 @@ The default chunker model, on one core of an AMD Ryzen AI Max+ 395, with Rust 1.
 | [#1464](https://github.com/lindera/lindera/issues/1464) | Where the chunker of J.DepP gains, and whether the chunker can gain the same | Done: the difference is within chance, and the defaults stay |
 | [#1529](https://github.com/lindera/lindera/issues/1529) | What a tighter convergence test gives the chunker | Done: no gain beyond chance, and the default stays; the tolerance is a setting |
 | [#1528](https://github.com/lindera/lindera/issues/1528) | A と that means "with", taken for a coordination | Done: no candidate is better beyond chance; the error and its score are in "Reading and Using the Result", and the group `agree` can be chosen |
+| [#1527](https://github.com/lindera/lindera/issues/1527) | The type of a dependency, `P` for a coordination | Done: not added, as the training data has `P` for coordinations with と alone; the documentation says why |
 
 ## References
 

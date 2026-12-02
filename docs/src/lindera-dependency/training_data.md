@@ -37,6 +37,8 @@ For each sentence, the command:
 2. **lays the bunsetsu over the morphemes of the dictionary.** The text of the sentence is tokenized with the dictionary and the default settings of Lindera, as the parser will be used. Where a bunsetsu boundary falls inside a morpheme, the bunsetsu are merged up to the next boundary that fits, and the merged bunsetsu takes the head of the last one, as `tools/kc2cabocha.pl` of CaboCha does;
 3. **leaves the sentence out** unless it has one root that is its last bunsetsu, every head to the right, and no crossing arcs.
 
+The coordinations that become `P` are those UD Japanese-GSD marks with the relation `conj`, which are coordinations with と, nearly all. A coordination with や is attached as `nmod`, a modification, and is `D`, as a coordination of predicates is. In train, 460 of the 489 arcs `P` come from a bunsetsu that ends with と, and none of the 514 bunsetsu that end with や is `P` ([#1527](https://github.com/lindera/lindera/issues/1527)). This is why the parser gives every dependency `D` ([Reading and Using the Result](./reading_the_result.md#the-lattice-format)).
+
 ## The output
 
 The output is in the [lattice format](./architecture.md#the-lattice-format), with bunsetsu lines that hold the head and the arc type only:
