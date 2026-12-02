@@ -21,10 +21,10 @@ header = """
  *
  * The rules every function follows:
  *
- * - An object is an opaque struct behind a pointer. The functions that end in
- *   _new, _load, _from_* or _build make one, and lindera_<type>_free frees it.
- *   Freeing NULL does nothing. No other function takes the ownership of an
- *   argument.
+ * - An object is an opaque struct behind a pointer. A function that returns
+ *   such a pointer, or stores one through its `out` argument, makes an
+ *   object, which the caller frees with lindera_<type>_free. Freeing NULL
+ *   does nothing. No other function takes the ownership of an argument.
  * - A function that can fail returns a LinderaStatus (LINDERA_STATUS_OK is 0)
  *   and takes `LinderaError **error` as its last argument. When it fails and
  *   `error` is not NULL, it stores an error object there, which the caller
@@ -32,9 +32,9 @@ header = """
  * - Text goes in as a pointer and a length: UTF-8, with no NUL needed at the
  *   end. Text that is not UTF-8 is LINDERA_STATUS_INVALID_ARGUMENT.
  * - Text comes out as a LinderaStr, which borrows from the object it was read
- *   from: it is valid until that object is freed, and does not end with a
- *   NUL. Only static text (a version, the name of a status) is a
- *   `const char *`.
+ *   from: it is valid until that object is freed, or the value is set again,
+ *   and does not end with a NUL. Only static text (a version, the name of a
+ *   status) is a `const char *`.
  * - Any thread may use or free any object. Functions that take a `const`
  *   pointer may run at the same time on the same object; the others need the
  *   caller to keep them apart.

@@ -21,7 +21,7 @@ lindera-c is a header (`lindera.h`) and a library over the Lindera morphological
 | `liblindera.a`, `lindera.lib` | The static library |
 | `lindera.pc` | The pkg-config file, which also names what a program that links the static library needs |
 
-The API is experimental: it can change in a minor version of Lindera. `LINDERA_ABI_VERSION` of the header changes when it does, and a program compares it with what `lindera_abi_version()` returns when it starts. This version tokenizes: one text or several in one call, the best tokenization or the N best, with a mode, a user dictionary and filters. The metadata and the schema of a dictionary, building a dictionary and training follow.
+The API is experimental: it can change in a minor version of Lindera. `LINDERA_ABI_VERSION` of the header changes when it does, and a program compares it with what `lindera_abi_version()` returns when it starts. This version tokenizes (one text or several in one call, the best tokenization or the N best, with a mode, a user dictionary and filters), and it reads the metadata and the schema of a dictionary and builds dictionaries. Training follows.
 
 ## Requirements
 
@@ -89,9 +89,9 @@ lindera_tokenizer_free(tokenizer);
 
 ## The rules of the API
 
-- An object is an opaque struct behind a pointer. The functions that end in `_new`, `_load`, `_from_*` or `_build` make one, and `lindera_<type>_free` frees it. Freeing `NULL` does nothing.
+- An object is an opaque struct behind a pointer. A function that returns such a pointer, or stores one through its `out` argument, makes an object, which the caller frees with `lindera_<type>_free`. Freeing `NULL` does nothing.
 - A function that can fail returns a `LinderaStatus` (`LINDERA_STATUS_OK` is 0) and takes `LinderaError **error` as its last argument. When it fails and `error` is not `NULL`, it stores an error object there, which the caller frees with `lindera_error_free`.
-- Text goes in as a pointer and a length, in UTF-8, and comes out as a `LinderaStr`, which is valid until the object it was read from is freed.
+- Text goes in as a pointer and a length, in UTF-8, and comes out as a `LinderaStr`, which is valid until the object it was read from is freed or the value is set again.
 - Any thread may use or free any object.
 - A panic inside the library does not leave it: the function returns `LINDERA_STATUS_PANIC`.
 

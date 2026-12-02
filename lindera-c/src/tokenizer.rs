@@ -14,7 +14,7 @@ use crate::result::{
     LinderaNbest, LinderaNbestBatch, LinderaResult, LinderaSurfaces, LinderaSurfacesBatch,
     LinderaTokens, LinderaTokensBatch,
 };
-use crate::string::{LinderaStr, text_arg};
+use crate::string::{LinderaStr, strs_arg, text_arg};
 
 /// A builder of a tokenizer: it collects the settings, and
 /// `lindera_tokenizer_builder_build` builds a tokenizer from them.
@@ -104,52 +104,6 @@ fn space_penalty_arg(text: &str) -> CoreResult<Value> {
     serde_json::from_str(text).map_err(|err| {
         CoreError::invalid_argument(format!("space_penalty_json is not valid JSON: {err}"))
     })
-}
-
-/// Reads the texts of a batch.
-///
-/// # Arguments
-///
-/// * `texts` - The first of `texts_len` strings. Null is no text when
-///   `texts_len` is 0.
-/// * `texts_len` - The number of texts.
-///
-/// # Returns
-///
-/// The texts, or an invalid-argument error when `texts` is null with a
-/// `texts_len` that is not 0, or when a text is not valid (see
-/// [`text_arg`]), with its index in the message.
-///
-/// # Safety
-///
-/// When `texts` is not null, it points to `texts_len` readable strings, each
-/// of which is null with a length of 0 or points to that many readable
-/// bytes, for as long as the result is used.
-unsafe fn texts_arg<'a>(texts: *const LinderaStr, texts_len: usize) -> CoreResult<Vec<&'a str>> {
-    if texts.is_null() {
-        if texts_len == 0 {
-            return Ok(Vec::new());
-        }
-        return Err(CoreError::invalid_argument(format!(
-            "texts is null with a length of {texts_len}"
-        )));
-    }
-    if texts_len > isize::MAX as usize / size_of::<LinderaStr>() {
-        return Err(CoreError::invalid_argument(format!(
-            "the number of texts is too large: {texts_len}"
-        )));
-    }
-    // SAFETY: `texts` is not null and, by the contract of this function,
-    // points to `texts_len` readable strings; the length was checked above.
-    let texts = unsafe { std::slice::from_raw_parts(texts, texts_len) };
-    texts
-        .iter()
-        .enumerate()
-        .map(|(index, text)| {
-            // SAFETY: by the contract of this function.
-            unsafe { text_arg(&format!("texts[{index}]"), text.ptr, text.len) }
-        })
-        .collect()
 }
 
 /// The number of threads of a batch a caller asked for.
@@ -926,7 +880,7 @@ pub unsafe extern "C" fn lindera_tokenizer_tokenize_batch(
                 LinderaTokensBatch::EMPTY,
                 || {
                     let tokenizer = tokenizer_ref(tokenizer)?;
-                    let texts = texts_arg(texts, texts_len)?;
+                    let texts = strs_arg("texts", texts, texts_len)?;
                     Ok(LinderaResult::from_batch(
                         &tokenizer
                             .inner
@@ -973,7 +927,7 @@ pub unsafe extern "C" fn lindera_tokenizer_tokenize_surfaces_batch(
                 LinderaSurfacesBatch::EMPTY,
                 || {
                     let tokenizer = tokenizer_ref(tokenizer)?;
-                    let texts = texts_arg(texts, texts_len)?;
+                    let texts = strs_arg("texts", texts, texts_len)?;
                     Ok(LinderaResult::from_surfaces_batch(
                         &tokenizer
                             .inner
@@ -1025,7 +979,7 @@ pub unsafe extern "C" fn lindera_tokenizer_tokenize_nbest_batch(
                 LinderaNbestBatch::EMPTY,
                 || {
                     let tokenizer = tokenizer_ref(tokenizer)?;
-                    let texts = texts_arg(texts, texts_len)?;
+                    let texts = strs_arg("texts", texts, texts_len)?;
                     let cost_threshold = cost_threshold.as_ref().copied();
                     Ok(LinderaResult::from_nbest_batch(
                         &tokenizer.inner.tokenize_nbest_batch(
@@ -1393,7 +1347,7 @@ mod tests {
     }
 
     #[test]
-    fn texts_arg_reads_each_text_and_names_the_one_that_is_not_valid() {
+    fn strs_arg_reads_each_text_and_names_the_one_that_is_not_valid() {
         let first = "東京";
         let second = "";
         let texts = [
@@ -1408,15 +1362,15 @@ mod tests {
             LinderaStr::NONE,
         ];
         // SAFETY: the array and its strings are live.
-        let read = unsafe { texts_arg(texts.as_ptr(), texts.len()) }.unwrap();
+        let read = unsafe { strs_arg("texts", texts.as_ptr(), texts.len()) }.unwrap();
         assert_eq!(read, ["東京", "", ""]);
 
         // SAFETY: a null pointer is not read.
         unsafe {
-            assert!(texts_arg(std::ptr::null(), 0).unwrap().is_empty());
-            let err = texts_arg(std::ptr::null(), 2).unwrap_err();
+            assert!(strs_arg("texts", std::ptr::null(), 0).unwrap().is_empty());
+            let err = strs_arg("texts", std::ptr::null(), 2).unwrap_err();
             assert_eq!(err.message(), "texts is null with a length of 2");
-            let err = texts_arg(texts.as_ptr(), usize::MAX).unwrap_err();
+            let err = strs_arg("texts", texts.as_ptr(), usize::MAX).unwrap_err();
             assert!(
                 err.message()
                     .starts_with("the number of texts is too large"),
@@ -1437,7 +1391,7 @@ mod tests {
             },
         ];
         // SAFETY: the array and its strings are live.
-        let err = unsafe { texts_arg(texts.as_ptr(), texts.len()) }.unwrap_err();
+        let err = unsafe { strs_arg("texts", texts.as_ptr(), texts.len()) }.unwrap_err();
         assert_eq!(err.kind(), lindera_binding::ErrorKind::InvalidArgument);
         assert!(
             err.message().starts_with("texts[1] is not valid UTF-8"),

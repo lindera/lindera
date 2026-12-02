@@ -15,6 +15,10 @@ _Static_assert(sizeof(LinderaStr) == 16, "LinderaStr");
 _Static_assert(offsetof(LinderaStr, ptr) == 0, "LinderaStr.ptr");
 _Static_assert(offsetof(LinderaStr, len) == 8, "LinderaStr.len");
 
+_Static_assert(sizeof(LinderaStrs) == 16, "LinderaStrs");
+_Static_assert(offsetof(LinderaStrs, ptr) == 0, "LinderaStrs.ptr");
+_Static_assert(offsetof(LinderaStrs, len) == 8, "LinderaStrs.len");
+
 _Static_assert(sizeof(LinderaTokenDependency) == 24, "LinderaTokenDependency");
 _Static_assert(offsetof(LinderaTokenDependency, score) == 0, "LinderaTokenDependency.score");
 _Static_assert(offsetof(LinderaTokenDependency, sentence) == 8, "LinderaTokenDependency.sentence");
@@ -88,7 +92,12 @@ _Static_assert(FIELD_SIZE(LinderaNbestResult, cost) == 8, "LinderaNbestResult.co
 /* The constants a program in another language copies. */
 _Static_assert(sizeof(LinderaStatus) == 4, "LinderaStatus");
 _Static_assert(sizeof(LinderaBunsetsuRole) == 4, "LinderaBunsetsuRole");
+_Static_assert(sizeof(LinderaFieldType) == 4, "LinderaFieldType");
 _Static_assert(LINDERA_STATUS_OK == 0 && LINDERA_STATUS_PANIC == 8, "the statuses");
+_Static_assert(LINDERA_FIELD_TYPE_SURFACE == 0 && LINDERA_FIELD_TYPE_LEFT_CONTEXT_ID == 1 &&
+                   LINDERA_FIELD_TYPE_RIGHT_CONTEXT_ID == 2 && LINDERA_FIELD_TYPE_COST == 3 &&
+                   LINDERA_FIELD_TYPE_CUSTOM == 4,
+               "the field types");
 _Static_assert(LINDERA_NO_HEAD == 0xffffffffu, "LINDERA_NO_HEAD");
 _Static_assert(LINDERA_TOKEN_FLAG_UNKNOWN == 1, "LINDERA_TOKEN_FLAG_UNKNOWN");
 

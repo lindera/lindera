@@ -40,6 +40,18 @@ if(NOT EXISTS "${LINDERA_TEST_USER_DICTIONARY}")
     message(FATAL_ERROR "${LINDERA_TEST_USER_DICTIONARY} does not exist.")
 endif()
 
+# The source of a small dictionary, which the tests build, and a metadata
+# that ships left-space penalty rules.
+get_filename_component(LINDERA_TEST_FIXTURE
+    "${CMAKE_CURRENT_SOURCE_DIR}/../../../resources/connection_id_mapping" ABSOLUTE)
+get_filename_component(LINDERA_TEST_KO_DIC_METADATA
+    "${CMAKE_CURRENT_SOURCE_DIR}/../../../lindera-ko-dic/metadata.json" ABSOLUTE)
+foreach(file IN ITEMS "${LINDERA_TEST_FIXTURE}/metadata.json" "${LINDERA_TEST_KO_DIC_METADATA}")
+    if(NOT EXISTS "${file}")
+        message(FATAL_ERROR "${file} does not exist.")
+    endif()
+endforeach()
+
 # test_threads.c starts threads (pthread, or the threads of Windows).
 find_package(Threads REQUIRED)
 
@@ -163,9 +175,16 @@ function(lindera_add_test name)
         set(target "${name}_${variant}")
         add_executable(${target} "test_${name}.c")
         target_link_libraries(${target} PRIVATE lindera_${variant} Threads::Threads)
+        # What a test builds goes into a directory of its own, so that the
+        # two variants of a test do not write the same files.
+        set(output "${CMAKE_CURRENT_BINARY_DIR}/output/${target}")
+        file(MAKE_DIRECTORY "${output}")
         target_compile_definitions(${target} PRIVATE
             "LINDERA_TEST_MODEL=\"${LINDERA_TEST_MODEL}\""
-            "LINDERA_TEST_USER_DICTIONARY=\"${LINDERA_TEST_USER_DICTIONARY}\"")
+            "LINDERA_TEST_USER_DICTIONARY=\"${LINDERA_TEST_USER_DICTIONARY}\""
+            "LINDERA_TEST_FIXTURE=\"${LINDERA_TEST_FIXTURE}\""
+            "LINDERA_TEST_KO_DIC_METADATA=\"${LINDERA_TEST_KO_DIC_METADATA}\""
+            "LINDERA_TEST_OUTPUT=\"${output}\"")
         add_test(NAME "${variant}.${name}" COMMAND ${LINDERA_TEST_LAUNCHER} $<TARGET_FILE:${target}>)
         if(WIN32 AND variant STREQUAL "shared")
             # Windows finds a DLL through PATH.
@@ -183,6 +202,8 @@ lindera_add_test(basics)
 lindera_add_test(tokenize)
 lindera_add_test(modes)
 lindera_add_test(forms)
+lindera_add_test(metadata)
+lindera_add_test(build)
 lindera_add_test(dependency)
 lindera_add_test(threads)
 
@@ -209,5 +230,32 @@ else()
 endif()
 if(LINDERA_SANITIZE)
     set_tests_properties(example.tokenize PROPERTIES
+        ENVIRONMENT "ASAN_OPTIONS=detect_leaks=1;UBSAN_OPTIONS=halt_on_error=1")
+endif()
+
+# lindera-c/examples/build_dictionary.c is the program of the page of the
+# documentation on dictionaries: it builds the dictionary of the fixture,
+# loads it and tokenizes with it. As for the other example, its exit code and
+# what it prints are two tests, each with a directory of its own to build
+# into.
+add_executable(example_build_dictionary ../../examples/build_dictionary.c)
+target_link_libraries(example_build_dictionary PRIVATE lindera_shared)
+set(example_output "${CMAKE_CURRENT_BINARY_DIR}/output/example_build_dictionary")
+file(MAKE_DIRECTORY "${example_output}")
+add_test(NAME example.build_dictionary
+    COMMAND ${LINDERA_TEST_LAUNCHER} $<TARGET_FILE:example_build_dictionary>
+        "${LINDERA_TEST_FIXTURE}/source" "${LINDERA_TEST_FIXTURE}/metadata.json" "${example_output}/checked")
+if(WIN32)
+    set_tests_properties(example.build_dictionary PROPERTIES
+        ENVIRONMENT_MODIFICATION "PATH=path_list_prepend:${LINDERA_PREFIX}/bin")
+else()
+    add_test(NAME example.build_dictionary.output
+        COMMAND example_build_dictionary
+            "${LINDERA_TEST_FIXTURE}/source" "${LINDERA_TEST_FIXTURE}/metadata.json" "${example_output}/printed")
+    set_tests_properties(example.build_dictionary.output PROPERTIES PASS_REGULAR_EXPRESSION
+        "connection_id_mapping: surface left_context_id right_context_id cost part_of_speech part_of_speech_subcategory_1 part_of_speech_subcategory_2 part_of_speech_subcategory_3 conjugation_type conjugation_form base_form reading pronunciation\n東京\t名詞,固有名詞,地域,一般,[*],[*],東京,トウキョウ,トウキョウ\n都\t名詞,一般,[*],[*],[*],[*],[*],[*],[*]\nEOS\n")
+endif()
+if(LINDERA_SANITIZE)
+    set_tests_properties(example.build_dictionary PROPERTIES
         ENVIRONMENT "ASAN_OPTIONS=detect_leaks=1;UBSAN_OPTIONS=halt_on_error=1")
 endif()

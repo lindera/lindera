@@ -85,6 +85,8 @@ serde_json = { workspace = true }
 # Parses the sources in the tests that every exported function runs in a
 # guard and is in the header and in the list of symbols (src/tests.rs).
 syn = { version = "3.0", features = ["full"] }
+# The directory the tests build a dictionary and a user dictionary into.
+tempfile = "3.27.0"
 
 # What cargo-c builds and installs (`cargo cinstall -p lindera-c`): the
 # libraries, the header and the pkg-config file, all named `lindera`.

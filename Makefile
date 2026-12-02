@@ -449,8 +449,9 @@ memcheck-lindera-c: ## Run the C tests of lindera-c under Valgrind (needs Valgri
 
 # The unit tests of lindera-c that touch no file and no dictionary, under
 # Miri: the packing of a result into its arrays, the strings, the guards, the
-# errors and the modes. The periodic CI runs it.
-MIRI_TESTS_lindera-c = result:: string:: guard:: error:: mode::
+# errors, the modes, the schema and the metadata (whose tests that read a
+# file are ignored under Miri). The periodic CI runs it.
+MIRI_TESTS_lindera-c = result:: string:: guard:: error:: mode:: schema:: metadata::
 
 miri-lindera-c: ## Run the unit tests of lindera-c that need no file under Miri (needs nightly with miri)
 	cargo +nightly miri test -p lindera-c --lib -- $(MIRI_TESTS_lindera-c)
