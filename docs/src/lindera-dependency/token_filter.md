@@ -200,7 +200,7 @@ A model is trained on sentences, so the filter cuts the text into sentences and 
 
 The columns are the surface, the sentence, the bunsetsu, the head and the role. The period and the `！` inside the brackets end nothing; the second sentence starts at 本当, and its bunsetsu is number 0 again.
 
-An opening bracket that nothing in the text closes is no bracket: the sentences after `:(` or after a `（` without its `）` are cut as the ones before it. Lindera 7.2.0 kept the rest of the text in one sentence.
+An opening bracket that nothing in the text closes is no bracket: the sentences after `:(` or after a `（` without its `）` are cut as the ones before it. Lindera 7.2.0 kept the rest of the text in one sentence after such a `（`, and after `:(` with UniDic, which gives `(` as a word of its own. IPADIC gives `:(` as one word, which 7.2.0 read as no bracket.
 
 ## Where the filter goes
 
