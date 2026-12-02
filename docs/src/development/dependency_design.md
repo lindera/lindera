@@ -46,6 +46,7 @@ Each decision has the issue that made it. A decision is changed by a pull reques
 | The head of a bunsetsu is CaboCha's (the last content word), not J.DepP's. | It is the word to take for a bunsetsu when indexing or extracting; J.DepP lets an auxiliary be the head. | #1422 |
 | A model holds what makes its features: the schema, the columns, the template; for the parser, the feature set. | Training and inference cannot disagree. | #1421, #1422, #1436 |
 | The features of the parser are strings with CaboCha's names (`SHS:`, `DFP0:`, `GCASE:`, `a:`), made by one function for parsing and for training instances. | A model of CaboCha can be converted without renaming its features; a feature of training cannot differ from the one of parsing. | #1436 |
+| A と that means "with" and that the parser takes for a coordination (友人と京都の) is an error the documentation names, with its score as the sign; nothing of the parser is changed for it. The group `agree`, which compares the heads as J.DepP's feature of the same surface does, can be chosen and is not in the default set. | In a cross-validation on the train file, neither the group `agree` nor one part of speech for と is better than the defaults beyond chance, and J.DepP's tournament, which gets more of these bunsetsu right, makes the true coordinations and every arc worse: telling the two apart takes meaning, which the morphemes do not have. See [A と that is no coordination](#a-と-that-is-no-coordination). | [#1528](https://github.com/lindera/lindera/issues/1528) |
 | Which groups of features a model uses is data (a feature set), not code. | Feature sets are compared without a change of code, as templates of the chunker are. | #1436 |
 | The particles, and the function words taken by their surface as the feature of a child, are patterns of the schema. | The parser names no part of speech and no column. The schema is in the bytes of a model. | #1436 |
 | The classifier is behind an interface in two steps: a number for a feature string, a score for the numbers of a decision. | The strings of a bunsetsu are looked up once per sentence, as in CaboCha; how weights are stored can change without the parser. | #1436 |
@@ -443,6 +444,65 @@ Level 1 is the share of the bunsetsu, but the last of each sentence, with the ri
 | The same with the other tables of the pairs | Hashed, four bytes: 19,028,606 bytes, parsing 13,375. A weight for every pair, one byte: 24,514,594 bytes, 2,741; four bytes: 38,162,167 bytes, 2,679 | Script: `parser_experiments.sh speed` |
 | The command on the text of the 543 sentences of test, repeated 100 times, with the default model and the embedded IPADIC | About 6,600 sentences per second from the text to the lattice format; 5 ms to load the dictionary and the model | Script: `parse_speed.sh` |
 
+### A と that is no coordination
+
+[#1528](https://github.com/lindera/lindera/issues/1528) looked at a kind of error of the parser: in 私は友人と京都の古い寺を訪ねた。, 友人と ("with a friend") is attached to 京都の, as if it were "a friend and Kyoto". IPADIC gives と the part of speech 並立助詞 whenever a noun follows it, whatever it means, so the parser sees what it sees for 東京と京都の. No candidate is better beyond chance, and nothing of the parser changes.
+
+The kinds are counted by `to_bunsetsu.py` on the bunsetsu that end with と: **this kind**, those whose head is not the next bunsetsu; **"with"**, those of them with a と of 並立助詞 and an arc `D`, the error of the issue; **true coordinations**, those that depend on the next bunsetsu with an arc `P`.
+
+| File | Ending with と | This kind | "With" | True coordinations |
+| --- | --- | --- | --- | --- |
+| train | 2,326 | 518 | 93 | 346 |
+| dev | 173 | 35 | 5 | 31 |
+| test | 200 | 45 | 6 | 25 |
+| PUD | 446 | 141 | 7 | 77 |
+
+**The three parsers**, with the bunsetsu of the answer, on dev / test / PUD. This kind is 2% to 4% of the errors of each, and CaboCha and J.DepP, trained on the same data, have the same trouble; J.DepP has the feature of the same surface of the two heads.
+
+| Parser | This kind | "With" | Errors at level 1 | Of which this kind |
+| --- | --- | --- | --- | --- |
+| Lindera | 27/35, 28/45, 104/141 | 4/5, 1/6, 2/7 | 361, 450, 998 | 8, 17, 37 |
+| CaboCha | 25/35, 26/45, 104/141 | 3/5, 1/6, 1/7 | 370, 456, 1,004 | 10, 19, 37 |
+| J.DepP | 27/35, 29/45, 106/141 | 3/5, 2/6, 0/7 | 360, 448, 975 | 8, 16, 35 |
+
+**The candidates**, in the cross-validation of the train file with the defaults of `train-parser` (`parser_experiments.sh comitative`): the bunsetsu each has right, and McNemar's exact test against the defaults on the same bunsetsu. The rule, set before the runs: a candidate becomes the default when this kind is better with p < 0.05, every arc is not worse beyond chance, the true coordinations are not worse with p < 0.05, and the model file grows by 5% at most.
+
+| Setting | This kind (518) | "With" (93) | True coordinations (346) | Every arc (49,372) |
+| --- | --- | --- | --- | --- |
+| The defaults | 310 | 13 | 325 | 44,027 |
+| The group `agree` | 314, p = 0.39 | 14, p = 1.00 | 325, p = 1.00 | 44,043, p = 0.43 |
+| The と of 並立助詞 written as a と of 格助詞 | 302, p = 0.18 | 15, p = 0.50 | 323, p = 0.75 | 44,028, p = 1.00 |
+| J.DepP, shift-reduce (`jdepp_parser_cv.sh`) | 285 | 4 | 330 | 43,944 |
+| J.DepP, backward, against its shift-reduce | 224, p < 0.0001 | 3, p = 1.00 | 336, p = 0.21 | 42,829, p < 0.0001 |
+| J.DepP, tournament, against its shift-reduce | 297, p = 0.21 | 13, p = 0.0039 | 315, p = 0.0081 | 43,627, p < 0.0001 |
+
+On the whole train file, with the chunker, level 1 and end to end on dev / test / PUD:
+
+| Setting | Level 1 | End to end | Model file |
+| --- | --- | --- | --- |
+| The defaults | 90.09, 88.66, 88.72 | 85.55, 84.72, 86.11 | 6,304,266 bytes |
+| The group `agree` | 90.11, 88.81, 88.81 | 85.58, 84.93, 86.19 | 6,304,723 bytes |
+| The と of 並立助詞 written as a と of 格助詞 | 89.98, 88.63, 88.87 | 85.22, 84.77, 86.29 | 6,303,403 bytes |
+
+**The score.** The bunsetsu that end with a と of 並立助詞 and that the defaults attach to the next bunsetsu, in the cross-validation, by the score of that decision: right and wrong.
+
+| Score | Right | Wrong |
+| --- | --- | --- |
+| 0, not decided | 12 | 0 |
+| Below 0.25 | 22 | 27 |
+| 0.25 to 0.5 | 64 | 22 |
+| 0.5 to 0.75 | 83 | 25 |
+| 0.75 to 1.0 | 60 | 15 |
+| 1.0 to 1.5 | 66 | 7 |
+| 1.5 or more | 14 | 1 |
+
+**The decision: no candidate is taken.**
+
+- The group `agree` and one part of speech for と are not better than the defaults beyond chance, on this kind or on every arc. The parts of speech agree for 友人 and 寺 (名詞,一般) as they do for 東京 and 京都, and the distinction of 並立助詞 that misleads here also helps elsewhere.
+- J.DepP's tournament, which chooses among the candidate heads, gets "with" right 13 times instead of 4, and the true coordinations wrong 15 times more, with fewer arcs right overall. It moves the attachments farther; it does not tell the two apart. A decision of this kind for Lindera is not taken up.
+- What tells the two apart is meaning (a friend and a city do not go together; 訪ねる takes a companion), which neither the morphemes nor the 93 examples of the training data give. More training data was not measured: the scripts use UD Japanese-GSD alone.
+- "Reading and Using the Result" names the error, and the score as its sign: below 0.25, such a bunsetsu is wrong more often than right. The group `agree` stays a group a model can be trained with, so that the numbers here can be made again.
+
 ### Model file
 
 The default chunker model, on one core of an AMD Ryzen AI Max+ 395, with Rust 1.100.0. Chunking is measured on the 7,024 sentences of the train file, the best of seven rounds.
@@ -501,6 +561,7 @@ The default chunker model, on one core of an AMD Ryzen AI Max+ 395, with Rust 1.
 | [#1466](https://github.com/lindera/lindera/issues/1466) | A JUMAN dictionary built from mecab-jumandic | Done |
 | [#1464](https://github.com/lindera/lindera/issues/1464) | Where the chunker of J.DepP gains, and whether the chunker can gain the same | Done: the difference is within chance, and the defaults stay |
 | [#1529](https://github.com/lindera/lindera/issues/1529) | What a tighter convergence test gives the chunker | Done: no gain beyond chance, and the default stays; the tolerance is a setting |
+| [#1528](https://github.com/lindera/lindera/issues/1528) | A と that means "with", taken for a coordination | Done: no candidate is better beyond chance; the error and its score are in "Reading and Using the Result", and the group `agree` can be chosen |
 
 ## References
 
