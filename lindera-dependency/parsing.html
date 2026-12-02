@@ -320,7 +320,7 @@ EOS
 </div>
 <p>A trained model keeps the weights of the pairs in a table of a fixed size that the pairs are hashed into, so pairs that fall on the same place share a weight. A weight of its own for every pair is the other choice (<code>--pairs exact</code>); see <a href="#how-the-defaults-were-chosen">How the defaults were chosen</a>.</p>
 <h2 id="the-features"><a class="header" href="#the-features">The features</a></h2>
-<p>The features of a decision are strings, with the names CaboCha gives them, and one group CaboCha does not have. Most are made once for each bunsetsu, and a decision puts together those of the bunsetsu it looks at. They are sorted, and each is there once.</p>
+<p>The features of a decision are strings, with the names CaboCha gives them, and two groups CaboCha does not have. Most are made once for each bunsetsu, and a decision puts together those of the bunsetsu it looks at. They are sorted, and each is there once.</p>
 <div class="table-wrapper"><table><thead><tr><th>Group</th><th>Features</th><th>Examples</th></tr></thead><tbody>
 <tr><td><code>distance</code></td><td>The number of bunsetsu from the source to the target: 1, 2 to 5, 6 or more</td><td><code>DIST:1</code>, <code>DIST:2-5</code>, <code>DIST:6-</code></td></tr>
 <tr><td><code>source</code></td><td>The source: the surface, the levels of the part of speech up to the first <code>*</code> and the conjugation form of its head (<code>H</code>), its function word (<code>F</code>), its first (<code>L</code>) and its last morpheme (<code>R</code>); its punctuation and its brackets; each of its particles; whether it is the first or the last bunsetsu of the sentence</td><td><code>SHS:彼</code>, <code>SHP0:名詞</code>, <code>SFS:は</code>, <code>SRF:基本形</code>, <code>SPUNC:、</code>, <code>SOB:「</code>, <code>SOB:1</code>, <code>SCASE:は</code>, <code>SBOS:1</code></td></tr>
@@ -330,13 +330,15 @@ EOS
 <tr><td><code>children</code></td><td>Each bunsetsu already attached to the source (<code>a:</code>) and to the target (<code>A:</code>), by its function word: its surface when it is a particle, an adverb, an adnominal or a conjunction; or else its conjugation form; or else its part of speech</td><td><code>a:は</code>, <code>A:を</code>, <code>A:基本形</code>, <code>a:名詞-一般</code></td></tr>
 <tr><td><code>gap</code></td><td>The bunsetsu between the source and the target: their punctuation, their brackets, the function word of each when it is a particle; and whether brackets open or close in between</td><td><code>GPUNC:、</code>, <code>GOB:「</code>, <code>GCASE:を</code>, <code>GNB:1</code> (neither), <code>GOB:1</code>, <code>GCB:1</code>, <code>GBB:1</code> (both)</td></tr>
 <tr><td><code>after</code></td><td>The morpheme after the head of the source and of the target (<code>N</code>): its surface, the levels of its part of speech and its conjugation form</td><td><code>SNS:し</code>, <code>SNP0:動詞</code>, <code>SNF:連用形</code>, <code>DNS:こと</code></td></tr>
+<tr><td><code>agree</code></td><td>Whether the heads of the source and of the target agree: the same surface, and the same part of speech down to each level. Not in the default set</td><td><code>AGS:1</code>, <code>AGP0:1</code>, <code>AGP3:1</code></td></tr>
 </tbody></table>
 </div>
 <p>The <code>children</code> features are the only ones that depend on the decisions made before.</p>
 <p>The <code>after</code> group is not CaboCha's. CaboCha takes the last word of a bunsetsu that is not a function word as its head. The head of a <a href="./head_and_function_word.html">schema</a> is the content word, which can be the word before that one: 利用 in 利用 / し / た, 読む in 読む / こと / を. What follows the head then says what the bunsetsu is as a whole, a verb or a noun, and the parser needs it: with these features the accuracy is as high as with CaboCha's head, and the head stays the content word.</p>
+<p>The <code>agree</code> group is not CaboCha's either, and it is not in the default set. Its first feature is one of J.DepP, the same surface of the two heads, a hint of coordination; the others compare the levels of the part of speech: 東京 and 京都 (名詞,固有名詞,地域,一般) agree to the fourth level, 友人 and 京都 at the first only. It was tried for a と that means "with" and that the parser takes for a coordination (<a href="https://github.com/lindera/lindera/issues/1528">#1528</a>, see <a href="./reading_the_result.html#how-far-to-trust-the-result">Reading and Using the Result</a>): in a cross-validation on the training data it was no better than the default by more than chance, on every arc and on the bunsetsu that end with と. A model can still be trained with it, with <code>--features distance,source,target,left,right,children,gap,after,agree</code>.</p>
 <p>Nothing in the parser names a part of speech or a column: the head and the function word, the levels of the part of speech, the conjugation form, the particles (<code>Schema::particles</code>), the words taken by their surface as a child (<code>Schema::lexicalized</code>) and the symbols all come from the schema.</p>
 <h3 id="the-feature-set"><a class="header" href="#the-feature-set">The feature set</a></h3>
-<p>Which groups are made is data, as the template of the chunker is. A <code>FeatureSet</code> is written as the names of its groups with commas. The default, <code>FeatureSet::default()</code>, has all of them:</p>
+<p>Which groups are made is data, as the template of the chunker is. A <code>FeatureSet</code> is written as the names of its groups with commas. The default, <code>FeatureSet::default()</code>, has all of them but <code>agree</code>:</p>
 <pre><code class="language-text">distance,source,target,left,right,children,gap,after
 </code></pre>
 <p><code>FeatureSet::cabocha()</code> is the same without <code>after</code>. A model file holds the feature set of its parser.</p>
@@ -352,7 +354,7 @@ EOS
 <tr><td>Score of an arc to the last bunsetsu</td><td>The score of the decision before, which is unrelated</td><td>0</td><td>That decision is not asked</td></tr>
 </tbody></table>
 </div>
-<p>J.DepP has features CaboCha does not have: whether the heads of two bunsetsu have the same surface (a hint of coordination), and the balance of brackets instead of their presence. They are not here: the accuracy targets were met without them.</p>
+<p>J.DepP has features CaboCha does not have: whether the heads of two bunsetsu have the same surface (a hint of coordination), and the balance of brackets instead of their presence. The first is in the group <code>agree</code>, which is not in the default set: it gave nothing beyond chance (<a href="https://github.com/lindera/lindera/issues/1528">#1528</a>). The second is not here: the accuracy targets were met without it.</p>
 <h2 id="training-instances"><a class="header" href="#training-instances">Training instances</a></h2>
 <p>A classifier is trained on the decisions the parser would ask. <code>parser::instances</code> runs the loop on a sentence whose heads are known, with the answer deciding in the place of a classifier, as CaboCha does in its training mode. Each decision is one instance: its features, and whether the source depends on the target. The <code>children</code> features are those of the answer so far.</p>
 <pre><pre class="playground"><code class="language-rust"><span class="boring">#![allow(unused)]
@@ -436,7 +438,7 @@ bytes: 6304266
 <tr><td><code>--cost</code></td><td><code>0.0015</code> for <code>dcd</code>, <code>0.001</code> for <code>pa</code></td><td>The most one training decision adds to the weights</td></tr>
 <tr><td><code>--iterations</code></td><td><code>10</code></td><td>For <code>pa</code>: the passes over the training decisions</td></tr>
 <tr><td><code>--averaged</code></td><td>Off</td><td>For <code>pa</code>: the average of the weights after every decision</td></tr>
-<tr><td><code>--features</code></td><td>Every group</td><td>The <a href="#the-feature-set">feature set</a></td></tr>
+<tr><td><code>--features</code></td><td>Every group but <code>agree</code></td><td>The <a href="#the-feature-set">feature set</a></td></tr>
 <tr><td><code>--pairs</code></td><td><code>hashed</code></td><td><code>hashed</code>: a table of a fixed size the pairs share. <code>exact</code>: a weight for every pair</td></tr>
 <tr><td><code>--bits</code></td><td><code>22</code></td><td>For <code>hashed</code>: the table has 2^bits weights</td></tr>
 <tr><td><code>--min-support</code></td><td><code>1</code></td><td>For <code>exact</code>: the training decisions a pair has to be in to get a weight</td></tr>

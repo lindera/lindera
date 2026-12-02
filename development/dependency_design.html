@@ -210,6 +210,7 @@
 <tr><td>The head of a bunsetsu is CaboCha's (the last content word), not J.DepP's.</td><td>It is the word to take for a bunsetsu when indexing or extracting; J.DepP lets an auxiliary be the head.</td><td>#1422</td></tr>
 <tr><td>A model holds what makes its features: the schema, the columns, the template; for the parser, the feature set.</td><td>Training and inference cannot disagree.</td><td>#1421, #1422, #1436</td></tr>
 <tr><td>The features of the parser are strings with CaboCha's names (<code>SHS:</code>, <code>DFP0:</code>, <code>GCASE:</code>, <code>a:</code>), made by one function for parsing and for training instances.</td><td>A model of CaboCha can be converted without renaming its features; a feature of training cannot differ from the one of parsing.</td><td>#1436</td></tr>
+<tr><td>A と that means "with" and that the parser takes for a coordination (友人と京都の) is an error the documentation names, with its score as the sign; nothing of the parser is changed for it. The group <code>agree</code>, which compares the heads as J.DepP's feature of the same surface does, can be chosen and is not in the default set.</td><td>In a cross-validation on the train file, neither the group <code>agree</code> nor one part of speech for と is better than the defaults beyond chance, and J.DepP's tournament, which gets more of these bunsetsu right, makes the true coordinations and every arc worse: telling the two apart takes meaning, which the morphemes do not have. See <a href="#a-%E3%81%A8-that-is-no-coordination">A と that is no coordination</a>.</td><td><a href="https://github.com/lindera/lindera/issues/1528">#1528</a></td></tr>
 <tr><td>Which groups of features a model uses is data (a feature set), not code.</td><td>Feature sets are compared without a change of code, as templates of the chunker are.</td><td>#1436</td></tr>
 <tr><td>The particles, and the function words taken by their surface as the feature of a child, are patterns of the schema.</td><td>The parser names no part of speech and no column. The schema is in the bytes of a model.</td><td>#1436</td></tr>
 <tr><td>The classifier is behind an interface in two steps: a number for a feature string, a score for the numbers of a decision.</td><td>The strings of a bunsetsu are looked up once per sentence, as in CaboCha; how weights are stored can change without the parser.</td><td>#1436</td></tr>
@@ -572,6 +573,58 @@
 <tr><td>The command on the text of the 543 sentences of test, repeated 100 times, with the default model and the embedded IPADIC</td><td>About 6,600 sentences per second from the text to the lattice format; 5 ms to load the dictionary and the model</td><td>Script: <code>parse_speed.sh</code></td></tr>
 </tbody></table>
 </div>
+<h3 id="a-と-that-is-no-coordination"><a class="header" href="#a-と-that-is-no-coordination">A と that is no coordination</a></h3>
+<p><a href="https://github.com/lindera/lindera/issues/1528">#1528</a> looked at a kind of error of the parser: in 私は友人と京都の古い寺を訪ねた。, 友人と ("with a friend") is attached to 京都の, as if it were "a friend and Kyoto". IPADIC gives と the part of speech 並立助詞 whenever a noun follows it, whatever it means, so the parser sees what it sees for 東京と京都の. No candidate is better beyond chance, and nothing of the parser changes.</p>
+<p>The kinds are counted by <code>to_bunsetsu.py</code> on the bunsetsu that end with と: <strong>this kind</strong>, those whose head is not the next bunsetsu; <strong>"with"</strong>, those of them with a と of 並立助詞 and an arc <code>D</code>, the error of the issue; <strong>true coordinations</strong>, those that depend on the next bunsetsu with an arc <code>P</code>.</p>
+<div class="table-wrapper"><table><thead><tr><th>File</th><th>Ending with と</th><th>This kind</th><th>"With"</th><th>True coordinations</th></tr></thead><tbody>
+<tr><td>train</td><td>2,326</td><td>518</td><td>93</td><td>346</td></tr>
+<tr><td>dev</td><td>173</td><td>35</td><td>5</td><td>31</td></tr>
+<tr><td>test</td><td>200</td><td>45</td><td>6</td><td>25</td></tr>
+<tr><td>PUD</td><td>446</td><td>141</td><td>7</td><td>77</td></tr>
+</tbody></table>
+</div>
+<p><strong>The three parsers</strong>, with the bunsetsu of the answer, on dev / test / PUD. This kind is 2% to 4% of the errors of each, and CaboCha and J.DepP, trained on the same data, have the same trouble; J.DepP has the feature of the same surface of the two heads.</p>
+<div class="table-wrapper"><table><thead><tr><th>Parser</th><th>This kind</th><th>"With"</th><th>Errors at level 1</th><th>Of which this kind</th></tr></thead><tbody>
+<tr><td>Lindera</td><td>27/35, 28/45, 104/141</td><td>4/5, 1/6, 2/7</td><td>361, 450, 998</td><td>8, 17, 37</td></tr>
+<tr><td>CaboCha</td><td>25/35, 26/45, 104/141</td><td>3/5, 1/6, 1/7</td><td>370, 456, 1,004</td><td>10, 19, 37</td></tr>
+<tr><td>J.DepP</td><td>27/35, 29/45, 106/141</td><td>3/5, 2/6, 0/7</td><td>360, 448, 975</td><td>8, 16, 35</td></tr>
+</tbody></table>
+</div>
+<p><strong>The candidates</strong>, in the cross-validation of the train file with the defaults of <code>train-parser</code> (<code>parser_experiments.sh comitative</code>): the bunsetsu each has right, and McNemar's exact test against the defaults on the same bunsetsu. The rule, set before the runs: a candidate becomes the default when this kind is better with p &lt; 0.05, every arc is not worse beyond chance, the true coordinations are not worse with p &lt; 0.05, and the model file grows by 5% at most.</p>
+<div class="table-wrapper"><table><thead><tr><th>Setting</th><th>This kind (518)</th><th>"With" (93)</th><th>True coordinations (346)</th><th>Every arc (49,372)</th></tr></thead><tbody>
+<tr><td>The defaults</td><td>310</td><td>13</td><td>325</td><td>44,027</td></tr>
+<tr><td>The group <code>agree</code></td><td>314, p = 0.39</td><td>14, p = 1.00</td><td>325, p = 1.00</td><td>44,043, p = 0.43</td></tr>
+<tr><td>The と of 並立助詞 written as a と of 格助詞</td><td>302, p = 0.18</td><td>15, p = 0.50</td><td>323, p = 0.75</td><td>44,028, p = 1.00</td></tr>
+<tr><td>J.DepP, shift-reduce (<code>jdepp_parser_cv.sh</code>)</td><td>285</td><td>4</td><td>330</td><td>43,944</td></tr>
+<tr><td>J.DepP, backward, against its shift-reduce</td><td>224, p &lt; 0.0001</td><td>3, p = 1.00</td><td>336, p = 0.21</td><td>42,829, p &lt; 0.0001</td></tr>
+<tr><td>J.DepP, tournament, against its shift-reduce</td><td>297, p = 0.21</td><td>13, p = 0.0039</td><td>315, p = 0.0081</td><td>43,627, p &lt; 0.0001</td></tr>
+</tbody></table>
+</div>
+<p>On the whole train file, with the chunker, level 1 and end to end on dev / test / PUD:</p>
+<div class="table-wrapper"><table><thead><tr><th>Setting</th><th>Level 1</th><th>End to end</th><th>Model file</th></tr></thead><tbody>
+<tr><td>The defaults</td><td>90.09, 88.66, 88.72</td><td>85.55, 84.72, 86.11</td><td>6,304,266 bytes</td></tr>
+<tr><td>The group <code>agree</code></td><td>90.11, 88.81, 88.81</td><td>85.58, 84.93, 86.19</td><td>6,304,723 bytes</td></tr>
+<tr><td>The と of 並立助詞 written as a と of 格助詞</td><td>89.98, 88.63, 88.87</td><td>85.22, 84.77, 86.29</td><td>6,303,403 bytes</td></tr>
+</tbody></table>
+</div>
+<p><strong>The score.</strong> The bunsetsu that end with a と of 並立助詞 and that the defaults attach to the next bunsetsu, in the cross-validation, by the score of that decision: right and wrong.</p>
+<div class="table-wrapper"><table><thead><tr><th>Score</th><th>Right</th><th>Wrong</th></tr></thead><tbody>
+<tr><td>0, not decided</td><td>12</td><td>0</td></tr>
+<tr><td>Below 0.25</td><td>22</td><td>27</td></tr>
+<tr><td>0.25 to 0.5</td><td>64</td><td>22</td></tr>
+<tr><td>0.5 to 0.75</td><td>83</td><td>25</td></tr>
+<tr><td>0.75 to 1.0</td><td>60</td><td>15</td></tr>
+<tr><td>1.0 to 1.5</td><td>66</td><td>7</td></tr>
+<tr><td>1.5 or more</td><td>14</td><td>1</td></tr>
+</tbody></table>
+</div>
+<p><strong>The decision: no candidate is taken.</strong></p>
+<ul>
+<li>The group <code>agree</code> and one part of speech for と are not better than the defaults beyond chance, on this kind or on every arc. The parts of speech agree for 友人 and 寺 (名詞,一般) as they do for 東京 and 京都, and the distinction of 並立助詞 that misleads here also helps elsewhere.</li>
+<li>J.DepP's tournament, which chooses among the candidate heads, gets "with" right 13 times instead of 4, and the true coordinations wrong 15 times more, with fewer arcs right overall. It moves the attachments farther; it does not tell the two apart. A decision of this kind for Lindera is not taken up.</li>
+<li>What tells the two apart is meaning (a friend and a city do not go together; 訪ねる takes a companion), which neither the morphemes nor the 93 examples of the training data give. More training data was not measured: the scripts use UD Japanese-GSD alone.</li>
+<li>"Reading and Using the Result" names the error, and the score as its sign: below 0.25, such a bunsetsu is wrong more often than right. The group <code>agree</code> stays a group a model can be trained with, so that the numbers here can be made again.</li>
+</ul>
 <h3 id="model-file"><a class="header" href="#model-file">Model file</a></h3>
 <p>The default chunker model, on one core of an AMD Ryzen AI Max+ 395, with Rust 1.100.0. Chunking is measured on the 7,024 sentences of the train file, the best of seven rounds.</p>
 <div class="table-wrapper"><table><thead><tr><th>Number</th><th>Value</th><th>From</th></tr></thead><tbody>
@@ -623,6 +676,7 @@
 <tr><td><a href="https://github.com/lindera/lindera/issues/1466">#1466</a></td><td>A JUMAN dictionary built from mecab-jumandic</td><td>Done</td></tr>
 <tr><td><a href="https://github.com/lindera/lindera/issues/1464">#1464</a></td><td>Where the chunker of J.DepP gains, and whether the chunker can gain the same</td><td>Done: the difference is within chance, and the defaults stay</td></tr>
 <tr><td><a href="https://github.com/lindera/lindera/issues/1529">#1529</a></td><td>What a tighter convergence test gives the chunker</td><td>Done: no gain beyond chance, and the default stays; the tolerance is a setting</td></tr>
+<tr><td><a href="https://github.com/lindera/lindera/issues/1528">#1528</a></td><td>A と that means "with", taken for a coordination</td><td>Done: no candidate is better beyond chance; the error and its score are in "Reading and Using the Result", and the group <code>agree</code> can be chosen</td></tr>
 </tbody></table>
 </div>
 <h2 id="references"><a class="header" href="#references">References</a></h2>

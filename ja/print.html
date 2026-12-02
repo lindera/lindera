@@ -3153,6 +3153,7 @@ fn main() -&gt; lindera::LinderaResult&lt;()&gt; {
 </tbody></table>
 </div>
 <p>友人と は「友人と一緒に」の意味で、訪ねた。 に係るはずです。モデルは、「友人と京都」であるかのように、京都の に係らせています。と は 2 つの名詞を並べる助詞でもあり、すぐ後ろの名詞が、いちばん近い候補になるためです。</p>
+<p>これは、起こりうる種類の誤りです。IPADIC は、と の後ろに名詞が来ると、意味によらず、2 つの名詞を並べる助詞の品詞（並立助詞）を付けます。そのため解析器には、友人と京都の が、「東京と京都」の 東京と京都の と同じに見えます。2 つを分けるのは意味（友人と都市は並ばない）で、形態素にも学習データにもそれはありません。同じデータで学習した CaboCha と J.DepP も、同じように誤ります。学習データの交差検証では、この種類の文節（並立助詞の と で終わり、係り先が次の文節でなく、並列でもないもの）93 個のうち、解析器が正しく係らせたのは 13 個です。試した手立ては、どれも本当の並列を悪くせずには良くなりませんでした（<a href="https://github.com/lindera/lindera/issues/1528">#1528</a>）。目印は点数です（次の節）。</p>
 <p><strong>2 通りに読める文</strong>: 美しい水車小屋の娘が歌った。</p>
 <div class="table-wrapper"><table><thead><tr><th></th><th>文節</th><th>係り先</th><th>点数</th></tr></thead><tbody>
 <tr><td>0</td><td>美しい</td><td>1 水車小屋の</td><td>0.572737</td></tr>
@@ -3166,6 +3167,7 @@ fn main() -&gt; lindera::LinderaResult&lt;()&gt; {
 <p>文節の点数は、その文節を係り先につないだ判定の点数です。解析器は、ある文節と、その後ろの候補について、前が後ろに係るかを判定し、点数が 0 より大きいときにつなぎます（<a href="lindera-dependency/./parsing.html#%E6%96%87%E3%82%92%E8%A7%A3%E6%9E%90%E3%81%99%E3%82%8B%E6%89%8B%E9%A0%86">文を解析する手順</a>）。</p>
 <ul>
 <li>0 に近い点数は、きわどい判定です。上の 友人と は 0.194373 で、このページの 0 より大きい点数の中でいちばん低く、これが誤っている係り受けです。</li>
+<li><strong>次の文節につながった と の文節は、点数が低いとよく誤っています</strong>。学習データの交差検証で、並立助詞の と で終わり、次の文節につながった文節は、点数が 0.25 未満で 49 個のうち 27 個、0.25 から 0.5 未満で 86 個のうち 22 個、0.5 以上で 271 個のうち 48 個が誤りでした（<a href="https://github.com/lindera/lindera/issues/1528">#1528</a>）。0.25 未満では、正しいより誤りのほうが多くなります。</li>
 <li>点数は確率ではありません。違うモデルの点数どうしは、比べられません。</li>
 <li><strong>判定をしていないところの点数は 0 です</strong>。文の最後の文節に係る文節と、最後の文節がそうです。それより前のどの候補にもつながらなかった文節で、残った係り先が最後の文節です。0 は、その係り受けが疑わしいという意味でも、確かだという意味でもありません。</li>
 </ul>
@@ -3640,7 +3642,7 @@ EOS
 </div>
 <p>学習したモデルは、対の重みを、決まった大きさの表に持ちます。対はこの表にハッシュで割り当てるので、同じ場所に当たった対は重みを共有します。対ごとに重みを持つ形も選べます（<code>--pairs exact</code>）。<a href="lindera-dependency/parsing.html#%E6%97%A2%E5%AE%9A%E3%81%AE%E9%81%B8%E3%81%B3%E6%96%B9">既定の選び方</a>を参照してください。</p>
 <h2 id="素性"><a class="header" href="#素性">素性</a></h2>
-<p>1 回の判定の素性は文字列で、名前は CaboCha と同じです。CaboCha に無い群が 1 つあります。ほとんどの素性は文節ごとに 1 回作り、判定のときに、見ている文節の分を組み合わせます。素性は並べ替えてあり、同じものは 1 つだけです。</p>
+<p>1 回の判定の素性は文字列で、名前は CaboCha と同じです。CaboCha に無い群が 2 つあります。ほとんどの素性は文節ごとに 1 回作り、判定のときに、見ている文節の分を組み合わせます。素性は並べ替えてあり、同じものは 1 つだけです。</p>
 <div class="table-wrapper"><table><thead><tr><th>群</th><th>素性</th><th>例</th></tr></thead><tbody>
 <tr><td><code>distance</code></td><td>係り元から係り先の候補までの文節の数。1、2〜5、6 以上</td><td><code>DIST:1</code>、<code>DIST:2-5</code>、<code>DIST:6-</code></td></tr>
 <tr><td><code>source</code></td><td>係り元の文節。主辞（<code>H</code>）、機能語（<code>F</code>）、最初の形態素（<code>L</code>）、最後の形態素（<code>R</code>）の表層、品詞の各階層（最初の <code>*</code> まで）、活用形。句読点と括弧。文節の中のすべての助詞。文の最初の文節か、最後の文節か</td><td><code>SHS:彼</code>、<code>SHP0:名詞</code>、<code>SFS:は</code>、<code>SRF:基本形</code>、<code>SPUNC:、</code>、<code>SOB:「</code>、<code>SOB:1</code>、<code>SCASE:は</code>、<code>SBOS:1</code></td></tr>
@@ -3650,13 +3652,15 @@ EOS
 <tr><td><code>children</code></td><td>すでに係り元に係った文節（<code>a:</code>）と、係り先の候補に係った文節（<code>A:</code>）。それぞれを機能語で表す。助詞・副詞・連体詞・接続詞なら表層、そうでなければ活用形、それも無ければ品詞</td><td><code>a:は</code>、<code>A:を</code>、<code>A:基本形</code>、<code>a:名詞-一般</code></td></tr>
 <tr><td><code>gap</code></td><td>係り元と係り先の候補の間の文節。句読点、括弧、機能語が助詞のときのその助詞。間で括弧が開くか閉じるか</td><td><code>GPUNC:、</code>、<code>GOB:「</code>、<code>GCASE:を</code>、<code>GNB:1</code>（どちらもない）、<code>GOB:1</code>、<code>GCB:1</code>、<code>GBB:1</code>（両方）</td></tr>
 <tr><td><code>after</code></td><td>係り元と係り先の候補の、主辞の直後の形態素（<code>N</code>）。表層、品詞の各階層、活用形</td><td><code>SNS:し</code>、<code>SNP0:動詞</code>、<code>SNF:連用形</code>、<code>DNS:こと</code></td></tr>
+<tr><td><code>agree</code></td><td>係り元と係り先の候補の主辞が一致するか。表層が同じか、品詞がどの階層まで同じか。既定の集合には入っていない</td><td><code>AGS:1</code>、<code>AGP0:1</code>、<code>AGP3:1</code></td></tr>
 </tbody></table>
 </div>
 <p>それまでの判定に左右されるのは、<code>children</code> の素性だけです。</p>
 <p><code>after</code> の群は、CaboCha のものではありません。CaboCha は、文節の中で機能語でない最後の語を主辞にします。<a href="lindera-dependency/./head_and_function_word.html">スキーマ</a>の主辞は内容語で、その 1 つ前の語になることがあります。利用 / し / た の 利用、読む / こと / を の 読む です。このとき、文節が全体として動詞なのか名詞なのかは、主辞の直後の語で分かります。解析器にはこの情報が要ります。この素性を足すと、主辞を内容語のままにして、CaboCha の主辞を使ったときと同じ精度になります。</p>
+<p><code>agree</code> の群も CaboCha のものではなく、既定の集合にも入っていません。1 つ目の素性は J.DepP のもので、2 つの主辞の表層が同じかどうか（並列の手がかり）です。ほかの素性は、品詞の階層を比べます。東京 と 京都（名詞,固有名詞,地域,一般）は 4 階層目まで一致し、友人 と 京都 は 1 階層目だけが一致します。この群は、「一緒に」の意味の と を解析器が並列と取り違える誤りのために試しました（<a href="https://github.com/lindera/lindera/issues/1528">#1528</a>。<a href="lindera-dependency/./reading_the_result.html#%E7%B5%90%E6%9E%9C%E3%82%92%E3%81%A9%E3%81%93%E3%81%BE%E3%81%A7%E4%BF%A1%E3%81%98%E3%81%A6%E3%82%88%E3%81%84%E3%81%8B">結果の読み方と使い方</a>を参照）。学習データの交差検証では、すべての係り受けでも、と で終わる文節でも、既定との差は偶然の範囲でした。この群で学習することはできます。<code>--features distance,source,target,left,right,children,gap,after,agree</code> と指定します。</p>
 <p>解析器のコードには、品詞の名前も列の番号も書いていません。主辞と機能語、品詞の階層、活用形、助詞（<code>Schema::particles</code>）、係った文節の素性に表層を使う語（<code>Schema::lexicalized</code>）、記号は、すべてスキーマから取ります。</p>
 <h3 id="素性の集合"><a class="header" href="#素性の集合">素性の集合</a></h3>
-<p>どの群を作るかは、文節の区切りのテンプレートと同じく、データです。<code>FeatureSet</code> は、群の名前をコンマでつないだ文字列で書きます。既定の <code>FeatureSet::default()</code> は全部の群を持ちます。</p>
+<p>どの群を作るかは、文節の区切りのテンプレートと同じく、データです。<code>FeatureSet</code> は、群の名前をコンマでつないだ文字列で書きます。既定の <code>FeatureSet::default()</code> は、<code>agree</code> を除く全部の群を持ちます。</p>
 <pre><code class="language-text">distance,source,target,left,right,children,gap,after
 </code></pre>
 <p><code>FeatureSet::cabocha()</code> は、ここから <code>after</code> を除いたものです。モデルファイルは、解析器の素性の集合を持ちます。</p>
@@ -3672,7 +3676,7 @@ EOS
 <tr><td>最後の文節への係りの点数</td><td>直前の判定の点数（関係のない値）</td><td>0</td><td>その判定は尋ねない</td></tr>
 </tbody></table>
 </div>
-<p>J.DepP には、CaboCha に無い素性があります。2 つの文節の主辞の表層が同じかどうか（並列の手がかり）と、括弧の有無ではなく釣り合いです。これらは入れていません。精度の目標に、これら無しで届いたためです。</p>
+<p>J.DepP には、CaboCha に無い素性があります。2 つの文節の主辞の表層が同じかどうか（並列の手がかり）と、括弧の有無ではなく釣り合いです。1 つ目は <code>agree</code> の群にあり、既定の集合には入っていません。偶然を超える効果が無かったためです（<a href="https://github.com/lindera/lindera/issues/1528">#1528</a>）。2 つ目は入れていません。精度の目標に、これ無しで届いたためです。</p>
 <h2 id="学習事例"><a class="header" href="#学習事例">学習事例</a></h2>
 <p>分類器は、解析器が尋ねる判定で学習します。<code>parser::instances</code> は、係り先が分かっている文でループを回し、分類器の代わりに正解に答えさせます。CaboCha の学習モードと同じです。1 回の判定が 1 件の事例で、その素性と、係り元が係り先の候補に係るかどうかを持ちます。<code>children</code> の素性は、その時点までの正解のものです。</p>
 <pre><pre class="playground"><code class="language-rust"><span class="boring">#![allow(unused)]
@@ -3756,7 +3760,7 @@ bytes: 6304266
 <tr><td><code>--cost</code></td><td><code>dcd</code> は <code>0.0015</code>、<code>pa</code> は <code>0.001</code></td><td>学習の 1 件の判定が重みに足せる上限</td></tr>
 <tr><td><code>--iterations</code></td><td><code>10</code></td><td><code>pa</code> のとき、学習の判定を回る回数</td></tr>
 <tr><td><code>--averaged</code></td><td>オフ</td><td><code>pa</code> のとき、判定ごとの重みの平均を使う</td></tr>
-<tr><td><code>--features</code></td><td>全部の群</td><td><a href="lindera-dependency/parsing.html#%E7%B4%A0%E6%80%A7%E3%81%AE%E9%9B%86%E5%90%88">素性の集合</a></td></tr>
+<tr><td><code>--features</code></td><td><code>agree</code> を除く全部の群</td><td><a href="lindera-dependency/parsing.html#%E7%B4%A0%E6%80%A7%E3%81%AE%E9%9B%86%E5%90%88">素性の集合</a></td></tr>
 <tr><td><code>--pairs</code></td><td><code>hashed</code></td><td><code>hashed</code> は、対が共有する決まった大きさの表。<code>exact</code> は、対ごとの重み</td></tr>
 <tr><td><code>--bits</code></td><td><code>22</code></td><td><code>hashed</code> のとき、表は 2^bits 個の重みを持つ</td></tr>
 <tr><td><code>--min-support</code></td><td><code>1</code></td><td><code>exact</code> のとき、対が重みを持つのに要る、学習の判定の数</td></tr>
@@ -17643,6 +17647,7 @@ model.write_dictionary(&amp;mut lex_out, &amp;mut conn_out, &amp;mut unk_out, &a
 <tr><td>文節の主辞は CaboCha のもの（最後の内容語）で、J.DepP のものではない。</td><td>索引や抽出で文節の代表にする語である。J.DepP は助動詞を主辞にすることがある。</td><td>#1422</td></tr>
 <tr><td>モデルは、素性を作るもの（スキーマ、列、テンプレート。解析器では素性の集合）を一緒に持つ。</td><td>学習と推論が食い違わない。</td><td>#1421、#1422、#1436</td></tr>
 <tr><td>解析器の素性は文字列で、名前は CaboCha と同じ（<code>SHS:</code>、<code>DFP0:</code>、<code>GCASE:</code>、<code>a:</code>）。解析と学習事例を、同じ 1 つの関数で作る。</td><td>CaboCha のモデルを、素性の名前を変えずに変換できる。学習の素性が、解析の素性と食い違わない。</td><td>#1436</td></tr>
+<tr><td>「一緒に」の意味の と を解析器が並列と取り違える誤り（友人と京都の）は、docs に書き、点数を目印として示す。解析器はこのために変えない。主辞を比べる群 <code>agree</code>（J.DepP の「表層が同じ」と同じ考え）は選べる群とし、既定の集合には入れない。</td><td>train の交差検証で、群 <code>agree</code> も、と の品詞を 1 つにする案も、既定との差は偶然の範囲である。この文節をより多く正しく係らせる J.DepP の tournament は、本当の並列とすべての係り受けを悪くする。2 つを分けるには意味が要り、形態素には無い。<a href="development/dependency_design.html#%E4%B8%A6%E5%88%97%E3%81%A7%E3%81%AA%E3%81%84-%E3%81%A8">並列でない と</a>を参照。</td><td><a href="https://github.com/lindera/lindera/issues/1528">#1528</a></td></tr>
 <tr><td>モデルがどの群の素性を使うかは、コードではなくデータ（素性の集合）にする。</td><td>文節の区切りのテンプレートと同じく、コードを変えずに素性の集合を比べられる。</td><td>#1436</td></tr>
 <tr><td>助詞と、係った文節の素性に表層を使う機能語は、スキーマのパターンにする。</td><td>解析器に、品詞の名前も列の番号も書かない。スキーマはモデルのバイト列に入る。</td><td>#1436</td></tr>
 <tr><td>分類器は、2 段のインターフェースの裏に置く。素性の文字列に番号を返す段と、1 回の判定の番号に点数を付ける段。</td><td>CaboCha と同じく、文節の文字列を文ごとに 1 回だけ引く。重みの持ち方を、解析器を変えずに変えられる。</td><td>#1436</td></tr>
@@ -18005,6 +18010,58 @@ model.write_dictionary(&amp;mut lex_out, &amp;mut conn_out, &amp;mut unk_out, &a
 <tr><td>コマンドを、test の 543 文のテキストを 100 回繰り返した入力で。既定のモデルと、埋め込んだ IPADIC</td><td>テキストからラティス形式まで、毎秒約 6,600 文。辞書とモデルの読み込みは 5 ミリ秒</td><td>スクリプト: <code>parse_speed.sh</code></td></tr>
 </tbody></table>
 </div>
+<h3 id="並列でない-と"><a class="header" href="#並列でない-と">並列でない と</a></h3>
+<p><a href="https://github.com/lindera/lindera/issues/1528">#1528</a> で、解析器のある種類の誤りを調べました。私は友人と京都の古い寺を訪ねた。 では、友人と（友人と一緒に）が、「友人と京都」であるかのように 京都の に係ります。IPADIC は、と の後ろに名詞が来ると、意味によらず 並立助詞 の品詞を付けるので、解析器には 東京と京都の と同じに見えます。偶然を超えて良くなる候補は無く、解析器は変えません。</p>
+<p>種類は、<code>to_bunsetsu.py</code> が、と で終わる文節について数えます。<strong>この種類</strong>は、係り先が次の文節でないもの。<strong>「一緒に」型</strong>は、そのうち 並立助詞 の と で、係り受けが <code>D</code> のもので、Issue の誤りです。<strong>本当の並列</strong>は、次の文節に <code>P</code> で係るものです。</p>
+<div class="table-wrapper"><table><thead><tr><th>ファイル</th><th>と で終わる</th><th>この種類</th><th>「一緒に」型</th><th>本当の並列</th></tr></thead><tbody>
+<tr><td>train</td><td>2,326</td><td>518</td><td>93</td><td>346</td></tr>
+<tr><td>dev</td><td>173</td><td>35</td><td>5</td><td>31</td></tr>
+<tr><td>test</td><td>200</td><td>45</td><td>6</td><td>25</td></tr>
+<tr><td>PUD</td><td>446</td><td>141</td><td>7</td><td>77</td></tr>
+</tbody></table>
+</div>
+<p><strong>3 つの解析器</strong>を、正解の文節の上で、dev / test / PUD で比べました。この種類は、どの解析器でも誤りの 2%〜4% です。同じデータで学習した CaboCha と J.DepP も、同じように苦手です。J.DepP は、2 つの主辞の表層が同じかの素性を持っています。</p>
+<div class="table-wrapper"><table><thead><tr><th>解析器</th><th>この種類</th><th>「一緒に」型</th><th>level 1 の誤り</th><th>うちこの種類</th></tr></thead><tbody>
+<tr><td>Lindera</td><td>27/35、28/45、104/141</td><td>4/5、1/6、2/7</td><td>361、450、998</td><td>8、17、37</td></tr>
+<tr><td>CaboCha</td><td>25/35、26/45、104/141</td><td>3/5、1/6、1/7</td><td>370、456、1,004</td><td>10、19、37</td></tr>
+<tr><td>J.DepP</td><td>27/35、29/45、106/141</td><td>3/5、2/6、0/7</td><td>360、448、975</td><td>8、16、35</td></tr>
+</tbody></table>
+</div>
+<p><strong>候補</strong>を、train の交差検証で、<code>train-parser</code> の既定の設定で比べました（<code>parser_experiments.sh comitative</code>）。正しく係った文節の数と、同じ文節での既定との McNemar の正確検定です。規則は、計測の前に決めました。この種類が p &lt; 0.05 で良くなり、すべての係り受けが偶然を超えて悪くならず、本当の並列が p &lt; 0.05 で悪くならず、モデルファイルの増え方が 5% 以下なら、その候補を既定にします。</p>
+<div class="table-wrapper"><table><thead><tr><th>設定</th><th>この種類（518）</th><th>「一緒に」型（93）</th><th>本当の並列（346）</th><th>すべての係り受け（49,372）</th></tr></thead><tbody>
+<tr><td>既定</td><td>310</td><td>13</td><td>325</td><td>44,027</td></tr>
+<tr><td>群 <code>agree</code></td><td>314、p = 0.39</td><td>14、p = 1.00</td><td>325、p = 1.00</td><td>44,043、p = 0.43</td></tr>
+<tr><td>並立助詞 の と を 格助詞 の と に書き換え</td><td>302、p = 0.18</td><td>15、p = 0.50</td><td>323、p = 0.75</td><td>44,028、p = 1.00</td></tr>
+<tr><td>J.DepP、shift-reduce（<code>jdepp_parser_cv.sh</code>）</td><td>285</td><td>4</td><td>330</td><td>43,944</td></tr>
+<tr><td>J.DepP、backward（J.DepP の shift-reduce と比べて）</td><td>224、p &lt; 0.0001</td><td>3、p = 1.00</td><td>336、p = 0.21</td><td>42,829、p &lt; 0.0001</td></tr>
+<tr><td>J.DepP、tournament（同）</td><td>297、p = 0.21</td><td>13、p = 0.0039</td><td>315、p = 0.0081</td><td>43,627、p &lt; 0.0001</td></tr>
+</tbody></table>
+</div>
+<p>train の全部で、区切りと一緒に学習したときの、dev / test / PUD の level 1 と一貫の精度です。</p>
+<div class="table-wrapper"><table><thead><tr><th>設定</th><th>level 1</th><th>一貫</th><th>モデルファイル</th></tr></thead><tbody>
+<tr><td>既定</td><td>90.09、88.66、88.72</td><td>85.55、84.72、86.11</td><td>6,304,266 バイト</td></tr>
+<tr><td>群 <code>agree</code></td><td>90.11、88.81、88.81</td><td>85.58、84.93、86.19</td><td>6,304,723 バイト</td></tr>
+<tr><td>並立助詞 の と を 格助詞 の と に書き換え</td><td>89.98、88.63、88.87</td><td>85.22、84.77、86.29</td><td>6,303,403 バイト</td></tr>
+</tbody></table>
+</div>
+<p><strong>点数</strong>。交差検証で、並立助詞 の と で終わり、既定が次の文節につないだ文節を、その判定の点数ごとに、正しいものと誤りに分けました。</p>
+<div class="table-wrapper"><table><thead><tr><th>点数</th><th>正しい</th><th>誤り</th></tr></thead><tbody>
+<tr><td>0（判定なし）</td><td>12</td><td>0</td></tr>
+<tr><td>0.25 未満</td><td>22</td><td>27</td></tr>
+<tr><td>0.25 から 0.5</td><td>64</td><td>22</td></tr>
+<tr><td>0.5 から 0.75</td><td>83</td><td>25</td></tr>
+<tr><td>0.75 から 1.0</td><td>60</td><td>15</td></tr>
+<tr><td>1.0 から 1.5</td><td>66</td><td>7</td></tr>
+<tr><td>1.5 以上</td><td>14</td><td>1</td></tr>
+</tbody></table>
+</div>
+<p><strong>決定: どの候補も採りません。</strong></p>
+<ul>
+<li>群 <code>agree</code> も、と の品詞を 1 つにする案も、この種類でもすべての係り受けでも、既定との差は偶然の範囲です。品詞は、東京 と 京都 と同じく、友人 と 寺（名詞,一般）でも一致します。ここで誤りのもとになる 並立助詞 の区別は、ほかでは役に立っています。</li>
+<li>候補の係り先を比べて選ぶ J.DepP の tournament は、「一緒に」型を 4 個ではなく 13 個正しく係らせますが、本当の並列を 15 個多く誤り、全体でも正しい係り受けが減ります。係り先を遠くに寄せるだけで、2 つを分けてはいません。Lindera でこの決め方を作ることはしません。</li>
+<li>2 つを分けるのは意味です（友人と都市は並ばない、訪ねる は同行者を取る）。形態素にも、学習データの 93 個の例にも、それはありません。学習データを増やす案は測っていません。スクリプトは UD Japanese-GSD だけを使います。</li>
+<li>「結果の読み方と使い方」に、この誤りと、目印としての点数を書きます。点数が 0.25 未満なら、こうした文節は正しいより誤りのほうが多くなります。群 <code>agree</code> は、ここの数字を作り直せるように、学習で選べる群として残します。</li>
+</ul>
 <h3 id="モデルファイル-1"><a class="header" href="#モデルファイル-1">モデルファイル</a></h3>
 <p>既定の区切りのモデルを、AMD Ryzen AI Max+ 395 の 1 コアで、Rust 1.100.0 を使って測りました。区切りは、train の 7,024 文で測り、7 回のうち最も速い回の値です。</p>
 <div class="table-wrapper"><table><thead><tr><th>数字</th><th>値</th><th>出どころ</th></tr></thead><tbody>
@@ -18056,6 +18113,7 @@ model.write_dictionary(&amp;mut lex_out, &amp;mut conn_out, &amp;mut unk_out, &a
 <tr><td><a href="https://github.com/lindera/lindera/issues/1466">#1466</a></td><td>mecab-jumandic から作る JUMAN の辞書</td><td>済み</td></tr>
 <tr><td><a href="https://github.com/lindera/lindera/issues/1464">#1464</a></td><td>J.DepP の区切りがどこで勝っているか、ここの区切りが同じだけ良くなるか</td><td>済み。差は偶然の範囲で、既定は変えない</td></tr>
 <tr><td><a href="https://github.com/lindera/lindera/issues/1529">#1529</a></td><td>収束判定を厳しくすると区切りがどう変わるか</td><td>済み。偶然を超える差はなく、既定は変えない。許容値は設定にした</td></tr>
+<tr><td><a href="https://github.com/lindera/lindera/issues/1528">#1528</a></td><td>「一緒に」の意味の と を並列と取り違える誤り</td><td>済み。偶然を超えて良くなる候補は無い。誤りと点数の目安は「結果の読み方と使い方」に書き、群 <code>agree</code> は選べる</td></tr>
 </tbody></table>
 </div>
 <h2 id="参考"><a class="header" href="#参考">参考</a></h2>
