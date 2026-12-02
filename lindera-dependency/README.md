@@ -89,7 +89,7 @@ The dictionary that is loaded has to be the one the model names. With
 lattice format, tokenized or segmented already. An empty line gives `EOS`
 alone. The chapter of the documentation has the options, and what is kept
 of CaboCha's. On the text of the test file of UD Japanese-GSD the command
-writes about 6,600 sentences per second
+writes about 6,800 sentences per second
 (`scripts/dependency/parse_speed.sh`).
 
 ## Training data
@@ -969,7 +969,8 @@ What follows from it:
 | 1 byte (`i8`) | 90.11% (3,281 / 3,641) | 88.53% (3,512 / 3,967) | 6,258,554 |
 
 - The table decides the speed. On the 542 sentences of the test file, on one
-  core (`scripts/dependency/parser_experiments.sh speed`):
+  core, with the model of Lindera 7.1
+  (`scripts/dependency/parser_experiments.sh speed`):
 
 | Pairs | Weights | Bytes of the file | Reading, microseconds | Parsing, sentences per second | Chunking and parsing |
 | --- | --- | --- | --- | --- | --- |

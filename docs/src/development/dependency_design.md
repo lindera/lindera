@@ -441,9 +441,12 @@ Level 1 is the share of the bunsetsu, but the last of each sentence, with the ri
 | The default model | 6,258,554 bytes with the chunker; 62,380 feature strings; 19 passes, 21,374 support vectors of 66,000 decisions; about 3 seconds; the same bytes when trained twice | Script: `parser_experiments.sh final` |
 | The model for IPADIC after #1507 and #1499 (Lindera 7.2) | Level 1: dev 90.09% (3,280 / 3,641), test 88.66% (3,517 / 3,967), PUD 88.72% (7,851 / 8,849). End to end: 85.53% (3,114 / 3,641), 84.57% (3,355 / 3,967), 86.07% (7,616 / 8,849). Chunking F 96.93, 96.89, 98.03. 6,304,265 bytes, of which the chunker 309,774. Against the model of 7.1, no pair of outputs differs (McNemar p = 0.14 or more); the rows above are those of 7.1 | Script: `build_model.sh`, `model_accuracy.py` |
 | The models for UniDic after #1507 and #1499 | End to end on dev, test, PUD: `unidic` 84.98%, 84.81%, 85.97%; `unidic-cwj` 83.98%, 84.58%, 85.60%; `unidic-csj` 84.69%, 84.68%, 85.45%. Chunking F: 97.07, 97.11, 98.03; 96.52, 96.88, 97.81; 96.67, 96.91, 97.70. Against the models of 7.1, no pair differs (p = 0.09 or more) | The same |
-| The default model on the 542 sentences of test, one core of an AMD Ryzen AI Max+ 395 | Read in 2,732 microseconds; chunking 20,354, parsing 16,678, both 8,718 sentences per second | Script: `parser_experiments.sh speed` |
+| The default model of Lindera 7.1 on the 542 sentences of test, one core of an AMD Ryzen AI Max+ 395 | Read in 2,732 microseconds; chunking 20,354, parsing 16,678, both 8,718 sentences per second | Script: `parser_experiments.sh speed` |
 | The same with the other tables of the pairs | Hashed, four bytes: 19,028,606 bytes, parsing 13,375. A weight for every pair, one byte: 24,514,594 bytes, 2,741; four bytes: 38,162,167 bytes, 2,679 | Script: `parser_experiments.sh speed` |
-| The command on the text of the 543 sentences of test, repeated 100 times, with the default model and the embedded IPADIC | About 6,600 sentences per second from the text to the lattice format; 5 ms to load the dictionary and the model | Script: `parse_speed.sh` |
+| The command on the text of the 543 sentences of test, repeated 100 times, with the default model of Lindera 7.1 and the embedded IPADIC | About 6,600 sentences per second from the text to the lattice format; 5 ms to load the dictionary and the model | Script: `parse_speed.sh` |
+| The models of Lindera 7.2 and of 7.1 on the test file, in turn in one session, the median of seven runs of each ([#1522](https://github.com/lindera/lindera/issues/1522)); with Rust 1.100.1 | IPADIC, 7.2: read in 2,851 microseconds; chunking 19,449, parsing 16,587, both 8,530 sentences per second. 7.1: 2,799; 19,883, 16,387, 8,642. `unidic`, 7.2: 2,690; 12,828, 16,703, 6,791. 7.1: 2,648; 13,029, 16,500, 6,938. `unidic-cwj`, 7.2: 2,688; 12,970, 16,407, 6,881. 7.1: 2,646; 13,140, 16,525, 6,936. `unidic-csj`, 7.2: 2,718; 12,985, 16,658, 6,948. 7.1: 2,653; 13,129, 16,518, 6,892. The model of 7.2 is the slower at chunking in 26 of the 28 pairs of runs, in both orders of the two models; the runs of a model are 2% to 8.5% apart | Script: `model_speed/` |
+| The other tables of the pairs with the model of 7.2, the median of three runs | Hashed, four bytes: 19,073,931 bytes, parsing 14,438. A weight for every pair, one byte: 24,590,526 bytes, 2,742; four bytes: 38,254,779 bytes, 2,689 | Script: `parser_experiments.sh speed` for the files, `model_speed/` |
+| The command with the models of 7.2, as above, one run | IPADIC: 6,778 sentences per second from the text, 5.5 ms to load. `unidic`: 5,268 and 5.6 ms; `unidic-cwj`: 4,506 and 5.6 ms; `unidic-csj`: 4,539 and 6.2 ms. With the models of 7.1 in the same session: 6,872, 5,281, 4,606 and 4,578. A dictionary directory is mapped into memory and not read ahead, since the command is `lindera dependency parse` ([#1484](https://github.com/lindera/lindera/pull/1484)); the 59 ms, 388 ms and 389 ms recorded for UniDic before were of `lindera-dependency parse`, a build without `mmap` | Script: `parse_speed.sh` |
 
 ### A と that is no coordination
 
@@ -540,7 +543,7 @@ A coordination with や is attached as `nmod` (492 of the 525 や of train), a m
 
 ### Model file
 
-The default chunker model, on one core of an AMD Ryzen AI Max+ 395, with Rust 1.100.0. Chunking is measured on the 7,024 sentences of the train file, the best of seven rounds.
+The default chunker model of Lindera 7.1, on one core of an AMD Ryzen AI Max+ 395, with Rust 1.100.0. Chunking is measured on the 7,024 sentences of the train file, the best of seven rounds.
 
 | Number | Value | From |
 | --- | --- | --- |
@@ -549,12 +552,13 @@ The default chunker model, on one core of an AMD Ryzen AI Max+ 395, with Rust 1.
 | Time to read the file, with every check | 228 microseconds | Script: `model_speed/` |
 | Chunking with the model in memory (a hash table of the standard library) | 18,223 sentences per second | Script: `model_speed/` |
 | Chunking with the model on the bytes of the file | 16,896 sentences per second | Script: `model_speed/` |
+| The same three with the chunker of Lindera 7.2 (309,775 bytes, 5,408 feature strings), the median of three runs, with Rust 1.100.1 ([#1522](https://github.com/lindera/lindera/issues/1522)) | 295 microseconds; 18,172 sentences per second in memory, 16,599 on the bytes of the file | Script: `model_speed/` |
 | The same, with a binary search over the sorted strings and no slots | 11,103 sentences per second, against 18,274 in memory in the same run; 196,311 bytes | A variant of the code of #1437, not kept |
 | The same, with three slots for two strings, modulo their number | 14,821 sentences per second, against 18,326 in memory in the same run; 222,267 bytes | A variant of the code of #1437, not kept |
 
 ### Token filter
 
-`lindera tokenize` with the embedded IPADIC and the default model, on the text of the test file of UD Japanese-GSD repeated 20 times (10,860 sentences, 252,880 tokens), MeCab output, on one core of an AMD Ryzen AI Max+ 395, with Rust 1.100.0. The fastest of five runs, without the time of the same command on an empty input.
+`lindera tokenize` with the embedded IPADIC and the default model of Lindera 7.1, on the text of the test file of UD Japanese-GSD repeated 20 times (10,860 sentences, 252,880 tokens), MeCab output, on one core of an AMD Ryzen AI Max+ 395, with Rust 1.100.0. The fastest of five runs, without the time of the same command on an empty input.
 
 | Number | Value | From |
 | --- | --- | --- |
@@ -562,6 +566,7 @@ The default chunker model, on one core of an AMD Ryzen AI Max+ 395, with Rust 1.
 | With the filter | About 180,000 tokens per second, 7,700 sentences per second | Script: `filter_speed.sh` |
 | What the filter adds to a token | About 5.2 microseconds; about 78,000 instructions | Script: `filter_speed.sh`; the instructions with `perf stat`, not kept as a script |
 | Making the filter, which reads the model | About 4 ms | Script: `filter_speed.sh` |
+| The same four with the model of Lindera 7.2, one run, with Rust 1.100.1 ([#1522](https://github.com/lindera/lindera/issues/1522)) | 2,936,777 tokens per second without the filter; 179,748 with it, 7,719 sentences per second; 5.2 microseconds a token; 4.7 ms to make the filter. With the model of 7.1 in the same session: 2,829,268; 177,548 and 7,625; 5.3; 4.1. With `unidic`, `unidic-cwj` and `unidic-csj`, the filter adds 6.3, 6.5 and 6.5 microseconds with the models of 7.2, and 6.3, 6.6 and 6.5 with those of 7.1 | Script: `filter_speed.sh` |
 | The filter against `lindera dependency parse` | The same bunsetsu, heads, roles and scores for the 12,644 tokens of the 543 sentences | A comparison of the two outputs, not kept as a script |
 | A token without a dependency, against Lindera before the field | At most 0.35% more instructions on 15 workloads; one pointer more in a token | `perf stat`, in the pull request of the field (#1449) |
 
