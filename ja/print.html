@@ -18073,7 +18073,7 @@ model.write_dictionary(&amp;mut lex_out, &amp;mut conn_out, &amp;mut unk_out, &a
 </ul>
 <h3 id="係り受けの種類"><a class="header" href="#係り受けの種類">係り受けの種類</a></h3>
 <p><a href="https://github.com/lindera/lindera/issues/1527">#1527</a> で、解析器が係り先に加えて係り受けの種類も出すべきかを調べました。並列の <code>P</code> のことで、今は CaboCha と同じく、どの係り受けにも <code>D</code> を付けています。種類は出さないことにしました。</p>
-<p><strong>学習データにあるもの</strong>（<code>arc_types.py kinds</code>）。変換は、UD Japanese-GSD が関係 <code>conj</code> で付けた並列の要素の間の係りに <code>P</code> を付けます（train の <code>conj</code> は 523 語）。<code>A</code> と <code>I</code> は、どのファイルにもありません。</p>
+<p><strong>学習データにあるもの</strong>（<code>arc_types.py kinds</code>）。変換は、UD Japanese-GSD が関係 <code>conj</code> で付けた並列の要素の間の係りに <code>P</code> を付けます（train では 523 語）。<code>A</code> と <code>I</code> は、どのファイルにもありません。</p>
 <div class="table-wrapper"><table><thead><tr><th>ファイル</th><th><code>P</code> の係り</th><th>係り先が次の文節</th><th>係り元が 並立助詞 の と、格助詞 の と で終わる</th><th>や で終わる文節のうち <code>P</code></th></tr></thead><tbody>
 <tr><td>train</td><td>489</td><td>366</td><td>386、74</td><td>514 のうち 0</td></tr>
 <tr><td>dev</td><td>42</td><td>33</td><td>32、8</td><td>39 のうち 0</td></tr>
