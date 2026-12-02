@@ -333,7 +333,7 @@ fn main() -&gt; lindera::LinderaResult&lt;()&gt; {
 ？    1  0  None  other
 </code></pre>
 <p>The columns are the surface, the sentence, the bunsetsu, the head and the role. The period and the <code>！</code> inside the brackets end nothing; the second sentence starts at 本当, and its bunsetsu is number 0 again.</p>
-<p>An opening bracket that nothing in the text closes is no bracket: the sentences after <code>:(</code> or after a <code>（</code> without its <code>）</code> are cut as the ones before it. Lindera 7.2.0 kept the rest of the text in one sentence.</p>
+<p>An opening bracket that nothing in the text closes is no bracket: the sentences after <code>:(</code> or after a <code>（</code> without its <code>）</code> are cut as the ones before it. Lindera 7.2.0 kept the rest of the text in one sentence after such a <code>（</code>, and after <code>:(</code> with UniDic, which gives <code>(</code> as a word of its own. IPADIC gives <code>:(</code> as one word, which 7.2.0 read as no bracket.</p>
 <h2 id="where-the-filter-goes"><a class="header" href="#where-the-filter-goes">Where the filter goes</a></h2>
 <p>Put the filter first among the token filters. The model reads the tokens as the dictionary gave them, and the filters after it see the tokens it wrote on: in the configuration above, <code>japanese_stop_tags</code> removes the particles, and the tokens that are left keep their <code>dependency</code>.</p>
 <p>Tokens that an earlier filter removed or joined are refused:</p>
