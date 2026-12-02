@@ -165,6 +165,7 @@
 - [Migration v6 to v7](./migration_v6_to_v7.md)
 - [Migration v7.0 to v7.1](./migration_v7_0_to_v7_1.md)
 - [Migration v7.1 to v7.2](./migration_v7_1_to_v7_2.md)
+- [Migration v7.2 to v7.3](./migration_v7_2_to_v7_3.md)
 
 ---
 

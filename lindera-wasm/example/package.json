@@ -1,6 +1,6 @@
 {
   "name": "lindera-wasm-example",
-  "version": "7.2.0",
+  "version": "7.3.0",
   "description": "Example project for Lindera WASM",
   "scripts": {
     "start": "webpack serve --config webpack.config.js",
