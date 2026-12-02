@@ -277,7 +277,7 @@ lindera dependency parse --model ipadic.model --input-layer bunsetsu \
 </div>
 <p>CaboCha's own tools read the output (<a href="https://github.com/lindera/lindera/issues/1433">#1433</a>): <code>cabocha-system-eval</code> counts on it what <a href="./evaluation.html"><code>evaluate</code></a> counts, and <code>cabocha -I 2</code> takes it as its input with bunsetsu.</p>
 <h2 id="speed"><a class="header" href="#speed">Speed</a></h2>
-<p>On the text of the test file of UD Japanese-GSD (543 sentences), with the default model and the embedded IPADIC, the command writes about 6,600 sentences per second, from the text to the lattice format. Loading the dictionary and the model takes about 5 ms. The numbers depend on the machine; <code>scripts/dependency/parse_speed.sh</code> measures them.</p>
+<p>On the text of the test file of UD Japanese-GSD (543 sentences), with the default model of Lindera 7.2 and the embedded IPADIC, the command writes about 6,800 sentences per second, from the text to the lattice format. Loading the dictionary and the model takes about 6 ms. The numbers depend on the machine; <code>scripts/dependency/parse_speed.sh</code> measures them.</p>
 <h2 id="lindera-tokenize"><a class="header" href="#lindera-tokenize"><code>lindera tokenize</code></a></h2>
 <p><code>lindera tokenize</code> runs the parser as a token filter: see <a href="./token_filter.html">Token Filter</a>. It writes the result on the tokens of its JSON output, not the lattice format. The <code>lindera</code> command has the filter in its default build, from 7.1.0 on, as it has <code>lindera dependency</code>.</p>
 

@@ -569,9 +569,12 @@
 <tr><td>既定のモデル</td><td>区切りを含めて 6,258,554 バイト。素性の文字列 62,380 個。19 回り、66,000 件の判定のうちサポートベクター 21,374 件。約 3 秒。2 回学習して同じバイト列</td><td>スクリプト: <code>parser_experiments.sh final</code></td></tr>
 <tr><td>#1507 と #1499 の後の IPADIC のモデル（Lindera 7.2）</td><td>level 1: dev 90.09%（3,280 / 3,641）、test 88.66%（3,517 / 3,967）、PUD 88.72%（7,851 / 8,849）。end to end: 85.53%（3,114 / 3,641）、84.57%（3,355 / 3,967）、86.07%（7,616 / 8,849）。区切りの F は 96.93、96.89、98.03。6,304,265 バイトで、そのうち区切りは 309,774 バイト。7.1 のモデルと比べて、差のある組は無い（McNemar の p は 0.14 以上）。上の行は 7.1 の値</td><td>スクリプト: <code>build_model.sh</code>、<code>model_accuracy.py</code></td></tr>
 <tr><td>#1507 と #1499 の後の UniDic のモデル</td><td>dev・test・PUD の end to end: <code>unidic</code> 84.98%、84.81%、85.97%。<code>unidic-cwj</code> 83.98%、84.58%、85.60%。<code>unidic-csj</code> 84.69%、84.68%、85.45%。区切りの F: 97.07、97.11、98.03。96.52、96.88、97.81。96.67、96.91、97.70。7.1 のモデルと比べて、差のある組は無い（p は 0.09 以上）</td><td>同じ</td></tr>
-<tr><td>既定のモデルを test の 542 文で。AMD Ryzen AI Max+ 395 の 1 コア</td><td>読み込み 2,732 マイクロ秒。区切り毎秒 20,354 文、解析 16,678 文、両方で 8,718 文</td><td>スクリプト: <code>parser_experiments.sh speed</code></td></tr>
+<tr><td>Lindera 7.1 の既定のモデルを test の 542 文で。AMD Ryzen AI Max+ 395 の 1 コア</td><td>読み込み 2,732 マイクロ秒。区切り毎秒 20,354 文、解析 16,678 文、両方で 8,718 文</td><td>スクリプト: <code>parser_experiments.sh speed</code></td></tr>
 <tr><td>同じものを、対のほかの持ち方で</td><td>ハッシュ・4 バイト: 19,028,606 バイト、解析 13,375 文。対ごとの重み・1 バイト: 24,514,594 バイト、2,741 文。4 バイト: 38,162,167 バイト、2,679 文</td><td>スクリプト: <code>parser_experiments.sh speed</code></td></tr>
-<tr><td>コマンドを、test の 543 文のテキストを 100 回繰り返した入力で。既定のモデルと、埋め込んだ IPADIC</td><td>テキストからラティス形式まで、毎秒約 6,600 文。辞書とモデルの読み込みは 5 ミリ秒</td><td>スクリプト: <code>parse_speed.sh</code></td></tr>
+<tr><td>コマンドを、test の 543 文のテキストを 100 回繰り返した入力で。Lindera 7.1 の既定のモデルと、埋め込んだ IPADIC</td><td>テキストからラティス形式まで、毎秒約 6,600 文。辞書とモデルの読み込みは 5 ミリ秒</td><td>スクリプト: <code>parse_speed.sh</code></td></tr>
+<tr><td>Lindera 7.2 と 7.1 のモデルを test で。1 回の計測の中で交互に測り、それぞれ 7 回の中央値（<a href="https://github.com/lindera/lindera/issues/1522">#1522</a>）。Rust 1.100.1</td><td>IPADIC の 7.2: 読み込み 2,851 マイクロ秒。区切り毎秒 19,449 文、解析 16,587 文、両方で 8,530 文。7.1: 2,799。19,883、16,387、8,642。<code>unidic</code> の 7.2: 2,690。12,828、16,703、6,791。7.1: 2,648。13,029、16,500、6,938。<code>unidic-cwj</code> の 7.2: 2,688。12,970、16,407、6,881。7.1: 2,646。13,140、16,525、6,936。<code>unidic-csj</code> の 7.2: 2,718。12,985、16,658、6,948。7.1: 2,653。13,129、16,518、6,892。28 組の計測のうち 26 組で、7.2 のモデルのほうが区切りが遅い（2 つのモデルの順を入れ替えても同じ）。1 つのモデルの計測は、2% から 8.5% の幅で変わる</td><td>スクリプト: <code>model_speed/</code></td></tr>
+<tr><td>7.2 のモデルを、対のほかの持ち方で。3 回の中央値</td><td>ハッシュ・4 バイト: 19,073,931 バイト、解析 14,438 文。対ごとの重み・1 バイト: 24,590,526 バイト、2,742 文。4 バイト: 38,254,779 バイト、2,689 文</td><td>スクリプト: ファイルは <code>parser_experiments.sh speed</code>、計測は <code>model_speed/</code></td></tr>
+<tr><td>コマンドを、上と同じ入力で、7.2 のモデルで。1 回の計測</td><td>IPADIC: テキストから毎秒 6,778 文、読み込み 5.5 ミリ秒。<code>unidic</code>: 5,268 文と 5.6 ミリ秒。<code>unidic-cwj</code>: 4,506 文と 5.6 ミリ秒。<code>unidic-csj</code>: 4,539 文と 6.2 ミリ秒。同じ計測の中の 7.1 のモデルは、6,872、5,281、4,606、4,578 文。コマンドが <code>lindera dependency parse</code> になってから（<a href="https://github.com/lindera/lindera/pull/1484">#1484</a>）、辞書のディレクトリはメモリにマップされ、先には読まれない。以前に UniDic で記録した 59 ミリ秒、388 ミリ秒、389 ミリ秒は、<code>mmap</code> を持たないビルドの <code>lindera-dependency parse</code> の値</td><td>スクリプト: <code>parse_speed.sh</code></td></tr>
 </tbody></table>
 </div>
 <h3 id="並列でない-と"><a class="header" href="#並列でない-と">並列でない と</a></h3>
@@ -655,24 +658,26 @@
 <li>出力は、プログラムが読む CaboCha の出力のままにします。「結果の読み方と使い方」と「学習データ」に、<code>P</code> が無い理由を書きます。</li>
 </ul>
 <h3 id="モデルファイル"><a class="header" href="#モデルファイル">モデルファイル</a></h3>
-<p>既定の区切りのモデルを、AMD Ryzen AI Max+ 395 の 1 コアで、Rust 1.100.0 を使って測りました。区切りは、train の 7,024 文で測り、7 回のうち最も速い回の値です。</p>
+<p>Lindera 7.1 の既定の区切りのモデルを、AMD Ryzen AI Max+ 395 の 1 コアで、Rust 1.100.0 を使って測りました。区切りは、train の 7,024 文で測り、7 回のうち最も速い回の値です。</p>
 <div class="table-wrapper"><table><thead><tr><th>数字</th><th>値</th><th>出どころ</th></tr></thead><tbody>
 <tr><td>既定の区切りを入れたモデルファイル</td><td>261,857 バイト、素性の文字列 4,325 個。2 回学習して同じバイト列。F は変わらず 96.85、96.92、98.04</td><td>スクリプト: <code>chunker_experiments.sh default</code></td></tr>
 <tr><td>モデルファイルの上の区切りと、それより前の区切りだけのファイル</td><td>dev・test・PUD の出力が、同じ行</td><td>#1437 の前後の <code>chunk</code> の出力を <code>cmp</code> で比べた。スクリプトは残していない</td></tr>
 <tr><td>ファイルの読み込みの時間（すべての検査を含む）</td><td>228 マイクロ秒</td><td>スクリプト: <code>model_speed/</code></td></tr>
 <tr><td>モデルをメモリに持った区切り（標準ライブラリのハッシュ表）</td><td>毎秒 18,223 文</td><td>スクリプト: <code>model_speed/</code></td></tr>
 <tr><td>モデルをファイルのバイト列の上で読む区切り</td><td>毎秒 16,896 文</td><td>スクリプト: <code>model_speed/</code></td></tr>
+<tr><td>同じ 3 つを、Lindera 7.2 の区切り（309,775 バイト、素性の文字列 5,408 個）で。3 回の中央値、Rust 1.100.1（<a href="https://github.com/lindera/lindera/issues/1522">#1522</a>）</td><td>295 マイクロ秒。メモリに持った場合は毎秒 18,172 文、ファイルのバイト列の上では毎秒 16,599 文</td><td>スクリプト: <code>model_speed/</code></td></tr>
 <tr><td>同じものを、枠を持たず、並べ替えた文字列の二分探索で引いた場合</td><td>毎秒 11,103 文。同じ回のメモリ上は 18,274 文。196,311 バイト</td><td>#1437 のコードの変種。残していない</td></tr>
 <tr><td>同じものを、文字列 2 つに枠 3 つとし、枠の数で割った余りを使った場合</td><td>毎秒 14,821 文。同じ回のメモリ上は 18,326 文。222,267 バイト</td><td>#1437 のコードの変種。残していない</td></tr>
 </tbody></table>
 </div>
 <h3 id="トークンフィルター"><a class="header" href="#トークンフィルター">トークンフィルター</a></h3>
-<p>埋め込んだ IPADIC と既定のモデルで、<code>lindera tokenize</code> を、UD Japanese-GSD の test のテキストを 20 回繰り返したもの（10,860 文、252,880 トークン）に対して、MeCab 形式の出力で測りました。AMD Ryzen AI Max+ 395 の 1 コア、Rust 1.100.0 です。5 回のうち最も速い回の値から、同じコマンドの空の入力での時間を引いています。</p>
+<p>埋め込んだ IPADIC と Lindera 7.1 の既定のモデルで、<code>lindera tokenize</code> を、UD Japanese-GSD の test のテキストを 20 回繰り返したもの（10,860 文、252,880 トークン）に対して、MeCab 形式の出力で測りました。AMD Ryzen AI Max+ 395 の 1 コア、Rust 1.100.0 です。5 回のうち最も速い回の値から、同じコマンドの空の入力での時間を引いています。</p>
 <div class="table-wrapper"><table><thead><tr><th>数字</th><th>値</th><th>出どころ</th></tr></thead><tbody>
 <tr><td>フィルターなし</td><td>毎秒 約 2,900,000 トークン</td><td>スクリプト: <code>filter_speed.sh</code></td></tr>
 <tr><td>フィルターあり</td><td>毎秒 約 180,000 トークン、約 7,700 文</td><td>スクリプト: <code>filter_speed.sh</code></td></tr>
 <tr><td>フィルターが 1 トークンに足すもの</td><td>約 5.2 マイクロ秒。約 78,000 命令</td><td>スクリプト: <code>filter_speed.sh</code>。命令数は <code>perf stat</code> で測った。スクリプトは残していない</td></tr>
 <tr><td>モデルを読む、フィルターの作成</td><td>約 4 ミリ秒</td><td>スクリプト: <code>filter_speed.sh</code></td></tr>
+<tr><td>同じ 4 つを、Lindera 7.2 のモデルで。1 回の計測、Rust 1.100.1（<a href="https://github.com/lindera/lindera/issues/1522">#1522</a>）</td><td>フィルターなしで毎秒 2,936,777 トークン。フィルターありで毎秒 179,748 トークン、7,719 文。1 トークンあたり 5.2 マイクロ秒。フィルターの作成は 4.7 ミリ秒。同じ計測の中の 7.1 のモデルは、2,829,268、177,548 と 7,625、5.3、4.1。<code>unidic</code>、<code>unidic-cwj</code>、<code>unidic-csj</code> では、フィルターが足すのは、7.2 のモデルで 6.3、6.5、6.5 マイクロ秒、7.1 のモデルで 6.3、6.6、6.5 マイクロ秒</td><td>スクリプト: <code>filter_speed.sh</code></td></tr>
 <tr><td>フィルターと <code>lindera dependency parse</code></td><td>543 文の 12,644 トークンで、文節、係り先、役割、スコアが同じ</td><td>2 つの出力を比べた。スクリプトは残していない</td></tr>
 <tr><td>係り受けの無いトークン（フィールドを足す前の Lindera との比較）</td><td>15 の計測で、命令数の増加は最大 0.35%。トークンはポインタ 1 つ分大きい</td><td><code>perf stat</code>。フィールドを足した pull request（#1449）</td></tr>
 </tbody></table>
