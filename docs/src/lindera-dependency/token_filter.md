@@ -274,7 +274,7 @@ The filter reads the tokens and needs no model, so it is in every build. Without
 Error: LinderaError { kind: Args, source: japanese_dependency_pair: token 0 ("頭痛") has no dependency; put the token filter japanese_dependency before this one }
 ```
 
-The filter cannot add the period that a text ending with a noun needs ([#1499](https://github.com/lindera/lindera/issues/1499)): 人を噛んだ犬 gives `人>犬`, and 人を噛んだ犬。 gives `人>噛む` and `噛む>犬`. Add 。 to such a text, a query for example, before it is tokenized.
+A text that ends with a noun and has no period, a query for example, gives the pairs it gives with one: 人を噛んだ犬 and 人を噛んだ犬。 both give `人>噛む` and `噛む>犬`, and no 。 has to be added. The chunker of Lindera 7.1, trained on sentences alone, cut 人を噛んだ犬 into 人を / 噛んだ犬, and a 。 had to be added; from 7.2 on it is trained with texts that have no period too ([#1499](https://github.com/lindera/lindera/issues/1499); see [In search: dependency pairs](./reading_the_result.md#in-search-dependency-pairs)).
 
 In a configuration file, the filter is one more entry after `japanese_dependency`:
 

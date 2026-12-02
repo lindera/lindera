@@ -274,7 +274,7 @@ echo '頭痛を治す薬。' | lindera tokenize --dict embedded://ipadic --outpu
 Error: LinderaError { kind: Args, source: japanese_dependency_pair: token 0 ("頭痛") has no dependency; put the token filter japanese_dependency before this one }
 ```
 
-名詞で終わるテキストに要る句点を、このフィルターは足せません（[#1499](https://github.com/lindera/lindera/issues/1499)）。人を噛んだ犬 は `人>犬` になり、人を噛んだ犬。 は `人>噛む` と `噛む>犬` になります。クエリのようなテキストには、トークナイズの前に 。 を足します。
+クエリのように、名詞で終わり句点の無いテキストも、句点を付けたときと同じペアになります。人を噛んだ犬 も 人を噛んだ犬。 も `人>噛む` と `噛む>犬` で、。 を足す必要はありません。Lindera 7.1 の区切りは文だけで学習していたので、人を噛んだ犬 を 人を / 噛んだ犬 と区切り、。 を足す必要がありました。7.2 からは、句点の無いテキストも使って区切りを学習しています（[#1499](https://github.com/lindera/lindera/issues/1499)。[検索で使う: 係り受けペア](./reading_the_result.md#検索で使う-係り受けペア)を参照）。
 
 設定ファイルでは、`japanese_dependency` の後に 1 つ足すだけです。
 
