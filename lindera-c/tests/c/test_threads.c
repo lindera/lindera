@@ -58,7 +58,7 @@ static int tokenize_rounds(Work *work) {
     int round;
 
     for (round = 0; round < ROUNDS; round++) {
-        CHECK(lindera_tokenizer_tokenize(work->tokenizer, TEXT("すもももももももものうち"),
+        CHECK(lindera_tokenizer_tokenize(work->tokenizer, UTF8("すもももももももものうち"),
                                          &work->results[round], &work->tokens[round],
                                          NULL) == LINDERA_STATUS_OK);
         CHECK(work->tokens[round].len == 7);

@@ -26,8 +26,9 @@ LinderaStatus lindera_test_panic(LinderaError **error);
 /* The helpers below are `static inline`, so that a test that does not use
  * one of them compiles without a warning. */
 
-/* A string literal as the two arguments a function takes for text. */
-#define TEXT(literal) (const uint8_t *)(literal), (sizeof(literal) - 1)
+/* A string literal as the two arguments a function takes for text. (Not
+ * `TEXT`, which <windows.h> defines.) */
+#define UTF8(literal) (const uint8_t *)(literal), (sizeof(literal) - 1)
 
 /* Tells whether a string of the library is the bytes of a C string. */
 static inline int str_is(LinderaStr string, const char *expected) {
@@ -56,7 +57,7 @@ static inline LinderaTokenizerBuilder *ipadic_builder(void) {
         print_error("lindera_tokenizer_builder_new", status, error);
         return NULL;
     }
-    status = lindera_tokenizer_builder_set_dictionary(builder, TEXT("embedded://ipadic"), &error);
+    status = lindera_tokenizer_builder_set_dictionary(builder, UTF8("embedded://ipadic"), &error);
     if (status != LINDERA_STATUS_OK) {
         print_error("lindera_tokenizer_builder_set_dictionary", status, error);
         lindera_tokenizer_builder_free(builder);

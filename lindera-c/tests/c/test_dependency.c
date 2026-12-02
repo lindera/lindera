@@ -29,7 +29,7 @@ static LinderaTokenizerBuilder *dependency_builder(const char *model) {
     }
     args_len = snprintf(args, sizeof(args), "{\"model\":\"%s\"}", model);
     if (args_len < 0 || (size_t)args_len >= sizeof(args) ||
-        lindera_tokenizer_builder_append_token_filter(builder, TEXT("japanese_dependency"),
+        lindera_tokenizer_builder_append_token_filter(builder, UTF8("japanese_dependency"),
                                                       (const uint8_t *)args, (size_t)args_len,
                                                       NULL) != LINDERA_STATUS_OK) {
         lindera_tokenizer_builder_free(builder);
@@ -53,11 +53,11 @@ static int test_dependency(void) {
     LinderaTokens tokens;
     size_t i;
 
-    CHECK(lindera_has_feature(TEXT("dependency")));
+    CHECK(lindera_has_feature(UTF8("dependency")));
     tokenizer = build_and_free(dependency_builder(LINDERA_TEST_MODEL));
     CHECK(tokenizer != NULL);
 
-    CHECK(lindera_tokenizer_tokenize(tokenizer, TEXT("彼は本を読んだ。"), &result, &tokens, NULL) ==
+    CHECK(lindera_tokenizer_tokenize(tokenizer, UTF8("彼は本を読んだ。"), &result, &tokens, NULL) ==
           LINDERA_STATUS_OK);
     CHECK(tokens.len == sizeof(expected) / sizeof(expected[0]));
     for (i = 0; i < tokens.len; i++) {
@@ -75,7 +75,7 @@ static int test_dependency(void) {
 
     /* The sentences of a text are numbered, and the bunsetsu of each start
      * at 0. */
-    CHECK(lindera_tokenizer_tokenize(tokenizer, TEXT("彼は本を読んだ。本を読んだ。"), &result, &tokens, NULL) ==
+    CHECK(lindera_tokenizer_tokenize(tokenizer, UTF8("彼は本を読んだ。本を読んだ。"), &result, &tokens, NULL) ==
           LINDERA_STATUS_OK);
     CHECK(tokens.len == 12);
     CHECK(tokens.tokens[6].dependency->sentence == 0);
@@ -101,7 +101,7 @@ static int test_no_dependency_without_the_filter(void) {
     size_t i;
 
     CHECK(tokenizer != NULL);
-    CHECK(lindera_tokenizer_tokenize(tokenizer, TEXT("彼は本を読んだ。"), &result, &tokens, NULL) ==
+    CHECK(lindera_tokenizer_tokenize(tokenizer, UTF8("彼は本を読んだ。"), &result, &tokens, NULL) ==
           LINDERA_STATUS_OK);
     CHECK(tokens.len == 7);
     for (i = 0; i < tokens.len; i++) {

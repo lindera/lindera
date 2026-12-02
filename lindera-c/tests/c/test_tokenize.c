@@ -24,9 +24,9 @@ static int test_dictionary(void) {
     LinderaError *error = NULL;
     LinderaStatus status;
 
-    CHECK(lindera_has_feature(TEXT("embed-ipadic")));
+    CHECK(lindera_has_feature(UTF8("embed-ipadic")));
 
-    status = lindera_dictionary_load(TEXT("embedded://ipadic"), &dictionary, &error);
+    status = lindera_dictionary_load(UTF8("embedded://ipadic"), &dictionary, &error);
     CHECK(status == LINDERA_STATUS_OK);
     CHECK(dictionary != NULL);
     CHECK(error == NULL);
@@ -37,7 +37,7 @@ static int test_dictionary(void) {
     /* A dictionary that does not exist: a status, a message with the URI,
      * and no dictionary. */
     dictionary = NULL;
-    status = lindera_dictionary_load(TEXT("/no/such/dictionary"), &dictionary, &error);
+    status = lindera_dictionary_load(UTF8("/no/such/dictionary"), &dictionary, &error);
     CHECK(status == LINDERA_STATUS_IO);
     CHECK(dictionary == NULL);
     CHECK(lindera_error_status(error) == status);
@@ -48,7 +48,7 @@ static int test_dictionary(void) {
 
     /* An embedded dictionary the library was not built with. */
     error = NULL;
-    status = lindera_dictionary_load(TEXT("embedded://no-such-dictionary"), &dictionary, &error);
+    status = lindera_dictionary_load(UTF8("embedded://no-such-dictionary"), &dictionary, &error);
     CHECK(status == LINDERA_STATUS_DICTIONARY);
     CHECK(dictionary == NULL);
     lindera_error_free(error);
@@ -72,7 +72,7 @@ static int test_tokenize(void) {
 
     CHECK(tokenizer != NULL);
 
-    status = lindera_tokenizer_tokenize(tokenizer, TEXT("関西国際空港限定トートバッグ"), &result, &tokens,
+    status = lindera_tokenizer_tokenize(tokenizer, UTF8("関西国際空港限定トートバッグ"), &result, &tokens,
                                         &error);
     CHECK(status == LINDERA_STATUS_OK);
     CHECK(result != NULL);
@@ -145,7 +145,7 @@ static int test_empty_and_invalid_text(void) {
     /* Bytes that are not UTF-8: no result, and the outputs are emptied. */
     result = NULL;
     tokens.len = 5;
-    status = lindera_tokenizer_tokenize(tokenizer, TEXT("\xe6\x9d"), &result, &tokens, &error);
+    status = lindera_tokenizer_tokenize(tokenizer, UTF8("\xe6\x9d"), &result, &tokens, &error);
     CHECK(status == LINDERA_STATUS_INVALID_ARGUMENT);
     CHECK(result == NULL);
     CHECK(tokens.len == 0);
@@ -154,18 +154,18 @@ static int test_empty_and_invalid_text(void) {
     lindera_error_free(error);
 
     /* A NUL inside the text is a character like another. */
-    status = lindera_tokenizer_tokenize(tokenizer, TEXT("東京\0都"), &result, &tokens, &error);
+    status = lindera_tokenizer_tokenize(tokenizer, UTF8("東京\0都"), &result, &tokens, &error);
     CHECK(status == LINDERA_STATUS_OK);
     CHECK(tokens.len >= 2);
     CHECK(tokens.tokens[tokens.len - 1].byte_end == 10);
     lindera_result_free(result);
 
     /* NULL arguments. */
-    CHECK(lindera_tokenizer_tokenize(NULL, TEXT("x"), &result, &tokens, NULL) == LINDERA_STATUS_INVALID_ARGUMENT);
+    CHECK(lindera_tokenizer_tokenize(NULL, UTF8("x"), &result, &tokens, NULL) == LINDERA_STATUS_INVALID_ARGUMENT);
     CHECK(result == NULL);
-    CHECK(lindera_tokenizer_tokenize(tokenizer, TEXT("x"), NULL, &tokens, NULL) ==
+    CHECK(lindera_tokenizer_tokenize(tokenizer, UTF8("x"), NULL, &tokens, NULL) ==
           LINDERA_STATUS_INVALID_ARGUMENT);
-    CHECK(lindera_tokenizer_tokenize(tokenizer, TEXT("x"), &result, NULL, NULL) ==
+    CHECK(lindera_tokenizer_tokenize(tokenizer, UTF8("x"), &result, NULL, NULL) ==
           LINDERA_STATUS_INVALID_ARGUMENT);
 
     lindera_tokenizer_free(tokenizer);
@@ -186,7 +186,7 @@ static int test_builder_settings(void) {
     CHECK(lindera_tokenizer_builder_set_keep_whitespace(builder, true, NULL) == LINDERA_STATUS_OK);
     tokenizer = build_and_free(builder);
     CHECK(tokenizer != NULL);
-    CHECK(lindera_tokenizer_tokenize(tokenizer, TEXT("東京 都"), &result, &tokens, NULL) == LINDERA_STATUS_OK);
+    CHECK(lindera_tokenizer_tokenize(tokenizer, UTF8("東京 都"), &result, &tokens, NULL) == LINDERA_STATUS_OK);
     CHECK(tokens.len == 3);
     CHECK(str_is(tokens.tokens[0].surface, "東京"));
     CHECK(str_is(tokens.tokens[1].surface, " "));
@@ -197,14 +197,14 @@ static int test_builder_settings(void) {
     /* A character filter and a token filter, with and without arguments. */
     builder = ipadic_builder();
     CHECK(builder != NULL);
-    CHECK(lindera_tokenizer_builder_append_character_filter(builder, TEXT("unicode_normalize"),
-                                                            TEXT("{\"kind\":\"nfkc\"}"),
+    CHECK(lindera_tokenizer_builder_append_character_filter(builder, UTF8("unicode_normalize"),
+                                                            UTF8("{\"kind\":\"nfkc\"}"),
                                                             NULL) == LINDERA_STATUS_OK);
-    CHECK(lindera_tokenizer_builder_append_token_filter(builder, TEXT("lowercase"), NULL, 0, NULL) ==
+    CHECK(lindera_tokenizer_builder_append_token_filter(builder, UTF8("lowercase"), NULL, 0, NULL) ==
           LINDERA_STATUS_OK);
     tokenizer = build_and_free(builder);
     CHECK(tokenizer != NULL);
-    CHECK(lindera_tokenizer_tokenize(tokenizer, TEXT("ＬＩＮＤＥＲＡ"), &result, &tokens, NULL) ==
+    CHECK(lindera_tokenizer_tokenize(tokenizer, UTF8("ＬＩＮＤＥＲＡ"), &result, &tokens, NULL) ==
           LINDERA_STATUS_OK);
     CHECK(tokens.len == 1);
     CHECK(str_is(tokens.tokens[0].surface, "lindera"));
@@ -218,7 +218,7 @@ static int test_builder_settings(void) {
     CHECK(builder != NULL);
     tokenizer = NULL;
     CHECK(lindera_tokenizer_builder_build(builder, &tokenizer, NULL) == LINDERA_STATUS_OK);
-    CHECK(lindera_tokenizer_tokenize(tokenizer, TEXT("レノン・ジョン"), &result, &tokens, NULL) ==
+    CHECK(lindera_tokenizer_tokenize(tokenizer, UTF8("レノン・ジョン"), &result, &tokens, NULL) ==
           LINDERA_STATUS_OK);
     CHECK(tokens.len == 3);
     CHECK(str_is(tokens.tokens[1].surface, "・"));
@@ -228,7 +228,7 @@ static int test_builder_settings(void) {
     CHECK(lindera_tokenizer_builder_set_break_characters(builder, NULL, 0, NULL) == LINDERA_STATUS_OK);
     tokenizer = NULL;
     CHECK(lindera_tokenizer_builder_build(builder, &tokenizer, NULL) == LINDERA_STATUS_OK);
-    CHECK(lindera_tokenizer_tokenize(tokenizer, TEXT("レノン・ジョン"), &result, &tokens, NULL) ==
+    CHECK(lindera_tokenizer_tokenize(tokenizer, UTF8("レノン・ジョン"), &result, &tokens, NULL) ==
           LINDERA_STATUS_OK);
     CHECK(tokens.len == 1);
     CHECK(str_is(tokens.tokens[0].surface, "レノン・ジョン"));
@@ -238,7 +238,7 @@ static int test_builder_settings(void) {
     CHECK(lindera_tokenizer_builder_reset_break_characters(builder, NULL) == LINDERA_STATUS_OK);
     tokenizer = build_and_free(builder);
     CHECK(tokenizer != NULL);
-    CHECK(lindera_tokenizer_tokenize(tokenizer, TEXT("レノン・ジョン"), &result, &tokens, NULL) ==
+    CHECK(lindera_tokenizer_tokenize(tokenizer, UTF8("レノン・ジョン"), &result, &tokens, NULL) ==
           LINDERA_STATUS_OK);
     CHECK(tokens.len == 3);
     lindera_result_free(result);
@@ -252,7 +252,7 @@ static int test_builder_settings(void) {
     CHECK(lindera_tokenizer_builder_set_skip_whitespace(builder, false, NULL) == LINDERA_STATUS_OK);
     tokenizer = NULL;
     CHECK(lindera_tokenizer_builder_build(builder, &tokenizer, NULL) == LINDERA_STATUS_OK);
-    CHECK(lindera_tokenizer_tokenize(tokenizer, TEXT("Google が 新しい"), &result, &tokens, NULL) ==
+    CHECK(lindera_tokenizer_tokenize(tokenizer, UTF8("Google が 新しい"), &result, &tokens, NULL) ==
           LINDERA_STATUS_OK);
     CHECK(tokens.len == 3);
     CHECK(str_is(tokens.tokens[1].surface, "が"));
@@ -263,7 +263,7 @@ static int test_builder_settings(void) {
     CHECK(lindera_tokenizer_builder_reset_skip_whitespace(builder, NULL) == LINDERA_STATUS_OK);
     tokenizer = build_and_free(builder);
     CHECK(tokenizer != NULL);
-    CHECK(lindera_tokenizer_tokenize(tokenizer, TEXT("Google が 新しい"), &result, &tokens, NULL) ==
+    CHECK(lindera_tokenizer_tokenize(tokenizer, UTF8("Google が 新しい"), &result, &tokens, NULL) ==
           LINDERA_STATUS_OK);
     CHECK(tokens.len == 3);
     CHECK(str_is(tokens.tokens[1].details[0], "助詞"));
@@ -273,13 +273,13 @@ static int test_builder_settings(void) {
     /* Arguments that are no JSON object are refused at once. */
     builder = ipadic_builder();
     CHECK(builder != NULL);
-    status = lindera_tokenizer_builder_append_token_filter(builder, TEXT("lowercase"), TEXT("[1]"), &error);
+    status = lindera_tokenizer_builder_append_token_filter(builder, UTF8("lowercase"), UTF8("[1]"), &error);
     CHECK(status == LINDERA_STATUS_INVALID_ARGUMENT);
     CHECK(str_is(lindera_error_message(error), "args_json must be a JSON object"));
     lindera_error_free(error);
 
     /* A filter that does not exist is reported when the tokenizer is built. */
-    CHECK(lindera_tokenizer_builder_append_token_filter(builder, TEXT("no_such_filter"), NULL, 0, NULL) ==
+    CHECK(lindera_tokenizer_builder_append_token_filter(builder, UTF8("no_such_filter"), NULL, 0, NULL) ==
           LINDERA_STATUS_OK);
     tokenizer = NULL;
     error = NULL;
@@ -301,13 +301,13 @@ static int test_builder_settings(void) {
 
     /* A configuration file that does not exist. */
     builder = NULL;
-    status = lindera_tokenizer_builder_from_file(TEXT("/no/such/lindera.yml"), &builder, NULL);
+    status = lindera_tokenizer_builder_from_file(UTF8("/no/such/lindera.yml"), &builder, NULL);
     CHECK(status != LINDERA_STATUS_OK);
     CHECK(status != LINDERA_STATUS_PANIC);
     CHECK(builder == NULL);
 
     /* NULL is no builder. */
-    CHECK(lindera_tokenizer_builder_set_dictionary(NULL, TEXT("x"), NULL) == LINDERA_STATUS_INVALID_ARGUMENT);
+    CHECK(lindera_tokenizer_builder_set_dictionary(NULL, UTF8("x"), NULL) == LINDERA_STATUS_INVALID_ARGUMENT);
     CHECK(lindera_tokenizer_builder_build(NULL, &tokenizer, NULL) == LINDERA_STATUS_INVALID_ARGUMENT);
     return 0;
 }

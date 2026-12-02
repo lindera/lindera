@@ -31,12 +31,12 @@ static int test_status_names(void) {
 
 static int test_features(void) {
     /* The tests are built with the feature of the test hooks. */
-    CHECK(lindera_has_feature(TEXT("test-hooks")));
-    CHECK(!lindera_has_feature(TEXT("no-such-feature")));
-    CHECK(!lindera_has_feature(TEXT("")));
+    CHECK(lindera_has_feature(UTF8("test-hooks")));
+    CHECK(!lindera_has_feature(UTF8("no-such-feature")));
+    CHECK(!lindera_has_feature(UTF8("")));
     CHECK(!lindera_has_feature(NULL, 0));
     /* Bytes that are not UTF-8 are no feature. */
-    CHECK(!lindera_has_feature(TEXT("\xff\xfe")));
+    CHECK(!lindera_has_feature(UTF8("\xff\xfe")));
     return 0;
 }
 
