@@ -6218,12 +6218,16 @@ EOS
 <p>Lindera C は、Lindera 形態素解析エンジンの C の API です。クレート <code>lindera-c</code> からビルドするヘッダー（<code>lindera.h</code>）とライブラリからなります。C と C++ のプログラムから直接使えるほか、Go（cgo）や C#（P/Invoke）のように C を呼び出せる言語からも使えます。</p>
 <blockquote>
 <p>[!NOTE]
-この API は実験的です。Lindera のマイナーバージョンで変わることがあり、変わるときは <code>LINDERA_ABI_VERSION</code> も変わります（<a href="lindera-c.html#%E3%83%90%E3%83%BC%E3%82%B8%E3%83%A7%E3%83%B3">バージョン</a>を参照）。このバージョンでできるのは、辞書と、文字フィルタとトークンフィルタを使ったトークナイズです。モード、ユーザー辞書、N-best、一括のトークナイズ、辞書のビルド、学習は、この後のバージョンで加わります。</p>
+この API は実験的です。Lindera のマイナーバージョンで変わることがあり、変わるときは <code>LINDERA_ABI_VERSION</code> も変わります（<a href="lindera-c.html#%E3%83%90%E3%83%BC%E3%82%B8%E3%83%A7%E3%83%B3">バージョン</a>を参照）。このバージョンでできるのはトークナイズです。1 つのテキストでも、1 回の呼び出しで複数のテキストでも、最良の結果だけでも N-best でも行え、モード、ユーザー辞書、文字フィルタとトークンフィルタを使えます。辞書のメタデータとスキーマ、辞書のビルド、学習は、この後のバージョンで加わります。</p>
 </blockquote>
 <h2 id="特徴"><a class="header" href="#特徴">特徴</a></h2>
 <ul>
 <li><strong>多言語対応</strong>: 日本語（IPADIC、IPADIC NEologd、UniDic、JUMAN、SudachiDict）、韓国語（ko-dic）、中国語（CC-CEDICT、Jieba）のテキストをトークナイズ</li>
 <li><strong>テキスト処理パイプライン</strong>: 文字フィルタとトークンフィルタを組み合わせる。引数は JSON で渡す</li>
+<li><strong>複数のトークナイズモード</strong>: Normal モードと Decompose モード。Decompose モードのペナルティも設定できる</li>
+<li><strong>N-best トークナイズ</strong>: コスト順に並んだ複数のトークナイズ候補を取得</li>
+<li><strong>ユーザー辞書</strong>: CSV ファイルの語で辞書を拡張</li>
+<li><strong>一括のトークナイズ</strong>: 複数のテキストを 1 回の呼び出しで、複数のスレッドでトークナイズ</li>
 <li><strong>係り受け解析</strong>: トークンフィルタ <code>japanese_dependency</code> が、各トークンの文節と係り先を書き込む</li>
 <li><strong>1 つのテキストに 1 回の呼び出し</strong>: トークナイズの結果は構造体の配列で返り、プログラムはライブラリを呼び直さずに読める</li>
 <li><strong>共有ライブラリと静的ライブラリ</strong>、および pkg-config のファイル</li>
@@ -6239,7 +6243,7 @@ EOS
 <h2 id="api-の規則"><a class="header" href="#api-の規則">API の規則</a></h2>
 <p>すべての関数が同じ規則に従います。同じ規則が <code>lindera.h</code> の冒頭にも書かれています。</p>
 <h3 id="オブジェクト"><a class="header" href="#オブジェクト">オブジェクト</a></h3>
-<p>オブジェクト（辞書、ビルダー、トークナイザー、結果、エラー）は、中身を公開しない構造体で、ポインターを通して扱います。名前が <code>_new</code>、<code>_load</code>、<code>_from_*</code>、<code>_build</code> で終わる関数がオブジェクトを作り、<code>lindera_&lt;type&gt;_free</code> が解放します。<code>NULL</code> の解放は何もしません。それ以外の関数が引数の所有権を取ることはありません。プログラムが作ったオブジェクトは、プログラムが 1 回だけ解放します。</p>
+<p>オブジェクト（辞書、ユーザー辞書、モード、ペナルティ、ビルダー、トークナイザー、結果、エラー）は、中身を公開しない構造体で、ポインターを通して扱います。名前が <code>_new</code>、<code>_load</code>、<code>_load_for</code>、<code>_from_*</code>、<code>_build</code> で終わる関数と、<code>lindera_mode_normal</code>、<code>lindera_mode_decompose</code>、<code>lindera_mode_penalty</code> がオブジェクトを作り、<code>lindera_&lt;type&gt;_free</code> が解放します。<code>NULL</code> の解放は何もしません。それ以外の関数が引数の所有権を取ることはありません。プログラムが作ったオブジェクトは、プログラムが 1 回だけ解放します。</p>
 <h3 id="エラー"><a class="header" href="#エラー">エラー</a></h3>
 <p>失敗しうる関数は <code>LinderaStatus</code> を返し、最後の引数に <code>LinderaError **error</code> を取ります。</p>
 <div class="table-wrapper"><table><thead><tr><th>状態</th><th>値</th><th>意味</th></tr></thead><tbody>
@@ -6520,7 +6524,7 @@ lindera_tokenizer_builder_append_token_filter(builder, (const uint8_t *)lowercas
 </code></pre>
 <p>この 2 つを追加すると、<code>ＬＩＮＤＥＲＡ</code> は 1 つのトークン <code>lindera</code> になります。ビルダーの関数は<a href="lindera-c/./tokenizer_api.html">トークナイザー API</a>を参照してください。</p>
 <div style="break-before: page; page-break-before: always;"></div><h1 id="トークナイザー-api"><a class="header" href="#トークナイザー-api">トークナイザー API</a></h1>
-<p><code>lindera.h</code> の、トークナイズのための関数と型です。辞書、ビルダー、トークナイザー、トークンを扱います。これらに共通する規則（オブジェクトを誰が解放するか、エラーをどう返すか、テキストをどう渡すか、どのスレッドから何を呼べるか）は、<a href="lindera-c/../lindera-c.html#api-%E3%81%AE%E8%A6%8F%E5%89%87">Lindera C</a> にあります。</p>
+<p><code>lindera.h</code> の、トークナイズのための関数と型です。辞書とユーザー辞書、モード、ビルダー、トークナイザー、トークンを扱います。これらに共通する規則（オブジェクトを誰が解放するか、エラーをどう返すか、テキストをどう渡すか、どのスレッドから何を呼べるか）は、<a href="lindera-c/../lindera-c.html#api-%E3%81%AE%E8%A6%8F%E5%89%87">Lindera C</a> にあります。</p>
 <p>以下のプロトタイプでは、テキストは 2 つの引数 <code>const uint8_t *ptr, size_t len</code> の組です。<code>len</code> バイトの UTF-8 で、末尾に NUL は要りません。</p>
 <h2 id="バージョンと-feature"><a class="header" href="#バージョンと-feature">バージョンと feature</a></h2>
 <pre><code class="language-c">const char *lindera_version(void);
@@ -6558,7 +6562,55 @@ LinderaStr lindera_dictionary_metadata_encoding(const LinderaDictionary *diction
 </code></pre>
 <p><code>lindera_dictionary_load</code> は、<code>uri</code> の辞書を読み込みます。指定できるのは、ビルド済み辞書のディレクトリのパスか、ライブラリに埋め込まれた辞書を指す <code>embedded://&lt;name&gt;</code>（たとえば <code>embedded://ipadic</code>）です。パスが存在しないときは <code>LINDERA_STATUS_IO</code> で、ライブラリがその埋め込みの辞書付きでビルドされていないときは <code>LINDERA_STATUS_DICTIONARY</code> で失敗します。</p>
 <p><code>lindera_dictionary_metadata_name</code> と <code>lindera_dictionary_metadata_encoding</code> は、辞書のメタデータに記録された名前（<code>"ipadic"</code>）と文字エンコーディング（<code>"UTF-8"</code>）を返します。文字列は、辞書を解放するまで有効です。</p>
-<p>このバージョンでは、トークナイザーは辞書の URI から作り、辞書はビルダーが読み込みます。<code>LinderaDictionary</code> からトークナイザーを作る関数は、この後のバージョンで加わります。</p>
+<p>読み込んだ辞書からは、<a href="lindera-c/tokenizer_api.html#%E8%BE%9E%E6%9B%B8%E3%81%8B%E3%82%89%E3%81%AE%E3%83%88%E3%83%BC%E3%82%AF%E3%83%8A%E3%82%A4%E3%82%B6%E3%83%BC"><code>lindera_tokenizer_new</code></a> でトークナイザーを作れます。ユーザー辞書も、読み込んだ辞書に対して読み込みます。</p>
+<h2 id="linderauserdictionary"><a class="header" href="#linderauserdictionary">LinderaUserDictionary</a></h2>
+<p>ユーザー辞書です。辞書の語に、プログラムが語を足します。</p>
+<pre><code class="language-c">LinderaStatus lindera_user_dictionary_load_for(const uint8_t *uri, size_t uri_len,
+                                               const LinderaDictionary *dictionary,
+                                               LinderaUserDictionary **out,
+                                               LinderaError **error);
+void lindera_user_dictionary_free(LinderaUserDictionary *user_dictionary);
+</code></pre>
+<p><code>lindera_user_dictionary_load_for</code> は、<code>uri</code> のファイルを <code>dictionary</code> 用に読み込みます。<code>.csv</code> のファイルは、辞書のメタデータでビルドされ、辞書の連接コスト行列と照合されます。<code>.bin</code> のファイルは、前にビルドしたユーザー辞書です。CSV の中に辞書が持てない行があると呼び出しは失敗し、メッセージに行と表層形が入ります（<code>line 2 (surface: '東京スカイツリー')</code>）。</p>
+<p>いちばん簡単な CSV の 1 行は、表層形、品詞、読みです：</p>
+<pre><code class="language-csv">東京スカイツリー,カスタム名詞,トウキョウスカイツリー
+</code></pre>
+<p>これを読み込むと、<code>東京スカイツリー</code> は 1 つのトークンになり、その最初の詳細情報は <code>カスタム名詞</code> です。</p>
+<h2 id="linderapenalty-と-linderamode"><a class="header" href="#linderapenalty-と-linderamode">LinderaPenalty と LinderaMode</a></h2>
+<p>トークナイザーは、normal モードか decompose モードで動きます。decompose モードは、長い語よりも、その語を構成する短い語を優先します。decompose モードにはペナルティがあります。しきい値より文字数の多い語には、超えた 1 文字ごとにペナルティのコストが加わり、漢字だけの語には専用のしきい値とペナルティがあります。</p>
+<pre><code class="language-c">LinderaPenalty *lindera_penalty_new(void);
+void lindera_penalty_free(LinderaPenalty *penalty);
+
+LinderaMode *lindera_mode_normal(void);
+LinderaMode *lindera_mode_decompose(const LinderaPenalty *penalty);
+LinderaStatus lindera_mode_from_str(const uint8_t *name, size_t name_len, LinderaMode **out,
+                                    LinderaError **error);
+void lindera_mode_free(LinderaMode *mode);
+</code></pre>
+<p><code>lindera_penalty_new</code> は、デフォルトの値のペナルティを作ります。それぞれの値に、読み出す関数 <code>lindera_penalty_&lt;value&gt;</code> と、設定する関数 <code>lindera_penalty_set_&lt;value&gt;</code> があります。設定する関数は <code>LinderaStatus</code> を返します。</p>
+<div class="table-wrapper"><table><thead><tr><th>値</th><th>型</th><th>デフォルト</th><th>内容</th></tr></thead><tbody>
+<tr><td><code>kanji_penalty_length_threshold</code></td><td><code>size_t</code></td><td>2</td><td>漢字だけの語にペナルティがかかり始める文字数</td></tr>
+<tr><td><code>kanji_penalty_length_penalty</code></td><td><code>int32_t</code></td><td>3000</td><td>その語の、しきい値を超えた 1 文字ごとのコスト</td></tr>
+<tr><td><code>other_penalty_length_threshold</code></td><td><code>size_t</code></td><td>7</td><td>それ以外の語にペナルティがかかり始める文字数</td></tr>
+<tr><td><code>other_penalty_length_penalty</code></td><td><code>int32_t</code></td><td>1700</td><td>その語の、しきい値を超えた 1 文字ごとのコスト</td></tr>
+</tbody></table>
+</div>
+<p><code>lindera_mode_normal</code> は normal モードを、<code>lindera_mode_decompose</code> は <code>penalty</code> のコピーを持つ decompose モードを作ります。<code>NULL</code> はデフォルトのペナルティです。<code>lindera_mode_from_str</code> は、名前（<code>"normal"</code> か <code>"decompose"</code>。後者はデフォルトのペナルティ）に当たるモードを作ります。それ以外の名前は <code>LINDERA_STATUS_INVALID_ARGUMENT</code> になります。</p>
+<div class="table-wrapper"><table><thead><tr><th>関数</th><th>戻り値</th></tr></thead><tbody>
+<tr><td><code>lindera_mode_name</code></td><td><code>"normal"</code> か <code>"decompose"</code>。静的なテキスト。<code>NULL</code> には <code>NULL</code></td></tr>
+<tr><td><code>lindera_mode_penalty</code></td><td>decompose モードのペナルティのコピー。呼び出し側が <code>lindera_penalty_free</code> で解放する。normal モードには <code>NULL</code></td></tr>
+<tr><td><code>lindera_mode_is_normal</code>、<code>lindera_mode_is_decompose</code></td><td>そのモードかどうか</td></tr>
+<tr><td><code>lindera_mode_equals</code></td><td>2 つのモードが、どちらも normal か、同じペナルティの decompose か</td></tr>
+</tbody></table>
+</div>
+<p>IPADIC では、<code>関西国際空港限定トートバッグ</code> は次のようになります。</p>
+<div class="table-wrapper"><table><thead><tr><th>モード</th><th>トークン</th></tr></thead><tbody>
+<tr><td>Normal</td><td><code>関西国際空港</code> / <code>限定</code> / <code>トートバッグ</code></td></tr>
+<tr><td>Decompose（デフォルトのペナルティ）</td><td><code>関西</code> / <code>国際</code> / <code>空港</code> / <code>限定</code> / <code>トートバッグ</code></td></tr>
+<tr><td>Decompose（<code>other_penalty_length_threshold</code> が 4、<code>other_penalty_length_penalty</code> が 3000）</td><td><code>関西</code> / <code>国際</code> / <code>空港</code> / <code>限定</code> / <code>トー</code> / <code>トバッグ</code></td></tr>
+<tr><td>Decompose（2 つのペナルティが 0）</td><td><code>関西国際空港</code> / <code>限定</code> / <code>トートバッグ</code></td></tr>
+</tbody></table>
+</div>
 <h2 id="linderatokenizerbuilder"><a class="header" href="#linderatokenizerbuilder">LinderaTokenizerBuilder</a></h2>
 <p>ビルダーは、トークナイザーの設定を集めます。ビルダーを変更する関数を、同じビルダーに対して同時に呼んではいけません。</p>
 <h3 id="作成と解放"><a class="header" href="#作成と解放">作成と解放</a></h3>
@@ -6573,6 +6625,9 @@ void lindera_tokenizer_builder_free(LinderaTokenizerBuilder *builder);
 <p>次の関数はどれも <code>LinderaStatus</code> を返し、最後の引数に <code>LinderaError **error</code> を取ります。</p>
 <div class="table-wrapper"><table><thead><tr><th>関数</th><th>引数</th><th>設定する内容</th></tr></thead><tbody>
 <tr><td><code>lindera_tokenizer_builder_set_dictionary</code></td><td><code>uri</code></td><td>辞書。パスか <code>embedded://&lt;name&gt;</code>。トークナイザーを作るときに読み込まれる</td></tr>
+<tr><td><code>lindera_tokenizer_builder_set_mode</code></td><td><code>const LinderaMode *mode</code></td><td>モード。ビルダーがコピーを持つ。デフォルトは normal モード</td></tr>
+<tr><td><code>lindera_tokenizer_builder_set_user_dictionary</code></td><td><code>uri</code></td><td>ユーザー辞書。<code>.csv</code> か <code>.bin</code> のファイルのパス。トークナイザーを作るときに読み込まれる</td></tr>
+<tr><td><code>lindera_tokenizer_builder_set_space_penalty</code></td><td><code>json</code></td><td>左側空白ペナルティ（韓国語）を表す JSON のテキスト。<code>null</code> か空のテキストはデフォルト（辞書が同梱するルールがあれば、それ）、<code>false</code> はペナルティなし、<code>true</code> は辞書のルール（辞書が同梱している必要がある）、<code>{"rules":[{"pos":["JKS"],"cost":6000}]}</code> のようなオブジェクトは、そのルール</td></tr>
 <tr><td><code>lindera_tokenizer_builder_set_keep_whitespace</code></td><td><code>bool keep_whitespace</code></td><td>出力に空白トークンを含めるか。残した空白はラティスにも残るため、ほかのトークンがデフォルトの出力と変わることがある</td></tr>
 <tr><td><code>lindera_tokenizer_builder_set_skip_whitespace</code></td><td><code>bool skip_whitespace</code></td><td>空白をラティス上で読み飛ばすか。<code>true</code> は、MeCab と同様に空白の前後の語を直接接続する。<code>false</code> は、空白を独立したノードとしてラティスに残す（出力からは引き続き除外される）。空白トークンを残すときは効果がない</td></tr>
 <tr><td><code>lindera_tokenizer_builder_reset_skip_whitespace</code></td><td></td><td>その設定を取り消し、辞書のデフォルト（SudachiDict 以外は読み飛ばす）に戻す</td></tr>
@@ -6597,6 +6652,25 @@ void lindera_tokenizer_builder_free(LinderaTokenizerBuilder *builder);
 </code></pre>
 <p>設定からトークナイザーを作ります。ビルダーは変更されず、もう一度トークナイザーを作れます。作ったトークナイザーは、その後ビルダーを必要としません。辞書が設定されていないとき、辞書を読み込めないとき、設定やフィルタが正しくないときに失敗します。</p>
 <h2 id="linderatokenizer"><a class="header" href="#linderatokenizer">LinderaTokenizer</a></h2>
+<h3 id="辞書からのトークナイザー"><a class="header" href="#辞書からのトークナイザー">辞書からのトークナイザー</a></h3>
+<pre><code class="language-c">LinderaStatus lindera_tokenizer_new(const LinderaDictionary *dictionary, const LinderaMode *mode,
+                                    const LinderaUserDictionary *user_dictionary,
+                                    const uint8_t *space_penalty_json,
+                                    size_t space_penalty_json_len, LinderaTokenizer **out,
+                                    LinderaError **error);
+</code></pre>
+<p>読み込んだ辞書から、ビルダーを使わずにトークナイザーを作ります。<code>mode</code> はモードで、<code>NULL</code> は normal モードです。<code>user_dictionary</code> はユーザー辞書で、<code>NULL</code> はユーザー辞書なしです。<code>space_penalty_json</code> は左側空白ペナルティで、<code>lindera_tokenizer_builder_set_space_penalty</code> と同じ形式で渡します。空のテキスト（<code>NULL, 0</code>）は辞書のデフォルトです。トークナイザーは 3 つのオブジェクトから必要なものを受け取るので、プログラムは、トークナイザーの解放の前でも後でも、これらを解放できます。</p>
+<p>この方法で作ったトークナイザーにはフィルタがありません。フィルタ付きのトークナイザーは、ビルダーで作ります。</p>
+<pre><code class="language-c">LinderaDictionary *dictionary = NULL;
+LinderaMode *mode = lindera_mode_decompose(NULL);
+LinderaTokenizer *tokenizer = NULL;
+
+lindera_dictionary_load(uri, uri_len, &amp;dictionary, &amp;error);
+lindera_tokenizer_new(dictionary, mode, NULL, NULL, 0, &amp;tokenizer, &amp;error);
+lindera_mode_free(mode);
+lindera_dictionary_free(dictionary);
+</code></pre>
+<h3 id="トークナイズ-1"><a class="header" href="#トークナイズ-1">トークナイズ</a></h3>
 <pre><code class="language-c">LinderaStatus lindera_tokenizer_tokenize(const LinderaTokenizer *tokenizer,
                                          const uint8_t *text, size_t text_len,
                                          LinderaResult **out_result, LinderaTokens *out_tokens,
@@ -6619,6 +6693,46 @@ if (lindera_tokenizer_tokenize(tokenizer, text, text_len, &amp;result, &amp;toke
 </code></pre>
 <p><code>tokens</code> が指すもの（トークン、その詳細情報、その文字列）はすべて結果に属し、<code>lindera_result_free</code> まで有効です。プログラムは結果を 1 回だけ解放します。結果は、トークナイザーを解放した後も有効です。トークンの無いテキストは、<code>len</code> が 0 の結果になります。失敗したときは、<code>*out_result</code> が <code>NULL</code>、<code>out_tokens-&gt;len</code> が 0 になります。</p>
 <p>同じトークナイザーに対して、複数のスレッドから同時に <code>lindera_tokenizer_tokenize</code> を呼べます。呼び出しは順番に処理されます。</p>
+<h3 id="そのほかの形"><a class="header" href="#そのほかの形">そのほかの形</a></h3>
+<p>どの形も、結果を 1 つ返し、構造体を 1 つ書き込みます。結果はすべての配列を所有し、<code>lindera_result_free</code> で 1 回だけ解放します。失敗したときは、結果が <code>NULL</code>、構造体の <code>len</code> が 0 になります。</p>
+<div class="table-wrapper"><table><thead><tr><th>関数</th><th>トークナイザーの後の引数</th><th>書き込む構造体</th></tr></thead><tbody>
+<tr><td><code>lindera_tokenizer_tokenize</code></td><td><code>text</code></td><td><code>LinderaTokens</code></td></tr>
+<tr><td><code>lindera_tokenizer_tokenize_surfaces</code></td><td><code>text</code></td><td><code>LinderaSurfaces</code></td></tr>
+<tr><td><code>lindera_tokenizer_tokenize_nbest</code></td><td><code>text</code>、<code>size_t n</code>、<code>bool unique</code>、<code>const int64_t *cost_threshold</code></td><td><code>LinderaNbest</code></td></tr>
+<tr><td><code>lindera_tokenizer_tokenize_batch</code></td><td><code>const LinderaStr *texts</code>、<code>size_t texts_len</code>、<code>size_t max_threads</code></td><td><code>LinderaTokensBatch</code></td></tr>
+<tr><td><code>lindera_tokenizer_tokenize_surfaces_batch</code></td><td><code>texts</code>、<code>texts_len</code>、<code>max_threads</code></td><td><code>LinderaSurfacesBatch</code></td></tr>
+<tr><td><code>lindera_tokenizer_tokenize_nbest_batch</code></td><td><code>texts</code>、<code>texts_len</code>、<code>n</code>、<code>unique</code>、<code>cost_threshold</code>、<code>max_threads</code></td><td><code>LinderaNbestBatch</code></td></tr>
+</tbody></table>
+</div>
+<p>どの関数も、最後の 3 つの引数に、<code>LinderaResult **out_result</code>、書き込む構造体へのポインター、<code>LinderaError **error</code> を取ります。</p>
+<p><strong>表層形だけ。</strong> <code>lindera_tokenizer_tokenize_surfaces</code> は、各トークンの表層形と位置を、詳細情報なしで返します。語だけが必要で品詞は要らないプログラム向けの、速い方法です。表層形は、<code>lindera_tokenizer_tokenize</code> が返すものと同じです。</p>
+<p><strong>N-best。</strong> <code>lindera_tokenizer_tokenize_nbest</code> は、最大 <code>n</code> 個のトークナイズを、最良のものから順に、それぞれのコストと一緒に返します。<code>unique</code> は、前に出たものと語の境界が同じトークナイズを除きます。<code>cost_threshold</code> は <code>NULL</code> か、数値へのポインターです。最良のものより、その数値を超えて高いコストのトークナイズは除かれます。</p>
+<pre><code class="language-c">LinderaResult *result = NULL;
+LinderaNbest nbest;
+
+if (lindera_tokenizer_tokenize_nbest(tokenizer, text, text_len, 3, false, NULL, &amp;result, &amp;nbest,
+                                     &amp;error) == LINDERA_STATUS_OK) {
+    for (size_t i = 0; i &lt; nbest.len; i++) {
+        const LinderaNbestResult *candidate = &amp;nbest.results[i];
+        /* candidate-&gt;cost, and candidate-&gt;tokens.tokens[j] for j &lt; candidate-&gt;tokens.len */
+    }
+    lindera_result_free(result);
+}
+</code></pre>
+<p><strong>複数のテキスト。</strong> 一括の形は、<code>texts_len</code> 個のテキストのそれぞれを、1 つのテキスト用の形と同じようにトークナイズします。使うスレッドは最大 <code>max_threads</code> 個で、0 はシステムが報告するスレッド数です。<code>texts[i]</code> は <code>LinderaStr</code>（ポインターと長さ）です。書き込まれる構造体は、<code>texts</code> の順に、テキストごとの要素を 1 つずつ持ちます。その順で最初に失敗したテキストが、呼び出しを失敗させます。</p>
+<pre><code class="language-c">LinderaStr texts[2] = {{first, first_len}, {second, second_len}};
+LinderaResult *result = NULL;
+LinderaTokensBatch batch;
+
+if (lindera_tokenizer_tokenize_batch(tokenizer, texts, 2, 0, &amp;result, &amp;batch, &amp;error) ==
+    LINDERA_STATUS_OK) {
+    for (size_t i = 0; i &lt; batch.len; i++) {
+        const LinderaTokens *tokens = &amp;batch.texts[i];
+        /* tokens-&gt;tokens[j] for j &lt; tokens-&gt;len */
+    }
+    lindera_result_free(result);
+}
+</code></pre>
 <h3 id="linderatokens"><a class="header" href="#linderatokens">LinderaTokens</a></h3>
 <div class="table-wrapper"><table><thead><tr><th>フィールド</th><th>型</th><th>内容</th></tr></thead><tbody>
 <tr><td><code>tokens</code></td><td><code>const LinderaToken *</code></td><td>トークン。テキストの順に並ぶ。<code>len</code> が 0 のときは <code>NULL</code></td></tr>
@@ -6640,6 +6754,23 @@ if (lindera_tokenizer_tokenize(tokenizer, text, text_len, &amp;result, &amp;toke
 </tbody></table>
 </div>
 <p>辞書に無い語の詳細情報は、未知語の定義の中の、その語に当たる行です（IPADIC でのカタカナの語なら <code>名詞,一般,*,*,*,*,*,*,*</code>）。</p>
+<h3 id="linderasurfaces-と-linderasurface"><a class="header" href="#linderasurfaces-と-linderasurface">LinderaSurfaces と LinderaSurface</a></h3>
+<p><code>LinderaSurfaces</code> は、<code>LinderaTokens</code> と同じく、<code>surfaces</code>（<code>const LinderaSurface *</code>。<code>len</code> が 0 のときは <code>NULL</code>）、<code>len</code>、<code>arena</code> を持ちます。</p>
+<div class="table-wrapper"><table><thead><tr><th><code>LinderaSurface</code> のフィールド</th><th>型</th><th>内容</th></tr></thead><tbody>
+<tr><td><code>surface</code></td><td><code>LinderaStr</code></td><td>表層形</td></tr>
+<tr><td><code>byte_start</code></td><td><code>size_t</code></td><td>テキストでの開始バイト位置</td></tr>
+<tr><td><code>byte_end</code></td><td><code>size_t</code></td><td>テキストでの終了バイト位置（この位置を含まない）</td></tr>
+</tbody></table>
+</div>
+<h3 id="linderanbest-と-linderanbestresult"><a class="header" href="#linderanbest-と-linderanbestresult">LinderaNbest と LinderaNbestResult</a></h3>
+<p><code>LinderaNbest</code> は、<code>results</code>（<code>const LinderaNbestResult *</code>。<code>len</code> が 0 のときは <code>NULL</code>）と <code>len</code> を持ちます。</p>
+<div class="table-wrapper"><table><thead><tr><th><code>LinderaNbestResult</code> のフィールド</th><th>型</th><th>内容</th></tr></thead><tbody>
+<tr><td><code>tokens</code></td><td><code>LinderaTokens</code></td><td>このトークナイズのトークン</td></tr>
+<tr><td><code>cost</code></td><td><code>int64_t</code></td><td>そのコスト。低いほど良い</td></tr>
+</tbody></table>
+</div>
+<h3 id="一括の結果"><a class="header" href="#一括の結果">一括の結果</a></h3>
+<p><code>LinderaTokensBatch</code>、<code>LinderaSurfacesBatch</code>、<code>LinderaNbestBatch</code> は、<code>texts</code> と <code>len</code> を持ちます。<code>texts[i]</code> は、テキスト <code>i</code> の <code>LinderaTokens</code>、<code>LinderaSurfaces</code>、<code>LinderaNbest</code> です。<code>len</code> が 0 のとき、<code>texts</code> は <code>NULL</code> です。</p>
 <h3 id="linderatokendependency"><a class="header" href="#linderatokendependency">LinderaTokenDependency</a></h3>
 <p>トークンフィルタ <code>japanese_dependency</code> が書き込む内容です。トークンの文節と、その文節の係り先の文節を表します。フィルタとモデルについては、<a href="lindera-c/../lindera-dependency/token_filter.html">トークンフィルター</a>を参照してください。</p>
 <div class="table-wrapper"><table><thead><tr><th>フィールド</th><th>型</th><th>内容</th></tr></thead><tbody>
@@ -6659,8 +6790,16 @@ lindera_tokenizer_builder_append_token_filter(builder, (const uint8_t *)kind, st
                                               (const uint8_t *)args, strlen(args), &amp;error);
 </code></pre>
 <h2 id="構造体の配置"><a class="header" href="#構造体の配置">構造体の配置</a></h2>
-<p><code>LinderaStr</code>、<code>LinderaToken</code>、<code>LinderaTokenDependency</code>、<code>LinderaTokens</code> の配置は固定で、バイナリインターフェースの一部です。ほかの言語のプログラムは、これらをオフセットで読みます。64 ビットのシステムでは、大きさは順に 16、72、24、32 バイトです。配置が変わると、<code>LINDERA_ABI_VERSION</code> が変わります。</p>
-<div style="break-before: page; page-break-before: always;"></div><h1 id="lindera-python"><a class="header" href="#lindera-python">Lindera Python</a></h1>
+<p>ヘッダーの構造体の配置は固定で、バイナリインターフェースの一部です。ほかの言語のプログラムは、これらをオフセットで読みます。配置が変わると、<code>LINDERA_ABI_VERSION</code> が変わります。64 ビットのシステムでの大きさは、次のとおりです。</p>
+<div class="table-wrapper"><table><thead><tr><th>構造体</th><th>バイト</th></tr></thead><tbody>
+<tr><td><code>LinderaStr</code></td><td>16</td></tr>
+<tr><td><code>LinderaToken</code></td><td>72</td></tr>
+<tr><td><code>LinderaTokenDependency</code></td><td>24</td></tr>
+<tr><td><code>LinderaTokens</code>、<code>LinderaSurface</code>、<code>LinderaSurfaces</code></td><td>32</td></tr>
+<tr><td><code>LinderaNbestResult</code></td><td>40</td></tr>
+<tr><td><code>LinderaNbest</code>、<code>LinderaTokensBatch</code>、<code>LinderaSurfacesBatch</code>、<code>LinderaNbestBatch</code></td><td>16</td></tr>
+</tbody></table>
+</div><div style="break-before: page; page-break-before: always;"></div><h1 id="lindera-python"><a class="header" href="#lindera-python">Lindera Python</a></h1>
 <p>Lindera Python は、<a href="https://pyo3.rs/">PyO3</a> を使用して構築された Lindera 形態素解析エンジンの Python バインディングです。Python 3.10 以降をサポートし、Lindera の高性能なトークナイズ機能を Python エコシステムに提供します。</p>
 <h2 id="特徴-1"><a class="header" href="#特徴-1">特徴</a></h2>
 <ul>

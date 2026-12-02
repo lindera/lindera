@@ -180,12 +180,16 @@
 <p>Lindera C is a C API for the Lindera morphological analysis engine: a header (<code>lindera.h</code>) and a library, built from the crate <code>lindera-c</code>. C and C++ programs use it directly, and so do the languages that call C, such as Go (cgo) and C# (P/Invoke).</p>
 <blockquote>
 <p>[!NOTE]
-The API is experimental. It can change in a minor version of Lindera; <code>LINDERA_ABI_VERSION</code> changes when it does (see <a href="#versions">Versions</a>). This version tokenizes with a dictionary and with character and token filters; the mode, user dictionaries, N-best, batches, building a dictionary and training follow.</p>
+The API is experimental. It can change in a minor version of Lindera; <code>LINDERA_ABI_VERSION</code> changes when it does (see <a href="#versions">Versions</a>). This version tokenizes: one text or several in one call, the best tokenization or the N best, with a mode, a user dictionary, and character and token filters. The metadata and the schema of a dictionary, building a dictionary and training follow.</p>
 </blockquote>
 <h2 id="features"><a class="header" href="#features">Features</a></h2>
 <ul>
 <li><strong>Multi-language support</strong>: Tokenize Japanese (IPADIC, IPADIC NEologd, UniDic, JUMAN, SudachiDict), Korean (ko-dic), and Chinese (CC-CEDICT, Jieba) text</li>
 <li><strong>Text processing pipeline</strong>: Compose character filters and token filters, with their arguments as JSON</li>
+<li><strong>Multiple tokenization modes</strong>: Normal and decompose modes, with the penalty of decompose mode</li>
+<li><strong>N-best tokenization</strong>: Retrieve several tokenization candidates ranked by cost</li>
+<li><strong>User dictionaries</strong>: Extend a dictionary with the words of a CSV file</li>
+<li><strong>Batches</strong>: Tokenize several texts in one call, on several threads</li>
 <li><strong>Dependency analysis</strong>: The token filter <code>japanese_dependency</code> writes the bunsetsu of each token and what it depends on</li>
 <li><strong>One call per text</strong>: A tokenization returns arrays of structs that a program reads without calling the library again</li>
 <li><strong>Shared and static libraries</strong>, with a pkg-config file</li>
@@ -201,7 +205,7 @@ The API is experimental. It can change in a minor version of Lindera; <code>LIND
 <h2 id="the-rules-of-the-api"><a class="header" href="#the-rules-of-the-api">The rules of the API</a></h2>
 <p>Every function follows the same rules, which the top of <code>lindera.h</code> repeats.</p>
 <h3 id="objects"><a class="header" href="#objects">Objects</a></h3>
-<p>An object (a dictionary, a builder, a tokenizer, a result, an error) is an opaque struct behind a pointer. The functions that end in <code>_new</code>, <code>_load</code>, <code>_from_*</code> or <code>_build</code> make one, and <code>lindera_&lt;type&gt;_free</code> frees it. Freeing <code>NULL</code> does nothing. No other function takes the ownership of an argument: what a program made, it frees, once.</p>
+<p>An object (a dictionary, a user dictionary, a mode, a penalty, a builder, a tokenizer, a result, an error) is an opaque struct behind a pointer. The functions that end in <code>_new</code>, <code>_load</code>, <code>_load_for</code>, <code>_from_*</code> or <code>_build</code> make one, as do <code>lindera_mode_normal</code>, <code>lindera_mode_decompose</code> and <code>lindera_mode_penalty</code>, and <code>lindera_&lt;type&gt;_free</code> frees it. Freeing <code>NULL</code> does nothing. No other function takes the ownership of an argument: what a program made, it frees, once.</p>
 <h3 id="errors"><a class="header" href="#errors">Errors</a></h3>
 <p>A function that can fail returns a <code>LinderaStatus</code> and takes <code>LinderaError **error</code> as its last argument.</p>
 <div class="table-wrapper"><table><thead><tr><th>Status</th><th>Value</th><th>Meaning</th></tr></thead><tbody>
