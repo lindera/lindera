@@ -1,0 +1,111 @@
+[package]
+name = "lindera-c"
+# Distributed as archives of a release (a header and the libraries), not
+# through crates.io.
+publish = false
+version = { workspace = true }
+edition = { workspace = true }
+rust-version = { workspace = true }
+description = "A C API for Lindera."
+homepage = { workspace = true }
+repository = { workspace = true }
+readme = "README.md"
+keywords = ["morphological", "analysis", "library", "c", "binding"]
+categories = { workspace = true }
+license = { workspace = true }
+
+[lib]
+# Not `lindera`: that is the name of the facade crate (`liblindera.rlib`) and
+# of the binary of lindera-cli. cargo-c gives the files a user installs the
+# name `lindera` (`package.metadata.capi` below).
+name = "lindera_c"
+crate-type = ["cdylib", "staticlib", "lib"]
+
+[features]
+embed-ipadic = ["lindera/embed-ipadic"] # Include Japanese dictionary (IPADIC)
+embed-ipadic-neologd = [
+    "lindera/embed-ipadic-neologd",
+] # Include Japanese dictionary (IPADIC NEologd)
+embed-unidic = ["lindera/embed-unidic"] # Include Japanese dictionary (UniDic)
+embed-unidic-cwj = [
+    "lindera/embed-unidic-cwj",
+] # Include Japanese dictionary (UniDic CWJ)
+embed-unidic-csj = [
+    "lindera/embed-unidic-csj",
+] # Include Japanese dictionary (UniDic CSJ)
+embed-sudachidict = [
+    "lindera/embed-sudachidict",
+] # Include Japanese dictionary (SudachiDict)
+embed-jumandic = [
+    "lindera/embed-jumandic",
+] # Include Japanese dictionary (JUMAN)
+embed-ko-dic = ["lindera/embed-ko-dic"] # Include Korean dictionary (ko-dic)
+embed-cc-cedict = [
+    "lindera/embed-cc-cedict",
+] # Include Chinese dictionary (CC-CEDICT)
+embed-jieba = ["lindera/embed-jieba"] # Include Chinese dictionary (Jieba)
+embed-cjk = [
+    "lindera/embed-cjk",
+] # Embed CJK dictionaries (IPADIC, ko-dic, Jieba)
+train = ["lindera/train"] # Enable training functionality
+dependency = [
+    "lindera-binding/dependency",
+] # The token filter japanese_dependency (bunsetsu dependency analysis)
+embed-dependency-ipadic = [
+    "dependency",
+    "lindera-binding/embed-dependency-ipadic",
+] # Embed the model of the token filter japanese_dependency for IPADIC
+embed-dependency-unidic = [
+    "dependency",
+    "lindera-binding/embed-dependency-unidic",
+] # Embed the model of the token filter japanese_dependency for UniDic
+embed-dependency-unidic-cwj = [
+    "dependency",
+    "lindera-binding/embed-dependency-unidic-cwj",
+] # Embed the model of the token filter japanese_dependency for UniDic CWJ
+embed-dependency-unidic-csj = [
+    "dependency",
+    "lindera-binding/embed-dependency-unidic-csj",
+] # Embed the model of the token filter japanese_dependency for UniDic CSJ
+# Set by cargo-c when it builds the library; it changes nothing in the code.
+capi = []
+# Functions for the tests alone (src/test_hooks.rs). They are in no header
+# and in no released library.
+test-hooks = []
+# As the other bindings: the code of the training and of the token filter
+# japanese_dependency, with no dictionary and no model.
+default = ["train", "dependency"]
+
+[dependencies]
+lindera = { workspace = true }
+lindera-binding = { workspace = true }
+
+[dev-dependencies]
+# Parses the sources in the tests that every exported function runs in a
+# guard and is in the header and in the list of symbols (src/tests.rs).
+syn = { version = "3.0", features = ["full"] }
+
+# What cargo-c builds and installs (`cargo cinstall -p lindera-c`): the
+# libraries, the header and the pkg-config file, all named `lindera`.
+[package.metadata.capi]
+min_version = "0.10.28"
+
+[package.metadata.capi.header]
+name = "lindera"
+subdirectory = false
+# The header is the one in the repository (include/lindera.h), which cbindgen
+# makes (`make header-lindera-c`) and the CI compares.
+generation = false
+
+[package.metadata.capi.pkg_config]
+name = "lindera"
+filename = "lindera"
+
+[package.metadata.capi.library]
+name = "lindera"
+# One file without a version (`liblindera.so`), with no symbolic links: the
+# archive of a release is a zip, and a program checks `lindera_abi_version()`.
+versioning = false
+
+[package.metadata.capi.install.include]
+asset = [{ from = "include/lindera.h" }]

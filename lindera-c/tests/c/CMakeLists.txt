@@ -1,0 +1,141 @@
+# The C tests of lindera-c. They are compiled against what `cargo cinstall`
+# installed (the header, the shared library, the static library and the
+# pkg-config file), under the names a user gets, and each test runs once with
+# the shared library and once with the static one.
+#
+# scripts/test_lindera_c.sh installs the library and runs this project:
+#
+#     cmake -S lindera-c/tests/c -B <build> -DLINDERA_PREFIX=<prefix> -DCMAKE_BUILD_TYPE=Release
+#     cmake --build <build> --config Release
+#     ctest --test-dir <build> -C Release --output-on-failure
+cmake_minimum_required(VERSION 3.22)
+project(lindera_c_tests LANGUAGES C CXX)
+
+set(LINDERA_PREFIX "" CACHE PATH "The directory `cargo cinstall --prefix` installed lindera-c into")
+option(LINDERA_SANITIZE "Compile the tests with AddressSanitizer and UndefinedBehaviorSanitizer" OFF)
+
+if(NOT LINDERA_PREFIX)
+    message(FATAL_ERROR "Set LINDERA_PREFIX to the directory lindera-c is installed in.")
+endif()
+set(LINDERA_HEADER "${LINDERA_PREFIX}/include/lindera.h")
+set(LINDERA_PC "${LINDERA_PREFIX}/lib/pkgconfig/lindera.pc")
+foreach(file IN ITEMS "${LINDERA_HEADER}" "${LINDERA_PC}")
+    if(NOT EXISTS "${file}")
+        message(FATAL_ERROR "${file} does not exist: install lindera-c with `cargo cinstall --prefix ${LINDERA_PREFIX} --libdir lib`.")
+    endif()
+endforeach()
+
+enable_testing()
+
+# The header is C99, and C++ reads it too.
+set(CMAKE_C_STANDARD 99)
+set(CMAKE_C_STANDARD_REQUIRED ON)
+set(CMAKE_C_EXTENSIONS OFF)
+set(CMAKE_CXX_STANDARD 11)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
+set(CMAKE_CXX_EXTENSIONS OFF)
+
+if(MSVC)
+    # /utf-8: the sources have Japanese text in their string literals.
+    add_compile_options(/W4 /WX /utf-8)
+else()
+    add_compile_options(-pedantic -Wall -Wextra -Werror)
+endif()
+
+if(LINDERA_SANITIZE)
+    if(MSVC)
+        message(FATAL_ERROR "LINDERA_SANITIZE is for GCC and Clang.")
+    endif()
+    add_compile_options(-fsanitize=address,undefined -fno-omit-frame-pointer -g)
+    add_link_options(-fsanitize=address,undefined)
+endif()
+
+# ── The installed libraries ─────────────────────────────────────────────────
+
+if(WIN32)
+    set(LINDERA_SHARED "${LINDERA_PREFIX}/bin/lindera.dll")
+    set(LINDERA_IMPORT "${LINDERA_PREFIX}/lib/lindera.dll.lib")
+    set(LINDERA_STATIC "${LINDERA_PREFIX}/lib/lindera.lib")
+elseif(APPLE)
+    set(LINDERA_SHARED "${LINDERA_PREFIX}/lib/liblindera.dylib")
+    set(LINDERA_STATIC "${LINDERA_PREFIX}/lib/liblindera.a")
+else()
+    set(LINDERA_SHARED "${LINDERA_PREFIX}/lib/liblindera.so")
+    set(LINDERA_STATIC "${LINDERA_PREFIX}/lib/liblindera.a")
+endif()
+foreach(file IN ITEMS "${LINDERA_SHARED}" "${LINDERA_STATIC}" ${LINDERA_IMPORT})
+    if(NOT EXISTS "${file}")
+        message(FATAL_ERROR "${file} does not exist: cargo cinstall did not install it under the expected name.")
+    endif()
+endforeach()
+
+add_library(lindera_shared SHARED IMPORTED)
+set_target_properties(lindera_shared PROPERTIES IMPORTED_LOCATION "${LINDERA_SHARED}")
+if(WIN32)
+    set_target_properties(lindera_shared PROPERTIES IMPORTED_IMPLIB "${LINDERA_IMPORT}")
+endif()
+target_include_directories(lindera_shared INTERFACE "${LINDERA_PREFIX}/include")
+
+# What a program that links the static library needs beside it is the
+# `Libs.private` of the pkg-config file, which cargo-c writes from what rustc
+# reports. Read here, and not through pkg-config, which Windows lacks.
+file(STRINGS "${LINDERA_PC}" pc_private REGEX "^Libs\\.private:")
+if(NOT pc_private)
+    message(FATAL_ERROR "${LINDERA_PC} has no Libs.private line.")
+endif()
+string(REGEX REPLACE "^Libs\\.private:[ \t]*" "" pc_private "${pc_private}")
+separate_arguments(pc_private UNIX_COMMAND "${pc_private}")
+set(LINDERA_STATIC_NEEDS "")
+set(pending_framework FALSE)
+foreach(token IN LISTS pc_private)
+    if(pending_framework)
+        list(APPEND LINDERA_STATIC_NEEDS "-framework ${token}")
+        set(pending_framework FALSE)
+    elseif(token STREQUAL "-framework")
+        set(pending_framework TRUE)
+    elseif(token MATCHES "^-l(.+)$")
+        # A plain name: CMake turns it into `-l<name>` or `<name>.lib`.
+        list(APPEND LINDERA_STATIC_NEEDS "${CMAKE_MATCH_1}")
+    else()
+        list(APPEND LINDERA_STATIC_NEEDS "${token}")
+    endif()
+endforeach()
+message(STATUS "The static library needs: ${LINDERA_STATIC_NEEDS}")
+
+add_library(lindera_static STATIC IMPORTED)
+set_target_properties(lindera_static PROPERTIES IMPORTED_LOCATION "${LINDERA_STATIC}")
+target_include_directories(lindera_static INTERFACE "${LINDERA_PREFIX}/include")
+target_link_libraries(lindera_static INTERFACE ${LINDERA_STATIC_NEEDS})
+
+# ── The header alone ────────────────────────────────────────────────────────
+
+# Compiled and not linked: the header must stand as C99 and as C++ with the
+# warnings above as errors.
+add_library(header_c99 OBJECT header_c99.c)
+target_include_directories(header_c99 PRIVATE "${LINDERA_PREFIX}/include")
+add_library(header_cxx OBJECT header_cxx.cpp)
+target_include_directories(header_cxx PRIVATE "${LINDERA_PREFIX}/include")
+
+# ── The tests ───────────────────────────────────────────────────────────────
+
+# Adds the test `<variant>.<name>` for the shared and for the static library,
+# from the source `test_<name>.c`.
+function(lindera_add_test name)
+    foreach(variant IN ITEMS shared static)
+        set(target "${name}_${variant}")
+        add_executable(${target} "test_${name}.c")
+        target_link_libraries(${target} PRIVATE lindera_${variant})
+        add_test(NAME "${variant}.${name}" COMMAND ${target})
+        if(WIN32 AND variant STREQUAL "shared")
+            # Windows finds a DLL through PATH.
+            set_tests_properties("${variant}.${name}" PROPERTIES
+                ENVIRONMENT_MODIFICATION "PATH=path_list_prepend:${LINDERA_PREFIX}/bin")
+        endif()
+        if(LINDERA_SANITIZE)
+            set_tests_properties("${variant}.${name}" PROPERTIES
+                ENVIRONMENT "ASAN_OPTIONS=detect_leaks=1;UBSAN_OPTIONS=halt_on_error=1")
+        endif()
+    endforeach()
+endfunction()
+
+lindera_add_test(basics)

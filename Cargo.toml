@@ -19,6 +19,7 @@ members = [
     "lindera-dependency",
     "lindera-cli",
     "lindera-binding",
+    "lindera-c",
     "lindera-python",
     "lindera-nodejs",
     "lindera-ruby",

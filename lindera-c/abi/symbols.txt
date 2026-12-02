@@ -1,0 +1,13 @@
+# The symbols the library exports, sorted. A unit test compares this list
+# with the sources, and the C tests compare it with the shared library.
+# A line is removed or renamed only together with a new LINDERA_ABI_VERSION.
+lindera_abi_version
+lindera_error_free
+lindera_error_message
+lindera_error_status
+lindera_has_feature
+lindera_status_name
+lindera_tokenizer_builder_free
+lindera_tokenizer_builder_new
+lindera_version
+lindera_version_number

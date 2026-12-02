@@ -74,6 +74,26 @@ PRETTIER = npx --yes prettier@$(PRETTIER_VERSION)
 # the copies of these files that `rake build` stages in pkg/.
 RUBOCOP_PATHS = Gemfile Rakefile lindera.gemspec extconf.rb test/ examples/ lib/
 
+# ── C API (lindera-c) ───────────────────────────────────────────────────────
+# The versions of cbindgen, which makes the header of lindera-c
+# (lindera-c/include/lindera.h) from its sources, and of cargo-c, which builds
+# the library and installs it under the names a user gets, for the C tests and
+# for the archives of a release. They are pinned because another version of
+# cbindgen can make another header from the same sources, which
+# check-header-lindera-c would report as a stale file: update a version
+# together with the header it makes. Dependabot does not see them.
+CBINDGEN_VERSION = 0.29.4
+CARGO_C_VERSION  = 0.10.28
+
+# The features lindera-c is built with for its tests (the Rust unit tests,
+# clippy and the C tests): `test-hooks` adds the functions the tests alone
+# call.
+LINDERA_C_TEST_FEATURES = train,dependency,test-hooks
+
+# Where cargo-c builds lindera-c: a directory of its own, because cargo-c
+# gives the crate the name `lindera` there (see lindera-c/Cargo.toml).
+LINDERA_C_TARGET_DIR = target/capi
+
 # ── Per-crate configuration ───────────────────────────────────────────────────
 #
 # Crates driven by plain cargo commands are handled by the pattern rules below
@@ -92,7 +112,7 @@ CARGO_CRATES := lindera-crf lindera-dictionary lindera-trainer lindera-ipadic \
 	lindera-binding lindera-cli
 
 # Language bindings with bespoke tooling (explicit targets below).
-BINDING_CRATES := lindera-python lindera-nodejs lindera-ruby lindera-php lindera-wasm
+BINDING_CRATES := lindera-c lindera-python lindera-nodejs lindera-ruby lindera-php lindera-wasm
 
 # All crates, in the order the aggregate targets should visit them.
 ALL_CRATES := $(CARGO_CRATES) $(BINDING_CRATES)
@@ -231,6 +251,9 @@ clean: ## Clean all build artifacts (removes the whole target directory)
 format-%:
 	cargo fmt -p $*
 
+format-lindera-c: ## Format lindera-c (the Rust sources)
+	cargo fmt -p lindera-c
+
 format-lindera-python: setup-ruff ## Format lindera-python
 	cargo fmt -p lindera-python
 	$(RUFF) format lindera-python/tests/ lindera-python/examples/
@@ -260,6 +283,9 @@ format: ## Format all crates and the scripts outside them
 
 lint-%:
 	cargo clippy -p $* $(call test_features,$*) --all-targets -- -D warnings
+
+lint-lindera-c: ## Lint lindera-c
+	cargo clippy -p lindera-c --features $(LINDERA_C_TEST_FEATURES) --all-targets -- -D warnings
 
 lint-lindera-python: setup-ruff ## Lint lindera-python
 	cargo clippy -p lindera-python --all-targets -- -D warnings
@@ -366,6 +392,10 @@ check-lindera-dependency: ## Check that lindera-dependency builds for wasm32, ne
 # wrapper for lindera-ruby.
 CHECK_DOCS_BINDING = env RUSTDOCFLAGS="-D warnings" cargo doc --no-deps --lib
 
+check-docs-lindera-c: ## Check rustdoc warnings in lindera-c (public and private items)
+	$(CHECK_DOCS_BINDING) -p lindera-c --features test-hooks
+	$(CHECK_DOCS_BINDING) -p lindera-c --features test-hooks --document-private-items
+
 check-docs-lindera-python: ## Check rustdoc warnings in lindera-python (public and private items)
 	$(CHECK_DOCS_BINDING) -p lindera-python
 	$(CHECK_DOCS_BINDING) -p lindera-python --document-private-items
@@ -390,6 +420,26 @@ check-docs-lindera-wasm: ## Check rustdoc warnings in lindera-wasm (public and p
 
 test-%:
 	cargo test -p $* $(call test_features,$*)
+
+setup-lindera-c-tools: ## Install cbindgen and cargo-c at the pinned versions (cargo install)
+	cbindgen --version 2>/dev/null | grep -qx 'cbindgen $(CBINDGEN_VERSION)' || cargo install --locked cbindgen --version $(CBINDGEN_VERSION)
+	cargo cinstall --version 2>/dev/null | grep -q '^cargo-c $(CARGO_C_VERSION)+' || cargo install --locked cargo-c --version $(CARGO_C_VERSION)
+
+# cbindgen must be the pinned version: the header is compared byte for byte.
+check-cbindgen-version:
+	@cbindgen --version 2>/dev/null | grep -qx 'cbindgen $(CBINDGEN_VERSION)' || { echo "error: cbindgen $(CBINDGEN_VERSION) is needed (make setup-lindera-c-tools); found: $$(cbindgen --version 2>&1)" >&2; exit 1; }
+
+header-lindera-c: check-cbindgen-version ## Make lindera-c/include/lindera.h from the sources (cbindgen)
+	cbindgen --quiet --config lindera-c/cbindgen.toml --crate lindera-c --output lindera-c/include/lindera.h lindera-c
+
+check-header-lindera-c: check-cbindgen-version ## Check that lindera-c/include/lindera.h is what cbindgen makes from the sources, as CI does
+	cbindgen --quiet --verify --config lindera-c/cbindgen.toml --crate lindera-c --output lindera-c/include/lindera.h lindera-c
+
+# The C tests need cargo-c, CMake and a C and C++ compiler. On Linux they run
+# a second time with AddressSanitizer and UndefinedBehaviorSanitizer.
+test-lindera-c: ## Test lindera-c (Rust unit tests + C tests against the installed library)
+	cargo test -p lindera-c --features $(LINDERA_C_TEST_FEATURES)
+	LINDERA_C_TEST_FEATURES=$(LINDERA_C_TEST_FEATURES) LINDERA_C_SANITIZE=$(if $(filter Linux,$(shell uname -s)),1,0) scripts/test_lindera_c.sh
 
 test-lindera-python: setup-venv ## Test lindera-python (Rust unit tests + Python pytest)
 	cargo test -p lindera-python --lib
@@ -471,6 +521,9 @@ test: ## Test all crates
 
 build-%:
 	cargo build -p $* --release $(if $(BUILD_FEATURES_$*),$(BUILD_FEATURES_$*),$(FEATURES_$*))
+
+build-lindera-c: ## Build lindera-c (cargo-c, release): the libraries, the header and the pkg-config file
+	cargo cbuild --locked --release -p lindera-c --target-dir $(LINDERA_C_TARGET_DIR)
 
 build-lindera-python: setup-venv ## Build lindera-python wheel (release)
 	cd lindera-python && VIRTUAL_ENV=$(abspath $(PYTHON_VENV_DIR)) $(abspath $(MATURIN)) build --release --features train
