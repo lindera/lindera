@@ -76,6 +76,7 @@ jobs:
       lindera-dependency: ${{ steps.filter.outputs.lindera-dependency }}
       lindera-binding: ${{ steps.filter.outputs.lindera-binding }}
       lindera-cli: ${{ steps.filter.outputs.lindera-cli }}
+      lindera-c: ${{ steps.filter.outputs.lindera-c }}
       lindera-python: ${{ steps.filter.outputs.lindera-python }}
       lindera-nodejs: ${{ steps.filter.outputs.lindera-nodejs }}
       lindera-ruby: ${{ steps.filter.outputs.lindera-ruby }}
@@ -294,6 +295,38 @@ jobs:
               - 'resources/bocchan.txt'
               - *shared-workspace
               - *shared-crate-workflow
+            lindera-c:
+              - 'lindera-c/**'
+              - 'scripts/test_lindera_c.sh'
+              - '.github/actions/setup-lindera-c-tools/**'
+              # The test of a builder from a configuration file reads it, and
+              # a unit test compares the quick start with the example.
+              - 'resources/config/**'
+              - 'docs/src/lindera-c/quickstart.md'
+              - 'docs/ja/src/lindera-c/quickstart.md'
+              # The token filter japanese_dependency (feature `dependency`),
+              # and the model file its tests read.
+              - 'lindera-dependency/**'
+              - 'resources/dependency/**'
+              - 'lindera-binding/**'
+              - 'lindera/**'
+              - 'lindera-segmenter/**'
+              - 'lindera-analysis/**'
+              - 'lindera-crf/**'
+              - 'lindera-dictionary/**'
+              - 'lindera-trainer/**'
+              - 'lindera-ipadic/**'
+              - 'lindera-ipadic-neologd/**'
+              - 'lindera-unidic/**'
+              - 'lindera-unidic-cwj/**'
+              - 'lindera-unidic-csj/**'
+              - 'lindera-sudachidict/**'
+              - 'lindera-jumandic/**'
+              - 'lindera-ko-dic/**'
+              - 'lindera-cc-cedict/**'
+              - 'lindera-jieba/**'
+              - *shared-workspace
+              - *shared-make
             lindera-python:
               - 'lindera-python/**'
               # The token filter japanese_dependency (feature `dependency`),
@@ -1105,6 +1138,99 @@ jobs:
       features: "--features train,embed-ipadic,embed-dependency-ipadic"
       dictionaries: "ipadic"
       lint: true
+
+  # The C API: the Rust unit tests, and the C tests against the library as
+  # cargo-c installs it (the header, the shared and the static library), on
+  # the three systems a release has archives for. The names of the files and
+  # the way a program links them differ on each (liblindera.so,
+  # liblindera.dylib, lindera.dll with lindera.dll.lib), which only running
+  # there shows.
+  test-lindera-c:
+    name: Test lindera-c (${{ matrix.platform.runner }})
+    needs: [test-lindera, test-lindera-analysis, test-lindera-binding, detect-changes]
+    if: >-
+      !cancelled() && !failure() &&
+      (github.event_name != 'pull_request' || needs.detect-changes.outputs.lindera-c == 'true')
+    strategy:
+      fail-fast: false
+      matrix:
+        platform:
+          - runner: ubuntu-latest
+          - runner: macos-latest
+          - runner: windows-latest
+    runs-on: ${{ matrix.platform.runner }}
+    timeout-minutes: 30
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - name: Run checkout
+        uses: actions/checkout@v7
+
+      - name: Set up Rust
+        uses: ./.github/actions/setup-rust
+        with:
+          components: clippy
+
+      - name: Set up cbindgen and cargo-c
+        uses: ./.github/actions/setup-lindera-c-tools
+
+      # The dictionary that LINDERA_C_TEST_FEATURES in the Makefile embeds
+      # (#1337).
+      - name: Restore the built dictionaries
+        uses: ./.github/actions/dictionary-cache
+        with:
+          dictionaries: ipadic
+          mode: restore
+
+      # The header in the repository must be what cbindgen makes from the
+      # sources: a function that is added or changed without it would ship a
+      # header that does not match the library. cbindgen gives the same
+      # output on every system, so one of them checks.
+      - name: Check that the header is up to date
+        if: runner.os == 'Linux'
+        run: make check-header-lindera-c
+
+      # The Rust unit tests, then scripts/test_lindera_c.sh: cargo-c installs
+      # the library into target/capi/stage, and CMake compiles the C tests
+      # against it and runs them with the shared and with the static library.
+      # On Linux the script also compares the exported symbols with
+      # lindera-c/abi/symbols.txt, and runs the tests a second time with
+      # AddressSanitizer and UndefinedBehaviorSanitizer.
+      - name: Run the Rust tests and the C tests
+        if: runner.os != 'Windows'
+        run: make test-lindera-c
+
+      # The Windows runners are not documented to have make: the two commands
+      # of `make test-lindera-c`, with the features the Makefile sets.
+      - name: Run the Rust tests and the C tests (Windows)
+        if: runner.os == 'Windows'
+        run: |
+          features=$(sed -n 's/^LINDERA_C_TEST_FEATURES *= *//p' Makefile)
+          if [ -z "$features" ]; then
+            echo "::error::The Makefile does not set LINDERA_C_TEST_FEATURES."
+            exit 1
+          fi
+          cargo test -p lindera-c --features "$features"
+          LINDERA_C_TEST_FEATURES="$features" scripts/test_lindera_c.sh
+
+      # clippy, with `--all-targets` so the test code is linted too, as
+      # test-crate.yml does for the other crates (#962, #1174).
+      - name: Run lint
+        if: runner.os == 'Linux'
+        run: make lint-lindera-c
+
+      # Fails on rustdoc warnings in this crate, public and private items, as
+      # check-docs does for the other crates (#1156).
+      - name: Check docs
+        if: runner.os == 'Linux'
+        run: make check-docs-lindera-c
+
+      - name: Save the built dictionaries
+        uses: ./.github/actions/dictionary-cache
+        with:
+          dictionaries: ipadic
+          mode: save
 
   test-lindera-python:
     name: Test lindera-python

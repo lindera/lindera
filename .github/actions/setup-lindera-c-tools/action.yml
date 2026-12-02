@@ -1,0 +1,48 @@
+name: "Set up the tools of lindera-c"
+description: "Install cbindgen and cargo-c at the versions the Makefile pins, from a cache when there is one. Rust must be set up and the repository checked out."
+
+# cbindgen makes the header of lindera-c, and cargo-c builds and installs the
+# library for the C tests and for the archives of a release. Both are built
+# from source with `cargo install --locked`, which takes minutes, so the
+# binaries are kept in a cache whose key is the system and the two versions.
+# The versions are read from the Makefile, which is where they are pinned.
+runs:
+  using: "composite"
+  steps:
+    - name: Read the pinned versions
+      id: versions
+      shell: bash
+      run: |
+        cbindgen=$(sed -n 's/^CBINDGEN_VERSION *= *//p' Makefile)
+        cargo_c=$(sed -n 's/^CARGO_C_VERSION *= *//p' Makefile)
+        if [ -z "$cbindgen" ] || [ -z "$cargo_c" ]; then
+          echo "::error::The Makefile does not set CBINDGEN_VERSION and CARGO_C_VERSION."
+          exit 1
+        fi
+        echo "cbindgen=$cbindgen" >> "$GITHUB_OUTPUT"
+        echo "cargo-c=$cargo_c" >> "$GITHUB_OUTPUT"
+
+    - name: Restore the tools
+      id: cache
+      uses: actions/cache@v6
+      with:
+        path: |
+          ~/.cargo/bin/cbindgen*
+          ~/.cargo/bin/cargo-capi*
+          ~/.cargo/bin/cargo-cbuild*
+          ~/.cargo/bin/cargo-cinstall*
+          ~/.cargo/bin/cargo-ctest*
+        key: lindera-c-tools-${{ runner.os }}-${{ runner.arch }}-cbindgen-${{ steps.versions.outputs.cbindgen }}-cargo-c-${{ steps.versions.outputs.cargo-c }}
+
+    - name: Install the tools
+      if: steps.cache.outputs.cache-hit != 'true'
+      shell: bash
+      run: |
+        cargo install --locked cbindgen --version "${{ steps.versions.outputs.cbindgen }}"
+        cargo install --locked cargo-c --version "${{ steps.versions.outputs.cargo-c }}"
+
+    - name: Show the versions
+      shell: bash
+      run: |
+        cbindgen --version
+        cargo cinstall --version

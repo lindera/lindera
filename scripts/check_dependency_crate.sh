@@ -17,12 +17,12 @@
 #
 # The token filter japanese_dependency (#1438) makes lindera-analysis depend
 # on this crate behind its `dependency` feature, which lindera,
-# lindera-cli, lindera-binding and the five bindings forward. The builds
-# without the feature must not link the crate, and the build with it has
-# to. The libraries (lindera-analysis, lindera, lindera-binding) do not
-# have the feature by default; the command and the five bindings, which
-# are what is distributed, do (#1440), and lose the crate with
-# `--no-default-features`.
+# lindera-cli, lindera-binding and the bindings (lindera-c and the five
+# language bindings) forward. The builds without the feature must not link
+# the crate, and the build with it has to. The libraries (lindera-analysis,
+# lindera, lindera-binding) do not have the feature by default; the command
+# and the bindings, which are what is distributed, do (#1440), and lose the
+# crate with `--no-default-features`.
 #
 # Usage:
 #   scripts/check_dependency_crate.sh
@@ -35,7 +35,7 @@
 # build with every feature depends on lindera-segmenter or on clap, or does
 # not depend on lindera-crf.
 # Then reads the tree of lindera-analysis, lindera and lindera-binding
-# without and with `dependency`, and of lindera-cli and the five bindings
+# without and with `dependency`, and of lindera-cli and the bindings
 # by default and with `--no-default-features`, and fails if
 # lindera-dependency is in a build without the feature or is missing from
 # one with it.
@@ -125,7 +125,7 @@ for crate in lindera-analysis lindera lindera-binding; do
 done
 
 # What is distributed has the feature by default (#1440).
-for crate in lindera-cli lindera-python lindera-nodejs lindera-ruby lindera-php lindera-wasm; do
+for crate in lindera-cli lindera-c lindera-python lindera-nodejs lindera-ruby lindera-php lindera-wasm; do
   if ! tree=$(cargo tree --locked -p "$crate" -e normal --prefix none); then
     echo "error: cargo tree -p $crate failed" >&2
     exit 1

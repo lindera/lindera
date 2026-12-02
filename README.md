@@ -27,6 +27,16 @@ When using the CLI, `lindera dictionary download ipadic` downloads and installs 
 
 Lindera tokenizes Japanese text (IPADIC) at roughly 10-20 MB/s single-threaded, depending on hardware and whether the Viterbi lattice is reused across calls. Run `make bench` to reproduce the benchmark suite (`lindera/benches/`) on your own machine; see [#875](https://github.com/lindera/lindera/issues/875) for detailed methodology and comparison numbers.
 
+## C API
+
+Lindera also provides a C API: a header (`lindera.h`) and a shared and a static library, for C and C++ and for the languages that call C. It is experimental, and built from source with [cargo-c](https://github.com/lu-zero/cargo-c):
+
+```bash
+cargo cinstall --release -p lindera-c --target-dir target/capi --prefix "$PWD/dist" --libdir lib
+```
+
+For more details, see the [lindera-c](lindera-c/) directory.
+
 ## Python Bindings
 
 Lindera also provides Python bindings. You can install it via pip:

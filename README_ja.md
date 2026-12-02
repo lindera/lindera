@@ -21,6 +21,16 @@ lindera = "7"
 ビルド済み辞書は [GitHub Releases](https://github.com/lindera/lindera/releases) からダウンロードできます。
 辞書アーカイブ（例: `lindera-ipadic-*.zip`）をダウンロードし、読み込み時にパスを指定してください。
 
+## C の API
+
+Lindera は C の API も提供しています。ヘッダー（`lindera.h`）と、共有ライブラリおよび静的ライブラリからなり、C と C++ のほか、C を呼び出せる言語から使えます。実験的な API で、[cargo-c](https://github.com/lu-zero/cargo-c) でソースからビルドします:
+
+```bash
+cargo cinstall --release -p lindera-c --target-dir target/capi --prefix "$PWD/dist" --libdir lib
+```
+
+詳細は [lindera-c](lindera-c/) ディレクトリを参照してください。
+
 ## Python バインディング
 
 Lindera は Python バインディングも提供しています。pip でインストールできます:

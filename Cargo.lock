@@ -1509,6 +1509,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "lindera-c"
+version = "7.3.0"
+dependencies = [
+ "lindera",
+ "lindera-binding",
+ "serde_json",
+ "syn 3.0.10",
+]
+
+[[package]]
 name = "lindera-cc-cedict"
 version = "7.3.0"
 dependencies = [

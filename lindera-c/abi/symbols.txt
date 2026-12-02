@@ -1,0 +1,31 @@
+# The symbols the library exports, sorted. A unit test compares this list
+# with the sources, and the C tests compare it with the shared library.
+# A line is removed or renamed only together with a new LINDERA_ABI_VERSION.
+lindera_abi_version
+lindera_bunsetsu_role_name
+lindera_dictionary_free
+lindera_dictionary_load
+lindera_dictionary_metadata_encoding
+lindera_dictionary_metadata_name
+lindera_error_free
+lindera_error_message
+lindera_error_status
+lindera_has_feature
+lindera_result_free
+lindera_status_name
+lindera_tokenizer_builder_append_character_filter
+lindera_tokenizer_builder_append_token_filter
+lindera_tokenizer_builder_build
+lindera_tokenizer_builder_free
+lindera_tokenizer_builder_from_file
+lindera_tokenizer_builder_new
+lindera_tokenizer_builder_reset_break_characters
+lindera_tokenizer_builder_reset_skip_whitespace
+lindera_tokenizer_builder_set_break_characters
+lindera_tokenizer_builder_set_dictionary
+lindera_tokenizer_builder_set_keep_whitespace
+lindera_tokenizer_builder_set_skip_whitespace
+lindera_tokenizer_free
+lindera_tokenizer_tokenize
+lindera_version
+lindera_version_number
