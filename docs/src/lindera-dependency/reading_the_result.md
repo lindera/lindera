@@ -506,6 +506,8 @@ The analysis is a statistical model, trained on UD Japanese-GSD, and it is wrong
 
 友人と, "with a friend", belongs to 訪ねた。. The model attaches it to 京都の, as if it were "a friend and Kyoto": と is also the particle that joins two nouns, and the noun right after it is the nearest candidate.
 
+This is a kind of error to expect. IPADIC gives と the part of speech of the particle that joins two nouns (並立助詞) whenever a noun follows it, whatever it means, so 友人と京都の looks to the parser as 東京と京都の does, which is "Tokyo and Kyoto". What tells the two apart is meaning (a friend and a city do not go together), which neither the morphemes nor the training data give: CaboCha and J.DepP, trained on the same data, make the same error. In a cross-validation of the training data, the parser has 13 right of the 93 bunsetsu of this kind: a と of 並立助詞 whose head is not the next bunsetsu, in a dependency that is no coordination. Nothing that was tried did better without making the true coordinations worse ([#1528](https://github.com/lindera/lindera/issues/1528)). Its score is the sign to look at (below).
+
 **A sentence with two readings**: 美しい水車小屋の娘が歌った。
 
 | | Bunsetsu | Depends on | Score |
@@ -522,5 +524,6 @@ Is the mill beautiful, or the girl? Both are Japanese, and the result has one of
 The score of a bunsetsu is the score of the decision that attached it to its head. The parser asks, for a bunsetsu and a candidate after it, whether the first depends on the second, and attaches it when the score is above 0 ([How a sentence is parsed](./parsing.md#how-a-sentence-is-parsed)).
 
 - A score near 0 is a decision that was close. 友人と above has 0.194373, the lowest score above 0 on this page, and is the wrong one.
+- **A と attached to the next bunsetsu with a low score is often wrong.** In the cross-validation of the training data, a bunsetsu that ends with a と of 並立助詞 and is attached to the next bunsetsu is wrong 27 times in 49 with a score below 0.25, 22 times in 86 from 0.25 to 0.5, and 48 times in 271 from 0.5 on ([#1528](https://github.com/lindera/lindera/issues/1528)). Below 0.25 it is wrong more often than right.
 - A larger score is not a probability, and scores are not comparable between models.
 - **The score is 0 where nothing was decided**: for a bunsetsu that depends on the last bunsetsu of its sentence, and for the last one. Those are the bunsetsu no earlier candidate took, so the last bunsetsu is what is left for them. A 0 does not say that the dependency is in doubt, and does not say that it is sure.

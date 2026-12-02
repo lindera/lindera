@@ -163,7 +163,7 @@ A trained model keeps the weights of the pairs in a table of a fixed size that t
 
 ## The features
 
-The features of a decision are strings, with the names CaboCha gives them, and one group CaboCha does not have. Most are made once for each bunsetsu, and a decision puts together those of the bunsetsu it looks at. They are sorted, and each is there once.
+The features of a decision are strings, with the names CaboCha gives them, and two groups CaboCha does not have. Most are made once for each bunsetsu, and a decision puts together those of the bunsetsu it looks at. They are sorted, and each is there once.
 
 | Group | Features | Examples |
 | --- | --- | --- |
@@ -175,16 +175,19 @@ The features of a decision are strings, with the names CaboCha gives them, and o
 | `children` | Each bunsetsu already attached to the source (`a:`) and to the target (`A:`), by its function word: its surface when it is a particle, an adverb, an adnominal or a conjunction; or else its conjugation form; or else its part of speech | `a:は`, `A:を`, `A:基本形`, `a:名詞-一般` |
 | `gap` | The bunsetsu between the source and the target: their punctuation, their brackets, the function word of each when it is a particle; and whether brackets open or close in between | `GPUNC:、`, `GOB:「`, `GCASE:を`, `GNB:1` (neither), `GOB:1`, `GCB:1`, `GBB:1` (both) |
 | `after` | The morpheme after the head of the source and of the target (`N`): its surface, the levels of its part of speech and its conjugation form | `SNS:し`, `SNP0:動詞`, `SNF:連用形`, `DNS:こと` |
+| `agree` | Whether the heads of the source and of the target agree: the same surface, and the same part of speech down to each level. Not in the default set | `AGS:1`, `AGP0:1`, `AGP3:1` |
 
 The `children` features are the only ones that depend on the decisions made before.
 
 The `after` group is not CaboCha's. CaboCha takes the last word of a bunsetsu that is not a function word as its head. The head of a [schema](./head_and_function_word.md) is the content word, which can be the word before that one: 利用 in 利用 / し / た, 読む in 読む / こと / を. What follows the head then says what the bunsetsu is as a whole, a verb or a noun, and the parser needs it: with these features the accuracy is as high as with CaboCha's head, and the head stays the content word.
 
+The `agree` group is not CaboCha's either, and it is not in the default set. Its first feature is one of J.DepP, the same surface of the two heads, a hint of coordination; the others compare the levels of the part of speech: 東京 and 京都 (名詞,固有名詞,地域,一般) agree to the fourth level, 友人 and 京都 at the first only. It was tried for a と that means "with" and that the parser takes for a coordination ([#1528](https://github.com/lindera/lindera/issues/1528), see [Reading and Using the Result](./reading_the_result.md#how-far-to-trust-the-result)): in a cross-validation on the training data it was no better than the default by more than chance, on every arc and on the bunsetsu that end with と. A model can still be trained with it, with `--features distance,source,target,left,right,children,gap,after,agree`.
+
 Nothing in the parser names a part of speech or a column: the head and the function word, the levels of the part of speech, the conjugation form, the particles (`Schema::particles`), the words taken by their surface as a child (`Schema::lexicalized`) and the symbols all come from the schema.
 
 ### The feature set
 
-Which groups are made is data, as the template of the chunker is. A `FeatureSet` is written as the names of its groups with commas. The default, `FeatureSet::default()`, has all of them:
+Which groups are made is data, as the template of the chunker is. A `FeatureSet` is written as the names of its groups with commas. The default, `FeatureSet::default()`, has all of them but `agree`:
 
 ```text
 distance,source,target,left,right,children,gap,after
@@ -207,7 +210,7 @@ A classifier is trained on the features of one set and parses with the same set.
 | A bunsetsu whose head is not known | Attached to the next one, without an instance (partial training) | Not supported: a bunsetsu without a head is the root | The training data has the head of every bunsetsu |
 | Score of an arc to the last bunsetsu | The score of the decision before, which is unrelated | 0 | That decision is not asked |
 
-J.DepP has features CaboCha does not have: whether the heads of two bunsetsu have the same surface (a hint of coordination), and the balance of brackets instead of their presence. They are not here: the accuracy targets were met without them.
+J.DepP has features CaboCha does not have: whether the heads of two bunsetsu have the same surface (a hint of coordination), and the balance of brackets instead of their presence. The first is in the group `agree`, which is not in the default set: it gave nothing beyond chance ([#1528](https://github.com/lindera/lindera/issues/1528)). The second is not here: the accuracy targets were met without it.
 
 ## Training instances
 
@@ -316,7 +319,7 @@ A last line, `seconds:`, has the time of the training; it is left out here. Trai
 | `--cost` | `0.0015` for `dcd`, `0.001` for `pa` | The most one training decision adds to the weights |
 | `--iterations` | `10` | For `pa`: the passes over the training decisions |
 | `--averaged` | Off | For `pa`: the average of the weights after every decision |
-| `--features` | Every group | The [feature set](#the-feature-set) |
+| `--features` | Every group but `agree` | The [feature set](#the-feature-set) |
 | `--pairs` | `hashed` | `hashed`: a table of a fixed size the pairs share. `exact`: a weight for every pair |
 | `--bits` | `22` | For `hashed`: the table has 2^bits weights |
 | `--min-support` | `1` | For `exact`: the training decisions a pair has to be in to get a weight |

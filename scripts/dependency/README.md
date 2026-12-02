@@ -61,8 +61,10 @@ Run everything from the root of the repository.
 | `chunker_differences.py` | The morpheme boundaries two chunkers decide differently, against the answer: the wrong boundaries of each, the boundaries only one of the two has right with McNemar's exact test, and with `--kinds` the parts of speech before and after them (#1464) |
 | `jdepp_chunker_cv.sh` | The chunker of J.DepP trained and run in the 10 folds of the cross-validation of `chunker_experiments.sh`, and left where its stage `jdepp` and `chunker_differences.py` compare it with the chunker here (#1464) |
 | `parser_instances.sh` | The training instances of the parser for the four files, with `lindera dependency instances`: the sentences, the instances, and that the answer of every sentence gives its tree back. `--dictionary` as for `convert_corpora.sh` |
-| `parser_experiments.sh` | The experiments behind the defaults of the parser: the cross-validations of the algorithm, the feature set, the pairs, their table and the quantization, the pairs of settings, the result on dev, test and PUD, and the speed. `--dictionary <name>` runs them with a UniDic dictionary |
+| `parser_experiments.sh` | The experiments behind the defaults of the parser: the cross-validations of the algorithm, the feature set, the pairs, their table and the quantization, the pairs of settings, the result on dev, test and PUD, and the speed. `--dictionary <name>` runs them with a UniDic dictionary. The stage `comitative` measures what #1528 tried for a と that means "with" and that the parser takes for a coordination |
 | `parser_experiment.py` | The driver of `parser_experiments.sh` |
+| `to_bunsetsu.py` | The bunsetsu that end with と, against the answer: by the part of speech of the と and the kind of its head, the ones each output has right, the pairs of two outputs with McNemar's exact test, and the scores of a と attached to the next bunsetsu; and a lattice file with the と of 並立助詞 written as a と of 格助詞 (#1528) |
+| `jdepp_parser_cv.sh` | The parser of J.DepP trained and run in the 10 folds of `parser_experiments.sh`, with its algorithms shift-reduce, backward and tournament, and left where the stage `comitative` compares them (#1528) |
 | `parse_speed.sh` | The sentences per second of `lindera dependency parse` on plain text, in the build with `cli,embed-ipadic`: the text of the test file of UD Japanese-GSD, with and without the time to load the dictionary and the model. `--dict` gives another dictionary than the embedded IPADIC |
 | `filter_speed.sh` | What the token filter `japanese_dependency` costs in `lindera tokenize`, in the build with `embed-ipadic,dependency`: the tokens per second without and with the filter on the text of the test file of UD Japanese-GSD, and the time the filter adds to a token. `--dict` as for `parse_speed.sh` |
 | `build_model.sh` | The model for IPADIC as a release of Lindera publishes it: the directory `lindera-dependency-ipadic` with the model file, `model.json` and `NOTICE.txt`, and its archive, from the train file of UD Japanese-GSD and the sources of the repository, with the dependencies of `Cargo.lock`. `--check <sha256>` compares the model with a known digest. `release.yml` runs it for a release; a build from the repository embeds its model through `LINDERA_BUILD_DEPENDENCY_MODEL_IPADIC_FILE`. `--dictionary unidic`, `unidic-cwj` or `unidic-csj` builds the model for that dictionary, `lindera-dependency-<name>`, with the dictionary of `--dict` or the one `lindera dictionary download` installs |
@@ -146,6 +148,12 @@ scripts/dependency/chunker_experiments.sh --dictionary unidic-cwj eta
 # The parser: every experiment, about ten minutes. The model of the
 # defaults is $data/parser/full/default/model.
 scripts/dependency/parser_experiments.sh all
+
+# A と that means "with": the parser of J.DepP in the same folds with three
+# algorithms, about seven minutes, after build_baselines.sh; then the
+# stage, about a minute and a half.
+scripts/dependency/jdepp_parser_cv.sh
+scripts/dependency/parser_experiments.sh comitative
 
 # The model file: its size, the time to read it, the speed; and the chunker
 # in memory against the chunker of a file.
@@ -243,6 +251,8 @@ chunker pass `--sentences-only`.
 | `build_model.sh` | The model is 6,304,266 bytes, SHA-256 `53ff5be09de7bd3051751fbaaebd4cc9334936ed9ac053979b8f175263019e55`, on x86_64 Linux with glibc 2.43 and Rust 1.100.1; the same bytes as the model of `parser_experiments.sh final`. The same sources, corpus, toolchain and platform give the same bytes, and the same archive for the same version. Another platform is not known to: the training of the chunker calls `exp` and `ln_1p` of its mathematics library |
 | `model_accuracy.py` | The counts of `parser_experiments.sh final`, and `the counts are those of model_accuracy_ipadic.json` |
 | `parser_experiments.sh algorithm` and the other stages | Level 1 over the 10 folds of train, such as 88.96% for CaboCha's feature set and 89.21% for the default setting; the README of the crate has the tables |
+| `jdepp_parser_cv.sh` | `cv jdepp-0: level 1 89.01 (43944/49372)`, `cv jdepp-2: level 1 86.75 (42829/49372)`, `cv jdepp-3: level 1 88.36 (43627/49372)` |
+| `parser_experiments.sh comitative` | `to comitative-default: farther 310/518, with 13/93, next P 325/346, all 44027/49372`, the group `agree` 314, 14, 325 and 44043, the と of 並立助詞 written as 格助詞 302, 15, 323 and 44028; against the defaults, `farther: ... p 0.3877` and `p 0.1849`. The design notes have every number ("A と that is no coordination") |
 | `parser_experiments.sh speed` | About 16,700 sentences per second for parsing and 8,700 for chunking and parsing with the default model; the times depend on the machine |
 | `parse_speed.sh <model>` | 543 sentences; about 6,600 sentences per second from the text to the lattice format, about 5 ms to load; the times depend on the machine |
 | `filter_speed.sh <model>` | 12,644 tokens in 543 sentences, 20 times; about 2,900,000 tokens per second without the filter and 180,000 with it (7,700 sentences); the filter adds about 5.2 microseconds per token, and making it takes about 4 ms; the times depend on the machine |

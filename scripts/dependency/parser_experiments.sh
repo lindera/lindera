@@ -37,7 +37,16 @@
 #   speed         The size of the file, the time to read it and the
 #                 sentences per second, with model_speed/, for the default
 #                 and for the other tables of the pairs.
-#   all           Every stage, in this order.
+#   all           Every stage but comitative, in this order.
+#   comitative    What #1528 measured, on the bunsetsu that end with と
+#                 (to_bunsetsu.py): the cross-validation of the defaults of
+#                 train-parser, of the same with the group agree, and of the
+#                 same on files in which the と of 並立助詞 is a と of 格助詞;
+#                 their pairs with the defaults, by every arc and by the
+#                 kinds of to_bunsetsu.py; the scores of the defaults; the
+#                 algorithms of J.DepP when jdepp_parser_cv.sh was run; and
+#                 the three on the whole train file, evaluated on dev, test
+#                 and PUD. Needs no other stage, and is not part of `all`.
 #
 # A cross-validation trains ten models at the same time and takes about ten
 # seconds; all the stages take about ten minutes.
@@ -240,6 +249,74 @@ final() {
         --features "$cabocha" "${named[@]}"
 }
 
+# The bunsetsu that end with と, by to_bunsetsu.py: the answer and the
+# outputs of the cross-validations named.
+# to_kinds <name>...
+to_kinds() {
+    local name specs=()
+    for name in "$@"; do
+        specs+=("$name=$work/cv/$name/system.lattice")
+    done
+    python3 -I -B "$here/to_bunsetsu.py" count "$work/cv/$1/gold.lattice" "${specs[@]}" |
+        sed 's/^/to /'
+}
+
+# The pairs of two cross-validations: every arc, with parser_experiment.py,
+# then the kinds of to_bunsetsu.py, both on the answer of the first.
+# to_pairs <first> <second>
+to_pairs() {
+    "${experiment[@]}" compare "$bin" "$work" "$1" "$2"
+    python3 -I -B "$here/to_bunsetsu.py" compare "$work/cv/$1/gold.lattice" \
+        "$work/cv/$1/system.lattice" "$work/cv/$2/system.lattice" |
+        sed "s/^/to $1 and $2: /"
+}
+
+comitative() {
+    local file algorithm
+    # The defaults of train-parser, which cross_validate passes as options.
+    local defaults=(--features "$all" --pairs hashed --bits 22 --quantization i8)
+    cross_validate comitative-default "${defaults[@]}"
+    # Candidate 1: the group agree, which compares the heads.
+    cross_validate comitative-agree "${defaults[@]}" --features "$all,agree"
+    # Candidate 2: the と of 並立助詞 written as a と of 格助詞, in the folds
+    # and in the files, so that no feature tells the two apart.
+    local merged=$work/comitative-lattice
+    if [ ! -d "$merged/folds" ]; then
+        mkdir -p "$merged/folds"
+        for file in "$work"/folds/*.lattice; do
+            python3 -I -B "$here/to_bunsetsu.py" rewrite "$file" \
+                "$merged/folds/$(basename "$file")" > /dev/null
+        done
+        for file in "$lattice"/*.lattice; do
+            python3 -I -B "$here/to_bunsetsu.py" rewrite "$file" \
+                "$merged/$(basename "$file")" > /dev/null
+        done
+    fi
+    settings "${defaults[@]}"
+    "${experiment[@]}" cv "$bin" "$merged/folds" "$work" comitative-merged "${options[@]}"
+    to_kinds comitative-default comitative-agree comitative-merged
+    to_pairs comitative-default comitative-agree
+    to_pairs comitative-default comitative-merged
+    python3 -I -B "$here/to_bunsetsu.py" scores "$work/cv/comitative-default/gold.lattice" \
+        "$work/cv/comitative-default/system.lattice" | sed 's/^/to scores: /'
+    # Candidate 4: the algorithms of J.DepP, when jdepp_parser_cv.sh was run.
+    if [ -f "$work/cv/jdepp-0/system.lattice" ]; then
+        to_kinds jdepp-0 jdepp-2 jdepp-3
+        for algorithm in 2 3; do
+            to_pairs jdepp-0 "jdepp-$algorithm"
+        done
+    else
+        echo "comitative: $work/cv/jdepp-0 is not there; run jdepp_parser_cv.sh for J.DepP"
+    fi
+    # The whole train file, for the size of the model and for dev, test and
+    # PUD: the defaults, the group agree, and the files written for
+    # candidate 2.
+    "${experiment[@]}" full "$bin" "$lattice" "$work" comitative-default "$files" "${named[@]}"
+    "${experiment[@]}" full "$bin" "$lattice" "$work" comitative-agree "$files" \
+        --features "$all,agree" "${named[@]}"
+    "${experiment[@]}" full "$bin" "$merged" "$work" comitative-merged "$files" "${named[@]}"
+}
+
 speed() {
     local name
     cargo build --release --manifest-path "$here/model_speed/Cargo.toml"
@@ -256,7 +333,7 @@ speed() {
 
 for stage in "${stages[@]}"; do
     case "$stage" in
-    algorithm | features | pairs | storage | quantization | compare | final | speed) "$stage" ;;
+    algorithm | features | pairs | storage | quantization | compare | final | speed | comitative) "$stage" ;;
     all)
         algorithm
         features

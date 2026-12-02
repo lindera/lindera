@@ -68,12 +68,19 @@ pub enum Group {
     /// 利用 / し / た, 読む in 読む / こと / を), and the word that follows
     /// says what the bunsetsu is as a whole.
     AfterHead,
+    /// Whether the heads of the source and of the target agree: the same
+    /// surface (`AGS:1`), and the same part of speech down to a level
+    /// (`AGP0:1` when the first level is the same, `AGP1:1` when the first
+    /// two are, and so on). A hint of coordination: 東京 and 京都 agree to
+    /// the last level, 友人 and 京都 at the first only. J.DepP has the first
+    /// feature, CaboCha neither. Not in the default set (#1528).
+    Agree,
 }
 
 impl Group {
     /// Every group, with its name, in the order of the list of a
     /// [`FeatureSet`].
-    const ALL: [(Group, &'static str); 8] = [
+    const ALL: [(Group, &'static str); 9] = [
         (Group::Distance, "distance"),
         (Group::Source, "source"),
         (Group::Target, "target"),
@@ -82,10 +89,11 @@ impl Group {
         (Group::Children, "children"),
         (Group::Gap, "gap"),
         (Group::AfterHead, "after"),
+        (Group::Agree, "agree"),
     ];
 
     /// The name of the group: `distance`, `source`, `target`, `left`,
-    /// `right`, `children`, `gap` or `after`.
+    /// `right`, `children`, `gap`, `after` or `agree`.
     ///
     /// # Returns
     ///
@@ -240,7 +248,8 @@ impl FeatureSet {
         }
     }
 
-    /// The feature set of CaboCha: every group but [`Group::AfterHead`].
+    /// The feature set of CaboCha: every group but [`Group::AfterHead`] and
+    /// [`Group::Agree`].
     ///
     /// # Returns
     ///
@@ -250,7 +259,7 @@ impl FeatureSet {
             groups: Group::ALL
                 .iter()
                 .map(|(group, _)| *group)
-                .filter(|group| *group != Group::AfterHead)
+                .filter(|group| !matches!(group, Group::AfterHead | Group::Agree))
                 .collect(),
             part_of_speech_levels: None,
         }
@@ -302,7 +311,7 @@ impl FeatureSet {
     /// # Returns
     ///
     /// The groups, in the order `distance`, `source`, `target`, `left`,
-    /// `right`, `children`, `gap`, `after`.
+    /// `right`, `children`, `gap`, `after`, `agree`.
     pub fn groups(&self) -> &[Group] {
         &self.groups
     }
@@ -322,11 +331,16 @@ impl FeatureSet {
 }
 
 impl Default for FeatureSet {
-    /// Every group: the feature set of CaboCha and [`Group::AfterHead`],
-    /// which is what a model is trained with unless another set is given.
+    /// The feature set of CaboCha and [`Group::AfterHead`], which is what a
+    /// model is trained with unless another set is given: every group but
+    /// [`Group::Agree`].
     fn default() -> Self {
         Self {
-            groups: Group::ALL.iter().map(|(group, _)| *group).collect(),
+            groups: Group::ALL
+                .iter()
+                .map(|(group, _)| *group)
+                .filter(|group| *group != Group::Agree)
+                .collect(),
             part_of_speech_levels: None,
         }
     }
@@ -380,6 +394,10 @@ struct Roles<T> {
     opens: bool,
     /// Whether the bunsetsu has a closing bracket.
     closes: bool,
+    /// The surface of its head, then the levels of the part of speech of
+    /// the head up to the first that holds nothing, for [`Group::Agree`];
+    /// empty when the set does not have the group.
+    head: Vec<String>,
 }
 
 /// The features of the bunsetsu of a sentence, from which the features of
@@ -393,6 +411,11 @@ pub(crate) struct Prepared<T> {
     /// The four states of the brackets in the gap: none, opening only,
     /// closing only, both.
     brackets: [Option<T>; 4],
+    /// The heads have the same surface (`AGS:1`).
+    agree_surface: Option<T>,
+    /// The heads have the same part of speech down to each level (`AGP0:1`,
+    /// `AGP1:1`, ...), one for each level the features read.
+    agree_levels: Vec<Option<T>>,
 }
 
 impl<T: Clone + Ord> Prepared<T> {
@@ -461,6 +484,11 @@ impl<T: Clone + Ord> Prepared<T> {
                     child_of_target,
                     opens: strings.opens,
                     closes: strings.closes,
+                    head: if set.has(Group::Agree) {
+                        strings.head
+                    } else {
+                        Vec::new()
+                    },
                 }
             })
             .collect();
@@ -480,6 +508,10 @@ impl<T: Clone + Ord> Prepared<T> {
                 named(Group::Gap, "GCB:1"),
                 named(Group::Gap, "GBB:1"),
             ],
+            agree_surface: named(Group::Agree, "AGS:1"),
+            agree_levels: (0..set.levels(schema).len())
+                .map(|level| named(Group::Agree, &format!("AGP{level}:1")))
+                .collect(),
         }
     }
 
@@ -533,6 +565,20 @@ impl<T: Clone + Ord> Prepared<T> {
         }
         let state = usize::from(opens) + 2 * usize::from(closes);
         features.extend(self.brackets[state].clone());
+        // The heads, compared: empty without Group::Agree.
+        let (first, second) = (&self.bunsetsu[source].head, &self.bunsetsu[target].head);
+        if let (Some(one), Some(other)) = (first.first(), second.first())
+            && one == other
+        {
+            features.extend(self.agree_surface.clone());
+        }
+        let levels = first.iter().skip(1).zip(second.iter().skip(1));
+        for (feature, (one, other)) in self.agree_levels.iter().zip(levels) {
+            if one != other {
+                break;
+            }
+            features.extend(feature.clone());
+        }
         features.sort_unstable();
         features.dedup();
     }
@@ -559,6 +605,9 @@ struct Strings {
     opens: bool,
     /// Whether the bunsetsu has a closing bracket.
     closes: bool,
+    /// The surface of the head, then the levels of its part of speech up
+    /// to the first that holds nothing.
+    head: Vec<String>,
 }
 
 impl Strings {
@@ -655,6 +704,16 @@ impl Strings {
         if let Some(morpheme) = morphemes.get(head + 1) {
             push_morpheme(schema, levels.clone(), 'N', morpheme, &mut after);
         }
+        let head_values = morphemes.get(head).map_or_else(Vec::new, |morpheme| {
+            std::iter::once(schema.surface_of(morpheme).into_owned())
+                .chain(
+                    levels
+                        .clone()
+                        .map_while(|index| morpheme.feature(index).filter(|value| *value != EMPTY))
+                        .map(str::to_string),
+                )
+                .collect()
+        });
         if first {
             statics.push("BOS:1".to_string());
         }
@@ -701,6 +760,7 @@ impl Strings {
             child,
             opens,
             closes,
+            head: head_values,
         }
     }
 }
@@ -810,7 +870,14 @@ mod tests {
             Group::Children => feature.starts_with("a:") || feature.starts_with("A:"),
             Group::Gap => feature.starts_with('G'),
             Group::AfterHead => feature.starts_with("SN") || feature.starts_with("DN"),
+            Group::Agree => feature.starts_with("AG"),
         }
+    }
+
+    /// Every group.
+    fn every() -> FeatureSet {
+        let all: Vec<Group> = Group::ALL.iter().map(|(group, _)| *group).collect();
+        FeatureSet::new(&all).unwrap()
     }
 
     #[test]
@@ -1250,12 +1317,7 @@ mod tests {
     fn a_group_left_out_gives_none_of_its_features() {
         let sentence = fixtures::sentence();
         let attached = vec![vec![], vec![0], vec![], vec![2], vec![]];
-        let all = decision(
-            &prepared(&FeatureSet::default(), &sentence),
-            1,
-            3,
-            &attached,
-        );
+        let all = decision(&prepared(&every(), &sentence), 1, 3, &attached);
         let mut failures = Vec::new();
         for (group, name) in Group::ALL {
             // The decision has features of every group.
@@ -1283,6 +1345,81 @@ mod tests {
             }
         }
         assert!(failures.is_empty(), "{failures:#?}");
+    }
+
+    /// The features of `agree` of a decision.
+    fn agreement(
+        set: &FeatureSet,
+        morphemes: &[(&str, &str)],
+        bunsetsu: &[Range<usize>],
+        source: usize,
+        target: usize,
+    ) -> Vec<String> {
+        let sentence = (
+            morphemes
+                .iter()
+                .map(|(surface, features)| LatticeMorpheme::new(*surface, *features))
+                .collect(),
+            bunsetsu.to_vec(),
+        );
+        let attached = vec![Vec::new(); bunsetsu.len()];
+        decision(&prepared(set, &sentence), source, target, &attached)
+            .into_iter()
+            .filter(|feature| is_of(Group::Agree, feature))
+            .collect()
+    }
+
+    #[test]
+    fn agree_compares_the_heads_of_the_source_and_of_the_target() {
+        // 東京 と / 京都 の / 寺 を / 訪ね た 。
+        let places = [
+            (
+                "東京",
+                "名詞,固有名詞,地域,一般,*,*,東京,トウキョウ,トーキョー",
+            ),
+            ("と", "助詞,並立助詞,*,*,*,*,と,ト,ト"),
+            ("京都", "名詞,固有名詞,地域,一般,*,*,京都,キョウト,キョート"),
+            ("の", "助詞,連体化,*,*,*,*,の,ノ,ノ"),
+            ("寺", "名詞,一般,*,*,*,*,寺,テラ,テラ"),
+            ("を", "助詞,格助詞,一般,*,*,*,を,ヲ,ヲ"),
+            ("訪ね", "動詞,自立,*,*,一段,連用形,訪ねる,タズネ,タズネ"),
+            ("た", "助動詞,*,*,*,特殊・タ,基本形,た,タ,タ"),
+            ("。", "記号,句点,*,*,*,*,。,。,。"),
+        ];
+        let ranges = [0..2, 2..4, 4..6, 6..9];
+        let set = every();
+        // 東京 and 京都: the same part of speech to the last level, another
+        // surface.
+        assert_eq!(
+            agreement(&set, &places, &ranges, 0, 1),
+            ["AGP0:1", "AGP1:1", "AGP2:1", "AGP3:1"]
+        );
+        // 東京 and 寺: both nouns, and no more.
+        assert_eq!(agreement(&set, &places, &ranges, 0, 2), ["AGP0:1"]);
+        // 東京 and 訪ね: nothing.
+        assert!(agreement(&set, &places, &ranges, 0, 3).is_empty());
+        // A limit of the levels limits the features.
+        let two = every().with_part_of_speech_levels(2).unwrap();
+        assert_eq!(
+            agreement(&two, &places, &ranges, 0, 1),
+            ["AGP0:1", "AGP1:1"]
+        );
+        // Without the group, nothing: the default set.
+        assert!(agreement(&FeatureSet::default(), &places, &ranges, 0, 1).is_empty());
+
+        // 本 と / 本 を / 読む: the same surface, and the part of speech to its
+        // last level, which is the second.
+        let books = [
+            ("本", "名詞,一般,*,*,*,*,本,ホン,ホン"),
+            ("と", "助詞,並立助詞,*,*,*,*,と,ト,ト"),
+            ("本", "名詞,一般,*,*,*,*,本,ホン,ホン"),
+            ("を", "助詞,格助詞,一般,*,*,*,を,ヲ,ヲ"),
+            ("読む", "動詞,自立,*,*,五段・マ行,基本形,読む,ヨム,ヨム"),
+        ];
+        assert_eq!(
+            agreement(&set, &books, &[0..2, 2..4, 4..5], 0, 1),
+            ["AGP0:1", "AGP1:1", "AGS:1"]
+        );
     }
 
     #[test]
@@ -1357,7 +1494,10 @@ mod tests {
             "distance,source,target,left,right,children,gap,after"
         );
         assert!(!FeatureSet::cabocha().has(Group::AfterHead));
-        assert_eq!(Group::ALL.len(), 8);
+        // Agree is in neither set: a model has it only when it is asked for.
+        assert!(!FeatureSet::default().has(Group::Agree));
+        assert!(!FeatureSet::cabocha().has(Group::Agree));
+        assert_eq!(Group::ALL.len(), 9);
         // The order of the text does not matter, nor do spaces.
         let set = FeatureSet::parse("gap, source ,distance").unwrap();
         assert_eq!(set.groups(), [Group::Distance, Group::Source, Group::Gap]);
