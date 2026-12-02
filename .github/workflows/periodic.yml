@@ -577,6 +577,64 @@ jobs:
         run: |
           make test-lindera-nodejs
 
+  test-lindera-c:
+    name: Test lindera-c
+    needs: [test-lindera]
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Run checkout
+        uses: actions/checkout@v7
+
+      - name: Install toolchain
+        uses: dtolnay/rust-toolchain@v1
+        with:
+          toolchain: stable
+
+      - name: Set up cbindgen and cargo-c
+        uses: ./.github/actions/setup-lindera-c-tools
+
+      - name: Run the Rust tests and the C tests
+        run: make test-lindera-c
+
+  # What the tests of every pull request do not see: the C tests under
+  # Valgrind, which follows the memory inside the library too (the sanitizers
+  # of `make test-lindera-c` instrument the C programs alone), and the unit
+  # tests that pack a result into its arrays under Miri, which checks the
+  # pointers the arrays hold into one another.
+  memcheck-lindera-c:
+    name: Check the memory of lindera-c (Valgrind, Miri)
+    needs: [test-lindera]
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Run checkout
+        uses: actions/checkout@v7
+
+      # nightly, for Miri, and then stable, which stays the default.
+      - name: Install nightly with Miri
+        uses: dtolnay/rust-toolchain@v1
+        with:
+          toolchain: nightly
+          components: miri, rust-src
+
+      - name: Install toolchain
+        uses: dtolnay/rust-toolchain@v1
+        with:
+          toolchain: stable
+
+      - name: Set up cbindgen and cargo-c
+        uses: ./.github/actions/setup-lindera-c-tools
+
+      - name: Install Valgrind
+        run: sudo apt-get update && sudo apt-get install -y valgrind
+
+      - name: Run the C tests under Valgrind
+        run: make memcheck-lindera-c
+
+      - name: Run the unit tests under Miri
+        run: make miri-lindera-c
+
   test-lindera-ruby:
     name: Test lindera-ruby
     needs: [test-lindera]

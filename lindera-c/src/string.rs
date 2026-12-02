@@ -3,9 +3,12 @@
 
 use lindera_binding::{CoreError, CoreResult};
 
-/// A string the library lends: `len` bytes of UTF-8 at `ptr`, with no NUL at
-/// the end. It is valid until the object it was read from is freed. `ptr` is
-/// null, and `len` is 0, when there is no string.
+/// A string: `len` bytes of UTF-8 at `ptr`, with no NUL at the end.
+///
+/// One the library gives is lent: it is valid until the object it was read
+/// from is freed, and `ptr` is null, with a `len` of 0, when there is no
+/// string. One a caller passes (the texts of a batch) is read during the call
+/// alone.
 #[repr(C)]
 #[derive(Clone, Copy, Debug)]
 pub struct LinderaStr {

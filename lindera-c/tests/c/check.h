@@ -85,4 +85,35 @@ static inline LinderaTokenizer *build_and_free(LinderaTokenizerBuilder *builder)
     return tokenizer;
 }
 
+/* Tells whether the surfaces of a list of tokens are the strings given, in
+ * their order. */
+static inline int surfaces_are(LinderaTokens tokens, const char *const *expected, size_t expected_len) {
+    size_t i;
+
+    if (tokens.len != expected_len) {
+        return 0;
+    }
+    for (i = 0; i < expected_len; i++) {
+        if (!str_is(tokens.tokens[i].surface, expected[i])) {
+            return 0;
+        }
+    }
+    return 1;
+}
+
+/* Loads the dictionary the tests are built with (IPADIC, embedded). Returns
+ * NULL, after printing why, when it fails. */
+static inline LinderaDictionary *ipadic_dictionary(void) {
+    LinderaDictionary *dictionary = NULL;
+    LinderaError *error = NULL;
+    LinderaStatus status;
+
+    status = lindera_dictionary_load(UTF8("embedded://ipadic"), &dictionary, &error);
+    if (status != LINDERA_STATUS_OK) {
+        print_error("lindera_dictionary_load", status, error);
+        return NULL;
+    }
+    return dictionary;
+}
+
 #endif /* LINDERA_TESTS_CHECK_H */

@@ -38,7 +38,52 @@ _Static_assert(offsetof(LinderaTokens, tokens) == 0, "LinderaTokens.tokens");
 _Static_assert(offsetof(LinderaTokens, len) == 8, "LinderaTokens.len");
 _Static_assert(offsetof(LinderaTokens, arena) == 16, "LinderaTokens.arena");
 
+_Static_assert(sizeof(LinderaSurface) == 32, "LinderaSurface");
+_Static_assert(offsetof(LinderaSurface, surface) == 0, "LinderaSurface.surface");
+_Static_assert(offsetof(LinderaSurface, byte_start) == 16, "LinderaSurface.byte_start");
+_Static_assert(offsetof(LinderaSurface, byte_end) == 24, "LinderaSurface.byte_end");
+
+_Static_assert(sizeof(LinderaSurfaces) == 32, "LinderaSurfaces");
+_Static_assert(offsetof(LinderaSurfaces, surfaces) == 0, "LinderaSurfaces.surfaces");
+_Static_assert(offsetof(LinderaSurfaces, len) == 8, "LinderaSurfaces.len");
+_Static_assert(offsetof(LinderaSurfaces, arena) == 16, "LinderaSurfaces.arena");
+
+_Static_assert(sizeof(LinderaNbestResult) == 40, "LinderaNbestResult");
+_Static_assert(offsetof(LinderaNbestResult, tokens) == 0, "LinderaNbestResult.tokens");
+_Static_assert(offsetof(LinderaNbestResult, cost) == 32, "LinderaNbestResult.cost");
+
+_Static_assert(sizeof(LinderaNbest) == 16, "LinderaNbest");
+_Static_assert(offsetof(LinderaNbest, results) == 0, "LinderaNbest.results");
+_Static_assert(offsetof(LinderaNbest, len) == 8, "LinderaNbest.len");
+
+_Static_assert(sizeof(LinderaTokensBatch) == 16, "LinderaTokensBatch");
+_Static_assert(offsetof(LinderaTokensBatch, texts) == 0, "LinderaTokensBatch.texts");
+_Static_assert(offsetof(LinderaTokensBatch, len) == 8, "LinderaTokensBatch.len");
+
+_Static_assert(sizeof(LinderaSurfacesBatch) == 16, "LinderaSurfacesBatch");
+_Static_assert(offsetof(LinderaSurfacesBatch, texts) == 0, "LinderaSurfacesBatch.texts");
+_Static_assert(offsetof(LinderaSurfacesBatch, len) == 8, "LinderaSurfacesBatch.len");
+
+_Static_assert(sizeof(LinderaNbestBatch) == 16, "LinderaNbestBatch");
+_Static_assert(offsetof(LinderaNbestBatch, texts) == 0, "LinderaNbestBatch.texts");
+_Static_assert(offsetof(LinderaNbestBatch, len) == 8, "LinderaNbestBatch.len");
+
 #endif
+
+/* The width of the fields that are numbers. The offsets above do not show it
+ * for the last field of a struct, which padding can follow: a `cost` of 32
+ * bits would leave the size and every offset of LinderaNbestResult as they
+ * are. */
+#define FIELD_SIZE(type, field) sizeof(((type *)0)->field)
+
+_Static_assert(FIELD_SIZE(LinderaTokenDependency, score) == 8, "LinderaTokenDependency.score");
+_Static_assert(FIELD_SIZE(LinderaTokenDependency, sentence) == 4, "LinderaTokenDependency.sentence");
+_Static_assert(FIELD_SIZE(LinderaTokenDependency, bunsetsu) == 4, "LinderaTokenDependency.bunsetsu");
+_Static_assert(FIELD_SIZE(LinderaTokenDependency, head) == 4, "LinderaTokenDependency.head");
+_Static_assert(FIELD_SIZE(LinderaTokenDependency, role) == 4, "LinderaTokenDependency.role");
+_Static_assert(FIELD_SIZE(LinderaToken, word_id) == 4, "LinderaToken.word_id");
+_Static_assert(FIELD_SIZE(LinderaToken, flags) == 4, "LinderaToken.flags");
+_Static_assert(FIELD_SIZE(LinderaNbestResult, cost) == 8, "LinderaNbestResult.cost");
 
 /* The constants a program in another language copies. */
 _Static_assert(sizeof(LinderaStatus) == 4, "LinderaStatus");

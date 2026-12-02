@@ -3,12 +3,16 @@
 Lindera C is a C API for the Lindera morphological analysis engine: a header (`lindera.h`) and a library, built from the crate `lindera-c`. C and C++ programs use it directly, and so do the languages that call C, such as Go (cgo) and C# (P/Invoke).
 
 > [!NOTE]
-> The API is experimental. It can change in a minor version of Lindera; `LINDERA_ABI_VERSION` changes when it does (see [Versions](#versions)). This version tokenizes with a dictionary and with character and token filters; the mode, user dictionaries, N-best, batches, building a dictionary and training follow.
+> The API is experimental. It can change in a minor version of Lindera; `LINDERA_ABI_VERSION` changes when it does (see [Versions](#versions)). This version tokenizes: one text or several in one call, the best tokenization or the N best, with a mode, a user dictionary, and character and token filters. The metadata and the schema of a dictionary, building a dictionary and training follow.
 
 ## Features
 
 - **Multi-language support**: Tokenize Japanese (IPADIC, IPADIC NEologd, UniDic, JUMAN, SudachiDict), Korean (ko-dic), and Chinese (CC-CEDICT, Jieba) text
 - **Text processing pipeline**: Compose character filters and token filters, with their arguments as JSON
+- **Multiple tokenization modes**: Normal and decompose modes, with the penalty of decompose mode
+- **N-best tokenization**: Retrieve several tokenization candidates ranked by cost
+- **User dictionaries**: Extend a dictionary with the words of a CSV file
+- **Batches**: Tokenize several texts in one call, on several threads
 - **Dependency analysis**: The token filter `japanese_dependency` writes the bunsetsu of each token and what it depends on
 - **One call per text**: A tokenization returns arrays of structs that a program reads without calling the library again
 - **Shared and static libraries**, with a pkg-config file
@@ -28,7 +32,7 @@ Every function follows the same rules, which the top of `lindera.h` repeats.
 
 ### Objects
 
-An object (a dictionary, a builder, a tokenizer, a result, an error) is an opaque struct behind a pointer. The functions that end in `_new`, `_load`, `_from_*` or `_build` make one, and `lindera_<type>_free` frees it. Freeing `NULL` does nothing. No other function takes the ownership of an argument: what a program made, it frees, once.
+An object (a dictionary, a user dictionary, a mode, a penalty, a builder, a tokenizer, a result, an error) is an opaque struct behind a pointer. The functions that end in `_new`, `_load`, `_load_for`, `_from_*` or `_build` make one, as do `lindera_mode_normal`, `lindera_mode_decompose` and `lindera_mode_penalty`, and `lindera_<type>_free` frees it. Freeing `NULL` does nothing. No other function takes the ownership of an argument: what a program made, it frees, once.
 
 ### Errors
 

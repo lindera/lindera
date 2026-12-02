@@ -13,6 +13,7 @@ project(lindera_c_tests LANGUAGES C CXX)
 
 set(LINDERA_PREFIX "" CACHE PATH "The directory `cargo cinstall --prefix` installed lindera-c into")
 option(LINDERA_SANITIZE "Compile the tests with AddressSanitizer and UndefinedBehaviorSanitizer" OFF)
+option(LINDERA_VALGRIND "Run the tests under Valgrind (memcheck)" OFF)
 
 if(NOT LINDERA_PREFIX)
     message(FATAL_ERROR "Set LINDERA_PREFIX to the directory lindera-c is installed in.")
@@ -30,6 +31,13 @@ get_filename_component(LINDERA_TEST_MODEL
     "${CMAKE_CURRENT_SOURCE_DIR}/../../../resources/dependency/test_model_ipadic.bin" ABSOLUTE)
 if(NOT EXISTS "${LINDERA_TEST_MODEL}")
     message(FATAL_ERROR "${LINDERA_TEST_MODEL} does not exist.")
+endif()
+
+# The user dictionary of the tests of the other bindings.
+get_filename_component(LINDERA_TEST_USER_DICTIONARY
+    "${CMAKE_CURRENT_SOURCE_DIR}/../../../resources/user_dict/ipadic_simple_userdic.csv" ABSOLUTE)
+if(NOT EXISTS "${LINDERA_TEST_USER_DICTIONARY}")
+    message(FATAL_ERROR "${LINDERA_TEST_USER_DICTIONARY} does not exist.")
 endif()
 
 # test_threads.c starts threads (pthread, or the threads of Windows).
@@ -58,6 +66,21 @@ if(LINDERA_SANITIZE)
     endif()
     add_compile_options(-fsanitize=address,undefined -fno-omit-frame-pointer -g)
     add_link_options(-fsanitize=address,undefined)
+endif()
+
+# Under Valgrind a test fails on an invalid read or write, on a use of memory
+# that was not set, and on a block that is lost for good (what is still
+# reachable when the program ends, as the buffers of the Rust runtime are, is
+# not an error).
+if(LINDERA_VALGRIND)
+    if(LINDERA_SANITIZE)
+        message(FATAL_ERROR "LINDERA_VALGRIND and LINDERA_SANITIZE do not go together.")
+    endif()
+    find_program(LINDERA_VALGRIND_EXECUTABLE valgrind REQUIRED)
+    set(LINDERA_TEST_LAUNCHER "${LINDERA_VALGRIND_EXECUTABLE}" --error-exitcode=99 --leak-check=full
+        --errors-for-leak-kinds=definite,indirect --show-leak-kinds=definite,indirect)
+else()
+    set(LINDERA_TEST_LAUNCHER "")
 endif()
 
 # ── The installed libraries ─────────────────────────────────────────────────
@@ -140,8 +163,10 @@ function(lindera_add_test name)
         set(target "${name}_${variant}")
         add_executable(${target} "test_${name}.c")
         target_link_libraries(${target} PRIVATE lindera_${variant} Threads::Threads)
-        target_compile_definitions(${target} PRIVATE "LINDERA_TEST_MODEL=\"${LINDERA_TEST_MODEL}\"")
-        add_test(NAME "${variant}.${name}" COMMAND ${target})
+        target_compile_definitions(${target} PRIVATE
+            "LINDERA_TEST_MODEL=\"${LINDERA_TEST_MODEL}\""
+            "LINDERA_TEST_USER_DICTIONARY=\"${LINDERA_TEST_USER_DICTIONARY}\"")
+        add_test(NAME "${variant}.${name}" COMMAND ${LINDERA_TEST_LAUNCHER} $<TARGET_FILE:${target}>)
         if(WIN32 AND variant STREQUAL "shared")
             # Windows finds a DLL through PATH.
             set_tests_properties("${variant}.${name}" PROPERTIES
@@ -156,6 +181,8 @@ endfunction()
 
 lindera_add_test(basics)
 lindera_add_test(tokenize)
+lindera_add_test(modes)
+lindera_add_test(forms)
 lindera_add_test(dependency)
 lindera_add_test(threads)
 
@@ -163,17 +190,21 @@ lindera_add_test(threads)
 
 # lindera-c/examples/tokenize.c is the program of the README and of the
 # documentation: it must compile with the warnings above and run to its end
-# with the embedded dictionary. What it prints is compared too, except on
-# Windows, where only the exit code is: the output is Japanese text, which
-# CTest on Windows does not match byte for byte.
+# with the embedded dictionary (example.tokenize, by its exit code). What it
+# prints is compared too (example.tokenize.output), except on Windows: the
+# output is Japanese text, which CTest on Windows does not match byte for
+# byte. They are two tests because CTest does not look at the exit code of a
+# test whose output it compares.
 add_executable(example_tokenize ../../examples/tokenize.c)
 target_link_libraries(example_tokenize PRIVATE lindera_shared)
-add_test(NAME example.tokenize COMMAND example_tokenize embedded://ipadic)
+add_test(NAME example.tokenize
+    COMMAND ${LINDERA_TEST_LAUNCHER} $<TARGET_FILE:example_tokenize> embedded://ipadic)
 if(WIN32)
     set_tests_properties(example.tokenize PROPERTIES
         ENVIRONMENT_MODIFICATION "PATH=path_list_prepend:${LINDERA_PREFIX}/bin")
 else()
-    set_tests_properties(example.tokenize PROPERTIES PASS_REGULAR_EXPRESSION
+    add_test(NAME example.tokenize.output COMMAND example_tokenize embedded://ipadic)
+    set_tests_properties(example.tokenize.output PROPERTIES PASS_REGULAR_EXPRESSION
         "関西国際空港\t名詞,固有名詞,組織,[*],[*],[*],関西国際空港,カンサイコクサイクウコウ,カンサイコクサイクーコー\n限定\t名詞,サ変接続,[*],[*],[*],[*],限定,ゲンテイ,ゲンテイ\nトートバッグ\t名詞,一般,[*],[*],[*],[*],[*],[*],[*]\nEOS\n")
 endif()
 if(LINDERA_SANITIZE)

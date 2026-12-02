@@ -441,6 +441,20 @@ test-lindera-c: ## Test lindera-c (Rust unit tests + C tests against the install
 	cargo test -p lindera-c --features $(LINDERA_C_TEST_FEATURES)
 	LINDERA_C_TEST_FEATURES=$(LINDERA_C_TEST_FEATURES) LINDERA_C_SANITIZE=$(if $(filter Linux,$(shell uname -s)),1,0) scripts/test_lindera_c.sh
 
+# The C tests once more under Valgrind, which finds what the sanitizers of
+# test-lindera-c do not see inside the library (it is not instrumented
+# there). The periodic CI runs it.
+memcheck-lindera-c: ## Run the C tests of lindera-c under Valgrind (needs Valgrind)
+	LINDERA_C_TEST_FEATURES=$(LINDERA_C_TEST_FEATURES) LINDERA_C_VALGRIND=1 scripts/test_lindera_c.sh
+
+# The unit tests of lindera-c that touch no file and no dictionary, under
+# Miri: the packing of a result into its arrays, the strings, the guards, the
+# errors and the modes. The periodic CI runs it.
+MIRI_TESTS_lindera-c = result:: string:: guard:: error:: mode::
+
+miri-lindera-c: ## Run the unit tests of lindera-c that need no file under Miri (needs nightly with miri)
+	cargo +nightly miri test -p lindera-c --lib -- $(MIRI_TESTS_lindera-c)
+
 test-lindera-python: setup-venv ## Test lindera-python (Rust unit tests + Python pytest)
 	cargo test -p lindera-python --lib
 	cd lindera-python && VIRTUAL_ENV=$(abspath $(PYTHON_VENV_DIR)) $(abspath $(MATURIN)) develop --quiet --features=embed-ipadic,train,dependency && $(abspath $(PYTEST)) tests/ -v

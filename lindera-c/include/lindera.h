@@ -84,8 +84,39 @@ typedef struct LinderaDictionary LinderaDictionary;
 typedef struct LinderaError LinderaError;
 
 /**
- * What owns the memory of one tokenization. `lindera_result_free` frees it,
- * and with it every array and string the call gave.
+ * The mode of a tokenizer: normal, or decompose with its penalty.
+ * `lindera_mode_normal`, `lindera_mode_decompose` and
+ * `lindera_mode_from_str` make one and `lindera_mode_free` frees it.
+ */
+typedef struct LinderaMode LinderaMode;
+
+/**
+ * The penalty of decompose mode: what a long word costs, which makes the
+ * tokenizer prefer the shorter words it is made of. `lindera_penalty_new`
+ * makes one with the default values and `lindera_penalty_free` frees it.
+ *
+ * A word of more characters than a threshold costs the penalty for each
+ * character over it. Words of kanji alone have their own threshold and
+ * penalty.
+ */
+typedef struct LinderaPenalty LinderaPenalty;
+
+/**
+ * What owns the memory of one call that tokenizes (one text or a batch,
+ * with details or surfaces alone, the best tokenization or the N best).
+ * `lindera_result_free` frees it, and with it every array and string the
+ * call gave.
+ *
+ * Each field is one allocation, whatever the number of texts and of
+ * tokens. The fields a call does not need are empty. The arrays point into
+ * one another, which is why most fields are read by nothing but the tests.
+ *
+ * The arrays are `Vec`s that are never changed once they are filled, and
+ * not boxed slices: moving a `Box` asserts that it is the only pointer to
+ * its allocation, which would end the validity of the pointers the other
+ * arrays hold into it (Miri reports it). A `Vec` owns its buffer through a
+ * raw pointer, so those pointers stay valid when the result is assembled
+ * and moved.
  */
 typedef struct LinderaResult LinderaResult;
 
@@ -111,15 +142,25 @@ typedef struct LinderaTokenizer LinderaTokenizer;
 typedef struct LinderaTokenizerBuilder LinderaTokenizerBuilder;
 
 /**
+ * A user dictionary that is loaded: words a program adds to those of a
+ * dictionary. `lindera_user_dictionary_load_for` gives one and
+ * `lindera_user_dictionary_free` frees it.
+ */
+typedef struct LinderaUserDictionary LinderaUserDictionary;
+
+/**
  * What a function that can fail returns: `LINDERA_STATUS_OK`, or the kind
  * of the failure (one of the `LINDERA_STATUS_*` constants).
  */
 typedef uint32_t LinderaStatus;
 
 /**
- * A string the library lends: `len` bytes of UTF-8 at `ptr`, with no NUL at
- * the end. It is valid until the object it was read from is freed. `ptr` is
- * null, and `len` is 0, when there is no string.
+ * A string: `len` bytes of UTF-8 at `ptr`, with no NUL at the end.
+ *
+ * One the library gives is lent: it is valid until the object it was read
+ * from is freed, and `ptr` is null, with a `len` of 0, when there is no
+ * string. One a caller passes (the texts of a batch) is read during the call
+ * alone.
  */
 typedef struct LinderaStr {
     /**
@@ -233,6 +274,126 @@ typedef struct LinderaTokens {
      */
     struct LinderaStr arena;
 } LinderaTokens;
+
+/**
+ * A token without its details: the surface form and where it is in the
+ * text. Its string is valid until the result it was read from is freed.
+ */
+typedef struct LinderaSurface {
+    /**
+     * The surface form.
+     */
+    struct LinderaStr surface;
+    /**
+     * Where the token starts in the text that was tokenized, in bytes.
+     */
+    size_t byte_start;
+    /**
+     * Where the token ends in that text (exclusive), in bytes.
+     */
+    size_t byte_end;
+} LinderaSurface;
+
+/**
+ * The surfaces of a text: what `lindera_tokenizer_tokenize_surfaces` fills.
+ * The array belongs to the result the same call gave.
+ */
+typedef struct LinderaSurfaces {
+    /**
+     * The surfaces, `len` of them, in the order of the text. Null when
+     * `len` is 0.
+     */
+    const struct LinderaSurface *surfaces;
+    /**
+     * The number of surfaces.
+     */
+    size_t len;
+    /**
+     * The one block of bytes every string of the result points into.
+     */
+    struct LinderaStr arena;
+} LinderaSurfaces;
+
+/**
+ * One of the N-best tokenizations of a text: its tokens and its cost.
+ */
+typedef struct LinderaNbestResult {
+    /**
+     * The tokens of this tokenization.
+     */
+    struct LinderaTokens tokens;
+    /**
+     * Its cost: the lower, the better.
+     */
+    int64_t cost;
+} LinderaNbestResult;
+
+/**
+ * The N-best tokenizations of a text: what
+ * `lindera_tokenizer_tokenize_nbest` fills. The array belongs to the result
+ * the same call gave.
+ */
+typedef struct LinderaNbest {
+    /**
+     * The tokenizations, `len` of them, the best first. Null when `len` is
+     * 0.
+     */
+    const struct LinderaNbestResult *results;
+    /**
+     * The number of tokenizations.
+     */
+    size_t len;
+} LinderaNbest;
+
+/**
+ * The tokens of several texts: what `lindera_tokenizer_tokenize_batch`
+ * fills. The array belongs to the result the same call gave.
+ */
+typedef struct LinderaTokensBatch {
+    /**
+     * The tokens of each text, `len` of them, in the order of the texts.
+     * Null when `len` is 0.
+     */
+    const struct LinderaTokens *texts;
+    /**
+     * The number of texts.
+     */
+    size_t len;
+} LinderaTokensBatch;
+
+/**
+ * The surfaces of several texts: what
+ * `lindera_tokenizer_tokenize_surfaces_batch` fills. The array belongs to
+ * the result the same call gave.
+ */
+typedef struct LinderaSurfacesBatch {
+    /**
+     * The surfaces of each text, `len` of them, in the order of the texts.
+     * Null when `len` is 0.
+     */
+    const struct LinderaSurfaces *texts;
+    /**
+     * The number of texts.
+     */
+    size_t len;
+} LinderaSurfacesBatch;
+
+/**
+ * The N-best tokenizations of several texts: what
+ * `lindera_tokenizer_tokenize_nbest_batch` fills. The array belongs to the
+ * result the same call gave.
+ */
+typedef struct LinderaNbestBatch {
+    /**
+     * The N-best tokenizations of each text, `len` of them, in the order of
+     * the texts. Null when `len` is 0.
+     */
+    const struct LinderaNbest *texts;
+    /**
+     * The number of texts.
+     */
+    size_t len;
+} LinderaNbestBatch;
 
 /**
  * The call succeeded.
@@ -361,6 +522,39 @@ struct LinderaStr lindera_dictionary_metadata_name(const struct LinderaDictionar
 struct LinderaStr lindera_dictionary_metadata_encoding(const struct LinderaDictionary *dictionary);
 
 /**
+ * Loads a user dictionary for a dictionary, and stores it in `out`.
+ *
+ * `uri` is `uri_len` bytes of UTF-8: the path of a `.csv` file, which is
+ * built with the metadata of `dictionary` and checked against its
+ * connection matrix, or of a `.bin` file, a user dictionary that was built
+ * before. A line of a CSV that the dictionary cannot hold (a context ID
+ * outside its matrix, for one) fails the call, with the line and the
+ * surface in the message.
+ *
+ * # Safety
+ *
+ * `uri` is null with a `uri_len` of 0, or points to `uri_len` readable
+ * bytes. `dictionary` is null or a dictionary that was not freed. `out` and
+ * `error` are null or pointers the function may write a pointer through.
+ */
+LinderaStatus lindera_user_dictionary_load_for(const uint8_t *uri,
+                                               size_t uri_len,
+                                               const struct LinderaDictionary *dictionary,
+                                               struct LinderaUserDictionary **out,
+                                               struct LinderaError **error);
+
+/**
+ * Frees a user dictionary. Null does nothing. A tokenizer that was made
+ * with the user dictionary has a copy of it.
+ *
+ * # Safety
+ *
+ * `user_dictionary` is null or a user dictionary a function of this library
+ * gave, which was not freed before.
+ */
+void lindera_user_dictionary_free(struct LinderaUserDictionary *user_dictionary);
+
+/**
  * Frees an error. Null does nothing.
  *
  * # Safety
@@ -397,6 +591,206 @@ struct LinderaStr lindera_error_message(const struct LinderaError *error);
  * text ends with a NUL and is static.
  */
 const char *lindera_status_name(LinderaStatus status);
+
+/**
+ * Makes a penalty with the default values: a threshold of 2 characters and
+ * a penalty of 3000 for words of kanji alone, a threshold of 7 characters
+ * and a penalty of 1700 for the other words. Null when the library panics.
+ */
+struct LinderaPenalty *lindera_penalty_new(void);
+
+/**
+ * Frees a penalty. Null does nothing. A mode that was made from the penalty
+ * has a copy of it.
+ *
+ * # Safety
+ *
+ * `penalty` is null or a penalty a function of this library gave, which was
+ * not freed before.
+ */
+void lindera_penalty_free(struct LinderaPenalty *penalty);
+
+/**
+ * The number of characters over which a word of kanji alone is penalized.
+ * 0 for null.
+ *
+ * # Safety
+ *
+ * `penalty` is null or a penalty that was not freed.
+ */
+size_t lindera_penalty_kanji_penalty_length_threshold(const struct LinderaPenalty *penalty);
+
+/**
+ * The cost of each character of a word of kanji alone over its threshold.
+ * 0 for null.
+ *
+ * # Safety
+ *
+ * `penalty` is null or a penalty that was not freed.
+ */
+int32_t lindera_penalty_kanji_penalty_length_penalty(const struct LinderaPenalty *penalty);
+
+/**
+ * The number of characters over which a word that is not of kanji alone is
+ * penalized. 0 for null.
+ *
+ * # Safety
+ *
+ * `penalty` is null or a penalty that was not freed.
+ */
+size_t lindera_penalty_other_penalty_length_threshold(const struct LinderaPenalty *penalty);
+
+/**
+ * The cost of each character of a word that is not of kanji alone over its
+ * threshold. 0 for null.
+ *
+ * # Safety
+ *
+ * `penalty` is null or a penalty that was not freed.
+ */
+int32_t lindera_penalty_other_penalty_length_penalty(const struct LinderaPenalty *penalty);
+
+/**
+ * Sets the number of characters over which a word of kanji alone is
+ * penalized.
+ *
+ * # Safety
+ *
+ * `penalty` is null or a penalty that was not freed. `error` is null or a
+ * pointer the function may write a pointer through.
+ */
+LinderaStatus lindera_penalty_set_kanji_penalty_length_threshold(struct LinderaPenalty *penalty,
+                                                                 size_t threshold,
+                                                                 struct LinderaError **error);
+
+/**
+ * Sets the cost of each character of a word of kanji alone over its
+ * threshold.
+ *
+ * # Safety
+ *
+ * `penalty` is null or a penalty that was not freed. `error` is null or a
+ * pointer the function may write a pointer through.
+ */
+LinderaStatus lindera_penalty_set_kanji_penalty_length_penalty(struct LinderaPenalty *penalty,
+                                                               int32_t cost,
+                                                               struct LinderaError **error);
+
+/**
+ * Sets the number of characters over which a word that is not of kanji
+ * alone is penalized.
+ *
+ * # Safety
+ *
+ * `penalty` is null or a penalty that was not freed. `error` is null or a
+ * pointer the function may write a pointer through.
+ */
+LinderaStatus lindera_penalty_set_other_penalty_length_threshold(struct LinderaPenalty *penalty,
+                                                                 size_t threshold,
+                                                                 struct LinderaError **error);
+
+/**
+ * Sets the cost of each character of a word that is not of kanji alone
+ * over its threshold.
+ *
+ * # Safety
+ *
+ * `penalty` is null or a penalty that was not freed. `error` is null or a
+ * pointer the function may write a pointer through.
+ */
+LinderaStatus lindera_penalty_set_other_penalty_length_penalty(struct LinderaPenalty *penalty,
+                                                               int32_t cost,
+                                                               struct LinderaError **error);
+
+/**
+ * Makes the normal mode. Null when the library panics.
+ */
+struct LinderaMode *lindera_mode_normal(void);
+
+/**
+ * Makes the decompose mode with a penalty, of which it takes a copy; null
+ * is the default penalty. Null when the library panics.
+ *
+ * # Safety
+ *
+ * `penalty` is null or a penalty that was not freed.
+ */
+struct LinderaMode *lindera_mode_decompose(const struct LinderaPenalty *penalty);
+
+/**
+ * Makes the mode a name stands for, and stores it in `out`: `"normal"`, or
+ * `"decompose"` with the default penalty. `name` is `name_len` bytes of
+ * UTF-8. Another name is `LINDERA_STATUS_INVALID_ARGUMENT`.
+ *
+ * # Safety
+ *
+ * `name` is null with a `name_len` of 0, or points to `name_len` readable
+ * bytes. `out` and `error` are null or pointers the function may write a
+ * pointer through.
+ */
+LinderaStatus lindera_mode_from_str(const uint8_t *name,
+                                    size_t name_len,
+                                    struct LinderaMode **out,
+                                    struct LinderaError **error);
+
+/**
+ * Frees a mode. Null does nothing. A builder or a tokenizer that was given
+ * the mode has a copy of it.
+ *
+ * # Safety
+ *
+ * `mode` is null or a mode a function of this library gave, which was not
+ * freed before.
+ */
+void lindera_mode_free(struct LinderaMode *mode);
+
+/**
+ * The name of a mode: `"normal"` or `"decompose"`. The text ends with a NUL
+ * and is static. Null for null.
+ *
+ * # Safety
+ *
+ * `mode` is null or a mode that was not freed.
+ */
+const char *lindera_mode_name(const struct LinderaMode *mode);
+
+/**
+ * A copy of the penalty of a decompose mode, which the caller frees with
+ * `lindera_penalty_free`. Null for the normal mode and for null.
+ *
+ * # Safety
+ *
+ * `mode` is null or a mode that was not freed.
+ */
+struct LinderaPenalty *lindera_mode_penalty(const struct LinderaMode *mode);
+
+/**
+ * Tells whether a mode is the normal mode. `false` for null.
+ *
+ * # Safety
+ *
+ * `mode` is null or a mode that was not freed.
+ */
+bool lindera_mode_is_normal(const struct LinderaMode *mode);
+
+/**
+ * Tells whether a mode is the decompose mode. `false` for null.
+ *
+ * # Safety
+ *
+ * `mode` is null or a mode that was not freed.
+ */
+bool lindera_mode_is_decompose(const struct LinderaMode *mode);
+
+/**
+ * Tells whether two modes are the same: both normal, or both decompose
+ * with the same penalty. `false` when either is null.
+ *
+ * # Safety
+ *
+ * `a` and `b` are null or modes that were not freed.
+ */
+bool lindera_mode_equals(const struct LinderaMode *a, const struct LinderaMode *b);
 
 /**
  * Frees a result, and with it every array and string that was read from
@@ -590,6 +984,61 @@ LinderaStatus lindera_tokenizer_builder_append_token_filter(struct LinderaTokeni
                                                             struct LinderaError **error);
 
 /**
+ * Sets the mode, of which the builder takes a copy: the normal mode, or the
+ * decompose mode with its penalty. The default is the normal mode.
+ *
+ * # Safety
+ *
+ * `builder` is null or a builder that was not freed. `mode` is null or a
+ * mode that was not freed. `error` is null or a pointer the function may
+ * write a pointer through.
+ */
+LinderaStatus lindera_tokenizer_builder_set_mode(struct LinderaTokenizerBuilder *builder,
+                                                 const struct LinderaMode *mode,
+                                                 struct LinderaError **error);
+
+/**
+ * Sets the user dictionary: `uri` is `uri_len` bytes of UTF-8, the path of
+ * a `.csv` file, which is built with the metadata of the dictionary, or of a
+ * `.bin` file that was built before. It is loaded when the tokenizer is
+ * built.
+ *
+ * # Safety
+ *
+ * `builder` is null or a builder that was not freed. `uri` is null with a
+ * `uri_len` of 0, or points to `uri_len` readable bytes. `error` is null or
+ * a pointer the function may write a pointer through.
+ */
+LinderaStatus lindera_tokenizer_builder_set_user_dictionary(struct LinderaTokenizerBuilder *builder,
+                                                            const uint8_t *uri,
+                                                            size_t uri_len,
+                                                            struct LinderaError **error);
+
+/**
+ * Sets the left-space penalty (Korean), from JSON text (`json_len` bytes of
+ * UTF-8):
+ *
+ * - `null`, or an empty text: the default, which is the rules the
+ *   dictionary ships, if any (ko-dic ships those of mecab-ko-dic);
+ * - `false`: no penalty;
+ * - `true`: the rules of the dictionary, which must ship some;
+ * - an object such as `{"rules":[{"pos":["JKS"],"cost":6000}]}`: these
+ *   rules.
+ *
+ * Another value is `LINDERA_STATUS_INVALID_ARGUMENT`.
+ *
+ * # Safety
+ *
+ * `builder` is null or a builder that was not freed. `json` is null with a
+ * `json_len` of 0, or points to `json_len` readable bytes. `error` is null
+ * or a pointer the function may write a pointer through.
+ */
+LinderaStatus lindera_tokenizer_builder_set_space_penalty(struct LinderaTokenizerBuilder *builder,
+                                                          const uint8_t *json,
+                                                          size_t json_len,
+                                                          struct LinderaError **error);
+
+/**
  * Builds a tokenizer from the settings of a builder, and stores it in
  * `out`. The builder is not changed, and can build again.
  *
@@ -604,6 +1053,37 @@ LinderaStatus lindera_tokenizer_builder_append_token_filter(struct LinderaTokeni
 LinderaStatus lindera_tokenizer_builder_build(const struct LinderaTokenizerBuilder *builder,
                                               struct LinderaTokenizer **out,
                                               struct LinderaError **error);
+
+/**
+ * Makes a tokenizer from a dictionary that is loaded, and stores it in
+ * `out`. The tokenizer takes what it needs of the three objects, which the
+ * caller still frees.
+ *
+ * - `mode` is the mode; null is the normal mode.
+ * - `user_dictionary` is a user dictionary; null is none. One whose words
+ *   the dictionary cannot hold (a context ID outside its connection matrix)
+ *   fails the call.
+ * - `space_penalty_json` (`space_penalty_json_len` bytes of UTF-8) is the
+ *   left-space penalty, in the forms
+ *   `lindera_tokenizer_builder_set_space_penalty` takes; an empty text is
+ *   the default of the dictionary.
+ *
+ * The tokenizer has no filters; a builder makes one with filters.
+ *
+ * # Safety
+ *
+ * `dictionary`, `mode` and `user_dictionary` are null or objects that were
+ * not freed. `space_penalty_json` is null with a length of 0, or points to
+ * that many readable bytes. `out` and `error` are null or pointers the
+ * function may write a pointer through.
+ */
+LinderaStatus lindera_tokenizer_new(const struct LinderaDictionary *dictionary,
+                                    const struct LinderaMode *mode,
+                                    const struct LinderaUserDictionary *user_dictionary,
+                                    const uint8_t *space_penalty_json,
+                                    size_t space_penalty_json_len,
+                                    struct LinderaTokenizer **out,
+                                    struct LinderaError **error);
 
 /**
  * Frees a tokenizer. Null does nothing. The results it gave stay valid
@@ -641,6 +1121,149 @@ LinderaStatus lindera_tokenizer_tokenize(const struct LinderaTokenizer *tokenize
                                          struct LinderaResult **out_result,
                                          struct LinderaTokens *out_tokens,
                                          struct LinderaError **error);
+
+/**
+ * Tokenizes `text` (`text_len` bytes of UTF-8) and gives the surfaces of
+ * the tokens alone, without their details: the fast way for a caller that
+ * needs the words and where they are, and no part of speech.
+ *
+ * On success it stores a result in `out_result` and fills `out_surfaces`:
+ * `out_surfaces->surfaces[i]` for `i` below `out_surfaces->len`, which are
+ * the surfaces `lindera_tokenizer_tokenize` gives. Everything
+ * `out_surfaces` points to belongs to the result, which the caller frees
+ * once with `lindera_result_free`.
+ *
+ * On a failure, `*out_result` is null and `out_surfaces->len` is 0.
+ *
+ * # Safety
+ *
+ * `tokenizer` is null or a tokenizer that was not freed. `text` is null
+ * with a `text_len` of 0, or points to `text_len` readable bytes.
+ * `out_result`, `out_surfaces` and `error` are null or pointers the
+ * function may write through.
+ */
+LinderaStatus lindera_tokenizer_tokenize_surfaces(const struct LinderaTokenizer *tokenizer,
+                                                  const uint8_t *text,
+                                                  size_t text_len,
+                                                  struct LinderaResult **out_result,
+                                                  struct LinderaSurfaces *out_surfaces,
+                                                  struct LinderaError **error);
+
+/**
+ * Tokenizes `text` (`text_len` bytes of UTF-8) and gives up to `n`
+ * tokenizations, the best first, each with its cost.
+ *
+ * - `unique` leaves out a tokenization whose word boundaries are those of
+ *   one before it.
+ * - `cost_threshold` is null, or points to a number: tokenizations that
+ *   cost more than the best one plus that number are left out.
+ *
+ * On success it stores a result in `out_result` and fills `out_nbest`:
+ * `out_nbest->results[i]` for `i` below `out_nbest->len`, each with its
+ * `tokens` and its `cost`. Everything `out_nbest` points to belongs to the
+ * result, which the caller frees once with `lindera_result_free`.
+ *
+ * On a failure, `*out_result` is null and `out_nbest->len` is 0.
+ *
+ * # Safety
+ *
+ * `tokenizer` is null or a tokenizer that was not freed. `text` is null
+ * with a `text_len` of 0, or points to `text_len` readable bytes.
+ * `cost_threshold` is null or points to a readable number. `out_result`,
+ * `out_nbest` and `error` are null or pointers the function may write
+ * through.
+ */
+LinderaStatus lindera_tokenizer_tokenize_nbest(const struct LinderaTokenizer *tokenizer,
+                                               const uint8_t *text,
+                                               size_t text_len,
+                                               size_t n,
+                                               bool unique,
+                                               const int64_t *cost_threshold,
+                                               struct LinderaResult **out_result,
+                                               struct LinderaNbest *out_nbest,
+                                               struct LinderaError **error);
+
+/**
+ * Tokenizes each of `texts_len` texts as `lindera_tokenizer_tokenize` does,
+ * on up to `max_threads` threads; 0 is the number of threads the system
+ * reports. `texts[i]` is a pointer and a length, bytes of UTF-8.
+ *
+ * On success it stores a result in `out_result` and fills `out_batch`:
+ * `out_batch->texts[i]` for `i` below `out_batch->len`, the tokens of each
+ * text in the order of `texts`. Everything `out_batch` points to belongs to
+ * the one result, which the caller frees once with `lindera_result_free`.
+ *
+ * On a failure (the first text that fails, in the order of `texts`),
+ * `*out_result` is null and `out_batch->len` is 0.
+ *
+ * # Safety
+ *
+ * `tokenizer` is null or a tokenizer that was not freed. `texts` is null
+ * with a `texts_len` of 0, or points to `texts_len` readable strings, each
+ * null with a length of 0 or a pointer to that many readable bytes.
+ * `out_result`, `out_batch` and `error` are null or pointers the function
+ * may write through.
+ */
+LinderaStatus lindera_tokenizer_tokenize_batch(const struct LinderaTokenizer *tokenizer,
+                                               const struct LinderaStr *texts,
+                                               size_t texts_len,
+                                               size_t max_threads,
+                                               struct LinderaResult **out_result,
+                                               struct LinderaTokensBatch *out_batch,
+                                               struct LinderaError **error);
+
+/**
+ * Tokenizes each of `texts_len` texts as
+ * `lindera_tokenizer_tokenize_surfaces` does, on up to `max_threads`
+ * threads; 0 is the number of threads the system reports.
+ *
+ * On success it stores a result in `out_result` and fills `out_batch`:
+ * `out_batch->texts[i]` for `i` below `out_batch->len`, the surfaces of
+ * each text in the order of `texts`. The caller frees the one result once
+ * with `lindera_result_free`.
+ *
+ * On a failure, `*out_result` is null and `out_batch->len` is 0.
+ *
+ * # Safety
+ *
+ * As `lindera_tokenizer_tokenize_batch`.
+ */
+LinderaStatus lindera_tokenizer_tokenize_surfaces_batch(const struct LinderaTokenizer *tokenizer,
+                                                        const struct LinderaStr *texts,
+                                                        size_t texts_len,
+                                                        size_t max_threads,
+                                                        struct LinderaResult **out_result,
+                                                        struct LinderaSurfacesBatch *out_batch,
+                                                        struct LinderaError **error);
+
+/**
+ * Tokenizes each of `texts_len` texts as `lindera_tokenizer_tokenize_nbest`
+ * does, with the same `n`, `unique` and `cost_threshold` for every text, on
+ * up to `max_threads` threads; 0 is the number of threads the system
+ * reports.
+ *
+ * On success it stores a result in `out_result` and fills `out_batch`:
+ * `out_batch->texts[i]` for `i` below `out_batch->len`, the tokenizations
+ * of each text in the order of `texts`. The caller frees the one result
+ * once with `lindera_result_free`.
+ *
+ * On a failure, `*out_result` is null and `out_batch->len` is 0.
+ *
+ * # Safety
+ *
+ * As `lindera_tokenizer_tokenize_batch`; `cost_threshold` is null or points
+ * to a readable number.
+ */
+LinderaStatus lindera_tokenizer_tokenize_nbest_batch(const struct LinderaTokenizer *tokenizer,
+                                                     const struct LinderaStr *texts,
+                                                     size_t texts_len,
+                                                     size_t n,
+                                                     bool unique,
+                                                     const int64_t *cost_threshold,
+                                                     size_t max_threads,
+                                                     struct LinderaResult **out_result,
+                                                     struct LinderaNbestBatch *out_batch,
+                                                     struct LinderaError **error);
 
 /**
  * The version of Lindera, as text that ends with a NUL (for example
