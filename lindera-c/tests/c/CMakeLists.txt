@@ -25,6 +25,16 @@ foreach(file IN ITEMS "${LINDERA_HEADER}" "${LINDERA_PC}")
     endif()
 endforeach()
 
+# The model of the tests of the token filter japanese_dependency.
+get_filename_component(LINDERA_TEST_MODEL
+    "${CMAKE_CURRENT_SOURCE_DIR}/../../../resources/dependency/test_model_ipadic.bin" ABSOLUTE)
+if(NOT EXISTS "${LINDERA_TEST_MODEL}")
+    message(FATAL_ERROR "${LINDERA_TEST_MODEL} does not exist.")
+endif()
+
+# test_threads.c starts threads (pthread, or the threads of Windows).
+find_package(Threads REQUIRED)
+
 enable_testing()
 
 # The header is C99, and C++ reads it too.
@@ -116,6 +126,11 @@ target_include_directories(header_c99 PRIVATE "${LINDERA_PREFIX}/include")
 add_library(header_cxx OBJECT header_cxx.cpp)
 target_include_directories(header_cxx PRIVATE "${LINDERA_PREFIX}/include")
 
+# The sizes and the offsets of the structs, as static assertions (C11).
+add_library(layout OBJECT layout.c)
+set_target_properties(layout PROPERTIES C_STANDARD 11)
+target_include_directories(layout PRIVATE "${LINDERA_PREFIX}/include")
+
 # ── The tests ───────────────────────────────────────────────────────────────
 
 # Adds the test `<variant>.<name>` for the shared and for the static library,
@@ -124,7 +139,8 @@ function(lindera_add_test name)
     foreach(variant IN ITEMS shared static)
         set(target "${name}_${variant}")
         add_executable(${target} "test_${name}.c")
-        target_link_libraries(${target} PRIVATE lindera_${variant})
+        target_link_libraries(${target} PRIVATE lindera_${variant} Threads::Threads)
+        target_compile_definitions(${target} PRIVATE "LINDERA_TEST_MODEL=\"${LINDERA_TEST_MODEL}\"")
         add_test(NAME "${variant}.${name}" COMMAND ${target})
         if(WIN32 AND variant STREQUAL "shared")
             # Windows finds a DLL through PATH.
@@ -139,3 +155,28 @@ function(lindera_add_test name)
 endfunction()
 
 lindera_add_test(basics)
+lindera_add_test(tokenize)
+lindera_add_test(dependency)
+lindera_add_test(threads)
+
+# ── The example ─────────────────────────────────────────────────────────────
+
+# lindera-c/examples/tokenize.c is the program of the README and of the
+# documentation: it must compile with the warnings above and run to its end
+# with the embedded dictionary. What it prints is compared too, except on
+# Windows, where only the exit code is: the output is Japanese text, which
+# CTest on Windows does not match byte for byte.
+add_executable(example_tokenize ../../examples/tokenize.c)
+target_link_libraries(example_tokenize PRIVATE lindera_shared)
+add_test(NAME example.tokenize COMMAND example_tokenize embedded://ipadic)
+if(WIN32)
+    set_tests_properties(example.tokenize PROPERTIES
+        ENVIRONMENT_MODIFICATION "PATH=path_list_prepend:${LINDERA_PREFIX}/bin")
+else()
+    set_tests_properties(example.tokenize PROPERTIES PASS_REGULAR_EXPRESSION
+        "関西国際空港\t名詞,固有名詞,組織,[*],[*],[*],関西国際空港,カンサイコクサイクウコウ,カンサイコクサイクーコー\n限定\t名詞,サ変接続,[*],[*],[*],[*],限定,ゲンテイ,ゲンテイ\nトートバッグ\t名詞,一般,[*],[*],[*],[*],[*],[*],[*]\nEOS\n")
+endif()
+if(LINDERA_SANITIZE)
+    set_tests_properties(example.tokenize PROPERTIES
+        ENVIRONMENT "ASAN_OPTIONS=detect_leaks=1;UBSAN_OPTIONS=halt_on_error=1")
+endif()

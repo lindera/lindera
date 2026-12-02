@@ -340,6 +340,36 @@ fn the_header_declares_the_exported_functions() {
     );
 }
 
+/// The program of `examples/tokenize.c` is quoted whole in the quick start
+/// of the documentation, in English and in Japanese. The C tests compile and
+/// run the example, so a page that quotes it shows a program that works.
+#[test]
+fn the_example_is_quoted_in_the_documentation() {
+    let root = Path::new(env!("CARGO_MANIFEST_DIR"));
+    let example = fs::read_to_string(root.join("examples/tokenize.c"))
+        .unwrap_or_else(|err| panic!("cannot read examples/tokenize.c: {err}"))
+        .replace("\r\n", "\n");
+    assert!(example.contains("int main("));
+    let quoted = format!("```c\n{example}```\n");
+
+    let mut missing = Vec::new();
+    for page in [
+        "../docs/src/lindera-c/quickstart.md",
+        "../docs/ja/src/lindera-c/quickstart.md",
+    ] {
+        let text = fs::read_to_string(root.join(page))
+            .unwrap_or_else(|err| panic!("cannot read {page}: {err}"))
+            .replace("\r\n", "\n");
+        if !text.contains(&quoted) {
+            missing.push(page);
+        }
+    }
+    assert!(
+        missing.is_empty(),
+        "pages that do not quote examples/tokenize.c as it is: {missing:?}"
+    );
+}
+
 #[test]
 fn prototypes_finds_the_names_before_a_parenthesis() {
     let header = "\

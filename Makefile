@@ -86,9 +86,9 @@ CBINDGEN_VERSION = 0.29.4
 CARGO_C_VERSION  = 0.10.28
 
 # The features lindera-c is built with for its tests (the Rust unit tests,
-# clippy and the C tests): `test-hooks` adds the functions the tests alone
-# call.
-LINDERA_C_TEST_FEATURES = train,dependency,test-hooks
+# clippy and the C tests): the dictionary the tests tokenize with, and
+# `test-hooks`, which adds the functions the tests alone call.
+LINDERA_C_TEST_FEATURES = embed-ipadic,train,dependency,test-hooks
 
 # Where cargo-c builds lindera-c: a directory of its own, because cargo-c
 # gives the crate the name `lindera` there (see lindera-c/Cargo.toml).

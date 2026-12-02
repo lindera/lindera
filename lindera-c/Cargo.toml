@@ -79,6 +79,7 @@ default = ["train", "dependency"]
 [dependencies]
 lindera = { workspace = true }
 lindera-binding = { workspace = true }
+serde_json = { workspace = true }
 
 [dev-dependencies]
 # Parses the sources in the tests that every exported function runs in a

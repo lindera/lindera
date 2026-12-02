@@ -66,6 +66,11 @@
     - [コマンド](./lindera-cli/commands.md)
     - [チュートリアル](./lindera-cli/tutorial.md)
 
+- [Lindera C](./lindera-c.md)
+    - [インストール](./lindera-c/installation.md)
+    - [クイックスタート](./lindera-c/quickstart.md)
+    - [トークナイザー API](./lindera-c/tokenizer_api.md)
+
 - [Lindera Python](./lindera-python.md)
     - [インストール](./lindera-python/installation.md)
     - [クイックスタート](./lindera-python/quickstart.md)

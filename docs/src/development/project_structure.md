@@ -25,6 +25,7 @@ lindera/
 ├── lindera-ko-dic/         # ko-dic dictionary (Korean)
 ├── lindera-cc-cedict/      # CC-CEDICT dictionary (Chinese)
 ├── lindera-jieba/          # Jieba dictionary (Chinese)
+├── lindera-c/              # C API (cbindgen + cargo-c)
 ├── lindera-python/         # Python bindings (PyO3)
 ├── lindera-nodejs/         # Node.js bindings (NAPI-RS)
 ├── lindera-ruby/           # Ruby bindings (Magnus + rb-sys)
@@ -80,7 +81,7 @@ Command-line interface for tokenization, dictionary training, export, and buildi
 
 #### `lindera-binding`
 
-FFI-independent helpers shared by all five language bindings (`lindera-python`, `lindera-nodejs`, `lindera-ruby`, `lindera-php`, `lindera-wasm`): a core tokenizer/schema/metadata layer that each binding wraps in its own language-native API. It depends on the `lindera` facade.
+FFI-independent helpers shared by the C API (`lindera-c`) and all five language bindings (`lindera-python`, `lindera-nodejs`, `lindera-ruby`, `lindera-php`, `lindera-wasm`): a core tokenizer/schema/metadata layer that each binding wraps in its own language-native API. It depends on the `lindera` facade.
 
 ### Dictionary Crates
 
@@ -100,6 +101,10 @@ Each dictionary crate contains pre-built dictionary data for a specific language
 | `lindera-jieba` | Chinese | Jieba |
 
 ### Bindings
+
+#### `lindera-c`
+
+A C API: the header `lindera.h`, which [cbindgen](https://github.com/mozilla/cbindgen) makes from the sources, and a shared and a static library, which [cargo-c](https://github.com/lu-zero/cargo-c) builds and installs. C and C++ programs use it, and so do the languages that call C.
 
 #### `lindera-python`
 

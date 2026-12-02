@@ -51,7 +51,9 @@ compile_error!(
 #[macro_use]
 mod guard;
 
+pub mod dictionary;
 pub mod error;
+pub mod result;
 mod string;
 /// cbindgen:ignore
 #[cfg(feature = "test-hooks")]

@@ -299,8 +299,15 @@ jobs:
               - 'lindera-c/**'
               - 'scripts/test_lindera_c.sh'
               - '.github/actions/setup-lindera-c-tools/**'
-              # The token filter japanese_dependency (feature `dependency`).
+              # The test of a builder from a configuration file reads it, and
+              # a unit test compares the quick start with the example.
+              - 'resources/config/**'
+              - 'docs/src/lindera-c/quickstart.md'
+              - 'docs/ja/src/lindera-c/quickstart.md'
+              # The token filter japanese_dependency (feature `dependency`),
+              # and the model file its tests read.
               - 'lindera-dependency/**'
+              - 'resources/dependency/**'
               - 'lindera-binding/**'
               - 'lindera/**'
               - 'lindera-segmenter/**'
@@ -1168,6 +1175,14 @@ jobs:
       - name: Set up cbindgen and cargo-c
         uses: ./.github/actions/setup-lindera-c-tools
 
+      # The dictionary that LINDERA_C_TEST_FEATURES in the Makefile embeds
+      # (#1337).
+      - name: Restore the built dictionaries
+        uses: ./.github/actions/dictionary-cache
+        with:
+          dictionaries: ipadic
+          mode: restore
+
       # The header in the repository must be what cbindgen makes from the
       # sources: a function that is added or changed without it would ship a
       # header that does not match the library. cbindgen gives the same
@@ -1210,6 +1225,12 @@ jobs:
       - name: Check docs
         if: runner.os == 'Linux'
         run: make check-docs-lindera-c
+
+      - name: Save the built dictionaries
+        uses: ./.github/actions/dictionary-cache
+        with:
+          dictionaries: ipadic
+          mode: save
 
   test-lindera-python:
     name: Test lindera-python

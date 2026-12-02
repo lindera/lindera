@@ -25,6 +25,7 @@ lindera/
 ├── lindera-ko-dic/         # ko-dic 辞書（韓国語）
 ├── lindera-cc-cedict/      # CC-CEDICT 辞書（中国語）
 ├── lindera-jieba/          # Jieba 辞書（中国語）
+├── lindera-c/              # C の API（cbindgen + cargo-c）
 ├── lindera-python/         # Python バインディング（PyO3）
 ├── lindera-nodejs/         # Node.js バインディング（NAPI-RS）
 ├── lindera-ruby/           # Ruby バインディング（Magnus + rb-sys）
@@ -80,7 +81,7 @@ lindera/
 
 #### `lindera-binding`
 
-5つの言語バインディング（`lindera-python`、`lindera-nodejs`、`lindera-ruby`、`lindera-php`、`lindera-wasm`）すべてが共有するFFI非依存のヘルパーです。各バインディングがそれぞれの言語のネイティブAPIでラップするコアのトークナイザー・スキーマ・メタデータ層を提供します。`lindera` ファサードに依存します。
+C の API（`lindera-c`）と、5つの言語バインディング（`lindera-python`、`lindera-nodejs`、`lindera-ruby`、`lindera-php`、`lindera-wasm`）すべてが共有するFFI非依存のヘルパーです。各バインディングがそれぞれの言語のネイティブAPIでラップするコアのトークナイザー・スキーマ・メタデータ層を提供します。`lindera` ファサードに依存します。
 
 ### 辞書クレート
 
@@ -100,6 +101,10 @@ lindera/
 | `lindera-jieba` | 中国語 | Jieba |
 
 ### バインディング
+
+#### `lindera-c`
+
+C の API です。[cbindgen](https://github.com/mozilla/cbindgen) がソースから生成するヘッダー `lindera.h` と、[cargo-c](https://github.com/lu-zero/cargo-c) がビルドしてインストールする共有ライブラリと静的ライブラリからなります。C と C++ のプログラムのほか、C を呼び出せる言語から使えます。
 
 #### `lindera-python`
 
