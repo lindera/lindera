@@ -53,6 +53,7 @@ mod guard;
 
 pub mod dictionary;
 pub mod error;
+pub mod mode;
 pub mod result;
 mod string;
 /// cbindgen:ignore

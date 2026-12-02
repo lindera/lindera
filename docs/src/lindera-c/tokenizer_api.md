@@ -1,6 +1,6 @@
 # Tokenizer API
 
-The functions and the types of `lindera.h` for tokenizing: the dictionary, the builder, the tokenizer and the tokens. The rules they share (who frees an object, how an error is returned, how text is passed, which thread may call what) are in [Lindera C](../lindera-c.md#the-rules-of-the-api).
+The functions and the types of `lindera.h` for tokenizing: the dictionary and the user dictionary, the mode, the builder, the tokenizer and the tokens. The rules they share (who frees an object, how an error is returned, how text is passed, which thread may call what) are in [Lindera C](../lindera-c.md#the-rules-of-the-api).
 
 In the prototypes below, text is a pair of arguments, `const uint8_t *ptr, size_t len`: `len` bytes of UTF-8, with no NUL needed at the end.
 
@@ -53,7 +53,71 @@ LinderaStr lindera_dictionary_metadata_encoding(const LinderaDictionary *diction
 
 `lindera_dictionary_metadata_name` and `lindera_dictionary_metadata_encoding` return the name (`"ipadic"`) and the character encoding (`"UTF-8"`) the metadata of the dictionary records. The strings are valid until the dictionary is freed.
 
-In this version a tokenizer is built from the URI of a dictionary, which the builder loads; a tokenizer from a `LinderaDictionary` follows.
+A dictionary that is loaded makes a tokenizer with [`lindera_tokenizer_new`](#a-tokenizer-from-a-dictionary), and a user dictionary is loaded for it.
+
+## LinderaUserDictionary
+
+A user dictionary: words a program adds to those of a dictionary.
+
+```c
+LinderaStatus lindera_user_dictionary_load_for(const uint8_t *uri, size_t uri_len,
+                                               const LinderaDictionary *dictionary,
+                                               LinderaUserDictionary **out,
+                                               LinderaError **error);
+void lindera_user_dictionary_free(LinderaUserDictionary *user_dictionary);
+```
+
+`lindera_user_dictionary_load_for` loads the file at `uri` for `dictionary`: a `.csv` file, which is built with the metadata of the dictionary and checked against its connection matrix, or a `.bin` file, a user dictionary that was built before. A line of a CSV that the dictionary cannot hold fails the call, and the message names the line and the surface (`line 2 (surface: '東京スカイツリー')`).
+
+A line of the simplest CSV is a surface, a part of speech and a reading:
+
+```csv
+東京スカイツリー,カスタム名詞,トウキョウスカイツリー
+```
+
+With it, `東京スカイツリー` is one token, whose first detail is `カスタム名詞`.
+
+## LinderaPenalty and LinderaMode
+
+A tokenizer runs in the normal mode, or in the decompose mode, which prefers the shorter words a long word is made of. The decompose mode has a penalty: a word of more characters than a threshold costs the penalty for each character over it, and words of kanji alone have a threshold and a penalty of their own.
+
+```c
+LinderaPenalty *lindera_penalty_new(void);
+void lindera_penalty_free(LinderaPenalty *penalty);
+
+LinderaMode *lindera_mode_normal(void);
+LinderaMode *lindera_mode_decompose(const LinderaPenalty *penalty);
+LinderaStatus lindera_mode_from_str(const uint8_t *name, size_t name_len, LinderaMode **out,
+                                    LinderaError **error);
+void lindera_mode_free(LinderaMode *mode);
+```
+
+`lindera_penalty_new` makes a penalty with the default values. Each value has a function that reads it, `lindera_penalty_<value>`, and one that sets it, `lindera_penalty_set_<value>`, which returns a `LinderaStatus`:
+
+| Value | Type | Default | What it is |
+| --- | --- | --- | --- |
+| `kanji_penalty_length_threshold` | `size_t` | 2 | The number of characters over which a word of kanji alone is penalized |
+| `kanji_penalty_length_penalty` | `int32_t` | 3000 | The cost of each character of such a word over the threshold |
+| `other_penalty_length_threshold` | `size_t` | 7 | The number of characters over which another word is penalized |
+| `other_penalty_length_penalty` | `int32_t` | 1700 | The cost of each character of such a word over the threshold |
+
+`lindera_mode_normal` makes the normal mode and `lindera_mode_decompose` the decompose mode, with a copy of `penalty`; `NULL` is the default penalty. `lindera_mode_from_str` makes the mode a name stands for, `"normal"` or `"decompose"` (with the default penalty); another name is `LINDERA_STATUS_INVALID_ARGUMENT`.
+
+| Function | Returns |
+| --- | --- |
+| `lindera_mode_name` | `"normal"` or `"decompose"`, as static text; `NULL` for `NULL` |
+| `lindera_mode_penalty` | A copy of the penalty of a decompose mode, which the caller frees with `lindera_penalty_free`; `NULL` for the normal mode |
+| `lindera_mode_is_normal`, `lindera_mode_is_decompose` | Whether the mode is that one |
+| `lindera_mode_equals` | Whether two modes are both normal, or both decompose with the same penalty |
+
+With IPADIC, `関西国際空港限定トートバッグ` gives:
+
+| Mode | Tokens |
+| --- | --- |
+| Normal | `関西国際空港` / `限定` / `トートバッグ` |
+| Decompose, with the default penalty | `関西` / `国際` / `空港` / `限定` / `トートバッグ` |
+| Decompose, with `other_penalty_length_threshold` 4 and `other_penalty_length_penalty` 3000 | `関西` / `国際` / `空港` / `限定` / `トー` / `トバッグ` |
+| Decompose, with both penalties 0 | `関西国際空港` / `限定` / `トートバッグ` |
 
 ## LinderaTokenizerBuilder
 
@@ -78,6 +142,9 @@ Each of these functions returns a `LinderaStatus` and takes `LinderaError **erro
 | Function | Arguments | What it sets |
 | --- | --- | --- |
 | `lindera_tokenizer_builder_set_dictionary` | `uri` | The dictionary: a path, or `embedded://<name>`. It is loaded when the tokenizer is built |
+| `lindera_tokenizer_builder_set_mode` | `const LinderaMode *mode` | The mode, of which the builder takes a copy. The default is the normal mode |
+| `lindera_tokenizer_builder_set_user_dictionary` | `uri` | The user dictionary: the path of a `.csv` or of a `.bin` file. It is loaded when the tokenizer is built |
+| `lindera_tokenizer_builder_set_space_penalty` | `json` | The left-space penalty (Korean), as JSON text: `null` or an empty text for the default (the rules the dictionary ships, if any), `false` for no penalty, `true` for the rules of the dictionary, which must ship some, or an object such as `{"rules":[{"pos":["JKS"],"cost":6000}]}` |
 | `lindera_tokenizer_builder_set_keep_whitespace` | `bool keep_whitespace` | Whether whitespace tokens are in the output. Kept whitespace also stays in the lattice, so the other tokens can differ from those of the default output |
 | `lindera_tokenizer_builder_set_skip_whitespace` | `bool skip_whitespace` | Whether whitespace is skipped in the lattice: `true` connects the words on either side directly, as MeCab does; `false` keeps the whitespace as a node of its own, which is still left out of the output. It has no effect while whitespace tokens are kept |
 | `lindera_tokenizer_builder_reset_skip_whitespace` | | Removes that setting, so that the default of the dictionary applies (skipping, except with SudachiDict) |
@@ -108,6 +175,33 @@ Builds a tokenizer from the settings. The builder is not changed and can build a
 
 ## LinderaTokenizer
 
+### A tokenizer from a dictionary
+
+```c
+LinderaStatus lindera_tokenizer_new(const LinderaDictionary *dictionary, const LinderaMode *mode,
+                                    const LinderaUserDictionary *user_dictionary,
+                                    const uint8_t *space_penalty_json,
+                                    size_t space_penalty_json_len, LinderaTokenizer **out,
+                                    LinderaError **error);
+```
+
+Makes a tokenizer from a dictionary that is loaded, without a builder. `mode` is the mode, and `NULL` the normal mode. `user_dictionary` is a user dictionary, and `NULL` none. `space_penalty_json` is the left-space penalty, in the forms `lindera_tokenizer_builder_set_space_penalty` takes; an empty text (`NULL, 0`) is the default of the dictionary. The tokenizer takes what it needs of the three objects, which the program still frees, before or after the tokenizer.
+
+A tokenizer made this way has no filters; a builder makes one with filters.
+
+```c
+LinderaDictionary *dictionary = NULL;
+LinderaMode *mode = lindera_mode_decompose(NULL);
+LinderaTokenizer *tokenizer = NULL;
+
+lindera_dictionary_load(uri, uri_len, &dictionary, &error);
+lindera_tokenizer_new(dictionary, mode, NULL, NULL, 0, &tokenizer, &error);
+lindera_mode_free(mode);
+lindera_dictionary_free(dictionary);
+```
+
+### Tokenizing
+
 ```c
 LinderaStatus lindera_tokenizer_tokenize(const LinderaTokenizer *tokenizer,
                                          const uint8_t *text, size_t text_len,
@@ -137,6 +231,56 @@ Everything `tokens` points to (the tokens, their details, their strings) belongs
 
 Several threads may call `lindera_tokenizer_tokenize` with the same tokenizer at the same time; the calls take turns.
 
+### The other forms
+
+Every form gives one result, which owns all its arrays and is freed once with `lindera_result_free`, and fills one struct; on a failure the result is `NULL` and the `len` of the struct is 0.
+
+| Function | Arguments after the tokenizer | Fills |
+| --- | --- | --- |
+| `lindera_tokenizer_tokenize` | `text` | `LinderaTokens` |
+| `lindera_tokenizer_tokenize_surfaces` | `text` | `LinderaSurfaces` |
+| `lindera_tokenizer_tokenize_nbest` | `text`, `size_t n`, `bool unique`, `const int64_t *cost_threshold` | `LinderaNbest` |
+| `lindera_tokenizer_tokenize_batch` | `const LinderaStr *texts`, `size_t texts_len`, `size_t max_threads` | `LinderaTokensBatch` |
+| `lindera_tokenizer_tokenize_surfaces_batch` | `texts`, `texts_len`, `max_threads` | `LinderaSurfacesBatch` |
+| `lindera_tokenizer_tokenize_nbest_batch` | `texts`, `texts_len`, `n`, `unique`, `cost_threshold`, `max_threads` | `LinderaNbestBatch` |
+
+Each takes `LinderaResult **out_result`, a pointer to the struct it fills and `LinderaError **error` as its last three arguments.
+
+**The surfaces alone.** `lindera_tokenizer_tokenize_surfaces` gives the surface and the position of each token, without the details: the fast way for a program that needs the words and no part of speech. The surfaces are those `lindera_tokenizer_tokenize` gives.
+
+**The N best.** `lindera_tokenizer_tokenize_nbest` gives up to `n` tokenizations, the best first, each with its cost. `unique` leaves out a tokenization whose word boundaries are those of one before it. `cost_threshold` is `NULL`, or points to a number: tokenizations that cost more than the best one plus that number are left out.
+
+```c
+LinderaResult *result = NULL;
+LinderaNbest nbest;
+
+if (lindera_tokenizer_tokenize_nbest(tokenizer, text, text_len, 3, false, NULL, &result, &nbest,
+                                     &error) == LINDERA_STATUS_OK) {
+    for (size_t i = 0; i < nbest.len; i++) {
+        const LinderaNbestResult *candidate = &nbest.results[i];
+        /* candidate->cost, and candidate->tokens.tokens[j] for j < candidate->tokens.len */
+    }
+    lindera_result_free(result);
+}
+```
+
+**Several texts.** The batch forms tokenize each of `texts_len` texts as the form for one text does, on up to `max_threads` threads; 0 is the number of threads the system reports. `texts[i]` is a `LinderaStr`, a pointer and a length. The struct they fill has one entry for each text, in the order of `texts`, and the first text that fails, in that order, fails the call.
+
+```c
+LinderaStr texts[2] = {{first, first_len}, {second, second_len}};
+LinderaResult *result = NULL;
+LinderaTokensBatch batch;
+
+if (lindera_tokenizer_tokenize_batch(tokenizer, texts, 2, 0, &result, &batch, &error) ==
+    LINDERA_STATUS_OK) {
+    for (size_t i = 0; i < batch.len; i++) {
+        const LinderaTokens *tokens = &batch.texts[i];
+        /* tokens->tokens[j] for j < tokens->len */
+    }
+    lindera_result_free(result);
+}
+```
+
 ### LinderaTokens
 
 | Field | Type | What it is |
@@ -160,6 +304,29 @@ Several threads may call `lindera_tokenizer_tokenize` with the same tokenizer at
 | `flags` | `uint32_t` | Bits. `LINDERA_TOKEN_FLAG_UNKNOWN` is set when the word is not in the dictionary |
 
 A word that is not in the dictionary has the details of its line of the unknown word definition (`名詞,一般,*,*,*,*,*,*,*` for a katakana word with IPADIC).
+
+### LinderaSurfaces and LinderaSurface
+
+`LinderaSurfaces` has `surfaces` (`const LinderaSurface *`, `NULL` when `len` is 0), `len` and `arena`, as `LinderaTokens` has.
+
+| Field of `LinderaSurface` | Type | What it is |
+| --- | --- | --- |
+| `surface` | `LinderaStr` | The surface form |
+| `byte_start` | `size_t` | Where the token starts in the text, in bytes |
+| `byte_end` | `size_t` | Where the token ends in the text (exclusive), in bytes |
+
+### LinderaNbest and LinderaNbestResult
+
+`LinderaNbest` has `results` (`const LinderaNbestResult *`, `NULL` when `len` is 0) and `len`.
+
+| Field of `LinderaNbestResult` | Type | What it is |
+| --- | --- | --- |
+| `tokens` | `LinderaTokens` | The tokens of this tokenization |
+| `cost` | `int64_t` | Its cost: the lower, the better |
+
+### The batches
+
+`LinderaTokensBatch`, `LinderaSurfacesBatch` and `LinderaNbestBatch` have `texts` and `len`: `texts[i]` is the `LinderaTokens`, the `LinderaSurfaces` or the `LinderaNbest` of the text `i`. `texts` is `NULL` when `len` is 0.
 
 ### LinderaTokenDependency
 
@@ -187,4 +354,13 @@ lindera_tokenizer_builder_append_token_filter(builder, (const uint8_t *)kind, st
 
 ## The layout of the structs
 
-`LinderaStr`, `LinderaToken`, `LinderaTokenDependency` and `LinderaTokens` have a fixed layout, which is part of the binary interface: a program in another language reads them by their offsets. On a 64-bit system their sizes are 16, 72, 24 and 32 bytes. A change of a layout changes `LINDERA_ABI_VERSION`.
+The structs of the header have a fixed layout, which is part of the binary interface: a program in another language reads them by their offsets. A change of a layout changes `LINDERA_ABI_VERSION`. On a 64-bit system their sizes are:
+
+| Struct | Bytes |
+| --- | --- |
+| `LinderaStr` | 16 |
+| `LinderaToken` | 72 |
+| `LinderaTokenDependency` | 24 |
+| `LinderaTokens`, `LinderaSurface`, `LinderaSurfaces` | 32 |
+| `LinderaNbestResult` | 40 |
+| `LinderaNbest`, `LinderaTokensBatch`, `LinderaSurfacesBatch`, `LinderaNbestBatch` | 16 |

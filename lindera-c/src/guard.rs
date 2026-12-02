@@ -199,7 +199,10 @@ mod tests {
         assert_eq!(run_or(9, || -> i32 { panic!("a panic") }), 9);
     }
 
+    // Not under Miri: the payload of the second panic is leaked on purpose
+    // (see `drop_payload`), which Miri reports as a leak.
     #[test]
+    #[cfg_attr(miri, ignore)]
     fn a_payload_that_panics_when_dropped_does_not_leave_the_guard() {
         /// A payload whose drop panics.
         struct PanicsOnDrop;

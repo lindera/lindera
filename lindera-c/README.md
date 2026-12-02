@@ -8,6 +8,8 @@ lindera-c is a header (`lindera.h`) and a library over the Lindera morphological
 
 - **Multi-language Support**: Japanese (IPADIC, IPADIC-NEologd, UniDic, JUMAN, SudachiDict), Korean (ko-dic), Chinese (CC-CEDICT, Jieba)
 - **Character Filters and Token Filters**: appended to a builder by name, with their arguments as JSON
+- **Modes, N-best and User Dictionaries**: normal and decompose modes with their penalty, the N best tokenizations with their costs, and the words of a CSV file
+- **Batches**: several texts in one call, on several threads
 - **Dependency Analysis**: the token filter `japanese_dependency` writes the bunsetsu of each token and what it depends on
 - **One call per text**: a tokenization returns arrays of structs, which a program reads without calling the library again
 - **Shared and static libraries**, with a pkg-config file
@@ -19,7 +21,7 @@ lindera-c is a header (`lindera.h`) and a library over the Lindera morphological
 | `liblindera.a`, `lindera.lib` | The static library |
 | `lindera.pc` | The pkg-config file, which also names what a program that links the static library needs |
 
-The API is experimental: it can change in a minor version of Lindera. `LINDERA_ABI_VERSION` of the header changes when it does, and a program compares it with what `lindera_abi_version()` returns when it starts. This version tokenizes; the mode, user dictionaries, N-best, batches, building a dictionary and training follow.
+The API is experimental: it can change in a minor version of Lindera. `LINDERA_ABI_VERSION` of the header changes when it does, and a program compares it with what `lindera_abi_version()` returns when it starts. This version tokenizes: one text or several in one call, the best tokenization or the N best, with a mode, a user dictionary and filters. The metadata and the schema of a dictionary, building a dictionary and training follow.
 
 ## Requirements
 

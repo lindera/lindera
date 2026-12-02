@@ -1,13 +1,20 @@
 //! The builder of a tokenizer, and the tokenizer.
 
+use std::num::NonZeroUsize;
 use std::path::Path;
 
+use lindera::mode::Mode;
 use lindera_binding::{CoreError, CoreResult, CoreTokenizer, CoreTokenizerBuilder};
 use serde_json::Value;
 
+use crate::dictionary::{LinderaDictionary, LinderaUserDictionary};
 use crate::error::{LinderaError, LinderaStatus};
-use crate::result::{LinderaResult, LinderaTokens};
-use crate::string::text_arg;
+use crate::mode::LinderaMode;
+use crate::result::{
+    LinderaNbest, LinderaNbestBatch, LinderaResult, LinderaSurfaces, LinderaSurfacesBatch,
+    LinderaTokens, LinderaTokensBatch,
+};
+use crate::string::{LinderaStr, text_arg};
 
 /// A builder of a tokenizer: it collects the settings, and
 /// `lindera_tokenizer_builder_build` builds a tokenizer from them.
@@ -76,6 +83,166 @@ fn filter_args(text: &str) -> CoreResult<Value> {
         ));
     }
     Ok(value)
+}
+
+/// Reads the JSON text of a space penalty setting.
+///
+/// # Arguments
+///
+/// * `text` - The JSON text; empty for `null`.
+///
+/// # Returns
+///
+/// The value, which is `null` for an empty text, or an invalid-argument
+/// error when the text is not JSON. Whether the value is a setting
+/// (`null`, a boolean or an object with `rules`) is checked where it is
+/// applied.
+fn space_penalty_arg(text: &str) -> CoreResult<Value> {
+    if text.is_empty() {
+        return Ok(Value::Null);
+    }
+    serde_json::from_str(text).map_err(|err| {
+        CoreError::invalid_argument(format!("space_penalty_json is not valid JSON: {err}"))
+    })
+}
+
+/// Reads the texts of a batch.
+///
+/// # Arguments
+///
+/// * `texts` - The first of `texts_len` strings. Null is no text when
+///   `texts_len` is 0.
+/// * `texts_len` - The number of texts.
+///
+/// # Returns
+///
+/// The texts, or an invalid-argument error when `texts` is null with a
+/// `texts_len` that is not 0, or when a text is not valid (see
+/// [`text_arg`]), with its index in the message.
+///
+/// # Safety
+///
+/// When `texts` is not null, it points to `texts_len` readable strings, each
+/// of which is null with a length of 0 or points to that many readable
+/// bytes, for as long as the result is used.
+unsafe fn texts_arg<'a>(texts: *const LinderaStr, texts_len: usize) -> CoreResult<Vec<&'a str>> {
+    if texts.is_null() {
+        if texts_len == 0 {
+            return Ok(Vec::new());
+        }
+        return Err(CoreError::invalid_argument(format!(
+            "texts is null with a length of {texts_len}"
+        )));
+    }
+    if texts_len > isize::MAX as usize / size_of::<LinderaStr>() {
+        return Err(CoreError::invalid_argument(format!(
+            "the number of texts is too large: {texts_len}"
+        )));
+    }
+    // SAFETY: `texts` is not null and, by the contract of this function,
+    // points to `texts_len` readable strings; the length was checked above.
+    let texts = unsafe { std::slice::from_raw_parts(texts, texts_len) };
+    texts
+        .iter()
+        .enumerate()
+        .map(|(index, text)| {
+            // SAFETY: by the contract of this function.
+            unsafe { text_arg(&format!("texts[{index}]"), text.ptr, text.len) }
+        })
+        .collect()
+}
+
+/// The number of threads of a batch a caller asked for.
+///
+/// # Arguments
+///
+/// * `max_threads` - The most threads to run on; 0 for the default.
+///
+/// # Returns
+///
+/// `None` for 0, which is the parallelism the system reports.
+fn threads_arg(max_threads: usize) -> Option<NonZeroUsize> {
+    NonZeroUsize::new(max_threads)
+}
+
+/// Runs a tokenization and stores what it gives: the result in
+/// `out_result`, and in `out` what the caller reads the result through.
+/// Before anything can fail, both are given the values a failure leaves
+/// behind (null, and `empty`).
+///
+/// # Arguments
+///
+/// * `out_result` - Where the result goes.
+/// * `out` - Where the arrays of the result go.
+/// * `out_name` - The name of the argument `out`, for the message of an
+///   error.
+/// * `empty` - The value of `out` after a failure.
+/// * `tokenize` - Tokenizes and packs the result.
+/// * `read` - What the caller reads the result through.
+///
+/// # Returns
+///
+/// `Ok(())`, an invalid-argument error when `out_result` or `out` is null,
+/// or the error of `tokenize`.
+///
+/// # Safety
+///
+/// `out_result` and `out` are null or pointers that may be written through.
+unsafe fn store_result<T>(
+    out_result: *mut *mut LinderaResult,
+    out: *mut T,
+    out_name: &str,
+    empty: T,
+    tokenize: impl FnOnce() -> CoreResult<LinderaResult>,
+    read: impl FnOnce(&LinderaResult) -> T,
+) -> CoreResult<()> {
+    if !out_result.is_null() {
+        // SAFETY: not null and, by the contract of this function, writable.
+        unsafe { *out_result = std::ptr::null_mut() };
+    }
+    if !out.is_null() {
+        // SAFETY: as above.
+        unsafe { out.write(empty) };
+    }
+    if out_result.is_null() {
+        return Err(CoreError::invalid_argument("out_result is null"));
+    }
+    if out.is_null() {
+        return Err(CoreError::invalid_argument(format!("{out_name} is null")));
+    }
+
+    let result = Box::new(tokenize()?);
+    // The arrays are in buffers of their own (see `LinderaResult`), so the
+    // pointers taken here stay valid when the result moves into its raw
+    // pointer.
+    let value = read(&result);
+    // SAFETY: both are not null and, by the contract of this function,
+    // writable.
+    unsafe {
+        out.write(value);
+        *out_result = Box::into_raw(result);
+    }
+    Ok(())
+}
+
+/// Borrows the tokenizer behind a pointer.
+///
+/// # Arguments
+///
+/// * `tokenizer` - The pointer a caller passed.
+///
+/// # Returns
+///
+/// The tokenizer, or an invalid-argument error for null.
+///
+/// # Safety
+///
+/// `tokenizer` is null or a tokenizer that was not freed.
+unsafe fn tokenizer_ref<'a>(
+    tokenizer: *const LinderaTokenizer,
+) -> CoreResult<&'a LinderaTokenizer> {
+    // SAFETY: by the contract of this function.
+    unsafe { tokenizer.as_ref() }.ok_or_else(|| CoreError::invalid_argument("tokenizer is null"))
 }
 
 /// Makes a builder with the default settings, and stores it in `out`.
@@ -365,6 +532,92 @@ pub unsafe extern "C" fn lindera_tokenizer_builder_append_token_filter(
     })
 }
 
+/// Sets the mode, of which the builder takes a copy: the normal mode, or the
+/// decompose mode with its penalty. The default is the normal mode.
+///
+/// # Safety
+///
+/// `builder` is null or a builder that was not freed. `mode` is null or a
+/// mode that was not freed. `error` is null or a pointer the function may
+/// write a pointer through.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn lindera_tokenizer_builder_set_mode(
+    builder: *mut LinderaTokenizerBuilder,
+    mode: *const LinderaMode,
+    error: *mut *mut LinderaError,
+) -> LinderaStatus {
+    guard_status!(error, {
+        // SAFETY: by the contract of this function.
+        let builder = unsafe { builder_mut(builder) }?;
+        // SAFETY: by the contract of this function.
+        let mode =
+            unsafe { mode.as_ref() }.ok_or_else(|| CoreError::invalid_argument("mode is null"))?;
+        builder.inner.set_mode(mode.inner());
+        Ok(())
+    })
+}
+
+/// Sets the user dictionary: `uri` is `uri_len` bytes of UTF-8, the path of
+/// a `.csv` file, which is built with the metadata of the dictionary, or of a
+/// `.bin` file that was built before. It is loaded when the tokenizer is
+/// built.
+///
+/// # Safety
+///
+/// `builder` is null or a builder that was not freed. `uri` is null with a
+/// `uri_len` of 0, or points to `uri_len` readable bytes. `error` is null or
+/// a pointer the function may write a pointer through.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn lindera_tokenizer_builder_set_user_dictionary(
+    builder: *mut LinderaTokenizerBuilder,
+    uri: *const u8,
+    uri_len: usize,
+    error: *mut *mut LinderaError,
+) -> LinderaStatus {
+    guard_status!(error, {
+        // SAFETY: by the contract of this function.
+        let builder = unsafe { builder_mut(builder) }?;
+        // SAFETY: by the contract of this function.
+        let uri = unsafe { text_arg("uri", uri, uri_len) }?;
+        builder.inner.set_user_dictionary(uri);
+        Ok(())
+    })
+}
+
+/// Sets the left-space penalty (Korean), from JSON text (`json_len` bytes of
+/// UTF-8):
+///
+/// - `null`, or an empty text: the default, which is the rules the
+///   dictionary ships, if any (ko-dic ships those of mecab-ko-dic);
+/// - `false`: no penalty;
+/// - `true`: the rules of the dictionary, which must ship some;
+/// - an object such as `{"rules":[{"pos":["JKS"],"cost":6000}]}`: these
+///   rules.
+///
+/// Another value is `LINDERA_STATUS_INVALID_ARGUMENT`.
+///
+/// # Safety
+///
+/// `builder` is null or a builder that was not freed. `json` is null with a
+/// `json_len` of 0, or points to `json_len` readable bytes. `error` is null
+/// or a pointer the function may write a pointer through.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn lindera_tokenizer_builder_set_space_penalty(
+    builder: *mut LinderaTokenizerBuilder,
+    json: *const u8,
+    json_len: usize,
+    error: *mut *mut LinderaError,
+) -> LinderaStatus {
+    guard_status!(error, {
+        // SAFETY: by the contract of this function.
+        let builder = unsafe { builder_mut(builder) }?;
+        // SAFETY: by the contract of this function.
+        let setting = space_penalty_arg(unsafe { text_arg("json", json, json_len) }?)?;
+        builder.inner.set_space_penalty(&setting)?;
+        Ok(())
+    })
+}
+
 /// Builds a tokenizer from the settings of a builder, and stores it in
 /// `out`. The builder is not changed, and can build again.
 ///
@@ -390,6 +643,72 @@ pub unsafe extern "C" fn lindera_tokenizer_builder_build(
             .ok_or_else(|| CoreError::invalid_argument("builder is null"))?;
         let tokenizer = LinderaTokenizer {
             inner: builder.inner.build()?,
+        };
+        // SAFETY: `out` is not null and, by the contract of this function,
+        // may be written through.
+        unsafe { *out = Box::into_raw(Box::new(tokenizer)) };
+        Ok(())
+    })
+}
+
+/// Makes a tokenizer from a dictionary that is loaded, and stores it in
+/// `out`. The tokenizer takes what it needs of the three objects, which the
+/// caller still frees.
+///
+/// - `mode` is the mode; null is the normal mode.
+/// - `user_dictionary` is a user dictionary; null is none. One whose words
+///   the dictionary cannot hold (a context ID outside its connection matrix)
+///   fails the call.
+/// - `space_penalty_json` (`space_penalty_json_len` bytes of UTF-8) is the
+///   left-space penalty, in the forms
+///   `lindera_tokenizer_builder_set_space_penalty` takes; an empty text is
+///   the default of the dictionary.
+///
+/// The tokenizer has no filters; a builder makes one with filters.
+///
+/// # Safety
+///
+/// `dictionary`, `mode` and `user_dictionary` are null or objects that were
+/// not freed. `space_penalty_json` is null with a length of 0, or points to
+/// that many readable bytes. `out` and `error` are null or pointers the
+/// function may write a pointer through.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn lindera_tokenizer_new(
+    dictionary: *const LinderaDictionary,
+    mode: *const LinderaMode,
+    user_dictionary: *const LinderaUserDictionary,
+    space_penalty_json: *const u8,
+    space_penalty_json_len: usize,
+    out: *mut *mut LinderaTokenizer,
+    error: *mut *mut LinderaError,
+) -> LinderaStatus {
+    guard_status!(error, {
+        if out.is_null() {
+            return Err(CoreError::invalid_argument("out is null"));
+        }
+        // SAFETY: by the contract of this function.
+        let dictionary = unsafe { dictionary.as_ref() }
+            .ok_or_else(|| CoreError::invalid_argument("dictionary is null"))?;
+        // SAFETY: by the contract of this function.
+        let mode = unsafe { mode.as_ref() }.map_or(Mode::Normal, |mode| mode.inner().clone());
+        // SAFETY: by the contract of this function.
+        let user_dictionary = unsafe { user_dictionary.as_ref() }
+            .map(|user_dictionary| user_dictionary.inner().clone());
+        // SAFETY: by the contract of this function.
+        let space_penalty = space_penalty_arg(unsafe {
+            text_arg(
+                "space_penalty_json",
+                space_penalty_json,
+                space_penalty_json_len,
+            )
+        }?)?;
+        let tokenizer = LinderaTokenizer {
+            inner: CoreTokenizer::from_segmenter_with_space_penalty(
+                mode,
+                dictionary.inner().clone(),
+                user_dictionary,
+                &space_penalty,
+            )?,
         };
         // SAFETY: `out` is not null and, by the contract of this function,
         // may be written through.
@@ -443,40 +762,284 @@ pub unsafe extern "C" fn lindera_tokenizer_tokenize(
     error: *mut *mut LinderaError,
 ) -> LinderaStatus {
     guard_status!(error, {
-        // What a failure leaves behind, written before anything can fail.
-        if !out_result.is_null() {
-            // SAFETY: not null and, by the contract of this function,
-            // writable.
-            unsafe { *out_result = std::ptr::null_mut() };
-        }
-        if !out_tokens.is_null() {
-            // SAFETY: as above.
-            unsafe { *out_tokens = LinderaTokens::EMPTY };
-        }
-        if out_result.is_null() {
-            return Err(CoreError::invalid_argument("out_result is null"));
-        }
-        if out_tokens.is_null() {
-            return Err(CoreError::invalid_argument("out_tokens is null"));
-        }
         // SAFETY: by the contract of this function.
-        let tokenizer = unsafe { tokenizer.as_ref() }
-            .ok_or_else(|| CoreError::invalid_argument("tokenizer is null"))?;
-        // SAFETY: by the contract of this function.
-        let text = unsafe { text_arg("text", text, text_len) }?;
-
-        let views = tokenizer.inner.tokenize(text)?;
-        let result = Box::new(LinderaResult::from_views(&views));
-        // The arrays are in boxes of their own, so the pointers taken here
-        // stay valid when the result moves into its raw pointer.
-        let tokens = result.tokens();
-        // SAFETY: both are not null and, by the contract of this function,
-        // writable.
         unsafe {
-            *out_tokens = tokens;
-            *out_result = Box::into_raw(result);
+            store_result(
+                out_result,
+                out_tokens,
+                "out_tokens",
+                LinderaTokens::EMPTY,
+                || {
+                    let tokenizer = tokenizer_ref(tokenizer)?;
+                    let text = text_arg("text", text, text_len)?;
+                    Ok(LinderaResult::from_views(&tokenizer.inner.tokenize(text)?))
+                },
+                LinderaResult::tokens,
+            )
         }
-        Ok(())
+    })
+}
+
+/// Tokenizes `text` (`text_len` bytes of UTF-8) and gives the surfaces of
+/// the tokens alone, without their details: the fast way for a caller that
+/// needs the words and where they are, and no part of speech.
+///
+/// On success it stores a result in `out_result` and fills `out_surfaces`:
+/// `out_surfaces->surfaces[i]` for `i` below `out_surfaces->len`, which are
+/// the surfaces `lindera_tokenizer_tokenize` gives. Everything
+/// `out_surfaces` points to belongs to the result, which the caller frees
+/// once with `lindera_result_free`.
+///
+/// On a failure, `*out_result` is null and `out_surfaces->len` is 0.
+///
+/// # Safety
+///
+/// `tokenizer` is null or a tokenizer that was not freed. `text` is null
+/// with a `text_len` of 0, or points to `text_len` readable bytes.
+/// `out_result`, `out_surfaces` and `error` are null or pointers the
+/// function may write through.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn lindera_tokenizer_tokenize_surfaces(
+    tokenizer: *const LinderaTokenizer,
+    text: *const u8,
+    text_len: usize,
+    out_result: *mut *mut LinderaResult,
+    out_surfaces: *mut LinderaSurfaces,
+    error: *mut *mut LinderaError,
+) -> LinderaStatus {
+    guard_status!(error, {
+        // SAFETY: by the contract of this function.
+        unsafe {
+            store_result(
+                out_result,
+                out_surfaces,
+                "out_surfaces",
+                LinderaSurfaces::EMPTY,
+                || {
+                    let tokenizer = tokenizer_ref(tokenizer)?;
+                    let text = text_arg("text", text, text_len)?;
+                    Ok(LinderaResult::from_surfaces(
+                        &tokenizer.inner.tokenize_surfaces(text)?,
+                    ))
+                },
+                LinderaResult::surfaces,
+            )
+        }
+    })
+}
+
+/// Tokenizes `text` (`text_len` bytes of UTF-8) and gives up to `n`
+/// tokenizations, the best first, each with its cost.
+///
+/// - `unique` leaves out a tokenization whose word boundaries are those of
+///   one before it.
+/// - `cost_threshold` is null, or points to a number: tokenizations that
+///   cost more than the best one plus that number are left out.
+///
+/// On success it stores a result in `out_result` and fills `out_nbest`:
+/// `out_nbest->results[i]` for `i` below `out_nbest->len`, each with its
+/// `tokens` and its `cost`. Everything `out_nbest` points to belongs to the
+/// result, which the caller frees once with `lindera_result_free`.
+///
+/// On a failure, `*out_result` is null and `out_nbest->len` is 0.
+///
+/// # Safety
+///
+/// `tokenizer` is null or a tokenizer that was not freed. `text` is null
+/// with a `text_len` of 0, or points to `text_len` readable bytes.
+/// `cost_threshold` is null or points to a readable number. `out_result`,
+/// `out_nbest` and `error` are null or pointers the function may write
+/// through.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn lindera_tokenizer_tokenize_nbest(
+    tokenizer: *const LinderaTokenizer,
+    text: *const u8,
+    text_len: usize,
+    n: usize,
+    unique: bool,
+    cost_threshold: *const i64,
+    out_result: *mut *mut LinderaResult,
+    out_nbest: *mut LinderaNbest,
+    error: *mut *mut LinderaError,
+) -> LinderaStatus {
+    guard_status!(error, {
+        // SAFETY: by the contract of this function.
+        unsafe {
+            store_result(
+                out_result,
+                out_nbest,
+                "out_nbest",
+                LinderaNbest::EMPTY,
+                || {
+                    let tokenizer = tokenizer_ref(tokenizer)?;
+                    let text = text_arg("text", text, text_len)?;
+                    let cost_threshold = cost_threshold.as_ref().copied();
+                    Ok(LinderaResult::from_nbest(&tokenizer.inner.tokenize_nbest(
+                        text,
+                        n,
+                        unique,
+                        cost_threshold,
+                    )?))
+                },
+                LinderaResult::nbest,
+            )
+        }
+    })
+}
+
+/// Tokenizes each of `texts_len` texts as `lindera_tokenizer_tokenize` does,
+/// on up to `max_threads` threads; 0 is the number of threads the system
+/// reports. `texts[i]` is a pointer and a length, bytes of UTF-8.
+///
+/// On success it stores a result in `out_result` and fills `out_batch`:
+/// `out_batch->texts[i]` for `i` below `out_batch->len`, the tokens of each
+/// text in the order of `texts`. Everything `out_batch` points to belongs to
+/// the one result, which the caller frees once with `lindera_result_free`.
+///
+/// On a failure (the first text that fails, in the order of `texts`),
+/// `*out_result` is null and `out_batch->len` is 0.
+///
+/// # Safety
+///
+/// `tokenizer` is null or a tokenizer that was not freed. `texts` is null
+/// with a `texts_len` of 0, or points to `texts_len` readable strings, each
+/// null with a length of 0 or a pointer to that many readable bytes.
+/// `out_result`, `out_batch` and `error` are null or pointers the function
+/// may write through.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn lindera_tokenizer_tokenize_batch(
+    tokenizer: *const LinderaTokenizer,
+    texts: *const LinderaStr,
+    texts_len: usize,
+    max_threads: usize,
+    out_result: *mut *mut LinderaResult,
+    out_batch: *mut LinderaTokensBatch,
+    error: *mut *mut LinderaError,
+) -> LinderaStatus {
+    guard_status!(error, {
+        // SAFETY: by the contract of this function.
+        unsafe {
+            store_result(
+                out_result,
+                out_batch,
+                "out_batch",
+                LinderaTokensBatch::EMPTY,
+                || {
+                    let tokenizer = tokenizer_ref(tokenizer)?;
+                    let texts = texts_arg(texts, texts_len)?;
+                    Ok(LinderaResult::from_batch(
+                        &tokenizer
+                            .inner
+                            .tokenize_batch(&texts, threads_arg(max_threads))?,
+                    ))
+                },
+                LinderaResult::tokens_batch,
+            )
+        }
+    })
+}
+
+/// Tokenizes each of `texts_len` texts as
+/// `lindera_tokenizer_tokenize_surfaces` does, on up to `max_threads`
+/// threads; 0 is the number of threads the system reports.
+///
+/// On success it stores a result in `out_result` and fills `out_batch`:
+/// `out_batch->texts[i]` for `i` below `out_batch->len`, the surfaces of
+/// each text in the order of `texts`. The caller frees the one result once
+/// with `lindera_result_free`.
+///
+/// On a failure, `*out_result` is null and `out_batch->len` is 0.
+///
+/// # Safety
+///
+/// As `lindera_tokenizer_tokenize_batch`.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn lindera_tokenizer_tokenize_surfaces_batch(
+    tokenizer: *const LinderaTokenizer,
+    texts: *const LinderaStr,
+    texts_len: usize,
+    max_threads: usize,
+    out_result: *mut *mut LinderaResult,
+    out_batch: *mut LinderaSurfacesBatch,
+    error: *mut *mut LinderaError,
+) -> LinderaStatus {
+    guard_status!(error, {
+        // SAFETY: by the contract of this function.
+        unsafe {
+            store_result(
+                out_result,
+                out_batch,
+                "out_batch",
+                LinderaSurfacesBatch::EMPTY,
+                || {
+                    let tokenizer = tokenizer_ref(tokenizer)?;
+                    let texts = texts_arg(texts, texts_len)?;
+                    Ok(LinderaResult::from_surfaces_batch(
+                        &tokenizer
+                            .inner
+                            .tokenize_surfaces_batch(&texts, threads_arg(max_threads))?,
+                    ))
+                },
+                LinderaResult::surfaces_batch,
+            )
+        }
+    })
+}
+
+/// Tokenizes each of `texts_len` texts as `lindera_tokenizer_tokenize_nbest`
+/// does, with the same `n`, `unique` and `cost_threshold` for every text, on
+/// up to `max_threads` threads; 0 is the number of threads the system
+/// reports.
+///
+/// On success it stores a result in `out_result` and fills `out_batch`:
+/// `out_batch->texts[i]` for `i` below `out_batch->len`, the tokenizations
+/// of each text in the order of `texts`. The caller frees the one result
+/// once with `lindera_result_free`.
+///
+/// On a failure, `*out_result` is null and `out_batch->len` is 0.
+///
+/// # Safety
+///
+/// As `lindera_tokenizer_tokenize_batch`; `cost_threshold` is null or points
+/// to a readable number.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn lindera_tokenizer_tokenize_nbest_batch(
+    tokenizer: *const LinderaTokenizer,
+    texts: *const LinderaStr,
+    texts_len: usize,
+    n: usize,
+    unique: bool,
+    cost_threshold: *const i64,
+    max_threads: usize,
+    out_result: *mut *mut LinderaResult,
+    out_batch: *mut LinderaNbestBatch,
+    error: *mut *mut LinderaError,
+) -> LinderaStatus {
+    guard_status!(error, {
+        // SAFETY: by the contract of this function.
+        unsafe {
+            store_result(
+                out_result,
+                out_batch,
+                "out_batch",
+                LinderaNbestBatch::EMPTY,
+                || {
+                    let tokenizer = tokenizer_ref(tokenizer)?;
+                    let texts = texts_arg(texts, texts_len)?;
+                    let cost_threshold = cost_threshold.as_ref().copied();
+                    Ok(LinderaResult::from_nbest_batch(
+                        &tokenizer.inner.tokenize_nbest_batch(
+                            &texts,
+                            n,
+                            unique,
+                            cost_threshold,
+                            threads_arg(max_threads),
+                        )?,
+                    ))
+                },
+                LinderaResult::nbest_batch,
+            )
+        }
     })
 }
 
@@ -807,6 +1370,418 @@ mod tests {
         // threads; a builder is changed by one thread at a time.
         assert_send_sync::<LinderaTokenizer>();
         assert_send::<LinderaTokenizerBuilder>();
+    }
+
+    #[test]
+    fn space_penalty_arg_reads_json_or_nothing() {
+        assert_eq!(space_penalty_arg("").unwrap(), Value::Null);
+        assert_eq!(space_penalty_arg("null").unwrap(), Value::Null);
+        assert_eq!(space_penalty_arg("true").unwrap(), Value::Bool(true));
+        assert_eq!(space_penalty_arg("false").unwrap(), Value::Bool(false));
+        assert_eq!(
+            space_penalty_arg(r#"{"rules":[{"pos":["JKS"],"cost":6000}]}"#).unwrap(),
+            serde_json::json!({"rules": [{"pos": ["JKS"], "cost": 6000}]})
+        );
+        let err = space_penalty_arg("{").unwrap_err();
+        assert_eq!(err.kind(), lindera_binding::ErrorKind::InvalidArgument);
+        assert!(
+            err.message()
+                .starts_with("space_penalty_json is not valid JSON: "),
+            "{}",
+            err.message()
+        );
+    }
+
+    #[test]
+    fn texts_arg_reads_each_text_and_names_the_one_that_is_not_valid() {
+        let first = "東京";
+        let second = "";
+        let texts = [
+            LinderaStr {
+                ptr: first.as_ptr(),
+                len: first.len(),
+            },
+            LinderaStr {
+                ptr: second.as_ptr(),
+                len: second.len(),
+            },
+            LinderaStr::NONE,
+        ];
+        // SAFETY: the array and its strings are live.
+        let read = unsafe { texts_arg(texts.as_ptr(), texts.len()) }.unwrap();
+        assert_eq!(read, ["東京", "", ""]);
+
+        // SAFETY: a null pointer is not read.
+        unsafe {
+            assert!(texts_arg(std::ptr::null(), 0).unwrap().is_empty());
+            let err = texts_arg(std::ptr::null(), 2).unwrap_err();
+            assert_eq!(err.message(), "texts is null with a length of 2");
+            let err = texts_arg(texts.as_ptr(), usize::MAX).unwrap_err();
+            assert!(
+                err.message()
+                    .starts_with("the number of texts is too large"),
+                "{}",
+                err.message()
+            );
+        }
+
+        let not_utf8 = [0xe6, 0x9d];
+        let texts = [
+            LinderaStr {
+                ptr: first.as_ptr(),
+                len: first.len(),
+            },
+            LinderaStr {
+                ptr: not_utf8.as_ptr(),
+                len: not_utf8.len(),
+            },
+        ];
+        // SAFETY: the array and its strings are live.
+        let err = unsafe { texts_arg(texts.as_ptr(), texts.len()) }.unwrap_err();
+        assert_eq!(err.kind(), lindera_binding::ErrorKind::InvalidArgument);
+        assert!(
+            err.message().starts_with("texts[1] is not valid UTF-8"),
+            "{}",
+            err.message()
+        );
+    }
+
+    #[test]
+    fn threads_arg_reads_zero_as_the_default() {
+        assert_eq!(threads_arg(0), None);
+        assert_eq!(threads_arg(1), NonZeroUsize::new(1));
+        assert_eq!(threads_arg(3), NonZeroUsize::new(3));
+    }
+
+    #[test]
+    fn every_form_of_tokenize_refuses_a_null_tokenizer_and_null_outputs() {
+        let text = b"text";
+        let texts = [LinderaStr {
+            ptr: text.as_ptr(),
+            len: text.len(),
+        }];
+        let null = std::ptr::null::<LinderaTokenizer>();
+        // One call of each form with the arguments given, which returns the
+        // status, the message and whether the outputs are the empty values.
+        type Outcome = (LinderaStatus, Option<String>, bool);
+        // The name of a form, the message for its null output, and its call.
+        type Form<'a> = (&'a str, &'a str, &'a dyn Fn(bool, bool) -> Outcome);
+        let surfaces = |result_is_null: bool, out_is_null: bool| -> Outcome {
+            let mut result = std::ptr::dangling_mut::<LinderaResult>();
+            let mut out = LinderaSurfaces {
+                surfaces: std::ptr::dangling(),
+                len: 7,
+                arena: LinderaStr::NONE,
+            };
+            let mut error = std::ptr::null_mut();
+            // SAFETY: the pointers are valid or null, which is refused.
+            let status = unsafe {
+                lindera_tokenizer_tokenize_surfaces(
+                    null,
+                    text.as_ptr(),
+                    text.len(),
+                    if result_is_null {
+                        std::ptr::null_mut()
+                    } else {
+                        &mut result
+                    },
+                    if out_is_null {
+                        std::ptr::null_mut()
+                    } else {
+                        &mut out
+                    },
+                    &mut error,
+                )
+            };
+            let emptied = (result_is_null || result.is_null())
+                && (out_is_null || (out.surfaces.is_null() && out.len == 0));
+            (status, take_message(error), emptied)
+        };
+        let nbest = |result_is_null: bool, out_is_null: bool| -> Outcome {
+            let mut result = std::ptr::dangling_mut::<LinderaResult>();
+            let mut out = LinderaNbest {
+                results: std::ptr::dangling(),
+                len: 7,
+            };
+            let mut error = std::ptr::null_mut();
+            // SAFETY: the pointers are valid or null, which is refused.
+            let status = unsafe {
+                lindera_tokenizer_tokenize_nbest(
+                    null,
+                    text.as_ptr(),
+                    text.len(),
+                    3,
+                    false,
+                    std::ptr::null(),
+                    if result_is_null {
+                        std::ptr::null_mut()
+                    } else {
+                        &mut result
+                    },
+                    if out_is_null {
+                        std::ptr::null_mut()
+                    } else {
+                        &mut out
+                    },
+                    &mut error,
+                )
+            };
+            let emptied = (result_is_null || result.is_null())
+                && (out_is_null || (out.results.is_null() && out.len == 0));
+            (status, take_message(error), emptied)
+        };
+        let batch = |result_is_null: bool, out_is_null: bool| -> Outcome {
+            let mut result = std::ptr::dangling_mut::<LinderaResult>();
+            let mut out = LinderaTokensBatch {
+                texts: std::ptr::dangling(),
+                len: 7,
+            };
+            let mut error = std::ptr::null_mut();
+            // SAFETY: the pointers are valid or null, which is refused.
+            let status = unsafe {
+                lindera_tokenizer_tokenize_batch(
+                    null,
+                    texts.as_ptr(),
+                    texts.len(),
+                    0,
+                    if result_is_null {
+                        std::ptr::null_mut()
+                    } else {
+                        &mut result
+                    },
+                    if out_is_null {
+                        std::ptr::null_mut()
+                    } else {
+                        &mut out
+                    },
+                    &mut error,
+                )
+            };
+            let emptied = (result_is_null || result.is_null())
+                && (out_is_null || (out.texts.is_null() && out.len == 0));
+            (status, take_message(error), emptied)
+        };
+        let surfaces_batch = |result_is_null: bool, out_is_null: bool| -> Outcome {
+            let mut result = std::ptr::dangling_mut::<LinderaResult>();
+            let mut out = LinderaSurfacesBatch {
+                texts: std::ptr::dangling(),
+                len: 7,
+            };
+            let mut error = std::ptr::null_mut();
+            // SAFETY: the pointers are valid or null, which is refused.
+            let status = unsafe {
+                lindera_tokenizer_tokenize_surfaces_batch(
+                    null,
+                    texts.as_ptr(),
+                    texts.len(),
+                    0,
+                    if result_is_null {
+                        std::ptr::null_mut()
+                    } else {
+                        &mut result
+                    },
+                    if out_is_null {
+                        std::ptr::null_mut()
+                    } else {
+                        &mut out
+                    },
+                    &mut error,
+                )
+            };
+            let emptied = (result_is_null || result.is_null())
+                && (out_is_null || (out.texts.is_null() && out.len == 0));
+            (status, take_message(error), emptied)
+        };
+        let nbest_batch = |result_is_null: bool, out_is_null: bool| -> Outcome {
+            let mut result = std::ptr::dangling_mut::<LinderaResult>();
+            let mut out = LinderaNbestBatch {
+                texts: std::ptr::dangling(),
+                len: 7,
+            };
+            let mut error = std::ptr::null_mut();
+            // SAFETY: the pointers are valid or null, which is refused.
+            let status = unsafe {
+                lindera_tokenizer_tokenize_nbest_batch(
+                    null,
+                    texts.as_ptr(),
+                    texts.len(),
+                    3,
+                    false,
+                    std::ptr::null(),
+                    0,
+                    if result_is_null {
+                        std::ptr::null_mut()
+                    } else {
+                        &mut result
+                    },
+                    if out_is_null {
+                        std::ptr::null_mut()
+                    } else {
+                        &mut out
+                    },
+                    &mut error,
+                )
+            };
+            let emptied = (result_is_null || result.is_null())
+                && (out_is_null || (out.texts.is_null() && out.len == 0));
+            (status, take_message(error), emptied)
+        };
+
+        let forms: [Form; 5] = [
+            ("surfaces", "out_surfaces is null", &surfaces),
+            ("nbest", "out_nbest is null", &nbest),
+            ("batch", "out_batch is null", &batch),
+            ("surfaces_batch", "out_batch is null", &surfaces_batch),
+            ("nbest_batch", "out_batch is null", &nbest_batch),
+        ];
+        for (form, out_message, call) in forms {
+            let invalid = LINDERA_STATUS_INVALID_ARGUMENT;
+            assert_eq!(
+                call(false, false),
+                (invalid, Some("tokenizer is null".to_string()), true),
+                "{form}"
+            );
+            assert_eq!(
+                call(true, false),
+                (invalid, Some("out_result is null".to_string()), true),
+                "{form}"
+            );
+            assert_eq!(
+                call(false, true),
+                (invalid, Some(out_message.to_string()), true),
+                "{form}"
+            );
+        }
+    }
+
+    #[test]
+    fn the_new_setters_refuse_null_and_values_that_are_no_setting() {
+        let builder = new_builder();
+        let null_builder = std::ptr::null_mut::<LinderaTokenizerBuilder>();
+        let text = b"x";
+        let mode = crate::mode::lindera_mode_normal();
+        // SAFETY: the builder and the mode are live, and each is freed once;
+        // the null pointers are refused.
+        unsafe {
+            let mut error = std::ptr::null_mut();
+            assert_eq!(
+                lindera_tokenizer_builder_set_mode(builder, std::ptr::null(), &mut error),
+                LINDERA_STATUS_INVALID_ARGUMENT
+            );
+            assert_eq!(take_message(error).as_deref(), Some("mode is null"));
+            assert_eq!(
+                lindera_tokenizer_builder_set_mode(builder, mode, std::ptr::null_mut()),
+                LINDERA_STATUS_OK
+            );
+
+            let mut errors = [std::ptr::null_mut::<LinderaError>(); 3];
+            let statuses = [
+                lindera_tokenizer_builder_set_mode(null_builder, mode, &mut errors[0]),
+                lindera_tokenizer_builder_set_user_dictionary(
+                    null_builder,
+                    text.as_ptr(),
+                    1,
+                    &mut errors[1],
+                ),
+                lindera_tokenizer_builder_set_space_penalty(
+                    null_builder,
+                    std::ptr::null(),
+                    0,
+                    &mut errors[2],
+                ),
+            ];
+            assert_eq!(statuses, [LINDERA_STATUS_INVALID_ARGUMENT; 3]);
+            for error in errors {
+                assert_eq!(take_message(error).as_deref(), Some("builder is null"));
+            }
+
+            // The space penalty: the four forms, and what is none of them.
+            for setting in [&b""[..], b"null", b"true", b"false"] {
+                assert_eq!(
+                    lindera_tokenizer_builder_set_space_penalty(
+                        builder,
+                        setting.as_ptr(),
+                        setting.len(),
+                        std::ptr::null_mut(),
+                    ),
+                    LINDERA_STATUS_OK,
+                    "{setting:?}"
+                );
+            }
+            let rules = br#"{"rules":[{"pos":["JKS"],"cost":6000}]}"#;
+            assert_eq!(
+                lindera_tokenizer_builder_set_space_penalty(
+                    builder,
+                    rules.as_ptr(),
+                    rules.len(),
+                    std::ptr::null_mut(),
+                ),
+                LINDERA_STATUS_OK
+            );
+            for (setting, message) in [
+                (
+                    &b"1"[..],
+                    "space_penalty must be null, a boolean or an object",
+                ),
+                (
+                    b"[true]",
+                    "space_penalty must be null, a boolean or an object",
+                ),
+                (br#"{"rules":1}"#, "invalid space_penalty rules"),
+                (b"{", "space_penalty_json is not valid JSON"),
+            ] {
+                let mut error = std::ptr::null_mut();
+                assert_eq!(
+                    lindera_tokenizer_builder_set_space_penalty(
+                        builder,
+                        setting.as_ptr(),
+                        setting.len(),
+                        &mut error,
+                    ),
+                    LINDERA_STATUS_INVALID_ARGUMENT,
+                    "{setting:?}"
+                );
+                let given = take_message(error).unwrap();
+                assert!(given.starts_with(message), "{given}");
+            }
+
+            crate::mode::lindera_mode_free(mode);
+            lindera_tokenizer_builder_free(builder);
+        }
+    }
+
+    #[test]
+    fn a_tokenizer_from_handles_needs_a_dictionary_and_an_out() {
+        let mut tokenizer = std::ptr::null_mut();
+        let mut error = std::ptr::null_mut();
+        // SAFETY: the dictionary is null, which the function refuses.
+        unsafe {
+            let status = lindera_tokenizer_new(
+                std::ptr::null(),
+                std::ptr::null(),
+                std::ptr::null(),
+                std::ptr::null(),
+                0,
+                &mut tokenizer,
+                &mut error,
+            );
+            assert_eq!(status, LINDERA_STATUS_INVALID_ARGUMENT);
+            assert!(tokenizer.is_null());
+            assert_eq!(take_message(error).as_deref(), Some("dictionary is null"));
+
+            let mut error = std::ptr::null_mut();
+            let status = lindera_tokenizer_new(
+                std::ptr::null(),
+                std::ptr::null(),
+                std::ptr::null(),
+                std::ptr::null(),
+                0,
+                std::ptr::null_mut(),
+                &mut error,
+            );
+            assert_eq!(status, LINDERA_STATUS_INVALID_ARGUMENT);
+            assert_eq!(take_message(error).as_deref(), Some("out is null"));
+        }
     }
 
     /// The tests with a dictionary: what the C functions give is what
@@ -1273,6 +2248,644 @@ mod tests {
             });
             // SAFETY: the threads are joined; the tokenizer is freed once.
             unsafe { lindera_tokenizer_free(tokenizer) };
+        }
+
+        /// The other forms of tokenizing, the mode, the user dictionary and
+        /// a tokenizer from handles.
+        mod forms {
+            use lindera_binding::tokenizer::NbestViews;
+
+            use super::*;
+            use crate::dictionary::{
+                lindera_dictionary_free, lindera_dictionary_load, lindera_user_dictionary_free,
+                lindera_user_dictionary_load_for,
+            };
+            use crate::mode::{
+                lindera_mode_decompose, lindera_mode_free, lindera_mode_normal,
+                lindera_penalty_free, lindera_penalty_new,
+                lindera_penalty_set_kanji_penalty_length_penalty,
+                lindera_penalty_set_other_penalty_length_penalty,
+                lindera_penalty_set_other_penalty_length_threshold,
+            };
+            use crate::result::{LinderaSurface, LinderaToken};
+
+            /// The text of the tests of the modes, with what each mode gives
+            /// (the values of the tests of the other bindings).
+            const TEXT: &str = "関西国際空港限定トートバッグ";
+            const NORMAL: [&str; 3] = ["関西国際空港", "限定", "トートバッグ"];
+            const DECOMPOSE: [&str; 5] = ["関西", "国際", "空港", "限定", "トートバッグ"];
+            /// With a threshold of 4 for the words that are not of kanji
+            /// alone, which differs from both of the above.
+            const SHORT_KATAKANA: [&str; 6] = ["関西", "国際", "空港", "限定", "トー", "トバッグ"];
+
+            /// The texts of the tests of the batches: one of them empty.
+            const TEXTS: [&str; 4] = [
+                "関西国際空港限定トートバッグ",
+                "",
+                "すもももももももものうち",
+                "東京都に住んでいます。",
+            ];
+
+            /// The file of a user dictionary of the repository.
+            fn user_dictionary_csv() -> String {
+                concat!(
+                    env!("CARGO_MANIFEST_DIR"),
+                    "/../resources/user_dict/ipadic_simple_userdic.csv"
+                )
+                .to_string()
+            }
+
+            /// Reads a string the library lent.
+            fn read(string: LinderaStr) -> String {
+                // SAFETY: the strings of the tests are read while their
+                // result is alive.
+                unsafe {
+                    std::str::from_utf8(std::slice::from_raw_parts(string.ptr, string.len))
+                        .unwrap()
+                        .to_string()
+                }
+            }
+
+            /// Copies the tokens of a list out, as the views lindera-binding
+            /// gives.
+            fn views_of(tokens: LinderaTokens) -> Vec<TokenView> {
+                let array: &[LinderaToken] = if tokens.len == 0 {
+                    &[]
+                } else {
+                    // SAFETY: the list has `len` tokens, and its result is
+                    // alive.
+                    unsafe { std::slice::from_raw_parts(tokens.tokens, tokens.len) }
+                };
+                array
+                    .iter()
+                    .map(|token| TokenView {
+                        surface: read(token.surface),
+                        byte_start: token.byte_start,
+                        byte_end: token.byte_end,
+                        position: token.position,
+                        word_id: token.word_id,
+                        is_unknown: token.flags & LINDERA_TOKEN_FLAG_UNKNOWN != 0,
+                        // SAFETY: the token has `details_len` details.
+                        details: unsafe {
+                            std::slice::from_raw_parts(token.details, token.details_len)
+                        }
+                        .iter()
+                        .map(|detail| read(*detail))
+                        .collect(),
+                        dependency: None,
+                    })
+                    .collect()
+            }
+
+            /// Copies the surfaces of a list out, with their positions.
+            fn surfaces_of(surfaces: LinderaSurfaces) -> Vec<(String, usize, usize)> {
+                let array: &[LinderaSurface] = if surfaces.len == 0 {
+                    &[]
+                } else {
+                    // SAFETY: the list has `len` surfaces, and its result is
+                    // alive.
+                    unsafe { std::slice::from_raw_parts(surfaces.surfaces, surfaces.len) }
+                };
+                array
+                    .iter()
+                    .map(|surface| (read(surface.surface), surface.byte_start, surface.byte_end))
+                    .collect()
+            }
+
+            /// Copies the N-best results of a text out.
+            fn nbest_of(nbest: LinderaNbest) -> NbestViews {
+                if nbest.len == 0 {
+                    return Vec::new();
+                }
+                // SAFETY: the list has `len` results, and its result is
+                // alive.
+                unsafe { std::slice::from_raw_parts(nbest.results, nbest.len) }
+                    .iter()
+                    .map(|result| (views_of(result.tokens), result.cost))
+                    .collect()
+            }
+
+            /// The surfaces and the positions of the tokens of a text.
+            fn positions(views: &[TokenView]) -> Vec<(String, usize, usize)> {
+                views
+                    .iter()
+                    .map(|view| (view.surface.clone(), view.byte_start, view.byte_end))
+                    .collect()
+            }
+
+            /// The surfaces of the tokens `tokenizer` gives for `text`.
+            fn surfaces(tokenizer: *const LinderaTokenizer, text: &str) -> Vec<String> {
+                tokenize(tokenizer, text)
+                    .into_iter()
+                    .map(|token| token.surface)
+                    .collect()
+            }
+
+            /// The tokenizer of lindera-binding with the embedded IPADIC.
+            fn core_tokenizer() -> CoreTokenizer {
+                let mut builder = CoreTokenizerBuilder::new().unwrap();
+                builder.set_dictionary("embedded://ipadic");
+                builder.build().unwrap()
+            }
+
+            /// Compares two lists of N-best results.
+            fn assert_same_nbest(given: &NbestViews, expected: &NbestViews, what: &str) {
+                assert_eq!(given.len(), expected.len(), "{what}");
+                for ((given, given_cost), (expected, expected_cost)) in given.iter().zip(expected) {
+                    assert_eq!(given_cost, expected_cost, "{what}");
+                    assert_same(given, expected, what);
+                }
+            }
+
+            /// The texts of a batch as the strings the C functions take.
+            fn strings(texts: &[&str]) -> Vec<LinderaStr> {
+                texts
+                    .iter()
+                    .map(|text| LinderaStr {
+                        ptr: text.as_ptr(),
+                        len: text.len(),
+                    })
+                    .collect()
+            }
+
+            /// The embedded IPADIC as a dictionary handle.
+            fn ipadic_dictionary() -> *mut LinderaDictionary {
+                let uri = b"embedded://ipadic";
+                let mut dictionary = std::ptr::null_mut();
+                // SAFETY: the pointers are valid for the call.
+                let status = unsafe {
+                    lindera_dictionary_load(
+                        uri.as_ptr(),
+                        uri.len(),
+                        &mut dictionary,
+                        std::ptr::null_mut(),
+                    )
+                };
+                assert_eq!(status, LINDERA_STATUS_OK);
+                dictionary
+            }
+
+            /// A tokenizer from handles; the status, the tokenizer and the
+            /// message of the error.
+            fn new_tokenizer(
+                dictionary: *const LinderaDictionary,
+                mode: *const LinderaMode,
+                user_dictionary: *const LinderaUserDictionary,
+                space_penalty: &[u8],
+            ) -> (LinderaStatus, *mut LinderaTokenizer, Option<String>) {
+                let mut tokenizer = std::ptr::null_mut();
+                let mut error = std::ptr::null_mut();
+                // SAFETY: the handles are live or null, and the other
+                // pointers valid for the call.
+                let status = unsafe {
+                    lindera_tokenizer_new(
+                        dictionary,
+                        mode,
+                        user_dictionary,
+                        space_penalty.as_ptr(),
+                        space_penalty.len(),
+                        &mut tokenizer,
+                        &mut error,
+                    )
+                };
+                (status, tokenizer, take_message(error))
+            }
+
+            #[test]
+            fn the_surfaces_are_those_of_the_tokens() {
+                let tokenizer = build(ipadic_builder());
+                for text in TEXTS {
+                    let mut result = std::ptr::null_mut();
+                    let mut out = LinderaSurfaces::EMPTY;
+                    let mut error = std::ptr::null_mut();
+                    // SAFETY: the tokenizer is live, the pointers are valid,
+                    // and the result is freed once after it is copied.
+                    let given = unsafe {
+                        let status = lindera_tokenizer_tokenize_surfaces(
+                            tokenizer,
+                            text.as_ptr(),
+                            text.len(),
+                            &mut result,
+                            &mut out,
+                            &mut error,
+                        );
+                        assert_eq!(status, LINDERA_STATUS_OK, "{:?}", take_message(error));
+                        assert!(!result.is_null());
+                        let given = surfaces_of(out);
+                        lindera_result_free(result);
+                        given
+                    };
+                    assert_eq!(given, positions(&tokenize(tokenizer, text)), "{text}");
+                }
+                // SAFETY: the tokenizer is live and freed once.
+                unsafe { lindera_tokenizer_free(tokenizer) };
+            }
+
+            #[test]
+            fn the_nbest_results_are_those_of_lindera_binding() {
+                let tokenizer = build(ipadic_builder());
+                let core = core_tokenizer();
+                let text = "すもももももももものうち";
+                let nbest = |n: usize, unique: bool, threshold: Option<i64>| -> NbestViews {
+                    let mut result = std::ptr::null_mut();
+                    let mut out = LinderaNbest::EMPTY;
+                    let mut error = std::ptr::null_mut();
+                    // SAFETY: the tokenizer is live, the pointers are valid
+                    // (the threshold is null or a local number), and the
+                    // result is freed once after it is copied.
+                    unsafe {
+                        let status = lindera_tokenizer_tokenize_nbest(
+                            tokenizer,
+                            text.as_ptr(),
+                            text.len(),
+                            n,
+                            unique,
+                            threshold
+                                .as_ref()
+                                .map_or(std::ptr::null(), |threshold| threshold as *const i64),
+                            &mut result,
+                            &mut out,
+                            &mut error,
+                        );
+                        assert_eq!(status, LINDERA_STATUS_OK, "{:?}", take_message(error));
+                        let given = nbest_of(out);
+                        lindera_result_free(result);
+                        given
+                    }
+                };
+
+                for (n, unique, threshold) in [
+                    (1, false, None),
+                    (3, false, None),
+                    (5, true, None),
+                    (5, false, Some(0)),
+                    (5, false, Some(1000)),
+                    (0, false, None),
+                ] {
+                    let given = nbest(n, unique, threshold);
+                    let expected = core.tokenize_nbest(text, n, unique, threshold).unwrap();
+                    assert_same_nbest(&given, &expected, &format!("{n} {unique} {threshold:?}"));
+                }
+
+                // What the arguments mean, on the values themselves.
+                let three = nbest(3, false, None);
+                assert_eq!(three.len(), 3);
+                assert!(three[0].1 <= three[1].1 && three[1].1 <= three[2].1);
+                assert_same(&three[0].0, &tokenize(tokenizer, text), "the best");
+                assert_ne!(positions(&three[0].0), positions(&three[1].0));
+                assert!(nbest(0, false, None).is_empty());
+                // Only the tokenizations as cheap as the best one.
+                let cheapest = nbest(5, false, Some(0));
+                assert!(!cheapest.is_empty() && cheapest.len() < 5);
+                assert!(cheapest.iter().all(|(_, cost)| *cost == three[0].1));
+
+                // SAFETY: the tokenizer is live and freed once.
+                unsafe { lindera_tokenizer_free(tokenizer) };
+            }
+
+            #[test]
+            fn a_batch_gives_what_each_text_gives_alone() {
+                let tokenizer = build(ipadic_builder());
+                let texts = strings(&TEXTS);
+                for max_threads in [0, 1, 3] {
+                    let mut result = std::ptr::null_mut();
+                    let mut out = LinderaTokensBatch::EMPTY;
+                    let mut error = std::ptr::null_mut();
+                    // SAFETY: the tokenizer and the texts are live, the
+                    // pointers are valid, and the result is freed once.
+                    unsafe {
+                        let status = lindera_tokenizer_tokenize_batch(
+                            tokenizer,
+                            texts.as_ptr(),
+                            texts.len(),
+                            max_threads,
+                            &mut result,
+                            &mut out,
+                            &mut error,
+                        );
+                        assert_eq!(status, LINDERA_STATUS_OK, "{:?}", take_message(error));
+                        assert_eq!(out.len, TEXTS.len());
+                        let lists = std::slice::from_raw_parts(out.texts, out.len);
+                        for (list, text) in lists.iter().zip(TEXTS) {
+                            assert_same(&views_of(*list), &tokenize(tokenizer, text), text);
+                        }
+                        assert_eq!(lists[1].len, 0);
+                        lindera_result_free(result);
+                    }
+                }
+
+                // No text: a result, with no list.
+                let mut result = std::ptr::null_mut();
+                let mut out = LinderaTokensBatch::EMPTY;
+                // SAFETY: the tokenizer is live, and the result freed once.
+                unsafe {
+                    let status = lindera_tokenizer_tokenize_batch(
+                        tokenizer,
+                        std::ptr::null(),
+                        0,
+                        0,
+                        &mut result,
+                        &mut out,
+                        std::ptr::null_mut(),
+                    );
+                    assert_eq!(status, LINDERA_STATUS_OK);
+                    assert!(!result.is_null());
+                    assert_eq!(out.len, 0);
+                    lindera_result_free(result);
+                }
+
+                // A text that is not UTF-8 fails the batch, with its index.
+                let not_utf8 = [0xe6, 0x9d];
+                let mut texts = strings(&TEXTS);
+                texts[2] = LinderaStr {
+                    ptr: not_utf8.as_ptr(),
+                    len: not_utf8.len(),
+                };
+                let mut result = std::ptr::null_mut();
+                let mut out = LinderaTokensBatch::EMPTY;
+                let mut error = std::ptr::null_mut();
+                // SAFETY: the tokenizer and the texts are live.
+                unsafe {
+                    let status = lindera_tokenizer_tokenize_batch(
+                        tokenizer,
+                        texts.as_ptr(),
+                        texts.len(),
+                        0,
+                        &mut result,
+                        &mut out,
+                        &mut error,
+                    );
+                    assert_eq!(status, LINDERA_STATUS_INVALID_ARGUMENT);
+                    assert!(result.is_null());
+                    assert_eq!(out.len, 0);
+                    let message = take_message(error).unwrap();
+                    assert!(
+                        message.starts_with("texts[2] is not valid UTF-8"),
+                        "{message}"
+                    );
+                    lindera_tokenizer_free(tokenizer);
+                }
+            }
+
+            #[test]
+            fn the_batches_of_surfaces_and_of_nbest_give_what_each_text_gives_alone() {
+                let tokenizer = build(ipadic_builder());
+                let core = core_tokenizer();
+                let texts = strings(&TEXTS);
+                for max_threads in [0, 2] {
+                    let mut result = std::ptr::null_mut();
+                    let mut out = LinderaSurfacesBatch::EMPTY;
+                    let mut error = std::ptr::null_mut();
+                    // SAFETY: the tokenizer and the texts are live, the
+                    // pointers are valid, and each result is freed once.
+                    unsafe {
+                        let status = lindera_tokenizer_tokenize_surfaces_batch(
+                            tokenizer,
+                            texts.as_ptr(),
+                            texts.len(),
+                            max_threads,
+                            &mut result,
+                            &mut out,
+                            &mut error,
+                        );
+                        assert_eq!(status, LINDERA_STATUS_OK, "{:?}", take_message(error));
+                        assert_eq!(out.len, TEXTS.len());
+                        let lists = std::slice::from_raw_parts(out.texts, out.len);
+                        for (list, text) in lists.iter().zip(TEXTS) {
+                            assert_eq!(
+                                surfaces_of(*list),
+                                positions(&tokenize(tokenizer, text)),
+                                "{text}"
+                            );
+                        }
+                        lindera_result_free(result);
+
+                        let mut result = std::ptr::null_mut();
+                        let mut out = LinderaNbestBatch::EMPTY;
+                        let mut error = std::ptr::null_mut();
+                        let threshold = 2000_i64;
+                        let status = lindera_tokenizer_tokenize_nbest_batch(
+                            tokenizer,
+                            texts.as_ptr(),
+                            texts.len(),
+                            3,
+                            true,
+                            &threshold,
+                            max_threads,
+                            &mut result,
+                            &mut out,
+                            &mut error,
+                        );
+                        assert_eq!(status, LINDERA_STATUS_OK, "{:?}", take_message(error));
+                        assert_eq!(out.len, TEXTS.len());
+                        let lists = std::slice::from_raw_parts(out.texts, out.len);
+                        for (list, text) in lists.iter().zip(TEXTS) {
+                            let expected =
+                                core.tokenize_nbest(text, 3, true, Some(threshold)).unwrap();
+                            assert_same_nbest(&nbest_of(*list), &expected, text);
+                        }
+                        lindera_result_free(result);
+                    }
+                }
+                // SAFETY: the tokenizer is live and freed once.
+                unsafe { lindera_tokenizer_free(tokenizer) };
+            }
+
+            #[test]
+            fn a_tokenizer_from_handles_has_its_mode() {
+                let dictionary = ipadic_dictionary();
+                // SAFETY: the handles are live, and each is freed once.
+                unsafe {
+                    let normal = lindera_mode_normal();
+                    let decompose = lindera_mode_decompose(std::ptr::null());
+                    let penalty = lindera_penalty_new();
+                    lindera_penalty_set_other_penalty_length_threshold(
+                        penalty,
+                        4,
+                        std::ptr::null_mut(),
+                    );
+                    lindera_penalty_set_other_penalty_length_penalty(
+                        penalty,
+                        3000,
+                        std::ptr::null_mut(),
+                    );
+                    let short_katakana = lindera_mode_decompose(penalty);
+                    lindera_penalty_set_kanji_penalty_length_penalty(
+                        penalty,
+                        0,
+                        std::ptr::null_mut(),
+                    );
+                    lindera_penalty_set_other_penalty_length_penalty(
+                        penalty,
+                        0,
+                        std::ptr::null_mut(),
+                    );
+                    // Without length penalties, decompose mode keeps the
+                    // compound whole, as normal mode does.
+                    let no_penalty = lindera_mode_decompose(penalty);
+                    lindera_penalty_free(penalty);
+
+                    let cases: [(*const LinderaMode, &[&str]); 5] = [
+                        (std::ptr::null(), &NORMAL),
+                        (normal, &NORMAL),
+                        (decompose, &DECOMPOSE),
+                        (short_katakana, &SHORT_KATAKANA),
+                        (no_penalty, &NORMAL),
+                    ];
+                    for (mode, expected) in cases {
+                        let (status, tokenizer, message) =
+                            new_tokenizer(dictionary, mode, std::ptr::null(), b"");
+                        assert_eq!(status, LINDERA_STATUS_OK, "{message:?}");
+                        assert_eq!(surfaces(tokenizer, TEXT), expected);
+                        lindera_tokenizer_free(tokenizer);
+                    }
+
+                    // The tokenizer keeps what it needs: it works after the
+                    // dictionary and the mode are freed.
+                    let (_, tokenizer, _) =
+                        new_tokenizer(dictionary, decompose, std::ptr::null(), b"");
+                    for mode in [normal, decompose, short_katakana, no_penalty] {
+                        lindera_mode_free(mode);
+                    }
+                    lindera_dictionary_free(dictionary);
+                    assert_eq!(surfaces(tokenizer, TEXT), DECOMPOSE);
+                    lindera_tokenizer_free(tokenizer);
+                }
+            }
+
+            #[test]
+            fn the_builder_takes_a_mode() {
+                // SAFETY: the handles are live, and each is freed once.
+                unsafe {
+                    let decompose = lindera_mode_decompose(std::ptr::null());
+                    let builder = ipadic_builder();
+                    assert_eq!(
+                        lindera_tokenizer_builder_set_mode(
+                            builder,
+                            decompose,
+                            std::ptr::null_mut()
+                        ),
+                        LINDERA_STATUS_OK
+                    );
+                    // The builder has a copy: the mode is freed before the
+                    // tokenizer is built.
+                    lindera_mode_free(decompose);
+                    let tokenizer = build(builder);
+                    assert_eq!(surfaces(tokenizer, TEXT), DECOMPOSE);
+                    lindera_tokenizer_free(tokenizer);
+
+                    let tokenizer = build(ipadic_builder());
+                    assert_eq!(surfaces(tokenizer, TEXT), NORMAL);
+                    lindera_tokenizer_free(tokenizer);
+                }
+            }
+
+            #[test]
+            fn a_user_dictionary_adds_its_words() {
+                let text = "東京スカイツリーの最寄り駅";
+                let csv = user_dictionary_csv();
+                let dictionary = ipadic_dictionary();
+                // SAFETY: the handles are live, and each is freed once.
+                unsafe {
+                    // Without the user dictionary the word is several.
+                    let (_, plain, _) =
+                        new_tokenizer(dictionary, std::ptr::null(), std::ptr::null(), b"");
+                    let baseline = surfaces(plain, text);
+                    assert_ne!(baseline[0], "東京スカイツリー", "{baseline:?}");
+                    lindera_tokenizer_free(plain);
+
+                    let mut user_dictionary = std::ptr::null_mut();
+                    let mut error = std::ptr::null_mut();
+                    let status = lindera_user_dictionary_load_for(
+                        csv.as_ptr(),
+                        csv.len(),
+                        dictionary,
+                        &mut user_dictionary,
+                        &mut error,
+                    );
+                    assert_eq!(status, LINDERA_STATUS_OK, "{:?}", take_message(error));
+                    let (status, tokenizer, message) =
+                        new_tokenizer(dictionary, std::ptr::null(), user_dictionary, b"");
+                    assert_eq!(status, LINDERA_STATUS_OK, "{message:?}");
+                    // The tokenizer has a copy of the user dictionary.
+                    lindera_user_dictionary_free(user_dictionary);
+                    lindera_dictionary_free(dictionary);
+                    let tokens = tokenize(tokenizer, text);
+                    assert_eq!(tokens[0].surface, "東京スカイツリー");
+                    assert_eq!(tokens[0].details[0], "カスタム名詞");
+                    lindera_tokenizer_free(tokenizer);
+
+                    // The builder takes the path of the file.
+                    let builder = ipadic_builder();
+                    assert_eq!(
+                        lindera_tokenizer_builder_set_user_dictionary(
+                            builder,
+                            csv.as_ptr(),
+                            csv.len(),
+                            std::ptr::null_mut(),
+                        ),
+                        LINDERA_STATUS_OK
+                    );
+                    let tokenizer = build(builder);
+                    assert_eq!(surfaces(tokenizer, text)[0], "東京スカイツリー");
+                    lindera_tokenizer_free(tokenizer);
+                }
+            }
+
+            #[test]
+            fn the_space_penalty_of_a_dictionary_without_rules() {
+                // IPADIC ships no rules: `true`, which requires them, fails
+                // where the setting is applied; the other forms do not.
+                let dictionary = ipadic_dictionary();
+                // SAFETY: the handles are live, and each is freed once.
+                unsafe {
+                    for setting in [&b""[..], b"null", b"false"] {
+                        let (status, tokenizer, message) =
+                            new_tokenizer(dictionary, std::ptr::null(), std::ptr::null(), setting);
+                        assert_eq!(status, LINDERA_STATUS_OK, "{setting:?} {message:?}");
+                        lindera_tokenizer_free(tokenizer);
+                    }
+                    let (status, tokenizer, message) =
+                        new_tokenizer(dictionary, std::ptr::null(), std::ptr::null(), b"true");
+                    assert_ne!(status, LINDERA_STATUS_OK);
+                    assert!(tokenizer.is_null());
+                    assert!(message.is_some());
+                    let (status, tokenizer, message) =
+                        new_tokenizer(dictionary, std::ptr::null(), std::ptr::null(), b"[1]");
+                    assert_eq!(status, LINDERA_STATUS_INVALID_ARGUMENT);
+                    assert!(tokenizer.is_null());
+                    assert!(
+                        message
+                            .unwrap()
+                            .starts_with("space_penalty must be null, a boolean or an object")
+                    );
+                    lindera_dictionary_free(dictionary);
+
+                    // The builder: `true` is reported when the tokenizer is
+                    // built, and `false` builds.
+                    for (setting, builds) in [(&b"true"[..], false), (b"false", true)] {
+                        let builder = ipadic_builder();
+                        assert_eq!(
+                            lindera_tokenizer_builder_set_space_penalty(
+                                builder,
+                                setting.as_ptr(),
+                                setting.len(),
+                                std::ptr::null_mut(),
+                            ),
+                            LINDERA_STATUS_OK
+                        );
+                        let mut tokenizer = std::ptr::null_mut();
+                        let status = lindera_tokenizer_builder_build(
+                            builder,
+                            &mut tokenizer,
+                            std::ptr::null_mut(),
+                        );
+                        assert_eq!(status == LINDERA_STATUS_OK, builds, "{setting:?}");
+                        lindera_tokenizer_free(tokenizer);
+                        lindera_tokenizer_builder_free(builder);
+                    }
+                }
+            }
         }
     }
 }
