@@ -43,6 +43,53 @@ impl LinderaStr {
     }
 }
 
+/// Strings the library lends: `len` strings at `ptr`. They are valid until
+/// the object they were read from is freed. `ptr` is null, with a `len` of
+/// 0, when there is none.
+#[repr(C)]
+#[derive(Clone, Copy, Debug)]
+pub struct LinderaStrs {
+    /// The first string, or null when there is none.
+    pub ptr: *const LinderaStr,
+    /// The number of strings.
+    pub len: usize,
+}
+
+impl LinderaStrs {
+    /// The value that stands for no strings.
+    pub(crate) const NONE: Self = Self {
+        ptr: std::ptr::null(),
+        len: 0,
+    };
+
+    /// Lends the strings of an array.
+    ///
+    /// # Arguments
+    ///
+    /// * `strs` - The strings, which must live, with what they point to, as
+    ///   long as the caller of the C function may read the result.
+    ///
+    /// # Returns
+    ///
+    /// The pointer and the length of `strs`, or [`LinderaStrs::NONE`] for an
+    /// empty array.
+    pub(crate) fn borrow(strs: &[LinderaStr]) -> Self {
+        if strs.is_empty() {
+            Self::NONE
+        } else {
+            Self {
+                ptr: strs.as_ptr(),
+                len: strs.len(),
+            }
+        }
+    }
+}
+
+// The layout is part of the binary interface: a change here goes with a new
+// LINDERA_ABI_VERSION. The C tests assert the same size.
+#[cfg(target_pointer_width = "64")]
+const _: () = assert!(size_of::<LinderaStrs>() == 16 && align_of::<LinderaStrs>() == 8);
+
 /// Reads the text a caller passed as a pointer and a length.
 ///
 /// # Arguments
@@ -80,6 +127,56 @@ pub(crate) unsafe fn text_arg<'a>(name: &str, ptr: *const u8, len: usize) -> Cor
     let bytes = unsafe { std::slice::from_raw_parts(ptr, len) };
     std::str::from_utf8(bytes)
         .map_err(|err| CoreError::invalid_argument(format!("{name} is not valid UTF-8: {err}")))
+}
+
+/// Reads the strings a caller passed as an array: the texts of a batch, the
+/// fields of a schema, the values of a record.
+///
+/// # Arguments
+///
+/// * `name` - The name of the argument, for the message of an error.
+/// * `strs` - The first of `len` strings. Null is no string when `len` is 0.
+/// * `len` - The number of strings.
+///
+/// # Returns
+///
+/// The strings, or an invalid-argument error when `strs` is null with a
+/// `len` that is not 0, or when a string is not valid (see [`text_arg`]),
+/// with its index in the message.
+///
+/// # Safety
+///
+/// When `strs` is not null, it points to `len` readable strings, each of
+/// which is null with a length of 0 or points to that many readable bytes,
+/// for as long as the result is used.
+pub(crate) unsafe fn strs_arg<'a>(
+    name: &str,
+    strs: *const LinderaStr,
+    len: usize,
+) -> CoreResult<Vec<&'a str>> {
+    if strs.is_null() {
+        if len == 0 {
+            return Ok(Vec::new());
+        }
+        return Err(CoreError::invalid_argument(format!(
+            "{name} is null with a length of {len}"
+        )));
+    }
+    if len > isize::MAX as usize / size_of::<LinderaStr>() {
+        return Err(CoreError::invalid_argument(format!(
+            "the number of {name} is too large: {len}"
+        )));
+    }
+    // SAFETY: `strs` is not null and, by the contract of this function,
+    // points to `len` readable strings; the length was checked above.
+    let strs = unsafe { std::slice::from_raw_parts(strs, len) };
+    strs.iter()
+        .enumerate()
+        .map(|(index, text)| {
+            // SAFETY: by the contract of this function.
+            unsafe { text_arg(&format!("{name}[{index}]"), text.ptr, text.len) }
+        })
+        .collect()
 }
 
 #[cfg(test)]

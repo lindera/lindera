@@ -53,7 +53,7 @@ LinderaStr lindera_dictionary_metadata_encoding(const LinderaDictionary *diction
 
 `lindera_dictionary_metadata_name` と `lindera_dictionary_metadata_encoding` は、辞書のメタデータに記録された名前（`"ipadic"`）と文字エンコーディング（`"UTF-8"`）を返します。文字列は、辞書を解放するまで有効です。
 
-読み込んだ辞書からは、[`lindera_tokenizer_new`](#辞書からのトークナイザー) でトークナイザーを作れます。ユーザー辞書も、読み込んだ辞書に対して読み込みます。
+読み込んだ辞書からは、[`lindera_tokenizer_new`](#辞書からのトークナイザー) でトークナイザーを作れます。ユーザー辞書も、読み込んだ辞書に対して読み込みます。辞書のメタデータの全体（`lindera_dictionary_metadata`）とスキーマ、辞書のビルドは、[辞書管理](./dictionary_management.md) にあります。
 
 ## LinderaUserDictionary
 
@@ -76,6 +76,8 @@ void lindera_user_dictionary_free(LinderaUserDictionary *user_dictionary);
 ```
 
 これを読み込むと、`東京スカイツリー` は 1 つのトークンになり、その最初の詳細情報は `カスタム名詞` です。
+
+ユーザー辞書を `.bin` のファイルにビルドする方法と、辞書の代わりにメタデータで読み込む方法（`lindera_user_dictionary_load`）は、[辞書管理](./dictionary_management.md#ユーザー辞書のビルド) にあります。
 
 ## LinderaPenalty と LinderaMode
 

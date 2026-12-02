@@ -14,10 +14,11 @@
 //!
 //! - **Names.** Types are `LinderaXxx`, functions `lindera_<type>_<verb>`,
 //!   constants `LINDERA_*`.
-//! - **Handles.** An object is an opaque struct behind a pointer. The
-//!   functions that end in `_new`, `_load`, `_from_*` or `_build` make one,
-//!   and `lindera_<type>_free` frees it; freeing null does nothing. No other
-//!   function takes the ownership of an argument.
+//! - **Handles.** An object is an opaque struct behind a pointer. A function
+//!   that returns such a pointer, or stores one through its `out` argument,
+//!   makes an object, which the caller frees with `lindera_<type>_free`;
+//!   freeing null does nothing. No other function takes the ownership of an
+//!   argument.
 //! - **Errors.** A function that can fail returns a `LinderaStatus`
 //!   (`LINDERA_STATUS_OK` is 0) and takes `LinderaError **error` as its last
 //!   argument. When it fails and `error` is not null, it stores an error
@@ -27,9 +28,9 @@
 //!   NUL needed at the end, and a NUL allowed inside. Text that is not UTF-8
 //!   is `LINDERA_STATUS_INVALID_ARGUMENT`.
 //! - **Strings out.** A `LinderaStr` borrows from the object it was read
-//!   from, and is valid until that object is freed. It does not end with a
-//!   NUL. Only static text (a version, a name of a status) is a
-//!   `const char *`.
+//!   from, and is valid until that object is freed or the value is set
+//!   again. It does not end with a NUL. Only static text (a version, a name
+//!   of a status) is a `const char *`.
 //! - **Threads.** Any thread may use or free any handle. Functions that take
 //!   a `const` handle may run at the same time on the same handle; the others
 //!   need the caller to exclude each other.
@@ -53,8 +54,10 @@ mod guard;
 
 pub mod dictionary;
 pub mod error;
+pub mod metadata;
 pub mod mode;
 pub mod result;
+pub mod schema;
 mod string;
 /// cbindgen:ignore
 #[cfg(feature = "test-hooks")]
@@ -62,7 +65,9 @@ pub mod test_hooks;
 pub mod tokenizer;
 pub mod version;
 
-pub use string::LinderaStr;
+pub use string::{LinderaStr, LinderaStrs};
 
+#[cfg(test)]
+mod test_support;
 #[cfg(test)]
 mod tests;

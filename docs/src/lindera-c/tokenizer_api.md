@@ -53,7 +53,7 @@ LinderaStr lindera_dictionary_metadata_encoding(const LinderaDictionary *diction
 
 `lindera_dictionary_metadata_name` and `lindera_dictionary_metadata_encoding` return the name (`"ipadic"`) and the character encoding (`"UTF-8"`) the metadata of the dictionary records. The strings are valid until the dictionary is freed.
 
-A dictionary that is loaded makes a tokenizer with [`lindera_tokenizer_new`](#a-tokenizer-from-a-dictionary), and a user dictionary is loaded for it.
+A dictionary that is loaded makes a tokenizer with [`lindera_tokenizer_new`](#a-tokenizer-from-a-dictionary), and a user dictionary is loaded for it. The whole metadata of a dictionary (`lindera_dictionary_metadata`), with its schema, and building a dictionary are in [Dictionary Management](./dictionary_management.md).
 
 ## LinderaUserDictionary
 
@@ -76,6 +76,8 @@ A line of the simplest CSV is a surface, a part of speech and a reading:
 ```
 
 With it, `東京スカイツリー` is one token, whose first detail is `カスタム名詞`.
+
+Building a user dictionary into a `.bin` file, and loading one with a metadata in place of a dictionary (`lindera_user_dictionary_load`), are in [Dictionary Management](./dictionary_management.md#building-a-user-dictionary).
 
 ## LinderaPenalty and LinderaMode
 

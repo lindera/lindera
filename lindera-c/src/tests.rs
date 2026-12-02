@@ -340,33 +340,40 @@ fn the_header_declares_the_exported_functions() {
     );
 }
 
-/// The program of `examples/tokenize.c` is quoted whole in the quick start
-/// of the documentation, in English and in Japanese. The C tests compile and
-/// run the example, so a page that quotes it shows a program that works.
+/// Each example is quoted whole in a page of the documentation, in English
+/// and in Japanese: `examples/tokenize.c` in the quick start, and
+/// `examples/build_dictionary.c` in the page on dictionaries. The C tests
+/// compile and run the examples, so a page that quotes one shows a program
+/// that works.
 #[test]
-fn the_example_is_quoted_in_the_documentation() {
+fn the_examples_are_quoted_in_the_documentation() {
     let root = Path::new(env!("CARGO_MANIFEST_DIR"));
-    let example = fs::read_to_string(root.join("examples/tokenize.c"))
-        .unwrap_or_else(|err| panic!("cannot read examples/tokenize.c: {err}"))
-        .replace("\r\n", "\n");
-    assert!(example.contains("int main("));
-    let quoted = format!("```c\n{example}```\n");
-
     let mut missing = Vec::new();
-    for page in [
-        "../docs/src/lindera-c/quickstart.md",
-        "../docs/ja/src/lindera-c/quickstart.md",
+    for (example, page) in [
+        ("examples/tokenize.c", "lindera-c/quickstart.md"),
+        (
+            "examples/build_dictionary.c",
+            "lindera-c/dictionary_management.md",
+        ),
     ] {
-        let text = fs::read_to_string(root.join(page))
-            .unwrap_or_else(|err| panic!("cannot read {page}: {err}"))
+        let program = fs::read_to_string(root.join(example))
+            .unwrap_or_else(|err| panic!("cannot read {example}: {err}"))
             .replace("\r\n", "\n");
-        if !text.contains(&quoted) {
-            missing.push(page);
+        assert!(program.contains("int main("), "{example}");
+        let quoted = format!("```c\n{program}```\n");
+        for book in ["../docs/src", "../docs/ja/src"] {
+            let path = format!("{book}/{page}");
+            let text = fs::read_to_string(root.join(&path))
+                .unwrap_or_else(|err| panic!("cannot read {path}: {err}"))
+                .replace("\r\n", "\n");
+            if !text.contains(&quoted) {
+                missing.push(format!("{path} ({example})"));
+            }
         }
     }
     assert!(
         missing.is_empty(),
-        "pages that do not quote examples/tokenize.c as it is: {missing:?}"
+        "pages that do not quote their example as it is: {missing:?}"
     );
 }
 

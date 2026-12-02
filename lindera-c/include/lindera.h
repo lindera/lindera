@@ -3,10 +3,10 @@
  *
  * The rules every function follows:
  *
- * - An object is an opaque struct behind a pointer. The functions that end in
- *   _new, _load, _from_* or _build make one, and lindera_<type>_free frees it.
- *   Freeing NULL does nothing. No other function takes the ownership of an
- *   argument.
+ * - An object is an opaque struct behind a pointer. A function that returns
+ *   such a pointer, or stores one through its `out` argument, makes an
+ *   object, which the caller frees with lindera_<type>_free. Freeing NULL
+ *   does nothing. No other function takes the ownership of an argument.
  * - A function that can fail returns a LinderaStatus (LINDERA_STATUS_OK is 0)
  *   and takes `LinderaError **error` as its last argument. When it fails and
  *   `error` is not NULL, it stores an error object there, which the caller
@@ -14,9 +14,9 @@
  * - Text goes in as a pointer and a length: UTF-8, with no NUL needed at the
  *   end. Text that is not UTF-8 is LINDERA_STATUS_INVALID_ARGUMENT.
  * - Text comes out as a LinderaStr, which borrows from the object it was read
- *   from: it is valid until that object is freed, and does not end with a
- *   NUL. Only static text (a version, the name of a status) is a
- *   `const char *`.
+ *   from: it is valid until that object is freed, or the value is set again,
+ *   and does not end with a NUL. Only static text (a version, the name of a
+ *   status) is a `const char *`.
  * - Any thread may use or free any object. Functions that take a `const`
  *   pointer may run at the same time on the same object; the others need the
  *   caller to keep them apart.
@@ -84,6 +84,27 @@ typedef struct LinderaDictionary LinderaDictionary;
 typedef struct LinderaError LinderaError;
 
 /**
+ * The definition of one field of a schema: its index, its name, what it
+ * holds and a description. `lindera_schema_field_by_name` and
+ * `lindera_field_definition_new` make one and
+ * `lindera_field_definition_free` frees it.
+ */
+typedef struct LinderaFieldDefinition LinderaFieldDefinition;
+
+/**
+ * The metadata of a dictionary: what its `metadata.json` holds.
+ * `lindera_metadata_new` makes one with the default values,
+ * `lindera_metadata_from_json_file` reads one, `lindera_dictionary_metadata`
+ * copies that of a loaded dictionary, and `lindera_metadata_free` frees it.
+ *
+ * A metadata keeps the settings of a `metadata.json` that have no function
+ * here (the left-space penalty rules, the relabelling of the context IDs,
+ * the formats of the files), so a dictionary built with a metadata that was
+ * read from a file is built as `lindera dictionary build` builds it.
+ */
+typedef struct LinderaMetadata LinderaMetadata;
+
+/**
  * The mode of a tokenizer: normal, or decompose with its penalty.
  * `lindera_mode_normal`, `lindera_mode_decompose` and
  * `lindera_mode_from_str` make one and `lindera_mode_free` frees it.
@@ -121,6 +142,14 @@ typedef struct LinderaPenalty LinderaPenalty;
 typedef struct LinderaResult LinderaResult;
 
 /**
+ * The schema of a dictionary: the names of its fields, in their order.
+ * `lindera_schema_new` and `lindera_schema_default` make one, the metadata
+ * gives copies of its two (`lindera_metadata_dictionary_schema`), and
+ * `lindera_schema_free` frees it. A schema does not change once it is made.
+ */
+typedef struct LinderaSchema LinderaSchema;
+
+/**
  * A tokenizer. `lindera_tokenizer_builder_build` gives one and
  * `lindera_tokenizer_free` frees it.
  *
@@ -143,7 +172,8 @@ typedef struct LinderaTokenizerBuilder LinderaTokenizerBuilder;
 
 /**
  * A user dictionary that is loaded: words a program adds to those of a
- * dictionary. `lindera_user_dictionary_load_for` gives one and
+ * dictionary. `lindera_user_dictionary_load` and
+ * `lindera_user_dictionary_load_for` give one and
  * `lindera_user_dictionary_free` frees it.
  */
 typedef struct LinderaUserDictionary LinderaUserDictionary;
@@ -178,6 +208,28 @@ typedef struct LinderaStr {
  * constants.
  */
 typedef uint32_t LinderaBunsetsuRole;
+
+/**
+ * Strings the library lends: `len` strings at `ptr`. They are valid until
+ * the object they were read from is freed. `ptr` is null, with a `len` of
+ * 0, when there is none.
+ */
+typedef struct LinderaStrs {
+    /**
+     * The first string, or null when there is none.
+     */
+    const struct LinderaStr *ptr;
+    /**
+     * The number of strings.
+     */
+    size_t len;
+} LinderaStrs;
+
+/**
+ * What a field of a schema holds: one of the `LINDERA_FIELD_TYPE_*`
+ * constants.
+ */
+typedef uint32_t LinderaFieldType;
 
 /**
  * The bunsetsu of a token and what that bunsetsu depends on, which the
@@ -462,6 +514,32 @@ typedef struct LinderaNbestBatch {
  */
 #define LINDERA_BUNSETSU_ROLE_OTHER 3
 
+/**
+ * The surface of the word: the first field.
+ */
+#define LINDERA_FIELD_TYPE_SURFACE 0
+
+/**
+ * The left context ID: the second field.
+ */
+#define LINDERA_FIELD_TYPE_LEFT_CONTEXT_ID 1
+
+/**
+ * The right context ID: the third field.
+ */
+#define LINDERA_FIELD_TYPE_RIGHT_CONTEXT_ID 2
+
+/**
+ * The cost of the word: the fourth field.
+ */
+#define LINDERA_FIELD_TYPE_COST 3
+
+/**
+ * A field of the dictionary's own (a part of speech, a reading): every
+ * field after the fourth.
+ */
+#define LINDERA_FIELD_TYPE_CUSTOM 4
+
 #ifdef __cplusplus
 extern "C" {
 #endif // __cplusplus
@@ -522,6 +600,40 @@ struct LinderaStr lindera_dictionary_metadata_name(const struct LinderaDictionar
 struct LinderaStr lindera_dictionary_metadata_encoding(const struct LinderaDictionary *dictionary);
 
 /**
+ * A copy of the metadata of a dictionary: what its `metadata.json` holds.
+ * The caller frees it with `lindera_metadata_free`. Null for null.
+ *
+ * # Safety
+ *
+ * `dictionary` is null or a dictionary that was not freed.
+ */
+struct LinderaMetadata *lindera_dictionary_metadata(const struct LinderaDictionary *dictionary);
+
+/**
+ * Loads a user dictionary with a metadata, and stores it in `out`.
+ *
+ * `uri` is `uri_len` bytes of UTF-8: the path of a `.csv` file, which is
+ * built with `metadata` (normally that of the dictionary the user
+ * dictionary is used with), or of a `.bin` file, a user dictionary that was
+ * built before. The context IDs of a CSV are not checked here: a tokenizer
+ * checks them when it is made with the user dictionary, and names an entry
+ * outside the connection matrix by its word ID.
+ * `lindera_user_dictionary_load_for` checks them as it builds the CSV, and
+ * names the line.
+ *
+ * # Safety
+ *
+ * `uri` is null with a `uri_len` of 0, or points to `uri_len` readable
+ * bytes. `metadata` is null or a metadata that was not freed. `out` and
+ * `error` are null or pointers the function may write a pointer through.
+ */
+LinderaStatus lindera_user_dictionary_load(const uint8_t *uri,
+                                           size_t uri_len,
+                                           const struct LinderaMetadata *metadata,
+                                           struct LinderaUserDictionary **out,
+                                           struct LinderaError **error);
+
+/**
  * Loads a user dictionary for a dictionary, and stores it in `out`.
  *
  * `uri` is `uri_len` bytes of UTF-8: the path of a `.csv` file, which is
@@ -553,6 +665,99 @@ LinderaStatus lindera_user_dictionary_load_for(const uint8_t *uri,
  * gave, which was not freed before.
  */
 void lindera_user_dictionary_free(struct LinderaUserDictionary *user_dictionary);
+
+/**
+ * Builds a dictionary from its source files, as `lindera dictionary build`
+ * does.
+ *
+ * `input_dir` is the directory of the source files (the lexicons as CSV,
+ * `matrix.def`, `char.def`, `unk.def`), `output_dir` the directory the
+ * built dictionary is written to, which is made if it is not there, and
+ * `metadata` the metadata of the dictionary, such as that of its
+ * `metadata.json`. `context_id_freq` is the path of a histogram of the
+ * context IDs, such as the `context_id_freq.txt` of a dictionary, or the
+ * empty text (`NULL, 0`) for none: when the metadata turns
+ * `connection_id_mapping` on, as that of ko-dic and UniDic does, the build
+ * relabels the context IDs by how often they are read, by the counts of the
+ * histogram or, without one, by the count of the entries. The relabelling
+ * changes the speed of tokenizing, never its result. The paths are UTF-8.
+ *
+ * Fails with `LINDERA_STATUS_INVALID_ARGUMENT` when `metadata` is null or
+ * a path is not UTF-8, with `LINDERA_STATUS_IO` when the source directory
+ * or the histogram cannot be read, and with the status of what went wrong
+ * when the source does not build. The message starts with
+ * `Failed to build dictionary: `.
+ *
+ * # Safety
+ *
+ * Each path is null with a length of 0, or points to that many readable
+ * bytes. `metadata` is null or a metadata that was not freed. `error` is
+ * null or a pointer the function may write a pointer through.
+ */
+LinderaStatus lindera_dictionary_build(const uint8_t *input_dir,
+                                       size_t input_dir_len,
+                                       const uint8_t *output_dir,
+                                       size_t output_dir_len,
+                                       const struct LinderaMetadata *metadata,
+                                       const uint8_t *context_id_freq,
+                                       size_t context_id_freq_len,
+                                       struct LinderaError **error);
+
+/**
+ * Builds a user dictionary from a CSV file with a metadata, and writes it
+ * to a file.
+ *
+ * `input_file` is the path of the CSV, and `output_file` the path of the
+ * file to write: the loaders choose how to load a user dictionary by its
+ * extension, so end it with `.bin`. `metadata` is the metadata to build
+ * with, normally that of the dictionary the user dictionary is used with;
+ * null is the default metadata (`lindera_metadata_new`). The paths are
+ * UTF-8.
+ *
+ * The context IDs of the rows are not checked here: a tokenizer checks
+ * them when it is made with the user dictionary.
+ * `lindera_user_dictionary_build_for` checks them as it builds.
+ *
+ * Fails with `LINDERA_STATUS_INVALID_ARGUMENT` when a path is not UTF-8,
+ * and with `LINDERA_STATUS_IO` when the CSV cannot be read. The message
+ * starts with `Failed to build user dictionary: `.
+ *
+ * # Safety
+ *
+ * Each path is null with a length of 0, or points to that many readable
+ * bytes. `metadata` is null or a metadata that was not freed. `error` is
+ * null or a pointer the function may write a pointer through.
+ */
+LinderaStatus lindera_user_dictionary_build(const uint8_t *input_file,
+                                            size_t input_file_len,
+                                            const uint8_t *output_file,
+                                            size_t output_file_len,
+                                            const struct LinderaMetadata *metadata,
+                                            struct LinderaError **error);
+
+/**
+ * Builds a user dictionary from a CSV file for a dictionary, and writes it
+ * to a file.
+ *
+ * `input_file` is the path of the CSV, and `output_file` the path of the
+ * file to write, which should end with `.bin`. The CSV is built with the
+ * metadata of `dictionary`, and the context IDs of every row are checked
+ * against its connection matrix: a row outside the matrix fails the build
+ * with `LINDERA_STATUS_PARSE`, with the line and the surface in the
+ * message, and no file is written. The paths are UTF-8.
+ *
+ * # Safety
+ *
+ * Each path is null with a length of 0, or points to that many readable
+ * bytes. `dictionary` is null or a dictionary that was not freed. `error`
+ * is null or a pointer the function may write a pointer through.
+ */
+LinderaStatus lindera_user_dictionary_build_for(const uint8_t *input_file,
+                                                size_t input_file_len,
+                                                const uint8_t *output_file,
+                                                size_t output_file_len,
+                                                const struct LinderaDictionary *dictionary,
+                                                struct LinderaError **error);
 
 /**
  * Frees an error. Null does nothing.
@@ -591,6 +796,299 @@ struct LinderaStr lindera_error_message(const struct LinderaError *error);
  * text ends with a NUL and is static.
  */
 const char *lindera_status_name(LinderaStatus status);
+
+/**
+ * Makes a metadata with the default values: the name `default`, the
+ * encoding `UTF-8`, a default word cost of -10000, default context IDs of
+ * 1288, a default field value of `*`, the two flags off, the default
+ * schema (`lindera_schema_default`) for the dictionary and the schema
+ * `surface`, `reading`, `pronunciation` for the user dictionary. Null when
+ * the library panics.
+ */
+struct LinderaMetadata *lindera_metadata_new(void);
+
+/**
+ * Reads a metadata from a JSON file, such as the `metadata.json` of a
+ * dictionary, and stores it in `out`.
+ *
+ * `path` is `path_len` bytes of UTF-8. Fails with
+ * `LINDERA_STATUS_INVALID_ARGUMENT` when `out` is null or `path` is not
+ * UTF-8, with `LINDERA_STATUS_IO` when the file cannot be read, and with
+ * `LINDERA_STATUS_PARSE` when it is not the JSON of a metadata.
+ *
+ * # Safety
+ *
+ * `path` is null with a `path_len` of 0, or points to `path_len` readable
+ * bytes. `out` and `error` are null or pointers the function may write a
+ * pointer through.
+ */
+LinderaStatus lindera_metadata_from_json_file(const uint8_t *path,
+                                              size_t path_len,
+                                              struct LinderaMetadata **out,
+                                              struct LinderaError **error);
+
+/**
+ * Frees a metadata. Null does nothing.
+ *
+ * # Safety
+ *
+ * `metadata` is null or a metadata a function of this library gave, which
+ * was not freed before.
+ */
+void lindera_metadata_free(struct LinderaMetadata *metadata);
+
+/**
+ * The name of the dictionary. It is valid until the name is set again or
+ * the metadata is freed. No string for null.
+ *
+ * # Safety
+ *
+ * `metadata` is null or a metadata that was not freed.
+ */
+struct LinderaStr lindera_metadata_name(const struct LinderaMetadata *metadata);
+
+/**
+ * Sets the name of the dictionary. `name` is `name_len` bytes of UTF-8.
+ *
+ * # Safety
+ *
+ * `metadata` is null or a metadata that was not freed. `name` is null with
+ * a `name_len` of 0, or points to `name_len` readable bytes. `error` is
+ * null or a pointer the function may write a pointer through.
+ */
+LinderaStatus lindera_metadata_set_name(struct LinderaMetadata *metadata,
+                                        const uint8_t *name,
+                                        size_t name_len,
+                                        struct LinderaError **error);
+
+/**
+ * The character encoding of the source files of the dictionary (for
+ * example `"UTF-8"` or `"EUC-JP"`). It is valid until the encoding is set
+ * again or the metadata is freed. No string for null.
+ *
+ * # Safety
+ *
+ * `metadata` is null or a metadata that was not freed.
+ */
+struct LinderaStr lindera_metadata_encoding(const struct LinderaMetadata *metadata);
+
+/**
+ * Sets the character encoding of the source files of the dictionary.
+ * `encoding` is `encoding_len` bytes of UTF-8. A name that is no encoding
+ * fails when a dictionary is built with the metadata.
+ *
+ * # Safety
+ *
+ * `metadata` is null or a metadata that was not freed. `encoding` is null
+ * with an `encoding_len` of 0, or points to `encoding_len` readable bytes.
+ * `error` is null or a pointer the function may write a pointer through.
+ */
+LinderaStatus lindera_metadata_set_encoding(struct LinderaMetadata *metadata,
+                                            const uint8_t *encoding,
+                                            size_t encoding_len,
+                                            struct LinderaError **error);
+
+/**
+ * The cost of an entry of a user dictionary that gives none (a simple
+ * entry). 0 for null.
+ *
+ * # Safety
+ *
+ * `metadata` is null or a metadata that was not freed.
+ */
+int16_t lindera_metadata_default_word_cost(const struct LinderaMetadata *metadata);
+
+/**
+ * Sets the cost of an entry of a user dictionary that gives none.
+ *
+ * # Safety
+ *
+ * `metadata` is null or a metadata that was not freed. `error` is null or
+ * a pointer the function may write a pointer through.
+ */
+LinderaStatus lindera_metadata_set_default_word_cost(struct LinderaMetadata *metadata,
+                                                     int16_t cost,
+                                                     struct LinderaError **error);
+
+/**
+ * The left context ID of an entry of a user dictionary that gives none. 0
+ * for null.
+ *
+ * # Safety
+ *
+ * `metadata` is null or a metadata that was not freed.
+ */
+uint16_t lindera_metadata_default_left_context_id(const struct LinderaMetadata *metadata);
+
+/**
+ * Sets the left context ID of an entry of a user dictionary that gives
+ * none.
+ *
+ * # Safety
+ *
+ * `metadata` is null or a metadata that was not freed. `error` is null or
+ * a pointer the function may write a pointer through.
+ */
+LinderaStatus lindera_metadata_set_default_left_context_id(struct LinderaMetadata *metadata,
+                                                           uint16_t id,
+                                                           struct LinderaError **error);
+
+/**
+ * The right context ID of an entry of a user dictionary that gives none. 0
+ * for null.
+ *
+ * # Safety
+ *
+ * `metadata` is null or a metadata that was not freed.
+ */
+uint16_t lindera_metadata_default_right_context_id(const struct LinderaMetadata *metadata);
+
+/**
+ * Sets the right context ID of an entry of a user dictionary that gives
+ * none.
+ *
+ * # Safety
+ *
+ * `metadata` is null or a metadata that was not freed. `error` is null or
+ * a pointer the function may write a pointer through.
+ */
+LinderaStatus lindera_metadata_set_default_right_context_id(struct LinderaMetadata *metadata,
+                                                            uint16_t id,
+                                                            struct LinderaError **error);
+
+/**
+ * The value of the fields a simple entry of a user dictionary lacks (`*`
+ * by default). It is valid until the value is set again or the metadata is
+ * freed. No string for null.
+ *
+ * # Safety
+ *
+ * `metadata` is null or a metadata that was not freed.
+ */
+struct LinderaStr lindera_metadata_default_field_value(const struct LinderaMetadata *metadata);
+
+/**
+ * Sets the value of the fields a simple entry of a user dictionary lacks.
+ * `value` is `value_len` bytes of UTF-8.
+ *
+ * # Safety
+ *
+ * `metadata` is null or a metadata that was not freed. `value` is null
+ * with a `value_len` of 0, or points to `value_len` readable bytes. `error`
+ * is null or a pointer the function may write a pointer through.
+ */
+LinderaStatus lindera_metadata_set_default_field_value(struct LinderaMetadata *metadata,
+                                                       const uint8_t *value,
+                                                       size_t value_len,
+                                                       struct LinderaError **error);
+
+/**
+ * Whether the rows of the CSV files may have a varying number of columns.
+ * `false` for null.
+ *
+ * # Safety
+ *
+ * `metadata` is null or a metadata that was not freed.
+ */
+bool lindera_metadata_flexible_csv(const struct LinderaMetadata *metadata);
+
+/**
+ * Sets whether the rows of the CSV files may have a varying number of
+ * columns.
+ *
+ * # Safety
+ *
+ * `metadata` is null or a metadata that was not freed. `error` is null or
+ * a pointer the function may write a pointer through.
+ */
+LinderaStatus lindera_metadata_set_flexible_csv(struct LinderaMetadata *metadata,
+                                                bool flexible_csv,
+                                                struct LinderaError **error);
+
+/**
+ * Whether a build skips the rows with an invalid cost or context ID (one
+ * that is no number, or a context ID outside the connection matrix),
+ * instead of failing. `false` for null.
+ *
+ * # Safety
+ *
+ * `metadata` is null or a metadata that was not freed.
+ */
+bool lindera_metadata_skip_invalid_cost_or_id(const struct LinderaMetadata *metadata);
+
+/**
+ * Sets whether a build skips the rows with an invalid cost or context ID,
+ * instead of failing.
+ *
+ * # Safety
+ *
+ * `metadata` is null or a metadata that was not freed. `error` is null or
+ * a pointer the function may write a pointer through.
+ */
+LinderaStatus lindera_metadata_set_skip_invalid_cost_or_id(struct LinderaMetadata *metadata,
+                                                           bool skip_invalid_cost_or_id,
+                                                           struct LinderaError **error);
+
+/**
+ * A copy of the schema of the dictionary: the fields of the rows of its
+ * lexicons. The caller frees it with `lindera_schema_free`. Null for null.
+ *
+ * # Safety
+ *
+ * `metadata` is null or a metadata that was not freed.
+ */
+struct LinderaSchema *lindera_metadata_dictionary_schema(const struct LinderaMetadata *metadata);
+
+/**
+ * Sets the schema of the dictionary. The metadata copies the schema.
+ *
+ * # Safety
+ *
+ * `metadata` is null or a metadata that was not freed. `schema` is null or
+ * a schema that was not freed. `error` is null or a pointer the function
+ * may write a pointer through.
+ */
+LinderaStatus lindera_metadata_set_dictionary_schema(struct LinderaMetadata *metadata,
+                                                     const struct LinderaSchema *schema,
+                                                     struct LinderaError **error);
+
+/**
+ * A copy of the schema of the user dictionaries: the fields of a simple
+ * entry of a CSV. The caller frees it with `lindera_schema_free`. Null for
+ * null.
+ *
+ * # Safety
+ *
+ * `metadata` is null or a metadata that was not freed.
+ */
+struct LinderaSchema *lindera_metadata_user_dictionary_schema(const struct LinderaMetadata *metadata);
+
+/**
+ * Sets the schema of the user dictionaries. The metadata copies the
+ * schema.
+ *
+ * # Safety
+ *
+ * `metadata` is null or a metadata that was not freed. `schema` is null or
+ * a schema that was not freed. `error` is null or a pointer the function
+ * may write a pointer through.
+ */
+LinderaStatus lindera_metadata_set_user_dictionary_schema(struct LinderaMetadata *metadata,
+                                                          const struct LinderaSchema *schema,
+                                                          struct LinderaError **error);
+
+/**
+ * The left-space penalty rules the dictionary ships (those of ko-dic, for
+ * one), as JSON text such as `{"rules":[{"pos":["JKS"],"cost":6000}]}`:
+ * what `lindera_tokenizer_builder_set_space_penalty` takes. It is valid
+ * until the metadata is freed. No string for null and for a metadata
+ * without rules.
+ *
+ * # Safety
+ *
+ * `metadata` is null or a metadata that was not freed.
+ */
+struct LinderaStr lindera_metadata_space_penalty_json(const struct LinderaMetadata *metadata);
 
 /**
  * Makes a penalty with the default values: a threshold of 2 characters and
@@ -809,6 +1307,234 @@ void lindera_result_free(struct LinderaResult *result);
  * that is no role. The text ends with a NUL and is static.
  */
 const char *lindera_bunsetsu_role_name(LinderaBunsetsuRole role);
+
+/**
+ * Makes a schema from the names of its fields, and stores it in `out`.
+ *
+ * `fields` is an array of `fields_len` strings, each UTF-8: the names, in
+ * the order of the columns. The first four fields of a schema are the
+ * surface, the left context ID, the right context ID and the cost, whatever
+ * their names; the others are the fields of the dictionary's own. The
+ * schema copies the names.
+ *
+ * Fails with `LINDERA_STATUS_INVALID_ARGUMENT` when `out` is null, when
+ * `fields` is null with a `fields_len` that is not 0, or when a name is
+ * not UTF-8.
+ *
+ * # Safety
+ *
+ * `fields` is null with a `fields_len` of 0, or points to `fields_len`
+ * strings, each of which is null with a length of 0 or points to that many
+ * readable bytes. `out` and `error` are null or pointers the function may
+ * write a pointer through.
+ */
+LinderaStatus lindera_schema_new(const struct LinderaStr *fields,
+                                 size_t fields_len,
+                                 struct LinderaSchema **out,
+                                 struct LinderaError **error);
+
+/**
+ * Makes the default schema, of 13 fields: `surface`, `left_context_id`,
+ * `right_context_id`, `cost`, `major_pos`, `pos_detail_1`, `pos_detail_2`,
+ * `pos_detail_3`, `conjugation_type`, `conjugation_form`, `base_form`,
+ * `reading` and `pronunciation`. Null when the library panics.
+ */
+struct LinderaSchema *lindera_schema_default(void);
+
+/**
+ * Frees a schema. Null does nothing. A metadata that was given the schema
+ * has a copy of it.
+ *
+ * # Safety
+ *
+ * `schema` is null or a schema a function of this library gave, which was
+ * not freed before.
+ */
+void lindera_schema_free(struct LinderaSchema *schema);
+
+/**
+ * The number of fields of a schema. 0 for null.
+ *
+ * # Safety
+ *
+ * `schema` is null or a schema that was not freed.
+ */
+size_t lindera_schema_field_count(const struct LinderaSchema *schema);
+
+/**
+ * The names of the fields of a schema, in their order. They are valid
+ * until the schema is freed. No strings for null.
+ *
+ * # Safety
+ *
+ * `schema` is null or a schema that was not freed.
+ */
+struct LinderaStrs lindera_schema_fields(const struct LinderaSchema *schema);
+
+/**
+ * The names of the fields of a schema after the first four (the surface,
+ * the two context IDs and the cost), in their order: the fields a token
+ * gives as its details. They are valid until the schema is freed. No
+ * strings for null and for a schema of four fields or fewer.
+ *
+ * # Safety
+ *
+ * `schema` is null or a schema that was not freed.
+ */
+struct LinderaStrs lindera_schema_custom_fields(const struct LinderaSchema *schema);
+
+/**
+ * Looks for a field by its name, and stores its index in `out_index`.
+ *
+ * `name` is `name_len` bytes of UTF-8. Returns `true` when the schema has
+ * the field, and `false`, with `out_index` as it was, when it has none,
+ * when `schema` is null, or when `name` is not UTF-8. `out_index` may be
+ * null, to only ask whether the field is there.
+ *
+ * # Safety
+ *
+ * `schema` is null or a schema that was not freed. `name` is null with a
+ * `name_len` of 0, or points to `name_len` readable bytes. `out_index` is
+ * null or a pointer the function may write through.
+ */
+bool lindera_schema_field_index(const struct LinderaSchema *schema,
+                                const uint8_t *name,
+                                size_t name_len,
+                                size_t *out_index);
+
+/**
+ * The name of the field at an index. It is valid until the schema is
+ * freed. No string for null and for an index the schema does not have.
+ *
+ * # Safety
+ *
+ * `schema` is null or a schema that was not freed.
+ */
+struct LinderaStr lindera_schema_field_name(const struct LinderaSchema *schema, size_t index);
+
+/**
+ * The definition of the field of a name: its index and what it holds (the
+ * first four fields are the surface, the context IDs and the cost, the
+ * others are custom). It has no description. The caller frees it with
+ * `lindera_field_definition_free`.
+ *
+ * `name` is `name_len` bytes of UTF-8. Null when the schema has no such
+ * field, when `schema` is null, or when `name` is not UTF-8.
+ *
+ * # Safety
+ *
+ * `schema` is null or a schema that was not freed. `name` is null with a
+ * `name_len` of 0, or points to `name_len` readable bytes.
+ */
+struct LinderaFieldDefinition *lindera_schema_field_by_name(const struct LinderaSchema *schema,
+                                                            const uint8_t *name,
+                                                            size_t name_len);
+
+/**
+ * Checks the values of one entry (a row of a CSV) against a schema.
+ *
+ * `record` is an array of `record_len` strings, each UTF-8: the values, in
+ * the order of the fields. Fails with `LINDERA_STATUS_VALIDATION` when the
+ * record has fewer values than the schema has fields, or when a value of a
+ * field of the schema is empty (blank, for the context IDs and the cost),
+ * with the field in the message. Values after the fields of the schema are
+ * not checked.
+ *
+ * # Safety
+ *
+ * `schema` is null or a schema that was not freed. `record` is null with a
+ * `record_len` of 0, or points to `record_len` strings, each of which is
+ * null with a length of 0 or points to that many readable bytes. `error`
+ * is null or a pointer the function may write a pointer through.
+ */
+LinderaStatus lindera_schema_validate_record(const struct LinderaSchema *schema,
+                                             const struct LinderaStr *record,
+                                             size_t record_len,
+                                             struct LinderaError **error);
+
+/**
+ * Makes the definition of a field, and stores it in `out`.
+ *
+ * `name` is `name_len` bytes of UTF-8. `field_type` is one of the
+ * `LINDERA_FIELD_TYPE_*` constants. `description` is `description_len`
+ * bytes of UTF-8, or null for a definition without a description.
+ *
+ * Fails with `LINDERA_STATUS_INVALID_ARGUMENT` when `out` is null, when
+ * `name` or `description` is not UTF-8, or when `field_type` is none of the
+ * constants.
+ *
+ * # Safety
+ *
+ * `name` is null with a `name_len` of 0, or points to `name_len` readable
+ * bytes, and `description` likewise with `description_len`. `out` and
+ * `error` are null or pointers the function may write a pointer through.
+ */
+LinderaStatus lindera_field_definition_new(size_t index,
+                                           const uint8_t *name,
+                                           size_t name_len,
+                                           LinderaFieldType field_type,
+                                           const uint8_t *description,
+                                           size_t description_len,
+                                           struct LinderaFieldDefinition **out,
+                                           struct LinderaError **error);
+
+/**
+ * Frees the definition of a field. Null does nothing.
+ *
+ * # Safety
+ *
+ * `field_definition` is null or a definition a function of this library
+ * gave, which was not freed before.
+ */
+void lindera_field_definition_free(struct LinderaFieldDefinition *field_definition);
+
+/**
+ * The index of a field in its schema, from 0. 0 for null.
+ *
+ * # Safety
+ *
+ * `field_definition` is null or a definition that was not freed.
+ */
+size_t lindera_field_definition_index(const struct LinderaFieldDefinition *field_definition);
+
+/**
+ * The name of a field. It is valid until the definition is freed. No
+ * string for null.
+ *
+ * # Safety
+ *
+ * `field_definition` is null or a definition that was not freed.
+ */
+struct LinderaStr lindera_field_definition_name(const struct LinderaFieldDefinition *field_definition);
+
+/**
+ * What a field holds: one of the `LINDERA_FIELD_TYPE_*` constants.
+ * `LINDERA_FIELD_TYPE_SURFACE`, which is 0, for null.
+ *
+ * # Safety
+ *
+ * `field_definition` is null or a definition that was not freed.
+ */
+LinderaFieldType lindera_field_definition_field_type(const struct LinderaFieldDefinition *field_definition);
+
+/**
+ * The description of a field. It is valid until the definition is freed.
+ * No string for null and for a definition without a description, as those
+ * a schema gives are.
+ *
+ * # Safety
+ *
+ * `field_definition` is null or a definition that was not freed.
+ */
+struct LinderaStr lindera_field_definition_description(const struct LinderaFieldDefinition *field_definition);
+
+/**
+ * The name of a field type, in lower case (`"surface"`,
+ * `"left_context_id"`, `"right_context_id"`, `"cost"`, `"custom"`), or
+ * `"unknown"` for a value that is no field type. The text ends with a NUL
+ * and is static.
+ */
+const char *lindera_field_type_name(LinderaFieldType field_type);
 
 /**
  * Makes a builder with the default settings, and stores it in `out`.
