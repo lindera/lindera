@@ -388,7 +388,7 @@ fn main() -&gt; lindera::LinderaResult&lt;()&gt; {
 <p>このフィルターは、トークンを読むだけでモデルが要らないので、どのビルドにも入ります。前に <code>japanese_dependency</code> が無いと読むものが無く、最初のテキストでエラーになります。</p>
 <pre><code class="language-text">Error: LinderaError { kind: Args, source: japanese_dependency_pair: token 0 ("頭痛") has no dependency; put the token filter japanese_dependency before this one }
 </code></pre>
-<p>名詞で終わるテキストに要る句点を、このフィルターは足せません（<a href="https://github.com/lindera/lindera/issues/1499">#1499</a>）。人を噛んだ犬 は <code>人&gt;犬</code> になり、人を噛んだ犬。 は <code>人&gt;噛む</code> と <code>噛む&gt;犬</code> になります。クエリのようなテキストには、トークナイズの前に 。 を足します。</p>
+<p>クエリのように、名詞で終わり句点の無いテキストも、句点を付けたときと同じペアになります。人を噛んだ犬 も 人を噛んだ犬。 も <code>人&gt;噛む</code> と <code>噛む&gt;犬</code> で、。 を足す必要はありません。Lindera 7.1 の区切りは文だけで学習していたので、人を噛んだ犬 を 人を / 噛んだ犬 と区切り、。 を足す必要がありました。7.2 からは、句点の無いテキストも使って区切りを学習しています（<a href="https://github.com/lindera/lindera/issues/1499">#1499</a>。<a href="./reading_the_result.html#%E6%A4%9C%E7%B4%A2%E3%81%A7%E4%BD%BF%E3%81%86-%E4%BF%82%E3%82%8A%E5%8F%97%E3%81%91%E3%83%9A%E3%82%A2">検索で使う: 係り受けペア</a>を参照）。</p>
 <p>設定ファイルでは、<code>japanese_dependency</code> の後に 1 つ足すだけです。</p>
 <pre><code class="language-yaml">token_filters:
   - kind: "japanese_dependency"
