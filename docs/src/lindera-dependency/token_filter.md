@@ -300,4 +300,4 @@ A token with fewer features than the model reads is refused as well.
 
 ## Speed
 
-On the text of the test file of UD Japanese-GSD (543 sentences, 12,644 tokens), with the default model and the embedded IPADIC, the filter adds about 5.2 microseconds per token to `lindera tokenize`: about 180,000 tokens per second with it, which is about 7,700 sentences, against about 2,900,000 tokens per second without. Making the filter, which reads the model, takes about 4 ms. The numbers depend on the machine.
+On the text of the test file of UD Japanese-GSD (543 sentences, 12,644 tokens), with the default model of Lindera 7.2 and the embedded IPADIC, the filter adds about 5.2 microseconds per token to `lindera tokenize`: about 180,000 tokens per second with it, which is about 7,700 sentences, against about 2,900,000 tokens per second without. Making the filter, which reads the model, takes about 5 ms. The numbers depend on the machine.

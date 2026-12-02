@@ -134,7 +134,7 @@ lindera dependency parse --model ipadic.model --input-layer bunsetsu \
 
 ## 速度
 
-UD Japanese-GSD の test のテキスト（543 文）で、既定のモデルと埋め込んだ IPADIC を使うと、コマンドは、テキストからラティス形式まで、毎秒約 6,600 文を書き出します。辞書とモデルの読み込みは約 5 ミリ秒です。数字はマシンによって変わります。`scripts/dependency/parse_speed.sh` で測れます。
+UD Japanese-GSD の test のテキスト（543 文）で、Lindera 7.2 の既定のモデルと埋め込んだ IPADIC を使うと、コマンドは、テキストからラティス形式まで、毎秒約 6,800 文を書き出します。辞書とモデルの読み込みは約 6 ミリ秒です。数字はマシンによって変わります。`scripts/dependency/parse_speed.sh` で測れます。
 
 ## `lindera tokenize`
 

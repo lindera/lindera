@@ -134,7 +134,7 @@ CaboCha's own tools read the output ([#1433](https://github.com/lindera/lindera/
 
 ## Speed
 
-On the text of the test file of UD Japanese-GSD (543 sentences), with the default model and the embedded IPADIC, the command writes about 6,600 sentences per second, from the text to the lattice format. Loading the dictionary and the model takes about 5 ms. The numbers depend on the machine; `scripts/dependency/parse_speed.sh` measures them.
+On the text of the test file of UD Japanese-GSD (543 sentences), with the default model of Lindera 7.2 and the embedded IPADIC, the command writes about 6,800 sentences per second, from the text to the lattice format. Loading the dictionary and the model takes about 6 ms. The numbers depend on the machine; `scripts/dependency/parse_speed.sh` measures them.
 
 ## `lindera tokenize`
 

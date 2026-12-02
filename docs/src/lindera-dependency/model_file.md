@@ -223,16 +223,20 @@ A model is for one dictionary. The three UniDic dictionaries do not segment and 
 
 Nothing embeds UniDic to train a model: `build_model.sh` takes the directory of the dictionary with `--dict`, or installs the one of the release of the version of the workspace with `lindera dictionary download`. A release trains each model with the dictionary it has just built, measures it on the files it was not trained on, and stops when a count is not the one of the [documentation](./parsing.md#with-unidic), as it does for IPADIC.
 
-The four models of Lindera 7.1, on the test file of UD Japanese-GSD converted with each dictionary, on one core of an AMD Ryzen AI Max+ 395; the speeds are sentences per second, from one run each, and differ by a few percent from one run to another. They were not measured again for the models of 7.2, whose chunkers are larger (309,775 bytes for IPADIC, 396,025, 388,688 and 405,170 for the three UniDic dictionaries):
+The four models of Lindera 7.2, on the test file of UD Japanese-GSD converted with each dictionary, on one core of an AMD Ryzen AI Max+ 395. The speeds are sentences per second. Those of chunking, of parsing and of both are the median of seven runs, which are up to 8.5% apart; the three last columns are from one run each:
 
 | Dictionary | Size of the file (bytes) | Of which the chunker | Chunking | Parsing the bunsetsu of the answer | Chunking and parsing | From text, with the tokenizer | Loading the dictionary and the model | The token filter, microseconds per token |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| IPADIC | 6,258,554 | 261,857 | 20,500 | 17,500 | 8,900 | 7,000 | 5 ms | 5.3 |
-| `unidic` | 6,257,154 | 360,875 | 13,100 | 17,400 | 6,900 | 5,300 | 59 ms | 6.4 |
-| `unidic-cwj` | 6,258,606 | 360,025 | 13,400 | 16,400 | 6,900 | 4,500 | 388 ms | 6.9 |
-| `unidic-csj` | 6,267,189 | 365,221 | 11,900 | 15,000 | 6,500 | 4,100 | 389 ms | 7.2 |
+| IPADIC | 6,304,266 | 309,775 | 19,400 | 16,600 | 8,500 | 6,800 | 6 ms | 5.2 |
+| `unidic` | 6,291,246 | 396,025 | 12,800 | 16,700 | 6,800 | 5,300 | 6 ms | 6.3 |
+| `unidic-cwj` | 6,286,507 | 388,688 | 13,000 | 16,400 | 6,900 | 4,500 | 6 ms | 6.5 |
+| `unidic-csj` | 6,308,536 | 405,170 | 13,000 | 16,700 | 6,900 | 4,500 | 6 ms | 6.5 |
 
-The chunker for UniDic reads four columns through a template of 36 lines, against three columns and 24 lines for IPADIC, and is slower by about a third. From text, most of the difference is the tokenizer: UniDic CWJ and UniDic CSJ are loaded from a directory of 1.3 GB.
+The models of 7.1, measured in the same session, differ little from these. The chunkers of 7.2 are larger (IPADIC had 261,857 bytes), and chunk 1% to 2% slower, in 26 of 28 pairs of runs; the files take about 2% longer to read. Parsing does not differ. These differences are smaller than the difference of two runs.
+
+The chunker for UniDic reads four columns through a template of 36 lines, against three columns and 24 lines for IPADIC, and is slower by about a third. From text, most of the difference is the tokenizer.
+
+Loading takes the same time for the four dictionaries, though UniDic CWJ and UniDic CSJ are directories of 1.3 GB: the command maps the matrix and the word lists of a dictionary directory into memory (the `mmap` feature, which its default build has) and does not read them ahead. The pages are read when the text needs them, so the first sentences are slower: with UniDic CWJ, the 543 sentences of the test file take about 230 ms the first time, and about 120 ms after that.
 
 ## The format
 
@@ -298,35 +302,39 @@ The strings are sorted so that the same strings always give the same bytes; they
 
 ## Size and speed
 
-For the default model of Lindera 7.1, the chunker and the parser trained on the train file of UD Japanese-GSD with IPADIC, measured on the 542 sentences of the test file. The model of 7.2 has 6,304,266 bytes, of which the chunker 309,775, and 62,251 feature strings of the parser; the speeds were not measured again for it:
+For the default model of Lindera 7.2, the chunker and the parser trained on the train file of UD Japanese-GSD with IPADIC, measured on the 542 sentences of the test file. The time and the speeds are the median of seven runs:
 
 | | |
 | --- | --- |
-| Size of the file, with both parts | 6,258,554 bytes |
-| Of which the chunker, in a file of its own | 261,857 bytes |
-| Time to read it (`Model::new`, with every check) | about 2.7 ms |
-| Chunking | about 20,400 sentences per second |
-| Parsing the bunsetsu of the answer | about 16,700 sentences per second |
-| Chunking and parsing | about 8,700 sentences per second |
+| Size of the file, with both parts | 6,304,266 bytes |
+| Of which the chunker, in a file of its own | 309,775 bytes |
+| Time to read it (`Model::new`, with every check) | about 2.9 ms |
+| Chunking | about 19,400 sentences per second |
+| Parsing the bunsetsu of the answer | about 16,600 sentences per second |
+| Chunking and parsing | about 8,500 sentences per second |
 
-The table of the pairs, with 2^22 weights of one byte, is 4.2 MB of the file; the rest is mostly the 62,380 feature strings of the parser.
+The model of 7.1 had 6,258,554 bytes, of which the chunker 261,857. Measured in the same session, it is read in about 2.8 ms, chunks about 19,900 sentences per second, parses about 16,400 and does both at about 8,600: the larger chunker of 7.2 is about 2% slower, and parsing does not differ.
+
+The table of the pairs, with 2^22 weights of one byte, is 4.2 MB of the file; the rest is mostly the 62,251 feature strings of the parser.
 
 How the weights of the pairs are kept decides the size and the speed, not the accuracy (see [How the defaults were chosen](./parsing.md#how-the-defaults-were-chosen)):
 
 | Pairs | Weights | Size of the file | Parsing, sentences per second |
 | --- | --- | --- | --- |
-| Hashed into 2^22 weights | 1 byte | 6,258,554 bytes | about 16,700 |
-| Hashed into 2^22 weights | 4 bytes | 19,028,606 bytes | about 13,400 |
-| A weight for each pair | 1 byte | 24,514,594 bytes | about 2,700 |
-| A weight for each pair | 4 bytes | 38,162,167 bytes | about 2,700 |
+| Hashed into 2^22 weights | 1 byte | 6,304,266 bytes | about 16,600 |
+| Hashed into 2^22 weights | 4 bytes | 19,073,931 bytes | about 14,400 |
+| A weight for each pair | 1 byte | 24,590,526 bytes | about 2,700 |
+| A weight for each pair | 4 bytes | 38,254,779 bytes | about 2,700 |
 
-The chunker alone, trained on the same data (4,325 feature strings), on the 7,024 sentences of the train file:
+The three other tables are measured in three runs each, and the number is their median.
+
+The chunker alone, trained on the same data (5,408 feature strings), on the 7,024 sentences of the train file, in the median of three runs:
 
 | | |
 | --- | --- |
-| Size of the file | 261,857 bytes |
-| Time to read it (`Model::new`, with every check) | about 0.2 ms |
-| Chunking with the chunker of the file | about 16,896 sentences per second |
-| Chunking with the same chunker in memory, in a hash table of the standard library | about 18,223 sentences per second |
+| Size of the file | 309,775 bytes |
+| Time to read it (`Model::new`, with every check) | about 0.3 ms |
+| Chunking with the chunker of the file | about 16,600 sentences per second |
+| Chunking with the same chunker in memory, in a hash table of the standard library | about 18,200 sentences per second |
 
-Measured on one core of an AMD Ryzen AI Max+ 395, with Rust 1.100.0; [`scripts/dependency/model_speed`](https://github.com/lindera/lindera/tree/main/scripts/dependency/model_speed) and `scripts/dependency/parser_experiments.sh speed` measure it again.
+Measured on one core of an AMD Ryzen AI Max+ 395, with Rust 1.100.1; [`scripts/dependency/model_speed`](https://github.com/lindera/lindera/tree/main/scripts/dependency/model_speed) and `scripts/dependency/parser_experiments.sh speed` measure it again.
