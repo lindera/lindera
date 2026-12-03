@@ -21,7 +21,8 @@
 #   include/lindera.h
 #   lib/liblindera.so, liblindera.a            (Linux)
 #   lib/liblindera.dylib, liblindera.a         (macOS)
-#   bin/lindera.dll, lib/lindera.dll.lib, lib/lindera.lib, ...   (Windows)
+#   bin/lindera.dll, lib/lindera.dll.lib, lib/lindera.lib, lib/lindera.def
+#                                              (Windows)
 #   lib/pkgconfig/lindera.pc
 #   LICENSE, README.md
 #
@@ -113,6 +114,11 @@ mv "$pc.new" "$pc"
 case "$target" in
   *-apple-darwin)
     install_name_tool -id @rpath/liblindera.dylib "$stage/lib/liblindera.dylib"
+    ;;
+  *-pc-windows-msvc)
+    # cargo-c installs the debug information of the DLL too. An archive has
+    # none, as the archive of the command has none.
+    rm -f "$stage/bin/lindera.pdb"
     ;;
 esac
 
