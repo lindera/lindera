@@ -23,7 +23,13 @@ lindera-c is a header (`lindera.h`) and a library over the Lindera morphological
 
 The API is experimental: it can change in a minor version of Lindera. `LINDERA_ABI_VERSION` of the header changes when it does, and a program compares it with what `lindera_abi_version()` returns when it starts. It tokenizes (one text or several in one call, the best tokenization or the N best, with a mode, a user dictionary and filters), reads the metadata and the schema of a dictionary, builds dictionaries, and trains them from a corpus.
 
+## Pre-built archives
+
+From the release after 7.3.0, each [release](https://github.com/lindera/lindera/releases) has the header, the libraries and the pkg-config file for each system in an archive, `lindera-c-<target>-<version>.zip`. [Installation](https://lindera.github.io/lindera/lindera-c/installation.html) lists the targets and says how to use an archive.
+
 ## Requirements
+
+To build the library from the sources:
 
 - Rust >= 1.89
 - [cargo-c](https://github.com/lu-zero/cargo-c) >= 0.10.28, which builds the library and installs it under the names above

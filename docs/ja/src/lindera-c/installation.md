@@ -1,8 +1,36 @@
 # インストール
 
-Lindera C はソースからビルドします。[cargo-c](https://github.com/lu-zero/cargo-c) がクレート `lindera-c` をビルドし、ヘッダー、ライブラリ、pkg-config のファイルを、C のプログラムが期待する名前でインストールします。
+Lindera C は、ヘッダー、ライブラリ、pkg-config のファイルからなります。リリースには、これらをシステムごとにまとめたアーカイブがあります（[ビルド済みのアーカイブ](#ビルド済みのアーカイブ)）。ソースからは、[cargo-c](https://github.com/lu-zero/cargo-c) がクレート `lindera-c` をビルドし、C のプログラムが期待する名前でインストールします（[ビルドとインストール](#ビルドとインストール)）。
+
+## ビルド済みのアーカイブ
+
+7.3.0 の次のリリースから、各[リリース](https://github.com/lindera/lindera/releases)に、次のターゲットごとのライブラリのアーカイブ `lindera-c-<target>-<version>.zip` があります。
+
+| ターゲット | システム |
+| --- | --- |
+| `x86_64-unknown-linux-gnu`、`aarch64-unknown-linux-gnu` | Linux（glibc） |
+| `aarch64-apple-darwin`、`x86_64-apple-darwin` | macOS |
+| `x86_64-pc-windows-msvc`、`aarch64-pc-windows-msvc` | Windows（MSVC） |
+
+musl の Linux 向けのアーカイブはありません。ソースからは、`cargo cinstall` に `--target <target> --library-type staticlib` を付けると、静的ライブラリをビルドできます（musl では共有ライブラリはビルドされません）。これをリンクするプログラムには unwinder も要ります（`lindera.pc` が `-lunwind` を指定します）。unwinder は、musl の C のツールチェーンの側で用意します。
+
+アーカイブには、ディレクトリ `lindera-c-<target>-<version>` が 1 つ入っています。中身は、`cargo cinstall` がインストールするファイル（[ビルドとインストール](#ビルドとインストール)を参照）と、`LICENSE`、`README.md` です。ライブラリは、デフォルトの feature（`train` と `dependency`）で、辞書を埋め込まずにビルドされています。
+
+```bash
+# 例: x86_64 の Linux 向けのライブラリ
+curl -LO https://github.com/lindera/lindera/releases/download/v<version>/lindera-c-x86_64-unknown-linux-gnu-<version>.zip
+unzip lindera-c-x86_64-unknown-linux-gnu-<version>.zip
+export PKG_CONFIG_PATH="$PWD/lindera-c-x86_64-unknown-linux-gnu-<version>/lib/pkgconfig"
+```
+
+ディレクトリは、どこに置いてもかまいません。`lindera.pc` は、自分が置かれたディレクトリのパスを返します。このページの残りは、`dist` をそのディレクトリに読み替えれば当てはまります（[プログラムのコンパイル](#プログラムのコンパイル)を参照）。
+
+- **macOS。** `liblindera.dylib` の install name は `@rpath/liblindera.dylib` です。このライブラリをリンクするプログラムには、ライブラリのディレクトリへの run path（`-Wl,-rpath,<directory>/lib`）が要ります。
+- **Windows。** プログラムはインポートライブラリ `lib/lindera.dll.lib` をリンクし、`bin/lindera.dll` を `PATH` から見つけます。
 
 ## 前提条件
+
+ソースからライブラリをビルドするには、次のものが要ります。
 
 - **Rust ツールチェーン 1.89 以降** -- [rustup](https://rustup.rs/) 経由でインストール
 - **cargo-c 0.10.28 以降** -- `cargo install --locked cargo-c`

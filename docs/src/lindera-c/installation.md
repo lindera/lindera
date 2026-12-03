@@ -1,8 +1,36 @@
 # Installation
 
-Lindera C is built from source: [cargo-c](https://github.com/lu-zero/cargo-c) builds the crate `lindera-c` and installs the header, the libraries and the pkg-config file under the names a C program expects.
+Lindera C is a header, a library and a pkg-config file. A release has them in an archive for each system ([Pre-built archives](#pre-built-archives)). From the sources, [cargo-c](https://github.com/lu-zero/cargo-c) builds the crate `lindera-c` and installs them under the names a C program expects ([Build and install](#build-and-install)).
+
+## Pre-built archives
+
+From the release after 7.3.0, each [release](https://github.com/lindera/lindera/releases) has an archive of the library for each of these targets, `lindera-c-<target>-<version>.zip`:
+
+| Target | System |
+| --- | --- |
+| `x86_64-unknown-linux-gnu`, `aarch64-unknown-linux-gnu` | Linux (glibc) |
+| `aarch64-apple-darwin`, `x86_64-apple-darwin` | macOS |
+| `x86_64-pc-windows-msvc`, `aarch64-pc-windows-msvc` | Windows (MSVC) |
+
+There is no archive for Linux with musl. From the sources, `cargo cinstall` with `--target <target> --library-type staticlib` builds the static library (a shared library is not built for musl). A program that links it also needs an unwinder (`lindera.pc` asks for `-lunwind`), which the musl C toolchain has to provide.
+
+An archive holds one directory, `lindera-c-<target>-<version>`, with the files `cargo cinstall` installs (see [Build and install](#build-and-install)), `LICENSE` and `README.md`. The library is built with the default features (`train` and `dependency`) and no embedded dictionary.
+
+```bash
+# Example: the library for Linux on x86_64
+curl -LO https://github.com/lindera/lindera/releases/download/v<version>/lindera-c-x86_64-unknown-linux-gnu-<version>.zip
+unzip lindera-c-x86_64-unknown-linux-gnu-<version>.zip
+export PKG_CONFIG_PATH="$PWD/lindera-c-x86_64-unknown-linux-gnu-<version>/lib/pkgconfig"
+```
+
+The directory can be anywhere: `lindera.pc` gives the paths of the directory it is in. The rest of this page applies with that directory in place of `dist` (see [Compiling a program](#compiling-a-program)).
+
+- **macOS.** The install name of `liblindera.dylib` is `@rpath/liblindera.dylib`: a program that links it needs a run path to the directory of the library (`-Wl,-rpath,<directory>/lib`).
+- **Windows.** A program links the import library `lib/lindera.dll.lib`, and finds `bin/lindera.dll` through `PATH`.
 
 ## Prerequisites
+
+To build the library from the sources:
 
 - **Rust toolchain 1.89 or later** -- Install via [rustup](https://rustup.rs/)
 - **cargo-c 0.10.28 or later** -- `cargo install --locked cargo-c`

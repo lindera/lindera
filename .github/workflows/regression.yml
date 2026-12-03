@@ -299,11 +299,20 @@ jobs:
               - 'lindera-c/**'
               - 'scripts/test_lindera_c.sh'
               - '.github/actions/setup-lindera-c-tools/**'
-              # The test of a builder from a configuration file reads it, and
-              # a unit test compares the quick start with the example.
+              # The archive of a release, which the job builds and checks.
+              - 'scripts/build_lindera_c_archive.sh'
+              - 'scripts/check_lindera_c_archive.sh'
+              # What the tests read: the configuration file of a builder,
+              # the source of the dictionary they build, the files they
+              # train on and the user dictionaries they load; and the pages
+              # of the chapter, which a unit test compares with the
+              # examples they quote.
               - 'resources/config/**'
-              - 'docs/src/lindera-c/quickstart.md'
-              - 'docs/ja/src/lindera-c/quickstart.md'
+              - 'resources/connection_id_mapping/**'
+              - 'resources/training/**'
+              - 'resources/user_dict/**'
+              - 'docs/src/lindera-c/**'
+              - 'docs/ja/src/lindera-c/**'
               # The token filter japanese_dependency (feature `dependency`),
               # and the model file its tests read.
               - 'lindera-dependency/**'
@@ -1156,8 +1165,11 @@ jobs:
       matrix:
         platform:
           - runner: ubuntu-latest
+            target: x86_64-unknown-linux-gnu
           - runner: macos-latest
+            target: aarch64-apple-darwin
           - runner: windows-latest
+            target: x86_64-pc-windows-msvc
     runs-on: ${{ matrix.platform.runner }}
     timeout-minutes: 30
     defaults:
@@ -1226,6 +1238,29 @@ jobs:
       - name: Check docs
         if: runner.os == 'Linux'
         run: make check-docs-lindera-c
+
+      # The archive of lindera-c a release ships for this system: built as
+      # release.yml builds it for each of its targets, extracted, and used as
+      # a user uses it (scripts/check_lindera_c_archive.sh). An archive that
+      # no longer builds, or that lacks a file, shows in a pull request and
+      # not at a release.
+      - name: Get version
+        id: get_version
+        run: |
+          VERSION=$(cargo metadata --no-deps --format-version=1 | jq -r '.packages[] | select(.name=="lindera-c") | .version')
+          echo "version=${VERSION}" >> "$GITHUB_OUTPUT"
+
+      - name: Build the archive of a release
+        env:
+          TARGET: ${{ matrix.platform.target }}
+          VERSION: ${{ steps.get_version.outputs.version }}
+        run: scripts/build_lindera_c_archive.sh "$TARGET" "$VERSION" target/capi/dist
+
+      - name: Check the archive
+        env:
+          TARGET: ${{ matrix.platform.target }}
+          VERSION: ${{ steps.get_version.outputs.version }}
+        run: scripts/check_lindera_c_archive.sh "target/capi/dist/lindera-c-${TARGET}-${VERSION}.zip" "$TARGET" run
 
       - name: Save the built dictionaries
         uses: ./.github/actions/dictionary-cache

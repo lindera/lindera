@@ -20,6 +20,8 @@
 #   - lindera-dependency-<dictionary>-<version>.zip, the model of
 #     lindera-dependency for ipadic, unidic, unidic-cwj and unidic-csj
 #   - lindera-<target>-<version>.zip for each target of the CLI
+#   - lindera-c-<target>-<version>.zip, the C library, for each of the same
+#     targets but the musl ones
 #   - six wheels, lindera-<version>-*.whl
 #   - the sdist, lindera-<version>.tar.gz
 #   - thirty PIE binaries, php_lindera-v<version>_php*.zip (the tag as PIE looks
@@ -27,8 +29,9 @@
 #   - the gem, lindera-<version>.gem
 #
 # Prints one line per kind. The lists and counts follow the matrices of
-# build-dictionary, build-dependency-model, build, build-python-wheels and build-php-binaries in
-# release.yml: update them together.
+# build-dictionary, build-dependency-model, build, build-lindera-c,
+# build-python-wheels and build-php-binaries in release.yml: update them
+# together.
 
 set -euo pipefail
 
@@ -112,6 +115,16 @@ for target in $targets; do
   names+=("lindera-$target-$version.zip")
 done
 check_files "CLI archives" "${names[@]}"
+
+# The C library is built for the targets of the CLI but the musl ones.
+names=()
+for target in $targets; do
+  case "$target" in
+    *-musl) ;;
+    *) names+=("lindera-c-$target-$version.zip") ;;
+  esac
+done
+check_files "C library archives" "${names[@]}"
 
 check_count "wheels" "lindera-$version-*.whl" "$wheels"
 check_files "sdist" "lindera-$version.tar.gz"
