@@ -155,7 +155,7 @@ void lindera_tokenizer_builder_free(LinderaTokenizerBuilder *builder);
 | `lindera_tokenizer_builder_append_character_filter` | `kind`、`args_json` | 文字フィルタを追加する |
 | `lindera_tokenizer_builder_append_token_filter` | `kind`、`args_json` | トークンフィルタを追加する |
 
-`kind` はフィルタの名前で、`args_json` はその引数を表す JSON のオブジェクトです。空のテキスト（`NULL, 0`）は、引数なしを表します。JSON のオブジェクトでないテキストは `LINDERA_STATUS_INVALID_ARGUMENT` になります。フィルタは、追加した順に実行されます。フィルタが受け付けない名前や引数は、トークナイザーを作るときに報告されます。フィルタとその引数の一覧は、[フィルタ](../lindera-analysis/filters.md)にあります。
+`kind` はフィルタの名前で、`args_json` はその引数を表す JSON のオブジェクトです。空のテキスト（`NULL, 0`）は、引数なしを表します。JSON のオブジェクトでないテキストは `LINDERA_STATUS_INVALID_ARGUMENT` になります。フィルタは、追加した順に実行されます。フィルタが受け付けない名前や引数は、トークナイザーを作るときに報告されます。フィルタの使い方の例は[テキスト処理パイプライン](./text_processing_pipeline.md)に、すべてのフィルタとその引数の一覧は[フィルタ](../lindera-analysis/filters.md)にあります。
 
 IPADIC では、区切り文字と空白の読み飛ばしは次のように働きます。
 

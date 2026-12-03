@@ -71,6 +71,7 @@
     - [クイックスタート](./lindera-c/quickstart.md)
     - [トークナイザー API](./lindera-c/tokenizer_api.md)
     - [辞書管理](./lindera-c/dictionary_management.md)
+    - [テキスト処理パイプライン](./lindera-c/text_processing_pipeline.md)
     - [学習](./lindera-c/training.md)
 
 - [Lindera Python](./lindera-python.md)

@@ -103,4 +103,5 @@ The library has the same functions in every build. `lindera_has_feature` tells w
 - [Quick Start](./lindera-c/quickstart.md) -- A program that tokenizes
 - [Tokenizer API](./lindera-c/tokenizer_api.md) -- The dictionary, the builder, the tokenizer and the tokens
 - [Dictionary Management](./lindera-c/dictionary_management.md) -- Building dictionaries, the metadata and the schema
+- [Text Processing Pipeline](./lindera-c/text_processing_pipeline.md) -- Character filters and token filters
 - [Training](./lindera-c/training.md) -- Training a model and exporting a dictionary from it

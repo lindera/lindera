@@ -155,7 +155,7 @@ Each of these functions returns a `LinderaStatus` and takes `LinderaError **erro
 | `lindera_tokenizer_builder_append_character_filter` | `kind`, `args_json` | Appends a character filter |
 | `lindera_tokenizer_builder_append_token_filter` | `kind`, `args_json` | Appends a token filter |
 
-`kind` is the name of a filter, and `args_json` its arguments as a JSON object; an empty text (`NULL, 0`) is no arguments. Text that is not a JSON object is `LINDERA_STATUS_INVALID_ARGUMENT`. The filters run in the order they were appended. A name or arguments a filter does not accept are reported when the tokenizer is built. The filters and their arguments are listed in [Filters](../lindera-analysis/filters.md).
+`kind` is the name of a filter, and `args_json` its arguments as a JSON object; an empty text (`NULL, 0`) is no arguments. Text that is not a JSON object is `LINDERA_STATUS_INVALID_ARGUMENT`. The filters run in the order they were appended. A name or arguments a filter does not accept are reported when the tokenizer is built. [Text Processing Pipeline](./text_processing_pipeline.md) shows the filters at work, and all of them are listed with their arguments in [Filters](../lindera-analysis/filters.md).
 
 With IPADIC, the break characters and the skipping of whitespace give:
 
