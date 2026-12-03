@@ -1105,7 +1105,7 @@ jobs:
     uses: ./.github/workflows/test-crate.yml
     with:
       crate: lindera-binding
-      features: "--features embed-ipadic,embed-ko-dic,dependency"
+      features: "--features embed-ipadic,embed-ko-dic,dependency,train"
       dictionaries: "ipadic ko-dic"
       lint: true
 
@@ -1201,8 +1201,8 @@ jobs:
         if: runner.os != 'Windows'
         run: make test-lindera-c
 
-      # The Windows runners are not documented to have make: the two commands
-      # of `make test-lindera-c`, with the features the Makefile sets.
+      # The Windows runners are not documented to have make: the three
+      # commands of `make test-lindera-c`, with the features the Makefile sets.
       - name: Run the Rust tests and the C tests (Windows)
         if: runner.os == 'Windows'
         run: |
@@ -1212,6 +1212,7 @@ jobs:
             exit 1
           fi
           cargo test -p lindera-c --features "$features"
+          cargo test -p lindera-c --no-default-features --lib
           LINDERA_C_TEST_FEATURES="$features" scripts/test_lindera_c.sh
 
       # clippy, with `--all-targets` so the test code is linted too, as

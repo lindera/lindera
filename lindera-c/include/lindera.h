@@ -171,6 +171,13 @@ typedef struct LinderaTokenizer LinderaTokenizer;
 typedef struct LinderaTokenizerBuilder LinderaTokenizerBuilder;
 
 /**
+ * The settings of a training: the files it reads and writes, and how it
+ * regularizes and stops. `lindera_trainer_config_new` makes one with the
+ * default values and `lindera_trainer_config_free` frees it.
+ */
+typedef struct LinderaTrainerConfig LinderaTrainerConfig;
+
+/**
  * A user dictionary that is loaded: words a program adds to those of a
  * dictionary. `lindera_user_dictionary_load` and
  * `lindera_user_dictionary_load_for` give one and
@@ -1990,6 +1997,286 @@ LinderaStatus lindera_tokenizer_tokenize_nbest_batch(const struct LinderaTokeniz
                                                      struct LinderaResult **out_result,
                                                      struct LinderaNbestBatch *out_batch,
                                                      struct LinderaError **error);
+
+/**
+ * Makes the settings of a training, with the default values: a
+ * regularization coefficient of 1.0, at most 100 iterations, as many
+ * threads as the machine has CPUs, L2 regularization, an Elastic Net L1
+ * ratio of 0.5 and a convergence tolerance of 5e-5. The files have no
+ * default. Null when the library panics.
+ */
+struct LinderaTrainerConfig *lindera_trainer_config_new(void);
+
+/**
+ * Frees the settings of a training. Null does nothing.
+ *
+ * # Safety
+ *
+ * `config` is null or settings a function of this library gave, which were
+ * not freed before.
+ */
+void lindera_trainer_config_free(struct LinderaTrainerConfig *config);
+
+/**
+ * Sets the seed lexicon: a CSV file of the words the dictionary starts
+ * from. `path` is `path_len` bytes of UTF-8; the empty text takes the file
+ * out of the settings.
+ *
+ * # Safety
+ *
+ * `config` is null or settings that were not freed. `path` is null with a
+ * `path_len` of 0, or points to `path_len` readable bytes. `error` is null
+ * or a pointer the function may write a pointer through.
+ */
+LinderaStatus lindera_trainer_config_set_seed(struct LinderaTrainerConfig *config,
+                                              const uint8_t *path,
+                                              size_t path_len,
+                                              struct LinderaError **error);
+
+/**
+ * Sets the training corpus: text annotated with the words and their
+ * features. `path` is `path_len` bytes of UTF-8; the empty text takes the
+ * file out of the settings.
+ *
+ * # Safety
+ *
+ * `config` is null or settings that were not freed. `path` is null with a
+ * `path_len` of 0, or points to `path_len` readable bytes. `error` is null
+ * or a pointer the function may write a pointer through.
+ */
+LinderaStatus lindera_trainer_config_set_corpus(struct LinderaTrainerConfig *config,
+                                                const uint8_t *path,
+                                                size_t path_len,
+                                                struct LinderaError **error);
+
+/**
+ * Sets the character definition (`char.def`). `path` is `path_len` bytes
+ * of UTF-8; the empty text takes the file out of the settings.
+ *
+ * # Safety
+ *
+ * `config` is null or settings that were not freed. `path` is null with a
+ * `path_len` of 0, or points to `path_len` readable bytes. `error` is null
+ * or a pointer the function may write a pointer through.
+ */
+LinderaStatus lindera_trainer_config_set_char_def(struct LinderaTrainerConfig *config,
+                                                  const uint8_t *path,
+                                                  size_t path_len,
+                                                  struct LinderaError **error);
+
+/**
+ * Sets the unknown word definition (`unk.def`). `path` is `path_len` bytes
+ * of UTF-8; the empty text takes the file out of the settings.
+ *
+ * # Safety
+ *
+ * `config` is null or settings that were not freed. `path` is null with a
+ * `path_len` of 0, or points to `path_len` readable bytes. `error` is null
+ * or a pointer the function may write a pointer through.
+ */
+LinderaStatus lindera_trainer_config_set_unk_def(struct LinderaTrainerConfig *config,
+                                                 const uint8_t *path,
+                                                 size_t path_len,
+                                                 struct LinderaError **error);
+
+/**
+ * Sets the feature definition (`feature.def`): the templates of the
+ * features the model learns. `path` is `path_len` bytes of UTF-8; the empty
+ * text takes the file out of the settings.
+ *
+ * # Safety
+ *
+ * `config` is null or settings that were not freed. `path` is null with a
+ * `path_len` of 0, or points to `path_len` readable bytes. `error` is null
+ * or a pointer the function may write a pointer through.
+ */
+LinderaStatus lindera_trainer_config_set_feature_def(struct LinderaTrainerConfig *config,
+                                                     const uint8_t *path,
+                                                     size_t path_len,
+                                                     struct LinderaError **error);
+
+/**
+ * Sets the rewrite rules (`rewrite.def`). `path` is `path_len` bytes of
+ * UTF-8; the empty text takes the file out of the settings.
+ *
+ * # Safety
+ *
+ * `config` is null or settings that were not freed. `path` is null with a
+ * `path_len` of 0, or points to `path_len` readable bytes. `error` is null
+ * or a pointer the function may write a pointer through.
+ */
+LinderaStatus lindera_trainer_config_set_rewrite_def(struct LinderaTrainerConfig *config,
+                                                     const uint8_t *path,
+                                                     size_t path_len,
+                                                     struct LinderaError **error);
+
+/**
+ * Sets the model file the training writes. Its directory is made if it is
+ * not there. `path` is `path_len` bytes of UTF-8; the empty text takes the
+ * file out of the settings.
+ *
+ * # Safety
+ *
+ * `config` is null or settings that were not freed. `path` is null with a
+ * `path_len` of 0, or points to `path_len` readable bytes. `error` is null
+ * or a pointer the function may write a pointer through.
+ */
+LinderaStatus lindera_trainer_config_set_output(struct LinderaTrainerConfig *config,
+                                                const uint8_t *path,
+                                                size_t path_len,
+                                                struct LinderaError **error);
+
+/**
+ * Sets the regularization coefficient: a finite number, 0 or more. With L2,
+ * MeCab's `-c C` is `1 / C`, so the default, 1.0, is MeCab's `-c 1.0`. Zero
+ * disables regularization for every type.
+ *
+ * Fails with `LINDERA_STATUS_INVALID_ARGUMENT`, and changes nothing, for a
+ * value outside the range.
+ *
+ * # Safety
+ *
+ * `config` is null or settings that were not freed. `error` is null or a
+ * pointer the function may write a pointer through.
+ */
+LinderaStatus lindera_trainer_config_set_lambda(struct LinderaTrainerConfig *config,
+                                                double lambda,
+                                                struct LinderaError **error);
+
+/**
+ * Sets the maximum number of iterations: 1 or more.
+ *
+ * Fails with `LINDERA_STATUS_INVALID_ARGUMENT`, and changes nothing, for 0.
+ *
+ * # Safety
+ *
+ * `config` is null or settings that were not freed. `error` is null or a
+ * pointer the function may write a pointer through.
+ */
+LinderaStatus lindera_trainer_config_set_max_iter(struct LinderaTrainerConfig *config,
+                                                  uint64_t max_iter,
+                                                  struct LinderaError **error);
+
+/**
+ * Sets the maximum number of threads. 0, the default, is as many as the
+ * machine has CPUs.
+ *
+ * # Safety
+ *
+ * `config` is null or settings that were not freed. `error` is null or a
+ * pointer the function may write a pointer through.
+ */
+LinderaStatus lindera_trainer_config_set_max_threads(struct LinderaTrainerConfig *config,
+                                                     size_t max_threads,
+                                                     struct LinderaError **error);
+
+/**
+ * Sets the regularization type by its name: `l1`, `l2` (the default) or
+ * `elasticnet` (also spelled `elastic_net` and `elastic-net`), in any ASCII
+ * case. `name` is `name_len` bytes of UTF-8.
+ *
+ * Fails with `LINDERA_STATUS_INVALID_ARGUMENT`, and changes nothing, for
+ * any other name, and with `LINDERA_STATUS_RUNTIME` in a library that was
+ * built without the feature `train`.
+ *
+ * # Safety
+ *
+ * `config` is null or settings that were not freed. `name` is null with a
+ * `name_len` of 0, or points to `name_len` readable bytes. `error` is null
+ * or a pointer the function may write a pointer through.
+ */
+LinderaStatus lindera_trainer_config_set_regularization(struct LinderaTrainerConfig *config,
+                                                        const uint8_t *name,
+                                                        size_t name_len,
+                                                        struct LinderaError **error);
+
+/**
+ * Sets the L1 ratio of Elastic Net regularization: a number between 0 and
+ * 1, which is used only with that type. Zero uses only L2; one uses only
+ * L1.
+ *
+ * Fails with `LINDERA_STATUS_INVALID_ARGUMENT`, and changes nothing, for a
+ * value outside the range.
+ *
+ * # Safety
+ *
+ * `config` is null or settings that were not freed. `error` is null or a
+ * pointer the function may write a pointer through.
+ */
+LinderaStatus lindera_trainer_config_set_elastic_net_l1_ratio(struct LinderaTrainerConfig *config,
+                                                              double ratio,
+                                                              struct LinderaError **error);
+
+/**
+ * Sets the tolerance of the convergence test: a finite number, 0 or more.
+ * Training stops before the maximum number of iterations once the relative
+ * change of the objective stays below it for 3 iterations in a row. Zero
+ * disables the test.
+ *
+ * Fails with `LINDERA_STATUS_INVALID_ARGUMENT`, and changes nothing, for a
+ * value outside the range.
+ *
+ * # Safety
+ *
+ * `config` is null or settings that were not freed. `error` is null or a
+ * pointer the function may write a pointer through.
+ */
+LinderaStatus lindera_trainer_config_set_eta(struct LinderaTrainerConfig *config,
+                                             double eta,
+                                             struct LinderaError **error);
+
+/**
+ * Trains a model from an annotated corpus and writes it to the output file
+ * of the settings, as `lindera dictionary train` does. The call returns
+ * when the training is over, and writes its progress to the standard
+ * output.
+ *
+ * Fails with `LINDERA_STATUS_INVALID_ARGUMENT` when `config` is null or
+ * one of its seven files is not set, with `LINDERA_STATUS_IO` when an input
+ * file does not exist or the model cannot be written, and with
+ * `LINDERA_STATUS_RUNTIME` when the files cannot be loaded or the training
+ * fails, and in a library that was built without the feature `train`.
+ *
+ * # Safety
+ *
+ * `config` is null or settings that were not freed. `error` is null or a
+ * pointer the function may write a pointer through.
+ */
+LinderaStatus lindera_trainer_train(const struct LinderaTrainerConfig *config,
+                                    struct LinderaError **error);
+
+/**
+ * Writes the source files of a dictionary from a trained model, as
+ * `lindera dictionary export` does: `lex.csv`, `matrix.def`, `unk.def`,
+ * `char.def`, `feature.def`, `rewrite.def`, `left-id.def` and
+ * `right-id.def`. `lindera_dictionary_build` builds a dictionary from
+ * them.
+ *
+ * `model` is the path of the model file `lindera_trainer_train` wrote, and
+ * `output_dir` the directory to write the files to. `metadata` is the path
+ * of a `metadata.json` to update with the values of the model and write
+ * with the files, or the empty text (`NULL, 0`) for none. The paths are
+ * UTF-8. The files that were written are listed on the standard output.
+ *
+ * Fails with `LINDERA_STATUS_INVALID_ARGUMENT` when a path is not UTF-8,
+ * with `LINDERA_STATUS_IO` when the model or the metadata does not exist,
+ * and with `LINDERA_STATUS_RUNTIME` when the model cannot be loaded or the
+ * files cannot be written, and in a library that was built without the
+ * feature `train`.
+ *
+ * # Safety
+ *
+ * Each path is null with a length of 0, or points to that many readable
+ * bytes. `error` is null or a pointer the function may write a pointer
+ * through.
+ */
+LinderaStatus lindera_trainer_export(const uint8_t *model,
+                                     size_t model_len,
+                                     const uint8_t *output_dir,
+                                     size_t output_dir_len,
+                                     const uint8_t *metadata,
+                                     size_t metadata_len,
+                                     struct LinderaError **error);
 
 /**
  * The version of Lindera, as text that ends with a NUL (for example

@@ -52,6 +52,14 @@ foreach(file IN ITEMS "${LINDERA_TEST_FIXTURE}/metadata.json" "${LINDERA_TEST_KO
     endif()
 endforeach()
 
+# The files of a small training: a seed lexicon, a corpus, the definitions and
+# a metadata.
+get_filename_component(LINDERA_TEST_TRAINING
+    "${CMAKE_CURRENT_SOURCE_DIR}/../../../resources/training" ABSOLUTE)
+if(NOT EXISTS "${LINDERA_TEST_TRAINING}/corpus.txt")
+    message(FATAL_ERROR "${LINDERA_TEST_TRAINING}/corpus.txt does not exist.")
+endif()
+
 # test_threads.c starts threads (pthread, or the threads of Windows).
 find_package(Threads REQUIRED)
 
@@ -184,6 +192,7 @@ function(lindera_add_test name)
             "LINDERA_TEST_USER_DICTIONARY=\"${LINDERA_TEST_USER_DICTIONARY}\""
             "LINDERA_TEST_FIXTURE=\"${LINDERA_TEST_FIXTURE}\""
             "LINDERA_TEST_KO_DIC_METADATA=\"${LINDERA_TEST_KO_DIC_METADATA}\""
+            "LINDERA_TEST_TRAINING=\"${LINDERA_TEST_TRAINING}\""
             "LINDERA_TEST_OUTPUT=\"${output}\"")
         add_test(NAME "${variant}.${name}" COMMAND ${LINDERA_TEST_LAUNCHER} $<TARGET_FILE:${target}>)
         if(WIN32 AND variant STREQUAL "shared")
@@ -204,6 +213,7 @@ lindera_add_test(modes)
 lindera_add_test(forms)
 lindera_add_test(metadata)
 lindera_add_test(build)
+lindera_add_test(training)
 lindera_add_test(dependency)
 lindera_add_test(threads)
 
@@ -257,5 +267,32 @@ else()
 endif()
 if(LINDERA_SANITIZE)
     set_tests_properties(example.build_dictionary PROPERTIES
+        ENVIRONMENT "ASAN_OPTIONS=detect_leaks=1;UBSAN_OPTIONS=halt_on_error=1")
+endif()
+
+# lindera-c/examples/train_dictionary.c is the program of the page of the
+# documentation on training: it trains a model from the files of
+# resources/training, exports the source files of a dictionary, builds the
+# dictionary and tokenizes with it. Its exit code and what it prints are two
+# tests, as for the other examples. The library writes the progress of the
+# training before the tokens, which are the end of the output.
+add_executable(example_train_dictionary ../../examples/train_dictionary.c)
+target_link_libraries(example_train_dictionary PRIVATE lindera_shared)
+set(example_output "${CMAKE_CURRENT_BINARY_DIR}/output/example_train_dictionary")
+file(MAKE_DIRECTORY "${example_output}")
+add_test(NAME example.train_dictionary
+    COMMAND ${LINDERA_TEST_LAUNCHER} $<TARGET_FILE:example_train_dictionary>
+        "${LINDERA_TEST_TRAINING}" "${example_output}/checked")
+if(WIN32)
+    set_tests_properties(example.train_dictionary PROPERTIES
+        ENVIRONMENT_MODIFICATION "PATH=path_list_prepend:${LINDERA_PREFIX}/bin")
+else()
+    add_test(NAME example.train_dictionary.output
+        COMMAND example_train_dictionary "${LINDERA_TEST_TRAINING}" "${example_output}/printed")
+    set_tests_properties(example.train_dictionary.output PROPERTIES PASS_REGULAR_EXPRESSION
+        "これ\t名詞,代名詞,一般,[*],[*],[*],これ,コレ,コレ\nは\t助詞,係助詞,[*],[*],[*],[*],は,ハ,ワ\n外国\t名詞,一般,[*],[*],[*],[*],外国,ガイコク,ガイコク\n人\t名詞,接尾,一般,[*],[*],[*],人,ジン,ジン\n参政\t名詞,サ変接続,[*],[*],[*],[*],参政,サンセイ,サンセイ\n権\t名詞,接尾,一般,[*],[*],[*],権,ケン,ケン\nです\t助動詞,[*],[*],[*],特殊・デス,基本形,です,デス,デス\n。\t記号,句点,[*],[*],[*],[*],。,。,。\nEOS\n")
+endif()
+if(LINDERA_SANITIZE)
+    set_tests_properties(example.train_dictionary PROPERTIES
         ENVIRONMENT "ASAN_OPTIONS=detect_leaks=1;UBSAN_OPTIONS=halt_on_error=1")
 endif()
