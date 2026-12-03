@@ -1,4 +1,6 @@
-# scripts/test_lindera_c.sh is run by Git Bash on Windows (the job of lindera-c
-# in regression.yml), which reads a script with LF line endings only, whatever
-# core.autocrlf is in the checkout.
+# The scripts of lindera-c are run by Git Bash on Windows (the jobs of
+# lindera-c in regression.yml and in release.yml), which reads a script with
+# LF line endings only, whatever core.autocrlf is in the checkout.
 scripts/test_lindera_c.sh text eol=lf
+scripts/build_lindera_c_archive.sh text eol=lf
+scripts/check_lindera_c_archive.sh text eol=lf

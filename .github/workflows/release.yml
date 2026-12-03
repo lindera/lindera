@@ -428,6 +428,34 @@ jobs:
   # the release. Each build of a binding, and of the CLI, waits for the test of
   # its crate, so that a failing test does not start its builds; the
   # dictionaries, the longest builds, wait for nothing (#1413).
+  # The C API: the Rust unit tests, with and without the features, and the C
+  # tests against the installed library (scripts/test_lindera_c.sh), with the
+  # sanitizers. The header of the archives is the one in the repository, so it
+  # must be what cbindgen makes from the sources.
+  test-lindera-c:
+    name: Test lindera-c
+    needs: [format]
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Run checkout
+        uses: actions/checkout@v7
+
+      - name: Set up Rust
+        uses: ./.github/actions/setup-rust
+
+      - name: Cache Cargo
+        uses: Swatinem/rust-cache@v2
+
+      - name: Set up cbindgen and cargo-c
+        uses: ./.github/actions/setup-lindera-c-tools
+
+      - name: Check that the header is up to date
+        run: make check-header-lindera-c
+
+      - name: Run the Rust tests and the C tests
+        run: make test-lindera-c
+
   build-dictionary:
     name: Build Dictionary (${{ matrix.dictionary.name }})
     strategy:
@@ -1164,6 +1192,90 @@ jobs:
   # model for UniDic is trained with the dictionary build-dictionary has
   # just built, from its artifact: nothing embeds UniDic here, as embedding
   # UniDic CWJ or CSJ takes 8 to 11 GiB of memory to compile.
+  # The archives of the C API (#1538): for each target, the header, the
+  # libraries and the pkg-config file as cargo-c installs them, in a zip that
+  # is extracted and used as a user uses it before it is uploaded
+  # (scripts/check_lindera_c_archive.sh): its files are those of the target,
+  # and the examples are compiled against it, linked with each of its
+  # libraries and run. The targets are those of the command (`build`) but the
+  # two musl ones: a shared library is not built for musl, and a program that
+  # links the static one needs an unwinder the archive would have to ship.
+  # aarch64-pc-windows-msvc is built on an x86_64 runner, which links its
+  # programs and cannot run them.
+  build-lindera-c:
+    name: Build the C library for ${{ matrix.platform.target }}
+    needs: [test-lindera-c]
+    strategy:
+      fail-fast: false
+      matrix:
+        platform:
+          - runner: ubuntu-latest
+            target: x86_64-unknown-linux-gnu
+            check: run
+          - runner: ubuntu-24.04-arm
+            target: aarch64-unknown-linux-gnu
+            check: run
+          - runner: macos-latest
+            target: aarch64-apple-darwin
+            check: run
+          - runner: macos-15-intel
+            target: x86_64-apple-darwin
+            check: run
+          - runner: windows-latest
+            target: x86_64-pc-windows-msvc
+            check: run
+          - runner: windows-latest
+            target: aarch64-pc-windows-msvc
+            check: link
+    runs-on: ${{ matrix.platform.runner }}
+    timeout-minutes: 45
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - name: Run checkout
+        uses: actions/checkout@v7
+
+      - name: Set up Rust
+        uses: ./.github/actions/setup-rust
+        with:
+          target: ${{ matrix.platform.target }}
+
+      - name: Cache Cargo
+        uses: Swatinem/rust-cache@v2
+        with:
+          key: lindera-c-${{ matrix.platform.target }}
+
+      - name: Set up cbindgen and cargo-c
+        uses: ./.github/actions/setup-lindera-c-tools
+
+      # The bare version (7.3.0), as in the names of the other assets.
+      - name: Get version
+        id: get_version
+        run: |
+          VERSION=$(cargo metadata --no-deps --format-version=1 | jq -r '.packages[] | select(.name=="lindera-c") | .version')
+          echo "version=${VERSION}" >> "$GITHUB_OUTPUT"
+
+      - name: Build the archive
+        env:
+          TARGET: ${{ matrix.platform.target }}
+          VERSION: ${{ steps.get_version.outputs.version }}
+        run: scripts/build_lindera_c_archive.sh "$TARGET" "$VERSION" dist
+
+      - name: Check the archive
+        env:
+          TARGET: ${{ matrix.platform.target }}
+          VERSION: ${{ steps.get_version.outputs.version }}
+          CHECK: ${{ matrix.platform.check }}
+        run: scripts/check_lindera_c_archive.sh "dist/lindera-c-${TARGET}-${VERSION}.zip" "$TARGET" "$CHECK"
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v7
+        with:
+          name: lindera-c-${{ matrix.platform.target }}
+          path: dist/lindera-c-${{ matrix.platform.target }}-${{ steps.get_version.outputs.version }}.zip
+          if-no-files-found: error
+
   build-dependency-model:
     name: Build the dependency model (${{ matrix.dictionary }})
     needs: [test-lindera-dependency, build-dictionary]
@@ -1293,6 +1405,7 @@ jobs:
         test-lindera-ruby,
         test-lindera-php,
         test-lindera-wasm,
+        test-lindera-c,
         build-dictionary,
         build-dependency-model,
         build,
@@ -1302,6 +1415,7 @@ jobs:
         build-php-binaries,
         build-wasm,
         build-lindera-nodejs,
+        build-lindera-c,
       ]
     runs-on: ubuntu-latest
     timeout-minutes: 20
@@ -1329,6 +1443,13 @@ jobs:
         uses: actions/download-artifact@v8
         with:
           pattern: cli-*
+          merge-multiple: true
+          path: release-assets
+
+      - name: Download the archives of the C library
+        uses: actions/download-artifact@v8
+        with:
+          pattern: lindera-c-*
           merge-multiple: true
           path: release-assets
 
