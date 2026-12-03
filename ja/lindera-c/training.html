@@ -1,0 +1,530 @@
+<!DOCTYPE HTML>
+<html lang="ja" class="light" dir="ltr">
+    <head>
+        <!-- Book generated using mdBook -->
+        <meta charset="UTF-8">
+        <title>学習 - Lindera ドキュメント</title>
+
+
+        <!-- Custom HTML head -->
+        
+        <meta name="description" content="">
+        <meta name="viewport" content="width=device-width, initial-scale=1">
+        <meta name="theme-color" content="#ffffff">
+
+        <link rel="icon" href="../favicon.svg">
+        <link rel="shortcut icon" href="../favicon.png">
+        <link rel="stylesheet" href="../css/variables.css">
+        <link rel="stylesheet" href="../css/general.css">
+        <link rel="stylesheet" href="../css/chrome.css">
+        <link rel="stylesheet" href="../css/print.css" media="print">
+
+        <!-- Fonts -->
+        <link rel="stylesheet" href="../FontAwesome/css/font-awesome.css">
+        <link rel="stylesheet" href="../fonts/fonts.css">
+
+        <!-- Highlight.js Stylesheets -->
+        <link rel="stylesheet" href="../highlight.css">
+        <link rel="stylesheet" href="../tomorrow-night.css">
+        <link rel="stylesheet" href="../ayu-highlight.css">
+
+        <!-- Custom theme stylesheets -->
+
+    </head>
+    <body class="sidebar-visible no-js">
+    <div id="body-container">
+        <!-- Provide site root to javascript -->
+        <script>
+            var path_to_root = "../";
+            var default_theme = window.matchMedia("(prefers-color-scheme: dark)").matches ? "navy" : "light";
+        </script>
+
+        <!-- Work around some values being stored in localStorage wrapped in quotes -->
+        <script>
+            try {
+                var theme = localStorage.getItem('mdbook-theme');
+                var sidebar = localStorage.getItem('mdbook-sidebar');
+
+                if (theme.startsWith('"') && theme.endsWith('"')) {
+                    localStorage.setItem('mdbook-theme', theme.slice(1, theme.length - 1));
+                }
+
+                if (sidebar.startsWith('"') && sidebar.endsWith('"')) {
+                    localStorage.setItem('mdbook-sidebar', sidebar.slice(1, sidebar.length - 1));
+                }
+            } catch (e) { }
+        </script>
+
+        <!-- Set the theme before any content is loaded, prevents flash -->
+        <script>
+            var theme;
+            try { theme = localStorage.getItem('mdbook-theme'); } catch(e) { }
+            if (theme === null || theme === undefined) { theme = default_theme; }
+            var html = document.querySelector('html');
+            html.classList.remove('light')
+            html.classList.add(theme);
+            var body = document.querySelector('body');
+            body.classList.remove('no-js')
+            body.classList.add('js');
+        </script>
+
+        <input type="checkbox" id="sidebar-toggle-anchor" class="hidden">
+
+        <!-- Hide / unhide sidebar before it is displayed -->
+        <script>
+            var body = document.querySelector('body');
+            var sidebar = null;
+            var sidebar_toggle = document.getElementById("sidebar-toggle-anchor");
+            if (document.body.clientWidth >= 1080) {
+                try { sidebar = localStorage.getItem('mdbook-sidebar'); } catch(e) { }
+                sidebar = sidebar || 'visible';
+            } else {
+                sidebar = 'hidden';
+            }
+            sidebar_toggle.checked = sidebar === 'visible';
+            body.classList.remove('sidebar-visible');
+            body.classList.add("sidebar-" + sidebar);
+        </script>
+
+        <nav id="sidebar" class="sidebar" aria-label="Table of contents">
+            <div class="sidebar-scrollbox">
+                <ol class="chapter"><li class="chapter-item expanded "><a href="../index.html"><strong aria-hidden="true">1.</strong> はじめに</a></li><li class="chapter-item expanded "><a href="../architecture.html"><strong aria-hidden="true">2.</strong> アーキテクチャ</a></li><li class="spacer"></li><li class="chapter-item expanded "><a href="../getting_started.html"><strong aria-hidden="true">3.</strong> はじめる</a></li><li><ol class="section"><li class="chapter-item expanded "><a href="../getting_started/installation.html"><strong aria-hidden="true">3.1.</strong> インストール</a></li><li class="chapter-item expanded "><a href="../getting_started/environment_variables.html"><strong aria-hidden="true">3.2.</strong> 環境変数</a></li><li class="chapter-item expanded "><a href="../getting_started/quickstart.html"><strong aria-hidden="true">3.3.</strong> クイックスタート</a></li><li class="chapter-item expanded "><a href="../getting_started/examples.html"><strong aria-hidden="true">3.4.</strong> サンプル</a></li><li class="spacer"></li></ol></li><li class="chapter-item expanded "><a href="../concepts.html"><strong aria-hidden="true">4.</strong> 基本概念</a></li><li><ol class="section"><li class="chapter-item expanded "><a href="../concepts/morphological_analysis.html"><strong aria-hidden="true">4.1.</strong> 形態素解析</a></li><li class="chapter-item expanded "><a href="../concepts/dictionaries.html"><strong aria-hidden="true">4.2.</strong> 辞書</a></li><li class="chapter-item expanded "><a href="../concepts/tokenization.html"><strong aria-hidden="true">4.3.</strong> トークナイズ</a></li><li class="chapter-item expanded "><a href="../concepts/user_dictionary.html"><strong aria-hidden="true">4.4.</strong> ユーザー辞書</a></li><li class="chapter-item expanded "><a href="../concepts/filters.html"><strong aria-hidden="true">4.5.</strong> フィルタ</a></li><li class="spacer"></li></ol></li><li class="chapter-item expanded "><a href="../lindera-crf.html"><strong aria-hidden="true">5.</strong> Lindera CRF</a></li><li><ol class="section"><li class="chapter-item expanded "><a href="../lindera-crf/architecture.html"><strong aria-hidden="true">5.1.</strong> アーキテクチャ</a></li><li class="chapter-item expanded "><a href="../lindera-crf/api_reference.html"><strong aria-hidden="true">5.2.</strong> APIリファレンス</a></li></ol></li><li class="chapter-item expanded "><a href="../lindera-dictionary.html"><strong aria-hidden="true">6.</strong> Lindera Dictionary</a></li><li><ol class="section"><li class="chapter-item expanded "><a href="../lindera-dictionary/architecture.html"><strong aria-hidden="true">6.1.</strong> アーキテクチャ</a></li><li class="chapter-item expanded "><a href="../lindera-dictionary/api_reference.html"><strong aria-hidden="true">6.2.</strong> APIリファレンス</a></li></ol></li><li class="chapter-item expanded "><a href="../lindera-trainer.html"><strong aria-hidden="true">7.</strong> Lindera Trainer</a></li><li><ol class="section"><li class="chapter-item expanded "><a href="../lindera-trainer/architecture.html"><strong aria-hidden="true">7.1.</strong> アーキテクチャ</a></li><li class="chapter-item expanded "><a href="../lindera-trainer/api_reference.html"><strong aria-hidden="true">7.2.</strong> APIリファレンス</a></li></ol></li><li class="chapter-item expanded "><a href="../lindera.html"><strong aria-hidden="true">8.</strong> Lindera ライブラリ</a></li><li><ol class="section"><li class="chapter-item expanded "><a href="../lindera/segmenter.html"><strong aria-hidden="true">8.1.</strong> セグメンタ</a></li><li class="chapter-item expanded "><a href="../lindera/error_handling.html"><strong aria-hidden="true">8.2.</strong> エラーハンドリング</a></li><li class="chapter-item expanded "><a href="../lindera/api_reference.html"><strong aria-hidden="true">8.3.</strong> APIリファレンス</a></li></ol></li><li class="chapter-item expanded "><a href="../lindera-analysis.html"><strong aria-hidden="true">9.</strong> Lindera Analysis</a></li><li><ol class="section"><li class="chapter-item expanded "><a href="../lindera-analysis/configuration.html"><strong aria-hidden="true">9.1.</strong> 設定</a></li><li class="chapter-item expanded "><a href="../lindera-analysis/filters.html"><strong aria-hidden="true">9.2.</strong> フィルタ</a></li><li class="chapter-item expanded "><a href="../lindera-analysis/architecture.html"><strong aria-hidden="true">9.3.</strong> アーキテクチャ</a></li><li class="chapter-item expanded "><a href="../lindera-analysis/api_reference.html"><strong aria-hidden="true">9.4.</strong> APIリファレンス</a></li></ol></li><li class="chapter-item expanded "><a href="../lindera-dependency.html"><strong aria-hidden="true">10.</strong> Lindera Dependency</a></li><li><ol class="section"><li class="chapter-item expanded "><a href="../lindera-dependency/installation.html"><strong aria-hidden="true">10.1.</strong> インストール</a></li><li class="chapter-item expanded "><a href="../lindera-dependency/quickstart.html"><strong aria-hidden="true">10.2.</strong> クイックスタート</a></li><li class="chapter-item expanded "><a href="../lindera-dependency/reading_the_result.html"><strong aria-hidden="true">10.3.</strong> 結果の読み方と使い方</a></li><li class="chapter-item expanded "><a href="../lindera-dependency/architecture.html"><strong aria-hidden="true">10.4.</strong> アーキテクチャ</a></li><li class="chapter-item expanded "><a href="../lindera-dependency/chunking.html"><strong aria-hidden="true">10.5.</strong> 文節の区切り</a></li><li class="chapter-item expanded "><a href="../lindera-dependency/parsing.html"><strong aria-hidden="true">10.6.</strong> 係り受けの解析</a></li><li class="chapter-item expanded "><a href="../lindera-dependency/model_file.html"><strong aria-hidden="true">10.7.</strong> モデルファイル</a></li><li class="chapter-item expanded "><a href="../lindera-dependency/cabocha_models.html"><strong aria-hidden="true">10.8.</strong> CaboCha のモデル</a></li><li class="chapter-item expanded "><a href="../lindera-dependency/command_line.html"><strong aria-hidden="true">10.9.</strong> コマンドライン</a></li><li class="chapter-item expanded "><a href="../lindera-dependency/token_filter.html"><strong aria-hidden="true">10.10.</strong> トークンフィルター</a></li><li class="chapter-item expanded "><a href="../lindera-dependency/head_and_function_word.html"><strong aria-hidden="true">10.11.</strong> 主辞と機能語</a></li><li class="chapter-item expanded "><a href="../lindera-dependency/training_data.html"><strong aria-hidden="true">10.12.</strong> 学習データ</a></li><li class="chapter-item expanded "><a href="../lindera-dependency/evaluation.html"><strong aria-hidden="true">10.13.</strong> 評価</a></li><li class="chapter-item expanded "><a href="../lindera-dependency/api_reference.html"><strong aria-hidden="true">10.14.</strong> API リファレンス</a></li></ol></li><li class="chapter-item expanded "><a href="../lindera-cli.html"><strong aria-hidden="true">11.</strong> Lindera CLI</a></li><li><ol class="section"><li class="chapter-item expanded "><a href="../lindera-cli/installation.html"><strong aria-hidden="true">11.1.</strong> インストール</a></li><li class="chapter-item expanded "><a href="../lindera-cli/commands.html"><strong aria-hidden="true">11.2.</strong> コマンド</a></li><li class="chapter-item expanded "><a href="../lindera-cli/tutorial.html"><strong aria-hidden="true">11.3.</strong> チュートリアル</a></li></ol></li><li class="chapter-item expanded "><a href="../lindera-c.html"><strong aria-hidden="true">12.</strong> Lindera C</a></li><li><ol class="section"><li class="chapter-item expanded "><a href="../lindera-c/installation.html"><strong aria-hidden="true">12.1.</strong> インストール</a></li><li class="chapter-item expanded "><a href="../lindera-c/quickstart.html"><strong aria-hidden="true">12.2.</strong> クイックスタート</a></li><li class="chapter-item expanded "><a href="../lindera-c/tokenizer_api.html"><strong aria-hidden="true">12.3.</strong> トークナイザー API</a></li><li class="chapter-item expanded "><a href="../lindera-c/dictionary_management.html"><strong aria-hidden="true">12.4.</strong> 辞書管理</a></li><li class="chapter-item expanded "><a href="../lindera-c/training.html" class="active"><strong aria-hidden="true">12.5.</strong> 学習</a></li></ol></li><li class="chapter-item expanded "><a href="../lindera-python.html"><strong aria-hidden="true">13.</strong> Lindera Python</a></li><li><ol class="section"><li class="chapter-item expanded "><a href="../lindera-python/installation.html"><strong aria-hidden="true">13.1.</strong> インストール</a></li><li class="chapter-item expanded "><a href="../lindera-python/quickstart.html"><strong aria-hidden="true">13.2.</strong> クイックスタート</a></li><li class="chapter-item expanded "><a href="../lindera-python/tokenizer_api.html"><strong aria-hidden="true">13.3.</strong> トークナイザー API</a></li><li class="chapter-item expanded "><a href="../lindera-python/dictionary_management.html"><strong aria-hidden="true">13.4.</strong> 辞書管理</a></li><li class="chapter-item expanded "><a href="../lindera-python/text_processing_pipeline.html"><strong aria-hidden="true">13.5.</strong> テキスト処理パイプライン</a></li><li class="chapter-item expanded "><a href="../lindera-python/training.html"><strong aria-hidden="true">13.6.</strong> 学習</a></li></ol></li><li class="chapter-item expanded "><a href="../lindera-nodejs.html"><strong aria-hidden="true">14.</strong> Lindera Node.js</a></li><li><ol class="section"><li class="chapter-item expanded "><a href="../lindera-nodejs/installation.html"><strong aria-hidden="true">14.1.</strong> インストール</a></li><li class="chapter-item expanded "><a href="../lindera-nodejs/quickstart.html"><strong aria-hidden="true">14.2.</strong> クイックスタート</a></li><li class="chapter-item expanded "><a href="../lindera-nodejs/tokenizer_api.html"><strong aria-hidden="true">14.3.</strong> トークナイザー API</a></li><li class="chapter-item expanded "><a href="../lindera-nodejs/dictionary_management.html"><strong aria-hidden="true">14.4.</strong> 辞書管理</a></li><li class="chapter-item expanded "><a href="../lindera-nodejs/text_processing_pipeline.html"><strong aria-hidden="true">14.5.</strong> テキスト処理パイプライン</a></li><li class="chapter-item expanded "><a href="../lindera-nodejs/training.html"><strong aria-hidden="true">14.6.</strong> 学習</a></li></ol></li><li class="chapter-item expanded "><a href="../lindera-ruby.html"><strong aria-hidden="true">15.</strong> Lindera Ruby</a></li><li><ol class="section"><li class="chapter-item expanded "><a href="../lindera-ruby/installation.html"><strong aria-hidden="true">15.1.</strong> インストール</a></li><li class="chapter-item expanded "><a href="../lindera-ruby/quickstart.html"><strong aria-hidden="true">15.2.</strong> クイックスタート</a></li><li class="chapter-item expanded "><a href="../lindera-ruby/tokenizer_api.html"><strong aria-hidden="true">15.3.</strong> トークナイザー API</a></li><li class="chapter-item expanded "><a href="../lindera-ruby/dictionary_management.html"><strong aria-hidden="true">15.4.</strong> 辞書管理</a></li><li class="chapter-item expanded "><a href="../lindera-ruby/text_processing_pipeline.html"><strong aria-hidden="true">15.5.</strong> テキスト処理パイプライン</a></li><li class="chapter-item expanded "><a href="../lindera-ruby/training.html"><strong aria-hidden="true">15.6.</strong> 学習</a></li></ol></li><li class="chapter-item expanded "><a href="../lindera-php.html"><strong aria-hidden="true">16.</strong> Lindera PHP</a></li><li><ol class="section"><li class="chapter-item expanded "><a href="../lindera-php/installation.html"><strong aria-hidden="true">16.1.</strong> インストール</a></li><li class="chapter-item expanded "><a href="../lindera-php/quickstart.html"><strong aria-hidden="true">16.2.</strong> クイックスタート</a></li><li class="chapter-item expanded "><a href="../lindera-php/tokenizer_api.html"><strong aria-hidden="true">16.3.</strong> トークナイザー API</a></li><li class="chapter-item expanded "><a href="../lindera-php/dictionary_management.html"><strong aria-hidden="true">16.4.</strong> 辞書管理</a></li><li class="chapter-item expanded "><a href="../lindera-php/text_processing_pipeline.html"><strong aria-hidden="true">16.5.</strong> テキスト処理パイプライン</a></li><li class="chapter-item expanded "><a href="../lindera-php/training.html"><strong aria-hidden="true">16.6.</strong> 学習</a></li></ol></li><li class="chapter-item expanded "><a href="../lindera-wasm.html"><strong aria-hidden="true">17.</strong> Lindera WASM</a></li><li><ol class="section"><li class="chapter-item expanded "><a href="../lindera-wasm/installation.html"><strong aria-hidden="true">17.1.</strong> インストール</a></li><li class="chapter-item expanded "><a href="../lindera-wasm/quickstart.html"><strong aria-hidden="true">17.2.</strong> クイックスタート</a></li><li class="chapter-item expanded "><a href="../lindera-wasm/tokenizer_api.html"><strong aria-hidden="true">17.3.</strong> トークナイザー API</a></li><li class="chapter-item expanded "><a href="../lindera-wasm/dictionary_management.html"><strong aria-hidden="true">17.4.</strong> 辞書管理</a></li><li class="chapter-item expanded "><a href="../lindera-wasm/browser_usage.html"><strong aria-hidden="true">17.5.</strong> ブラウザでの使用</a></li><li class="chapter-item expanded "><a href="../lindera-wasm/opfs.html"><strong aria-hidden="true">17.6.</strong> OPFS 辞書ストレージ</a></li><li class="spacer"></li></ol></li><li class="chapter-item expanded "><a href="../lindera-ipadic.html"><strong aria-hidden="true">18.</strong> Lindera IPADIC</a></li><li><ol class="section"><li class="chapter-item expanded "><a href="../lindera-ipadic/dictionary_format.html"><strong aria-hidden="true">18.1.</strong> 辞書フォーマット</a></li><li class="chapter-item expanded "><a href="../lindera-ipadic/build.html"><strong aria-hidden="true">18.2.</strong> ビルド</a></li><li class="chapter-item expanded "><a href="../lindera-ipadic/examples.html"><strong aria-hidden="true">18.3.</strong> 使用例</a></li></ol></li><li class="chapter-item expanded "><a href="../lindera-ipadic-neologd.html"><strong aria-hidden="true">19.</strong> Lindera IPADIC NEologd</a></li><li><ol class="section"><li class="chapter-item expanded "><a href="../lindera-ipadic-neologd/dictionary_format.html"><strong aria-hidden="true">19.1.</strong> 辞書フォーマット</a></li><li class="chapter-item expanded "><a href="../lindera-ipadic-neologd/build.html"><strong aria-hidden="true">19.2.</strong> ビルド</a></li><li class="chapter-item expanded "><a href="../lindera-ipadic-neologd/examples.html"><strong aria-hidden="true">19.3.</strong> 使用例</a></li></ol></li><li class="chapter-item expanded "><a href="../lindera-unidic.html"><strong aria-hidden="true">20.</strong> Lindera UniDic</a></li><li><ol class="section"><li class="chapter-item expanded "><a href="../lindera-unidic/dictionary_format.html"><strong aria-hidden="true">20.1.</strong> 辞書フォーマット</a></li><li class="chapter-item expanded "><a href="../lindera-unidic/build.html"><strong aria-hidden="true">20.2.</strong> ビルド</a></li><li class="chapter-item expanded "><a href="../lindera-unidic/examples.html"><strong aria-hidden="true">20.3.</strong> 使用例</a></li></ol></li><li class="chapter-item expanded "><a href="../lindera-unidic-cwj.html"><strong aria-hidden="true">21.</strong> Lindera UniDic CWJ</a></li><li><ol class="section"><li class="chapter-item expanded "><a href="../lindera-unidic-cwj/dictionary_format.html"><strong aria-hidden="true">21.1.</strong> 辞書フォーマット</a></li><li class="chapter-item expanded "><a href="../lindera-unidic-cwj/build.html"><strong aria-hidden="true">21.2.</strong> ビルド</a></li><li class="chapter-item expanded "><a href="../lindera-unidic-cwj/examples.html"><strong aria-hidden="true">21.3.</strong> 使用例</a></li></ol></li><li class="chapter-item expanded "><a href="../lindera-unidic-csj.html"><strong aria-hidden="true">22.</strong> Lindera UniDic CSJ</a></li><li><ol class="section"><li class="chapter-item expanded "><a href="../lindera-unidic-csj/dictionary_format.html"><strong aria-hidden="true">22.1.</strong> 辞書フォーマット</a></li><li class="chapter-item expanded "><a href="../lindera-unidic-csj/build.html"><strong aria-hidden="true">22.2.</strong> ビルド</a></li><li class="chapter-item expanded "><a href="../lindera-unidic-csj/examples.html"><strong aria-hidden="true">22.3.</strong> 使用例</a></li></ol></li><li class="chapter-item expanded "><a href="../lindera-sudachidict.html"><strong aria-hidden="true">23.</strong> Lindera SudachiDict</a></li><li><ol class="section"><li class="chapter-item expanded "><a href="../lindera-sudachidict/dictionary_format.html"><strong aria-hidden="true">23.1.</strong> 辞書フォーマット</a></li><li class="chapter-item expanded "><a href="../lindera-sudachidict/build.html"><strong aria-hidden="true">23.2.</strong> ビルド</a></li><li class="chapter-item expanded "><a href="../lindera-sudachidict/examples.html"><strong aria-hidden="true">23.3.</strong> 使用例</a></li></ol></li><li class="chapter-item expanded "><a href="../lindera-jumandic.html"><strong aria-hidden="true">24.</strong> Lindera JUMAN 辞書</a></li><li><ol class="section"><li class="chapter-item expanded "><a href="../lindera-jumandic/dictionary_format.html"><strong aria-hidden="true">24.1.</strong> 辞書フォーマット</a></li><li class="chapter-item expanded "><a href="../lindera-jumandic/build.html"><strong aria-hidden="true">24.2.</strong> ビルド</a></li><li class="chapter-item expanded "><a href="../lindera-jumandic/examples.html"><strong aria-hidden="true">24.3.</strong> 使用例</a></li></ol></li><li class="chapter-item expanded "><a href="../lindera-ko-dic.html"><strong aria-hidden="true">25.</strong> Lindera ko-dic</a></li><li><ol class="section"><li class="chapter-item expanded "><a href="../lindera-ko-dic/dictionary_format.html"><strong aria-hidden="true">25.1.</strong> 辞書フォーマット</a></li><li class="chapter-item expanded "><a href="../lindera-ko-dic/build.html"><strong aria-hidden="true">25.2.</strong> ビルド</a></li><li class="chapter-item expanded "><a href="../lindera-ko-dic/examples.html"><strong aria-hidden="true">25.3.</strong> 使用例</a></li></ol></li><li class="chapter-item expanded "><a href="../lindera-cc-cedict.html"><strong aria-hidden="true">26.</strong> Lindera CC-CEDICT</a></li><li><ol class="section"><li class="chapter-item expanded "><a href="../lindera-cc-cedict/dictionary_format.html"><strong aria-hidden="true">26.1.</strong> 辞書フォーマット</a></li><li class="chapter-item expanded "><a href="../lindera-cc-cedict/build.html"><strong aria-hidden="true">26.2.</strong> ビルド</a></li><li class="chapter-item expanded "><a href="../lindera-cc-cedict/examples.html"><strong aria-hidden="true">26.3.</strong> 使用例</a></li></ol></li><li class="chapter-item expanded "><a href="../lindera-jieba.html"><strong aria-hidden="true">27.</strong> Lindera Jieba</a></li><li><ol class="section"><li class="chapter-item expanded "><a href="../lindera-jieba/dictionary_format.html"><strong aria-hidden="true">27.1.</strong> 辞書フォーマット</a></li><li class="chapter-item expanded "><a href="../lindera-jieba/build.html"><strong aria-hidden="true">27.2.</strong> ビルド</a></li><li class="chapter-item expanded "><a href="../lindera-jieba/examples.html"><strong aria-hidden="true">27.3.</strong> 使用例</a></li></ol></li><li class="chapter-item expanded "><a href="../sudachidict.html"><strong aria-hidden="true">28.</strong> SudachiDict（カスタムビルド）</a></li><li class="spacer"></li><li class="chapter-item expanded "><a href="../migration_v3_to_v4.html"><strong aria-hidden="true">29.</strong> v3 から v4 への移行</a></li><li class="chapter-item expanded "><a href="../migration_v4_to_v5.html"><strong aria-hidden="true">30.</strong> v4 から v5 への移行</a></li><li class="chapter-item expanded "><a href="../migration_v5_to_v6.html"><strong aria-hidden="true">31.</strong> v5 から v6 への移行</a></li><li class="chapter-item expanded "><a href="../migration_v6_to_v7.html"><strong aria-hidden="true">32.</strong> v6 から v7 への移行</a></li><li class="chapter-item expanded "><a href="../migration_v7_0_to_v7_1.html"><strong aria-hidden="true">33.</strong> v7.0 から v7.1 への移行</a></li><li class="chapter-item expanded "><a href="../migration_v7_1_to_v7_2.html"><strong aria-hidden="true">34.</strong> v7.1 から v7.2 への移行</a></li><li class="chapter-item expanded "><a href="../migration_v7_2_to_v7_3.html"><strong aria-hidden="true">35.</strong> v7.2 から v7.3 への移行</a></li><li class="spacer"></li><li class="chapter-item expanded "><a href="../development.html"><strong aria-hidden="true">36.</strong> 開発ガイド</a></li><li><ol class="section"><li class="chapter-item expanded "><a href="../development/build_and_test.html"><strong aria-hidden="true">36.1.</strong> ビルドとテスト</a></li><li class="chapter-item expanded "><a href="../development/feature_flags.html"><strong aria-hidden="true">36.2.</strong> Feature フラグ</a></li><li class="chapter-item expanded "><a href="../development/project_structure.html"><strong aria-hidden="true">36.3.</strong> プロジェクト構成</a></li><li class="chapter-item expanded "><a href="../development/training_pipeline.html"><strong aria-hidden="true">36.4.</strong> 学習パイプライン</a></li><li class="chapter-item expanded "><a href="../development/dictionary_release.html"><strong aria-hidden="true">36.5.</strong> 辞書のリリース</a></li><li class="chapter-item expanded "><a href="../development/dependency_design.html"><strong aria-hidden="true">36.6.</strong> 設計メモ: 係り受け解析</a></li><li class="chapter-item expanded "><a href="../development/contributing.html"><strong aria-hidden="true">36.7.</strong> 貢献ガイド</a></li></ol></li></ol>
+            </div>
+            <div id="sidebar-resize-handle" class="sidebar-resize-handle">
+                <div class="sidebar-resize-indicator"></div>
+            </div>
+        </nav>
+
+        <!-- Track and set sidebar scroll position -->
+        <script>
+            var sidebarScrollbox = document.querySelector('#sidebar .sidebar-scrollbox');
+            sidebarScrollbox.addEventListener('click', function(e) {
+                if (e.target.tagName === 'A') {
+                    sessionStorage.setItem('sidebar-scroll', sidebarScrollbox.scrollTop);
+                }
+            }, { passive: true });
+            var sidebarScrollTop = sessionStorage.getItem('sidebar-scroll');
+            sessionStorage.removeItem('sidebar-scroll');
+            if (sidebarScrollTop) {
+                // preserve sidebar scroll position when navigating via links within sidebar
+                sidebarScrollbox.scrollTop = sidebarScrollTop;
+            } else {
+                // scroll sidebar to current active section when navigating via "next/previous chapter" buttons
+                var activeSection = document.querySelector('#sidebar .active');
+                if (activeSection) {
+                    activeSection.scrollIntoView({ block: 'center' });
+                }
+            }
+        </script>
+
+        <div id="page-wrapper" class="page-wrapper">
+
+            <div class="page">
+                                <div id="menu-bar-hover-placeholder"></div>
+                <div id="menu-bar" class="menu-bar sticky">
+                    <div class="left-buttons">
+                        <label id="sidebar-toggle" class="icon-button" for="sidebar-toggle-anchor" title="Toggle Table of Contents" aria-label="Toggle Table of Contents" aria-controls="sidebar">
+                            <i class="fa fa-bars"></i>
+                        </label>
+                        <button id="theme-toggle" class="icon-button" type="button" title="Change theme" aria-label="Change theme" aria-haspopup="true" aria-expanded="false" aria-controls="theme-list">
+                            <i class="fa fa-paint-brush"></i>
+                        </button>
+                        <ul id="theme-list" class="theme-popup" aria-label="Themes" role="menu">
+                            <li role="none"><button role="menuitem" class="theme" id="light">Light</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="rust">Rust</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="coal">Coal</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="navy">Navy</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="ayu">Ayu</button></li>
+                        </ul>
+                        <button id="search-toggle" class="icon-button" type="button" title="Search. (Shortkey: s)" aria-label="Toggle Searchbar" aria-expanded="false" aria-keyshortcuts="S" aria-controls="searchbar">
+                            <i class="fa fa-search"></i>
+                        </button>
+                    </div>
+
+                    <h1 class="menu-title">Lindera ドキュメント</h1>
+
+                    <div class="right-buttons">
+                        <a href="../print.html" title="Print this book" aria-label="Print this book">
+                            <i id="print-button" class="fa fa-print"></i>
+                        </a>
+                        <a href="https://github.com/lindera/lindera" title="Git repository" aria-label="Git repository">
+                            <i id="git-repository-button" class="fa fa-github"></i>
+                        </a>
+
+                    </div>
+                </div>
+
+                <div id="search-wrapper" class="hidden">
+                    <form id="searchbar-outer" class="searchbar-outer">
+                        <input type="search" id="searchbar" name="searchbar" placeholder="Search this book ..." aria-controls="searchresults-outer" aria-describedby="searchresults-header">
+                    </form>
+                    <div id="searchresults-outer" class="searchresults-outer hidden">
+                        <div id="searchresults-header" class="searchresults-header"></div>
+                        <ul id="searchresults">
+                        </ul>
+                    </div>
+                </div>
+
+                <!-- Apply ARIA attributes after the sidebar and the sidebar toggle button are added to the DOM -->
+                <script>
+                    document.getElementById('sidebar-toggle').setAttribute('aria-expanded', sidebar === 'visible');
+                    document.getElementById('sidebar').setAttribute('aria-hidden', sidebar !== 'visible');
+                    Array.from(document.querySelectorAll('#sidebar a')).forEach(function(link) {
+                        link.setAttribute('tabIndex', sidebar === 'visible' ? 0 : -1);
+                    });
+                </script>
+
+                <div id="content" class="content">
+                    <main>
+                        <h1 id="学習"><a class="header" href="#学習">学習</a></h1>
+<p><code>lindera.h</code> の、アノテーション付きコーパスから辞書を学習する関数です。<code>lindera dictionary train</code> と <code>lindera dictionary export</code> にあたります。学習は 3 つの手順で進みます。</p>
+<ol>
+<li><code>lindera_trainer_train</code> が、シード辞書とコーパスからモデル（CRF）を学習し、ファイルに書き出します。</li>
+<li><code>lindera_trainer_export</code> が、モデルから辞書のソースファイルを書き出します。</li>
+<li><a href="./dictionary_management.html#%E8%BE%9E%E6%9B%B8%E3%81%AE%E3%83%93%E3%83%AB%E3%83%89"><code>lindera_dictionary_build</code></a> が、ソースファイルから辞書をビルドします。</li>
+</ol>
+<p>関数に共通する規則（オブジェクトを誰が解放するか、エラーをどう返すか、テキストをどう渡すか）は、<a href="../lindera-c.html#api-%E3%81%AE%E8%A6%8F%E5%89%87">Lindera C</a> にあります。以下のプロトタイプでは、テキストは <code>const uint8_t *ptr, size_t len</code> の 2 つの引数で渡します。<code>len</code> バイトの UTF-8 で、末尾の NUL は要りません。パスもテキストです。</p>
+<h2 id="feature-の-train"><a class="header" href="#feature-の-train">feature の train</a></h2>
+<p>学習には feature の <code>train</code> が要ります。この feature は、ライブラリのデフォルトのビルドに入っています（<a href="./installation.html#feature-%E3%83%95%E3%83%A9%E3%82%B0">Feature フラグ</a>を参照）。この feature なしでビルドしたライブラリも、同じ関数を持ちます。その場合、<code>lindera_trainer_train</code>、<code>lindera_trainer_export</code>、<code>lindera_trainer_config_set_regularization</code> は <code>LINDERA_STATUS_RUNTIME</code> で失敗します。プログラムは、<code>lindera_has_feature</code> でどちらのライブラリかを調べられます（<code>"train"</code>）。</p>
+<h2 id="linderatrainerconfig"><a class="header" href="#linderatrainerconfig">LinderaTrainerConfig</a></h2>
+<p>学習の設定です。読み書きするファイルと、正則化と停止の条件を持ちます。</p>
+<pre><code class="language-c">LinderaTrainerConfig *lindera_trainer_config_new(void);
+void lindera_trainer_config_free(LinderaTrainerConfig *config);
+</code></pre>
+<p><code>lindera_trainer_config_new</code> は、デフォルトの値で、ファイルを持たない設定を作ります。設定は、呼び出し側が <code>lindera_trainer_config_free</code> で解放します。</p>
+<p>学習は 6 つのファイルを読み、1 つのファイルを書きます。それぞれに、パスを設定する関数 <code>lindera_trainer_config_set_&lt;file&gt;</code> があります。引数は、次の関数と同じです：</p>
+<pre><code class="language-c">LinderaStatus lindera_trainer_config_set_seed(LinderaTrainerConfig *config, const uint8_t *path,
+                                              size_t path_len, LinderaError **error);
+</code></pre>
+<div class="table-wrapper"><table><thead><tr><th>ファイル</th><th>内容</th></tr></thead><tbody>
+<tr><td><code>seed</code></td><td>シード辞書。辞書の出発点になる語の CSV</td></tr>
+<tr><td><code>corpus</code></td><td>学習コーパス。語とその素性をアノテーションしたテキスト</td></tr>
+<tr><td><code>char_def</code></td><td>文字定義（<code>char.def</code>）</td></tr>
+<tr><td><code>unk_def</code></td><td>未知語定義（<code>unk.def</code>）</td></tr>
+<tr><td><code>feature_def</code></td><td>素性定義（<code>feature.def</code>）。モデルが学習する素性のテンプレート</td></tr>
+<tr><td><code>rewrite_def</code></td><td>書き換え規則（<code>rewrite.def</code>）</td></tr>
+<tr><td><code>output</code></td><td>学習が書き出すモデルファイル。ディレクトリは、無ければ作られる</td></tr>
+</tbody></table>
+</div>
+<p>空のテキスト（<code>NULL, 0</code>）を渡すと、そのファイルが設定から外れます。</p>
+<p>そのほかの設定には、デフォルトがあります：</p>
+<pre><code class="language-c">LinderaStatus lindera_trainer_config_set_lambda(LinderaTrainerConfig *config, double lambda,
+                                                LinderaError **error);
+LinderaStatus lindera_trainer_config_set_max_iter(LinderaTrainerConfig *config, uint64_t max_iter,
+                                                  LinderaError **error);
+LinderaStatus lindera_trainer_config_set_max_threads(LinderaTrainerConfig *config,
+                                                     size_t max_threads, LinderaError **error);
+LinderaStatus lindera_trainer_config_set_regularization(LinderaTrainerConfig *config,
+                                                        const uint8_t *name, size_t name_len,
+                                                        LinderaError **error);
+LinderaStatus lindera_trainer_config_set_elastic_net_l1_ratio(LinderaTrainerConfig *config,
+                                                              double ratio, LinderaError **error);
+LinderaStatus lindera_trainer_config_set_eta(LinderaTrainerConfig *config, double eta,
+                                             LinderaError **error);
+</code></pre>
+<div class="table-wrapper"><table><thead><tr><th>設定</th><th>デフォルト</th><th>内容</th></tr></thead><tbody>
+<tr><td><code>lambda</code></td><td>1.0</td><td>正則化係数。有限で 0 以上。0 は、どの種類でも正則化なし。L2 では MeCab の <code>-c C</code> が <code>1 / C</code> にあたるので、1.0 は MeCab の <code>-c 1.0</code></td></tr>
+<tr><td><code>max_iter</code></td><td>100</td><td>最大の反復回数。1 以上。目的関数が収束すれば、それより前に止まる（<code>eta</code> を参照）</td></tr>
+<tr><td><code>max_threads</code></td><td>0</td><td>最大のスレッド数。0 は、マシンの CPU の数</td></tr>
+<tr><td><code>regularization</code></td><td><code>l2</code></td><td>正則化の種類の名前。<code>l1</code>、<code>l2</code>、<code>elasticnet</code> のどれかで、大文字と小文字は区別しない（<code>elastic_net</code> と <code>elastic-net</code> も Elastic Net）。<code>lindera dictionary train --regularization</code> と同じ</td></tr>
+<tr><td><code>elastic_net_l1_ratio</code></td><td>0.5</td><td>Elastic Net の正則化の L1 の比。0 から 1。0 は L2 だけ、1 は L1 だけ。<code>elasticnet</code> のときだけ使う</td></tr>
+<tr><td><code>eta</code></td><td>5e-5</td><td>収束判定の許容誤差。有限で 0 以上。目的関数の相対的な変化が 3 回続けてこれを下回ると、<code>max_iter</code> より前に止まる。0 は判定なし</td></tr>
+</tbody></table>
+</div>
+<p>範囲の外の値と、正則化の種類でない名前は、設定するときに <code>LINDERA_STATUS_INVALID_ARGUMENT</code> で失敗し、設定は変わりません。メッセージに範囲が入ります（<code>lambda must be a finite number &gt;= 0, got -0.5</code>）。</p>
+<p>Lindera 6 のデフォルトの設定（係数 0.01 の L1、収束判定なし）で学習するには、次のようにします：</p>
+<pre><code class="language-c">lindera_trainer_config_set_regularization(config, (const uint8_t *)"l1", 2, &amp;error);
+lindera_trainer_config_set_lambda(config, 0.01, &amp;error);
+lindera_trainer_config_set_eta(config, 0.0, &amp;error);
+</code></pre>
+<h2 id="モデルの学習"><a class="header" href="#モデルの学習">モデルの学習</a></h2>
+<pre><code class="language-c">LinderaStatus lindera_trainer_train(const LinderaTrainerConfig *config, LinderaError **error);
+</code></pre>
+<p><code>lindera_trainer_train</code> は、設定のファイルからモデルを学習し、設定の出力ファイルに書き出します。呼び出しは、学習が終わると戻ります。</p>
+<div class="table-wrapper"><table><thead><tr><th>失敗する場合</th><th>ステータス</th></tr></thead><tbody>
+<tr><td><code>config</code> が <code>NULL</code>、または 7 つのファイルのどれかが設定されていない（<code>seed is not set</code>）</td><td><code>LINDERA_STATUS_INVALID_ARGUMENT</code></td></tr>
+<tr><td>入力ファイルが存在しない（<code>corpus file does not exist: /path/to/corpus.txt</code>）、またはモデルを書き出せない</td><td><code>LINDERA_STATUS_IO</code></td></tr>
+<tr><td>ファイルを読み込めない、または学習が失敗する</td><td><code>LINDERA_STATUS_RUNTIME</code></td></tr>
+</tbody></table>
+</div>
+<p>ファイルは学習を始める前に確かめるので、ファイルが無いときはすぐに失敗します。</p>
+<p>学習は、ほかのバインディングの学習の関数と同じく、進み具合を標準出力に書き（<code>Training with 3 examples...</code>、<code>Model saved to /tmp/model.dat</code>）、反復ごとの 1 行を標準エラー出力に書きます。</p>
+<h2 id="辞書のソースファイルの書き出し"><a class="header" href="#辞書のソースファイルの書き出し">辞書のソースファイルの書き出し</a></h2>
+<pre><code class="language-c">LinderaStatus lindera_trainer_export(const uint8_t *model, size_t model_len,
+                                     const uint8_t *output_dir, size_t output_dir_len,
+                                     const uint8_t *metadata, size_t metadata_len,
+                                     LinderaError **error);
+</code></pre>
+<p><code>lindera_trainer_export</code> は、モデルから辞書のソースファイルを、ディレクトリ <code>output_dir</code> に書き出します。書き出すのは <code>lex.csv</code>、<code>matrix.def</code>、<code>unk.def</code>、<code>char.def</code>、<code>feature.def</code>、<code>rewrite.def</code>、<code>left-id.def</code>、<code>right-id.def</code> です。<code>model</code> は、<code>lindera_trainer_train</code> が書き出したファイルです。</p>
+<p><code>metadata</code> は <code>metadata.json</code> のパスです。空のテキスト（<code>NULL, 0</code>）は、メタデータなしです。メタデータを渡すと、関数はそれをモデルの値（<code>default_word_cost</code> と、モデルの学習の条件を記録する <code>model_info</code> の節）で更新し、ほかのファイルと一緒に書き出します。書き出したディレクトリは、そのまま辞書にビルドできます。</p>
+<p>呼び出しは、モデルかメタデータが存在しないとき <code>LINDERA_STATUS_IO</code> で（<code>Model file does not exist: /path/to/model.dat</code>）、ファイルがモデルでないときと、ファイルを書き出せないとき <code>LINDERA_STATUS_RUNTIME</code> で失敗します。書き出したファイルの一覧は、標準出力に書かれます。</p>
+<h2 id="コーパスからトークナイザーまで"><a class="header" href="#コーパスからトークナイザーまで">コーパスからトークナイザーまで</a></h2>
+<p>次のプログラムは <code>lindera-c/examples/train_dictionary.c</code> です。モデルを学習し、辞書のソースファイルを書き出し、辞書をビルドして、その辞書でテキストをトークナイズします：</p>
+<pre><code class="language-c">/* Trains a model from an annotated corpus, exports the source files of a
+ * dictionary from it, builds the dictionary, and tokenizes a text with it:
+ * what `lindera dictionary train`, `export` and `build` do.
+ *
+ *     train_dictionary &lt;training directory&gt; &lt;output directory&gt; [&lt;text&gt;]
+ *
+ * &lt;training directory&gt; holds seed.csv, corpus.txt, char.def, unk.def,
+ * feature.def, rewrite.def and metadata.json. The model (model.dat), the
+ * source files (source/) and the dictionary (dictionary/) are written under
+ * &lt;output directory&gt;. &lt;text&gt; is UTF-8.
+ */
+
+#include &lt;stdio.h&gt;
+#include &lt;string.h&gt;
+
+#include "lindera.h"
+
+/* The longest path this program builds. */
+#define PATH_SIZE 4096
+
+/* Prints what failed with the message of the error, frees the error, and
+ * returns the exit code of a failure. */
+static int fail(const char *what, LinderaStatus status, LinderaError *error) {
+    LinderaStr message = lindera_error_message(error);
+
+    fprintf(stderr, "%s: %s: %.*s\n", what, lindera_status_name(status), (int)message.len,
+            (const char *)message.ptr);
+    lindera_error_free(error);
+    return 1;
+}
+
+/* Writes `&lt;dir&gt;/&lt;name&gt;` to `path`, which has PATH_SIZE bytes, and returns
+ * its length. A path that does not fit is the empty text, which the library
+ * refuses where it needs a file. */
+static size_t join(char *path, const char *dir, const char *name) {
+    int length = snprintf(path, PATH_SIZE, "%s/%s", dir, name);
+
+    if (length &lt; 0 || length &gt;= PATH_SIZE) {
+        path[0] = '\0';
+        return 0;
+    }
+    return (size_t)length;
+}
+
+/* Trains a model from the files of `training` and writes it to `model`. */
+static LinderaStatus train(const char *training, const char *model, LinderaError **error) {
+    LinderaTrainerConfig *config = lindera_trainer_config_new();
+    LinderaStatus status = LINDERA_STATUS_OK;
+    char path[PATH_SIZE];
+    size_t len;
+
+    /* The six files a training reads, and the one it writes. */
+    len = join(path, training, "seed.csv");
+    status = lindera_trainer_config_set_seed(config, (const uint8_t *)path, len, error);
+    if (status == LINDERA_STATUS_OK) {
+        len = join(path, training, "corpus.txt");
+        status = lindera_trainer_config_set_corpus(config, (const uint8_t *)path, len, error);
+    }
+    if (status == LINDERA_STATUS_OK) {
+        len = join(path, training, "char.def");
+        status = lindera_trainer_config_set_char_def(config, (const uint8_t *)path, len, error);
+    }
+    if (status == LINDERA_STATUS_OK) {
+        len = join(path, training, "unk.def");
+        status = lindera_trainer_config_set_unk_def(config, (const uint8_t *)path, len, error);
+    }
+    if (status == LINDERA_STATUS_OK) {
+        len = join(path, training, "feature.def");
+        status = lindera_trainer_config_set_feature_def(config, (const uint8_t *)path, len, error);
+    }
+    if (status == LINDERA_STATUS_OK) {
+        len = join(path, training, "rewrite.def");
+        status = lindera_trainer_config_set_rewrite_def(config, (const uint8_t *)path, len, error);
+    }
+    if (status == LINDERA_STATUS_OK) {
+        status = lindera_trainer_config_set_output(config, (const uint8_t *)model, strlen(model), error);
+    }
+    /* The other settings have defaults: L2 regularization with a coefficient
+     * of 1.0, and at most 100 iterations, which is set here to show how. */
+    if (status == LINDERA_STATUS_OK) {
+        status = lindera_trainer_config_set_max_iter(config, 100, error);
+    }
+    if (status == LINDERA_STATUS_OK) {
+        status = lindera_trainer_train(config, error);
+    }
+    lindera_trainer_config_free(config);
+    return status;
+}
+
+int main(int argc, char **argv) {
+    const char *text = argc &gt; 3 ? argv[3] : "これは外国人参政権です。";
+    const char *training;
+    const char *output;
+    char model[PATH_SIZE];
+    char source[PATH_SIZE];
+    char built[PATH_SIZE];
+    char path[PATH_SIZE];
+    size_t len;
+    LinderaMetadata *metadata = NULL;
+    LinderaDictionary *dictionary = NULL;
+    LinderaTokenizer *tokenizer = NULL;
+    LinderaResult *result = NULL;
+    LinderaTokens tokens;
+    LinderaError *error = NULL;
+    LinderaStatus status;
+    size_t i;
+    size_t j;
+
+    if (argc &lt; 3) {
+        fprintf(stderr, "usage: train_dictionary &lt;training directory&gt; &lt;output directory&gt; [&lt;text&gt;]\n");
+        return 2;
+    }
+    training = argv[1];
+    output = argv[2];
+    /* A library can be built without the training. */
+    if (!lindera_has_feature((const uint8_t *)"train", 5)) {
+        fprintf(stderr, "this library was built without the feature train\n");
+        return 1;
+    }
+    join(model, output, "model.dat");
+    join(source, output, "source");
+    join(built, output, "dictionary");
+
+    /* 1. Train the model. */
+    status = train(training, model, &amp;error);
+    if (status != LINDERA_STATUS_OK) {
+        return fail("training", status, error);
+    }
+
+    /* 2. Export the source files of a dictionary from the model, with the
+     *    metadata.json of the training updated for them. */
+    len = join(path, training, "metadata.json");
+    status = lindera_trainer_export((const uint8_t *)model, strlen(model), (const uint8_t *)source,
+                                    strlen(source), (const uint8_t *)path, len, &amp;error);
+    if (status != LINDERA_STATUS_OK) {
+        return fail("lindera_trainer_export", status, error);
+    }
+
+    /* 3. Build the dictionary from the source files, with the metadata that
+     *    was exported with them. */
+    len = join(path, source, "metadata.json");
+    status = lindera_metadata_from_json_file((const uint8_t *)path, len, &amp;metadata, &amp;error);
+    if (status != LINDERA_STATUS_OK) {
+        return fail("lindera_metadata_from_json_file", status, error);
+    }
+    status = lindera_dictionary_build((const uint8_t *)source, strlen(source), (const uint8_t *)built,
+                                      strlen(built), metadata, NULL, 0, &amp;error);
+    lindera_metadata_free(metadata);
+    if (status != LINDERA_STATUS_OK) {
+        return fail("lindera_dictionary_build", status, error);
+    }
+
+    /* 4. Tokenize with the dictionary. */
+    status = lindera_dictionary_load((const uint8_t *)built, strlen(built), &amp;dictionary, &amp;error);
+    if (status != LINDERA_STATUS_OK) {
+        return fail("lindera_dictionary_load", status, error);
+    }
+    status = lindera_tokenizer_new(dictionary, NULL, NULL, NULL, 0, &amp;tokenizer, &amp;error);
+    lindera_dictionary_free(dictionary);
+    if (status != LINDERA_STATUS_OK) {
+        return fail("lindera_tokenizer_new", status, error);
+    }
+    status = lindera_tokenizer_tokenize(tokenizer, (const uint8_t *)text, strlen(text), &amp;result,
+                                        &amp;tokens, &amp;error);
+    if (status != LINDERA_STATUS_OK) {
+        lindera_tokenizer_free(tokenizer);
+        return fail("lindera_tokenizer_tokenize", status, error);
+    }
+    for (i = 0; i &lt; tokens.len; i++) {
+        const LinderaToken *token = &amp;tokens.tokens[i];
+
+        printf("%.*s\t", (int)token-&gt;surface.len, (const char *)token-&gt;surface.ptr);
+        for (j = 0; j &lt; token-&gt;details_len; j++) {
+            printf("%s%.*s", j == 0 ? "" : ",", (int)token-&gt;details[j].len,
+                   (const char *)token-&gt;details[j].ptr);
+        }
+        printf("\n");
+    }
+    printf("EOS\n");
+
+    lindera_result_free(result);
+    lindera_tokenizer_free(tokenizer);
+    return 0;
+}
+</code></pre>
+<p>インストールしたライブラリ（<a href="./installation.html">インストール</a>を参照）を使ってコンパイルし、学習用のファイルのディレクトリと、書き出す先のディレクトリを指定して実行します。リポジトリには、テスト用の小さな学習のファイルがあります：</p>
+<pre><code class="language-bash">export PKG_CONFIG_PATH="$PWD/dist/lib/pkgconfig"
+cc -o train_dictionary lindera-c/examples/train_dictionary.c $(pkg-config --cflags --libs lindera)
+LD_LIBRARY_PATH="$PWD/dist/lib" ./train_dictionary resources/training /tmp/lindera-example-training
+</code></pre>
+<p>学習は、まず進み具合を書きます。その行は、マシンによって変わります。出力の最後は、書き出したファイルとトークンです：</p>
+<pre><code class="language-text">Model saved to /tmp/lindera-example-training/model.dat
+Updated metadata.json with trained model values
+Dictionary files exported to: /tmp/lindera-example-training/source
+Files created:
+  - /tmp/lindera-example-training/source/lex.csv
+  - /tmp/lindera-example-training/source/matrix.def
+  - /tmp/lindera-example-training/source/unk.def
+  - /tmp/lindera-example-training/source/char.def
+  - /tmp/lindera-example-training/source/feature.def
+  - /tmp/lindera-example-training/source/rewrite.def
+  - /tmp/lindera-example-training/source/left-id.def
+  - /tmp/lindera-example-training/source/right-id.def
+  - /tmp/lindera-example-training/source/metadata.json
+これ    名詞,代名詞,一般,*,*,*,これ,コレ,コレ
+は    助詞,係助詞,*,*,*,*,は,ハ,ワ
+外国    名詞,一般,*,*,*,*,外国,ガイコク,ガイコク
+人    名詞,接尾,一般,*,*,*,人,ジン,ジン
+参政    名詞,サ変接続,*,*,*,*,参政,サンセイ,サンセイ
+権    名詞,接尾,一般,*,*,*,権,ケン,ケン
+です    助動詞,*,*,*,特殊・デス,基本形,です,デス,デス
+。    記号,句点,*,*,*,*,。,。,。
+EOS
+</code></pre>
+
+                    </main>
+
+                    <nav class="nav-wrapper" aria-label="Page navigation">
+                        <!-- Mobile navigation buttons -->
+                            <a rel="prev" href="../lindera-c/dictionary_management.html" class="mobile-nav-chapters previous" title="Previous chapter" aria-label="Previous chapter" aria-keyshortcuts="Left">
+                                <i class="fa fa-angle-left"></i>
+                            </a>
+
+                            <a rel="next prefetch" href="../lindera-python.html" class="mobile-nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
+                                <i class="fa fa-angle-right"></i>
+                            </a>
+
+                        <div style="clear: both"></div>
+                    </nav>
+                </div>
+            </div>
+
+            <nav class="nav-wide-wrapper" aria-label="Page navigation">
+                    <a rel="prev" href="../lindera-c/dictionary_management.html" class="nav-chapters previous" title="Previous chapter" aria-label="Previous chapter" aria-keyshortcuts="Left">
+                        <i class="fa fa-angle-left"></i>
+                    </a>
+
+                    <a rel="next prefetch" href="../lindera-python.html" class="nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
+                        <i class="fa fa-angle-right"></i>
+                    </a>
+            </nav>
+
+        </div>
+
+
+
+
+        <script>
+            window.playground_copyable = true;
+        </script>
+
+
+        <script src="../elasticlunr.min.js"></script>
+        <script src="../mark.min.js"></script>
+        <script src="../searcher.js"></script>
+
+        <script src="../clipboard.min.js"></script>
+        <script src="../highlight.js"></script>
+        <script src="../book.js"></script>
+
+        <!-- Custom JS scripts -->
+        <script src="../../mermaid.min.js"></script>
+        <script src="../../mermaid-init.js"></script>
+
+
+    </div>
+    </body>
+</html>
