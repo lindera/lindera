@@ -440,9 +440,11 @@ mod tests {
     use super::*;
     use crate::error::{
         LINDERA_STATUS_DICTIONARY, LINDERA_STATUS_INVALID_ARGUMENT, LINDERA_STATUS_IO,
-        LINDERA_STATUS_OK, LINDERA_STATUS_PARSE, lindera_error_free, lindera_error_message,
-        lindera_error_status,
+        lindera_error_free, lindera_error_message, lindera_error_status,
     };
+    // For the tests that load IPADIC.
+    #[cfg(feature = "embed-ipadic")]
+    use crate::error::{LINDERA_STATUS_OK, LINDERA_STATUS_PARSE};
 
     /// Loads a dictionary and returns the status, the handle and the
     /// message of the error, which is freed.

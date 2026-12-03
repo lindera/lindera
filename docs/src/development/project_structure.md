@@ -81,7 +81,7 @@ Command-line interface for tokenization, dictionary training, export, and buildi
 
 #### `lindera-binding`
 
-FFI-independent helpers shared by the C API (`lindera-c`) and all five language bindings (`lindera-python`, `lindera-nodejs`, `lindera-ruby`, `lindera-php`, `lindera-wasm`): a core tokenizer/schema/metadata layer that each binding wraps in its own language-native API. It depends on the `lindera` facade.
+FFI-independent helpers shared by the C API (`lindera-c`) and all five language bindings (`lindera-python`, `lindera-nodejs`, `lindera-ruby`, `lindera-php`, `lindera-wasm`): a core tokenizer/schema/metadata layer that each binding wraps in its own language-native API, and the training of a dictionary, which the C API calls (feature `train`). It depends on the `lindera` facade.
 
 ### Dictionary Crates
 

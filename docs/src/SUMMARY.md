@@ -71,6 +71,7 @@
     - [Quick Start](./lindera-c/quickstart.md)
     - [Tokenizer API](./lindera-c/tokenizer_api.md)
     - [Dictionary Management](./lindera-c/dictionary_management.md)
+    - [Training](./lindera-c/training.md)
 
 - [Lindera Python](./lindera-python.md)
     - [Installation](./lindera-python/installation.md)

@@ -16,6 +16,9 @@ license = { workspace = true }
 # benches in this crate; the bindings enable embedding via their own crates.
 embed-ipadic = ["lindera/embed-ipadic"]
 embed-ko-dic = ["lindera/embed-ko-dic"]
+# Training and exporting a dictionary (`trainer::train` and `trainer::export`,
+# #1538). The settings of a training and their checks need no feature.
+train = ["lindera/train", "dep:num_cpus"]
 # The token filter japanese_dependency (#1438): the bindings forward their
 # own `dependency` feature here, which is in their default builds (#1440).
 # Not in the default build of this crate.
@@ -29,6 +32,8 @@ embed-dependency-unidic-csj = ["dependency", "lindera/embed-dependency-unidic-cs
 
 [dependencies]
 lindera = { workspace = true, features = ["analysis"] }
+# The default number of threads of a training, as the bindings count them.
+num_cpus = { workspace = true, optional = true }
 serde_json = { workspace = true }
 
 [dev-dependencies]

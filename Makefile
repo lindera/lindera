@@ -151,7 +151,8 @@ TEST_FEATURES_lindera-dependency := --features train,embed-model-ipadic,embed-mo
 TEST_FEATURES_lindera-cli       := --features train,embed-ipadic,dependency
 # lindera-binding's dictionary features exist only for its tests and benches,
 # so build-lindera-binding keeps building without embedded dictionaries.
-TEST_FEATURES_lindera-binding   := --features embed-ipadic,embed-ko-dic,dependency
+# `train` is for the training the C API calls (trainer.rs).
+TEST_FEATURES_lindera-binding   := --features embed-ipadic,embed-ko-dic,dependency,train
 BUILD_FEATURES_lindera-segmenter := --features train
 BUILD_FEATURES_lindera          := --features train
 
@@ -284,8 +285,11 @@ format: ## Format all crates and the scripts outside them
 lint-%:
 	cargo clippy -p $* $(call test_features,$*) --all-targets -- -D warnings
 
+# The second line is the build without any feature, whose unit tests
+# test-lindera-c runs.
 lint-lindera-c: ## Lint lindera-c
 	cargo clippy -p lindera-c --features $(LINDERA_C_TEST_FEATURES) --all-targets -- -D warnings
+	cargo clippy -p lindera-c --no-default-features --all-targets -- -D warnings
 
 lint-lindera-python: setup-ruff ## Lint lindera-python
 	cargo clippy -p lindera-python --all-targets -- -D warnings
@@ -437,8 +441,13 @@ check-header-lindera-c: check-cbindgen-version ## Check that lindera-c/include/l
 
 # The C tests need cargo-c, CMake and a C and C++ compiler. On Linux they run
 # a second time with AddressSanitizer and UndefinedBehaviorSanitizer.
+#
+# The unit tests run a second time without any feature: the library has the
+# same functions in every build, and those of a feature it was built without
+# (the training) fail with a status of their own.
 test-lindera-c: ## Test lindera-c (Rust unit tests + C tests against the installed library)
 	cargo test -p lindera-c --features $(LINDERA_C_TEST_FEATURES)
+	cargo test -p lindera-c --no-default-features --lib
 	LINDERA_C_TEST_FEATURES=$(LINDERA_C_TEST_FEATURES) LINDERA_C_SANITIZE=$(if $(filter Linux,$(shell uname -s)),1,0) scripts/test_lindera_c.sh
 
 # The C tests once more under Valgrind, which finds what the sanitizers of
@@ -449,9 +458,10 @@ memcheck-lindera-c: ## Run the C tests of lindera-c under Valgrind (needs Valgri
 
 # The unit tests of lindera-c that touch no file and no dictionary, under
 # Miri: the packing of a result into its arrays, the strings, the guards, the
-# errors, the modes, the schema and the metadata (whose tests that read a
-# file are ignored under Miri). The periodic CI runs it.
-MIRI_TESTS_lindera-c = result:: string:: guard:: error:: mode:: schema:: metadata::
+# errors, the modes, the schema, the metadata and the settings of a training
+# (the tests that read a file are ignored under Miri). The periodic CI runs
+# it.
+MIRI_TESTS_lindera-c = result:: string:: guard:: error:: mode:: schema:: metadata:: trainer::
 
 miri-lindera-c: ## Run the unit tests of lindera-c that need no file under Miri (needs nightly with miri)
 	cargo +nightly miri test -p lindera-c --lib -- $(MIRI_TESTS_lindera-c)

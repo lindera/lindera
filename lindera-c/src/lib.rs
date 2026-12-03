@@ -63,6 +63,7 @@ mod string;
 #[cfg(feature = "test-hooks")]
 pub mod test_hooks;
 pub mod tokenizer;
+pub mod trainer;
 pub mod version;
 
 pub use string::{LinderaStr, LinderaStrs};

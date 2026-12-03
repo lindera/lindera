@@ -341,8 +341,9 @@ fn the_header_declares_the_exported_functions() {
 }
 
 /// Each example is quoted whole in a page of the documentation, in English
-/// and in Japanese: `examples/tokenize.c` in the quick start, and
-/// `examples/build_dictionary.c` in the page on dictionaries. The C tests
+/// and in Japanese: `examples/tokenize.c` in the quick start,
+/// `examples/build_dictionary.c` in the page on dictionaries, and
+/// `examples/train_dictionary.c` in the page on training. The C tests
 /// compile and run the examples, so a page that quotes one shows a program
 /// that works.
 #[test]
@@ -355,6 +356,7 @@ fn the_examples_are_quoted_in_the_documentation() {
             "examples/build_dictionary.c",
             "lindera-c/dictionary_management.md",
         ),
+        ("examples/train_dictionary.c", "lindera-c/training.md"),
     ] {
         let program = fs::read_to_string(root.join(example))
             .unwrap_or_else(|err| panic!("cannot read {example}: {err}"))

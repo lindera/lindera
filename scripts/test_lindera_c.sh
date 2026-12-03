@@ -85,6 +85,10 @@ fi
 run_tests() {
   local build="$1"
   shift
+  # What the tests of an earlier run wrote (a dictionary, a model, the files
+  # of an export) is removed, so that a test does not pass on a file this
+  # run did not write. The configuration makes the directories again.
+  rm -rf "$build/output"
   "$cmake" -S lindera-c/tests/c -B "$build" -DLINDERA_PREFIX="$prefix" \
     -DCMAKE_BUILD_TYPE=Release "$@"
   "$cmake" --build "$build" --config Release

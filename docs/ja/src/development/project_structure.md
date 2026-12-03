@@ -81,7 +81,7 @@ lindera/
 
 #### `lindera-binding`
 
-C の API（`lindera-c`）と、5つの言語バインディング（`lindera-python`、`lindera-nodejs`、`lindera-ruby`、`lindera-php`、`lindera-wasm`）すべてが共有するFFI非依存のヘルパーです。各バインディングがそれぞれの言語のネイティブAPIでラップするコアのトークナイザー・スキーマ・メタデータ層を提供します。`lindera` ファサードに依存します。
+C の API（`lindera-c`）と、5つの言語バインディング（`lindera-python`、`lindera-nodejs`、`lindera-ruby`、`lindera-php`、`lindera-wasm`）すべてが共有するFFI非依存のヘルパーです。各バインディングがそれぞれの言語のネイティブAPIでラップするコアのトークナイザー・スキーマ・メタデータ層と、C の API が呼び出す辞書の学習（feature は `train`）を提供します。`lindera` ファサードに依存します。
 
 ### 辞書クレート
 

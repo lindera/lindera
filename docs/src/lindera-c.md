@@ -3,7 +3,7 @@
 Lindera C is a C API for the Lindera morphological analysis engine: a header (`lindera.h`) and a library, built from the crate `lindera-c`. C and C++ programs use it directly, and so do the languages that call C, such as Go (cgo) and C# (P/Invoke).
 
 > [!NOTE]
-> The API is experimental. It can change in a minor version of Lindera; `LINDERA_ABI_VERSION` changes when it does (see [Versions](#versions)). This version tokenizes (one text or several in one call, the best tokenization or the N best, with a mode, a user dictionary, and character and token filters), and it reads the metadata and the schema of a dictionary and builds dictionaries. Training follows.
+> The API is experimental. It can change in a minor version of Lindera; `LINDERA_ABI_VERSION` changes when it does (see [Versions](#versions)). It tokenizes (one text or several in one call, the best tokenization or the N best, with a mode, a user dictionary, and character and token filters), reads the metadata and the schema of a dictionary, builds dictionaries, and trains them from a corpus.
 
 ## Features
 
@@ -14,6 +14,7 @@ Lindera C is a C API for the Lindera morphological analysis engine: a header (`l
 - **User dictionaries**: Extend a dictionary with the words of a CSV file
 - **Batches**: Tokenize several texts in one call, on several threads
 - **Dictionary building**: Build a dictionary and a user dictionary from their source files, with the metadata and the schema of a dictionary
+- **Training**: Train a model from an annotated corpus, and export the source files of a dictionary from it
 - **Dependency analysis**: The token filter `japanese_dependency` writes the bunsetsu of each token and what it depends on
 - **One call per text**: A tokenization returns arrays of structs that a program reads without calling the library again
 - **Shared and static libraries**, with a pkg-config file
@@ -33,7 +34,7 @@ Every function follows the same rules, which the top of `lindera.h` repeats.
 
 ### Objects
 
-An object (a dictionary, a user dictionary, a metadata, a schema, the definition of a field, a mode, a penalty, a builder, a tokenizer, a result, an error) is an opaque struct behind a pointer. A function that returns such a pointer, or stores one through its `out` argument, makes an object, which the caller frees with `lindera_<type>_free`: `lindera_dictionary_load` and `lindera_tokenizer_builder_build` make one, and so does a function that gives a copy, such as `lindera_mode_penalty` or `lindera_dictionary_metadata`. Freeing `NULL` does nothing. No other function takes the ownership of an argument: what a program made, it frees, once.
+An object (a dictionary, a user dictionary, a metadata, a schema, the definition of a field, a mode, a penalty, a builder, a tokenizer, a result, the settings of a training, an error) is an opaque struct behind a pointer. A function that returns such a pointer, or stores one through its `out` argument, makes an object, which the caller frees with `lindera_<type>_free`: `lindera_dictionary_load` and `lindera_tokenizer_builder_build` make one, and so does a function that gives a copy, such as `lindera_mode_penalty` or `lindera_dictionary_metadata`. Freeing `NULL` does nothing. No other function takes the ownership of an argument: what a program made, it frees, once.
 
 ### Errors
 
@@ -102,3 +103,4 @@ The library has the same functions in every build. `lindera_has_feature` tells w
 - [Quick Start](./lindera-c/quickstart.md) -- A program that tokenizes
 - [Tokenizer API](./lindera-c/tokenizer_api.md) -- The dictionary, the builder, the tokenizer and the tokens
 - [Dictionary Management](./lindera-c/dictionary_management.md) -- Building dictionaries, the metadata and the schema
+- [Training](./lindera-c/training.md) -- Training a model and exporting a dictionary from it
