@@ -177,8 +177,29 @@
                 <div id="content" class="content">
                     <main>
                         <h1 id="インストール"><a class="header" href="#インストール">インストール</a></h1>
-<p>Lindera C はソースからビルドします。<a href="https://github.com/lu-zero/cargo-c">cargo-c</a> がクレート <code>lindera-c</code> をビルドし、ヘッダー、ライブラリ、pkg-config のファイルを、C のプログラムが期待する名前でインストールします。</p>
+<p>Lindera C は、ヘッダー、ライブラリ、pkg-config のファイルからなります。リリースには、これらをシステムごとにまとめたアーカイブがあります（<a href="#%E3%83%93%E3%83%AB%E3%83%89%E6%B8%88%E3%81%BF%E3%81%AE%E3%82%A2%E3%83%BC%E3%82%AB%E3%82%A4%E3%83%96">ビルド済みのアーカイブ</a>）。ソースからは、<a href="https://github.com/lu-zero/cargo-c">cargo-c</a> がクレート <code>lindera-c</code> をビルドし、C のプログラムが期待する名前でインストールします（<a href="#%E3%83%93%E3%83%AB%E3%83%89%E3%81%A8%E3%82%A4%E3%83%B3%E3%82%B9%E3%83%88%E3%83%BC%E3%83%AB">ビルドとインストール</a>）。</p>
+<h2 id="ビルド済みのアーカイブ"><a class="header" href="#ビルド済みのアーカイブ">ビルド済みのアーカイブ</a></h2>
+<p>7.3.0 の次のリリースから、各<a href="https://github.com/lindera/lindera/releases">リリース</a>に、次のターゲットごとのライブラリのアーカイブ <code>lindera-c-&lt;target&gt;-&lt;version&gt;.zip</code> があります。</p>
+<div class="table-wrapper"><table><thead><tr><th>ターゲット</th><th>システム</th></tr></thead><tbody>
+<tr><td><code>x86_64-unknown-linux-gnu</code>、<code>aarch64-unknown-linux-gnu</code></td><td>Linux（glibc）</td></tr>
+<tr><td><code>aarch64-apple-darwin</code>、<code>x86_64-apple-darwin</code></td><td>macOS</td></tr>
+<tr><td><code>x86_64-pc-windows-msvc</code>、<code>aarch64-pc-windows-msvc</code></td><td>Windows（MSVC）</td></tr>
+</tbody></table>
+</div>
+<p>musl の Linux 向けのアーカイブはありません。ソースからは、<code>cargo cinstall</code> に <code>--target &lt;target&gt; --library-type staticlib</code> を付けると、静的ライブラリをビルドできます（musl では共有ライブラリはビルドされません）。これをリンクするプログラムには unwinder も要ります（<code>lindera.pc</code> が <code>-lunwind</code> を指定します）。unwinder は、musl の C のツールチェーンの側で用意します。</p>
+<p>アーカイブには、ディレクトリ <code>lindera-c-&lt;target&gt;-&lt;version&gt;</code> が 1 つ入っています。中身は、<code>cargo cinstall</code> がインストールするファイル（<a href="#%E3%83%93%E3%83%AB%E3%83%89%E3%81%A8%E3%82%A4%E3%83%B3%E3%82%B9%E3%83%88%E3%83%BC%E3%83%AB">ビルドとインストール</a>を参照）と、<code>LICENSE</code>、<code>README.md</code> です。ライブラリは、デフォルトの feature（<code>train</code> と <code>dependency</code>）で、辞書を埋め込まずにビルドされています。</p>
+<pre><code class="language-bash"># 例: x86_64 の Linux 向けのライブラリ
+curl -LO https://github.com/lindera/lindera/releases/download/v&lt;version&gt;/lindera-c-x86_64-unknown-linux-gnu-&lt;version&gt;.zip
+unzip lindera-c-x86_64-unknown-linux-gnu-&lt;version&gt;.zip
+export PKG_CONFIG_PATH="$PWD/lindera-c-x86_64-unknown-linux-gnu-&lt;version&gt;/lib/pkgconfig"
+</code></pre>
+<p>ディレクトリは、どこに置いてもかまいません。<code>lindera.pc</code> は、自分が置かれたディレクトリのパスを返します。このページの残りは、<code>dist</code> をそのディレクトリに読み替えれば当てはまります（<a href="#%E3%83%97%E3%83%AD%E3%82%B0%E3%83%A9%E3%83%A0%E3%81%AE%E3%82%B3%E3%83%B3%E3%83%91%E3%82%A4%E3%83%AB">プログラムのコンパイル</a>を参照）。</p>
+<ul>
+<li><strong>macOS。</strong> <code>liblindera.dylib</code> の install name は <code>@rpath/liblindera.dylib</code> です。このライブラリをリンクするプログラムには、ライブラリのディレクトリへの run path（<code>-Wl,-rpath,&lt;directory&gt;/lib</code>）が要ります。</li>
+<li><strong>Windows。</strong> プログラムはインポートライブラリ <code>lib/lindera.dll.lib</code> をリンクし、<code>bin/lindera.dll</code> を <code>PATH</code> から見つけます。</li>
+</ul>
 <h2 id="前提条件"><a class="header" href="#前提条件">前提条件</a></h2>
+<p>ソースからライブラリをビルドするには、次のものが要ります。</p>
 <ul>
 <li><strong>Rust ツールチェーン 1.89 以降</strong> -- <a href="https://rustup.rs/">rustup</a> 経由でインストール</li>
 <li><strong>cargo-c 0.10.28 以降</strong> -- <code>cargo install --locked cargo-c</code></li>

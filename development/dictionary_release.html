@@ -206,7 +206,7 @@
 <li>Optionally, run <code>release.yml</code> by hand on <code>main</code> (<code>workflow_dispatch</code>). This dry run runs every test and every build of a release, gathers the assets and checks that none is missing (<code>scripts/check_release_assets.sh</code>). It uploads and publishes nothing.</li>
 <li>Tag the release (<code>v&lt;version&gt;</code>). <code>release.yml</code> then goes through these steps, each only after the one before has passed (<a href="https://github.com/lindera/lindera/issues/1413">#1413</a>):
 <ol>
-<li>runs the tests and builds every asset: the dictionaries from source, as above, the model of <code>lindera-dependency</code>, the CLI binaries, the wheels and the sdist, the gem, the PIE binaries, the WASM package and the Node.js binaries;</li>
+<li>runs the tests and builds every asset: the dictionaries from source, as above, the model of <code>lindera-dependency</code>, the CLI binaries, the archives of the C library, the wheels and the sdist, the gem, the PIE binaries, the WASM package and the Node.js binaries;</li>
 <li>creates the release as a draft, and uploads the assets to it;</li>
 <li>publishes the release, so that the dictionary archives have their public URLs;</li>
 <li>downloads the archives again, and writes the <code>prebuilt.json</code> of each dictionary crate with its archive's SHA-256 (<code>scripts/write_dictionary_pins.sh</code>), and the one of <code>lindera-dependency</code> with the SHA-256 of the archive of the model (<code>scripts/write_dependency_model_pin.sh</code>);</li>

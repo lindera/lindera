@@ -6296,8 +6296,29 @@ if (status != LINDERA_STATUS_OK) {
 <li><a href="./lindera-c/training.html">Training</a> -- Training a model and exporting a dictionary from it</li>
 </ul>
 <div style="break-before: page; page-break-before: always;"></div><h1 id="installation-3"><a class="header" href="#installation-3">Installation</a></h1>
-<p>Lindera C is built from source: <a href="https://github.com/lu-zero/cargo-c">cargo-c</a> builds the crate <code>lindera-c</code> and installs the header, the libraries and the pkg-config file under the names a C program expects.</p>
+<p>Lindera C is a header, a library and a pkg-config file. A release has them in an archive for each system (<a href="lindera-c/installation.html#pre-built-archives">Pre-built archives</a>). From the sources, <a href="https://github.com/lu-zero/cargo-c">cargo-c</a> builds the crate <code>lindera-c</code> and installs them under the names a C program expects (<a href="lindera-c/installation.html#build-and-install">Build and install</a>).</p>
+<h2 id="pre-built-archives"><a class="header" href="#pre-built-archives">Pre-built archives</a></h2>
+<p>From the release after 7.3.0, each <a href="https://github.com/lindera/lindera/releases">release</a> has an archive of the library for each of these targets, <code>lindera-c-&lt;target&gt;-&lt;version&gt;.zip</code>:</p>
+<div class="table-wrapper"><table><thead><tr><th>Target</th><th>System</th></tr></thead><tbody>
+<tr><td><code>x86_64-unknown-linux-gnu</code>, <code>aarch64-unknown-linux-gnu</code></td><td>Linux (glibc)</td></tr>
+<tr><td><code>aarch64-apple-darwin</code>, <code>x86_64-apple-darwin</code></td><td>macOS</td></tr>
+<tr><td><code>x86_64-pc-windows-msvc</code>, <code>aarch64-pc-windows-msvc</code></td><td>Windows (MSVC)</td></tr>
+</tbody></table>
+</div>
+<p>There is no archive for Linux with musl. From the sources, <code>cargo cinstall</code> with <code>--target &lt;target&gt; --library-type staticlib</code> builds the static library (a shared library is not built for musl). A program that links it also needs an unwinder (<code>lindera.pc</code> asks for <code>-lunwind</code>), which the musl C toolchain has to provide.</p>
+<p>An archive holds one directory, <code>lindera-c-&lt;target&gt;-&lt;version&gt;</code>, with the files <code>cargo cinstall</code> installs (see <a href="lindera-c/installation.html#build-and-install">Build and install</a>), <code>LICENSE</code> and <code>README.md</code>. The library is built with the default features (<code>train</code> and <code>dependency</code>) and no embedded dictionary.</p>
+<pre><code class="language-bash"># Example: the library for Linux on x86_64
+curl -LO https://github.com/lindera/lindera/releases/download/v&lt;version&gt;/lindera-c-x86_64-unknown-linux-gnu-&lt;version&gt;.zip
+unzip lindera-c-x86_64-unknown-linux-gnu-&lt;version&gt;.zip
+export PKG_CONFIG_PATH="$PWD/lindera-c-x86_64-unknown-linux-gnu-&lt;version&gt;/lib/pkgconfig"
+</code></pre>
+<p>The directory can be anywhere: <code>lindera.pc</code> gives the paths of the directory it is in. The rest of this page applies with that directory in place of <code>dist</code> (see <a href="lindera-c/installation.html#compiling-a-program">Compiling a program</a>).</p>
+<ul>
+<li><strong>macOS.</strong> The install name of <code>liblindera.dylib</code> is <code>@rpath/liblindera.dylib</code>: a program that links it needs a run path to the directory of the library (<code>-Wl,-rpath,&lt;directory&gt;/lib</code>).</li>
+<li><strong>Windows.</strong> A program links the import library <code>lib/lindera.dll.lib</code>, and finds <code>bin/lindera.dll</code> through <code>PATH</code>.</li>
+</ul>
 <h2 id="prerequisites"><a class="header" href="#prerequisites">Prerequisites</a></h2>
+<p>To build the library from the sources:</p>
 <ul>
 <li><strong>Rust toolchain 1.89 or later</strong> -- Install via <a href="https://rustup.rs/">rustup</a></li>
 <li><strong>cargo-c 0.10.28 or later</strong> -- <code>cargo install --locked cargo-c</code></li>
@@ -19476,7 +19497,7 @@ model.write_dictionary(&amp;mut lex_out, &amp;mut conn_out, &amp;mut unk_out, &a
 <li>Optionally, run <code>release.yml</code> by hand on <code>main</code> (<code>workflow_dispatch</code>). This dry run runs every test and every build of a release, gathers the assets and checks that none is missing (<code>scripts/check_release_assets.sh</code>). It uploads and publishes nothing.</li>
 <li>Tag the release (<code>v&lt;version&gt;</code>). <code>release.yml</code> then goes through these steps, each only after the one before has passed (<a href="https://github.com/lindera/lindera/issues/1413">#1413</a>):
 <ol>
-<li>runs the tests and builds every asset: the dictionaries from source, as above, the model of <code>lindera-dependency</code>, the CLI binaries, the wheels and the sdist, the gem, the PIE binaries, the WASM package and the Node.js binaries;</li>
+<li>runs the tests and builds every asset: the dictionaries from source, as above, the model of <code>lindera-dependency</code>, the CLI binaries, the archives of the C library, the wheels and the sdist, the gem, the PIE binaries, the WASM package and the Node.js binaries;</li>
 <li>creates the release as a draft, and uploads the assets to it;</li>
 <li>publishes the release, so that the dictionary archives have their public URLs;</li>
 <li>downloads the archives again, and writes the <code>prebuilt.json</code> of each dictionary crate with its archive's SHA-256 (<code>scripts/write_dictionary_pins.sh</code>), and the one of <code>lindera-dependency</code> with the SHA-256 of the archive of the model (<code>scripts/write_dependency_model_pin.sh</code>);</li>
