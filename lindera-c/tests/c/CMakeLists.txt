@@ -211,6 +211,7 @@ lindera_add_test(basics)
 lindera_add_test(tokenize)
 lindera_add_test(modes)
 lindera_add_test(forms)
+lindera_add_test(pipeline)
 lindera_add_test(metadata)
 lindera_add_test(build)
 lindera_add_test(training)
@@ -294,5 +295,26 @@ else()
 endif()
 if(LINDERA_SANITIZE)
     set_tests_properties(example.train_dictionary PROPERTIES
+        ENVIRONMENT "ASAN_OPTIONS=detect_leaks=1;UBSAN_OPTIONS=halt_on_error=1")
+endif()
+
+# lindera-c/examples/pipeline.c is the program of the page of the
+# documentation on the text processing pipeline: it tokenizes through
+# character filters and token filters, with the embedded dictionary. Its exit
+# code and what it prints are two tests, as for the other examples.
+add_executable(example_pipeline ../../examples/pipeline.c)
+target_link_libraries(example_pipeline PRIVATE lindera_shared)
+add_test(NAME example.pipeline
+    COMMAND ${LINDERA_TEST_LAUNCHER} $<TARGET_FILE:example_pipeline> embedded://ipadic)
+if(WIN32)
+    set_tests_properties(example.pipeline PROPERTIES
+        ENVIRONMENT_MODIFICATION "PATH=path_list_prepend:${LINDERA_PREFIX}/bin")
+else()
+    add_test(NAME example.pipeline.output COMMAND example_pipeline embedded://ipadic)
+    set_tests_properties(example.pipeline.output PROPERTIES PASS_REGULAR_EXPRESSION
+        "^lindera\t名詞,固有名詞,組織,[*],[*],[*],[*],[*],[*]\n形態素\t名詞,一般,[*],[*],[*],[*],形態素,ケイタイソ,ケイタイソ\n解析\t名詞,サ変接続,[*],[*],[*],[*],解析,カイセキ,カイセキ\n行う\t動詞,自立,[*],[*],五段・ワ行促音便,基本形,行う,オコナウ,オコナウ\nライブラリ\t名詞,一般,[*],[*],[*],[*],ライブラリ,ライブラリ,ライブラリ\nEOS\n")
+endif()
+if(LINDERA_SANITIZE)
+    set_tests_properties(example.pipeline PROPERTIES
         ENVIRONMENT "ASAN_OPTIONS=detect_leaks=1;UBSAN_OPTIONS=halt_on_error=1")
 endif()

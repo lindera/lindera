@@ -103,4 +103,5 @@ if (status != LINDERA_STATUS_OK) {
 - [クイックスタート](./lindera-c/quickstart.md) -- トークナイズするプログラム
 - [トークナイザー API](./lindera-c/tokenizer_api.md) -- 辞書、ビルダー、トークナイザー、トークン
 - [辞書管理](./lindera-c/dictionary_management.md) -- 辞書のビルド、メタデータ、スキーマ
+- [テキスト処理パイプライン](./lindera-c/text_processing_pipeline.md) -- 文字フィルタとトークンフィルタ
 - [学習](./lindera-c/training.md) -- モデルの学習と、モデルからの辞書の書き出し
