@@ -84,6 +84,133 @@ func TestAFailureFreesItsError(t *testing.T) {
 	}
 }
 
+// The results of the other forms of tokenizing are freed.
+func TestTheOtherFormsFreeTheirResults(t *testing.T) {
+	tokenizer := testTokenizer(t)
+	text := strings.Repeat("東京都に住んでいます。すもももももももものうち。", 6)
+	texts := []string{text, text, text, text}
+	for _, c := range []struct {
+		name  string
+		calls int
+		call  func() error
+	}{
+		{"TokenizeSurfaces", 12000, func() error { _, err := tokenizer.TokenizeSurfaces(text); return err }},
+		{"TokenizeNBest", 1000, func() error { _, err := tokenizer.TokenizeNBest(text, 3); return err }},
+		{"TokenizeBatch", 600, func() error { _, err := tokenizer.TokenizeBatch(texts); return err }},
+		{"TokenizeSurfacesBatch", 3500, func() error { _, err := tokenizer.TokenizeSurfacesBatch(texts); return err }},
+		{"TokenizeNBestBatch", 200, func() error { _, err := tokenizer.TokenizeNBestBatch(texts, 3); return err }},
+	} {
+		grown := growth(t, c.calls, func() {
+			if err := c.call(); err != nil {
+				t.Fatal(err)
+			}
+		})
+		t.Logf("%s: the memory grew by %.1f MiB over %d calls", c.name, float64(grown)/mebibyte, c.calls)
+		if grown > 16*mebibyte {
+			t.Errorf("the memory grew by %.1f MiB over %d calls of %s: the results are not freed", float64(grown)/mebibyte, c.calls, c.name)
+		}
+	}
+}
+
+// The copy of the texts of a batch, which is C memory, is freed after the
+// call.
+func TestTheCopyOfTheTextsOfABatchIsFreed(t *testing.T) {
+	text := strings.Repeat("東京都に住んでいます。すもももももももものうち。", 6)
+	texts := []string{text, text, text, text}
+	const calls = 100000
+	grown := growth(t, calls, func() {
+		array, free := textsArg(texts)
+		if len(array) != len(texts) {
+			t.Fatal("the array has not a string for each text")
+		}
+		free()
+	})
+	t.Logf("the memory grew by %.1f MiB over %d copies", float64(grown)/mebibyte, calls)
+	if grown > 16*mebibyte {
+		t.Errorf("the memory grew by %.1f MiB over %d copies of the texts of a batch: they are not freed", float64(grown)/mebibyte, calls)
+	}
+}
+
+// The modes and the penalties of the library, which a Mode makes for a call,
+// are freed after it.
+func TestModesFreeWhatTheyMake(t *testing.T) {
+	builder := ipadicBuilder(t)
+	defer builder.Close()
+	custom := DecomposeModeWithPenalty(Penalty{KanjiPenaltyLengthThreshold: 3, OtherPenaltyLengthThreshold: 5})
+	const calls = 600000
+	grown := growth(t, calls, func() {
+		if _, err := DefaultPenalty(); err != nil {
+			t.Fatal(err)
+		}
+		if _, err := ParseMode("decompose"); err != nil {
+			t.Fatal(err)
+		}
+		if _, err := ParseMode("search"); err == nil {
+			t.Fatal("search is a mode")
+		}
+		if DecomposeMode().String() != "decompose" {
+			t.Fatal("the decompose mode has another name")
+		}
+		if _, ok := DecomposeMode().Penalty(); !ok {
+			t.Fatal("the decompose mode has no penalty")
+		}
+		if custom.Equal(DecomposeMode()) {
+			t.Fatal("two modes with other penalties are equal")
+		}
+		if err := builder.SetMode(custom).Err(); err != nil {
+			t.Fatal(err)
+		}
+	})
+	t.Logf("the memory grew by %.1f MiB over %d rounds", float64(grown)/mebibyte, calls)
+	if grown > 8*mebibyte {
+		t.Errorf("the memory grew by %.1f MiB over %d rounds: the modes or the penalties are not freed", float64(grown)/mebibyte, calls)
+	}
+}
+
+// Close frees a user dictionary.
+func TestCloseFreesTheUserDictionary(t *testing.T) {
+	dictionary := testLoadedDictionary(t)
+	file := userDictionaryFile(t)
+	const calls = 700
+	grown := growth(t, calls, func() {
+		userDictionary, err := LoadUserDictionaryFor(file, dictionary)
+		if err != nil {
+			t.Fatal(err)
+		}
+		userDictionary.Close()
+	})
+	t.Logf("the memory grew by %.1f MiB over %d user dictionaries", float64(grown)/mebibyte, calls)
+	if grown > 16*mebibyte {
+		t.Errorf("the memory grew by %.1f MiB over %d user dictionaries: Close does not free them", float64(grown)/mebibyte, calls)
+	}
+}
+
+// Close frees a tokenizer that was made from a dictionary, with a mode and a
+// user dictionary.
+func TestCloseFreesTheTokenizerOfADictionary(t *testing.T) {
+	dictionary := testLoadedDictionary(t)
+	userDictionary, err := LoadUserDictionaryFor(userDictionaryFile(t), dictionary)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer userDictionary.Close()
+	const calls = 2000
+	grown := growth(t, calls, func() {
+		tokenizer, err := NewTokenizer(dictionary, WithMode(DecomposeMode()), WithUserDictionary(userDictionary))
+		if err != nil {
+			t.Fatal(err)
+		}
+		if _, err := tokenizer.Tokenize("東京スカイツリー"); err != nil {
+			t.Fatal(err)
+		}
+		tokenizer.Close()
+	})
+	t.Logf("the memory grew by %.1f MiB over %d tokenizers", float64(grown)/mebibyte, calls)
+	if grown > 32*mebibyte {
+		t.Errorf("the memory grew by %.1f MiB over %d tokenizers: Close does not free them", float64(grown)/mebibyte, calls)
+	}
+}
+
 // Close frees a tokenizer, with its copies, and a builder.
 func TestCloseFreesTheTokenizerAndTheBuilder(t *testing.T) {
 	dictionary := testDictionary(t)

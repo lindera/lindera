@@ -13,3 +13,15 @@ const testLibrary = true
 func testPanic(testing.TB) error {
 	return libraryPanic()
 }
+
+// testBatchThatPanics runs a call on several texts that panics, and takes
+// the panic.
+func testBatchThatPanics(t testing.TB, tokenizer *Tokenizer, texts []string) {
+	t.Helper()
+	defer func() {
+		if recover() == nil {
+			t.Errorf("the call on several texts did not panic")
+		}
+	}()
+	_ = batchThatPanics(tokenizer, texts)
+}

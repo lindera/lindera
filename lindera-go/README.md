@@ -7,11 +7,13 @@ Go bindings for [Lindera](https://github.com/lindera/lindera), a morphological a
 lindera-go is a Go module over the C API of Lindera ([lindera-c](../lindera-c/)), which it calls through cgo.
 
 - **Multi-language Support**: Japanese (IPADIC, IPADIC-NEologd, UniDic, JUMAN, SudachiDict), Korean (ko-dic), Chinese (CC-CEDICT, Jieba)
+- **Modes and User Dictionaries**: the normal mode and the decompose mode with its penalty, and words a program adds to a dictionary
+- **N-best Results and Batches**: the N best tokenizations of a text, and several texts in one call
 - **Character Filters and Token Filters**: appended to a builder by name, with their arguments as Go values
 - **Tokens as Go Values**: a tokenization returns a slice of structs, with nothing to free
 - **Goroutines in Parallel**: goroutines tokenize with one tokenizer at the same time
 
-The binding is experimental, and it is not complete yet: it tokenizes with a dictionary and filters. The other parts of the C API (modes, user dictionaries, N-best results and batches, building dictionaries, training) are being added.
+The binding is experimental, and it is not complete yet: it tokenizes, with everything the C API has for tokenizing. The other parts of the C API (the metadata and the schema of a dictionary, building dictionaries, training) are being added.
 
 ## Requirements
 
@@ -101,6 +103,8 @@ make test-lindera-go     # go vet and the tests, against the library cargo-c ins
 
 - [Lindera Go](https://lindera.github.io/lindera/lindera-go.html)
 - [Quick Start](https://lindera.github.io/lindera/lindera-go/quickstart.html)
+- [Tokenizer API](https://lindera.github.io/lindera/lindera-go/tokenizer_api.html)
+- [Text Processing Pipeline](https://lindera.github.io/lindera/lindera-go/text_processing_pipeline.html)
 
 ## License
 

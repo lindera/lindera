@@ -2,6 +2,7 @@ package lindera
 
 import (
 	"errors"
+	"reflect"
 	"runtime"
 	"sync"
 	"testing"
@@ -233,5 +234,184 @@ func TestATokenizerThatIsNotClosedIsFreed(t *testing.T) {
 			t.Fatalf("the handles of a tokenizer that is unreachable were not freed")
 		}
 		time.Sleep(10 * time.Millisecond)
+	}
+}
+
+// batchTurn takes the turn of the calls that tokenize several texts, for a
+// test, which ends the turn with the function that is returned. A test that
+// ends before it does (a failure) ends the turn then: Close waits for it.
+func batchTurn(t *testing.T, h *handles) func() {
+	t.Helper()
+	got, err := h.borrowForBatch()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got != h.first {
+		t.Errorf("a batch was not given the handle the tokenizer was made with")
+	}
+	var once sync.Once
+	end := func() { once.Do(h.giveBackBatch) }
+	t.Cleanup(end)
+	return end
+}
+
+// waitForABatchThatWaits returns when a call is waiting for its turn to
+// tokenize several texts.
+func waitForABatchThatWaits(t *testing.T, h *handles) {
+	t.Helper()
+	deadline := time.Now().Add(10 * time.Second)
+	for {
+		h.mu.Lock()
+		waiting := h.batchWaiting
+		h.mu.Unlock()
+		if waiting > 0 {
+			return
+		}
+		if time.Now().After(deadline) {
+			t.Fatalf("no call is waiting for its turn to tokenize several texts")
+		}
+		time.Sleep(time.Millisecond)
+	}
+}
+
+// The calls that tokenize several texts take turns: one that starts while
+// another runs waits for it. A call that tokenizes one text does not wait
+// for them.
+func TestBatchesTakeTurns(t *testing.T) {
+	tokenizer := testTokenizer(t)
+	h := tokenizer.handles
+	end := batchTurn(t, h)
+
+	done := make(chan error, 1)
+	go func() {
+		batch, err := tokenizer.TokenizeBatch(batchTexts)
+		if err == nil && len(batch) != len(batchTexts) {
+			err = errors.New("the batch has not a list for each text")
+		}
+		done <- err
+	}()
+	waitForABatchThatWaits(t, h)
+	select {
+	case err := <-done:
+		t.Fatalf("a batch ran while another had the turn: %v", err)
+	case <-time.After(200 * time.Millisecond):
+	}
+	// One text is tokenized meanwhile.
+	if tokens, err := tokenizer.Tokenize("東京都"); err != nil || len(tokens) != 2 {
+		t.Errorf("Tokenize while a batch has the turn = %d tokens, %v", len(tokens), err)
+	}
+
+	end()
+	select {
+	case err := <-done:
+		if err != nil {
+			t.Errorf("the batch that waited: %v", err)
+		}
+	case <-time.After(10 * time.Second):
+		t.Fatalf("the batch that waited did not run after the turn ended")
+	}
+	h.mu.Lock()
+	defer h.mu.Unlock()
+	if h.batching || h.batchWaiting != 0 {
+		t.Errorf("after the batches: batching = %v, %d waiting", h.batching, h.batchWaiting)
+	}
+}
+
+// Close waits for the call that is tokenizing several texts, and a call that
+// waits for its turn fails when the tokenizer is closed.
+func TestCloseWaitsForTheBatchThatIsRunning(t *testing.T) {
+	tokenizer := testTokenizer(t)
+	h := tokenizer.handles
+	end := batchTurn(t, h)
+
+	waiting := make(chan error, 1)
+	go func() {
+		_, err := tokenizer.TokenizeSurfacesBatch(batchTexts)
+		waiting <- err
+	}()
+	// Close starts after the call waits: it has to wake the call.
+	waitForABatchThatWaits(t, h)
+	closed := make(chan struct{})
+	go func() {
+		tokenizer.Close()
+		close(closed)
+	}()
+
+	select {
+	case err := <-waiting:
+		if !errors.Is(err, ErrClosed) {
+			t.Errorf("the batch that waited got %v, want ErrClosed", err)
+		}
+	case <-time.After(10 * time.Second):
+		t.Fatalf("the batch that waited was not woken by Close")
+	}
+	// Close does not return while a batch has the turn.
+	select {
+	case <-closed:
+		t.Fatalf("Close returned while a batch was running")
+	case <-time.After(200 * time.Millisecond):
+	}
+	end()
+	select {
+	case <-closed:
+	case <-time.After(10 * time.Second):
+		t.Fatalf("Close did not return after the batch was done")
+	}
+}
+
+// A call on several texts that panics (a check of cgo does) ends its turn:
+// the next batch runs, and Close does not wait for a call that is gone.
+func TestABatchThatPanicsEndsItsTurn(t *testing.T) {
+	tokenizer := testTokenizer(t)
+	testBatchThatPanics(t, tokenizer, batchTexts)
+	h := tokenizer.handles
+	h.mu.Lock()
+	batching := h.batching
+	h.mu.Unlock()
+	if batching {
+		// The turn is ended here, for Close, which the test runs when
+		// it ends, to return.
+		h.giveBackBatch()
+		t.Fatalf("the turn of the batch that panicked did not end")
+	}
+	if batch, err := tokenizer.TokenizeBatch(batchTexts); err != nil || len(batch) != len(batchTexts) {
+		t.Errorf("TokenizeBatch after a batch that panicked = %d lists, %v", len(batch), err)
+	}
+}
+
+// Goroutines tokenize several texts, and one text, with one tokenizer at the
+// same time.
+func TestGoroutinesTokenizeBatchesWithOneTokenizer(t *testing.T) {
+	tokenizer := testTokenizer(t)
+	want, err := tokenizer.TokenizeBatch(batchTexts)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var group sync.WaitGroup
+	for i := range 8 {
+		group.Go(func() {
+			for range 20 {
+				if i%2 == 0 {
+					got, err := tokenizer.TokenizeBatch(batchTexts, WithMaxThreads(2))
+					if err != nil || !reflect.DeepEqual(got, want) {
+						t.Errorf("TokenizeBatch of a goroutine: %d lists, %v", len(got), err)
+						return
+					}
+					continue
+				}
+				got, err := tokenizer.Tokenize(batchTexts[2])
+				if err != nil || !reflect.DeepEqual(got, want[2]) {
+					t.Errorf("Tokenize of a goroutine: %d tokens, %v", len(got), err)
+					return
+				}
+			}
+		})
+	}
+	group.Wait()
+	h := tokenizer.handles
+	h.mu.Lock()
+	defer h.mu.Unlock()
+	if h.batching || h.batchWaiting != 0 || h.lent != 0 {
+		t.Errorf("after the goroutines: batching = %v, %d waiting, %d lent", h.batching, h.batchWaiting, h.lent)
 	}
 }

@@ -21,3 +21,12 @@ func libraryPanic() error {
 	status := C.lindera_test_panic(&cerr)
 	return takeError(status, cerr)
 }
+
+// batchThatPanics runs a call on several texts that panics before it
+// reaches the library, as a check of cgo does. It is for the tests, and is
+// here because a test file cannot name the types of C.
+func batchThatPanics(t *Tokenizer, texts []string) error {
+	return t.batch(texts, func(handle, *C.LinderaStr, C.size_t, **C.LinderaError) C.LinderaStatus {
+		panic("a panic in a call on several texts")
+	})
+}

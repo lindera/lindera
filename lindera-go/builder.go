@@ -82,6 +82,16 @@ func newTokenizerBuilder(ptr *C.LinderaTokenizerBuilder) *TokenizerBuilder {
 // set runs a function of the library that changes the builder, unless an
 // earlier method failed, and keeps its error.
 func (b *TokenizerBuilder) set(f func(ptr *C.LinderaTokenizerBuilder, cerr **C.LinderaError) C.LinderaStatus) *TokenizerBuilder {
+	return b.change(func(ptr *C.LinderaTokenizerBuilder) error {
+		var cerr *C.LinderaError
+		status := f(ptr, &cerr)
+		return takeError(status, cerr)
+	})
+}
+
+// change runs a function that changes the builder, unless an earlier method
+// failed, and keeps its error.
+func (b *TokenizerBuilder) change(f func(ptr *C.LinderaTokenizerBuilder) error) *TokenizerBuilder {
 	if b.err != nil {
 		return b
 	}
@@ -89,11 +99,21 @@ func (b *TokenizerBuilder) set(f func(ptr *C.LinderaTokenizerBuilder, cerr **C.L
 		b.err = ErrClosed
 		return b
 	}
-	var cerr *C.LinderaError
-	status := f(b.ptr, &cerr)
+	b.err = f(b.ptr)
 	runtime.KeepAlive(b)
-	b.err = takeError(status, cerr)
 	return b
+}
+
+// SetMode sets the mode: the normal mode, which is the default, or the
+// decompose mode with its penalty.
+func (b *TokenizerBuilder) SetMode(mode Mode) *TokenizerBuilder {
+	return b.change(func(ptr *C.LinderaTokenizerBuilder) error {
+		return mode.use(func(handle *C.LinderaMode) error {
+			var cerr *C.LinderaError
+			status := C.lindera_tokenizer_builder_set_mode(ptr, handle, &cerr)
+			return takeError(status, cerr)
+		})
+	})
 }
 
 // SetDictionary sets the dictionary: the path of a directory that holds a
@@ -104,6 +124,36 @@ func (b *TokenizerBuilder) SetDictionary(uri string) *TokenizerBuilder {
 		p, n := textArg(uri)
 		defer runtime.KeepAlive(uri)
 		return C.lindera_tokenizer_builder_set_dictionary(ptr, p, n, cerr)
+	})
+}
+
+// SetUserDictionary sets the user dictionary: the path of a .csv file, which
+// is built with the metadata of the dictionary, or of a .bin file that was
+// built before. It is loaded when the tokenizer is built.
+func (b *TokenizerBuilder) SetUserDictionary(uri string) *TokenizerBuilder {
+	return b.set(func(ptr *C.LinderaTokenizerBuilder, cerr **C.LinderaError) C.LinderaStatus {
+		p, n := textArg(uri)
+		defer runtime.KeepAlive(uri)
+		return C.lindera_tokenizer_builder_set_user_dictionary(ptr, p, n, cerr)
+	})
+}
+
+// SetSpacePenaltyJSON sets the left-space penalty (Korean), as JSON text:
+//
+//   - "null", or an empty text: the default, which is the rules the
+//     dictionary ships, if any (ko-dic ships those of mecab-ko-dic);
+//   - "false": no penalty;
+//   - "true": the rules of the dictionary, which must ship some (the
+//     tokenizer is not built otherwise);
+//   - an object such as {"rules":[{"pos":["JKS"],"cost":6000}]}: these
+//     rules.
+//
+// Another value is an error of the kind [KindInvalidArgument].
+func (b *TokenizerBuilder) SetSpacePenaltyJSON(text string) *TokenizerBuilder {
+	return b.set(func(ptr *C.LinderaTokenizerBuilder, cerr **C.LinderaError) C.LinderaStatus {
+		p, n := textArg(text)
+		defer runtime.KeepAlive(text)
+		return C.lindera_tokenizer_builder_set_space_penalty(ptr, p, n, cerr)
 	})
 }
 

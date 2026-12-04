@@ -350,10 +350,11 @@ jobs:
               - 'lindera-c/**'
               - 'scripts/write_lindera_static_pc.sh'
               - '.github/actions/setup-lindera-c-tools/**'
-              # What the tests read: the configuration file of a builder,
-              # and the pages of the chapter, which a test compares with
-              # the example they quote.
+              # What the tests read: the configuration file of a builder, the
+              # user dictionary, and the pages of the chapter, which a test
+              # compares with the examples they quote.
               - 'resources/config/**'
+              - 'resources/user_dict/**'
               - 'docs/src/lindera-go/**'
               - 'docs/ja/src/lindera-go/**'
               # The token filter japanese_dependency (feature `dependency`),

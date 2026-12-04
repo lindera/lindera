@@ -9,14 +9,15 @@ import (
 )
 
 // Dictionary is a dictionary that is loaded. [LoadDictionary] gives one, and
-// Close frees it.
+// Close frees it. [NewTokenizer] makes a tokenizer from one, and
+// [LoadUserDictionaryFor] loads a user dictionary for one.
 //
 // Goroutines may use one Dictionary at the same time.
 type Dictionary struct {
 	_ noCopy
 
-	// mu keeps the calls of Close apart.
-	mu  sync.Mutex
+	// mu keeps Close apart from the calls that use ptr.
+	mu  sync.RWMutex
 	ptr *C.LinderaDictionary
 	// What is read once, when the dictionary is loaded.
 	name     string
@@ -68,7 +69,25 @@ func (d *Dictionary) Encoding() string {
 	return d.encoding
 }
 
-// Close frees the dictionary. A second call does nothing.
+// use runs a call of the library with the dictionary, which is not closed
+// while the call runs (the lock keeps the Dictionary reachable, so it is not
+// freed by the garbage collector either). It fails for no dictionary, and
+// with ErrClosed after Close.
+func (d *Dictionary) use(call func(ptr *C.LinderaDictionary) error) error {
+	if d == nil {
+		return invalidArgument("the dictionary is nil", nil)
+	}
+	d.mu.RLock()
+	defer d.mu.RUnlock()
+	if d.ptr == nil {
+		return ErrClosed
+	}
+	return call(d.ptr)
+}
+
+// Close frees the dictionary. A second call does nothing. It waits for the
+// calls that are using the dictionary. A tokenizer that was made from the
+// dictionary does not need it afterwards.
 func (d *Dictionary) Close() error {
 	d.mu.Lock()
 	defer d.mu.Unlock()

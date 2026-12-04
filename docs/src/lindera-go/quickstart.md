@@ -149,6 +149,12 @@ tokenizer, err := lindera.NewTokenizerBuilder().
 
 With these two, `ＬＩＮＤＥＲＡ` is one token, `lindera`. (`embedded://ipadic` names the dictionary a library was built with; with the library of a release it is the path of a directory.)
 
+[Text Processing Pipeline](./text_processing_pipeline.md) shows more filters, and a pipeline of several.
+
 ## Goroutines
 
 One tokenizer serves the goroutines of a program: their calls of `Tokenize` run in parallel, and the tokenizer does not have to be made again for each of them. See [Lindera Go](../lindera-go.md#goroutines).
+
+## The rest of the API
+
+[Tokenizer API](./tokenizer_api.md) has the modes, the user dictionaries, a tokenizer made from a dictionary that is loaded, and the other forms of tokenizing: the surfaces alone, the N best tokenizations, and several texts in one call.
