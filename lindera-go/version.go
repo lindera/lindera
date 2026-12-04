@@ -10,8 +10,8 @@ import "runtime"
 // version, or a later one of the same major version.
 const ModuleVersion = "7.3.0"
 
-// Version returns the version of the library the program runs with, such as
-// "7.3.0".
+// Version returns the version of the library the program runs with, as
+// "<major>.<minor>.<patch>".
 func Version() string {
 	return C.GoString(C.lindera_version())
 }

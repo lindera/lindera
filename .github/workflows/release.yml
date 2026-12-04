@@ -456,6 +456,42 @@ jobs:
       - name: Run the Rust tests and the C tests
         run: make test-lindera-c
 
+  test-lindera-go:
+    name: Test lindera-go
+    needs: [format]
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Run checkout
+        uses: actions/checkout@v7
+
+      - name: Set up Rust
+        uses: ./.github/actions/setup-rust
+
+      - name: Cache Cargo
+        uses: Swatinem/rust-cache@v2
+
+      # cargo-c, which installs the library of lindera-c the package is built
+      # against.
+      - name: Set up cbindgen and cargo-c
+        uses: ./.github/actions/setup-lindera-c-tools
+
+      # The Go of lindera-go/go.mod, the oldest the module builds with; the
+      # regression workflow runs the newest too, on each system. No cache of
+      # builds: the go command does not rebuild a package when the library
+      # it links has changed.
+      - name: Set up Go
+        uses: actions/setup-go@v7
+        with:
+          go-version-file: lindera-go/go.mod
+          cache: false
+
+      # go vet and the tests (under the race detector, with the checks of
+      # cgo, with the shared library), then the example of the Quick Start
+      # built from a module of its own (scripts/test_lindera_go.sh).
+      - name: Run the Go tests
+        run: make test-lindera-go
+
   build-dictionary:
     name: Build Dictionary (${{ matrix.dictionary.name }})
     strategy:
@@ -1269,6 +1305,29 @@ jobs:
           CHECK: ${{ matrix.platform.check }}
         run: scripts/check_lindera_c_archive.sh "dist/lindera-c-${TARGET}-${VERSION}.zip" "$TARGET" "$CHECK"
 
+      # The archive as the Go binding uses it: the example of the Quick Start
+      # of lindera-go, built from a module of its own with the settings of
+      # its installation page, and run with the dictionary the check of the
+      # archive built (the library of an archive embeds none). Not on the
+      # target whose archive is only linked: Windows on arm64, which
+      # lindera-go does not support.
+      - name: Set up Go
+        if: matrix.platform.check == 'run'
+        uses: actions/setup-go@v7
+        with:
+          go-version: stable
+          cache: false
+
+      - name: Check a Go program with the archive
+        if: matrix.platform.check == 'run'
+        env:
+          TARGET: ${{ matrix.platform.target }}
+          VERSION: ${{ steps.get_version.outputs.version }}
+        run: >-
+          scripts/check_lindera_go_module.sh
+          "dist/lindera-c-${TARGET}-${VERSION}.zip" "$TARGET"
+          target/capi/archive-check/build/output/shared/built
+
       - name: Upload artifact
         uses: actions/upload-artifact@v7
         with:
@@ -1406,6 +1465,7 @@ jobs:
         test-lindera-php,
         test-lindera-wasm,
         test-lindera-c,
+        test-lindera-go,
         build-dictionary,
         build-dependency-model,
         build,
@@ -1538,6 +1598,94 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           TAG: ${{ github.ref_name }}
         run: gh release edit "$TAG" --repo "$GITHUB_REPOSITORY" --draft=false --latest
+
+  publish-lindera-go:
+    name: Publish the Go module
+    # The tag of the Go module lindera-go, lindera-go/v<version>, on the
+    # commit of the release, once the release is public: the module is used
+    # with the archives of the C library on the release page. The module
+    # proxy keeps a version once it has served it, so the tag is made here,
+    # after everything else of the release has passed, and never moved
+    # (scripts/tag_lindera_go.sh). The tag does not start this workflow,
+    # which runs on the tags v*.*.* alone.
+    needs: [publish-release]
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    if: ${{ startsWith(github.ref, 'refs/tags/') }}
+    permissions:
+      contents: write
+    steps:
+      - name: Run checkout
+        uses: actions/checkout@v7
+
+      # The version of the tag of the release, without its v (7.4.0), which
+      # the script compares with the version of the module.
+      - name: Get version
+        id: get_version
+        run: echo "version=${GITHUB_REF_NAME#v}" >> "$GITHUB_OUTPUT"
+
+      - name: Tag the module
+        env:
+          VERSION: ${{ steps.get_version.outputs.version }}
+        run: scripts/tag_lindera_go.sh "$VERSION" "$GITHUB_SHA"
+
+      # The proxy fetches a version from GitHub the first time it is asked
+      # for it. It is asked a few times, a minute apart. A version it does
+      # not serve yet is a warning and not a failure: the tag is public
+      # already, and the proxy serves it later.
+      - name: Ask the module proxy for the version
+        id: proxy
+        env:
+          VERSION: ${{ steps.get_version.outputs.version }}
+        run: |
+          module="$(sed -n 's/^module \(.*\)$/\1/p' lindera-go/go.mod)"
+          url="https://proxy.golang.org/${module}/@v/v${VERSION}.info"
+          for attempt in 1 2 3 4 5; do
+            if curl -fsS "$url"; then
+              echo
+              echo "served=true" >> "$GITHUB_OUTPUT"
+              exit 0
+            fi
+            echo "The proxy does not serve ${module}@v${VERSION} yet (attempt ${attempt})."
+            sleep 60
+          done
+          echo "::warning::The module proxy does not serve ${module}@v${VERSION} yet: ${url}"
+          echo "served=false" >> "$GITHUB_OUTPUT"
+
+      - name: Set up Go
+        if: steps.proxy.outputs.served == 'true'
+        uses: actions/setup-go@v7
+        with:
+          go-version: stable
+          cache: false
+
+      # The module as a user gets it: from the proxy (and its checksum from
+      # the checksum database), with the archive of the C library and the
+      # IPADIC dictionary that the release page has.
+      - name: Download the archive and the dictionary of the release
+        if: steps.proxy.outputs.served == 'true'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ github.ref_name }}
+          VERSION: ${{ steps.get_version.outputs.version }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/release/dictionary"
+          gh release download "$TAG" --repo "$GITHUB_REPOSITORY" --dir "$RUNNER_TEMP/release" \
+            --pattern "lindera-c-x86_64-unknown-linux-gnu-${VERSION}.zip" \
+            --pattern "lindera-ipadic-${VERSION}.zip"
+          python3 -c 'import sys, zipfile; zipfile.ZipFile(sys.argv[1]).extractall(sys.argv[2])' \
+            "$RUNNER_TEMP/release/lindera-ipadic-${VERSION}.zip" "$RUNNER_TEMP/release/dictionary"
+
+      - name: Check a Go program with the module of the proxy
+        if: steps.proxy.outputs.served == 'true'
+        env:
+          LINDERA_GO_SOURCE: proxy
+          VERSION: ${{ steps.get_version.outputs.version }}
+        run: >-
+          scripts/check_lindera_go_module.sh
+          "$RUNNER_TEMP/release/lindera-c-x86_64-unknown-linux-gnu-${VERSION}.zip"
+          x86_64-unknown-linux-gnu
+          "$RUNNER_TEMP/release/dictionary/lindera-ipadic"
 
   publish-crates:
     name: Publish crates

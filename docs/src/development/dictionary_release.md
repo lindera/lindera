@@ -45,9 +45,9 @@ The `build-dependency-model` job of `release.yml` makes it, with `scripts/depend
 1. Raise the version (`scripts/bump-up-version.sh <version>`) in a pull request, and merge it. The script rewrites the manifests and the lines of the documentation whose only variable part is the version, and then lists the lines that still name the old version: first those in code blocks, manifests and sources, then those in the sentences of the documentation. Read the first part for a line that should have followed the version, and add it to the script; the sentences say as a rule what a version did, and stay.
 2. Optionally, run `release.yml` by hand on `main` (`workflow_dispatch`). This dry run runs every test and every build of a release, gathers the assets and checks that none is missing (`scripts/check_release_assets.sh`). It uploads and publishes nothing.
 3. Tag the release (`v<version>`). `release.yml` then goes through these steps, each only after the one before has passed ([#1413](https://github.com/lindera/lindera/issues/1413)):
-   1. runs the tests and builds every asset: the dictionaries from source, as above, the model of `lindera-dependency`, the CLI binaries, the archives of the C library, the wheels and the sdist, the gem, the PIE binaries, the WASM package and the Node.js binaries;
+   1. runs the tests and builds every asset: the dictionaries from source, as above, the model of `lindera-dependency`, the CLI binaries, the archives of the C library (with each of which a Go program of `lindera-go` is built and run), the wheels and the sdist, the gem, the PIE binaries, the WASM package and the Node.js binaries;
    2. creates the release as a draft, and uploads the assets to it;
-   3. publishes the release, so that the dictionary archives have their public URLs;
+   3. publishes the release, so that the dictionary archives have their public URLs; then, apart from the steps below, tags the Go module (`lindera-go/v<version>`, see below), asks the module proxy for it, and builds a Go program with the module of the proxy and the archive of the C library and the IPADIC dictionary of the release;
    4. downloads the archives again, and writes the `prebuilt.json` of each dictionary crate with its archive's SHA-256 (`scripts/write_dictionary_pins.sh`), and the one of `lindera-dependency` with the SHA-256 of the archive of the model (`scripts/write_dependency_model_pin.sh`);
    5. builds `lindera-ipadic` with `embed-ipadic` and `lindera-dependency` with the four `embed-model-<dictionary>` features, which download and check their pinned archives, so that no crate is published with a pin that does not work;
    6. publishes the crates; the dictionary crates and `lindera-dependency` with `cargo publish --allow-dirty`, as their `prebuilt.json` is not committed;
@@ -55,6 +55,18 @@ The `build-dependency-model` job of `release.yml` makes it, with `scripts/depend
    8. publishes to PyPI, npm and RubyGems.
 
 A job that failed can be run again: a version that a registry already has is skipped, and the assets of a release that is already public are left as they are.
+
+### The Go module
+
+The Go module `github.com/lindera/lindera/lindera-go/v<major>` has the version of Lindera, and its versions are the tags `lindera-go/v<version>` ([#1540](https://github.com/lindera/lindera/issues/1540)). The module proxy and the checksum database keep a version once they have served it, so these tags follow rules of their own:
+
+- The job `publish-lindera-go` of `release.yml` makes the tag, on the commit of the release, once the release is public (`scripts/tag_lindera_go.sh`). `make tag` makes `v<version>` alone: the tag of the module is never made by hand, and never before the release, whose tests and builds could still fail.
+- A tag of the module is never moved or deleted. The script does nothing when the tag is on the commit of the release already, so the job can be run again, and fails when it is on another commit.
+- A version with a problem is withdrawn with a `retract` directive in the `go.mod` of a later version, which the go command then shows to those who use it.
+- A fix of `lindera-go` alone is released as a patch version of Lindera: the module has no version of its own.
+- A new major version of Lindera is a new path of the module (`/v8`): `scripts/bump-up-version.sh` rewrites the path in `go.mod`, in the imports and in the pages.
+
+When the proxy does not serve the version within five minutes of the tag, the job warns and skips the check of the Go program, as the tag is public already: a later request for the version (`https://proxy.golang.org/github.com/lindera/lindera/lindera-go/v<major>/@v/v<version>.info`, which the job requests) makes the proxy fetch it.
 
 RubyGems is published with an API key. The account's multi-factor authentication level has to be "UI and gem signin" for a release: with "UI and API", `gem push` asks for a one-time password, and the job fails.
 
