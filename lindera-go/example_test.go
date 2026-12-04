@@ -11,6 +11,8 @@ import (
 	"errors"
 	"fmt"
 	"log"
+	"os"
+	"path/filepath"
 	"strings"
 
 	"github.com/lindera/lindera/lindera-go/v7"
@@ -112,4 +114,277 @@ func ExampleError() {
 	// Output:
 	// true
 	// io
+}
+
+// A tokenizer from a dictionary that is loaded, with a mode: the decompose
+// mode prefers the shorter words a long word is made of.
+func ExampleNewTokenizer() {
+	dictionary, err := lindera.LoadDictionary("embedded://ipadic")
+	if err != nil {
+		log.Fatal(err)
+	}
+	defer dictionary.Close()
+
+	tokenizer, err := lindera.NewTokenizer(dictionary, lindera.WithMode(lindera.DecomposeMode()))
+	if err != nil {
+		log.Fatal(err)
+	}
+	defer tokenizer.Close()
+
+	tokens, err := tokenizer.Tokenize("関西国際空港限定トートバッグ")
+	if err != nil {
+		log.Fatal(err)
+	}
+	for _, token := range tokens {
+		fmt.Println(token.Surface)
+	}
+	// Output:
+	// 関西
+	// 国際
+	// 空港
+	// 限定
+	// トートバッグ
+}
+
+// A mode is a value: the normal mode, or the decompose mode with its
+// penalty.
+func ExampleMode() {
+	mode, err := lindera.ParseMode("decompose")
+	if err != nil {
+		log.Fatal(err)
+	}
+	fmt.Println(mode, mode.IsDecompose(), mode.Equal(lindera.DecomposeMode()))
+
+	penalty, ok := mode.Penalty()
+	fmt.Println(ok, penalty.KanjiPenaltyLengthThreshold, penalty.KanjiPenaltyLengthPenalty)
+	fmt.Println(penalty.OtherPenaltyLengthThreshold, penalty.OtherPenaltyLengthPenalty)
+
+	_, ok = lindera.NormalMode().Penalty()
+	fmt.Println(lindera.NormalMode(), ok)
+	// Output:
+	// decompose true true
+	// true 2 3000
+	// 7 1700
+	// normal false
+}
+
+// The penalty of the decompose mode says which words are long.
+func ExampleDecomposeModeWithPenalty() {
+	penalty, err := lindera.DefaultPenalty()
+	if err != nil {
+		log.Fatal(err)
+	}
+	// A word that is not of kanji alone is long over 4 characters.
+	penalty.OtherPenaltyLengthThreshold = 4
+	penalty.OtherPenaltyLengthPenalty = 3000
+
+	tokenizer, err := lindera.NewTokenizerBuilder().
+		SetDictionary("embedded://ipadic").
+		SetMode(lindera.DecomposeModeWithPenalty(penalty)).
+		Build()
+	if err != nil {
+		log.Fatal(err)
+	}
+	defer tokenizer.Close()
+
+	tokens, err := tokenizer.Tokenize("関西国際空港限定トートバッグ")
+	if err != nil {
+		log.Fatal(err)
+	}
+	for _, token := range tokens {
+		fmt.Println(token.Surface)
+	}
+	// Output:
+	// 関西
+	// 国際
+	// 空港
+	// 限定
+	// トー
+	// トバッグ
+}
+
+// A user dictionary adds its words to those of a dictionary.
+func ExampleLoadUserDictionaryFor() {
+	// A line of the simplest CSV is a surface, a part of speech and a
+	// reading.
+	directory, err := os.MkdirTemp("", "lindera")
+	if err != nil {
+		log.Fatal(err)
+	}
+	defer os.RemoveAll(directory)
+	file := filepath.Join(directory, "userdic.csv")
+	line := "東京スカイツリー,カスタム名詞,トウキョウスカイツリー\n"
+	if err := os.WriteFile(file, []byte(line), 0o600); err != nil {
+		log.Fatal(err)
+	}
+
+	dictionary, err := lindera.LoadDictionary("embedded://ipadic")
+	if err != nil {
+		log.Fatal(err)
+	}
+	defer dictionary.Close()
+
+	userDictionary, err := lindera.LoadUserDictionaryFor(file, dictionary)
+	if err != nil {
+		log.Fatal(err)
+	}
+	defer userDictionary.Close()
+
+	tokenizer, err := lindera.NewTokenizer(dictionary, lindera.WithUserDictionary(userDictionary))
+	if err != nil {
+		log.Fatal(err)
+	}
+	defer tokenizer.Close()
+
+	tokens, err := tokenizer.Tokenize("東京スカイツリーの最寄り駅")
+	if err != nil {
+		log.Fatal(err)
+	}
+	for _, token := range tokens {
+		fmt.Printf("%s\t%s\n", token.Surface, token.Details[0])
+	}
+	// Output:
+	// 東京スカイツリー	カスタム名詞
+	// の	助詞
+	// 最寄り駅	名詞
+}
+
+// The surfaces alone: the words and where they are, without their details.
+func ExampleTokenizer_TokenizeSurfaces() {
+	tokenizer, err := lindera.NewTokenizerBuilder().
+		SetDictionary("embedded://ipadic").
+		Build()
+	if err != nil {
+		log.Fatal(err)
+	}
+	defer tokenizer.Close()
+
+	surfaces, err := tokenizer.TokenizeSurfaces("関西国際空港限定トートバッグ")
+	if err != nil {
+		log.Fatal(err)
+	}
+	for _, surface := range surfaces {
+		fmt.Println(surface.Surface, surface.ByteStart, surface.ByteEnd)
+	}
+	// Output:
+	// 関西国際空港 0 18
+	// 限定 18 24
+	// トートバッグ 24 42
+}
+
+// The N best tokenizations of a text, the best first, each with its cost.
+func ExampleTokenizer_TokenizeNBest() {
+	tokenizer, err := lindera.NewTokenizerBuilder().
+		SetDictionary("embedded://ipadic").
+		Build()
+	if err != nil {
+		log.Fatal(err)
+	}
+	defer tokenizer.Close()
+
+	results, err := tokenizer.TokenizeNBest("東京都に住む", 3, lindera.WithUnique())
+	if err != nil {
+		log.Fatal(err)
+	}
+	for _, result := range results {
+		var surfaces []string
+		for _, token := range result.Tokens {
+			surfaces = append(surfaces, token.Surface)
+		}
+		fmt.Println(result.Cost, strings.Join(surfaces, " "))
+	}
+	// Output:
+	// 6327 東京 都 に 住む
+	// 11287 東 京都 に 住む
+	// 20019 東 京 都 に 住む
+}
+
+// Several texts in one call, tokenized on threads of the library.
+func ExampleTokenizer_TokenizeBatch() {
+	tokenizer, err := lindera.NewTokenizerBuilder().
+		SetDictionary("embedded://ipadic").
+		Build()
+	if err != nil {
+		log.Fatal(err)
+	}
+	defer tokenizer.Close()
+
+	texts := []string{"関西国際空港限定トートバッグ", "東京都に住む"}
+	batch, err := tokenizer.TokenizeBatch(texts, lindera.WithMaxThreads(2))
+	if err != nil {
+		log.Fatal(err)
+	}
+	for i, tokens := range batch {
+		fmt.Println(texts[i], len(tokens))
+	}
+	// Output:
+	// 関西国際空港限定トートバッグ 3
+	// 東京都に住む 4
+}
+
+// The arguments of a filter are a Go value that encoding/json makes a JSON
+// object of: a map, or a struct with json tags.
+func ExampleTokenizerBuilder_AppendTokenFilter() {
+	type stopTags struct {
+		Tags []string `json:"tags"`
+	}
+	tokenizer, err := lindera.NewTokenizerBuilder().
+		SetDictionary("embedded://ipadic").
+		AppendTokenFilter("japanese_stop_tags", stopTags{Tags: []string{"助詞,係助詞", "助動詞"}}).
+		Build()
+	if err != nil {
+		log.Fatal(err)
+	}
+	defer tokenizer.Close()
+
+	tokens, err := tokenizer.Tokenize("東京は晴れです")
+	if err != nil {
+		log.Fatal(err)
+	}
+	for _, token := range tokens {
+		fmt.Println(token.Surface)
+	}
+	// Output:
+	// 東京
+	// 晴れ
+}
+
+// A pipeline: character filters change the text, the tokenizer splits it,
+// and token filters change or remove the tokens.
+func Example_pipeline() {
+	tokenizer, err := lindera.NewTokenizerBuilder().
+		SetDictionary("embedded://ipadic").
+		// Full-width letters become half-width (NFKC).
+		AppendCharacterFilter("unicode_normalize", map[string]any{"kind": "nfkc"}).
+		// Iteration marks become the characters they repeat.
+		AppendCharacterFilter("japanese_iteration_mark", map[string]any{"normalize_kanji": true, "normalize_kana": true}).
+		// An inflected word becomes its base form.
+		AppendTokenFilter("japanese_base_form", nil).
+		// Particles, auxiliary verbs and punctuation are removed.
+		AppendTokenFilter("japanese_stop_tags", map[string]any{
+			"tags": []string{"助詞,格助詞,一般", "助詞,係助詞", "助詞,連体化", "助動詞", "記号,句点", "記号,読点"},
+		}).
+		// Letters become lower case.
+		AppendTokenFilter("lowercase", nil).
+		Build()
+	if err != nil {
+		log.Fatal(err)
+	}
+	defer tokenizer.Close()
+
+	tokens, err := tokenizer.Tokenize("Ｌｉｎｄｅｒａは形態素解析を行うライブラリです。")
+	if err != nil {
+		log.Fatal(err)
+	}
+	for _, token := range tokens {
+		fmt.Printf("%s\t%s\n", token.Surface, strings.Join(token.Details, ","))
+	}
+	fmt.Println("EOS")
+	// Output:
+	// lindera	名詞,固有名詞,組織,*,*,*,*,*,*
+	// 形態素	名詞,一般,*,*,*,*,形態素,ケイタイソ,ケイタイソ
+	// 解析	名詞,サ変接続,*,*,*,*,解析,カイセキ,カイセキ
+	// 行う	動詞,自立,*,*,五段・ワ行促音便,基本形,行う,オコナウ,オコナウ
+	// ライブラリ	名詞,一般,*,*,*,*,ライブラリ,ライブラリ,ライブラリ
+	// EOS
 }

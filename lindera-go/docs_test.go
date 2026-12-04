@@ -60,7 +60,7 @@ func TestTheDocumentationQuotesCodeThatRuns(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		if len(chapter) < 2 {
+		if len(chapter) < 4 {
 			t.Fatalf("%s/lindera-go has %d pages", book, len(chapter))
 		}
 		pages = append(pages, chapter...)
@@ -96,7 +96,7 @@ func TestTheDocumentationQuotesCodeThatRuns(t *testing.T) {
 	if whole != 2 {
 		t.Errorf("%d pages show the whole of examples/tokenize/main.go, want 2 (the Quick Start in English and in Japanese)", whole)
 	}
-	if blocks < 6 {
+	if blocks < 24 {
 		t.Errorf("the pages have %d blocks of Go code: the test did not find the pages it expects", blocks)
 	}
 }

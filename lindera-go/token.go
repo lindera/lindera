@@ -32,6 +32,30 @@ type Token struct {
 	Dependency *Dependency
 }
 
+// SurfaceToken is a token without its details: its surface form and where
+// it is in the text. [Tokenizer.TokenizeSurfaces] gives them.
+//
+// Its string is a part of a copy of the bytes of the result, as the strings
+// of a [Token] are.
+type SurfaceToken struct {
+	// Surface is the surface form: the text of the token.
+	Surface string
+	// ByteStart is where the token starts in the text that was tokenized,
+	// in bytes.
+	ByteStart int
+	// ByteEnd is where the token ends in that text (exclusive), in bytes.
+	ByteEnd int
+}
+
+// NBestResult is one of the N best tokenizations of a text.
+// [Tokenizer.TokenizeNBest] gives them, the best first.
+type NBestResult struct {
+	// Tokens are the tokens of this tokenization.
+	Tokens []Token
+	// Cost is its cost: the lower, the better.
+	Cost int64
+}
+
 // NoHead is the Head of the last bunsetsu of a sentence, which depends on no
 // other.
 const NoHead = -1
@@ -203,6 +227,56 @@ func tokensOf(list C.LinderaTokens) ([]Token, error) {
 		}
 	}
 	return tokens, nil
+}
+
+// surfacesOf copies a list of surfaces of a result into Go values, with one
+// copy of the bytes of the list. It is called before the result is freed.
+func surfacesOf(list C.LinderaSurfaces) ([]SurfaceToken, error) {
+	n := int(list.len)
+	if n == 0 {
+		return nil, nil
+	}
+	source := unsafe.Slice(list.surfaces, n)
+
+	bytes := newBlockRange(list.arena)
+	for i := range source {
+		if !bytes.add(source[i].surface) {
+			return nil, errOutsideBlock()
+		}
+	}
+	copied := bytes.copy(list.arena)
+
+	surfaces := make([]SurfaceToken, n)
+	for i := range source {
+		c := &source[i]
+		surfaces[i] = SurfaceToken{
+			Surface:   copied.part(c.surface),
+			ByteStart: int(c.byte_start),
+			ByteEnd:   int(c.byte_end),
+		}
+	}
+	return surfaces, nil
+}
+
+// nbestOf copies the N best tokenizations of a text into Go values: the
+// bytes of each tokenization are copied once, so a string of one does not
+// keep the bytes of the others alive. It is called before the result is
+// freed.
+func nbestOf(list C.LinderaNbest) ([]NBestResult, error) {
+	n := int(list.len)
+	if n == 0 {
+		return nil, nil
+	}
+	source := unsafe.Slice(list.results, n)
+	results := make([]NBestResult, n)
+	for i := range source {
+		tokens, err := tokensOf(source[i].tokens)
+		if err != nil {
+			return nil, err
+		}
+		results[i] = NBestResult{Tokens: tokens, Cost: int64(source[i].cost)}
+	}
+	return results, nil
 }
 
 // dependencyOf copies the dependency of a token.

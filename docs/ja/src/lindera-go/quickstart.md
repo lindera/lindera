@@ -149,6 +149,12 @@ tokenizer, err := lindera.NewTokenizerBuilder().
 
 この 2 つがあると、`ＬＩＮＤＥＲＡ` は 1 つのトークン `lindera` になります。（`embedded://ipadic` は、ライブラリに埋め込まれた辞書の指定です。リリースのライブラリでは、ディレクトリのパスを渡します。）
 
+[テキスト処理パイプライン](./text_processing_pipeline.md)に、ほかのフィルタと、複数のフィルタを組み合わせたパイプラインの例があります。
+
 ## goroutine
 
 1 つのトークナイザーを、プログラムの複数の goroutine から使えます。`Tokenize` の呼び出しは並列に処理され、goroutine ごとにトークナイザーを作り直す必要はありません。[Lindera Go](../lindera-go.md#goroutine) を参照してください。
+
+## API の残りの部分
+
+[トークナイザー API](./tokenizer_api.md) に、モード、ユーザー辞書、読み込んだ辞書から作るトークナイザーと、トークナイズのそのほかの形（表層形だけ、上位 N 個のトークナイズ、複数のテキストを 1 回の呼び出しで）があります。

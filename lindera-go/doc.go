@@ -22,12 +22,21 @@
 //
 //	tokens, err := tokenizer.Tokenize("関西国際空港限定トートバッグ")
 //
+// [NewTokenizer] makes a tokenizer from a [Dictionary] that is loaded,
+// without filters, with options: a [Mode], which is the normal mode or the
+// decompose mode with its [Penalty], and a [UserDictionary]. Beside the
+// tokens of a text, a tokenizer gives the surfaces alone
+// ([Tokenizer.TokenizeSurfaces]), the N best tokenizations
+// ([Tokenizer.TokenizeNBest]), and the tokens of several texts in one call
+// ([Tokenizer.TokenizeBatch]).
+//
 // # Lifetimes
 //
-// A [Dictionary] and a [Tokenizer] hold memory of the library, which Close
-// frees. One that is no longer reachable is freed when the garbage collector
-// finds it, but a program that makes many of them should close them. The
-// tokens of a result are Go values, and need no Close.
+// A [Dictionary], a [UserDictionary] and a [Tokenizer] hold memory of the
+// library, which Close frees. One that is no longer reachable is freed when
+// the garbage collector finds it, but a program that makes many of them
+// should close them. The tokens of a result are Go values, and need no
+// Close.
 //
 // # Goroutines
 //

@@ -77,6 +77,8 @@
 - [Lindera Go](./lindera-go.md)
     - [Installation](./lindera-go/installation.md)
     - [Quick Start](./lindera-go/quickstart.md)
+    - [Tokenizer API](./lindera-go/tokenizer_api.md)
+    - [Text Processing Pipeline](./lindera-go/text_processing_pipeline.md)
 
 - [Lindera Python](./lindera-python.md)
     - [Installation](./lindera-python/installation.md)
