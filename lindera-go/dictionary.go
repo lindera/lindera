@@ -1,0 +1,81 @@
+package lindera
+
+// #include "lindera.h"
+import "C"
+
+import (
+	"runtime"
+	"sync"
+)
+
+// Dictionary is a dictionary that is loaded. [LoadDictionary] gives one, and
+// Close frees it.
+//
+// Goroutines may use one Dictionary at the same time.
+type Dictionary struct {
+	_ noCopy
+
+	// mu keeps the calls of Close apart.
+	mu  sync.Mutex
+	ptr *C.LinderaDictionary
+	// What is read once, when the dictionary is loaded.
+	name     string
+	encoding string
+	// cleanup frees ptr when the Dictionary is unreachable and was not
+	// closed.
+	cleanup runtime.Cleanup
+}
+
+// LoadDictionary loads a dictionary. uri is the path of a directory that
+// holds a built dictionary, or "embedded://<name>" (for example
+// "embedded://ipadic") for a dictionary the library was built with.
+//
+// It fails with an error of the kind [KindIO] when the path does not exist,
+// and of the kind [KindDictionary] when the library was not built with the
+// embedded dictionary that is named.
+func LoadDictionary(uri string) (*Dictionary, error) {
+	if err := checkLibrary(); err != nil {
+		return nil, err
+	}
+	var out *C.LinderaDictionary
+	var cerr *C.LinderaError
+	p, n := textArg(uri)
+	status := C.lindera_dictionary_load(p, n, &out, &cerr)
+	runtime.KeepAlive(uri)
+	if err := takeError(status, cerr); err != nil {
+		return nil, err
+	}
+	d := &Dictionary{
+		ptr:      out,
+		name:     goString(C.lindera_dictionary_metadata_name(out)),
+		encoding: goString(C.lindera_dictionary_metadata_encoding(out)),
+	}
+	d.cleanup = runtime.AddCleanup(d, func(ptr *C.LinderaDictionary) {
+		C.lindera_dictionary_free(ptr)
+	}, out)
+	return d, nil
+}
+
+// Name returns the name of the dictionary, from its metadata (for example
+// "ipadic").
+func (d *Dictionary) Name() string {
+	return d.name
+}
+
+// Encoding returns the character encoding of the source files of the
+// dictionary, from its metadata (for example "UTF-8").
+func (d *Dictionary) Encoding() string {
+	return d.encoding
+}
+
+// Close frees the dictionary. A second call does nothing.
+func (d *Dictionary) Close() error {
+	d.mu.Lock()
+	defer d.mu.Unlock()
+	if d.ptr != nil {
+		d.cleanup.Stop()
+		C.lindera_dictionary_free(d.ptr)
+		d.ptr = nil
+	}
+	return nil
+}

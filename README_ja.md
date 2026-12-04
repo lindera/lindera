@@ -31,6 +31,16 @@ cargo cinstall --release -p lindera-c --target-dir target/capi --prefix "$PWD/di
 
 詳細は [lindera-c](lindera-c/) ディレクトリを参照してください。
 
+## Go バインディング
+
+Lindera は Go バインディングも提供しています。C の API を cgo で呼び出す Go のモジュールです。実験的なバインディングで、7.3.0 の次のリリースから、リリースごとのバージョンがあります:
+
+```bash
+go get github.com/lindera/lindera/lindera-go/v7
+```
+
+詳細は [lindera-go](lindera-go/) ディレクトリを参照してください。
+
 ## Python バインディング
 
 Lindera は Python バインディングも提供しています。pip でインストールできます:

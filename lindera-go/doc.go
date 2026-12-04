@@ -1,0 +1,47 @@
+// Package lindera is the Go binding of Lindera, a morphological analysis
+// library: it tokenizes Japanese, Korean and Chinese text with a dictionary.
+//
+// The package calls the C API of Lindera (lindera.h and its library) through
+// cgo, so a C compiler is needed to build it, and the library has to be
+// installed: each release of Lindera has an archive of it for each system,
+// lindera-c-<target>-<version>.zip, of the version of this module. See the
+// installation page of the documentation for how the package finds it.
+//
+// # Tokenizing
+//
+// A [TokenizerBuilder] collects the settings (the dictionary, the filters),
+// and its Build makes a [Tokenizer]:
+//
+//	tokenizer, err := lindera.NewTokenizerBuilder().
+//		SetDictionary("/path/to/lindera-ipadic").
+//		Build()
+//	if err != nil {
+//		return err
+//	}
+//	defer tokenizer.Close()
+//
+//	tokens, err := tokenizer.Tokenize("関西国際空港限定トートバッグ")
+//
+// # Lifetimes
+//
+// A [Dictionary] and a [Tokenizer] hold memory of the library, which Close
+// frees. One that is no longer reachable is freed when the garbage collector
+// finds it, but a program that makes many of them should close them. The
+// tokens of a result are Go values, and need no Close.
+//
+// # Goroutines
+//
+// Goroutines may tokenize with one [Tokenizer] at the same time, and their
+// calls run in parallel: the tokenizer keeps a copy of itself for each call
+// that runs, up to the number of CPUs the program uses. A [TokenizerBuilder]
+// is for one goroutine at a time.
+//
+// # Errors
+//
+// An error of the library is an [*Error], with the kind of the failure and a
+// message. errors.Is tells the kind:
+//
+//	if errors.Is(err, lindera.ErrIO) {
+//		// a file or a directory could not be read
+//	}
+package lindera

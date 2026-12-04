@@ -26,6 +26,7 @@ lindera/
 ├── lindera-cc-cedict/      # CC-CEDICT 辞書（中国語）
 ├── lindera-jieba/          # Jieba 辞書（中国語）
 ├── lindera-c/              # C の API（cbindgen + cargo-c）
+├── lindera-go/             # C の API の上の Go バインディング（cgo）
 ├── lindera-python/         # Python バインディング（PyO3）
 ├── lindera-nodejs/         # Node.js バインディング（NAPI-RS）
 ├── lindera-ruby/           # Ruby バインディング（Magnus + rb-sys）
@@ -105,6 +106,10 @@ C の API（`lindera-c`）と、5つの言語バインディング（`lindera-py
 #### `lindera-c`
 
 C の API です。[cbindgen](https://github.com/mozilla/cbindgen) がソースから生成するヘッダー `lindera.h` と、[cargo-c](https://github.com/lu-zero/cargo-c) がビルドしてインストールする共有ライブラリと静的ライブラリからなります。C と C++ のプログラムのほか、C を呼び出せる言語から使えます。
+
+#### `lindera-go`
+
+Go バインディングです。Go のモジュール `github.com/lindera/lindera/lindera-go/v7` で、cgo で C の API を呼び出します。ワークスペースのクレートではなく、go コマンドが `lindera-c` のライブラリに対してビルドします。
 
 #### `lindera-python`
 

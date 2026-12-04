@@ -255,6 +255,9 @@ format-%:
 format-lindera-c: ## Format lindera-c (the Rust sources)
 	cargo fmt -p lindera-c
 
+format-lindera-go: ## Format lindera-go (gofmt)
+	gofmt -w lindera-go
+
 format-lindera-python: setup-ruff ## Format lindera-python
 	cargo fmt -p lindera-python
 	$(RUFF) format lindera-python/tests/ lindera-python/examples/
@@ -290,6 +293,16 @@ lint-%:
 lint-lindera-c: ## Lint lindera-c
 	cargo clippy -p lindera-c --features $(LINDERA_C_TEST_FEATURES) --all-targets -- -D warnings
 	cargo clippy -p lindera-c --no-default-features --all-targets -- -D warnings
+
+# The format alone: `go vet` needs the header of the library, so it runs with
+# the tests (test-lindera-go), which install it.
+lint-lindera-go: ## Lint lindera-go (gofmt)
+	@unformatted="$$(gofmt -l lindera-go)"; \
+	if [ -n "$$unformatted" ]; then \
+		echo "error: gofmt would change these files (make format-lindera-go):" >&2; \
+		echo "$$unformatted" >&2; \
+		exit 1; \
+	fi
 
 lint-lindera-python: setup-ruff ## Lint lindera-python
 	cargo clippy -p lindera-python --all-targets -- -D warnings
@@ -465,6 +478,16 @@ MIRI_TESTS_lindera-c = result:: string:: guard:: error:: mode:: schema:: metadat
 
 miri-lindera-c: ## Run the unit tests of lindera-c that need no file under Miri (needs nightly with miri)
 	cargo +nightly miri test -p lindera-c --lib -- $(MIRI_TESTS_lindera-c)
+
+# The tests of the Go binding, against the library of lindera-c as cargo-c
+# installs it, built with the features of the C tests: `go vet`, the tests
+# under the race detector, with the checks of cgo, and with the shared
+# library, then the example built from a module of its own
+# (scripts/test_lindera_go.sh). Needs Go and cargo-c. The binding is not a
+# cargo crate: the targets that run over the crates (format, lint, test) do
+# not have it.
+test-lindera-go: ## Test lindera-go (go vet + go test against the installed library of lindera-c)
+	LINDERA_C_TEST_FEATURES=$(LINDERA_C_TEST_FEATURES) scripts/test_lindera_go.sh
 
 test-lindera-python: setup-venv ## Test lindera-python (Rust unit tests + Python pytest)
 	cargo test -p lindera-python --lib
