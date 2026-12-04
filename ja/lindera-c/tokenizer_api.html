@@ -324,6 +324,18 @@ lindera_tokenizer_new(dictionary, mode, NULL, NULL, 0, &amp;tokenizer, &amp;erro
 lindera_mode_free(mode);
 lindera_dictionary_free(dictionary);
 </code></pre>
+<h3 id="トークナイザーのコピー"><a class="header" href="#トークナイザーのコピー">トークナイザーのコピー</a></h3>
+<pre><code class="language-c">LinderaStatus lindera_tokenizer_clone(const LinderaTokenizer *tokenizer, LinderaTokenizer **out,
+                                      LinderaError **error);
+</code></pre>
+<p>同じ辞書、モード、フィルタ、設定を持ち、同じトークンを返すトークナイザーを作ります。1 つのトークナイザーへの呼び出しは順番に処理されるので、並列にトークナイズするスレッドには、それぞれのトークナイザーが要ります。コピーは、辞書を読み込み直さずに作れるトークナイザーです。コピーは、元のトークナイザーの辞書を共有し、ユーザー辞書の写しを持ちます。プログラムは、2 つのそれぞれを <code>lindera_tokenizer_free</code> で解放します。順序は問いません。</p>
+<pre><code class="language-c">LinderaTokenizer *copy = NULL;
+
+/* One for each thread. */
+lindera_tokenizer_clone(tokenizer, &amp;copy, &amp;error);
+/* ... */
+lindera_tokenizer_free(copy);
+</code></pre>
 <h3 id="トークナイズ"><a class="header" href="#トークナイズ">トークナイズ</a></h3>
 <pre><code class="language-c">LinderaStatus lindera_tokenizer_tokenize(const LinderaTokenizer *tokenizer,
                                          const uint8_t *text, size_t text_len,
@@ -346,7 +358,7 @@ if (lindera_tokenizer_tokenize(tokenizer, text, text_len, &amp;result, &amp;toke
 }
 </code></pre>
 <p><code>tokens</code> が指すもの（トークン、その詳細情報、その文字列）はすべて結果に属し、<code>lindera_result_free</code> まで有効です。プログラムは結果を 1 回だけ解放します。結果は、トークナイザーを解放した後も有効です。トークンの無いテキストは、<code>len</code> が 0 の結果になります。失敗したときは、<code>*out_result</code> が <code>NULL</code>、<code>out_tokens-&gt;len</code> が 0 になります。</p>
-<p>同じトークナイザーに対して、複数のスレッドから同時に <code>lindera_tokenizer_tokenize</code> を呼べます。呼び出しは順番に処理されます。</p>
+<p>同じトークナイザーに対して、複数のスレッドから同時に <code>lindera_tokenizer_tokenize</code> を呼べます。呼び出しは順番に処理されます。並列にトークナイズするには、スレッドごとに<a href="#%E3%83%88%E3%83%BC%E3%82%AF%E3%83%8A%E3%82%A4%E3%82%B6%E3%83%BC%E3%81%AE%E3%82%B3%E3%83%94%E3%83%BC">コピー</a>を持たせます。</p>
 <h3 id="そのほかの形"><a class="header" href="#そのほかの形">そのほかの形</a></h3>
 <p>どの形も、結果を 1 つ返し、構造体を 1 つ書き込みます。結果はすべての配列を所有し、<code>lindera_result_free</code> で 1 回だけ解放します。失敗したときは、結果が <code>NULL</code>、構造体の <code>len</code> が 0 になります。</p>
 <div class="table-wrapper"><table><thead><tr><th>関数</th><th>トークナイザーの後の引数</th><th>書き込む構造体</th></tr></thead><tbody>
@@ -391,7 +403,7 @@ if (lindera_tokenizer_tokenize_batch(tokenizer, texts, 2, 0, &amp;result, &amp;b
 <div class="table-wrapper"><table><thead><tr><th>フィールド</th><th>型</th><th>内容</th></tr></thead><tbody>
 <tr><td><code>tokens</code></td><td><code>const LinderaToken *</code></td><td>トークン。テキストの順に並ぶ。<code>len</code> が 0 のときは <code>NULL</code></td></tr>
 <tr><td><code>len</code></td><td><code>size_t</code></td><td>トークンの数</td></tr>
-<tr><td><code>arena</code></td><td><code>LinderaStr</code></td><td>これらのトークンのすべての文字列が指している、1 つのバイト列。文字列をコピーするプログラムは、このバイト列を 1 回コピーし、各文字列を <code>arena.ptr</code> からの距離で見つけられる</td></tr>
+<tr><td><code>arena</code></td><td><code>LinderaStr</code></td><td>結果のすべての文字列が指している、1 つのバイト列。文字列をコピーするプログラムは、このバイト列を 1 回コピーし、各文字列を <code>arena.ptr</code> からの距離で見つけられる。1 つの結果のリスト（一括のテキスト、N-best のトークナイズ）は同じバイト列を返し、1 つのリストのバイトはその中でひと続きに並ぶ</td></tr>
 </tbody></table>
 </div>
 <h3 id="linderatoken"><a class="header" href="#linderatoken">LinderaToken</a></h3>

@@ -238,7 +238,7 @@ if (status != LINDERA_STATUS_OK) {
 <p>Text comes out as a <code>LinderaStr</code>, a pointer and a length. It borrows from the object it was read from, and is valid until that object is freed. It does not end with a NUL: print it with <code>%.*s</code>, or copy it. Only static text (a version, the name of a status) is a <code>const char *</code> that ends with a NUL.</p>
 <h3 id="threads"><a class="header" href="#threads">Threads</a></h3>
 <p>Any thread may use or free any object. Functions that take a <code>const</code> pointer may run at the same time on the same object; the others (the functions that change a builder, and the <code>_free</code> functions) need the program to keep them apart.</p>
-<p>Several threads may tokenize with one tokenizer at the same time: the calls take turns. To tokenize in parallel, give each thread a tokenizer of its own.</p>
+<p>Several threads may tokenize with one tokenizer at the same time: the calls take turns. To tokenize in parallel, give each thread a tokenizer of its own: <a href="./lindera-c/tokenizer_api.html#a-copy-of-a-tokenizer"><code>lindera_tokenizer_clone</code></a> makes a copy of one.</p>
 <h3 id="panics"><a class="header" href="#panics">Panics</a></h3>
 <p>A panic inside the library does not leave it: the function returns <code>LINDERA_STATUS_PANIC</code>, with the message of the panic in the error object, and the process goes on. The panic hook of Rust still writes a line to the standard error. A function that returns a value returns the value its comment in the header gives.</p>
 <h2 id="versions"><a class="header" href="#versions">Versions</a></h2>

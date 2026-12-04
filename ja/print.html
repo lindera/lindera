@@ -6276,7 +6276,7 @@ if (status != LINDERA_STATUS_OK) {
 <p>ライブラリが返すテキストは <code>LinderaStr</code>（ポインターと長さ）です。読み出した元のオブジェクトから借りているもので、そのオブジェクトを解放するまで有効です。末尾に NUL はありません。<code>%.*s</code> で表示するか、コピーして使います。NUL で終わる <code>const char *</code> になるのは、静的なテキスト（バージョンや状態の名前）だけです。</p>
 <h3 id="スレッド"><a class="header" href="#スレッド">スレッド</a></h3>
 <p>どのスレッドも、どのオブジェクトを使っても解放してもかまいません。<code>const</code> のポインターを取る関数は、同じオブジェクトに対して同時に呼べます。それ以外の関数（ビルダーを変更する関数と <code>_free</code> の関数）は、同時に走らないようにプログラムが排他します。</p>
-<p>1 つのトークナイザーを複数のスレッドから同時にトークナイズに使えます。呼び出しは順番に処理されます。並列にトークナイズするには、スレッドごとにトークナイザーを作ります。</p>
+<p>1 つのトークナイザーを複数のスレッドから同時にトークナイズに使えます。呼び出しは順番に処理されます。並列にトークナイズするには、スレッドごとにトークナイザーを作ります。<a href="./lindera-c/tokenizer_api.html#%E3%83%88%E3%83%BC%E3%82%AF%E3%83%8A%E3%82%A4%E3%82%B6%E3%83%BC%E3%81%AE%E3%82%B3%E3%83%94%E3%83%BC"><code>lindera_tokenizer_clone</code></a> が、トークナイザーのコピーを作ります。</p>
 <h3 id="panic"><a class="header" href="#panic">panic</a></h3>
 <p>ライブラリの中の panic が外に出ることはありません。関数は <code>LINDERA_STATUS_PANIC</code> を返し、エラーのオブジェクトに panic のメッセージが入り、プロセスは動き続けます。Rust の panic フックは、このときも標準エラー出力に 1 行を書きます。値を返す関数は、ヘッダーのコメントに書かれた値を返します。</p>
 <h2 id="バージョン"><a class="header" href="#バージョン">バージョン</a></h2>
@@ -6310,7 +6310,7 @@ if (status != LINDERA_STATUS_OK) {
 </tbody></table>
 </div>
 <p>musl の Linux 向けのアーカイブはありません。ソースからは、<code>cargo cinstall</code> に <code>--target &lt;target&gt; --library-type staticlib</code> を付けると、静的ライブラリをビルドできます（musl では共有ライブラリはビルドされません）。これをリンクするプログラムには unwinder も要ります（<code>lindera.pc</code> が <code>-lunwind</code> を指定します）。unwinder は、musl の C のツールチェーンの側で用意します。</p>
-<p>アーカイブには、ディレクトリ <code>lindera-c-&lt;target&gt;-&lt;version&gt;</code> が 1 つ入っています。中身は、<code>cargo cinstall</code> がインストールするファイル（<a href="lindera-c/installation.html#%E3%83%93%E3%83%AB%E3%83%89%E3%81%A8%E3%82%A4%E3%83%B3%E3%82%B9%E3%83%88%E3%83%BC%E3%83%AB">ビルドとインストール</a>を参照）と、<code>LICENSE</code>、<code>README.md</code> です。ライブラリは、デフォルトの feature（<code>train</code> と <code>dependency</code>）で、辞書を埋め込まずにビルドされています。</p>
+<p>アーカイブには、ディレクトリ <code>lindera-c-&lt;target&gt;-&lt;version&gt;</code> が 1 つ入っています。中身は、<code>cargo cinstall</code> がインストールするファイル（<a href="lindera-c/installation.html#%E3%83%93%E3%83%AB%E3%83%89%E3%81%A8%E3%82%A4%E3%83%B3%E3%82%B9%E3%83%88%E3%83%BC%E3%83%AB">ビルドとインストール</a>を参照）と、<code>LICENSE</code>、<code>README.md</code> です。Linux と macOS 向けのアーカイブには、静的ライブラリ用の pkg-config のファイル <code>lib/pkgconfig/lindera-static.pc</code> も入っています（<a href="lindera-c/installation.html#%E9%9D%99%E7%9A%84%E3%83%A9%E3%82%A4%E3%83%96%E3%83%A9%E3%83%AA%E3%81%AE%E3%83%AA%E3%83%B3%E3%82%AF">静的ライブラリのリンク</a>を参照）。ライブラリは、デフォルトの feature（<code>train</code> と <code>dependency</code>）で、辞書を埋め込まずにビルドされています。</p>
 <pre><code class="language-bash"># 例: x86_64 の Linux 向けのライブラリ
 curl -LO https://github.com/lindera/lindera/releases/download/v&lt;version&gt;/lindera-c-x86_64-unknown-linux-gnu-&lt;version&gt;.zip
 unzip lindera-c-x86_64-unknown-linux-gnu-&lt;version&gt;.zip
@@ -6354,11 +6354,16 @@ LD_LIBRARY_PATH="$PWD/dist/lib" ./tokenize /path/to/lindera-ipadic
 <p><code>liblindera.a</code> をリンクするプログラムは、Rust の標準ライブラリが必要とするライブラリもリンクします。<code>pkg-config --libs --static lindera</code> が、<code>lindera.pc</code> の <code>Libs.private</code> からその一覧を出力します。Linux では次のとおりです：</p>
 <pre><code class="language-text">-L&lt;prefix&gt;/lib -llindera -lgcc_s -lutil -lrt -lpthread -lm -ldl -lc
 </code></pre>
-<p>共有ライブラリが同じディレクトリにあるときに静的ライブラリをリンクするには、ファイルを直接指定します：</p>
+<p><code>lindera.pc</code> では、2 つのライブラリが同じディレクトリにあると（<code>cargo cinstall</code> の後はそうなります）、リンカーは共有ライブラリを選びます。<code>lindera-static.pc</code> は、静的ライブラリをパスで指定し、上の一覧を添えます。リリースの Linux と macOS 向けのアーカイブには、このファイルが入っています。ソースからは、スクリプトが <code>lindera.pc</code> の隣に書き出します：</p>
+<pre><code class="language-bash">scripts/write_lindera_static_pc.sh "$PWD/dist"
+cc -o tokenize lindera-c/examples/tokenize.c $(pkg-config --cflags --libs lindera-static)
+./tokenize /path/to/lindera-ipadic
+</code></pre>
+<p>このファイルを使わないときは、ライブラリのファイルを直接指定します：</p>
 <pre><code class="language-bash">cc -o tokenize lindera-c/examples/tokenize.c $(pkg-config --cflags lindera) \
     "$PWD/dist/lib/liblindera.a" -lgcc_s -lutil -lrt -lpthread -lm -ldl -lc
 </code></pre>
-<p>こうして作ったプログラムは、<code>liblindera.so</code> なしで動きます。</p>
+<p>どちらの方法で作ったプログラムも、<code>liblindera.so</code> なしで動きます。</p>
 <h2 id="辞書の入手-1"><a class="header" href="#辞書の入手-1">辞書の入手</a></h2>
 <p>デフォルトのビルドは辞書を埋め込みません。プログラムがディレクトリから辞書を読み込むか、辞書付きでライブラリをビルドします。</p>
 <h3 id="github-releases-からのダウンロード"><a class="header" href="#github-releases-からのダウンロード">GitHub Releases からのダウンロード</a></h3>
@@ -6697,6 +6702,18 @@ lindera_tokenizer_new(dictionary, mode, NULL, NULL, 0, &amp;tokenizer, &amp;erro
 lindera_mode_free(mode);
 lindera_dictionary_free(dictionary);
 </code></pre>
+<h3 id="トークナイザーのコピー"><a class="header" href="#トークナイザーのコピー">トークナイザーのコピー</a></h3>
+<pre><code class="language-c">LinderaStatus lindera_tokenizer_clone(const LinderaTokenizer *tokenizer, LinderaTokenizer **out,
+                                      LinderaError **error);
+</code></pre>
+<p>同じ辞書、モード、フィルタ、設定を持ち、同じトークンを返すトークナイザーを作ります。1 つのトークナイザーへの呼び出しは順番に処理されるので、並列にトークナイズするスレッドには、それぞれのトークナイザーが要ります。コピーは、辞書を読み込み直さずに作れるトークナイザーです。コピーは、元のトークナイザーの辞書を共有し、ユーザー辞書の写しを持ちます。プログラムは、2 つのそれぞれを <code>lindera_tokenizer_free</code> で解放します。順序は問いません。</p>
+<pre><code class="language-c">LinderaTokenizer *copy = NULL;
+
+/* One for each thread. */
+lindera_tokenizer_clone(tokenizer, &amp;copy, &amp;error);
+/* ... */
+lindera_tokenizer_free(copy);
+</code></pre>
 <h3 id="トークナイズ-1"><a class="header" href="#トークナイズ-1">トークナイズ</a></h3>
 <pre><code class="language-c">LinderaStatus lindera_tokenizer_tokenize(const LinderaTokenizer *tokenizer,
                                          const uint8_t *text, size_t text_len,
@@ -6719,7 +6736,7 @@ if (lindera_tokenizer_tokenize(tokenizer, text, text_len, &amp;result, &amp;toke
 }
 </code></pre>
 <p><code>tokens</code> が指すもの（トークン、その詳細情報、その文字列）はすべて結果に属し、<code>lindera_result_free</code> まで有効です。プログラムは結果を 1 回だけ解放します。結果は、トークナイザーを解放した後も有効です。トークンの無いテキストは、<code>len</code> が 0 の結果になります。失敗したときは、<code>*out_result</code> が <code>NULL</code>、<code>out_tokens-&gt;len</code> が 0 になります。</p>
-<p>同じトークナイザーに対して、複数のスレッドから同時に <code>lindera_tokenizer_tokenize</code> を呼べます。呼び出しは順番に処理されます。</p>
+<p>同じトークナイザーに対して、複数のスレッドから同時に <code>lindera_tokenizer_tokenize</code> を呼べます。呼び出しは順番に処理されます。並列にトークナイズするには、スレッドごとに<a href="lindera-c/tokenizer_api.html#%E3%83%88%E3%83%BC%E3%82%AF%E3%83%8A%E3%82%A4%E3%82%B6%E3%83%BC%E3%81%AE%E3%82%B3%E3%83%94%E3%83%BC">コピー</a>を持たせます。</p>
 <h3 id="そのほかの形"><a class="header" href="#そのほかの形">そのほかの形</a></h3>
 <p>どの形も、結果を 1 つ返し、構造体を 1 つ書き込みます。結果はすべての配列を所有し、<code>lindera_result_free</code> で 1 回だけ解放します。失敗したときは、結果が <code>NULL</code>、構造体の <code>len</code> が 0 になります。</p>
 <div class="table-wrapper"><table><thead><tr><th>関数</th><th>トークナイザーの後の引数</th><th>書き込む構造体</th></tr></thead><tbody>
@@ -6764,7 +6781,7 @@ if (lindera_tokenizer_tokenize_batch(tokenizer, texts, 2, 0, &amp;result, &amp;b
 <div class="table-wrapper"><table><thead><tr><th>フィールド</th><th>型</th><th>内容</th></tr></thead><tbody>
 <tr><td><code>tokens</code></td><td><code>const LinderaToken *</code></td><td>トークン。テキストの順に並ぶ。<code>len</code> が 0 のときは <code>NULL</code></td></tr>
 <tr><td><code>len</code></td><td><code>size_t</code></td><td>トークンの数</td></tr>
-<tr><td><code>arena</code></td><td><code>LinderaStr</code></td><td>これらのトークンのすべての文字列が指している、1 つのバイト列。文字列をコピーするプログラムは、このバイト列を 1 回コピーし、各文字列を <code>arena.ptr</code> からの距離で見つけられる</td></tr>
+<tr><td><code>arena</code></td><td><code>LinderaStr</code></td><td>結果のすべての文字列が指している、1 つのバイト列。文字列をコピーするプログラムは、このバイト列を 1 回コピーし、各文字列を <code>arena.ptr</code> からの距離で見つけられる。1 つの結果のリスト（一括のテキスト、N-best のトークナイズ）は同じバイト列を返し、1 つのリストのバイトはその中でひと続きに並ぶ</td></tr>
 </tbody></table>
 </div>
 <h3 id="linderatoken"><a class="header" href="#linderatoken">LinderaToken</a></h3>

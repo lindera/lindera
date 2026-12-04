@@ -187,7 +187,7 @@
 </tbody></table>
 </div>
 <p>musl の Linux 向けのアーカイブはありません。ソースからは、<code>cargo cinstall</code> に <code>--target &lt;target&gt; --library-type staticlib</code> を付けると、静的ライブラリをビルドできます（musl では共有ライブラリはビルドされません）。これをリンクするプログラムには unwinder も要ります（<code>lindera.pc</code> が <code>-lunwind</code> を指定します）。unwinder は、musl の C のツールチェーンの側で用意します。</p>
-<p>アーカイブには、ディレクトリ <code>lindera-c-&lt;target&gt;-&lt;version&gt;</code> が 1 つ入っています。中身は、<code>cargo cinstall</code> がインストールするファイル（<a href="#%E3%83%93%E3%83%AB%E3%83%89%E3%81%A8%E3%82%A4%E3%83%B3%E3%82%B9%E3%83%88%E3%83%BC%E3%83%AB">ビルドとインストール</a>を参照）と、<code>LICENSE</code>、<code>README.md</code> です。ライブラリは、デフォルトの feature（<code>train</code> と <code>dependency</code>）で、辞書を埋め込まずにビルドされています。</p>
+<p>アーカイブには、ディレクトリ <code>lindera-c-&lt;target&gt;-&lt;version&gt;</code> が 1 つ入っています。中身は、<code>cargo cinstall</code> がインストールするファイル（<a href="#%E3%83%93%E3%83%AB%E3%83%89%E3%81%A8%E3%82%A4%E3%83%B3%E3%82%B9%E3%83%88%E3%83%BC%E3%83%AB">ビルドとインストール</a>を参照）と、<code>LICENSE</code>、<code>README.md</code> です。Linux と macOS 向けのアーカイブには、静的ライブラリ用の pkg-config のファイル <code>lib/pkgconfig/lindera-static.pc</code> も入っています（<a href="#%E9%9D%99%E7%9A%84%E3%83%A9%E3%82%A4%E3%83%96%E3%83%A9%E3%83%AA%E3%81%AE%E3%83%AA%E3%83%B3%E3%82%AF">静的ライブラリのリンク</a>を参照）。ライブラリは、デフォルトの feature（<code>train</code> と <code>dependency</code>）で、辞書を埋め込まずにビルドされています。</p>
 <pre><code class="language-bash"># 例: x86_64 の Linux 向けのライブラリ
 curl -LO https://github.com/lindera/lindera/releases/download/v&lt;version&gt;/lindera-c-x86_64-unknown-linux-gnu-&lt;version&gt;.zip
 unzip lindera-c-x86_64-unknown-linux-gnu-&lt;version&gt;.zip
@@ -231,11 +231,16 @@ LD_LIBRARY_PATH="$PWD/dist/lib" ./tokenize /path/to/lindera-ipadic
 <p><code>liblindera.a</code> をリンクするプログラムは、Rust の標準ライブラリが必要とするライブラリもリンクします。<code>pkg-config --libs --static lindera</code> が、<code>lindera.pc</code> の <code>Libs.private</code> からその一覧を出力します。Linux では次のとおりです：</p>
 <pre><code class="language-text">-L&lt;prefix&gt;/lib -llindera -lgcc_s -lutil -lrt -lpthread -lm -ldl -lc
 </code></pre>
-<p>共有ライブラリが同じディレクトリにあるときに静的ライブラリをリンクするには、ファイルを直接指定します：</p>
+<p><code>lindera.pc</code> では、2 つのライブラリが同じディレクトリにあると（<code>cargo cinstall</code> の後はそうなります）、リンカーは共有ライブラリを選びます。<code>lindera-static.pc</code> は、静的ライブラリをパスで指定し、上の一覧を添えます。リリースの Linux と macOS 向けのアーカイブには、このファイルが入っています。ソースからは、スクリプトが <code>lindera.pc</code> の隣に書き出します：</p>
+<pre><code class="language-bash">scripts/write_lindera_static_pc.sh "$PWD/dist"
+cc -o tokenize lindera-c/examples/tokenize.c $(pkg-config --cflags --libs lindera-static)
+./tokenize /path/to/lindera-ipadic
+</code></pre>
+<p>このファイルを使わないときは、ライブラリのファイルを直接指定します：</p>
 <pre><code class="language-bash">cc -o tokenize lindera-c/examples/tokenize.c $(pkg-config --cflags lindera) \
     "$PWD/dist/lib/liblindera.a" -lgcc_s -lutil -lrt -lpthread -lm -ldl -lc
 </code></pre>
-<p>こうして作ったプログラムは、<code>liblindera.so</code> なしで動きます。</p>
+<p>どちらの方法で作ったプログラムも、<code>liblindera.so</code> なしで動きます。</p>
 <h2 id="辞書の入手"><a class="header" href="#辞書の入手">辞書の入手</a></h2>
 <p>デフォルトのビルドは辞書を埋め込みません。プログラムがディレクトリから辞書を読み込むか、辞書付きでライブラリをビルドします。</p>
 <h3 id="github-releases-からのダウンロード"><a class="header" href="#github-releases-からのダウンロード">GitHub Releases からのダウンロード</a></h3>

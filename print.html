@@ -6272,7 +6272,7 @@ if (status != LINDERA_STATUS_OK) {
 <p>Text comes out as a <code>LinderaStr</code>, a pointer and a length. It borrows from the object it was read from, and is valid until that object is freed. It does not end with a NUL: print it with <code>%.*s</code>, or copy it. Only static text (a version, the name of a status) is a <code>const char *</code> that ends with a NUL.</p>
 <h3 id="threads"><a class="header" href="#threads">Threads</a></h3>
 <p>Any thread may use or free any object. Functions that take a <code>const</code> pointer may run at the same time on the same object; the others (the functions that change a builder, and the <code>_free</code> functions) need the program to keep them apart.</p>
-<p>Several threads may tokenize with one tokenizer at the same time: the calls take turns. To tokenize in parallel, give each thread a tokenizer of its own.</p>
+<p>Several threads may tokenize with one tokenizer at the same time: the calls take turns. To tokenize in parallel, give each thread a tokenizer of its own: <a href="./lindera-c/tokenizer_api.html#a-copy-of-a-tokenizer"><code>lindera_tokenizer_clone</code></a> makes a copy of one.</p>
 <h3 id="panics"><a class="header" href="#panics">Panics</a></h3>
 <p>A panic inside the library does not leave it: the function returns <code>LINDERA_STATUS_PANIC</code>, with the message of the panic in the error object, and the process goes on. The panic hook of Rust still writes a line to the standard error. A function that returns a value returns the value its comment in the header gives.</p>
 <h2 id="versions"><a class="header" href="#versions">Versions</a></h2>
@@ -6306,7 +6306,7 @@ if (status != LINDERA_STATUS_OK) {
 </tbody></table>
 </div>
 <p>There is no archive for Linux with musl. From the sources, <code>cargo cinstall</code> with <code>--target &lt;target&gt; --library-type staticlib</code> builds the static library (a shared library is not built for musl). A program that links it also needs an unwinder (<code>lindera.pc</code> asks for <code>-lunwind</code>), which the musl C toolchain has to provide.</p>
-<p>An archive holds one directory, <code>lindera-c-&lt;target&gt;-&lt;version&gt;</code>, with the files <code>cargo cinstall</code> installs (see <a href="lindera-c/installation.html#build-and-install">Build and install</a>), <code>LICENSE</code> and <code>README.md</code>. The library is built with the default features (<code>train</code> and <code>dependency</code>) and no embedded dictionary.</p>
+<p>An archive holds one directory, <code>lindera-c-&lt;target&gt;-&lt;version&gt;</code>, with the files <code>cargo cinstall</code> installs (see <a href="lindera-c/installation.html#build-and-install">Build and install</a>), <code>LICENSE</code> and <code>README.md</code>. The archives for Linux and macOS also have <code>lib/pkgconfig/lindera-static.pc</code>, the pkg-config file of the static library (see <a href="lindera-c/installation.html#linking-the-static-library">Linking the static library</a>). The library is built with the default features (<code>train</code> and <code>dependency</code>) and no embedded dictionary.</p>
 <pre><code class="language-bash"># Example: the library for Linux on x86_64
 curl -LO https://github.com/lindera/lindera/releases/download/v&lt;version&gt;/lindera-c-x86_64-unknown-linux-gnu-&lt;version&gt;.zip
 unzip lindera-c-x86_64-unknown-linux-gnu-&lt;version&gt;.zip
@@ -6350,11 +6350,16 @@ LD_LIBRARY_PATH="$PWD/dist/lib" ./tokenize /path/to/lindera-ipadic
 <p>A program that links <code>liblindera.a</code> also links what the Rust standard library needs. <code>pkg-config --libs --static lindera</code> prints the list, from the <code>Libs.private</code> of <code>lindera.pc</code>; on Linux:</p>
 <pre><code class="language-text">-L&lt;prefix&gt;/lib -llindera -lgcc_s -lutil -lrt -lpthread -lm -ldl -lc
 </code></pre>
-<p>To link the static library when the shared one is in the same directory, name the file:</p>
+<p>With <code>lindera.pc</code>, a linker takes the shared library when the two are in the same directory, as they are after <code>cargo cinstall</code>. <code>lindera-static.pc</code> names the static library by its path, with that list. The archives of a release for Linux and macOS have it; from the sources, a script writes it beside <code>lindera.pc</code>:</p>
+<pre><code class="language-bash">scripts/write_lindera_static_pc.sh "$PWD/dist"
+cc -o tokenize lindera-c/examples/tokenize.c $(pkg-config --cflags --libs lindera-static)
+./tokenize /path/to/lindera-ipadic
+</code></pre>
+<p>Without the file, name the library:</p>
 <pre><code class="language-bash">cc -o tokenize lindera-c/examples/tokenize.c $(pkg-config --cflags lindera) \
     "$PWD/dist/lib/liblindera.a" -lgcc_s -lutil -lrt -lpthread -lm -ldl -lc
 </code></pre>
-<p>The program then runs without <code>liblindera.so</code>.</p>
+<p>Either way, the program runs without <code>liblindera.so</code>.</p>
 <h2 id="obtaining-dictionaries-2"><a class="header" href="#obtaining-dictionaries-2">Obtaining Dictionaries</a></h2>
 <p>The default build embeds no dictionary. A program loads one from a directory, or the library is built with one.</p>
 <h3 id="download-from-github-releases-1"><a class="header" href="#download-from-github-releases-1">Download from GitHub Releases</a></h3>
@@ -6693,6 +6698,18 @@ lindera_tokenizer_new(dictionary, mode, NULL, NULL, 0, &amp;tokenizer, &amp;erro
 lindera_mode_free(mode);
 lindera_dictionary_free(dictionary);
 </code></pre>
+<h3 id="a-copy-of-a-tokenizer"><a class="header" href="#a-copy-of-a-tokenizer">A copy of a tokenizer</a></h3>
+<pre><code class="language-c">LinderaStatus lindera_tokenizer_clone(const LinderaTokenizer *tokenizer, LinderaTokenizer **out,
+                                      LinderaError **error);
+</code></pre>
+<p>Makes a tokenizer with the same dictionary, mode, filters and settings, which gives the same tokens. The calls on one tokenizer take turns, so threads that tokenize in parallel each need a tokenizer of their own, and a copy is one that does not load the dictionary again: it shares the dictionary of the tokenizer it was made from, and has a copy of its user dictionary. The program frees each of the two with <code>lindera_tokenizer_free</code>, in any order.</p>
+<pre><code class="language-c">LinderaTokenizer *copy = NULL;
+
+/* One for each thread. */
+lindera_tokenizer_clone(tokenizer, &amp;copy, &amp;error);
+/* ... */
+lindera_tokenizer_free(copy);
+</code></pre>
 <h3 id="tokenizing"><a class="header" href="#tokenizing">Tokenizing</a></h3>
 <pre><code class="language-c">LinderaStatus lindera_tokenizer_tokenize(const LinderaTokenizer *tokenizer,
                                          const uint8_t *text, size_t text_len,
@@ -6715,7 +6732,7 @@ if (lindera_tokenizer_tokenize(tokenizer, text, text_len, &amp;result, &amp;toke
 }
 </code></pre>
 <p>Everything <code>tokens</code> points to (the tokens, their details, their strings) belongs to the result, and is valid until <code>lindera_result_free</code>. The program frees the result once; the result outlives the tokenizer. A text without a token gives a result whose <code>len</code> is 0. On a failure, <code>*out_result</code> is <code>NULL</code> and <code>out_tokens-&gt;len</code> is 0.</p>
-<p>Several threads may call <code>lindera_tokenizer_tokenize</code> with the same tokenizer at the same time; the calls take turns.</p>
+<p>Several threads may call <code>lindera_tokenizer_tokenize</code> with the same tokenizer at the same time; the calls take turns. To tokenize in parallel, each thread has <a href="lindera-c/tokenizer_api.html#a-copy-of-a-tokenizer">a copy</a>.</p>
 <h3 id="the-other-forms"><a class="header" href="#the-other-forms">The other forms</a></h3>
 <p>Every form gives one result, which owns all its arrays and is freed once with <code>lindera_result_free</code>, and fills one struct; on a failure the result is <code>NULL</code> and the <code>len</code> of the struct is 0.</p>
 <div class="table-wrapper"><table><thead><tr><th>Function</th><th>Arguments after the tokenizer</th><th>Fills</th></tr></thead><tbody>
@@ -6760,7 +6777,7 @@ if (lindera_tokenizer_tokenize_batch(tokenizer, texts, 2, 0, &amp;result, &amp;b
 <div class="table-wrapper"><table><thead><tr><th>Field</th><th>Type</th><th>What it is</th></tr></thead><tbody>
 <tr><td><code>tokens</code></td><td><code>const LinderaToken *</code></td><td>The tokens, in the order of the text. <code>NULL</code> when <code>len</code> is 0</td></tr>
 <tr><td><code>len</code></td><td><code>size_t</code></td><td>The number of tokens</td></tr>
-<tr><td><code>arena</code></td><td><code>LinderaStr</code></td><td>The one block of bytes every string of these tokens points into. A program that copies the strings can copy this block once, and find each string by its distance from <code>arena.ptr</code></td></tr>
+<tr><td><code>arena</code></td><td><code>LinderaStr</code></td><td>The one block of bytes every string of the result points into. A program that copies the strings can copy this block once, and find each string by its distance from <code>arena.ptr</code>. The lists of one result (the texts of a batch, the tokenizations of an N-best result) give the same block, in which the bytes of one list are one run</td></tr>
 </tbody></table>
 </div>
 <h3 id="linderatoken"><a class="header" href="#linderatoken">LinderaToken</a></h3>
