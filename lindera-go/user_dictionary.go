@@ -9,8 +9,9 @@ import (
 )
 
 // UserDictionary is a user dictionary that is loaded: words a program adds
-// to those of a dictionary. [LoadUserDictionaryFor] gives one, and Close
-// frees it.
+// to those of a dictionary. [LoadUserDictionaryFor] gives one for a
+// dictionary and [LoadUserDictionary] one with a metadata, and Close frees
+// it.
 //
 // A tokenizer that was made with a user dictionary has a copy of it, and
 // does not need it afterwards. Goroutines may use one UserDictionary at the
@@ -52,11 +53,17 @@ func LoadUserDictionaryFor(uri string, dictionary *Dictionary) (*UserDictionary,
 	if err != nil {
 		return nil, err
 	}
-	u := &UserDictionary{ptr: out}
+	return newUserDictionary(out), nil
+}
+
+// newUserDictionary makes the UserDictionary of a user dictionary of the
+// library, which it owns from then on.
+func newUserDictionary(ptr *C.LinderaUserDictionary) *UserDictionary {
+	u := &UserDictionary{ptr: ptr}
 	u.cleanup = runtime.AddCleanup(u, func(ptr *C.LinderaUserDictionary) {
 		C.lindera_user_dictionary_free(ptr)
-	}, out)
-	return u, nil
+	}, ptr)
+	return u
 }
 
 // use runs a call of the library with the user dictionary, which is not

@@ -231,3 +231,22 @@ func TestCloseFreesTheTokenizerAndTheBuilder(t *testing.T) {
 		t.Errorf("the memory grew by %.1f MiB over 200 tokenizers: Close does not free them", float64(grown)/mebibyte)
 	}
 }
+
+// The definition of a field, which the library makes for a call of Field,
+// is freed after it.
+func TestSchemaFieldFreesItsDefinition(t *testing.T) {
+	schema, err := DefaultSchema()
+	if err != nil {
+		t.Fatal(err)
+	}
+	const calls = 500000
+	grown := growth(t, calls, func() {
+		if _, ok := schema.Field("conjugation_type"); !ok {
+			t.Fatal("the default schema has no field conjugation_type")
+		}
+	})
+	t.Logf("the memory grew by %.1f MiB over %d calls", float64(grown)/mebibyte, calls)
+	if grown > 8*mebibyte {
+		t.Errorf("the memory grew by %.1f MiB over %d calls of Field: the definitions are not freed", float64(grown)/mebibyte, calls)
+	}
+}

@@ -388,3 +388,160 @@ func Example_pipeline() {
 	// ライブラリ	名詞,一般,*,*,*,*,ライブラリ,ライブラリ,ライブラリ
 	// EOS
 }
+
+// Builds a dictionary from its source files, as `lindera dictionary build`
+// does, loads it, and tokenizes a text with it.
+func ExampleBuildDictionary() {
+	// The repository has the source of a small dictionary, with one entry
+	// (東京): the lexicon (CSV), matrix.def, char.def and unk.def in a
+	// directory, and the metadata.json that describes them.
+	source := filepath.Join("..", "resources", "connection_id_mapping")
+	output, err := os.MkdirTemp("", "lindera")
+	if err != nil {
+		log.Fatal(err)
+	}
+	defer os.RemoveAll(output)
+
+	// The metadata says how the source files are read: their encoding and
+	// the fields of their rows.
+	metadata, err := lindera.LoadMetadata(filepath.Join(source, "metadata.json"))
+	if err != nil {
+		log.Fatal(err)
+	}
+	schema, err := metadata.DictionarySchema()
+	if err != nil {
+		log.Fatal(err)
+	}
+	fmt.Println(metadata.Name(), metadata.Encoding(), schema.FieldCount())
+
+	if err := lindera.BuildDictionary(filepath.Join(source, "source"), output, metadata); err != nil {
+		log.Fatal(err)
+	}
+
+	// The directory that was written is a dictionary like any other.
+	dictionary, err := lindera.LoadDictionary(output)
+	if err != nil {
+		log.Fatal(err)
+	}
+	defer dictionary.Close()
+	tokenizer, err := lindera.NewTokenizer(dictionary)
+	if err != nil {
+		log.Fatal(err)
+	}
+	defer tokenizer.Close()
+
+	tokens, err := tokenizer.Tokenize("東京都")
+	if err != nil {
+		log.Fatal(err)
+	}
+	for _, token := range tokens {
+		fmt.Printf("%s\t%s\n", token.Surface, strings.Join(token.Details, ","))
+	}
+	fmt.Println("EOS")
+	// Output:
+	// connection_id_mapping UTF-8 13
+	// 東京	名詞,固有名詞,地域,一般,*,*,東京,トウキョウ,トウキョウ
+	// 都	名詞,一般,*,*,*,*,*,*,*
+	// EOS
+}
+
+// Builds a user dictionary into a file, for a dictionary that is loaded,
+// and loads the file.
+func ExampleBuildUserDictionaryFor() {
+	directory, err := os.MkdirTemp("", "lindera")
+	if err != nil {
+		log.Fatal(err)
+	}
+	defer os.RemoveAll(directory)
+	csv := filepath.Join(directory, "userdic.csv")
+	line := "東京スカイツリー,カスタム名詞,トウキョウスカイツリー\n"
+	if err := os.WriteFile(csv, []byte(line), 0o600); err != nil {
+		log.Fatal(err)
+	}
+
+	dictionary, err := lindera.LoadDictionary("embedded://ipadic")
+	if err != nil {
+		log.Fatal(err)
+	}
+	defer dictionary.Close()
+
+	// The file that is written ends with .bin: a user dictionary is
+	// loaded by what its name ends with.
+	bin := filepath.Join(directory, "userdic.bin")
+	if err := lindera.BuildUserDictionaryFor(csv, bin, dictionary); err != nil {
+		log.Fatal(err)
+	}
+	userDictionary, err := lindera.LoadUserDictionaryFor(bin, dictionary)
+	if err != nil {
+		log.Fatal(err)
+	}
+	defer userDictionary.Close()
+
+	tokenizer, err := lindera.NewTokenizer(dictionary, lindera.WithUserDictionary(userDictionary))
+	if err != nil {
+		log.Fatal(err)
+	}
+	defer tokenizer.Close()
+
+	tokens, err := tokenizer.Tokenize("東京スカイツリー")
+	if err != nil {
+		log.Fatal(err)
+	}
+	fmt.Println(tokens[0].Surface, tokens[0].Details[0])
+	// Output:
+	// 東京スカイツリー カスタム名詞
+}
+
+// A metadata has the values of a metadata.json, which are read and set.
+func ExampleMetadata() {
+	metadata, err := lindera.NewMetadata()
+	if err != nil {
+		log.Fatal(err)
+	}
+	fmt.Println(metadata.Name(), metadata.Encoding(), metadata.DefaultWordCost())
+
+	if err := metadata.SetName("my-dictionary"); err != nil {
+		log.Fatal(err)
+	}
+	if err := metadata.SetDefaultWordCost(-5000); err != nil {
+		log.Fatal(err)
+	}
+	fmt.Println(metadata.Name(), metadata.DefaultWordCost())
+
+	// The schema of the user dictionaries: the fields of a simple entry.
+	schema, err := metadata.UserDictionarySchema()
+	if err != nil {
+		log.Fatal(err)
+	}
+	fmt.Println(schema.Fields())
+	// Output:
+	// default UTF-8 -10000
+	// my-dictionary -5000
+	// [surface reading pronunciation]
+}
+
+// A schema is the names of the fields of a dictionary, in their order.
+func ExampleSchema() {
+	schema, err := lindera.NewSchema([]string{"surface", "left_context_id", "right_context_id", "cost", "pos", "reading"})
+	if err != nil {
+		log.Fatal(err)
+	}
+	// The fields after the first four are what a token gives as its
+	// details.
+	fmt.Println(schema.CustomFields())
+
+	index, ok := schema.FieldIndex("reading")
+	fmt.Println(index, ok)
+
+	field, ok := schema.Field("cost")
+	fmt.Println(field.Index, field.Name, field.Type, ok)
+
+	// A row of a CSV is checked against the schema.
+	err = schema.ValidateRecord([]string{"東京", "1", "2"})
+	fmt.Println(errors.Is(err, lindera.ErrValidation), err)
+	// Output:
+	// [pos reading]
+	// 5 true
+	// 3 cost cost true
+	// true lindera: validation: CSV row has 3 fields but schema requires 6 fields
+}
