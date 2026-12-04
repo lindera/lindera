@@ -3,7 +3,7 @@
 Lindera Go is the Go binding of the Lindera morphological analysis engine: the module `github.com/lindera/lindera/lindera-go/v7`, whose package `lindera` calls the C API of Lindera ([Lindera C](./lindera-c.md)) through cgo.
 
 > [!NOTE]
-> The binding is experimental, and it is not complete yet: it tokenizes, with everything the C API has for tokenizing. The other parts of the C API (the metadata and the schema of a dictionary, building dictionaries, training) are being added.
+> The binding is experimental, and it is not complete yet: it tokenizes, with everything the C API has for tokenizing, and it builds dictionaries. Training, the last part of the C API, is being added.
 
 ## Features
 
@@ -11,6 +11,7 @@ Lindera Go is the Go binding of the Lindera morphological analysis engine: the m
 - **Modes and user dictionaries**: The normal mode and the decompose mode with its penalty, and words a program adds to those of a dictionary
 - **N-best results and batches**: The N best tokenizations of a text, and several texts in one call, on threads of the library
 - **Text processing pipeline**: Compose character filters and token filters, with their arguments as Go values
+- **Dictionary management**: Build a dictionary and a user dictionary from their source files, and read the metadata and the schema of a dictionary
 - **Dependency analysis**: The token filter `japanese_dependency` writes the bunsetsu of each token and what it depends on
 - **Tokens as Go values**: A tokenization returns a slice of structs, with nothing to free
 - **Goroutines in parallel**: Goroutines tokenize with one tokenizer at the same time
@@ -25,6 +26,8 @@ The module is Go code alone. The library it calls is the one of [Lindera C](./li
 ### Lifetimes
 
 A `Dictionary`, a `UserDictionary`, a `Tokenizer` and a `TokenizerBuilder` hold memory of the library, which `Close` frees. One that is no longer reachable is freed when the garbage collector finds it, but a program that makes many of them closes them. A call on an object after its `Close` fails with `ErrClosed`, and a second `Close` does nothing.
+
+A `Metadata` and a `Schema` hold little, and have no `Close`: they are freed when they are no longer reachable.
 
 The tokens of a result are Go values. Their strings are parts of one copy of the bytes of the result, so a string that is kept keeps the bytes of its text alive; `strings.Clone` makes a string that stands alone.
 
@@ -67,7 +70,7 @@ Goroutines may tokenize with one `Tokenizer` at the same time, and their calls r
 
 The methods that tokenize several texts in one call (`TokenizeBatch` and the like) run on threads of the library, so the batches of one tokenizer take turns.
 
-Goroutines may use one `Dictionary` and one `UserDictionary` at the same time. A `TokenizerBuilder` is for one goroutine at a time.
+Goroutines may use one `Dictionary`, one `UserDictionary` and one `Schema` at the same time. A `TokenizerBuilder` and a `Metadata`, which are changed, are for one goroutine at a time.
 
 ### Versions
 
@@ -80,4 +83,5 @@ Goroutines may use one `Dictionary` and one `UserDictionary` at the same time. A
 - [Installation](./lindera-go/installation.md) -- Installing the library, and building a program with the module
 - [Quick Start](./lindera-go/quickstart.md) -- A program that tokenizes
 - [Tokenizer API](./lindera-go/tokenizer_api.md) -- The dictionary, the mode, the builder, the tokenizer and the tokens
+- [Dictionary Management](./lindera-go/dictionary_management.md) -- Building dictionaries, the metadata and the schema
 - [Text Processing Pipeline](./lindera-go/text_processing_pipeline.md) -- Character filters and token filters

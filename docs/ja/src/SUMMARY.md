@@ -78,6 +78,7 @@
     - [インストール](./lindera-go/installation.md)
     - [クイックスタート](./lindera-go/quickstart.md)
     - [トークナイザー API](./lindera-go/tokenizer_api.md)
+    - [辞書管理](./lindera-go/dictionary_management.md)
     - [テキスト処理パイプライン](./lindera-go/text_processing_pipeline.md)
 
 - [Lindera Python](./lindera-python.md)

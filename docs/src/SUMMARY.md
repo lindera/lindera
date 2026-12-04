@@ -78,6 +78,7 @@
     - [Installation](./lindera-go/installation.md)
     - [Quick Start](./lindera-go/quickstart.md)
     - [Tokenizer API](./lindera-go/tokenizer_api.md)
+    - [Dictionary Management](./lindera-go/dictionary_management.md)
     - [Text Processing Pipeline](./lindera-go/text_processing_pipeline.md)
 
 - [Lindera Python](./lindera-python.md)

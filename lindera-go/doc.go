@@ -30,13 +30,20 @@
 // ([Tokenizer.TokenizeNBest]), and the tokens of several texts in one call
 // ([Tokenizer.TokenizeBatch]).
 //
+// # Dictionaries
+//
+// [BuildDictionary] builds a dictionary from its source files, with a
+// [Metadata], which says how the files are read and has the [Schema] of the
+// dictionary. [BuildUserDictionaryFor] builds a user dictionary for a
+// dictionary.
+//
 // # Lifetimes
 //
 // A [Dictionary], a [UserDictionary] and a [Tokenizer] hold memory of the
 // library, which Close frees. One that is no longer reachable is freed when
 // the garbage collector finds it, but a program that makes many of them
-// should close them. The tokens of a result are Go values, and need no
-// Close.
+// should close them. A [Metadata] and a [Schema] have no Close. The tokens
+// of a result are Go values, and need no Close.
 //
 // # Goroutines
 //

@@ -56,6 +56,20 @@ func goString(s C.LinderaStr) string {
 	return string(unsafe.Slice((*byte)(unsafe.Pointer(s.ptr)), int(s.len)))
 }
 
+// goStrings copies strings the library lends. It is called while the object
+// the strings were read from is alive.
+func goStrings(strs C.LinderaStrs) []string {
+	n := int(strs.len)
+	if strs.ptr == nil || n == 0 {
+		return nil
+	}
+	out := make([]string, n)
+	for i, s := range unsafe.Slice(strs.ptr, n) {
+		out[i] = goString(s)
+	}
+	return out
+}
+
 // checkLibrary reports, once, whether the library the program runs with is
 // the one the package was compiled for: the header says which interface and
 // which version that is. With the static library they are the same build;
