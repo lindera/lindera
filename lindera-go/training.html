@@ -1,0 +1,349 @@
+<!DOCTYPE HTML>
+<html lang="en" class="light" dir="ltr">
+    <head>
+        <!-- Book generated using mdBook -->
+        <meta charset="UTF-8">
+        <title>Training - Lindera Documentation</title>
+
+
+        <!-- Custom HTML head -->
+        
+        <meta name="description" content="">
+        <meta name="viewport" content="width=device-width, initial-scale=1">
+        <meta name="theme-color" content="#ffffff">
+
+        <link rel="icon" href="../favicon.svg">
+        <link rel="shortcut icon" href="../favicon.png">
+        <link rel="stylesheet" href="../css/variables.css">
+        <link rel="stylesheet" href="../css/general.css">
+        <link rel="stylesheet" href="../css/chrome.css">
+        <link rel="stylesheet" href="../css/print.css" media="print">
+
+        <!-- Fonts -->
+        <link rel="stylesheet" href="../FontAwesome/css/font-awesome.css">
+        <link rel="stylesheet" href="../fonts/fonts.css">
+
+        <!-- Highlight.js Stylesheets -->
+        <link rel="stylesheet" href="../highlight.css">
+        <link rel="stylesheet" href="../tomorrow-night.css">
+        <link rel="stylesheet" href="../ayu-highlight.css">
+
+        <!-- Custom theme stylesheets -->
+
+    </head>
+    <body class="sidebar-visible no-js">
+    <div id="body-container">
+        <!-- Provide site root to javascript -->
+        <script>
+            var path_to_root = "../";
+            var default_theme = window.matchMedia("(prefers-color-scheme: dark)").matches ? "navy" : "light";
+        </script>
+
+        <!-- Work around some values being stored in localStorage wrapped in quotes -->
+        <script>
+            try {
+                var theme = localStorage.getItem('mdbook-theme');
+                var sidebar = localStorage.getItem('mdbook-sidebar');
+
+                if (theme.startsWith('"') && theme.endsWith('"')) {
+                    localStorage.setItem('mdbook-theme', theme.slice(1, theme.length - 1));
+                }
+
+                if (sidebar.startsWith('"') && sidebar.endsWith('"')) {
+                    localStorage.setItem('mdbook-sidebar', sidebar.slice(1, sidebar.length - 1));
+                }
+            } catch (e) { }
+        </script>
+
+        <!-- Set the theme before any content is loaded, prevents flash -->
+        <script>
+            var theme;
+            try { theme = localStorage.getItem('mdbook-theme'); } catch(e) { }
+            if (theme === null || theme === undefined) { theme = default_theme; }
+            var html = document.querySelector('html');
+            html.classList.remove('light')
+            html.classList.add(theme);
+            var body = document.querySelector('body');
+            body.classList.remove('no-js')
+            body.classList.add('js');
+        </script>
+
+        <input type="checkbox" id="sidebar-toggle-anchor" class="hidden">
+
+        <!-- Hide / unhide sidebar before it is displayed -->
+        <script>
+            var body = document.querySelector('body');
+            var sidebar = null;
+            var sidebar_toggle = document.getElementById("sidebar-toggle-anchor");
+            if (document.body.clientWidth >= 1080) {
+                try { sidebar = localStorage.getItem('mdbook-sidebar'); } catch(e) { }
+                sidebar = sidebar || 'visible';
+            } else {
+                sidebar = 'hidden';
+            }
+            sidebar_toggle.checked = sidebar === 'visible';
+            body.classList.remove('sidebar-visible');
+            body.classList.add("sidebar-" + sidebar);
+        </script>
+
+        <nav id="sidebar" class="sidebar" aria-label="Table of contents">
+            <div class="sidebar-scrollbox">
+                <ol class="chapter"><li class="chapter-item expanded "><a href="../index.html"><strong aria-hidden="true">1.</strong> Introduction</a></li><li class="chapter-item expanded "><a href="../architecture.html"><strong aria-hidden="true">2.</strong> Architecture</a></li><li class="spacer"></li><li class="chapter-item expanded "><a href="../getting_started.html"><strong aria-hidden="true">3.</strong> Getting Started</a></li><li><ol class="section"><li class="chapter-item expanded "><a href="../getting_started/installation.html"><strong aria-hidden="true">3.1.</strong> Installation</a></li><li class="chapter-item expanded "><a href="../getting_started/environment_variables.html"><strong aria-hidden="true">3.2.</strong> Environment Variables</a></li><li class="chapter-item expanded "><a href="../getting_started/quickstart.html"><strong aria-hidden="true">3.3.</strong> Quick Start</a></li><li class="chapter-item expanded "><a href="../getting_started/examples.html"><strong aria-hidden="true">3.4.</strong> Examples</a></li><li class="spacer"></li></ol></li><li class="chapter-item expanded "><a href="../concepts.html"><strong aria-hidden="true">4.</strong> Core Concepts</a></li><li><ol class="section"><li class="chapter-item expanded "><a href="../concepts/morphological_analysis.html"><strong aria-hidden="true">4.1.</strong> Morphological Analysis</a></li><li class="chapter-item expanded "><a href="../concepts/dictionaries.html"><strong aria-hidden="true">4.2.</strong> Dictionaries</a></li><li class="chapter-item expanded "><a href="../concepts/tokenization.html"><strong aria-hidden="true">4.3.</strong> Tokenization</a></li><li class="chapter-item expanded "><a href="../concepts/user_dictionary.html"><strong aria-hidden="true">4.4.</strong> User Dictionary</a></li><li class="chapter-item expanded "><a href="../concepts/filters.html"><strong aria-hidden="true">4.5.</strong> Filters</a></li><li class="spacer"></li></ol></li><li class="chapter-item expanded "><a href="../lindera-crf.html"><strong aria-hidden="true">5.</strong> Lindera CRF</a></li><li><ol class="section"><li class="chapter-item expanded "><a href="../lindera-crf/architecture.html"><strong aria-hidden="true">5.1.</strong> Architecture</a></li><li class="chapter-item expanded "><a href="../lindera-crf/api_reference.html"><strong aria-hidden="true">5.2.</strong> API Reference</a></li></ol></li><li class="chapter-item expanded "><a href="../lindera-dictionary.html"><strong aria-hidden="true">6.</strong> Lindera Dictionary</a></li><li><ol class="section"><li class="chapter-item expanded "><a href="../lindera-dictionary/architecture.html"><strong aria-hidden="true">6.1.</strong> Architecture</a></li><li class="chapter-item expanded "><a href="../lindera-dictionary/api_reference.html"><strong aria-hidden="true">6.2.</strong> API Reference</a></li></ol></li><li class="chapter-item expanded "><a href="../lindera-trainer.html"><strong aria-hidden="true">7.</strong> Lindera Trainer</a></li><li><ol class="section"><li class="chapter-item expanded "><a href="../lindera-trainer/architecture.html"><strong aria-hidden="true">7.1.</strong> Architecture</a></li><li class="chapter-item expanded "><a href="../lindera-trainer/api_reference.html"><strong aria-hidden="true">7.2.</strong> API Reference</a></li></ol></li><li class="chapter-item expanded "><a href="../lindera.html"><strong aria-hidden="true">8.</strong> Lindera Library</a></li><li><ol class="section"><li class="chapter-item expanded "><a href="../lindera/segmenter.html"><strong aria-hidden="true">8.1.</strong> Segmenter</a></li><li class="chapter-item expanded "><a href="../lindera/error_handling.html"><strong aria-hidden="true">8.2.</strong> Error Handling</a></li><li class="chapter-item expanded "><a href="../lindera/api_reference.html"><strong aria-hidden="true">8.3.</strong> API Reference</a></li></ol></li><li class="chapter-item expanded "><a href="../lindera-analysis.html"><strong aria-hidden="true">9.</strong> Lindera Analysis</a></li><li><ol class="section"><li class="chapter-item expanded "><a href="../lindera-analysis/configuration.html"><strong aria-hidden="true">9.1.</strong> Configuration</a></li><li class="chapter-item expanded "><a href="../lindera-analysis/filters.html"><strong aria-hidden="true">9.2.</strong> Filters</a></li><li class="chapter-item expanded "><a href="../lindera-analysis/architecture.html"><strong aria-hidden="true">9.3.</strong> Architecture</a></li><li class="chapter-item expanded "><a href="../lindera-analysis/api_reference.html"><strong aria-hidden="true">9.4.</strong> API Reference</a></li></ol></li><li class="chapter-item expanded "><a href="../lindera-dependency.html"><strong aria-hidden="true">10.</strong> Lindera Dependency</a></li><li><ol class="section"><li class="chapter-item expanded "><a href="../lindera-dependency/installation.html"><strong aria-hidden="true">10.1.</strong> Installation</a></li><li class="chapter-item expanded "><a href="../lindera-dependency/quickstart.html"><strong aria-hidden="true">10.2.</strong> Quick Start</a></li><li class="chapter-item expanded "><a href="../lindera-dependency/reading_the_result.html"><strong aria-hidden="true">10.3.</strong> Reading and Using the Result</a></li><li class="chapter-item expanded "><a href="../lindera-dependency/architecture.html"><strong aria-hidden="true">10.4.</strong> Architecture</a></li><li class="chapter-item expanded "><a href="../lindera-dependency/chunking.html"><strong aria-hidden="true">10.5.</strong> Chunking</a></li><li class="chapter-item expanded "><a href="../lindera-dependency/parsing.html"><strong aria-hidden="true">10.6.</strong> Parsing</a></li><li class="chapter-item expanded "><a href="../lindera-dependency/model_file.html"><strong aria-hidden="true">10.7.</strong> Model File</a></li><li class="chapter-item expanded "><a href="../lindera-dependency/cabocha_models.html"><strong aria-hidden="true">10.8.</strong> CaboCha's Models</a></li><li class="chapter-item expanded "><a href="../lindera-dependency/command_line.html"><strong aria-hidden="true">10.9.</strong> Command Line</a></li><li class="chapter-item expanded "><a href="../lindera-dependency/token_filter.html"><strong aria-hidden="true">10.10.</strong> Token Filter</a></li><li class="chapter-item expanded "><a href="../lindera-dependency/head_and_function_word.html"><strong aria-hidden="true">10.11.</strong> Head and Function Word</a></li><li class="chapter-item expanded "><a href="../lindera-dependency/training_data.html"><strong aria-hidden="true">10.12.</strong> Training Data</a></li><li class="chapter-item expanded "><a href="../lindera-dependency/evaluation.html"><strong aria-hidden="true">10.13.</strong> Evaluation</a></li><li class="chapter-item expanded "><a href="../lindera-dependency/api_reference.html"><strong aria-hidden="true">10.14.</strong> API Reference</a></li></ol></li><li class="chapter-item expanded "><a href="../lindera-cli.html"><strong aria-hidden="true">11.</strong> Lindera CLI</a></li><li><ol class="section"><li class="chapter-item expanded "><a href="../lindera-cli/installation.html"><strong aria-hidden="true">11.1.</strong> Installation</a></li><li class="chapter-item expanded "><a href="../lindera-cli/commands.html"><strong aria-hidden="true">11.2.</strong> Commands</a></li><li class="chapter-item expanded "><a href="../lindera-cli/tutorial.html"><strong aria-hidden="true">11.3.</strong> Tutorial</a></li></ol></li><li class="chapter-item expanded "><a href="../lindera-c.html"><strong aria-hidden="true">12.</strong> Lindera C</a></li><li><ol class="section"><li class="chapter-item expanded "><a href="../lindera-c/installation.html"><strong aria-hidden="true">12.1.</strong> Installation</a></li><li class="chapter-item expanded "><a href="../lindera-c/quickstart.html"><strong aria-hidden="true">12.2.</strong> Quick Start</a></li><li class="chapter-item expanded "><a href="../lindera-c/tokenizer_api.html"><strong aria-hidden="true">12.3.</strong> Tokenizer API</a></li><li class="chapter-item expanded "><a href="../lindera-c/dictionary_management.html"><strong aria-hidden="true">12.4.</strong> Dictionary Management</a></li><li class="chapter-item expanded "><a href="../lindera-c/text_processing_pipeline.html"><strong aria-hidden="true">12.5.</strong> Text Processing Pipeline</a></li><li class="chapter-item expanded "><a href="../lindera-c/training.html"><strong aria-hidden="true">12.6.</strong> Training</a></li></ol></li><li class="chapter-item expanded "><a href="../lindera-go.html"><strong aria-hidden="true">13.</strong> Lindera Go</a></li><li><ol class="section"><li class="chapter-item expanded "><a href="../lindera-go/installation.html"><strong aria-hidden="true">13.1.</strong> Installation</a></li><li class="chapter-item expanded "><a href="../lindera-go/quickstart.html"><strong aria-hidden="true">13.2.</strong> Quick Start</a></li><li class="chapter-item expanded "><a href="../lindera-go/tokenizer_api.html"><strong aria-hidden="true">13.3.</strong> Tokenizer API</a></li><li class="chapter-item expanded "><a href="../lindera-go/dictionary_management.html"><strong aria-hidden="true">13.4.</strong> Dictionary Management</a></li><li class="chapter-item expanded "><a href="../lindera-go/text_processing_pipeline.html"><strong aria-hidden="true">13.5.</strong> Text Processing Pipeline</a></li><li class="chapter-item expanded "><a href="../lindera-go/training.html" class="active"><strong aria-hidden="true">13.6.</strong> Training</a></li></ol></li><li class="chapter-item expanded "><a href="../lindera-python.html"><strong aria-hidden="true">14.</strong> Lindera Python</a></li><li><ol class="section"><li class="chapter-item expanded "><a href="../lindera-python/installation.html"><strong aria-hidden="true">14.1.</strong> Installation</a></li><li class="chapter-item expanded "><a href="../lindera-python/quickstart.html"><strong aria-hidden="true">14.2.</strong> Quick Start</a></li><li class="chapter-item expanded "><a href="../lindera-python/tokenizer_api.html"><strong aria-hidden="true">14.3.</strong> Tokenizer API</a></li><li class="chapter-item expanded "><a href="../lindera-python/dictionary_management.html"><strong aria-hidden="true">14.4.</strong> Dictionary Management</a></li><li class="chapter-item expanded "><a href="../lindera-python/text_processing_pipeline.html"><strong aria-hidden="true">14.5.</strong> Text Processing Pipeline</a></li><li class="chapter-item expanded "><a href="../lindera-python/training.html"><strong aria-hidden="true">14.6.</strong> Training</a></li></ol></li><li class="chapter-item expanded "><a href="../lindera-nodejs.html"><strong aria-hidden="true">15.</strong> Lindera Node.js</a></li><li><ol class="section"><li class="chapter-item expanded "><a href="../lindera-nodejs/installation.html"><strong aria-hidden="true">15.1.</strong> Installation</a></li><li class="chapter-item expanded "><a href="../lindera-nodejs/quickstart.html"><strong aria-hidden="true">15.2.</strong> Quick Start</a></li><li class="chapter-item expanded "><a href="../lindera-nodejs/tokenizer_api.html"><strong aria-hidden="true">15.3.</strong> Tokenizer API</a></li><li class="chapter-item expanded "><a href="../lindera-nodejs/dictionary_management.html"><strong aria-hidden="true">15.4.</strong> Dictionary Management</a></li><li class="chapter-item expanded "><a href="../lindera-nodejs/text_processing_pipeline.html"><strong aria-hidden="true">15.5.</strong> Text Processing Pipeline</a></li><li class="chapter-item expanded "><a href="../lindera-nodejs/training.html"><strong aria-hidden="true">15.6.</strong> Training</a></li></ol></li><li class="chapter-item expanded "><a href="../lindera-ruby.html"><strong aria-hidden="true">16.</strong> Lindera Ruby</a></li><li><ol class="section"><li class="chapter-item expanded "><a href="../lindera-ruby/installation.html"><strong aria-hidden="true">16.1.</strong> Installation</a></li><li class="chapter-item expanded "><a href="../lindera-ruby/quickstart.html"><strong aria-hidden="true">16.2.</strong> Quick Start</a></li><li class="chapter-item expanded "><a href="../lindera-ruby/tokenizer_api.html"><strong aria-hidden="true">16.3.</strong> Tokenizer API</a></li><li class="chapter-item expanded "><a href="../lindera-ruby/dictionary_management.html"><strong aria-hidden="true">16.4.</strong> Dictionary Management</a></li><li class="chapter-item expanded "><a href="../lindera-ruby/text_processing_pipeline.html"><strong aria-hidden="true">16.5.</strong> Text Processing Pipeline</a></li><li class="chapter-item expanded "><a href="../lindera-ruby/training.html"><strong aria-hidden="true">16.6.</strong> Training</a></li></ol></li><li class="chapter-item expanded "><a href="../lindera-php.html"><strong aria-hidden="true">17.</strong> Lindera PHP</a></li><li><ol class="section"><li class="chapter-item expanded "><a href="../lindera-php/installation.html"><strong aria-hidden="true">17.1.</strong> Installation</a></li><li class="chapter-item expanded "><a href="../lindera-php/quickstart.html"><strong aria-hidden="true">17.2.</strong> Quick Start</a></li><li class="chapter-item expanded "><a href="../lindera-php/tokenizer_api.html"><strong aria-hidden="true">17.3.</strong> Tokenizer API</a></li><li class="chapter-item expanded "><a href="../lindera-php/dictionary_management.html"><strong aria-hidden="true">17.4.</strong> Dictionary Management</a></li><li class="chapter-item expanded "><a href="../lindera-php/text_processing_pipeline.html"><strong aria-hidden="true">17.5.</strong> Text Processing Pipeline</a></li><li class="chapter-item expanded "><a href="../lindera-php/training.html"><strong aria-hidden="true">17.6.</strong> Training</a></li></ol></li><li class="chapter-item expanded "><a href="../lindera-wasm.html"><strong aria-hidden="true">18.</strong> Lindera WASM</a></li><li><ol class="section"><li class="chapter-item expanded "><a href="../lindera-wasm/installation.html"><strong aria-hidden="true">18.1.</strong> Installation</a></li><li class="chapter-item expanded "><a href="../lindera-wasm/quickstart.html"><strong aria-hidden="true">18.2.</strong> Quick Start</a></li><li class="chapter-item expanded "><a href="../lindera-wasm/tokenizer_api.html"><strong aria-hidden="true">18.3.</strong> Tokenizer API</a></li><li class="chapter-item expanded "><a href="../lindera-wasm/dictionary_management.html"><strong aria-hidden="true">18.4.</strong> Dictionary Management</a></li><li class="chapter-item expanded "><a href="../lindera-wasm/browser_usage.html"><strong aria-hidden="true">18.5.</strong> Browser Usage</a></li><li class="chapter-item expanded "><a href="../lindera-wasm/opfs.html"><strong aria-hidden="true">18.6.</strong> OPFS Dictionary Storage</a></li><li class="spacer"></li></ol></li><li class="chapter-item expanded "><a href="../lindera-ipadic.html"><strong aria-hidden="true">19.</strong> Lindera IPADIC</a></li><li><ol class="section"><li class="chapter-item expanded "><a href="../lindera-ipadic/dictionary_format.html"><strong aria-hidden="true">19.1.</strong> Dictionary Format</a></li><li class="chapter-item expanded "><a href="../lindera-ipadic/build.html"><strong aria-hidden="true">19.2.</strong> Build</a></li><li class="chapter-item expanded "><a href="../lindera-ipadic/examples.html"><strong aria-hidden="true">19.3.</strong> Examples</a></li></ol></li><li class="chapter-item expanded "><a href="../lindera-ipadic-neologd.html"><strong aria-hidden="true">20.</strong> Lindera IPADIC NEologd</a></li><li><ol class="section"><li class="chapter-item expanded "><a href="../lindera-ipadic-neologd/dictionary_format.html"><strong aria-hidden="true">20.1.</strong> Dictionary Format</a></li><li class="chapter-item expanded "><a href="../lindera-ipadic-neologd/build.html"><strong aria-hidden="true">20.2.</strong> Build</a></li><li class="chapter-item expanded "><a href="../lindera-ipadic-neologd/examples.html"><strong aria-hidden="true">20.3.</strong> Examples</a></li></ol></li><li class="chapter-item expanded "><a href="../lindera-unidic.html"><strong aria-hidden="true">21.</strong> Lindera UniDic</a></li><li><ol class="section"><li class="chapter-item expanded "><a href="../lindera-unidic/dictionary_format.html"><strong aria-hidden="true">21.1.</strong> Dictionary Format</a></li><li class="chapter-item expanded "><a href="../lindera-unidic/build.html"><strong aria-hidden="true">21.2.</strong> Build</a></li><li class="chapter-item expanded "><a href="../lindera-unidic/examples.html"><strong aria-hidden="true">21.3.</strong> Examples</a></li></ol></li><li class="chapter-item expanded "><a href="../lindera-unidic-cwj.html"><strong aria-hidden="true">22.</strong> Lindera UniDic CWJ</a></li><li><ol class="section"><li class="chapter-item expanded "><a href="../lindera-unidic-cwj/dictionary_format.html"><strong aria-hidden="true">22.1.</strong> Dictionary Format</a></li><li class="chapter-item expanded "><a href="../lindera-unidic-cwj/build.html"><strong aria-hidden="true">22.2.</strong> Build</a></li><li class="chapter-item expanded "><a href="../lindera-unidic-cwj/examples.html"><strong aria-hidden="true">22.3.</strong> Examples</a></li></ol></li><li class="chapter-item expanded "><a href="../lindera-unidic-csj.html"><strong aria-hidden="true">23.</strong> Lindera UniDic CSJ</a></li><li><ol class="section"><li class="chapter-item expanded "><a href="../lindera-unidic-csj/dictionary_format.html"><strong aria-hidden="true">23.1.</strong> Dictionary Format</a></li><li class="chapter-item expanded "><a href="../lindera-unidic-csj/build.html"><strong aria-hidden="true">23.2.</strong> Build</a></li><li class="chapter-item expanded "><a href="../lindera-unidic-csj/examples.html"><strong aria-hidden="true">23.3.</strong> Examples</a></li></ol></li><li class="chapter-item expanded "><a href="../lindera-sudachidict.html"><strong aria-hidden="true">24.</strong> Lindera SudachiDict</a></li><li><ol class="section"><li class="chapter-item expanded "><a href="../lindera-sudachidict/dictionary_format.html"><strong aria-hidden="true">24.1.</strong> Dictionary Format</a></li><li class="chapter-item expanded "><a href="../lindera-sudachidict/build.html"><strong aria-hidden="true">24.2.</strong> Build</a></li><li class="chapter-item expanded "><a href="../lindera-sudachidict/examples.html"><strong aria-hidden="true">24.3.</strong> Examples</a></li></ol></li><li class="chapter-item expanded "><a href="../lindera-jumandic.html"><strong aria-hidden="true">25.</strong> Lindera JUMAN dictionary</a></li><li><ol class="section"><li class="chapter-item expanded "><a href="../lindera-jumandic/dictionary_format.html"><strong aria-hidden="true">25.1.</strong> Dictionary Format</a></li><li class="chapter-item expanded "><a href="../lindera-jumandic/build.html"><strong aria-hidden="true">25.2.</strong> Build</a></li><li class="chapter-item expanded "><a href="../lindera-jumandic/examples.html"><strong aria-hidden="true">25.3.</strong> Examples</a></li></ol></li><li class="chapter-item expanded "><a href="../lindera-ko-dic.html"><strong aria-hidden="true">26.</strong> Lindera ko-dic</a></li><li><ol class="section"><li class="chapter-item expanded "><a href="../lindera-ko-dic/dictionary_format.html"><strong aria-hidden="true">26.1.</strong> Dictionary Format</a></li><li class="chapter-item expanded "><a href="../lindera-ko-dic/build.html"><strong aria-hidden="true">26.2.</strong> Build</a></li><li class="chapter-item expanded "><a href="../lindera-ko-dic/examples.html"><strong aria-hidden="true">26.3.</strong> Examples</a></li></ol></li><li class="chapter-item expanded "><a href="../lindera-cc-cedict.html"><strong aria-hidden="true">27.</strong> Lindera CC-CEDICT</a></li><li><ol class="section"><li class="chapter-item expanded "><a href="../lindera-cc-cedict/dictionary_format.html"><strong aria-hidden="true">27.1.</strong> Dictionary Format</a></li><li class="chapter-item expanded "><a href="../lindera-cc-cedict/build.html"><strong aria-hidden="true">27.2.</strong> Build</a></li><li class="chapter-item expanded "><a href="../lindera-cc-cedict/examples.html"><strong aria-hidden="true">27.3.</strong> Examples</a></li></ol></li><li class="chapter-item expanded "><a href="../lindera-jieba.html"><strong aria-hidden="true">28.</strong> Lindera Jieba</a></li><li><ol class="section"><li class="chapter-item expanded "><a href="../lindera-jieba/dictionary_format.html"><strong aria-hidden="true">28.1.</strong> Dictionary Format</a></li><li class="chapter-item expanded "><a href="../lindera-jieba/build.html"><strong aria-hidden="true">28.2.</strong> Build</a></li><li class="chapter-item expanded "><a href="../lindera-jieba/examples.html"><strong aria-hidden="true">28.3.</strong> Examples</a></li></ol></li><li class="chapter-item expanded "><a href="../sudachidict.html"><strong aria-hidden="true">29.</strong> SudachiDict (Custom Build)</a></li><li class="spacer"></li><li class="chapter-item expanded "><a href="../migration_v3_to_v4.html"><strong aria-hidden="true">30.</strong> Migration v3 to v4</a></li><li class="chapter-item expanded "><a href="../migration_v4_to_v5.html"><strong aria-hidden="true">31.</strong> Migration v4 to v5</a></li><li class="chapter-item expanded "><a href="../migration_v5_to_v6.html"><strong aria-hidden="true">32.</strong> Migration v5 to v6</a></li><li class="chapter-item expanded "><a href="../migration_v6_to_v7.html"><strong aria-hidden="true">33.</strong> Migration v6 to v7</a></li><li class="chapter-item expanded "><a href="../migration_v7_0_to_v7_1.html"><strong aria-hidden="true">34.</strong> Migration v7.0 to v7.1</a></li><li class="chapter-item expanded "><a href="../migration_v7_1_to_v7_2.html"><strong aria-hidden="true">35.</strong> Migration v7.1 to v7.2</a></li><li class="chapter-item expanded "><a href="../migration_v7_2_to_v7_3.html"><strong aria-hidden="true">36.</strong> Migration v7.2 to v7.3</a></li><li class="spacer"></li><li class="chapter-item expanded "><a href="../development.html"><strong aria-hidden="true">37.</strong> Development Guide</a></li><li><ol class="section"><li class="chapter-item expanded "><a href="../development/build_and_test.html"><strong aria-hidden="true">37.1.</strong> Build & Test</a></li><li class="chapter-item expanded "><a href="../development/feature_flags.html"><strong aria-hidden="true">37.2.</strong> Feature Flags</a></li><li class="chapter-item expanded "><a href="../development/project_structure.html"><strong aria-hidden="true">37.3.</strong> Project Structure</a></li><li class="chapter-item expanded "><a href="../development/training_pipeline.html"><strong aria-hidden="true">37.4.</strong> Training Pipeline</a></li><li class="chapter-item expanded "><a href="../development/dictionary_release.html"><strong aria-hidden="true">37.5.</strong> Dictionary Release</a></li><li class="chapter-item expanded "><a href="../development/dependency_design.html"><strong aria-hidden="true">37.6.</strong> Design Notes: Dependency Analysis</a></li><li class="chapter-item expanded "><a href="../development/contributing.html"><strong aria-hidden="true">37.7.</strong> Contributing</a></li></ol></li></ol>
+            </div>
+            <div id="sidebar-resize-handle" class="sidebar-resize-handle">
+                <div class="sidebar-resize-indicator"></div>
+            </div>
+        </nav>
+
+        <!-- Track and set sidebar scroll position -->
+        <script>
+            var sidebarScrollbox = document.querySelector('#sidebar .sidebar-scrollbox');
+            sidebarScrollbox.addEventListener('click', function(e) {
+                if (e.target.tagName === 'A') {
+                    sessionStorage.setItem('sidebar-scroll', sidebarScrollbox.scrollTop);
+                }
+            }, { passive: true });
+            var sidebarScrollTop = sessionStorage.getItem('sidebar-scroll');
+            sessionStorage.removeItem('sidebar-scroll');
+            if (sidebarScrollTop) {
+                // preserve sidebar scroll position when navigating via links within sidebar
+                sidebarScrollbox.scrollTop = sidebarScrollTop;
+            } else {
+                // scroll sidebar to current active section when navigating via "next/previous chapter" buttons
+                var activeSection = document.querySelector('#sidebar .active');
+                if (activeSection) {
+                    activeSection.scrollIntoView({ block: 'center' });
+                }
+            }
+        </script>
+
+        <div id="page-wrapper" class="page-wrapper">
+
+            <div class="page">
+                                <div id="menu-bar-hover-placeholder"></div>
+                <div id="menu-bar" class="menu-bar sticky">
+                    <div class="left-buttons">
+                        <label id="sidebar-toggle" class="icon-button" for="sidebar-toggle-anchor" title="Toggle Table of Contents" aria-label="Toggle Table of Contents" aria-controls="sidebar">
+                            <i class="fa fa-bars"></i>
+                        </label>
+                        <button id="theme-toggle" class="icon-button" type="button" title="Change theme" aria-label="Change theme" aria-haspopup="true" aria-expanded="false" aria-controls="theme-list">
+                            <i class="fa fa-paint-brush"></i>
+                        </button>
+                        <ul id="theme-list" class="theme-popup" aria-label="Themes" role="menu">
+                            <li role="none"><button role="menuitem" class="theme" id="light">Light</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="rust">Rust</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="coal">Coal</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="navy">Navy</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="ayu">Ayu</button></li>
+                        </ul>
+                        <button id="search-toggle" class="icon-button" type="button" title="Search. (Shortkey: s)" aria-label="Toggle Searchbar" aria-expanded="false" aria-keyshortcuts="S" aria-controls="searchbar">
+                            <i class="fa fa-search"></i>
+                        </button>
+                    </div>
+
+                    <h1 class="menu-title">Lindera Documentation</h1>
+
+                    <div class="right-buttons">
+                        <a href="../print.html" title="Print this book" aria-label="Print this book">
+                            <i id="print-button" class="fa fa-print"></i>
+                        </a>
+                        <a href="https://github.com/lindera/lindera" title="Git repository" aria-label="Git repository">
+                            <i id="git-repository-button" class="fa fa-github"></i>
+                        </a>
+
+                    </div>
+                </div>
+
+                <div id="search-wrapper" class="hidden">
+                    <form id="searchbar-outer" class="searchbar-outer">
+                        <input type="search" id="searchbar" name="searchbar" placeholder="Search this book ..." aria-controls="searchresults-outer" aria-describedby="searchresults-header">
+                    </form>
+                    <div id="searchresults-outer" class="searchresults-outer hidden">
+                        <div id="searchresults-header" class="searchresults-header"></div>
+                        <ul id="searchresults">
+                        </ul>
+                    </div>
+                </div>
+
+                <!-- Apply ARIA attributes after the sidebar and the sidebar toggle button are added to the DOM -->
+                <script>
+                    document.getElementById('sidebar-toggle').setAttribute('aria-expanded', sidebar === 'visible');
+                    document.getElementById('sidebar').setAttribute('aria-hidden', sidebar !== 'visible');
+                    Array.from(document.querySelectorAll('#sidebar a')).forEach(function(link) {
+                        link.setAttribute('tabIndex', sidebar === 'visible' ? 0 : -1);
+                    });
+                </script>
+
+                <div id="content" class="content">
+                    <main>
+                        <h1 id="training"><a class="header" href="#training">Training</a></h1>
+<p>The functions of the package <code>lindera</code> that train a dictionary from an annotated corpus, as <code>lindera dictionary train</code> and <code>lindera dictionary export</code> do. A training goes in three steps:</p>
+<ol>
+<li><code>Train</code> trains a model (a CRF) from a seed lexicon and a corpus, and writes it to a file.</li>
+<li><code>ExportModel</code> writes the source files of a dictionary from the model.</li>
+<li><a href="./dictionary_management.html#building-a-dictionary"><code>BuildDictionary</code></a> builds the dictionary from the source files.</li>
+</ol>
+<p>How an error is returned is in <a href="../lindera-go.html#errors">Lindera Go</a>.</p>
+<h2 id="the-feature-train"><a class="header" href="#the-feature-train">The feature train</a></h2>
+<p>The training needs the feature <code>train</code> of the library, which is in the default build (see the <a href="../lindera-c/installation.html#feature-flags">Feature Flags</a> of Lindera C) and in the archives of a release. A library that was built without it has the same functions: <code>Train</code> and <code>ExportModel</code> fail with an error of the kind <code>KindRuntime</code>, and <code>lindera.HasFeature("train")</code> tells a program which library it has.</p>
+<h2 id="training-a-model"><a class="header" href="#training-a-model">Training a model</a></h2>
+<p><code>Train(files TrainFiles, opts ...TrainOption) error</code> trains a model from the files and writes it to the output file. The call returns when the training is over.</p>
+<p><code>TrainFiles</code> is a struct of the paths of the six files a training reads and of the one it writes. Every one is needed:</p>
+<div class="table-wrapper"><table><thead><tr><th>Field</th><th>What it is</th></tr></thead><tbody>
+<tr><td><code>Seed</code></td><td>The seed lexicon: the words the dictionary starts from, as CSV</td></tr>
+<tr><td><code>Corpus</code></td><td>The training corpus: text annotated with its words and their features</td></tr>
+<tr><td><code>CharDef</code></td><td>The character definition (<code>char.def</code>)</td></tr>
+<tr><td><code>UnkDef</code></td><td>The unknown word definition (<code>unk.def</code>)</td></tr>
+<tr><td><code>FeatureDef</code></td><td>The feature definition (<code>feature.def</code>): the templates of the features the model learns</td></tr>
+<tr><td><code>RewriteDef</code></td><td>The rewrite rules (<code>rewrite.def</code>)</td></tr>
+<tr><td><code>Output</code></td><td>The model file the training writes. Its directory is made if it is not there</td></tr>
+</tbody></table>
+</div>
+<p>The other settings are options, and have defaults:</p>
+<div class="table-wrapper"><table><thead><tr><th>Option</th><th>Default</th><th>What it is</th></tr></thead><tbody>
+<tr><td><code>WithLambda(lambda float64)</code></td><td>1.0</td><td>The regularization coefficient: finite and 0 or more. 0 disables regularization for every type. With L2, MeCab's <code>-c C</code> is <code>1 / C</code>, so 1.0 is MeCab's <code>-c 1.0</code></td></tr>
+<tr><td><code>WithMaxIter(n int)</code></td><td>100</td><td>The maximum number of iterations: 1 or more. Training stops earlier once the objective converges (see <code>WithEta</code>)</td></tr>
+<tr><td><code>WithMaxThreads(n int)</code></td><td>0</td><td>The maximum number of threads. 0 is as many as the machine has CPUs. It is the option of the batches of a tokenizer too</td></tr>
+<tr><td><code>WithRegularization(regularization Regularization)</code></td><td><code>RegularizationL2</code></td><td>The regularization type: <code>RegularizationL1</code>, <code>RegularizationL2</code> or <code>RegularizationElasticNet</code></td></tr>
+<tr><td><code>WithElasticNetL1Ratio(ratio float64)</code></td><td>0.5</td><td>The L1 ratio of Elastic Net regularization: between 0 and 1. 0 uses only L2, 1 uses only L1. Used only with <code>RegularizationElasticNet</code></td></tr>
+<tr><td><code>WithEta(eta float64)</code></td><td>5e-5</td><td>The tolerance of the convergence test: finite and 0 or more. Training stops before the maximum number of iterations once the relative change of the objective stays below it for 3 iterations in a row. 0 disables the test</td></tr>
+</tbody></table>
+</div>
+<p>A <code>Regularization</code> is the name the library takes (<code>"l1"</code>, <code>"l2"</code> or <code>"elasticnet"</code>), which <code>lindera dictionary train --regularization</code> takes too; the library also takes <code>elastic_net</code> and <code>elastic-net</code>, in any case.</p>
+<div class="table-wrapper"><table><thead><tr><th>What fails</th><th>Kind of the error</th></tr></thead><tbody>
+<tr><td>A file of <code>TrainFiles</code> is empty (<code>seed is not set</code>), or an option is out of its range; the message has the range (<code>lambda must be a finite number &gt;= 0, got -0.5</code>)</td><td><code>KindInvalidArgument</code></td></tr>
+<tr><td>An input file does not exist (<code>corpus file does not exist: /path/to/corpus.txt</code>), or the model cannot be written</td><td><code>KindIO</code></td></tr>
+<tr><td>The files cannot be loaded, or the training fails</td><td><code>KindRuntime</code></td></tr>
+</tbody></table>
+</div>
+<p>The settings and the files are checked before the training starts, so a value out of its range or a file that is missing fails at once.</p>
+<p>To train with the default settings of Lindera 6 (L1 with a coefficient of 0.01, and no convergence test), the options are <code>WithRegularization(lindera.RegularizationL1)</code>, <code>WithLambda(0.01)</code> and <code>WithEta(0)</code>.</p>
+<p>The training writes its progress to the standard output of the process (<code>Training with 3 examples...</code>, <code>Model saved to /tmp/model.dat</code>) and a line for each iteration to its standard error, as the training functions of the other bindings do. The library writes them, not Go: they do not go through <code>os.Stdout</code>.</p>
+<h2 id="exporting-the-source-files-of-a-dictionary"><a class="header" href="#exporting-the-source-files-of-a-dictionary">Exporting the source files of a dictionary</a></h2>
+<p><code>ExportModel(model, outputDir string, opts ...ExportOption) error</code> writes the source files of a dictionary from a model, into the directory <code>outputDir</code>: <code>lex.csv</code>, <code>matrix.def</code>, <code>unk.def</code>, <code>char.def</code>, <code>feature.def</code>, <code>rewrite.def</code>, <code>left-id.def</code> and <code>right-id.def</code>. <code>model</code> is the file <code>Train</code> wrote.</p>
+<p>The option <code>WithMetadataFile(path string)</code> gives the path of a <code>metadata.json</code>. The function updates it with the values of the model (<code>default_word_cost</code>, and a section <code>model_info</code> that records what the model was trained with) and writes it with the other files, so that the directory builds into a dictionary as it is.</p>
+<p>The call fails with an error of the kind <code>KindIO</code> when the model or the metadata does not exist (<code>Model file does not exist: /path/to/model.dat</code>), and of the kind <code>KindRuntime</code> when the file is no model or the files cannot be written. The library lists the files it wrote on the standard output.</p>
+<h2 id="from-a-corpus-to-a-tokenizer"><a class="header" href="#from-a-corpus-to-a-tokenizer">From a corpus to a tokenizer</a></h2>
+<p>The example below trains a model, exports the source files of a dictionary, builds the dictionary, and tokenizes a text with it. The repository has the files of a small training, for its tests:</p>
+<pre><code class="language-go">training := filepath.Join("..", "resources", "training")
+output, err := os.MkdirTemp("", "lindera")
+if err != nil {
+	log.Fatal(err)
+}
+defer os.RemoveAll(output)
+
+// The training writes its progress to the standard output and to the
+// standard error of the process.
+model := filepath.Join(output, "model.dat")
+err = lindera.Train(lindera.TrainFiles{
+	Seed:       filepath.Join(training, "seed.csv"),
+	Corpus:     filepath.Join(training, "corpus.txt"),
+	CharDef:    filepath.Join(training, "char.def"),
+	UnkDef:     filepath.Join(training, "unk.def"),
+	FeatureDef: filepath.Join(training, "feature.def"),
+	RewriteDef: filepath.Join(training, "rewrite.def"),
+	Output:     model,
+}, lindera.WithMaxThreads(1))
+if err != nil {
+	log.Fatal(err)
+}
+
+// The source files of a dictionary, with the metadata.json, which the
+// export updates with the values of the model.
+source := filepath.Join(output, "source")
+err = lindera.ExportModel(model, source, lindera.WithMetadataFile(filepath.Join(training, "metadata.json")))
+if err != nil {
+	log.Fatal(err)
+}
+
+metadata, err := lindera.LoadMetadata(filepath.Join(source, "metadata.json"))
+if err != nil {
+	log.Fatal(err)
+}
+dictionary := filepath.Join(output, "dictionary")
+if err := lindera.BuildDictionary(source, dictionary, metadata); err != nil {
+	log.Fatal(err)
+}
+
+tokenizer, err := lindera.NewTokenizerBuilder().
+	SetDictionary(dictionary).
+	Build()
+if err != nil {
+	log.Fatal(err)
+}
+defer tokenizer.Close()
+tokens, err := tokenizer.Tokenize("これは外国人参政権です。")
+if err != nil {
+	log.Fatal(err)
+}
+for _, token := range tokens {
+	fmt.Printf("%s\t%s\n", token.Surface, strings.Join(token.Details, ","))
+}
+fmt.Println("EOS")
+</code></pre>
+<p>The training and the export write their progress first, in lines that vary with the machine. What the program prints is the tokens:</p>
+<pre><code class="language-text">これ    名詞,代名詞,一般,*,*,*,これ,コレ,コレ
+は    助詞,係助詞,*,*,*,*,は,ハ,ワ
+外国    名詞,一般,*,*,*,*,外国,ガイコク,ガイコク
+人    名詞,接尾,一般,*,*,*,人,ジン,ジン
+参政    名詞,サ変接続,*,*,*,*,参政,サンセイ,サンセイ
+権    名詞,接尾,一般,*,*,*,権,ケン,ケン
+です    助動詞,*,*,*,特殊・デス,基本形,です,デス,デス
+。    記号,句点,*,*,*,*,。,。,。
+EOS
+</code></pre>
+<p>The code is an example of the package (<code>ExampleTrain</code> in <code>lindera-go/example_test.go</code>), which <code>go test</code> runs from the directory <code>lindera-go</code> and whose output it compares.</p>
+
+                    </main>
+
+                    <nav class="nav-wrapper" aria-label="Page navigation">
+                        <!-- Mobile navigation buttons -->
+                            <a rel="prev" href="../lindera-go/text_processing_pipeline.html" class="mobile-nav-chapters previous" title="Previous chapter" aria-label="Previous chapter" aria-keyshortcuts="Left">
+                                <i class="fa fa-angle-left"></i>
+                            </a>
+
+                            <a rel="next prefetch" href="../lindera-python.html" class="mobile-nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
+                                <i class="fa fa-angle-right"></i>
+                            </a>
+
+                        <div style="clear: both"></div>
+                    </nav>
+                </div>
+            </div>
+
+            <nav class="nav-wide-wrapper" aria-label="Page navigation">
+                    <a rel="prev" href="../lindera-go/text_processing_pipeline.html" class="nav-chapters previous" title="Previous chapter" aria-label="Previous chapter" aria-keyshortcuts="Left">
+                        <i class="fa fa-angle-left"></i>
+                    </a>
+
+                    <a rel="next prefetch" href="../lindera-python.html" class="nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
+                        <i class="fa fa-angle-right"></i>
+                    </a>
+            </nav>
+
+        </div>
+
+
+
+
+        <script>
+            window.playground_copyable = true;
+        </script>
+
+
+        <script src="../elasticlunr.min.js"></script>
+        <script src="../mark.min.js"></script>
+        <script src="../searcher.js"></script>
+
+        <script src="../clipboard.min.js"></script>
+        <script src="../highlight.js"></script>
+        <script src="../book.js"></script>
+
+        <!-- Custom JS scripts -->
+        <script src="../mermaid.min.js"></script>
+        <script src="../mermaid-init.js"></script>
+
+
+    </div>
+    </body>
+</html>
