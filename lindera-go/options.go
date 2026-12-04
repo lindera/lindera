@@ -1,5 +1,8 @@
 package lindera
 
+// #include "lindera.h"
+import "C"
+
 // What a function can be told and does not need is an option: a value a
 // With... function gives, passed after the arguments the function needs.
 //
@@ -70,9 +73,10 @@ type BatchOption interface {
 }
 
 // ThreadsOption is the option [WithMaxThreads] gives: an option of every
-// function that runs on several threads.
+// function that runs on several threads, the batches and [Train].
 type ThreadsOption interface {
 	BatchOption
+	TrainOption
 }
 
 // nbestOptions are what the options of an N-best tokenization set. The zero
@@ -101,11 +105,6 @@ type nbestOption func(*nbestOptions)
 func (f nbestOption) applyNBest(o *nbestOptions)           { f(o) }
 func (f nbestOption) applyNBestBatch(o *nbestBatchOptions) { f(&o.nbest) }
 
-type batchOption func(*batchOptions)
-
-func (f batchOption) applyBatch(o *batchOptions)           { f(o) }
-func (f batchOption) applyNBestBatch(o *nbestBatchOptions) { f(&o.batch) }
-
 // WithUnique leaves out a tokenization whose word boundaries are those of
 // one before it.
 func WithUnique() NBestOption {
@@ -125,5 +124,23 @@ func WithCostThreshold(threshold int64) NBestOption {
 // default, is the number of threads the system reports. A negative number
 // fails the call with an error of the kind [KindInvalidArgument].
 func WithMaxThreads(n int) ThreadsOption {
-	return batchOption(func(o *batchOptions) { o.maxThreads = n })
+	return threadsOption(n)
+}
+
+// threadsOption is the option of WithMaxThreads.
+type threadsOption int
+
+func (n threadsOption) applyBatch(o *batchOptions)           { o.maxThreads = int(n) }
+func (n threadsOption) applyNBestBatch(o *nbestBatchOptions) { o.batch.maxThreads = int(n) }
+
+func (n threadsOption) applyTrain(o *trainOptions) {
+	if n < 0 {
+		if o.err == nil {
+			o.err = invalidArgument("the number of threads is negative", nil)
+		}
+		return
+	}
+	o.set = append(o.set, func(config *C.LinderaTrainerConfig, cerr **C.LinderaError) C.LinderaStatus {
+		return C.lindera_trainer_config_set_max_threads(config, C.size_t(n), cerr)
+	})
 }

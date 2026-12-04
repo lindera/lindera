@@ -157,4 +157,4 @@ One tokenizer serves the goroutines of a program: their calls of `Tokenize` run 
 
 ## The rest of the API
 
-[Tokenizer API](./tokenizer_api.md) has the modes, the user dictionaries, a tokenizer made from a dictionary that is loaded, and the other forms of tokenizing: the surfaces alone, the N best tokenizations, and several texts in one call. [Dictionary Management](./dictionary_management.md) has building a dictionary and a user dictionary, the metadata and the schema.
+[Tokenizer API](./tokenizer_api.md) has the modes, the user dictionaries, a tokenizer made from a dictionary that is loaded, and the other forms of tokenizing: the surfaces alone, the N best tokenizations, and several texts in one call. [Dictionary Management](./dictionary_management.md) has building a dictionary and a user dictionary, the metadata and the schema, and [Training](./training.md) has training a dictionary from a corpus.

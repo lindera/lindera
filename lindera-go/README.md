@@ -11,10 +11,11 @@ lindera-go is a Go module over the C API of Lindera ([lindera-c](../lindera-c/))
 - **N-best Results and Batches**: the N best tokenizations of a text, and several texts in one call
 - **Character Filters and Token Filters**: appended to a builder by name, with their arguments as Go values
 - **Dictionary Management**: build a dictionary and a user dictionary from their source files, and read the metadata and the schema of a dictionary
+- **Training**: train a dictionary from an annotated corpus
 - **Tokens as Go Values**: a tokenization returns a slice of structs, with nothing to free
 - **Goroutines in Parallel**: goroutines tokenize with one tokenizer at the same time
 
-The binding is experimental, and it is not complete yet: it tokenizes, with everything the C API has for tokenizing, and it builds dictionaries. Training, the last part of the C API, is being added.
+The binding is experimental, as the C API it calls is. It has the whole of that API: it tokenizes, reads and writes the metadata and the schema of a dictionary, builds dictionaries, and trains a dictionary from a corpus.
 
 ## Requirements
 
@@ -107,6 +108,7 @@ make test-lindera-go     # go vet and the tests, against the library cargo-c ins
 - [Tokenizer API](https://lindera.github.io/lindera/lindera-go/tokenizer_api.html)
 - [Dictionary Management](https://lindera.github.io/lindera/lindera-go/dictionary_management.html)
 - [Text Processing Pipeline](https://lindera.github.io/lindera/lindera-go/text_processing_pipeline.html)
+- [Training](https://lindera.github.io/lindera/lindera-go/training.html)
 
 ## License
 

@@ -250,3 +250,25 @@ func TestSchemaFieldFreesItsDefinition(t *testing.T) {
 		t.Errorf("the memory grew by %.1f MiB over %d calls of Field: the definitions are not freed", float64(grown)/mebibyte, calls)
 	}
 }
+
+// The settings of a training, which Train makes for a call, are freed after
+// it, and so is the error of the call.
+func TestTrainFreesItsSettings(t *testing.T) {
+	if !HasFeature("train") {
+		t.Skip("the library has no feature train")
+	}
+	const calls = 300000
+	grown := growth(t, calls, func() {
+		// No seed: the training fails after the settings are made and
+		// set, before it reads a file.
+		err := Train(TrainFiles{Corpus: "corpus.txt"}, WithLambda(0.5), WithMaxIter(3), WithMaxThreads(1),
+			WithRegularization(RegularizationElasticNet), WithElasticNetL1Ratio(0.25), WithEta(0))
+		if err == nil {
+			t.Fatal("a training without its files did not fail")
+		}
+	})
+	t.Logf("the memory grew by %.1f MiB over %d calls", float64(grown)/mebibyte, calls)
+	if grown > 16*mebibyte {
+		t.Errorf("the memory grew by %.1f MiB over %d calls of Train: the settings are not freed", float64(grown)/mebibyte, calls)
+	}
+}

@@ -80,6 +80,7 @@
     - [トークナイザー API](./lindera-go/tokenizer_api.md)
     - [辞書管理](./lindera-go/dictionary_management.md)
     - [テキスト処理パイプライン](./lindera-go/text_processing_pipeline.md)
+    - [学習](./lindera-go/training.md)
 
 - [Lindera Python](./lindera-python.md)
     - [インストール](./lindera-python/installation.md)

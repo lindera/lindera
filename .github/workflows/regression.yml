@@ -351,12 +351,13 @@ jobs:
               - 'scripts/write_lindera_static_pc.sh'
               - '.github/actions/setup-lindera-c-tools/**'
               # What the tests read: the configuration file of a builder, the
-              # user dictionary, the source of a small dictionary, and the
-              # pages of the chapter, which a test compares with the examples
-              # they quote.
+              # user dictionary, the source of a small dictionary, the files
+              # of a small training, and the pages of the chapter, which a
+              # test compares with the examples they quote.
               - 'resources/config/**'
               - 'resources/user_dict/**'
               - 'resources/connection_id_mapping/**'
+              - 'resources/training/**'
               - 'docs/src/lindera-go/**'
               - 'docs/ja/src/lindera-go/**'
               # The token filter japanese_dependency (feature `dependency`),

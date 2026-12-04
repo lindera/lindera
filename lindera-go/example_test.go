@@ -445,6 +445,79 @@ func ExampleBuildDictionary() {
 	// EOS
 }
 
+// Trains a model from an annotated corpus, exports the source files of a
+// dictionary from it, builds the dictionary, and tokenizes a text with it:
+// what `lindera dictionary train`, `export` and `build` do.
+func ExampleTrain() {
+	// The repository has the files of a small training: a seed lexicon, a
+	// corpus, the definitions and a metadata.json.
+	training := filepath.Join("..", "resources", "training")
+	output, err := os.MkdirTemp("", "lindera")
+	if err != nil {
+		log.Fatal(err)
+	}
+	defer os.RemoveAll(output)
+
+	// The training writes its progress to the standard output and to the
+	// standard error of the process.
+	model := filepath.Join(output, "model.dat")
+	err = lindera.Train(lindera.TrainFiles{
+		Seed:       filepath.Join(training, "seed.csv"),
+		Corpus:     filepath.Join(training, "corpus.txt"),
+		CharDef:    filepath.Join(training, "char.def"),
+		UnkDef:     filepath.Join(training, "unk.def"),
+		FeatureDef: filepath.Join(training, "feature.def"),
+		RewriteDef: filepath.Join(training, "rewrite.def"),
+		Output:     model,
+	}, lindera.WithMaxThreads(1))
+	if err != nil {
+		log.Fatal(err)
+	}
+
+	// The source files of a dictionary, with the metadata.json, which the
+	// export updates with the values of the model.
+	source := filepath.Join(output, "source")
+	err = lindera.ExportModel(model, source, lindera.WithMetadataFile(filepath.Join(training, "metadata.json")))
+	if err != nil {
+		log.Fatal(err)
+	}
+
+	metadata, err := lindera.LoadMetadata(filepath.Join(source, "metadata.json"))
+	if err != nil {
+		log.Fatal(err)
+	}
+	dictionary := filepath.Join(output, "dictionary")
+	if err := lindera.BuildDictionary(source, dictionary, metadata); err != nil {
+		log.Fatal(err)
+	}
+
+	tokenizer, err := lindera.NewTokenizerBuilder().
+		SetDictionary(dictionary).
+		Build()
+	if err != nil {
+		log.Fatal(err)
+	}
+	defer tokenizer.Close()
+	tokens, err := tokenizer.Tokenize("これは外国人参政権です。")
+	if err != nil {
+		log.Fatal(err)
+	}
+	for _, token := range tokens {
+		fmt.Printf("%s\t%s\n", token.Surface, strings.Join(token.Details, ","))
+	}
+	fmt.Println("EOS")
+	// Output:
+	// これ	名詞,代名詞,一般,*,*,*,これ,コレ,コレ
+	// は	助詞,係助詞,*,*,*,*,は,ハ,ワ
+	// 外国	名詞,一般,*,*,*,*,外国,ガイコク,ガイコク
+	// 人	名詞,接尾,一般,*,*,*,人,ジン,ジン
+	// 参政	名詞,サ変接続,*,*,*,*,参政,サンセイ,サンセイ
+	// 権	名詞,接尾,一般,*,*,*,権,ケン,ケン
+	// です	助動詞,*,*,*,特殊・デス,基本形,です,デス,デス
+	// 。	記号,句点,*,*,*,*,。,。,。
+	// EOS
+}
+
 // Builds a user dictionary into a file, for a dictionary that is loaded,
 // and loads the file.
 func ExampleBuildUserDictionaryFor() {
