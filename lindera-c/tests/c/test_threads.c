@@ -1,7 +1,9 @@
 /* Any thread may use or free any object: eight threads tokenize with one
  * tokenizer at the same time, each result is freed by another thread than
  * the one that made it, and the tokenizer is freed by a thread that did not
- * build it. */
+ * build it. Then each thread tokenizes with a copy of the tokenizer of its
+ * own (lindera_tokenizer_clone), after the tokenizer the copies were made
+ * from is freed, and frees its copy. */
 
 #include "check.h"
 
@@ -48,7 +50,10 @@ static int thread_join(Thread thread) {
 /* What a thread works on. */
 typedef struct Work {
     const LinderaTokenizer *tokenizer;
-    /* The results of the thread, which the main thread frees. */
+    /* The copy of the tokenizer the thread owns, in the second part. */
+    LinderaTokenizer *copy;
+    /* The results of the thread, which the main thread frees in the first
+     * part, and the thread in the second. */
     LinderaResult *results[ROUNDS];
     LinderaTokens tokens[ROUNDS];
 } Work;
@@ -77,11 +82,27 @@ static THREAD_RETURN free_thread(void *argument) {
     return THREAD_RESULT(0);
 }
 
+/* Tokenizes with the copy the thread was given, then frees its results and
+ * the copy. */
+static THREAD_RETURN copy_thread(void *argument) {
+    Work *work = (Work *)argument;
+    int failed = tokenize_rounds(work);
+    int round;
+
+    for (round = 0; round < ROUNDS; round++) {
+        lindera_result_free(work->results[round]);
+    }
+    lindera_tokenizer_free(work->copy);
+    return THREAD_RESULT(failed);
+}
+
 int main(void) {
     static Work works[THREADS];
     Thread threads[THREADS];
     Thread freeing;
     LinderaTokenizer *tokenizer = build_and_free(ipadic_builder());
+    LinderaTokenizer *copy = NULL;
+    LinderaError *error = NULL;
     int i;
     int round;
 
@@ -94,6 +115,17 @@ int main(void) {
         CHECK(thread_join(threads[i]) == 0);
     }
 
+    /* A copy for each thread, made before the tokenizer is freed. There is
+     * no copy of no tokenizer. */
+    CHECK(lindera_tokenizer_clone(NULL, &copy, &error) == LINDERA_STATUS_INVALID_ARGUMENT);
+    CHECK(copy == NULL);
+    CHECK(str_is(lindera_error_message(error), "tokenizer is null"));
+    lindera_error_free(error);
+    for (i = 0; i < THREADS; i++) {
+        CHECK(lindera_tokenizer_clone(tokenizer, &works[i].copy, NULL) == LINDERA_STATUS_OK);
+        CHECK(works[i].copy != NULL && works[i].copy != tokenizer);
+    }
+
     /* The tokenizer is freed by another thread, and the results, which
      * outlive it, by this one. */
     CHECK(thread_start(&freeing, free_thread, tokenizer) == 0);
@@ -104,6 +136,16 @@ int main(void) {
             CHECK(str_is(works[i].tokens[round].tokens[2].surface, "もも"));
             lindera_result_free(works[i].results[round]);
         }
+    }
+
+    /* The copies do not need the tokenizer they were made from. */
+    for (i = 0; i < THREADS; i++) {
+        memset(works[i].results, 0, sizeof(works[i].results));
+        works[i].tokenizer = works[i].copy;
+        CHECK(thread_start(&threads[i], copy_thread, &works[i]) == 0);
+    }
+    for (i = 0; i < THREADS; i++) {
+        CHECK(thread_join(threads[i]) == 0);
     }
     printf("threads: ok\n");
     return 0;

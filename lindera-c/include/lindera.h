@@ -155,7 +155,8 @@ typedef struct LinderaSchema LinderaSchema;
  *
  * Several threads may tokenize with the same tokenizer at the same time:
  * the calls take turns. For tokenizing in parallel, give each thread a
- * tokenizer of its own.
+ * tokenizer of its own: `lindera_tokenizer_clone` makes one from a
+ * tokenizer.
  */
 typedef struct LinderaTokenizer LinderaTokenizer;
 
@@ -327,9 +328,14 @@ typedef struct LinderaTokens {
      */
     size_t len;
     /**
-     * The one block of bytes every string of these tokens points into. A
+     * The one block of bytes every string of the result points into. A
      * caller that copies the strings can copy this block once and find each
      * string by its distance from `arena.ptr`.
+     *
+     * The lists of one result (the texts of a batch, the tokenizations of
+     * an N-best result) all give this same block. In it the bytes of the
+     * tokens follow each other in the order of the lists, so those of one
+     * list are one run of bytes, which can be copied alone.
      */
     struct LinderaStr arena;
 } LinderaTokens;
@@ -368,7 +374,9 @@ typedef struct LinderaSurfaces {
      */
     size_t len;
     /**
-     * The one block of bytes every string of the result points into.
+     * The one block of bytes every string of the result points into. The
+     * lists of a batch all give this same block, in which the bytes of one
+     * list are one run, as for `LinderaTokens`.
      */
     struct LinderaStr arena;
 } LinderaSurfaces;
@@ -1817,6 +1825,29 @@ LinderaStatus lindera_tokenizer_new(const struct LinderaDictionary *dictionary,
                                     size_t space_penalty_json_len,
                                     struct LinderaTokenizer **out,
                                     struct LinderaError **error);
+
+/**
+ * Makes a copy of a tokenizer, and stores it in `out`: a tokenizer with the
+ * same dictionary, mode, filters and settings, which gives the same tokens.
+ * The caller frees it with `lindera_tokenizer_free`.
+ *
+ * The calls on one tokenizer take turns, so threads that tokenize in
+ * parallel each need a tokenizer of their own, and a copy is one that does
+ * not load the dictionary again: it shares the dictionary of the tokenizer
+ * it was made from, and has a copy of its user dictionary. Neither of the
+ * two needs the other afterwards: they are freed in any order.
+ *
+ * Fails with `LINDERA_STATUS_INVALID_ARGUMENT` when `tokenizer` or `out` is
+ * null.
+ *
+ * # Safety
+ *
+ * `tokenizer` is null or a tokenizer that was not freed. `out` and `error`
+ * are null or pointers the function may write a pointer through.
+ */
+LinderaStatus lindera_tokenizer_clone(const struct LinderaTokenizer *tokenizer,
+                                      struct LinderaTokenizer **out,
+                                      struct LinderaError **error);
 
 /**
  * Frees a tokenizer. Null does nothing. The results it gave stay valid

@@ -77,7 +77,7 @@ Text comes out as a `LinderaStr`, a pointer and a length. It borrows from the ob
 
 Any thread may use or free any object. Functions that take a `const` pointer may run at the same time on the same object; the others (the functions that change a builder, and the `_free` functions) need the program to keep them apart.
 
-Several threads may tokenize with one tokenizer at the same time: the calls take turns. To tokenize in parallel, give each thread a tokenizer of its own.
+Several threads may tokenize with one tokenizer at the same time: the calls take turns. To tokenize in parallel, give each thread a tokenizer of its own: [`lindera_tokenizer_clone`](./lindera-c/tokenizer_api.md#a-copy-of-a-tokenizer) makes a copy of one.
 
 ### Panics
 

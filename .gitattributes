@@ -4,3 +4,4 @@
 scripts/test_lindera_c.sh text eol=lf
 scripts/build_lindera_c_archive.sh text eol=lf
 scripts/check_lindera_c_archive.sh text eol=lf
+scripts/write_lindera_static_pc.sh text eol=lf

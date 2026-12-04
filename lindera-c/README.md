@@ -20,6 +20,7 @@ lindera-c is a header (`lindera.h`) and a library over the Lindera morphological
 | `liblindera.so`, `liblindera.dylib`, `lindera.dll` (with `lindera.dll.lib`) | The shared library on Linux, macOS and Windows |
 | `liblindera.a`, `lindera.lib` | The static library |
 | `lindera.pc` | The pkg-config file, which also names what a program that links the static library needs |
+| `lindera-static.pc` | The pkg-config file of the static library, in the archives for Linux and macOS: it names `liblindera.a` by its path |
 
 The API is experimental: it can change in a minor version of Lindera. `LINDERA_ABI_VERSION` of the header changes when it does, and a program compares it with what `lindera_abi_version()` returns when it starts. It tokenizes (one text or several in one call, the best tokenization or the N best, with a mode, a user dictionary and filters), reads the metadata and the schema of a dictionary, builds dictionaries, and trains them from a corpus.
 
