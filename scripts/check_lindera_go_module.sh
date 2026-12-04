@@ -29,8 +29,10 @@
 # read as 東京 and 都.
 #
 # The module of the program requires lindera-go at the version of the
-# sources and replaces it with the directory of this repository: before a
-# release the version has no tag to fetch.
+# sources. By default it replaces it with the directory of this repository:
+# before a release the version has no tag to fetch. With
+# LINDERA_GO_SOURCE=proxy it fetches the version from the module proxy, as a
+# user does, which the release workflow does once it has tagged the module.
 #
 # On Linux and macOS the program must not name the shared library (the
 # package links the static one by default), and it runs with nothing set;
@@ -45,7 +47,14 @@
 # Windows (Git Bash).
 #
 # Environment:
-#   GO  The go command. Default: go.
+#   GO                 The go command. Default: go.
+#   LINDERA_GO_SOURCE  Where the module of lindera-go comes from: `checkout`
+#                      (the directory of this repository) or `proxy` (the
+#                      version of the sources, from GOPROXY). Default:
+#                      checkout.
+#   GOPROXY, GOSUMDB   With LINDERA_GO_SOURCE=proxy, the proxy and the
+#                      checksum database. Default: those of the go command
+#                      (proxy.golang.org and sum.golang.org).
 
 set -euo pipefail
 
@@ -58,6 +67,14 @@ archive=$1
 target=$2
 dictionary=$3
 go="${GO:-go}"
+source="${LINDERA_GO_SOURCE:-checkout}"
+case "$source" in
+  checkout | proxy) ;;
+  *)
+    echo "error: LINDERA_GO_SOURCE is $source, neither checkout nor proxy" >&2
+    exit 1
+    ;;
+esac
 
 if [ ! -f "$archive" ] && [ ! -d "$archive" ]; then
   echo "error: $archive is neither an archive nor a directory" >&2
@@ -139,9 +156,10 @@ module example.com/tokenize
 go $go_version
 
 require $path v$version
-
-replace $path => $root/lindera-go
 EOF
+if [ "$source" = checkout ]; then
+  echo "replace $path => $root/lindera-go" >> "$module/go.mod"
+fi
 
 # ── What the installation page tells a user to set ──────────────────────────
 case "$target" in
@@ -163,10 +181,18 @@ esac
 # the library it links is another one, and the tests of lindera-go link the
 # library of the tests.
 export GOCACHE="$work/go-cache"
-# The module has no dependency to fetch.
-export GOFLAGS=-mod=mod GOPROXY=off
+export GOFLAGS=-mod=mod
+if [ "$source" = checkout ]; then
+  # The module has no dependency to fetch.
+  export GOPROXY=off
+else
+  # A module cache of its own, so that the version comes from the proxy and
+  # not from a cache another check filled, which the next check can remove
+  # (the go command makes the files of a module cache read-only).
+  export GOMODCACHE="$work/go-mod-cache" GOFLAGS="-mod=mod -modcacherw"
+fi
 
-echo "--- $("$go" version), $target ---"
+echo "--- $("$go" version), $target, lindera-go from the $source ---"
 (cd "$module" && "$go" build -o "$program" .)
 
 # ── The libraries the program names ─────────────────────────────────────────
