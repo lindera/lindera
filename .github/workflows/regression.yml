@@ -302,6 +302,7 @@ jobs:
               # The archive of a release, which the job builds and checks.
               - 'scripts/build_lindera_c_archive.sh'
               - 'scripts/check_lindera_c_archive.sh'
+              - 'scripts/write_lindera_static_pc.sh'
               # What the tests read: the configuration file of a builder,
               # the source of the dictionary they build, the files they
               # train on and the user dictionaries they load; and the pages

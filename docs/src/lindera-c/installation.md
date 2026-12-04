@@ -14,7 +14,7 @@ From the release after 7.3.0, each [release](https://github.com/lindera/lindera/
 
 There is no archive for Linux with musl. From the sources, `cargo cinstall` with `--target <target> --library-type staticlib` builds the static library (a shared library is not built for musl). A program that links it also needs an unwinder (`lindera.pc` asks for `-lunwind`), which the musl C toolchain has to provide.
 
-An archive holds one directory, `lindera-c-<target>-<version>`, with the files `cargo cinstall` installs (see [Build and install](#build-and-install)), `LICENSE` and `README.md`. The library is built with the default features (`train` and `dependency`) and no embedded dictionary.
+An archive holds one directory, `lindera-c-<target>-<version>`, with the files `cargo cinstall` installs (see [Build and install](#build-and-install)), `LICENSE` and `README.md`. The archives for Linux and macOS also have `lib/pkgconfig/lindera-static.pc`, the pkg-config file of the static library (see [Linking the static library](#linking-the-static-library)). The library is built with the default features (`train` and `dependency`) and no embedded dictionary.
 
 ```bash
 # Example: the library for Linux on x86_64
@@ -83,14 +83,22 @@ A program that links `liblindera.a` also links what the Rust standard library ne
 -L<prefix>/lib -llindera -lgcc_s -lutil -lrt -lpthread -lm -ldl -lc
 ```
 
-To link the static library when the shared one is in the same directory, name the file:
+With `lindera.pc`, a linker takes the shared library when the two are in the same directory, as they are after `cargo cinstall`. `lindera-static.pc` names the static library by its path, with that list. The archives of a release for Linux and macOS have it; from the sources, a script writes it beside `lindera.pc`:
+
+```bash
+scripts/write_lindera_static_pc.sh "$PWD/dist"
+cc -o tokenize lindera-c/examples/tokenize.c $(pkg-config --cflags --libs lindera-static)
+./tokenize /path/to/lindera-ipadic
+```
+
+Without the file, name the library:
 
 ```bash
 cc -o tokenize lindera-c/examples/tokenize.c $(pkg-config --cflags lindera) \
     "$PWD/dist/lib/liblindera.a" -lgcc_s -lutil -lrt -lpthread -lm -ldl -lc
 ```
 
-The program then runs without `liblindera.so`.
+Either way, the program runs without `liblindera.so`.
 
 ## Obtaining Dictionaries
 

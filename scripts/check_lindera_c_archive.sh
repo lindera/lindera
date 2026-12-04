@@ -2,10 +2,12 @@
 #
 # Checks an archive of lindera-c that scripts/build_lindera_c_archive.sh
 # wrote, as a user gets it: it is extracted to a directory of its own, its
-# files must be those of its target and nothing else, its pkg-config file
+# files must be those of its target and nothing else, its pkg-config files
 # must point to where it was extracted, and the examples are compiled and
 # linked against its libraries and, when the machine can run the target,
-# run (lindera-c/tests/archive) (#1538).
+# run (lindera-c/tests/archive) (#1538). On Linux and macOS, an example is
+# also built with the flags of lindera-static.pc alone, and must run
+# without the shared library (#1540).
 #
 # Usage:
 #   scripts/check_lindera_c_archive.sh <archive> <target> <run|link>
@@ -18,11 +20,14 @@
 # an x86_64 runner).
 #
 # Needs CMake 3.22 or later, a C and a C++ compiler for the target, and
-# Python 3 to extract the zip. Runs from the workspace root, on Linux, on
-# macOS and on Windows (Git Bash, with the MSVC compiler).
+# Python 3 to extract the zip; on Linux, pkg-config too. Runs from the
+# workspace root, on Linux, on macOS and on Windows (Git Bash, with the
+# MSVC compiler).
 #
 # Environment:
 #   CMAKE, CTEST  The commands to run. Default: cmake, ctest.
+#   CC            The C compiler that builds the example with
+#                 lindera-static.pc. Default: cc.
 
 set -euo pipefail
 
@@ -90,10 +95,10 @@ case "$target" in
     libraries=(bin/lindera.dll lib/lindera.def lib/lindera.dll.lib lib/lindera.lib)
     ;;
   *-apple-darwin)
-    libraries=(lib/liblindera.a lib/liblindera.dylib)
+    libraries=(lib/liblindera.a lib/liblindera.dylib lib/pkgconfig/lindera-static.pc)
     ;;
   *-linux-gnu)
-    libraries=(lib/liblindera.a lib/liblindera.so)
+    libraries=(lib/liblindera.a lib/liblindera.so lib/pkgconfig/lindera-static.pc)
     ;;
   *)
     echo "error: no list of files for the target $target" >&2
@@ -117,15 +122,21 @@ if [ "$found" != "$expected" ] || [ "$entries" -ne 1 ]; then
   exit 1
 fi
 
-# ── The pkg-config file ─────────────────────────────────────────────────────
+# ── The pkg-config files ────────────────────────────────────────────────────
 # `prefix` is the directory of the file, not the directory of the build.
-pc="$prefix/lib/pkgconfig/lindera.pc"
-# shellcheck disable=SC2016 # `${pcfiledir}` is for pkg-config, not the shell.
-if ! tr -d '\r' < "$pc" | grep -qxF 'prefix=${pcfiledir}/../..'; then
-  echo "error: the prefix of $pc is not the directory of the archive:" >&2
-  grep '^prefix=' "$pc" >&2 || true
-  exit 1
-fi
+case "$target" in
+  *-pc-windows-msvc) pcs=(lindera.pc) ;;
+  *) pcs=(lindera.pc lindera-static.pc) ;;
+esac
+for file in "${pcs[@]}"; do
+  pc="$prefix/lib/pkgconfig/$file"
+  # shellcheck disable=SC2016 # `${pcfiledir}` is for pkg-config, not the shell.
+  if ! tr -d '\r' < "$pc" | grep -qxF 'prefix=${pcfiledir}/../..'; then
+    echo "error: the prefix of $pc is not the directory of the archive:" >&2
+    grep '^prefix=' "$pc" >&2 || true
+    exit 1
+  fi
+done
 # Where pkg-config is, it must give the directory the archive was extracted
 # to. Not on Windows, whose programs are not built through pkg-config: the
 # one a runner has is not asked.
@@ -140,6 +151,50 @@ if [ "$with_pkg_config" -eq 1 ] && command -v pkg-config > /dev/null 2>&1; then
     exit 1
   fi
   echo "--- pkg-config: includedir is $includedir ---"
+fi
+
+# ── The static library through pkg-config (Linux and macOS) ─────────────────
+# An example built with the flags of lindera-static.pc and nothing else
+# links liblindera.a, though the shared library is in the same directory:
+# the program does not name the shared library, and runs without a
+# variable that says where it is.
+if [ "$with_pkg_config" -eq 1 ]; then
+  if command -v pkg-config > /dev/null 2>&1; then
+    mkdir -p "$work/static-pc"
+    program="$work/static-pc/build_dictionary"
+    read -r -a flags <<< "$(PKG_CONFIG_PATH="$prefix/lib/pkgconfig" pkg-config --cflags --libs lindera-static)"
+    "${CC:-cc}" -o "$program" lindera-c/examples/build_dictionary.c "${flags[@]}"
+    case "$target" in
+      *-apple-darwin) needed="$(otool -L "$program")" ;;
+      *) needed="$(objdump -p "$program" | grep NEEDED || true)" ;;
+    esac
+    if grep -q 'liblindera' <<< "$needed"; then
+      echo "error: the program built with lindera-static.pc needs the shared library:" >&2
+      echo "$needed" >&2
+      exit 1
+    fi
+    if [ "$mode" = "run" ]; then
+      fixture="$root/resources/connection_id_mapping"
+      printed="$(env -u LD_LIBRARY_PATH -u DYLD_LIBRARY_PATH "$program" \
+        "$fixture/source" "$fixture/metadata.json" "$work/static-pc/built")"
+      if ! grep -q '^EOS$' <<< "$printed"; then
+        echo "error: the program built with lindera-static.pc did not print its tokens:" >&2
+        echo "$printed" >&2
+        exit 1
+      fi
+      echo "--- lindera-static.pc: built, without the shared library, and run ---"
+    else
+      echo "--- lindera-static.pc: built, without the shared library, and not run ---"
+    fi
+  else
+    case "$target" in
+      *-linux-gnu)
+        echo "error: pkg-config is needed to check lindera-static.pc" >&2
+        exit 1
+        ;;
+    esac
+    echo "--- pkg-config is not installed: lindera-static.pc is not tried ---"
+  fi
 fi
 
 # ── The install name (macOS) ────────────────────────────────────────────────

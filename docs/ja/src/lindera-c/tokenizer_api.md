@@ -202,6 +202,24 @@ lindera_mode_free(mode);
 lindera_dictionary_free(dictionary);
 ```
 
+### トークナイザーのコピー
+
+```c
+LinderaStatus lindera_tokenizer_clone(const LinderaTokenizer *tokenizer, LinderaTokenizer **out,
+                                      LinderaError **error);
+```
+
+同じ辞書、モード、フィルタ、設定を持ち、同じトークンを返すトークナイザーを作ります。1 つのトークナイザーへの呼び出しは順番に処理されるので、並列にトークナイズするスレッドには、それぞれのトークナイザーが要ります。コピーは、辞書を読み込み直さずに作れるトークナイザーです。コピーは、元のトークナイザーの辞書を共有し、ユーザー辞書の写しを持ちます。プログラムは、2 つのそれぞれを `lindera_tokenizer_free` で解放します。順序は問いません。
+
+```c
+LinderaTokenizer *copy = NULL;
+
+/* One for each thread. */
+lindera_tokenizer_clone(tokenizer, &copy, &error);
+/* ... */
+lindera_tokenizer_free(copy);
+```
+
 ### トークナイズ
 
 ```c
@@ -231,7 +249,7 @@ if (lindera_tokenizer_tokenize(tokenizer, text, text_len, &result, &tokens, &err
 
 `tokens` が指すもの（トークン、その詳細情報、その文字列）はすべて結果に属し、`lindera_result_free` まで有効です。プログラムは結果を 1 回だけ解放します。結果は、トークナイザーを解放した後も有効です。トークンの無いテキストは、`len` が 0 の結果になります。失敗したときは、`*out_result` が `NULL`、`out_tokens->len` が 0 になります。
 
-同じトークナイザーに対して、複数のスレッドから同時に `lindera_tokenizer_tokenize` を呼べます。呼び出しは順番に処理されます。
+同じトークナイザーに対して、複数のスレッドから同時に `lindera_tokenizer_tokenize` を呼べます。呼び出しは順番に処理されます。並列にトークナイズするには、スレッドごとに[コピー](#トークナイザーのコピー)を持たせます。
 
 ### そのほかの形
 
@@ -289,7 +307,7 @@ if (lindera_tokenizer_tokenize_batch(tokenizer, texts, 2, 0, &result, &batch, &e
 | --- | --- | --- |
 | `tokens` | `const LinderaToken *` | トークン。テキストの順に並ぶ。`len` が 0 のときは `NULL` |
 | `len` | `size_t` | トークンの数 |
-| `arena` | `LinderaStr` | これらのトークンのすべての文字列が指している、1 つのバイト列。文字列をコピーするプログラムは、このバイト列を 1 回コピーし、各文字列を `arena.ptr` からの距離で見つけられる |
+| `arena` | `LinderaStr` | 結果のすべての文字列が指している、1 つのバイト列。文字列をコピーするプログラムは、このバイト列を 1 回コピーし、各文字列を `arena.ptr` からの距離で見つけられる。1 つの結果のリスト（一括のテキスト、N-best のトークナイズ）は同じバイト列を返し、1 つのリストのバイトはその中でひと続きに並ぶ |
 
 ### LinderaToken
 

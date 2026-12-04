@@ -396,6 +396,23 @@ pub struct CoreTokenizer {
     batch_workers: Mutex<Option<AnalysisWorkerPool>>,
 }
 
+/// A clone tokenizes as the tokenizer it was made from, with a worker of its
+/// own: the two can tokenize at the same time, which calls on one tokenizer
+/// cannot (they take turns on its worker). It is how a binding whose callers
+/// tokenize in parallel (threads of C, goroutines) gives each of them a
+/// tokenizer.
+///
+/// The clone is made from the worker's configuration
+/// ([`AnalysisWorker::to_tokenizer`]): the dictionary is shared (`Arc`), a
+/// user dictionary is deep-copied, and the filters are cloned. None of the
+/// buffers are copied, and neither are the workers of the batch methods: the
+/// clone makes its own on its first batch.
+impl Clone for CoreTokenizer {
+    fn clone(&self) -> Self {
+        Self::from_tokenizer(lock_worker(&self.worker).to_tokenizer())
+    }
+}
+
 /// Locks the worker mutex, recovering from poisoning.
 ///
 /// A panic in a previous call may have left the worker's internal buffers
@@ -1068,10 +1085,9 @@ mod tests {
             }
         }
 
-        /// The workers of a batch tokenize with the builder's configuration:
-        /// its mode, filters and user dictionary.
-        #[test]
-        fn tokenize_batch_uses_the_tokenizer_configuration() {
+        /// A tokenizer with a mode, a user dictionary, a character filter and
+        /// a token filter, and texts each of these settings shows in.
+        fn configured() -> (CoreTokenizer, Vec<String>) {
             let csv = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
                 .join("../resources/user_dict/ipadic_simple_userdic.csv");
             let mut builder = CoreTokenizerBuilder::new().expect("builder");
@@ -1094,6 +1110,14 @@ mod tests {
                 "リンデラ TOKYO",
             ];
             let samples: Vec<String> = samples.iter().map(|text| text.to_string()).collect();
+            (tokenizer, samples)
+        }
+
+        /// The workers of a batch tokenize with the builder's configuration:
+        /// its mode, filters and user dictionary.
+        #[test]
+        fn tokenize_batch_uses_the_tokenizer_configuration() {
+            let (tokenizer, samples) = configured();
 
             // Each setting shows in the fixture: a tokenizer without them
             // tokenizes every sample differently.
@@ -1118,6 +1142,86 @@ mod tests {
                 Err(err) => panic!("tokenize_batch failed: {err}"),
             };
             assert!(actual == expected, "the batch ignores the configuration");
+        }
+
+        /// A clone has the configuration of the tokenizer it was made from
+        /// (the mode, the user dictionary and the filters), in every form of
+        /// tokenizing, and does not need that tokenizer afterwards.
+        #[test]
+        fn a_clone_tokenizes_as_the_tokenizer_it_was_made_from() {
+            let (tokenizer, samples) = configured();
+            let expected = one_by_one(&tokenizer, &samples);
+            let plain = one_by_one(&ipadic_tokenizer(), &samples);
+            for (index, text) in samples.iter().enumerate() {
+                assert!(
+                    expected[index] != plain[index],
+                    "fixture assumption: the configuration changes {text:?}"
+                );
+            }
+            let expected_nbest = match tokenizer.tokenize_nbest(&samples[1], 3, false, None) {
+                Ok(nbest) => nbest
+                    .iter()
+                    .map(|(views, cost)| (view_fields(views), *cost))
+                    .collect::<Vec<_>>(),
+                Err(err) => panic!("tokenize_nbest failed: {err}"),
+            };
+
+            let clone = tokenizer.clone();
+            drop(tokenizer);
+
+            assert!(
+                one_by_one(&clone, &samples) == expected,
+                "the clone ignores the configuration"
+            );
+            let nbest = match clone.tokenize_nbest(&samples[1], 3, false, None) {
+                Ok(nbest) => nbest
+                    .iter()
+                    .map(|(views, cost)| (view_fields(views), *cost))
+                    .collect::<Vec<_>>(),
+                Err(err) => panic!("tokenize_nbest failed: {err}"),
+            };
+            assert!(nbest == expected_nbest, "the N-best results differ");
+            let batch = match clone.tokenize_batch(&samples, NonZeroUsize::new(2)) {
+                Ok(batch) => batch
+                    .iter()
+                    .map(|views| view_fields(views))
+                    .collect::<Vec<_>>(),
+                Err(err) => panic!("tokenize_batch failed: {err}"),
+            };
+            assert!(batch == expected, "the batch of the clone differs");
+        }
+
+        /// A clone has a worker of its own: it tokenizes while the worker of
+        /// the tokenizer it was made from is locked, as it is during a call.
+        #[test]
+        fn a_clone_does_not_wait_for_the_tokenizer_it_was_made_from() {
+            use std::sync::mpsc;
+            use std::time::Duration;
+
+            let tokenizer = ipadic_tokenizer();
+            let clone = tokenizer.clone();
+            let expected = match tokenizer.tokenize("すもももももももものうち") {
+                Ok(tokens) => view_fields(&tokens),
+                Err(err) => panic!("tokenize failed: {err}"),
+            };
+
+            let guard = lock_worker(&tokenizer.worker);
+            let (sender, receiver) = mpsc::channel();
+            let thread = std::thread::spawn(move || {
+                let tokens = clone.tokenize("すもももももももものうち");
+                // The receiver is gone when the test gave up waiting.
+                let _ = sender.send(tokens.map(|tokens| view_fields(&tokens)));
+            });
+            let given = receiver.recv_timeout(Duration::from_secs(60));
+            drop(guard);
+            if thread.join().is_err() {
+                panic!("the thread of the clone panicked");
+            }
+            match given {
+                Ok(Ok(given)) => assert!(given == expected, "the tokens of the clone differ"),
+                Ok(Err(err)) => panic!("tokenize failed: {err}"),
+                Err(_) => panic!("the clone waited for the worker of the other tokenizer"),
+            }
         }
 
         /// An empty batch returns no result.

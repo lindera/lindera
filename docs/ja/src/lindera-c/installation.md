@@ -14,7 +14,7 @@ Lindera C は、ヘッダー、ライブラリ、pkg-config のファイルか�
 
 musl の Linux 向けのアーカイブはありません。ソースからは、`cargo cinstall` に `--target <target> --library-type staticlib` を付けると、静的ライブラリをビルドできます（musl では共有ライブラリはビルドされません）。これをリンクするプログラムには unwinder も要ります（`lindera.pc` が `-lunwind` を指定します）。unwinder は、musl の C のツールチェーンの側で用意します。
 
-アーカイブには、ディレクトリ `lindera-c-<target>-<version>` が 1 つ入っています。中身は、`cargo cinstall` がインストールするファイル（[ビルドとインストール](#ビルドとインストール)を参照）と、`LICENSE`、`README.md` です。ライブラリは、デフォルトの feature（`train` と `dependency`）で、辞書を埋め込まずにビルドされています。
+アーカイブには、ディレクトリ `lindera-c-<target>-<version>` が 1 つ入っています。中身は、`cargo cinstall` がインストールするファイル（[ビルドとインストール](#ビルドとインストール)を参照）と、`LICENSE`、`README.md` です。Linux と macOS 向けのアーカイブには、静的ライブラリ用の pkg-config のファイル `lib/pkgconfig/lindera-static.pc` も入っています（[静的ライブラリのリンク](#静的ライブラリのリンク)を参照）。ライブラリは、デフォルトの feature（`train` と `dependency`）で、辞書を埋め込まずにビルドされています。
 
 ```bash
 # 例: x86_64 の Linux 向けのライブラリ
@@ -83,14 +83,22 @@ LD_LIBRARY_PATH="$PWD/dist/lib" ./tokenize /path/to/lindera-ipadic
 -L<prefix>/lib -llindera -lgcc_s -lutil -lrt -lpthread -lm -ldl -lc
 ```
 
-共有ライブラリが同じディレクトリにあるときに静的ライブラリをリンクするには、ファイルを直接指定します：
+`lindera.pc` では、2 つのライブラリが同じディレクトリにあると（`cargo cinstall` の後はそうなります）、リンカーは共有ライブラリを選びます。`lindera-static.pc` は、静的ライブラリをパスで指定し、上の一覧を添えます。リリースの Linux と macOS 向けのアーカイブには、このファイルが入っています。ソースからは、スクリプトが `lindera.pc` の隣に書き出します：
+
+```bash
+scripts/write_lindera_static_pc.sh "$PWD/dist"
+cc -o tokenize lindera-c/examples/tokenize.c $(pkg-config --cflags --libs lindera-static)
+./tokenize /path/to/lindera-ipadic
+```
+
+このファイルを使わないときは、ライブラリのファイルを直接指定します：
 
 ```bash
 cc -o tokenize lindera-c/examples/tokenize.c $(pkg-config --cflags lindera) \
     "$PWD/dist/lib/liblindera.a" -lgcc_s -lutil -lrt -lpthread -lm -ldl -lc
 ```
 
-こうして作ったプログラムは、`liblindera.so` なしで動きます。
+どちらの方法で作ったプログラムも、`liblindera.so` なしで動きます。
 
 ## 辞書の入手
 

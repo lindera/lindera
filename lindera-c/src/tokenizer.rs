@@ -33,7 +33,8 @@ pub struct LinderaTokenizerBuilder {
 ///
 /// Several threads may tokenize with the same tokenizer at the same time:
 /// the calls take turns. For tokenizing in parallel, give each thread a
-/// tokenizer of its own.
+/// tokenizer of its own: `lindera_tokenizer_clone` makes one from a
+/// tokenizer.
 pub struct LinderaTokenizer {
     /// The tokenizer of lindera-binding.
     inner: CoreTokenizer,
@@ -667,6 +668,45 @@ pub unsafe extern "C" fn lindera_tokenizer_new(
         // SAFETY: `out` is not null and, by the contract of this function,
         // may be written through.
         unsafe { *out = Box::into_raw(Box::new(tokenizer)) };
+        Ok(())
+    })
+}
+
+/// Makes a copy of a tokenizer, and stores it in `out`: a tokenizer with the
+/// same dictionary, mode, filters and settings, which gives the same tokens.
+/// The caller frees it with `lindera_tokenizer_free`.
+///
+/// The calls on one tokenizer take turns, so threads that tokenize in
+/// parallel each need a tokenizer of their own, and a copy is one that does
+/// not load the dictionary again: it shares the dictionary of the tokenizer
+/// it was made from, and has a copy of its user dictionary. Neither of the
+/// two needs the other afterwards: they are freed in any order.
+///
+/// Fails with `LINDERA_STATUS_INVALID_ARGUMENT` when `tokenizer` or `out` is
+/// null.
+///
+/// # Safety
+///
+/// `tokenizer` is null or a tokenizer that was not freed. `out` and `error`
+/// are null or pointers the function may write a pointer through.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn lindera_tokenizer_clone(
+    tokenizer: *const LinderaTokenizer,
+    out: *mut *mut LinderaTokenizer,
+    error: *mut *mut LinderaError,
+) -> LinderaStatus {
+    guard_status!(error, {
+        if out.is_null() {
+            return Err(CoreError::invalid_argument("out is null"));
+        }
+        // SAFETY: by the contract of this function.
+        let tokenizer = unsafe { tokenizer_ref(tokenizer) }?;
+        let copy = LinderaTokenizer {
+            inner: tokenizer.inner.clone(),
+        };
+        // SAFETY: `out` is not null and, by the contract of this function,
+        // may be written through.
+        unsafe { *out = Box::into_raw(Box::new(copy)) };
         Ok(())
     })
 }
@@ -1738,6 +1778,25 @@ mod tests {
         }
     }
 
+    #[test]
+    fn a_copy_needs_a_tokenizer_and_an_out() {
+        let mut copy = std::ptr::null_mut();
+        let mut error = std::ptr::null_mut();
+        // SAFETY: the tokenizer is null, which the function refuses.
+        unsafe {
+            let status = lindera_tokenizer_clone(std::ptr::null(), &mut copy, &mut error);
+            assert_eq!(status, LINDERA_STATUS_INVALID_ARGUMENT);
+            assert!(copy.is_null());
+            assert_eq!(take_message(error).as_deref(), Some("tokenizer is null"));
+
+            let mut error = std::ptr::null_mut();
+            let status =
+                lindera_tokenizer_clone(std::ptr::null(), std::ptr::null_mut(), &mut error);
+            assert_eq!(status, LINDERA_STATUS_INVALID_ARGUMENT);
+            assert_eq!(take_message(error).as_deref(), Some("out is null"));
+        }
+    }
+
     /// The tests with a dictionary: what the C functions give is what
     /// lindera-binding gives for the same settings.
     #[cfg(feature = "embed-ipadic")]
@@ -2784,6 +2843,83 @@ mod tests {
                     assert_eq!(surfaces(tokenizer, text)[0], "東京スカイツリー");
                     lindera_tokenizer_free(tokenizer);
                 }
+            }
+
+            /// Makes a copy of a tokenizer.
+            fn copy_of(tokenizer: *const LinderaTokenizer) -> *mut LinderaTokenizer {
+                let mut copy = std::ptr::null_mut();
+                let mut error = std::ptr::null_mut();
+                // SAFETY: the tokenizer is live, and the pointers valid.
+                let status = unsafe { lindera_tokenizer_clone(tokenizer, &mut copy, &mut error) };
+                assert_eq!(status, LINDERA_STATUS_OK, "{:?}", take_message(error));
+                assert!(!copy.is_null());
+                copy
+            }
+
+            #[test]
+            fn a_copy_tokenizes_as_the_tokenizer_it_was_made_from() {
+                let text = "東京スカイツリーの最寄り駅";
+                let csv = user_dictionary_csv();
+                let builder = ipadic_builder();
+                // SAFETY: the builder is live; each tokenizer is freed once,
+                // and the copy is used after the tokenizer it was made from
+                // is freed.
+                unsafe {
+                    assert_eq!(
+                        lindera_tokenizer_builder_set_user_dictionary(
+                            builder,
+                            csv.as_ptr(),
+                            csv.len(),
+                            std::ptr::null_mut(),
+                        ),
+                        LINDERA_STATUS_OK
+                    );
+                    let tokenizer = build(builder);
+                    let expected = tokenize(tokenizer, text);
+                    // The setting of the builder shows in the tokens.
+                    assert_eq!(expected[0].surface, "東京スカイツリー");
+
+                    let copy = copy_of(tokenizer);
+                    assert_ne!(copy, tokenizer);
+                    lindera_tokenizer_free(tokenizer);
+                    assert_same(&tokenize(copy, text), &expected, "the copy");
+
+                    // A copy of the copy, freed after it.
+                    let second = copy_of(copy);
+                    lindera_tokenizer_free(copy);
+                    assert_same(&tokenize(second, text), &expected, "the copy of the copy");
+                    lindera_tokenizer_free(second);
+                }
+            }
+
+            #[test]
+            fn each_thread_tokenizes_with_a_copy_of_its_own() {
+                /// A tokenizer that is moved to a thread.
+                struct Owned(*mut LinderaTokenizer);
+                // SAFETY: any thread may use and free a tokenizer.
+                unsafe impl Send for Owned {}
+
+                let tokenizer = build(ipadic_builder());
+                let expected = expected("すもももももももものうち");
+                let copies: Vec<Owned> = (0..8).map(|_| Owned(copy_of(tokenizer))).collect();
+                // SAFETY: the copies do not need the tokenizer they were
+                // made from.
+                unsafe { lindera_tokenizer_free(tokenizer) };
+                std::thread::scope(|scope| {
+                    for copy in copies {
+                        let expected = &expected;
+                        scope.spawn(move || {
+                            let copy = copy;
+                            for _ in 0..50 {
+                                let given = tokenize(copy.0, "すもももももももものうち");
+                                assert_same(&given, expected, "a thread with a copy");
+                            }
+                            // SAFETY: the thread owns the copy, and frees it
+                            // once.
+                            unsafe { lindera_tokenizer_free(copy.0) };
+                        });
+                    }
+                });
             }
 
             #[test]

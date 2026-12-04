@@ -24,6 +24,7 @@
 #   bin/lindera.dll, lib/lindera.dll.lib, lib/lindera.lib, lib/lindera.def
 #                                              (Windows)
 #   lib/pkgconfig/lindera.pc
+#   lib/pkgconfig/lindera-static.pc            (Linux and macOS)
 #   LICENSE, README.md
 #
 # No archive is built for a musl target. A shared library is not built for
@@ -39,6 +40,11 @@
 #     extracted to.
 #   - The install name of liblindera.dylib, which is the path of the build,
 #     becomes `@rpath/liblindera.dylib`.
+#
+# And one file is added for Linux and macOS: lindera-static.pc, the
+# pkg-config file of the static library, which names liblindera.a by its
+# path (scripts/write_lindera_static_pc.sh). With lindera.pc a linker takes
+# the shared library, which is in the same directory.
 #
 # The libraries are those `cargo cinstall` builds from the sources, with the
 # default features and no dictionary embedded.
@@ -114,6 +120,10 @@ mv "$pc.new" "$pc"
 case "$target" in
   *-apple-darwin)
     install_name_tool -id @rpath/liblindera.dylib "$stage/lib/liblindera.dylib"
+    scripts/write_lindera_static_pc.sh "$stage"
+    ;;
+  *-linux-gnu)
+    scripts/write_lindera_static_pc.sh "$stage"
     ;;
   *-pc-windows-msvc)
     # cargo-c installs the debug information of the DLL too. An archive has

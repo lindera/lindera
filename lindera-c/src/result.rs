@@ -86,9 +86,14 @@ pub struct LinderaTokens {
     pub tokens: *const LinderaToken,
     /// The number of tokens.
     pub len: usize,
-    /// The one block of bytes every string of these tokens points into. A
+    /// The one block of bytes every string of the result points into. A
     /// caller that copies the strings can copy this block once and find each
     /// string by its distance from `arena.ptr`.
+    ///
+    /// The lists of one result (the texts of a batch, the tokenizations of
+    /// an N-best result) all give this same block. In it the bytes of the
+    /// tokens follow each other in the order of the lists, so those of one
+    /// list are one run of bytes, which can be copied alone.
     pub arena: LinderaStr,
 }
 
@@ -124,7 +129,9 @@ pub struct LinderaSurfaces {
     pub surfaces: *const LinderaSurface,
     /// The number of surfaces.
     pub len: usize,
-    /// The one block of bytes every string of the result points into.
+    /// The one block of bytes every string of the result points into. The
+    /// lists of a batch all give this same block, in which the bytes of one
+    /// list are one run, as for `LinderaTokens`.
     pub arena: LinderaStr,
 }
 
@@ -983,6 +990,20 @@ mod tests {
         for list in lists {
             assert_eq!(list.arena.ptr, lists[0].arena.ptr);
             assert_eq!(list.arena.len, 45);
+        }
+        // The bytes of a list are one run of the block, and the runs follow
+        // each other in the order of the lists: the first list starts the
+        // block, and the third starts where the first ends (the second has
+        // no token).
+        // SAFETY: the first list has two tokens and the third one, and the
+        // last token of the first has details.
+        unsafe {
+            let first = std::slice::from_raw_parts(lists[0].tokens, lists[0].len);
+            let third = &*lists[2].tokens;
+            assert_eq!(first[0].surface.ptr, lists[0].arena.ptr);
+            let last = *first[1].details.add(first[1].details_len - 1);
+            assert!(last.len > 0);
+            assert_eq!(last.ptr.add(last.len), third.surface.ptr);
         }
         // SAFETY: the third list has one token, with two details.
         let details = unsafe {

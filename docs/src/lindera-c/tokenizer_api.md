@@ -202,6 +202,24 @@ lindera_mode_free(mode);
 lindera_dictionary_free(dictionary);
 ```
 
+### A copy of a tokenizer
+
+```c
+LinderaStatus lindera_tokenizer_clone(const LinderaTokenizer *tokenizer, LinderaTokenizer **out,
+                                      LinderaError **error);
+```
+
+Makes a tokenizer with the same dictionary, mode, filters and settings, which gives the same tokens. The calls on one tokenizer take turns, so threads that tokenize in parallel each need a tokenizer of their own, and a copy is one that does not load the dictionary again: it shares the dictionary of the tokenizer it was made from, and has a copy of its user dictionary. The program frees each of the two with `lindera_tokenizer_free`, in any order.
+
+```c
+LinderaTokenizer *copy = NULL;
+
+/* One for each thread. */
+lindera_tokenizer_clone(tokenizer, &copy, &error);
+/* ... */
+lindera_tokenizer_free(copy);
+```
+
 ### Tokenizing
 
 ```c
@@ -231,7 +249,7 @@ if (lindera_tokenizer_tokenize(tokenizer, text, text_len, &result, &tokens, &err
 
 Everything `tokens` points to (the tokens, their details, their strings) belongs to the result, and is valid until `lindera_result_free`. The program frees the result once; the result outlives the tokenizer. A text without a token gives a result whose `len` is 0. On a failure, `*out_result` is `NULL` and `out_tokens->len` is 0.
 
-Several threads may call `lindera_tokenizer_tokenize` with the same tokenizer at the same time; the calls take turns.
+Several threads may call `lindera_tokenizer_tokenize` with the same tokenizer at the same time; the calls take turns. To tokenize in parallel, each thread has [a copy](#a-copy-of-a-tokenizer).
 
 ### The other forms
 
@@ -289,7 +307,7 @@ if (lindera_tokenizer_tokenize_batch(tokenizer, texts, 2, 0, &result, &batch, &e
 | --- | --- | --- |
 | `tokens` | `const LinderaToken *` | The tokens, in the order of the text. `NULL` when `len` is 0 |
 | `len` | `size_t` | The number of tokens |
-| `arena` | `LinderaStr` | The one block of bytes every string of these tokens points into. A program that copies the strings can copy this block once, and find each string by its distance from `arena.ptr` |
+| `arena` | `LinderaStr` | The one block of bytes every string of the result points into. A program that copies the strings can copy this block once, and find each string by its distance from `arena.ptr`. The lists of one result (the texts of a batch, the tokenizations of an N-best result) give the same block, in which the bytes of one list are one run |
 
 ### LinderaToken
 
