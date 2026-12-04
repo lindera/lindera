@@ -35,7 +35,8 @@
 // [BuildDictionary] builds a dictionary from its source files, with a
 // [Metadata], which says how the files are read and has the [Schema] of the
 // dictionary. [BuildUserDictionaryFor] builds a user dictionary for a
-// dictionary.
+// dictionary. [Train] trains a model from an annotated corpus, and
+// [ExportModel] writes the source files of a dictionary from it.
 //
 // # Lifetimes
 //

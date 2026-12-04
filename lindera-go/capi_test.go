@@ -18,29 +18,6 @@ var notUsed = map[string]string{
 	"lindera_field_definition_new": "a FieldDefinition is a Go struct, and no function of the library takes a definition",
 }
 
-// notYetUsed is what the package does not use of the C API yet: the pull
-// requests that follow wrap it, and the list is empty when the binding has
-// the whole C API.
-var notYetUsed = []string{
-	"lindera_trainer_config_free",
-	"lindera_trainer_config_new",
-	"lindera_trainer_config_set_char_def",
-	"lindera_trainer_config_set_corpus",
-	"lindera_trainer_config_set_elastic_net_l1_ratio",
-	"lindera_trainer_config_set_eta",
-	"lindera_trainer_config_set_feature_def",
-	"lindera_trainer_config_set_lambda",
-	"lindera_trainer_config_set_max_iter",
-	"lindera_trainer_config_set_max_threads",
-	"lindera_trainer_config_set_output",
-	"lindera_trainer_config_set_regularization",
-	"lindera_trainer_config_set_rewrite_def",
-	"lindera_trainer_config_set_seed",
-	"lindera_trainer_config_set_unk_def",
-	"lindera_trainer_export",
-	"lindera_trainer_train",
-}
-
 // usedOfC are the names the sources of the package take from C (C.<name>),
 // test files left out: a test file cannot use cgo.
 func usedOfC(t *testing.T) map[string]bool {
@@ -103,8 +80,8 @@ func namesOfTheCAPI(t *testing.T) []string {
 }
 
 // Every function and every constant of the C API is used by the package, or
-// listed with the reason it is not: one the C API gains fails this test
-// until the package uses it or lists it.
+// listed with the reason it is not (notUsed): one the C API gains fails this
+// test until the package uses it or lists it.
 func TestThePackageUsesTheWholeCAPI(t *testing.T) {
 	names := namesOfTheCAPI(t)
 	used := usedOfC(t)
@@ -114,12 +91,6 @@ func TestThePackageUsesTheWholeCAPI(t *testing.T) {
 			t.Errorf("%s is listed as not used without a reason", name)
 		}
 		listed[name] = "notUsed"
-	}
-	for _, name := range notYetUsed {
-		if _, twice := listed[name]; twice {
-			t.Errorf("%s is listed twice", name)
-		}
-		listed[name] = "notYetUsed"
 	}
 	var missing []string
 	for _, name := range names {
