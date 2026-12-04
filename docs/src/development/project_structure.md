@@ -26,6 +26,7 @@ lindera/
 ├── lindera-cc-cedict/      # CC-CEDICT dictionary (Chinese)
 ├── lindera-jieba/          # Jieba dictionary (Chinese)
 ├── lindera-c/              # C API (cbindgen + cargo-c)
+├── lindera-go/             # Go bindings over the C API (cgo)
 ├── lindera-python/         # Python bindings (PyO3)
 ├── lindera-nodejs/         # Node.js bindings (NAPI-RS)
 ├── lindera-ruby/           # Ruby bindings (Magnus + rb-sys)
@@ -105,6 +106,10 @@ Each dictionary crate contains pre-built dictionary data for a specific language
 #### `lindera-c`
 
 A C API: the header `lindera.h`, which [cbindgen](https://github.com/mozilla/cbindgen) makes from the sources, and a shared and a static library, which [cargo-c](https://github.com/lu-zero/cargo-c) builds and installs. C and C++ programs use it, and so do the languages that call C.
+
+#### `lindera-go`
+
+Go bindings: the Go module `github.com/lindera/lindera/lindera-go/v7`, which calls the C API through cgo. It is not a crate of the workspace: the go command builds it, against the library of `lindera-c`.
 
 #### `lindera-python`
 

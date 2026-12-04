@@ -1,0 +1,263 @@
+package lindera
+
+// #include "lindera.h"
+import "C"
+
+import (
+	"encoding/json"
+	"runtime"
+)
+
+// TokenizerBuilder collects the settings of a tokenizer, and its Build makes
+// the tokenizer. [NewTokenizerBuilder] and [NewTokenizerBuilderFromFile]
+// give one.
+//
+// The methods that set something return the builder, so that the calls can
+// be chained. They do not return an error: the builder keeps the first one,
+// does nothing after it, and Build returns it (Err does too).
+//
+//	tokenizer, err := lindera.NewTokenizerBuilder().
+//		SetDictionary("/path/to/lindera-ipadic").
+//		AppendTokenFilter("lowercase", nil).
+//		Build()
+//
+// A builder is for one goroutine at a time. It is freed when it is no longer
+// reachable; Close frees it at once.
+type TokenizerBuilder struct {
+	_ noCopy
+
+	ptr *C.LinderaTokenizerBuilder
+	// err is the first error of a method, which stops the others.
+	err error
+	// cleanup frees ptr when the builder is unreachable and was not
+	// closed.
+	cleanup runtime.Cleanup
+}
+
+// NewTokenizerBuilder makes a builder with the default settings. A failure
+// to make it is kept as the error of the builder.
+func NewTokenizerBuilder() *TokenizerBuilder {
+	if err := checkLibrary(); err != nil {
+		return &TokenizerBuilder{err: err}
+	}
+	var out *C.LinderaTokenizerBuilder
+	var cerr *C.LinderaError
+	status := C.lindera_tokenizer_builder_new(&out, &cerr)
+	if err := takeError(status, cerr); err != nil {
+		return &TokenizerBuilder{err: err}
+	}
+	return newTokenizerBuilder(out)
+}
+
+// NewTokenizerBuilderFromFile makes a builder from a YAML configuration
+// file, with its settings and its filters.
+//
+// It fails with an error of the kind [KindIO] when the file cannot be
+// opened, and of the kind [KindParse] when it is no configuration.
+func NewTokenizerBuilderFromFile(path string) (*TokenizerBuilder, error) {
+	if err := checkLibrary(); err != nil {
+		return nil, err
+	}
+	var out *C.LinderaTokenizerBuilder
+	var cerr *C.LinderaError
+	p, n := textArg(path)
+	status := C.lindera_tokenizer_builder_from_file(p, n, &out, &cerr)
+	runtime.KeepAlive(path)
+	if err := takeError(status, cerr); err != nil {
+		return nil, err
+	}
+	return newTokenizerBuilder(out), nil
+}
+
+// newTokenizerBuilder makes the builder of a builder of the library, which
+// it owns from then on.
+func newTokenizerBuilder(ptr *C.LinderaTokenizerBuilder) *TokenizerBuilder {
+	b := &TokenizerBuilder{ptr: ptr}
+	b.cleanup = runtime.AddCleanup(b, func(ptr *C.LinderaTokenizerBuilder) {
+		C.lindera_tokenizer_builder_free(ptr)
+	}, ptr)
+	return b
+}
+
+// set runs a function of the library that changes the builder, unless an
+// earlier method failed, and keeps its error.
+func (b *TokenizerBuilder) set(f func(ptr *C.LinderaTokenizerBuilder, cerr **C.LinderaError) C.LinderaStatus) *TokenizerBuilder {
+	if b.err != nil {
+		return b
+	}
+	if b.ptr == nil {
+		b.err = ErrClosed
+		return b
+	}
+	var cerr *C.LinderaError
+	status := f(b.ptr, &cerr)
+	runtime.KeepAlive(b)
+	b.err = takeError(status, cerr)
+	return b
+}
+
+// SetDictionary sets the dictionary: the path of a directory that holds a
+// built dictionary, or "embedded://<name>" for a dictionary the library was
+// built with. The dictionary is loaded when the tokenizer is built.
+func (b *TokenizerBuilder) SetDictionary(uri string) *TokenizerBuilder {
+	return b.set(func(ptr *C.LinderaTokenizerBuilder, cerr **C.LinderaError) C.LinderaStatus {
+		p, n := textArg(uri)
+		defer runtime.KeepAlive(uri)
+		return C.lindera_tokenizer_builder_set_dictionary(ptr, p, n, cerr)
+	})
+}
+
+// SetKeepWhitespace sets whether whitespace tokens are in the output. Kept
+// whitespace also stays in the lattice, so the other tokens can differ from
+// those of the default output, which skips whitespace as MeCab does.
+func (b *TokenizerBuilder) SetKeepWhitespace(keep bool) *TokenizerBuilder {
+	return b.set(func(ptr *C.LinderaTokenizerBuilder, cerr **C.LinderaError) C.LinderaStatus {
+		return C.lindera_tokenizer_builder_set_keep_whitespace(ptr, C.bool(keep), cerr)
+	})
+}
+
+// SetSkipWhitespace sets whether whitespace is skipped in the lattice: true
+// skips it, so that the words on either side connect directly, as MeCab
+// does; false keeps it as a node of its own, which is still left out of the
+// output. The setting overrides the default of the dictionary and a
+// configuration file; ResetSkipWhitespace removes it. It has no effect while
+// whitespace tokens are kept.
+func (b *TokenizerBuilder) SetSkipWhitespace(skip bool) *TokenizerBuilder {
+	return b.set(func(ptr *C.LinderaTokenizerBuilder, cerr **C.LinderaError) C.LinderaStatus {
+		return C.lindera_tokenizer_builder_set_skip_whitespace(ptr, C.bool(skip), cerr)
+	})
+}
+
+// ResetSkipWhitespace removes the setting of SetSkipWhitespace, so that the
+// default of the dictionary applies.
+func (b *TokenizerBuilder) ResetSkipWhitespace() *TokenizerBuilder {
+	return b.set(func(ptr *C.LinderaTokenizerBuilder, cerr **C.LinderaError) C.LinderaStatus {
+		return C.lindera_tokenizer_builder_reset_skip_whitespace(ptr, cerr)
+	})
+}
+
+// SetBreakCharacters sets the break characters: each character of the
+// argument becomes one. No unknown word, nor, in decompose mode, any word of
+// the dictionary, crosses a boundary between a break character and another
+// character. An empty text turns the rule off, which gives the segmentation
+// of MeCab; ResetBreakCharacters restores the default.
+func (b *TokenizerBuilder) SetBreakCharacters(characters string) *TokenizerBuilder {
+	return b.set(func(ptr *C.LinderaTokenizerBuilder, cerr **C.LinderaError) C.LinderaStatus {
+		p, n := textArg(characters)
+		defer runtime.KeepAlive(characters)
+		return C.lindera_tokenizer_builder_set_break_characters(ptr, p, n, cerr)
+	})
+}
+
+// ResetBreakCharacters restores the default break characters.
+func (b *TokenizerBuilder) ResetBreakCharacters() *TokenizerBuilder {
+	return b.set(func(ptr *C.LinderaTokenizerBuilder, cerr **C.LinderaError) C.LinderaStatus {
+		return C.lindera_tokenizer_builder_reset_break_characters(ptr, cerr)
+	})
+}
+
+// AppendCharacterFilter appends a character filter. kind is the name of the
+// filter, for example "unicode_normalize", and args its arguments: nil for
+// none, or a value that encoding/json encodes as a JSON object, such as a
+// map[string]any or a struct with json tags (a json.RawMessage is the JSON
+// text it holds). The filters run in the order they were appended. A name or
+// arguments the filter does not accept are reported when the tokenizer is
+// built.
+func (b *TokenizerBuilder) AppendCharacterFilter(kind string, args any) *TokenizerBuilder {
+	encoded, err := filterArgs(args)
+	if err != nil {
+		return b.fail(err)
+	}
+	return b.set(func(ptr *C.LinderaTokenizerBuilder, cerr **C.LinderaError) C.LinderaStatus {
+		kp, kn := textArg(kind)
+		ap, an := textArg(encoded)
+		defer runtime.KeepAlive(kind)
+		defer runtime.KeepAlive(encoded)
+		return C.lindera_tokenizer_builder_append_character_filter(ptr, kp, kn, ap, an, cerr)
+	})
+}
+
+// AppendTokenFilter appends a token filter. kind is the name of the filter,
+// for example "lowercase", and args its arguments, as those of
+// AppendCharacterFilter: nil for none, or a value that encoding/json encodes
+// as a JSON object. The filters run in the order they were appended. A name
+// or arguments the filter does not accept are reported when the tokenizer is
+// built.
+func (b *TokenizerBuilder) AppendTokenFilter(kind string, args any) *TokenizerBuilder {
+	encoded, err := filterArgs(args)
+	if err != nil {
+		return b.fail(err)
+	}
+	return b.set(func(ptr *C.LinderaTokenizerBuilder, cerr **C.LinderaError) C.LinderaStatus {
+		kp, kn := textArg(kind)
+		ap, an := textArg(encoded)
+		defer runtime.KeepAlive(kind)
+		defer runtime.KeepAlive(encoded)
+		return C.lindera_tokenizer_builder_append_token_filter(ptr, kp, kn, ap, an, cerr)
+	})
+}
+
+// filterArgs makes the JSON text of the arguments of a filter: nil is no
+// arguments, and any other value is encoded with encoding/json, so a
+// map[string]any, or a struct with json tags, is an object, and a
+// json.RawMessage is the JSON text it holds.
+//
+// The arguments of a filter are a JSON object: a string is encoded as a JSON
+// string, which a filter does not take.
+func filterArgs(args any) (string, error) {
+	if args == nil {
+		return "", nil
+	}
+	encoded, err := json.Marshal(args)
+	if err != nil {
+		return "", invalidArgument("the arguments of the filter cannot be encoded as JSON: "+err.Error(), err)
+	}
+	return string(encoded), nil
+}
+
+// fail keeps an error as the first error of the builder, unless it has one.
+func (b *TokenizerBuilder) fail(err error) *TokenizerBuilder {
+	if b.err == nil {
+		b.err = err
+	}
+	return b
+}
+
+// Err returns the first error of the methods of the builder, or nil.
+func (b *TokenizerBuilder) Err() error {
+	return b.err
+}
+
+// Build builds a tokenizer from the settings. The builder can build again,
+// and can be changed in between.
+//
+// It returns the first error of the methods of the builder, if there is
+// one. It fails when no dictionary is set, when the dictionary cannot be
+// loaded, or when a setting or a filter is not valid.
+func (b *TokenizerBuilder) Build() (*Tokenizer, error) {
+	if b.err != nil {
+		return nil, b.err
+	}
+	if b.ptr == nil {
+		return nil, ErrClosed
+	}
+	var out *C.LinderaTokenizer
+	var cerr *C.LinderaError
+	status := C.lindera_tokenizer_builder_build(b.ptr, &out, &cerr)
+	runtime.KeepAlive(b)
+	if err := takeError(status, cerr); err != nil {
+		return nil, err
+	}
+	return newTokenizer(out), nil
+}
+
+// Close frees the builder. A second call does nothing. The tokenizers it
+// built do not need it.
+func (b *TokenizerBuilder) Close() error {
+	if b.ptr != nil {
+		b.cleanup.Stop()
+		C.lindera_tokenizer_builder_free(b.ptr)
+		b.ptr = nil
+	}
+	return nil
+}

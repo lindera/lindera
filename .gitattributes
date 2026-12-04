@@ -5,3 +5,10 @@ scripts/test_lindera_c.sh text eol=lf
 scripts/build_lindera_c_archive.sh text eol=lf
 scripts/check_lindera_c_archive.sh text eol=lf
 scripts/write_lindera_static_pc.sh text eol=lf
+scripts/test_lindera_go.sh text eol=lf
+scripts/check_lindera_go_module.sh text eol=lf
+
+# The sources of lindera-go keep LF line endings in every checkout: gofmt
+# writes LF, and the tests compare the pages of the documentation with the
+# examples they quote.
+lindera-go/** text eol=lf

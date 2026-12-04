@@ -25,6 +25,7 @@ graph TB
     CLI["lindera-cli\n(CLI)"]
     BINDING["lindera-binding"]
     CAPI["lindera-c"]
+    GO["lindera-go"]
     PY["lindera-python"]
     NODEJS["lindera-nodejs"]
     RUBY["lindera-ruby"]
@@ -63,6 +64,7 @@ graph TB
     CRF -->|"console feature"| CLI
     LIB --> BINDING
     BINDING --> CAPI
+    CAPI --> GO
     BINDING --> PY
     BINDING --> NODEJS
     BINDING --> RUBY
@@ -94,6 +96,7 @@ graph TB
 | `lindera-cc-cedict` | 辞書 | CC-CEDICTベースの中国語辞書。 |
 | `lindera-jieba` | 辞書 | Jiebaベースの中国語辞書。 |
 | `lindera-c` | バインディング | cbindgen + cargo-cを利用したCのAPI（ヘッダーとライブラリ）。 |
+| `lindera-go` | バインディング | cgoでCのAPIを呼び出すGoバインディング。Goのモジュールで、ワークスペースのクレートではない。 |
 | `lindera-python` | バインディング | PyO3を利用したPythonバインディング。 |
 | `lindera-nodejs` | バインディング | NAPI-RSを利用したNode.jsバインディング。 |
 | `lindera-ruby` | バインディング | Magnus + rb-sysを利用したRubyバインディング。 |

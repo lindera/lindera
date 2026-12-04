@@ -37,6 +37,16 @@ cargo cinstall --release -p lindera-c --target-dir target/capi --prefix "$PWD/di
 
 For more details, see the [lindera-c](lindera-c/) directory.
 
+## Go Bindings
+
+Lindera also provides Go bindings: a Go module over the C API, which it calls through cgo. It is experimental, and the module has a version for each release from the release after 7.3.0:
+
+```bash
+go get github.com/lindera/lindera/lindera-go/v7
+```
+
+For more details, see the [lindera-go](lindera-go/) directory.
+
 ## Python Bindings
 
 Lindera also provides Python bindings. You can install it via pip:

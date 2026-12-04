@@ -77,6 +77,7 @@ jobs:
       lindera-binding: ${{ steps.filter.outputs.lindera-binding }}
       lindera-cli: ${{ steps.filter.outputs.lindera-cli }}
       lindera-c: ${{ steps.filter.outputs.lindera-c }}
+      lindera-go: ${{ steps.filter.outputs.lindera-go }}
       lindera-python: ${{ steps.filter.outputs.lindera-python }}
       lindera-nodejs: ${{ steps.filter.outputs.lindera-nodejs }}
       lindera-ruby: ${{ steps.filter.outputs.lindera-ruby }}
@@ -303,6 +304,10 @@ jobs:
               - 'scripts/build_lindera_c_archive.sh'
               - 'scripts/check_lindera_c_archive.sh'
               - 'scripts/write_lindera_static_pc.sh'
+              # The check of the archive with a Go program. (A change of
+              # lindera-go alone runs the same check on the library of the
+              # tests, in the job of lindera-go.)
+              - 'scripts/check_lindera_go_module.sh'
               # What the tests read: the configuration file of a builder,
               # the source of the dictionary they build, the files they
               # train on and the user dictionaries they load; and the pages
@@ -314,6 +319,43 @@ jobs:
               - 'resources/user_dict/**'
               - 'docs/src/lindera-c/**'
               - 'docs/ja/src/lindera-c/**'
+              # The token filter japanese_dependency (feature `dependency`),
+              # and the model file its tests read.
+              - 'lindera-dependency/**'
+              - 'resources/dependency/**'
+              - 'lindera-binding/**'
+              - 'lindera/**'
+              - 'lindera-segmenter/**'
+              - 'lindera-analysis/**'
+              - 'lindera-crf/**'
+              - 'lindera-dictionary/**'
+              - 'lindera-trainer/**'
+              - 'lindera-ipadic/**'
+              - 'lindera-ipadic-neologd/**'
+              - 'lindera-unidic/**'
+              - 'lindera-unidic-cwj/**'
+              - 'lindera-unidic-csj/**'
+              - 'lindera-sudachidict/**'
+              - 'lindera-jumandic/**'
+              - 'lindera-ko-dic/**'
+              - 'lindera-cc-cedict/**'
+              - 'lindera-jieba/**'
+              - *shared-workspace
+              - *shared-make
+            lindera-go:
+              - 'lindera-go/**'
+              - 'scripts/test_lindera_go.sh'
+              - 'scripts/check_lindera_go_module.sh'
+              # The library the binding calls, and how the job installs it.
+              - 'lindera-c/**'
+              - 'scripts/write_lindera_static_pc.sh'
+              - '.github/actions/setup-lindera-c-tools/**'
+              # What the tests read: the configuration file of a builder,
+              # and the pages of the chapter, which a test compares with
+              # the example they quote.
+              - 'resources/config/**'
+              - 'docs/src/lindera-go/**'
+              - 'docs/ja/src/lindera-go/**'
               # The token filter japanese_dependency (feature `dependency`),
               # and the model file its tests read.
               - 'lindera-dependency/**'
@@ -1262,6 +1304,119 @@ jobs:
           TARGET: ${{ matrix.platform.target }}
           VERSION: ${{ steps.get_version.outputs.version }}
         run: scripts/check_lindera_c_archive.sh "target/capi/dist/lindera-c-${TARGET}-${VERSION}.zip" "$TARGET" run
+
+      # The archive as the Go binding uses it: the example of the Quick Start
+      # of lindera-go, built from a module of its own with the settings of
+      # its installation page, and run with the dictionary the check of the
+      # archive built (the library of an archive embeds none).
+      - name: Set up Go
+        uses: actions/setup-go@v7
+        with:
+          go-version: stable
+          cache: false
+
+      - name: Check a Go program with the archive
+        env:
+          TARGET: ${{ matrix.platform.target }}
+          VERSION: ${{ steps.get_version.outputs.version }}
+        run: >-
+          scripts/check_lindera_go_module.sh
+          "target/capi/dist/lindera-c-${TARGET}-${VERSION}.zip" "$TARGET"
+          target/capi/archive-check/build/output/shared/built
+
+      - name: Save the built dictionaries
+        uses: ./.github/actions/dictionary-cache
+        with:
+          dictionaries: ipadic
+          mode: save
+
+  test-lindera-go:
+    name: Test lindera-go (${{ matrix.platform.name }})
+    needs: [test-lindera, test-lindera-analysis, test-lindera-binding, detect-changes]
+    if: >-
+      !cancelled() && !failure() &&
+      (github.event_name != 'pull_request' || needs.detect-changes.outputs.lindera-go == 'true')
+    strategy:
+      fail-fast: false
+      matrix:
+        platform:
+          # The oldest Go the module builds with (the `go` line of
+          # lindera-go/go.mod, which setup-go reads when `go` is empty) on
+          # one system, and the newest on each.
+          - name: ubuntu-latest, the Go of go.mod
+            runner: ubuntu-latest
+            go: ''
+          - name: ubuntu-latest
+            runner: ubuntu-latest
+            go: stable
+          - name: macos-latest
+            runner: macos-latest
+            go: stable
+          - name: windows-latest
+            runner: windows-latest
+            go: stable
+    runs-on: ${{ matrix.platform.runner }}
+    timeout-minutes: 30
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - name: Run checkout
+        uses: actions/checkout@v7
+
+      - name: Set up Rust
+        uses: ./.github/actions/setup-rust
+
+      # cargo-c, which installs the library of lindera-c the package is built
+      # against.
+      - name: Set up cbindgen and cargo-c
+        uses: ./.github/actions/setup-lindera-c-tools
+
+      # No cache of builds: the go command does not rebuild a package when
+      # the library it links has changed, and the script keeps a build cache
+      # for each build of the library.
+      - name: Set up Go
+        uses: actions/setup-go@v7
+        with:
+          go-version: ${{ matrix.platform.go }}
+          go-version-file: lindera-go/go.mod
+          cache: false
+
+      # The dictionary that LINDERA_C_TEST_FEATURES in the Makefile embeds
+      # (#1337).
+      - name: Restore the built dictionaries
+        uses: ./.github/actions/dictionary-cache
+        with:
+          dictionaries: ipadic
+          mode: restore
+
+      # gofmt gives the same output on every system, so one of them checks.
+      - name: Check the format
+        if: matrix.platform.name == 'ubuntu-latest'
+        run: make lint-lindera-go
+
+      # scripts/test_lindera_go.sh: cargo-c installs the library into
+      # target/capi/stage, and the go command builds the package against it:
+      # `go vet`, the tests under the race detector, with the checks of cgo
+      # and with the shared library, then the example of the Quick Start
+      # built from a module of its own.
+      - name: Run the Go tests
+        if: runner.os != 'Windows'
+        run: make test-lindera-go
+
+      # The Windows runners are not documented to have make: the command of
+      # `make test-lindera-go`, with the features the Makefile sets. cgo uses
+      # the MinGW gcc of the runner, and links the DLL.
+      - name: Run the Go tests (Windows)
+        if: runner.os == 'Windows'
+        run: |
+          features=$(sed -n 's/^LINDERA_C_TEST_FEATURES *= *//p' Makefile)
+          if [ -z "$features" ]; then
+            echo "::error::The Makefile does not set LINDERA_C_TEST_FEATURES."
+            exit 1
+          fi
+          gcc --version | head -n 1
+          LINDERA_C_TEST_FEATURES="$features" scripts/test_lindera_go.sh
 
       - name: Save the built dictionaries
         uses: ./.github/actions/dictionary-cache

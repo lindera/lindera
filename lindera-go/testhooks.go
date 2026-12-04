@@ -1,0 +1,23 @@
+//go:build lindera_test_library
+
+package lindera
+
+/*
+#include "lindera.h"
+
+// The function of the feature `test-hooks` of lindera-c, which is in no
+// header: it panics inside the guard every exported function runs in.
+LinderaStatus lindera_test_panic(LinderaError **error);
+*/
+import "C"
+
+// libraryPanic makes the library panic, and returns the error of the call.
+// It is for the tests of the package, and is here because a test file cannot
+// use cgo. The build tag lindera_test_library is for a library built with the
+// feature `test-hooks`, as the tests of the repository build it: without the
+// tag the file is no part of the package.
+func libraryPanic() error {
+	var cerr *C.LinderaError
+	status := C.lindera_test_panic(&cerr)
+	return takeError(status, cerr)
+}
