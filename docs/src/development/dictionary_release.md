@@ -45,9 +45,9 @@ The `build-dependency-model` job of `release.yml` makes it, with `scripts/depend
 1. Raise the version (`scripts/bump-up-version.sh <version>`) in a pull request, and merge it. The script rewrites the manifests and the lines of the documentation whose only variable part is the version, and then lists the lines that still name the old version: first those in code blocks, manifests and sources, then those in the sentences of the documentation. Read the first part for a line that should have followed the version, and add it to the script; the sentences say as a rule what a version did, and stay.
 2. Optionally, run `release.yml` by hand on `main` (`workflow_dispatch`). This dry run runs every test and every build of a release, gathers the assets and checks that none is missing (`scripts/check_release_assets.sh`). It uploads and publishes nothing.
 3. Tag the release (`v<version>`). `release.yml` then goes through these steps, each only after the one before has passed ([#1413](https://github.com/lindera/lindera/issues/1413)):
-   1. runs the tests and builds every asset: the dictionaries from source, as above, the model of `lindera-dependency`, the CLI binaries, the archives of the C library (with each of which a Go program of `lindera-go` is built and run), the wheels and the sdist, the gem, the PIE binaries, the WASM package and the Node.js binaries;
+   1. runs the tests and builds every asset: the dictionaries from source, as above, the model of `lindera-dependency`, the CLI binaries, the archives of the C library (with each of which a Go program of `lindera-go` and a .NET program of `lindera-dotnet` are built and run), the package of `lindera-dotnet` with the libraries of the six archives, the wheels and the sdist, the gem, the PIE binaries, the WASM package and the Node.js binaries;
    2. creates the release as a draft, and uploads the assets to it;
-   3. publishes the release, so that the dictionary archives have their public URLs; then, apart from the steps below, tags the Go module (`lindera-go/v<version>`, see below), asks the module proxy for it, and builds a Go program with the module of the proxy and the archive of the C library and the IPADIC dictionary of the release;
+   3. publishes the release, so that the dictionary archives have their public URLs; then, apart from the steps below, tags the Go module (`lindera-go/v<version>`, see below), asks the module proxy for it, and builds a Go program with the module of the proxy and the archive of the C library and the IPADIC dictionary of the release; and pushes the package `Lindera` to nuget.org, and runs it from there (see below);
    4. downloads the archives again, and writes the `prebuilt.json` of each dictionary crate with its archive's SHA-256 (`scripts/write_dictionary_pins.sh`), and the one of `lindera-dependency` with the SHA-256 of the archive of the model (`scripts/write_dependency_model_pin.sh`);
    5. builds `lindera-ipadic` with `embed-ipadic` and `lindera-dependency` with the four `embed-model-<dictionary>` features, which download and check their pinned archives, so that no crate is published with a pin that does not work;
    6. publishes the crates; the dictionary crates and `lindera-dependency` with `cargo publish --allow-dirty`, as their `prebuilt.json` is not committed;
@@ -67,6 +67,23 @@ The Go module `github.com/lindera/lindera/lindera-go/v<major>` has the version o
 - A new major version of Lindera is a new path of the module (`/v8`): `scripts/bump-up-version.sh` rewrites the path in `go.mod`, in the imports and in the pages.
 
 When the proxy does not serve the version within five minutes of the tag, the job warns and skips the check of the Go program, as the tag is public already: a later request for the version (`https://proxy.golang.org/github.com/lindera/lindera/lindera-go/v<major>/@v/v<version>.info`, which the job requests) makes the proxy fetch it.
+
+### The NuGet package
+
+The .NET package `Lindera` on nuget.org has the version of Lindera, and the libraries of the C API of the six archives of the release, in `runtimes/<rid>/native/` ([#1541](https://github.com/lindera/lindera/issues/1541)):
+
+- The job `package-lindera-dotnet` of `release.yml` makes it from the archives (`scripts/pack_lindera_dotnet.sh`), checks that it has the six libraries, and runs it from a project of its own with the IPADIC dictionary of the release. Each job of the archives has run a package of its own library before, on the five targets that can run their programs.
+- The job `publish-nuget` pushes it, once the release is public, with a key that nuget.org gives for that job alone (Trusted Publishing): no key is stored in the secrets. It then asks nuget.org for the version, a minute apart for fifteen minutes, and runs the package of nuget.org from a project of its own. A version that nuget.org has already is skipped, so the job can be run again; a version it does not serve within fifteen minutes is a warning, and the check of the program is skipped, as the package is pushed already.
+- A version on nuget.org cannot be deleted, only unlisted (hidden from the search, still restored by its number) or deprecated. A version with a problem is deprecated, with the version that fixes it, and fixed by a patch version of Lindera: the package has no version of its own.
+
+Before the first publication, the owner of the package does this once, on nuget.org and on GitHub:
+
+1. Signs in to nuget.org with the account that owns the package.
+2. Adds a Trusted Publishing policy: the repository owner `lindera`, the repository `lindera`, the workflow file `release.yml` (the file name alone), and no environment.
+3. Adds the repository variable `NUGET_USER`, with the profile name of that account on nuget.org (not its email address).
+4. Optionally, asks nuget.org to reserve the prefix `Lindera`, so that no one else publishes an ID that starts with it.
+
+Until then, `publish-nuget` fails, and the rest of the release goes on: the job can be run again once the policy is there.
 
 RubyGems is published with an API key. The account's multi-factor authentication level has to be "UI and gem signin" for a release: with "UI and API", `gem push` asks for a one-time password, and the job fails.
 
