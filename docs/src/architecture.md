@@ -26,6 +26,7 @@ graph TB
     BINDING["lindera-binding"]
     CAPI["lindera-c"]
     GO["lindera-go"]
+    DOTNET["lindera-dotnet"]
     PY["lindera-python"]
     NODEJS["lindera-nodejs"]
     RUBY["lindera-ruby"]
@@ -65,6 +66,7 @@ graph TB
     LIB --> BINDING
     BINDING --> CAPI
     CAPI --> GO
+    CAPI --> DOTNET
     BINDING --> PY
     BINDING --> NODEJS
     BINDING --> RUBY
@@ -97,6 +99,7 @@ graph TB
 | `lindera-jieba` | Dictionary | Chinese dictionary based on Jieba. |
 | `lindera-c` | Binding | C API (a header and a library) via cbindgen + cargo-c. |
 | `lindera-go` | Binding | Go bindings over the C API, via cgo. A Go module, and not a crate of the workspace. |
+| `lindera-dotnet` | Binding | .NET bindings over the C API, via source-generated P/Invoke. The NuGet package `Lindera`, and not a crate of the workspace. |
 | `lindera-python` | Binding | Python bindings via PyO3. |
 | `lindera-nodejs` | Binding | Node.js bindings via NAPI-RS. |
 | `lindera-ruby` | Binding | Ruby bindings via Magnus + rb-sys. |

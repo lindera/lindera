@@ -41,6 +41,16 @@ go get github.com/lindera/lindera/lindera-go/v7
 
 詳細は [lindera-go](lindera-go/) ディレクトリを参照してください。
 
+## .NET バインディング
+
+Lindera は .NET バインディングも提供しています。C の API の上の NuGet のパッケージ `Lindera` で、Linux・macOS・Windows の x64 と arm64 のネイティブライブラリを持ちます。実験的なバインディングで、.NET 10 以降が必要です。7.3.0 の次のリリースから、リリースごとのバージョンがあります:
+
+```bash
+dotnet add package Lindera
+```
+
+詳細は [lindera-dotnet](lindera-dotnet/) ディレクトリを参照してください。
+
 ## Python バインディング
 
 Lindera は Python バインディングも提供しています。pip でインストールできます:

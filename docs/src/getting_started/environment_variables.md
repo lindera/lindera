@@ -12,6 +12,7 @@ Lindera reads the environment variables below; none of them is required.
 | [`LINDERA_BUILD_DEPENDENCY_MODEL_IPADIC_FILE`](#lindera_build_dependency_model_ipadic_file) | The build script of `lindera-dependency`, with `embed-model-ipadic`; `..._UNIDIC_FILE`, `..._UNIDIC_CWJ_FILE` and `..._UNIDIC_CSJ_FILE` with the features of the models for UniDic | A model file | A published crate embeds the model it pins; a build from the repository stops |
 | [`DOCS_RS`](#docs_rs) | The build scripts of the dictionary crates | Set by docs.rs | The real dictionaries are built |
 | [`LINDERA_CONFIG_FILE`](#lindera_config_file) | `TokenizerBuilder::new()`, and so `lindera tokenize` and the bindings | A file | An empty configuration |
+| [`LINDERA_LIBRARY_FILE`](#lindera_library_file) | The .NET binding, when it loads the library of the C API | A file | The library of the package, for the platform the program runs on |
 | [`LINDERA_DICTIONARIES_DIR`](#lindera_dictionaries_dir) | The CLI | A directory | `lindera/dictionaries` in the OS's local data directory |
 | [`RUST_LOG`](#rust_log) | The CLI | A log filter | Warnings and errors |
 | [`RUST_LOG_STYLE`](#rust_log) | The CLI | A color setting, such as `never` | Colors when standard error is a terminal |
@@ -212,6 +213,16 @@ export LINDERA_CONFIG_FILE=./resources/config/lindera.yml
 `LINDERA_CONFIG_PATH`, the name of this variable up to v6, still works until v8.0.0, with a deprecation warning on standard error. When both are set, `LINDERA_CONFIG_FILE` is used.
 
 See the [Configuration](../lindera-analysis/configuration.md) section for details on the configuration format.
+
+### LINDERA_LIBRARY_FILE
+
+The .NET binding (the package `Lindera`) loads the library of the C API from the file `LINDERA_LIBRARY_FILE` names, instead of the library the package has for the platform: for a platform the package has no library for, such as Linux with musl, or for a library built from the sources, with an embedded dictionary for example. A file that cannot be loaded is an error that names it; the binding does not fall back to the library of the package.
+
+```shell
+export LINDERA_LIBRARY_FILE=/path/to/liblindera.so
+```
+
+A Native AOT program that links the library statically does not read it. See [Installation](../lindera-dotnet/installation.md) of the .NET binding.
 
 ## CLI variables
 

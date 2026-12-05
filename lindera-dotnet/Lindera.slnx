@@ -1,0 +1,11 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/Lindera/Lindera.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/Lindera.Tests/Lindera.Tests.csproj" />
+  </Folder>
+  <Folder Name="/examples/">
+    <Project Path="examples/Tokenize/Tokenize.csproj" />
+  </Folder>
+</Solution>

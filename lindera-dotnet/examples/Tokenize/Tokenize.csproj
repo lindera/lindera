@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- The example of the Quick Start. scripts/check_lindera_dotnet_package.sh
+       builds Program.cs in a project of its own, which adds the package
+       Lindera as a user does; this project builds it against the sources. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="../../src/Lindera/Lindera.csproj" />
+  </ItemGroup>
+
+</Project>

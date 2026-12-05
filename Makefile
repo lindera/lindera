@@ -258,6 +258,9 @@ format-lindera-c: ## Format lindera-c (the Rust sources)
 format-lindera-go: ## Format lindera-go (gofmt)
 	gofmt -w lindera-go
 
+format-lindera-dotnet: ## Format lindera-dotnet (dotnet format)
+	DOTNET_CLI_TELEMETRY_OPTOUT=1 dotnet format lindera-dotnet/Lindera.slnx
+
 format-lindera-python: setup-ruff ## Format lindera-python
 	cargo fmt -p lindera-python
 	$(RUFF) format lindera-python/tests/ lindera-python/examples/
@@ -303,6 +306,11 @@ lint-lindera-go: ## Lint lindera-go (gofmt)
 		echo "$$unformatted" >&2; \
 		exit 1; \
 	fi
+
+# The format and the style of lindera-dotnet. The analyzers (with the
+# warnings as errors) run in the build of the tests (test-lindera-dotnet).
+lint-lindera-dotnet: ## Lint lindera-dotnet (dotnet format --verify-no-changes)
+	DOTNET_CLI_TELEMETRY_OPTOUT=1 dotnet format lindera-dotnet/Lindera.slnx --verify-no-changes
 
 lint-lindera-python: setup-ruff ## Lint lindera-python
 	cargo clippy -p lindera-python --all-targets -- -D warnings
@@ -488,6 +496,15 @@ miri-lindera-c: ## Run the unit tests of lindera-c that need no file under Miri 
 # not have it.
 test-lindera-go: ## Test lindera-go (go vet + go test against the installed library of lindera-c)
 	LINDERA_C_TEST_FEATURES=$(LINDERA_C_TEST_FEATURES) scripts/test_lindera_go.sh
+
+# The tests of the .NET binding, against the library of lindera-c as
+# cargo-c installs it, built with the features of the C tests: the build with
+# the warnings as errors, the tests, then the package made with that library
+# and added by a project of its own (scripts/test_lindera_dotnet.sh). Needs
+# the .NET SDK 10 and cargo-c. The binding is not a cargo crate: the targets
+# that run over the crates do not have it.
+test-lindera-dotnet: ## Test lindera-dotnet (the build, the tests and the package, against the installed library of lindera-c)
+	LINDERA_C_TEST_FEATURES=$(LINDERA_C_TEST_FEATURES) scripts/test_lindera_dotnet.sh
 
 test-lindera-python: setup-venv ## Test lindera-python (Rust unit tests + Python pytest)
 	cargo test -p lindera-python --lib

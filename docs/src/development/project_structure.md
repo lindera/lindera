@@ -27,6 +27,7 @@ lindera/
 ├── lindera-jieba/          # Jieba dictionary (Chinese)
 ├── lindera-c/              # C API (cbindgen + cargo-c)
 ├── lindera-go/             # Go bindings over the C API (cgo)
+├── lindera-dotnet/         # .NET bindings over the C API (P/Invoke)
 ├── lindera-python/         # Python bindings (PyO3)
 ├── lindera-nodejs/         # Node.js bindings (NAPI-RS)
 ├── lindera-ruby/           # Ruby bindings (Magnus + rb-sys)
@@ -110,6 +111,10 @@ A C API: the header `lindera.h`, which [cbindgen](https://github.com/mozilla/cbi
 #### `lindera-go`
 
 Go bindings: the Go module `github.com/lindera/lindera/lindera-go/v7`, which calls the C API through cgo. It is not a crate of the workspace: the go command builds it, against the library of `lindera-c`.
+
+#### `lindera-dotnet`
+
+.NET bindings: the NuGet package `Lindera`, which calls the C API through source-generated P/Invoke, and has the library of `lindera-c` for each platform. It is not a crate of the workspace: the .NET SDK builds it (`lindera-dotnet/Lindera.slnx`), and writes to `target/dotnet`.
 
 #### `lindera-python`
 

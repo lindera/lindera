@@ -1,0 +1,79 @@
+# Lindera .NET
+
+Lindera .NET は、Lindera 形態素解析エンジンの .NET バインディングです。nuget.org のパッケージ `Lindera` が、Lindera の C の API（[Lindera C](./lindera-c.md)）をソース生成の P/Invoke で呼び出します。C#、F# などの .NET の言語から使えます。
+
+> [!NOTE]
+> このバインディングは、呼び出す C の API（[Lindera C](./lindera-c.md)）と同じく実験的です。この版でできるのは、ビルダー、文字フィルタ、トークンフィルタを使ったトークナイズです。C の API の残り（モード、ユーザー辞書、N-best、一括のトークナイズ、メタデータとスキーマ、辞書のビルド、学習）は、[issue 1541](https://github.com/lindera/lindera/issues/1541) の次の段で足します。
+
+## 特徴
+
+- **多言語対応**: 日本語（IPADIC、IPADIC NEologd、UniDic、JUMAN、SudachiDict）、韓国語（ko-dic）、中国語（CC-CEDICT、Jieba）のテキストをトークナイズ
+- **テキスト処理パイプライン**: 文字フィルタとトークンフィルタを組み合わせる。引数は JSON で渡す
+- **係り受け解析**: トークンフィルタ `japanese_dependency` が、各トークンの文節と係り先を書き込む
+- **.NET の値としてのトークン**: トークナイズの結果はオブジェクトのリストで返り、破棄するものがない。位置は .NET の文字列の添字で引ける
+- **スレッドでの並列処理**: 複数のスレッドが、1 つのトークナイザーで同時にトークナイズできる
+- **1 つのパッケージ**: Linux・macOS・Windows の x64 と arm64 のネイティブライブラリをパッケージに含む。Native AOT とトリミングに対応
+
+## パッケージとライブラリ
+
+パッケージは、[Lindera C](./lindera-c.md) のライブラリをプラットフォームごとに `runtimes/<rid>/native/` に持ち、.NET はプログラムが動くマシンのものを読み込みます（[インストール](./lindera-dotnet/installation.md)）。パッケージの版は Lindera の版で、同じ版のライブラリを持ちます。
+
+パッケージは .NET 10 を対象にし、.NET 10 以降で動きます。
+
+## パッケージの仕組み
+
+### 寿命
+
+`Tokenizer`、`TokenizerBuilder`、`Dictionary` はライブラリのメモリを持ち、`Dispose` がそれを解放します。`using` を使うと、スコープの終わりで破棄されます。破棄しなかったものはガベージコレクターが見つけたときに解放されますが、ガベージコレクターにはライブラリのメモリが見えないので、たくさん作るプログラムは破棄してください。`Dispose` の後の呼び出しは `ObjectDisposedException` を投げ、2 回目の `Dispose` は何もしません。
+
+結果のトークンは .NET の値です。ライブラリの結果は `Tokenize` が戻る前に解放されます。トークンの詳細（`Details`）は、最初に読まれたときに文字列になります。それまでのあいだ、トークンはそのテキストのトークンのバイト列を持ちます。このバイト列は、1 回の呼び出しのトークンで共有します。
+
+### 位置
+
+トークンの `Start` と `End` は .NET の文字列の添字（UTF-16 のコード単位）で、`ByteStart` と `ByteEnd` は、ライブラリが返す UTF-8 での位置です。`text[token.Start..token.End]` は、トークナイズしたテキストの中でのトークンの範囲です。フィルタが表層を書き換えない限り（小文字化、正規化、読みなど）、表層と一致します。文字フィルタが範囲を置き換えると、位置が文字の途中を指すことがあります。そのときは、始まりをその文字の先頭に、終わりをその文字の末尾に動かします。
+
+### エラー
+
+ライブラリの失敗は `LinderaException` で、失敗の種類（`Kind`）とライブラリのメッセージ（`Message`）を持ちます：
+
+| 種類 | 意味 |
+| --- | --- |
+| `InvalidArgument` | 引数が正しくない |
+| `Dictionary` | 辞書が見つからない、読み込めない、または解決できない |
+| `Build` | トークナイザーなどの部品を作れない |
+| `IO` | 入出力に失敗した |
+| `Parse` | データを解析または復号できない |
+| `Validation` | スキーマやレコードが正しくない |
+| `Runtime` | ほかの種類に当たらない失敗 |
+| `Panic` | ライブラリが panic した（ライブラリのバグ） |
+| `IncompatibleLibrary` | 読み込んだライブラリがパッケージのものではない（別のインターフェース、または古い版） |
+
+```csharp
+try
+{
+    Dictionary.Load("/no/such/dictionary");
+}
+catch (LinderaException e) when (e.Kind == LinderaErrorKind.IO)
+{
+    Console.WriteLine(e.Message);
+}
+```
+
+.NET がライブラリを呼ぶ前に分かる誤りは、.NET の例外を投げます。null の引数は `ArgumentNullException`、対になっていないサロゲートを含む文字列（UTF-8 にできない）は `ArgumentException`、`Dispose` の後は `ObjectDisposedException` です。
+
+### スレッド
+
+複数のスレッドが 1 つの `Tokenizer` で同時にトークナイズでき、呼び出しは並列に進みます。ライブラリのトークナイザーは一度に 1 つの呼び出しにしか応えないので、`Tokenizer` は、辞書を共有する複製を持ちます。空いている複製が無いときに 1 つ作り、その数はプロセッサーの数（トークナイザーを作ったときの `Environment.ProcessorCount`）までです。それを超える呼び出しは、複製が空くのを待ちます。トークナイザーを破棄したときに動いている呼び出しは最後まで進み、複製を待っている呼び出しは `ObjectDisposedException` を投げます。
+
+1 つの `Dictionary` は複数のスレッドから同時に使えます。`TokenizerBuilder` も共有でき、その呼び出しは順番に進みます。
+
+### 版
+
+`LinderaLibrary.PackageVersion` はパッケージの版、`LinderaLibrary.Version` はプログラムが使うライブラリの版です。ライブラリのオブジェクトを作る最初の呼び出しで、ライブラリがパッケージの前提のインターフェースを持ち、パッケージより古くないことを確かめます。そうでなければ、種類 `IncompatibleLibrary` の `LinderaException` を投げます。
+
+`LinderaLibrary.HasFeature` は、ライブラリがある feature（`"train"`、`"dependency"`、`"embed-ipadic"` など）付きでビルドされたかを返します。
+
+## ドキュメント
+
+- [インストール](./lindera-dotnet/installation.md) -- パッケージの追加、対応するプラットフォーム、自前のライブラリ
+- [クイックスタート](./lindera-dotnet/quickstart.md) -- トークナイズするプログラム

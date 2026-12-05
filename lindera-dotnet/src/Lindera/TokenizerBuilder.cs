@@ -1,0 +1,232 @@
+using Lindera.Interop;
+
+namespace Lindera;
+
+/// <summary>
+/// Builds a <see cref="Tokenizer"/>: the dictionary, the filters and the
+/// settings, then <see cref="Build"/>. The setters return the builder, so
+/// that they can follow each other, and throw at once when the library
+/// refuses a value. <see cref="Dispose"/> frees the builder; the tokenizers it
+/// built do not need it.
+/// </summary>
+/// <remarks>
+/// Threads may share a builder: its calls take turns.
+/// </remarks>
+/// <example>
+/// <code>
+/// using var builder = new TokenizerBuilder()
+///     .SetDictionary("embedded://ipadic")
+///     .AppendTokenFilter("japanese_stop_tags", """{"tags": ["助詞"]}""");
+/// using Tokenizer tokenizer = builder.Build();
+/// </code>
+/// </example>
+public sealed class TokenizerBuilder : IDisposable
+{
+    private readonly TokenizerBuilderHandle handle;
+
+    // The C API needs the calls that change a builder to be kept apart.
+    private readonly Lock gate = new();
+    private bool disposed;
+
+    /// <summary>A builder with the settings of the library: the normal mode, no filters, and no dictionary yet.</summary>
+    /// <exception cref="LinderaException">The library could not make the builder.</exception>
+    public TokenizerBuilder()
+    {
+        LinderaLibrary.EnsureCompatible();
+        uint status = Native.lindera_tokenizer_builder_new(out handle, out nint error);
+        if (status != 0)
+        {
+            handle.Dispose();
+            LinderaException.ThrowIfFailed(status, error);
+        }
+    }
+
+    private TokenizerBuilder(TokenizerBuilderHandle handle) => this.handle = handle;
+
+    /// <summary>
+    /// A builder with the settings of a configuration file (YAML or JSON), as
+    /// the CLI of Lindera reads it.
+    /// </summary>
+    /// <exception cref="ArgumentNullException"><paramref name="path"/> is null.</exception>
+    /// <exception cref="LinderaException">The file cannot be read, or is not a configuration.</exception>
+    public static TokenizerBuilder FromFile(string path)
+    {
+        ArgumentNullException.ThrowIfNull(path);
+        LinderaLibrary.EnsureCompatible();
+        using var arg = new Utf8Arg(path, nameof(path));
+        uint status;
+        TokenizerBuilderHandle handle;
+        nint error;
+        unsafe
+        {
+            fixed (byte* p = arg)
+            {
+                status = Native.lindera_tokenizer_builder_from_file(p, arg.Length, out handle, out error);
+            }
+        }
+        if (status != 0)
+        {
+            handle.Dispose();
+            LinderaException.ThrowIfFailed(status, error);
+        }
+        return new TokenizerBuilder(handle);
+    }
+
+    /// <summary>
+    /// Sets the dictionary: the path of a directory that holds a built
+    /// dictionary, or <c>embedded://&lt;name&gt;</c>. It is loaded by
+    /// <see cref="Build"/>.
+    /// </summary>
+    public TokenizerBuilder SetDictionary(string uri) => SetText(uri, nameof(uri), Setter.Dictionary);
+
+    /// <summary>
+    /// Sets the user dictionary: the path of a CSV file of words, or of a
+    /// built user dictionary. It is loaded by <see cref="Build"/>.
+    /// </summary>
+    public TokenizerBuilder SetUserDictionary(string uri) => SetText(uri, nameof(uri), Setter.UserDictionary);
+
+    /// <summary>
+    /// Sets the left-space penalty, as JSON: an object with the penalties,
+    /// or <c>"auto"</c>, as the configuration file has it.
+    /// </summary>
+    public TokenizerBuilder SetSpacePenaltyJson(string json) => SetText(json, nameof(json), Setter.SpacePenalty);
+
+    /// <summary>Sets the characters that break a run of unknown words.</summary>
+    public TokenizerBuilder SetBreakCharacters(string characters) => SetText(characters, nameof(characters), Setter.BreakCharacters);
+
+    /// <summary>Sets whether the tokens keep the whitespace of the text.</summary>
+    public TokenizerBuilder SetKeepWhitespace(bool keep) =>
+        Change(h => (Native.lindera_tokenizer_builder_set_keep_whitespace(h, keep ? (byte)1 : (byte)0, out nint e), e));
+
+    /// <summary>Sets whether whitespace is skipped before the tokenization, instead of the default of the dictionary.</summary>
+    public TokenizerBuilder SetSkipWhitespace(bool skip) =>
+        Change(h => (Native.lindera_tokenizer_builder_set_skip_whitespace(h, skip ? (byte)1 : (byte)0, out nint e), e));
+
+    /// <summary>Goes back to the default of the dictionary for skipping whitespace.</summary>
+    public TokenizerBuilder ResetSkipWhitespace() =>
+        Change(h => (Native.lindera_tokenizer_builder_reset_skip_whitespace(h, out nint e), e));
+
+    /// <summary>Goes back to the default break characters.</summary>
+    public TokenizerBuilder ResetBreakCharacters() =>
+        Change(h => (Native.lindera_tokenizer_builder_reset_break_characters(h, out nint e), e));
+
+    /// <summary>
+    /// Appends a character filter, by its name (such as
+    /// <c>unicode_normalize</c>), with its arguments as a JSON object, or
+    /// null for none.
+    /// </summary>
+    public TokenizerBuilder AppendCharacterFilter(string kind, string? argsJson = null) => AppendFilter(kind, argsJson, token: false);
+
+    /// <summary>
+    /// Appends a token filter, by its name (such as
+    /// <c>japanese_stop_tags</c>), with its arguments as a JSON object, or
+    /// null for none.
+    /// </summary>
+    public TokenizerBuilder AppendTokenFilter(string kind, string? argsJson = null) => AppendFilter(kind, argsJson, token: true);
+
+    /// <summary>
+    /// Builds a tokenizer with the settings so far: loads the dictionary and
+    /// the user dictionary, and makes the filters. The builder can build
+    /// again, and be changed.
+    /// </summary>
+    /// <exception cref="ObjectDisposedException">The builder was disposed.</exception>
+    /// <exception cref="LinderaException">
+    /// No dictionary was set, a dictionary cannot be loaded, or a filter
+    /// cannot be made with its arguments.
+    /// </exception>
+    public Tokenizer Build()
+    {
+        lock (gate)
+        {
+            ObjectDisposedException.ThrowIf(disposed, this);
+            uint status = Native.lindera_tokenizer_builder_build(handle, out TokenizerHandle tokenizer, out nint error);
+            if (status != 0)
+            {
+                tokenizer.Dispose();
+                LinderaException.ThrowIfFailed(status, error);
+            }
+            return new Tokenizer(tokenizer);
+        }
+    }
+
+    /// <summary>Frees the builder. A second call does nothing.</summary>
+    public void Dispose()
+    {
+        lock (gate)
+        {
+            disposed = true;
+            handle.Dispose();
+        }
+    }
+
+    private enum Setter
+    {
+        Dictionary,
+        UserDictionary,
+        SpacePenalty,
+        BreakCharacters,
+    }
+
+    private TokenizerBuilder SetText(string value, string parameterName, Setter setter)
+    {
+        ArgumentNullException.ThrowIfNull(value, parameterName);
+        using var arg = new Utf8Arg(value, parameterName);
+        lock (gate)
+        {
+            ObjectDisposedException.ThrowIf(disposed, this);
+            uint status;
+            nint error;
+            unsafe
+            {
+                fixed (byte* p = arg)
+                {
+                    status = setter switch
+                    {
+                        Setter.Dictionary => Native.lindera_tokenizer_builder_set_dictionary(handle, p, arg.Length, out error),
+                        Setter.UserDictionary => Native.lindera_tokenizer_builder_set_user_dictionary(handle, p, arg.Length, out error),
+                        Setter.SpacePenalty => Native.lindera_tokenizer_builder_set_space_penalty(handle, p, arg.Length, out error),
+                        _ => Native.lindera_tokenizer_builder_set_break_characters(handle, p, arg.Length, out error),
+                    };
+                }
+            }
+            LinderaException.ThrowIfFailed(status, error);
+        }
+        return this;
+    }
+
+    private TokenizerBuilder AppendFilter(string kind, string? argsJson, bool token)
+    {
+        ArgumentNullException.ThrowIfNull(kind);
+        using var kindArg = new Utf8Arg(kind, nameof(kind));
+        using var argsArg = new Utf8Arg(argsJson, nameof(argsJson));
+        lock (gate)
+        {
+            ObjectDisposedException.ThrowIf(disposed, this);
+            uint status;
+            nint error;
+            unsafe
+            {
+                fixed (byte* k = kindArg)
+                fixed (byte* a = argsArg)
+                {
+                    status = token
+                        ? Native.lindera_tokenizer_builder_append_token_filter(handle, k, kindArg.Length, a, argsArg.Length, out error)
+                        : Native.lindera_tokenizer_builder_append_character_filter(handle, k, kindArg.Length, a, argsArg.Length, out error);
+                }
+            }
+            LinderaException.ThrowIfFailed(status, error);
+        }
+        return this;
+    }
+
+    private TokenizerBuilder Change(Func<TokenizerBuilderHandle, (uint Status, nint Error)> call)
+    {
+        lock (gate)
+        {
+            ObjectDisposedException.ThrowIf(disposed, this);
+            (uint status, nint error) = call(handle);
+            LinderaException.ThrowIfFailed(status, error);
+        }
+        return this;
+    }
+}
