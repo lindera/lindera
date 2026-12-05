@@ -3,7 +3,7 @@
 Lindera .NET is the .NET binding of the Lindera morphological analysis engine: the package `Lindera` on nuget.org, which calls the C API of Lindera ([Lindera C](./lindera-c.md)) through source-generated P/Invoke. C#, F# and the other .NET languages use it.
 
 > [!NOTE]
-> The binding is experimental, as the C API it calls is ([Lindera C](./lindera-c.md)). This version tokenizes (with a builder or from a dictionary that is loaded, with modes, user dictionaries, character filters and token filters, and as the surfaces alone, the N best tokenizations, or several texts in one call), reads and writes the metadata and the schema of a dictionary, and builds dictionaries. Training, the rest of the C API, is added in the next step of [issue 1541](https://github.com/lindera/lindera/issues/1541).
+> The binding is experimental, as the C API it calls is ([Lindera C](./lindera-c.md)). It has the whole of that API: it tokenizes (with a builder or from a dictionary that is loaded, with modes, user dictionaries, character filters and token filters, and as the surfaces alone, the N best tokenizations, or several texts in one call), reads and writes the metadata and the schema of a dictionary, builds dictionaries, and trains a dictionary from a corpus.
 
 ## Features
 
@@ -11,6 +11,7 @@ Lindera .NET is the .NET binding of the Lindera morphological analysis engine: t
 - **Modes and user dictionaries**: The normal mode and the decompose mode with its penalty, and words a program adds to those of a dictionary
 - **N-best results and batches**: The N best tokenizations of a text, and several texts in one call, on threads of the library
 - **Dictionary management**: Build a dictionary and a user dictionary from their source files, and read the metadata and the schema of a dictionary
+- **Training**: Train a dictionary from an annotated corpus, with the settings of `lindera dictionary train`
 - **Text processing pipeline**: Compose character filters and token filters, with their arguments as JSON
 - **Dependency analysis**: The token filter `japanese_dependency` writes the bunsetsu of each token and what it depends on
 - **Tokens as .NET values**: A tokenization returns a list of objects, with nothing to dispose, and offsets that index the .NET string
@@ -87,3 +88,4 @@ Threads may use one `Dictionary`, one `UserDictionary` and one `Schema` at the s
 - [Tokenizer API](./lindera-dotnet/tokenizer_api.md) -- The dictionary, the mode, the builder, the tokenizer and the tokens
 - [Dictionary Management](./lindera-dotnet/dictionary_management.md) -- Building dictionaries, the metadata and the schema
 - [Text Processing Pipeline](./lindera-dotnet/text_processing_pipeline.md) -- Character filters and token filters
+- [Training](./lindera-dotnet/training.md) -- Training a dictionary from a corpus

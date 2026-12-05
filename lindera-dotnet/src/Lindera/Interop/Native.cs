@@ -217,6 +217,59 @@ internal static unsafe partial class Native
     [LibraryImport(Library)]
     internal static partial byte* lindera_field_type_name(uint fieldType);
 
+    // ── Training ─────────────────────────────────────────────────────────
+
+    [LibraryImport(Library)]
+    internal static partial TrainerConfigHandle lindera_trainer_config_new();
+
+    [LibraryImport(Library)]
+    internal static partial void lindera_trainer_config_free(nint config);
+
+    [LibraryImport(Library)]
+    internal static partial uint lindera_trainer_config_set_seed(TrainerConfigHandle config, byte* path, nuint pathLen, out nint error);
+
+    [LibraryImport(Library)]
+    internal static partial uint lindera_trainer_config_set_corpus(TrainerConfigHandle config, byte* path, nuint pathLen, out nint error);
+
+    [LibraryImport(Library)]
+    internal static partial uint lindera_trainer_config_set_char_def(TrainerConfigHandle config, byte* path, nuint pathLen, out nint error);
+
+    [LibraryImport(Library)]
+    internal static partial uint lindera_trainer_config_set_unk_def(TrainerConfigHandle config, byte* path, nuint pathLen, out nint error);
+
+    [LibraryImport(Library)]
+    internal static partial uint lindera_trainer_config_set_feature_def(TrainerConfigHandle config, byte* path, nuint pathLen, out nint error);
+
+    [LibraryImport(Library)]
+    internal static partial uint lindera_trainer_config_set_rewrite_def(TrainerConfigHandle config, byte* path, nuint pathLen, out nint error);
+
+    [LibraryImport(Library)]
+    internal static partial uint lindera_trainer_config_set_output(TrainerConfigHandle config, byte* path, nuint pathLen, out nint error);
+
+    [LibraryImport(Library)]
+    internal static partial uint lindera_trainer_config_set_lambda(TrainerConfigHandle config, double lambda, out nint error);
+
+    [LibraryImport(Library)]
+    internal static partial uint lindera_trainer_config_set_max_iter(TrainerConfigHandle config, ulong maxIter, out nint error);
+
+    [LibraryImport(Library)]
+    internal static partial uint lindera_trainer_config_set_max_threads(TrainerConfigHandle config, nuint maxThreads, out nint error);
+
+    [LibraryImport(Library)]
+    internal static partial uint lindera_trainer_config_set_regularization(TrainerConfigHandle config, byte* name, nuint nameLen, out nint error);
+
+    [LibraryImport(Library)]
+    internal static partial uint lindera_trainer_config_set_elastic_net_l1_ratio(TrainerConfigHandle config, double ratio, out nint error);
+
+    [LibraryImport(Library)]
+    internal static partial uint lindera_trainer_config_set_eta(TrainerConfigHandle config, double eta, out nint error);
+
+    [LibraryImport(Library)]
+    internal static partial uint lindera_trainer_train(TrainerConfigHandle config, out nint error);
+
+    [LibraryImport(Library)]
+    internal static partial uint lindera_trainer_export(byte* model, nuint modelLen, byte* outputDir, nuint outputDirLen, byte* metadata, nuint metadataLen, out nint error);
+
     // ── Modes and penalties ──────────────────────────────────────────────
 
     [LibraryImport(Library)]
