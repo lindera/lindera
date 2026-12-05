@@ -13,6 +13,7 @@ Lindera reads the environment variables below; none of them is required.
 | [`DOCS_RS`](#docs_rs) | The build scripts of the dictionary crates | Set by docs.rs | The real dictionaries are built |
 | [`LINDERA_CONFIG_FILE`](#lindera_config_file) | `TokenizerBuilder::new()`, and so `lindera tokenize` and the bindings | A file | An empty configuration |
 | [`LINDERA_LIBRARY_FILE`](#lindera_library_file) | The .NET binding, when it loads the library of the C API | A file | The library of the package, for the platform the program runs on |
+| [`LINDERA_JAVA_LIBRARY_FILE`](#lindera_java_library_file) | The Java binding, when it loads its native library, unless the system property `dev.lindera.library.file` is set | A file | The library of the jar, for the platform the program runs on |
 | [`LINDERA_DICTIONARIES_DIR`](#lindera_dictionaries_dir) | The CLI | A directory | `lindera/dictionaries` in the OS's local data directory |
 | [`RUST_LOG`](#rust_log) | The CLI | A log filter | Warnings and errors |
 | [`RUST_LOG_STYLE`](#rust_log) | The CLI | A color setting, such as `never` | Colors when standard error is a terminal |
@@ -223,6 +224,16 @@ export LINDERA_LIBRARY_FILE=/path/to/liblindera.so
 ```
 
 A Native AOT program that links the library statically does not read it. See [Installation](../lindera-dotnet/installation.md) of the .NET binding.
+
+### LINDERA_JAVA_LIBRARY_FILE
+
+The Java binding (the jar `dev.lindera:lindera`) loads its native library from the file `LINDERA_JAVA_LIBRARY_FILE` names, instead of the library the jar has for the platform: for a platform the jar has no library for, such as Linux with musl, or for a library built from the sources, with an embedded dictionary for example. The system property `dev.lindera.library.file`, when it is set, is read instead. A file that is not there or cannot be loaded is an error that names it; the binding does not fall back to the library of the jar.
+
+```shell
+export LINDERA_JAVA_LIBRARY_FILE=/path/to/liblindera_java.so
+```
+
+The library is that of the crate `lindera-java`, not the library of the C API that `LINDERA_LIBRARY_FILE` names. See [Installation](../lindera-java/installation.md) of the Java binding.
 
 ## CLI variables
 

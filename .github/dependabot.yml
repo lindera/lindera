@@ -70,6 +70,17 @@ updates:
       prefix: chore
       include: scope
 
+  # Java binding (Maven; the dependencies and the plugins of the POM). The
+  # version of Maven the wrapper fetches is in
+  # lindera-java/.mvn/wrapper/maven-wrapper.properties.
+  - package-ecosystem: maven
+    directory: /lindera-java
+    schedule:
+      interval: weekly
+    commit-message:
+      prefix: chore
+      include: scope
+
   # Ruby binding (Bundler; updates Gemfile and lindera.gemspec).
   - package-ecosystem: bundler
     directory: /lindera-ruby

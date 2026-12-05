@@ -28,6 +28,7 @@ lindera/
 ├── lindera-c/              # C API (cbindgen + cargo-c)
 ├── lindera-go/             # Go bindings over the C API (cgo)
 ├── lindera-dotnet/         # .NET bindings over the C API (P/Invoke)
+├── lindera-java/           # Java bindings (JNI)
 ├── lindera-python/         # Python bindings (PyO3)
 ├── lindera-nodejs/         # Node.js bindings (NAPI-RS)
 ├── lindera-ruby/           # Ruby bindings (Magnus + rb-sys)
@@ -115,6 +116,10 @@ Go bindings: the Go module `github.com/lindera/lindera/lindera-go/v7`, which cal
 #### `lindera-dotnet`
 
 .NET bindings: the NuGet package `Lindera`, which calls the C API through source-generated P/Invoke, and has the library of `lindera-c` for each platform. It is not a crate of the workspace: the .NET SDK builds it (`lindera-dotnet/Lindera.slnx`), and writes to `target/dotnet`.
+
+#### `lindera-java`
+
+Java bindings: the jar `dev.lindera:lindera`, for Java, Kotlin and the other languages of the JVM. The crate is the JNI layer, which [jni](https://github.com/jni-rs/jni-rs) binds to `lindera-binding`; the Maven project in the same directory (`pom.xml`, `src/main/java`, `src/test`) is the Java library, and puts the library of the crate for each platform in the jar.
 
 #### `lindera-python`
 

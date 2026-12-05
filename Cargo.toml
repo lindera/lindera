@@ -20,6 +20,7 @@ members = [
     "lindera-cli",
     "lindera-binding",
     "lindera-c",
+    "lindera-java",
     "lindera-python",
     "lindera-nodejs",
     "lindera-ruby",

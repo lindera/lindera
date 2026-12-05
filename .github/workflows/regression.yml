@@ -79,6 +79,7 @@ jobs:
       lindera-c: ${{ steps.filter.outputs.lindera-c }}
       lindera-go: ${{ steps.filter.outputs.lindera-go }}
       lindera-dotnet: ${{ steps.filter.outputs.lindera-dotnet }}
+      lindera-java: ${{ steps.filter.outputs.lindera-java }}
       lindera-python: ${{ steps.filter.outputs.lindera-python }}
       lindera-nodejs: ${{ steps.filter.outputs.lindera-nodejs }}
       lindera-ruby: ${{ steps.filter.outputs.lindera-ruby }}
@@ -404,6 +405,45 @@ jobs:
               - 'docs/ja/src/lindera-dotnet/**'
               - 'docs/src/lindera-dotnet.md'
               - 'docs/ja/src/lindera-dotnet.md'
+              # The token filter japanese_dependency (feature `dependency`),
+              # and the model file its tests read.
+              - 'lindera-dependency/**'
+              - 'resources/dependency/**'
+              - 'lindera-binding/**'
+              - 'lindera/**'
+              - 'lindera-segmenter/**'
+              - 'lindera-analysis/**'
+              - 'lindera-crf/**'
+              - 'lindera-dictionary/**'
+              - 'lindera-trainer/**'
+              - 'lindera-ipadic/**'
+              - 'lindera-ipadic-neologd/**'
+              - 'lindera-unidic/**'
+              - 'lindera-unidic-cwj/**'
+              - 'lindera-unidic-csj/**'
+              - 'lindera-sudachidict/**'
+              - 'lindera-jumandic/**'
+              - 'lindera-ko-dic/**'
+              - 'lindera-cc-cedict/**'
+              - 'lindera-jieba/**'
+              - *shared-workspace
+              - *shared-make
+            lindera-java:
+              - 'lindera-java/**'
+              - 'scripts/test_lindera_java.sh'
+              - 'scripts/check_lindera_java_package.sh'
+              # What the tests read: the configuration file of a builder, the
+              # user dictionary, the source of a small dictionary, the files
+              # of a small training, and the pages of the chapter, which a
+              # test compares with the examples they quote.
+              - 'resources/config/**'
+              - 'resources/user_dict/**'
+              - 'resources/connection_id_mapping/**'
+              - 'resources/training/**'
+              - 'docs/src/lindera-java/**'
+              - 'docs/ja/src/lindera-java/**'
+              - 'docs/src/lindera-java.md'
+              - 'docs/ja/src/lindera-java.md'
               # The token filter japanese_dependency (feature `dependency`),
               # and the model file its tests read.
               - 'lindera-dependency/**'
@@ -1588,6 +1628,103 @@ jobs:
             exit 1
           fi
           LINDERA_C_TEST_FEATURES="$features" scripts/test_lindera_dotnet.sh
+
+      - name: Save the built dictionaries
+        uses: ./.github/actions/dictionary-cache
+        with:
+          dictionaries: ipadic
+          mode: save
+
+  test-lindera-java:
+    name: Test lindera-java (${{ matrix.platform.name }})
+    needs: [test-lindera, test-lindera-analysis, test-lindera-binding, detect-changes]
+    if: >-
+      !cancelled() && !failure() &&
+      (github.event_name != 'pull_request' || needs.detect-changes.outputs.lindera-java == 'true')
+    strategy:
+      fail-fast: false
+      matrix:
+        platform:
+          # Java 21, the oldest the jar supports, and Java 25, the newest
+          # LTS, which warns about the loading of a native library unless
+          # the native access is enabled (JEP 472), on each system.
+          - name: ubuntu-latest, Java 21
+            runner: ubuntu-latest
+            java: '21'
+          - name: ubuntu-latest, Java 25
+            runner: ubuntu-latest
+            java: '25'
+          - name: macos-latest, Java 21
+            runner: macos-latest
+            java: '21'
+          - name: macos-latest, Java 25
+            runner: macos-latest
+            java: '25'
+          - name: windows-latest, Java 21
+            runner: windows-latest
+            java: '21'
+          - name: windows-latest, Java 25
+            runner: windows-latest
+            java: '25'
+    runs-on: ${{ matrix.platform.runner }}
+    timeout-minutes: 30
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - name: Run checkout
+        uses: actions/checkout@v7
+
+      - name: Set up Rust
+        uses: ./.github/actions/setup-rust
+
+      # The Maven Wrapper of lindera-java fetches Maven; the artifacts are
+      # cached by the POM.
+      - name: Set up Java
+        uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: ${{ matrix.platform.java }}
+          cache: maven
+          cache-dependency-path: lindera-java/pom.xml
+
+      # The dictionary that LINDERA_JAVA_TEST_FEATURES in the Makefile
+      # embeds (#1337).
+      - name: Restore the built dictionaries
+        uses: ./.github/actions/dictionary-cache
+        with:
+          dictionaries: ipadic
+          mode: restore
+
+      # clippy, google-java-format, rustdoc and Javadoc give the same output
+      # on every system, so one of them checks.
+      - name: Lint
+        if: matrix.platform.name == 'ubuntu-latest, Java 25'
+        run: make lint-lindera-java
+
+      - name: Check the docs
+        if: matrix.platform.name == 'ubuntu-latest, Java 25'
+        run: make check-docs-lindera-java
+
+      # scripts/test_lindera_java.sh: the unit tests of the JNI layer; the
+      # tests in Java and Kotlin with the JNI library, under -Xcheck:jni;
+      # then a jar with that library, which projects of their own add and
+      # run.
+      - name: Run the Java tests
+        if: runner.os != 'Windows'
+        run: make test-lindera-java
+
+      # The Windows runners are not documented to have make: the command of
+      # `make test-lindera-java`, with the features the Makefile sets.
+      - name: Run the Java tests (Windows)
+        if: runner.os == 'Windows'
+        run: |
+          features=$(sed -n 's/^LINDERA_JAVA_TEST_FEATURES *= *//p' Makefile)
+          if [ -z "$features" ]; then
+            echo "::error::The Makefile does not set LINDERA_JAVA_TEST_FEATURES."
+            exit 1
+          fi
+          LINDERA_JAVA_TEST_FEATURES="$features" scripts/test_lindera_java.sh
 
       - name: Save the built dictionaries
         uses: ./.github/actions/dictionary-cache
