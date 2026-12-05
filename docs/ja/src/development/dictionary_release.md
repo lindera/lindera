@@ -45,9 +45,9 @@ crates.io に公開した辞書クレートには、`metadata.json` の隣に `p
 1. pull request でバージョンを上げ（`scripts/bump-up-version.sh <バージョン>`）、マージします。このスクリプトは、マニフェストと、バージョンだけで決まるドキュメントの行を書き換えます。そのあと、古いバージョンにまだ触れている行を一覧にします。先に、コードブロック・マニフェスト・ソースの中の行、続いて、ドキュメントの地の文の行です。前半を読み、バージョンに合わせて変わるべきだった行があれば、スクリプトに足します。地の文は、ふつう、あるバージョンで何が変わったかを述べたもので、そのまま残します。
 2. 必要なら、`main` で `release.yml` を手動で実行します（`workflow_dispatch`）。この dry run は、リリースの全テストと全ビルドを実行し、成果物を集めて、欠けがないことを確かめます（`scripts/check_release_assets.sh`）。アップロードも公開もしません。
 3. リリースのタグ（`v<バージョン>`）を打ちます。`release.yml` は次の順に進めます。どの手順も、前の手順が通ってから始まります（[#1413](https://github.com/lindera/lindera/issues/1413)）。
-   1. テストを実行し、すべての成果物をビルドします。辞書（上のとおりソースから）、`lindera-dependency` のモデル、CLI のバイナリ、C のライブラリのアーカイブ（それぞれで `lindera-go` の Go のプログラムをビルドして実行します）、wheel と sdist、gem、PIE のバイナリ、WASM のパッケージ、Node.js のバイナリです。
+   1. テストを実行し、すべての成果物をビルドします。辞書（上のとおりソースから）、`lindera-dependency` のモデル、CLI のバイナリ、C のライブラリのアーカイブ（それぞれで `lindera-go` の Go のプログラムと `lindera-dotnet` の .NET のプログラムをビルドして実行します）、6 つのアーカイブのライブラリを持つ `lindera-dotnet` のパッケージ、wheel と sdist、gem、PIE のバイナリ、WASM のパッケージ、Node.js のバイナリです。
    2. リリースを下書きで作り、成果物を上げます。
-   3. リリースを公開します。辞書のアーカイブに公開の URL が付きます。続けて、以下の手順とは別に、Go のモジュールのタグ（`lindera-go/v<バージョン>`。下を参照）を打ち、モジュールの proxy にそのバージョンを尋ね、proxy のモジュールと、リリースの C のライブラリのアーカイブと IPADIC の辞書で、Go のプログラムをビルドします。
+   3. リリースを公開します。辞書のアーカイブに公開の URL が付きます。続けて、以下の手順とは別に、Go のモジュールのタグ（`lindera-go/v<バージョン>`。下を参照）を打ち、モジュールの proxy にそのバージョンを尋ね、proxy のモジュールと、リリースの C のライブラリのアーカイブと IPADIC の辞書で、Go のプログラムをビルドします。また、パッケージ `Lindera` を nuget.org に公開し、そこから動かします（下を参照）。
    4. アーカイブをもう一度ダウンロードし、各辞書クレートの `prebuilt.json` に、そのアーカイブの SHA-256 を書きます（`scripts/write_dictionary_pins.sh`）。`lindera-dependency` の `prebuilt.json` には、モデルのアーカイブの SHA-256 を書きます（`scripts/write_dependency_model_pin.sh`）。
    5. `lindera-ipadic` を `embed-ipadic` 付きで、`lindera-dependency` を 4 つの `embed-model-<辞書>` 付きでビルドし、固定したアーカイブのダウンロードと照合が通ることを確かめます。固定が働かないクレートを公開しないためです。
    6. クレートを公開します。`prebuilt.json` は commit しないので、辞書クレートと `lindera-dependency` は `cargo publish --allow-dirty` で公開します。
@@ -67,6 +67,23 @@ Go のモジュール `github.com/lindera/lindera/lindera-go/v<major>` のバー
 - Lindera のメジャーバージョンが上がると、モジュールのパスも変わります（`/v8`）。`scripts/bump-up-version.sh` が、`go.mod`、import、ページのパスを書き換えます。
 
 タグから 5 分のうちに proxy がそのバージョンを返さなければ、ジョブは警告を出して、Go のプログラムの確認を飛ばします。タグはもう公開されているからです。後でそのバージョンを求めれば（ジョブが求めるのと同じ `https://proxy.golang.org/github.com/lindera/lindera/lindera-go/v<major>/@v/v<バージョン>.info`）、proxy がそれを取りに行きます。
+
+### NuGet のパッケージ
+
+nuget.org の .NET のパッケージ `Lindera` のバージョンは Lindera のバージョンで、パッケージは、リリースの 6 つのアーカイブの C の API のライブラリを、`runtimes/<rid>/native/` に持ちます（[#1541](https://github.com/lindera/lindera/issues/1541)）。
+
+- `release.yml` のジョブ `package-lindera-dotnet` が、アーカイブからパッケージを作り（`scripts/pack_lindera_dotnet.sh`）、6 つのライブラリがあることを確かめ、専用のプロジェクトからリリースの IPADIC の辞書で動かします。その前に、アーカイブの各ジョブが、プログラムを動かせる 5 つのターゲットで、自分のライブラリだけのパッケージを動かしています。
+- ジョブ `publish-nuget` が、リリースが公開された後に、nuget.org がそのジョブのためだけに出す鍵で、パッケージを公開します（Trusted Publishing）。secrets に鍵は置きません。続けて、nuget.org にそのバージョンを 1 分おきに 15 分のあいだ尋ね、nuget.org のパッケージを専用のプロジェクトから動かします。nuget.org がすでに持つバージョンは飛ばすので、ジョブは実行し直せます。15 分のうちに nuget.org がそのバージョンを返さなければ、警告を出してプログラムの確認を飛ばします。パッケージはもう公開されているからです。
+- nuget.org のバージョンは消せず、unlist（検索から隠すが、番号を指定すれば取得できる）か deprecate しかできません。問題のあるバージョンは、直したバージョンを添えて deprecate し、Lindera のパッチバージョンで直します。パッケージに独自のバージョンはありません。
+
+最初の公開の前に、パッケージの持ち主が、nuget.org と GitHub で次のことを一度だけ行います。
+
+1. パッケージを持つアカウントで nuget.org にサインインします。
+2. Trusted Publishing のポリシーを足します。リポジトリの持ち主は `lindera`、リポジトリは `lindera`、ワークフローのファイルは `release.yml`（ファイル名だけ）で、environment は空にします。
+3. リポジトリの変数 `NUGET_USER` を足し、そのアカウントの nuget.org のプロフィール名（メールアドレスではない）を入れます。
+4. 必要なら、nuget.org に接頭辞 `Lindera` の予約を頼みます。ほかの人が、その接頭辞で始まる ID を公開できなくなります。
+
+それまでは `publish-nuget` は失敗し、リリースのほかの手順は進みます。ポリシーを足した後に、ジョブを実行し直せます。
 
 RubyGems には API キーで公開します。リリースのときは、アカウントの多要素認証のレベルを「UI and gem signin」にしておきます。「UI and API」では `gem push` がワンタイムパスワードを求め、ジョブが失敗します。
 

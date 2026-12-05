@@ -492,6 +492,42 @@ jobs:
       - name: Run the Go tests
         run: make test-lindera-go
 
+  test-lindera-dotnet:
+    name: Test lindera-dotnet
+    needs: [format]
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      DOTNET_CLI_TELEMETRY_OPTOUT: 1
+      DOTNET_NOLOGO: 1
+    steps:
+      - name: Run checkout
+        uses: actions/checkout@v7
+
+      - name: Set up Rust
+        uses: ./.github/actions/setup-rust
+
+      - name: Cache Cargo
+        uses: Swatinem/rust-cache@v2
+
+      # cargo-c, which installs the library of lindera-c the tests load.
+      - name: Set up cbindgen and cargo-c
+        uses: ./.github/actions/setup-lindera-c-tools
+
+      # .NET 10, which the package targets; the regression workflow runs
+      # .NET 11 too, and the tests on each system.
+      - name: Set up .NET
+        uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: 10.0.x
+
+      # The build with the warnings as errors, the tests with the library
+      # next to them, and the package made with it, which a project of its
+      # own adds to run the example of the Quick Start
+      # (scripts/test_lindera_dotnet.sh).
+      - name: Run the .NET tests
+        run: make test-lindera-dotnet
+
   build-dictionary:
     name: Build Dictionary (${{ matrix.dictionary.name }})
     strategy:
@@ -1328,11 +1364,111 @@ jobs:
           "dist/lindera-c-${TARGET}-${VERSION}.zip" "$TARGET"
           target/capi/archive-check/build/output/shared/built
 
+      # The archive as the .NET binding uses it: a package of the library of
+      # the archive alone, which a project of its own adds to run the example
+      # of the Quick Start of lindera-dotnet, with the dictionary the check of
+      # the archive built. Not on Windows on arm64, whose archive is only
+      # linked. The package of the release, with the six libraries, is made by
+      # package-lindera-dotnet.
+      - name: Set up .NET
+        if: matrix.platform.check == 'run'
+        uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: 10.0.x
+
+      - name: Check a .NET program with the archive
+        if: matrix.platform.check == 'run'
+        env:
+          DOTNET_CLI_TELEMETRY_OPTOUT: 1
+          DOTNET_NOLOGO: 1
+          TARGET: ${{ matrix.platform.target }}
+          VERSION: ${{ steps.get_version.outputs.version }}
+        run: >-
+          scripts/check_lindera_dotnet_package.sh
+          "dist/lindera-c-${TARGET}-${VERSION}.zip" "$TARGET"
+          target/capi/archive-check/build/output/shared/built
+
       - name: Upload artifact
         uses: actions/upload-artifact@v7
         with:
           name: lindera-c-${{ matrix.platform.target }}
           path: dist/lindera-c-${{ matrix.platform.target }}-${{ steps.get_version.outputs.version }}.zip
+          if-no-files-found: error
+
+  # The package Lindera of nuget.org (#1541): the library of the C API of each
+  # of the six archives, in runtimes/<rid>/native/ (scripts/pack_lindera_dotnet.sh).
+  # It is checked as a user gets it before it is uploaded: a project of its
+  # own adds it from a local feed and runs the example of the Quick Start of
+  # lindera-dotnet, with the IPADIC dictionary of build-dictionary, as the
+  # library of an archive embeds none. The package is no asset of the
+  # release; publish-nuget pushes it.
+  package-lindera-dotnet:
+    name: Package lindera-dotnet
+    needs: [build-lindera-c, build-dictionary]
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      DOTNET_CLI_TELEMETRY_OPTOUT: 1
+      DOTNET_NOLOGO: 1
+    steps:
+      - name: Run checkout
+        uses: actions/checkout@v7
+
+      - name: Set up .NET
+        uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: 10.0.x
+
+      # The version of Lindera, which the archives and the package have.
+      - name: Get version
+        id: get_version
+        run: |
+          VERSION=$(cargo metadata --no-deps --format-version=1 | jq -r '.packages[] | select(.name=="lindera") | .version')
+          echo "version=${VERSION}" >> "$GITHUB_OUTPUT"
+
+      - name: Download the archives of the C library
+        uses: actions/download-artifact@v8
+        with:
+          pattern: lindera-c-*
+          merge-multiple: true
+          path: ${{ runner.temp }}/archives
+
+      - name: Download the IPADIC dictionary
+        uses: actions/download-artifact@v8
+        with:
+          name: dictionary-lindera-ipadic
+          path: ${{ runner.temp }}/dictionary-archive
+
+      - name: Extract the dictionary
+        env:
+          VERSION: ${{ steps.get_version.outputs.version }}
+        run: >-
+          python3 -c 'import sys, zipfile; zipfile.ZipFile(sys.argv[1]).extractall(sys.argv[2])'
+          "$RUNNER_TEMP/dictionary-archive/lindera-ipadic-${VERSION}.zip" "$RUNNER_TEMP/dictionary"
+
+      - name: Make the package
+        env:
+          VERSION: ${{ steps.get_version.outputs.version }}
+        run: scripts/pack_lindera_dotnet.sh "$RUNNER_TEMP/archives" "$VERSION" "$RUNNER_TEMP/package"
+
+      - name: Check a .NET program with the package
+        env:
+          LINDERA_DOTNET_SOURCE: feed
+          LINDERA_DOTNET_FEED: ${{ runner.temp }}/package
+          VERSION: ${{ steps.get_version.outputs.version }}
+        run: >-
+          scripts/check_lindera_dotnet_package.sh
+          "$RUNNER_TEMP/archives/lindera-c-x86_64-unknown-linux-gnu-${VERSION}.zip"
+          x86_64-unknown-linux-gnu
+          "$RUNNER_TEMP/dictionary/lindera-ipadic"
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v7
+        with:
+          name: lindera-dotnet
+          path: |
+            ${{ runner.temp }}/package/Lindera.${{ steps.get_version.outputs.version }}.nupkg
+            ${{ runner.temp }}/package/Lindera.${{ steps.get_version.outputs.version }}.snupkg
           if-no-files-found: error
 
   build-dependency-model:
@@ -1466,6 +1602,7 @@ jobs:
         test-lindera-wasm,
         test-lindera-c,
         test-lindera-go,
+        test-lindera-dotnet,
         build-dictionary,
         build-dependency-model,
         build,
@@ -1476,6 +1613,7 @@ jobs:
         build-wasm,
         build-lindera-nodejs,
         build-lindera-c,
+        package-lindera-dotnet,
       ]
     runs-on: ubuntu-latest
     timeout-minutes: 20
@@ -1683,6 +1821,124 @@ jobs:
           VERSION: ${{ steps.get_version.outputs.version }}
         run: >-
           scripts/check_lindera_go_module.sh
+          "$RUNNER_TEMP/release/lindera-c-x86_64-unknown-linux-gnu-${VERSION}.zip"
+          x86_64-unknown-linux-gnu
+          "$RUNNER_TEMP/release/dictionary/lindera-ipadic"
+
+  publish-nuget:
+    name: Publish to nuget.org
+    # The package of package-lindera-dotnet, once the release is public: the
+    # package has the libraries of the archives of the release, and nuget.org
+    # keeps a version once it has it (a version can be unlisted, not
+    # deleted). The key is a temporary one that nuget.org gives through
+    # Trusted Publishing, for the profile in the repository variable
+    # NUGET_USER: no key is stored in the secrets.
+    needs: [publish-release]
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    if: ${{ startsWith(github.ref, 'refs/tags/') }}
+    permissions:
+      contents: read
+      id-token: write
+    env:
+      DOTNET_CLI_TELEMETRY_OPTOUT: 1
+      DOTNET_NOLOGO: 1
+    steps:
+      - name: Run checkout
+        uses: actions/checkout@v7
+
+      - name: Set up .NET
+        uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: 10.0.x
+
+      # The version of the tag of the release, without its v (7.4.0).
+      - name: Get version
+        id: get_version
+        run: echo "version=${GITHUB_REF_NAME#v}" >> "$GITHUB_OUTPUT"
+
+      - name: Download the package
+        uses: actions/download-artifact@v8
+        with:
+          name: lindera-dotnet
+          path: ${{ runner.temp }}/package
+
+      - name: Check the version of the package
+        env:
+          VERSION: ${{ steps.get_version.outputs.version }}
+        run: |
+          ls -l "$RUNNER_TEMP/package"
+          if [ ! -f "$RUNNER_TEMP/package/Lindera.${VERSION}.nupkg" ]; then
+            echo "::error::The package of the release is not Lindera.${VERSION}.nupkg."
+            exit 1
+          fi
+
+      - name: Log in to nuget.org
+        id: login
+        uses: NuGet/login@v1
+        with:
+          user: ${{ vars.NUGET_USER }}
+
+      # The symbol package (.snupkg) next to the package goes with it. A
+      # version that nuget.org has already is skipped, so that the job can
+      # run again.
+      - name: Push the package
+        env:
+          NUGET_API_KEY: ${{ steps.login.outputs.NUGET_API_KEY }}
+          VERSION: ${{ steps.get_version.outputs.version }}
+        run: >-
+          dotnet nuget push "$RUNNER_TEMP/package/Lindera.${VERSION}.nupkg"
+          --api-key "$NUGET_API_KEY"
+          --source https://api.nuget.org/v3/index.json
+          --skip-duplicate
+
+      # nuget.org validates and indexes a package before it serves it, which
+      # can take a while. It is asked a few times, a minute apart. A version
+      # it does not serve yet is a warning and not a failure: the package is
+      # pushed already, and nuget.org serves it later.
+      - name: Ask nuget.org for the version
+        id: served
+        env:
+          VERSION: ${{ steps.get_version.outputs.version }}
+        run: |
+          url="https://api.nuget.org/v3-flatcontainer/lindera/index.json"
+          for attempt in $(seq 1 15); do
+            if curl -fsS "$url" | jq -e --arg v "$VERSION" '.versions | index($v)' > /dev/null; then
+              echo "nuget.org serves Lindera ${VERSION}."
+              echo "served=true" >> "$GITHUB_OUTPUT"
+              exit 0
+            fi
+            echo "nuget.org does not serve Lindera ${VERSION} yet (attempt ${attempt})."
+            sleep 60
+          done
+          echo "::warning::nuget.org does not serve Lindera ${VERSION} yet: ${url}"
+          echo "served=false" >> "$GITHUB_OUTPUT"
+
+      # The package as a user gets it: from nuget.org, with the archive of
+      # the C library for LINDERA_LIBRARY_FILE and the IPADIC dictionary of
+      # the release page.
+      - name: Download the archive and the dictionary of the release
+        if: steps.served.outputs.served == 'true'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ github.ref_name }}
+          VERSION: ${{ steps.get_version.outputs.version }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/release/dictionary"
+          gh release download "$TAG" --repo "$GITHUB_REPOSITORY" --dir "$RUNNER_TEMP/release" \
+            --pattern "lindera-c-x86_64-unknown-linux-gnu-${VERSION}.zip" \
+            --pattern "lindera-ipadic-${VERSION}.zip"
+          python3 -c 'import sys, zipfile; zipfile.ZipFile(sys.argv[1]).extractall(sys.argv[2])' \
+            "$RUNNER_TEMP/release/lindera-ipadic-${VERSION}.zip" "$RUNNER_TEMP/release/dictionary"
+
+      - name: Check a .NET program with the package of nuget.org
+        if: steps.served.outputs.served == 'true'
+        env:
+          LINDERA_DOTNET_SOURCE: nuget
+          LINDERA_DOTNET_VERSION: ${{ steps.get_version.outputs.version }}
+          VERSION: ${{ steps.get_version.outputs.version }}
+        run: >-
+          scripts/check_lindera_dotnet_package.sh
           "$RUNNER_TEMP/release/lindera-c-x86_64-unknown-linux-gnu-${VERSION}.zip"
           x86_64-unknown-linux-gnu
           "$RUNNER_TEMP/release/dictionary/lindera-ipadic"

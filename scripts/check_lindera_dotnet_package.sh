@@ -35,12 +35,23 @@
 # with a file that is not there it must fail and name the file, and with the
 # library it must run.
 #
+# The package is made from the archive by default. LINDERA_DOTNET_SOURCE
+# takes it from elsewhere: `feed`, a directory with the package of a release
+# (scripts/pack_lindera_dotnet.sh wrote it, with the libraries of the six
+# targets), or `nuget`, nuget.org, as a user gets it. The archive is still
+# what LINDERA_LIBRARY_FILE names in the last check.
+#
 # Needs the .NET SDK 10 or later, Python 3 to read the zip files, and
 # nuget.org, for the packs of .NET that publishing for a runtime may need.
 # Runs from the workspace root, on Linux, on macOS and on Windows (Git Bash).
 #
 # Environment:
-#   DOTNET  The dotnet command. Default: dotnet.
+#   DOTNET                  The dotnet command. Default: dotnet.
+#   LINDERA_DOTNET_SOURCE   Where the package comes from: `pack` (made from
+#                           the archive), `feed` or `nuget`. Default: pack.
+#   LINDERA_DOTNET_FEED     With `feed`, the directory of the package
+#                           (Lindera.<version>.nupkg).
+#   LINDERA_DOTNET_VERSION  With `nuget`, the version of the package.
 
 set -euo pipefail
 
@@ -53,7 +64,28 @@ archive=$1
 target=$2
 dictionary=$3
 dotnet="${DOTNET:-dotnet}"
+source="${LINDERA_DOTNET_SOURCE:-pack}"
 export DOTNET_CLI_TELEMETRY_OPTOUT=1 DOTNET_NOLOGO=1 DOTNET_SKIP_FIRST_TIME_EXPERIENCE=1
+
+case "$source" in
+  pack) ;;
+  feed)
+    if [ -z "${LINDERA_DOTNET_FEED:-}" ] || [ ! -d "$LINDERA_DOTNET_FEED" ]; then
+      echo "error: LINDERA_DOTNET_SOURCE=feed needs LINDERA_DOTNET_FEED, the directory of the package" >&2
+      exit 1
+    fi
+    ;;
+  nuget)
+    if [ -z "${LINDERA_DOTNET_VERSION:-}" ]; then
+      echo "error: LINDERA_DOTNET_SOURCE=nuget needs LINDERA_DOTNET_VERSION" >&2
+      exit 1
+    fi
+    ;;
+  *)
+    echo "error: LINDERA_DOTNET_SOURCE is $source, none of pack, feed and nuget" >&2
+    exit 1
+    ;;
+esac
 
 if [ ! -f "$archive" ] && [ ! -d "$archive" ]; then
   echo "error: $archive is neither an archive nor a directory" >&2
@@ -108,6 +140,9 @@ case "$dictionary" in
   embedded://*) ;;
   *) dictionary="$(cd "$dictionary" && (pwd -W 2>/dev/null || pwd))" ;;
 esac
+if [ "$source" = feed ]; then
+  feed_dir="$(cd "$LINDERA_DOTNET_FEED" && (pwd -W 2>/dev/null || pwd))"
+fi
 cd "$(dirname "${BASH_SOURCE[0]}")/.."
 # A path the native tools of Windows read too (D:/a/... and not /d/a/...).
 root="$(pwd -W 2>/dev/null || pwd)"
@@ -136,38 +171,51 @@ fi
 cp "$prefix/$file" "$work/runtimes/$rid/native/"
 
 # ── The package ─────────────────────────────────────────────────────────────
-"$dotnet" pack lindera-dotnet/src/Lindera/Lindera.csproj -c Release -o "$work/feed" \
-  -p:LinderaRuntimesDir="$work/runtimes" > "$work/pack.log" 2>&1 || {
-  cat "$work/pack.log"
-  echo "error: dotnet pack failed" >&2
-  exit 1
-}
-package="$(cd "$work/feed" && ls Lindera.*.nupkg | grep -v '\.symbols\.' | head -1)"
-version="${package#Lindera.}"
-version="${version%.nupkg}"
-if [ -z "$package" ] || [ ! -f "$work/feed/Lindera.$version.snupkg" ]; then
-  ls -la "$work/feed"
-  echo "error: dotnet pack wrote no package and symbol package" >&2
-  exit 1
-fi
+# Made from the archive, with the library of the target alone; or the package
+# of a release, which has the library of each target; or the one of nuget.org.
+case "$source" in
+  pack)
+    "$dotnet" pack lindera-dotnet/src/Lindera/Lindera.csproj -c Release -o "$work/feed" \
+      -p:LinderaRuntimesDir="$work/runtimes" > "$work/pack.log" 2>&1 || {
+      cat "$work/pack.log"
+      echo "error: dotnet pack failed" >&2
+      exit 1
+    }
+    ;;
+  feed) cp "$feed_dir"/Lindera.*.nupkg "$work/feed/" ;;
+esac
+if [ "$source" = nuget ]; then
+  version="$LINDERA_DOTNET_VERSION"
+  echo "--- $name: the package Lindera $version is taken from nuget.org ---"
+else
+  package="$(cd "$work/feed" && ls Lindera.*.nupkg | grep -v '\.symbols\.' | head -1)"
+  version="${package#Lindera.}"
+  version="${version%.nupkg}"
+  if [ -z "$package" ] || { [ "$source" = pack ] && [ ! -f "$work/feed/Lindera.$version.snupkg" ]; }; then
+    ls -la "$work/feed"
+    echo "error: there is no package (and, made here, no symbol package)" >&2
+    exit 1
+  fi
 
-# The files of the package: the assembly with its documentation, the README,
-# and the library of the target, alone.
-"$python" - "$work/feed/$package" "$rid" "$(basename "$file")" <<'PYTHON'
+  # The files of the package: the assembly with its documentation, the
+  # README, and the library of the target; alone when the package was made
+  # here.
+  "$python" - "$work/feed/$package" "$rid" "$(basename "$file")" "$source" <<'PYTHON'
 import sys
 import zipfile
 
-package, rid, library = sys.argv[1:]
+package, rid, library, source = sys.argv[1:]
 with zipfile.ZipFile(package) as nupkg:
     names = sorted(n for n in nupkg.namelist() if not n.endswith("/"))
 print("\n".join(f"  {n}" for n in names))
 needed = {"lib/net10.0/Lindera.DotNet.dll", "lib/net10.0/Lindera.DotNet.xml", "README.md", f"runtimes/{rid}/native/{library}"}
 missing = needed - set(names)
 others = [n for n in names if n.startswith("runtimes/") and n != f"runtimes/{rid}/native/{library}"]
-if missing or others:
+if missing or (source == "pack" and others):
     sys.exit(f"error: the package lacks {sorted(missing)} or has other libraries {others}")
 PYTHON
-echo "--- $name: the package Lindera $version has the library for $rid ---"
+  echo "--- $name: the package Lindera $version has the library for $rid ---"
+fi
 
 # ── A program of its own ────────────────────────────────────────────────────
 # A project with nothing of this repository: an empty Directory.Build.props
@@ -177,19 +225,29 @@ echo "--- $name: the package Lindera $version has the library for $rid ---"
 cat > "$work/Directory.Build.props" <<'XML'
 <Project />
 XML
-cat > "$work/app/nuget.config" <<'XML'
+# With LINDERA_DOTNET_SOURCE=nuget, Lindera comes from nuget.org too, and
+# there is no local feed: NuGet refuses a source that no pattern maps to.
+if [ "$source" = nuget ]; then
+  local_source=""
+  local_mapping=""
+  nuget_pattern='<package pattern="Lindera" />'
+else
+  local_source='<add key="local" value="../feed" />'
+  local_mapping='<packageSource key="local"><package pattern="Lindera" /></packageSource>'
+  nuget_pattern=""
+fi
+cat > "$work/app/nuget.config" <<XML
 <?xml version="1.0" encoding="utf-8"?>
 <configuration>
   <packageSources>
     <clear />
-    <add key="local" value="../feed" />
+    $local_source
     <add key="nuget.org" value="https://api.nuget.org/v3/index.json" />
   </packageSources>
   <packageSourceMapping>
-    <packageSource key="local">
-      <package pattern="Lindera" />
-    </packageSource>
+    $local_mapping
     <packageSource key="nuget.org">
+      $nuget_pattern
       <package pattern="Microsoft.*" />
       <package pattern="runtime.*" />
     </packageSource>
