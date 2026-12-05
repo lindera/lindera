@@ -26,6 +26,7 @@ graph TB
     BINDING["lindera-binding"]
     CAPI["lindera-c"]
     GO["lindera-go"]
+    DOTNET["lindera-dotnet"]
     PY["lindera-python"]
     NODEJS["lindera-nodejs"]
     RUBY["lindera-ruby"]
@@ -65,6 +66,7 @@ graph TB
     LIB --> BINDING
     BINDING --> CAPI
     CAPI --> GO
+    CAPI --> DOTNET
     BINDING --> PY
     BINDING --> NODEJS
     BINDING --> RUBY
@@ -97,6 +99,7 @@ graph TB
 | `lindera-jieba` | 辞書 | Jiebaベースの中国語辞書。 |
 | `lindera-c` | バインディング | cbindgen + cargo-cを利用したCのAPI（ヘッダーとライブラリ）。 |
 | `lindera-go` | バインディング | cgoでCのAPIを呼び出すGoバインディング。Goのモジュールで、ワークスペースのクレートではない。 |
+| `lindera-dotnet` | バインディング | ソース生成のP/InvokeでCのAPIを呼び出す.NETバインディング。NuGetのパッケージ`Lindera`で、ワークスペースのクレートではない。 |
 | `lindera-python` | バインディング | PyO3を利用したPythonバインディング。 |
 | `lindera-nodejs` | バインディング | NAPI-RSを利用したNode.jsバインディング。 |
 | `lindera-ruby` | バインディング | Magnus + rb-sysを利用したRubyバインディング。 |

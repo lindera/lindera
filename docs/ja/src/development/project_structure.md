@@ -27,6 +27,7 @@ lindera/
 ├── lindera-jieba/          # Jieba 辞書（中国語）
 ├── lindera-c/              # C の API（cbindgen + cargo-c）
 ├── lindera-go/             # C の API の上の Go バインディング（cgo）
+├── lindera-dotnet/         # C の API の上の .NET バインディング（P/Invoke）
 ├── lindera-python/         # Python バインディング（PyO3）
 ├── lindera-nodejs/         # Node.js バインディング（NAPI-RS）
 ├── lindera-ruby/           # Ruby バインディング（Magnus + rb-sys）
@@ -110,6 +111,10 @@ C の API です。[cbindgen](https://github.com/mozilla/cbindgen) がソース�
 #### `lindera-go`
 
 Go バインディングです。Go のモジュール `github.com/lindera/lindera/lindera-go/v7` で、cgo で C の API を呼び出します。ワークスペースのクレートではなく、go コマンドが `lindera-c` のライブラリに対してビルドします。
+
+#### `lindera-dotnet`
+
+.NET バインディングです。NuGet のパッケージ `Lindera` で、ソース生成の P/Invoke で C の API を呼び出し、`lindera-c` のライブラリをプラットフォームごとに持ちます。ワークスペースのクレートではなく、.NET SDK がビルドし（`lindera-dotnet/Lindera.slnx`）、出力は `target/dotnet` に書かれます。
 
 #### `lindera-python`
 

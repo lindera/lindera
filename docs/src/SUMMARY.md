@@ -82,6 +82,10 @@
     - [Text Processing Pipeline](./lindera-go/text_processing_pipeline.md)
     - [Training](./lindera-go/training.md)
 
+- [Lindera .NET](./lindera-dotnet.md)
+    - [Installation](./lindera-dotnet/installation.md)
+    - [Quick Start](./lindera-dotnet/quickstart.md)
+
 - [Lindera Python](./lindera-python.md)
     - [Installation](./lindera-python/installation.md)
     - [Quick Start](./lindera-python/quickstart.md)

@@ -12,6 +12,7 @@ Lindera は次の環境変数を読みます。どれも設定しなくても動
 | [`LINDERA_BUILD_DEPENDENCY_MODEL_IPADIC_FILE`](#lindera_build_dependency_model_ipadic_file) | `embed-model-ipadic` を付けた `lindera-dependency` の build script。`..._UNIDIC_FILE`・`..._UNIDIC_CWJ_FILE`・`..._UNIDIC_CSJ_FILE` は、UniDic のモデルの feature を付けたとき | モデルファイル | 公開済みのクレートは、固定しているモデルを埋め込む。リポジトリからのビルドは止まる |
 | [`DOCS_RS`](#docs_rs) | 辞書クレートの build script | docs.rs が設定する | 本物の辞書をビルドする |
 | [`LINDERA_CONFIG_FILE`](#lindera_config_file) | `TokenizerBuilder::new()`（`lindera tokenize` とバインディングも） | ファイル | 空の設定 |
+| [`LINDERA_LIBRARY_FILE`](#lindera_library_file) | .NET のバインディング（C の API のライブラリを読み込むとき） | ファイル | パッケージにある、プログラムが動くプラットフォームのライブラリ |
 | [`LINDERA_DICTIONARIES_DIR`](#lindera_dictionaries_dir) | CLI | ディレクトリ | OS のローカルデータディレクトリの `lindera/dictionaries` |
 | [`RUST_LOG`](#rust_log) | CLI | ログのフィルター | 警告とエラー |
 | [`RUST_LOG_STYLE`](#rust_log) | CLI | 色の設定（`never` など） | 標準エラー出力が端末なら色を付ける |
@@ -212,6 +213,16 @@ export LINDERA_CONFIG_FILE=./resources/config/lindera.yml
 v6 までの名前 `LINDERA_CONFIG_PATH` も v8.0.0 までは使えますが、標準エラー出力に非推奨の警告が出ます。両方を設定すると `LINDERA_CONFIG_FILE` が使われます。
 
 設定フォーマットの詳細は [設定](../lindera-analysis/configuration.md) セクションを参照してください。
+
+### LINDERA_LIBRARY_FILE
+
+.NET のバインディング（パッケージ `Lindera`）は、パッケージがプラットフォームごとに持つライブラリの代わりに、`LINDERA_LIBRARY_FILE` が指すファイルから C の API のライブラリを読み込みます。パッケージにライブラリの無いプラットフォーム（musl の Linux など）や、ソースからビルドしたライブラリ（辞書を埋め込んだものなど）に使います。読み込めないファイルは、そのファイル名を含むエラーになり、パッケージのライブラリには戻りません。
+
+```shell
+export LINDERA_LIBRARY_FILE=/path/to/liblindera.so
+```
+
+ライブラリを静的にリンクする Native AOT のプログラムは、この変数を読みません。.NET のバインディングの[インストール](../lindera-dotnet/installation.md)を参照してください。
 
 ## CLI の変数
 

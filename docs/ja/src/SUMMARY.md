@@ -82,6 +82,10 @@
     - [テキスト処理パイプライン](./lindera-go/text_processing_pipeline.md)
     - [学習](./lindera-go/training.md)
 
+- [Lindera .NET](./lindera-dotnet.md)
+    - [インストール](./lindera-dotnet/installation.md)
+    - [クイックスタート](./lindera-dotnet/quickstart.md)
+
 - [Lindera Python](./lindera-python.md)
     - [インストール](./lindera-python/installation.md)
     - [クイックスタート](./lindera-python/quickstart.md)

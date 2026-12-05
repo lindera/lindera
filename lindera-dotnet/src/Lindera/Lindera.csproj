@@ -1,0 +1,46 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <!-- Not Lindera.dll: on Windows, whose file names ignore case, it would
+         be the file of the C library (lindera.dll), which the package puts
+         next to it when a program is published for a runtime. -->
+    <AssemblyName>Lindera.DotNet</AssemblyName>
+    <RootNamespace>Lindera</RootNamespace>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <IsAotCompatible>true</IsAotCompatible>
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+
+    <!-- The version of Lindera: scripts/bump-up-version.sh writes it. -->
+    <Version>7.3.0</Version>
+
+    <PackageId>Lindera</PackageId>
+    <Authors>Minoru Osuka</Authors>
+    <Description>.NET binding for Lindera, a morphological analysis engine for CJK text, over its C API. The package carries the native library for Linux, macOS and Windows on x64 and arm64.</Description>
+    <PackageLicenseExpression>MIT</PackageLicenseExpression>
+    <PackageReadmeFile>README.md</PackageReadmeFile>
+    <PackageProjectUrl>https://github.com/lindera/lindera</PackageProjectUrl>
+    <RepositoryUrl>https://github.com/lindera/lindera</RepositoryUrl>
+    <RepositoryType>git</RepositoryType>
+    <PackageTags>morphological;analysis;tokenizer;japanese;korean;chinese</PackageTags>
+    <IncludeSymbols>true</IncludeSymbols>
+    <SymbolPackageFormat>snupkg</SymbolPackageFormat>
+    <PublishRepositoryUrl>true</PublishRepositoryUrl>
+    <EmbedUntrackedSources>true</EmbedUntrackedSources>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="Lindera.Tests" />
+    <None Include="../../README.md" Pack="true" PackagePath="/" Visible="false" />
+  </ItemGroup>
+
+  <!-- The native libraries of the package: LinderaRuntimesDir holds
+       <rid>/native/<library> for each platform, which `dotnet pack` puts in
+       runtimes/<rid>/native/. scripts/check_lindera_dotnet_package.sh and
+       the release workflow set it. -->
+  <ItemGroup Condition="'$(LinderaRuntimesDir)' != ''">
+    <!-- NuGet adds the directories under LinderaRuntimesDir (<rid>/native/)
+         to the package path of a wildcard item. -->
+    <None Include="$(LinderaRuntimesDir)/**/*" Pack="true" PackagePath="runtimes/" Visible="false" />
+  </ItemGroup>
+
+</Project>

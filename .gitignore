@@ -14,6 +14,11 @@ CLAUDE.md
 
 # Rust
 target
+
+# .NET (lindera-dotnet writes its builds to target/dotnet; these are what a
+# build with other settings writes)
+lindera-dotnet/**/bin/
+lindera-dotnet/**/obj/
 perf.data*
 flamegraph.svg
 

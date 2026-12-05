@@ -1,0 +1,156 @@
+using System.Globalization;
+
+namespace Lindera.Tests;
+
+/// <summary>
+/// The memory of the library is not seen by the garbage collector of .NET:
+/// an object the package forgets to free stays for good. These tests call
+/// what makes such objects many times, and fail when the resident memory of
+/// the process has grown by what the objects would take if none were freed.
+/// They read it from /proc, so they run on Linux. (As in
+/// lindera-go/leak_linux_test.go.)
+/// </summary>
+/// <remarks>
+/// What is compared is the growth of the resident memory less that of the
+/// memory the garbage collector holds: how much of its heap the collector
+/// keeps differs between versions of .NET (.NET 11 kept tens of MiB more
+/// than .NET 10), and is not memory of the library. The tests run alone, so
+/// that the other tests do not grow the memory meanwhile.
+/// </remarks>
+[Collection(nameof(MeasuresTheMemory))]
+public class LeakTests
+{
+    private const long Mebibyte = 1 << 20;
+
+    private static long ResidentMemory()
+    {
+        string[] fields = File.ReadAllText("/proc/self/statm").Split(' ', StringSplitOptions.RemoveEmptyEntries);
+        return long.Parse(fields[1], CultureInfo.InvariantCulture) * Environment.SystemPageSize;
+    }
+
+    private static void Collect()
+    {
+        for (int i = 0; i < 3; i++)
+        {
+            GC.Collect();
+            GC.WaitForPendingFinalizers();
+        }
+        GC.Collect();
+    }
+
+    /// <summary>The memory the garbage collector holds for its heap.</summary>
+    private static long CollectorMemory() => GC.GetGCMemoryInfo().TotalCommittedBytes;
+
+    /// <summary>
+    /// How much the resident memory grows over the calls, less the growth of
+    /// the memory of the garbage collector. A tenth as many calls run first,
+    /// which make what is made once.
+    /// </summary>
+    private static long Growth(int calls, Action call)
+    {
+        for (int i = 0; i < calls / 10; i++)
+        {
+            call();
+        }
+        Collect();
+        long before = ResidentMemory();
+        long collectorBefore = CollectorMemory();
+        for (int i = 0; i < calls; i++)
+        {
+            call();
+        }
+        Collect();
+        long collectorGrowth = Math.Max(0, CollectorMemory() - collectorBefore);
+        return ResidentMemory() - before - collectorGrowth;
+    }
+
+    private static void SkipUnlessLinux()
+    {
+        if (!OperatingSystem.IsLinux())
+        {
+            Assert.Skip("the resident memory is read from /proc");
+        }
+    }
+
+    [Fact]
+    public void The_result_of_each_tokenization_is_freed()
+    {
+        SkipUnlessLinux();
+        using Tokenizer tokenizer = TestSupport.IpadicTokenizer();
+        string text = string.Concat(Enumerable.Repeat("東京都に住んでいます。すもももももももものうち。", 6));
+        long grown = Growth(20000, () => tokenizer.Tokenize(text));
+        Assert.True(grown < 32 * Mebibyte, $"the memory grew by {grown / (double)Mebibyte:F1} MiB over 20000 calls of Tokenize: the results are not freed");
+    }
+
+    [Fact]
+    public void The_error_of_each_failure_is_freed()
+    {
+        SkipUnlessLinux();
+        // An error that is not freed takes about 200 bytes: 400000 of them
+        // grow the memory by about 80 MiB.
+        long grown = Growth(400000, () =>
+        {
+            try
+            {
+                Dictionary.Load("/no/such/dictionary");
+            }
+            catch (LinderaException)
+            {
+            }
+        });
+        Assert.True(grown < 32 * Mebibyte, $"the memory grew by {grown / (double)Mebibyte:F1} MiB over 400000 failures: the errors are not freed");
+    }
+
+    [Fact]
+    public void Disposed_builders_and_tokenizers_are_freed()
+    {
+        SkipUnlessLinux();
+        long grown = Growth(2000, () =>
+        {
+            using TokenizerBuilder builder = TestSupport.IpadicBuilder().AppendTokenFilter("japanese_stop_tags", """{"tags": ["助詞"]}""");
+            using Tokenizer tokenizer = builder.Build();
+            tokenizer.Tokenize("東京");
+        });
+        Assert.True(grown < 64 * Mebibyte, $"the memory grew by {grown / (double)Mebibyte:F1} MiB over 2000 builders and tokenizers: they are not freed");
+    }
+
+    [Fact]
+    public void Objects_that_are_not_disposed_are_freed_by_the_garbage_collector()
+    {
+        SkipUnlessLinux();
+        // The garbage collector does not see the memory of the library, so
+        // it would let many objects wait for their finalizers, and the peak
+        // would stay in the resident memory. Collecting every 50 calls keeps
+        // the peak to 50 objects: the memory then stays flat if the
+        // finalizers free them, and grows if they do not.
+        int calls = 0;
+        long grown = Growth(2000, () =>
+        {
+            TokenizerBuilder builder = TestSupport.IpadicBuilder().AppendTokenFilter("japanese_stop_tags", """{"tags": ["助詞"]}""");
+            Tokenizer tokenizer = builder.Build();
+            tokenizer.Tokenize("東京");
+            if (++calls % 50 == 0)
+            {
+                Collect();
+            }
+        });
+        Assert.True(grown < 64 * Mebibyte, $"the memory grew by {grown / (double)Mebibyte:F1} MiB over 2000 builders and tokenizers left to the garbage collector: they are not freed");
+    }
+
+    [Fact]
+    public void Copies_of_a_tokenizer_are_freed_with_it()
+    {
+        SkipUnlessLinux();
+        if (Environment.ProcessorCount < 2)
+        {
+            Assert.Skip("one processor: no copy is made");
+        }
+        string text = string.Concat(Enumerable.Repeat("吾輩は猫である。", 50));
+        long grown = Growth(300, () =>
+        {
+            using Tokenizer tokenizer = TestSupport.IpadicTokenizer();
+            Parallel.For(0, 4, new ParallelOptions { MaxDegreeOfParallelism = 4 }, _ => tokenizer.Tokenize(text));
+        });
+        Assert.True(grown < 64 * Mebibyte, $"the memory grew by {grown / (double)Mebibyte:F1} MiB over 300 tokenizers with copies: the copies are not freed");
+    }
+}
