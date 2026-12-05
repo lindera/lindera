@@ -1,0 +1,86 @@
+[package]
+name = "lindera-java"
+# Distributed in the jar of the Java library on Maven Central
+# (dev.lindera:lindera), not through crates.io.
+publish = false
+version = { workspace = true }
+edition = { workspace = true }
+rust-version = { workspace = true }
+description = "The JNI layer of the Java binding of Lindera."
+homepage = { workspace = true }
+repository = { workspace = true }
+readme = "README.md"
+keywords = ["morphological", "analysis", "library", "java", "binding"]
+categories = { workspace = true }
+license = { workspace = true }
+# The Maven project shares this directory (pom.xml, src/main, src/test,
+# examples): cargo needs none of it.
+exclude = ["pom.xml", "mvnw", "mvnw.cmd", ".mvn/", "src/main/", "src/test/", "examples/", "target/"]
+
+[lib]
+# The file Java loads: liblindera_java.so, liblindera_java.dylib or
+# lindera_java.dll. `lib` for the unit tests of the crate.
+name = "lindera_java"
+crate-type = ["cdylib", "lib"]
+
+[features]
+embed-ipadic = ["lindera/embed-ipadic"] # Include Japanese dictionary (IPADIC)
+embed-ipadic-neologd = [
+    "lindera/embed-ipadic-neologd",
+] # Include Japanese dictionary (IPADIC NEologd)
+embed-unidic = ["lindera/embed-unidic"] # Include Japanese dictionary (UniDic)
+embed-unidic-cwj = [
+    "lindera/embed-unidic-cwj",
+] # Include Japanese dictionary (UniDic CWJ)
+embed-unidic-csj = [
+    "lindera/embed-unidic-csj",
+] # Include Japanese dictionary (UniDic CSJ)
+embed-sudachidict = [
+    "lindera/embed-sudachidict",
+] # Include Japanese dictionary (SudachiDict)
+embed-jumandic = [
+    "lindera/embed-jumandic",
+] # Include Japanese dictionary (JUMAN)
+embed-ko-dic = ["lindera/embed-ko-dic"] # Include Korean dictionary (ko-dic)
+embed-cc-cedict = [
+    "lindera/embed-cc-cedict",
+] # Include Chinese dictionary (CC-CEDICT)
+embed-jieba = ["lindera/embed-jieba"] # Include Chinese dictionary (Jieba)
+embed-cjk = [
+    "lindera/embed-cjk",
+] # Embed CJK dictionaries (IPADIC, ko-dic, Jieba)
+train = [
+    "lindera/train",
+    "lindera-binding/train",
+] # Enable training functionality
+dependency = [
+    "lindera-binding/dependency",
+] # The token filter japanese_dependency (bunsetsu dependency analysis)
+embed-dependency-ipadic = [
+    "dependency",
+    "lindera-binding/embed-dependency-ipadic",
+] # Embed the model of the token filter japanese_dependency for IPADIC
+embed-dependency-unidic = [
+    "dependency",
+    "lindera-binding/embed-dependency-unidic",
+] # Embed the model of the token filter japanese_dependency for UniDic
+embed-dependency-unidic-cwj = [
+    "dependency",
+    "lindera-binding/embed-dependency-unidic-cwj",
+] # Embed the model of the token filter japanese_dependency for UniDic CWJ
+embed-dependency-unidic-csj = [
+    "dependency",
+    "lindera-binding/embed-dependency-unidic-csj",
+] # Embed the model of the token filter japanese_dependency for UniDic CSJ
+# What the tests of the Java library call (src/test_hooks.rs): a panic, and
+# objects whose frees are counted. The library registers the same natives in
+# every build; without this feature they throw.
+test-hooks = []
+# As the other bindings: the code of the training and of the token filter
+# japanese_dependency, with no dictionary and no model.
+default = ["train", "dependency"]
+
+[dependencies]
+jni = "0.22.4"
+lindera = { workspace = true }
+lindera-binding = { workspace = true }

@@ -27,6 +27,7 @@ graph TB
     CAPI["lindera-c"]
     GO["lindera-go"]
     DOTNET["lindera-dotnet"]
+    JAVA["lindera-java"]
     PY["lindera-python"]
     NODEJS["lindera-nodejs"]
     RUBY["lindera-ruby"]
@@ -67,6 +68,7 @@ graph TB
     BINDING --> CAPI
     CAPI --> GO
     CAPI --> DOTNET
+    BINDING --> JAVA
     BINDING --> PY
     BINDING --> NODEJS
     BINDING --> RUBY
@@ -100,6 +102,7 @@ graph TB
 | `lindera-c` | Binding | C API (a header and a library) via cbindgen + cargo-c. |
 | `lindera-go` | Binding | Go bindings over the C API, via cgo. A Go module, and not a crate of the workspace. |
 | `lindera-dotnet` | Binding | .NET bindings over the C API, via source-generated P/Invoke. The NuGet package `Lindera`, and not a crate of the workspace. |
+| `lindera-java` | Binding | Java bindings via JNI (the `jni` crate), for Java, Kotlin and the other languages of the JVM. The crate is the JNI layer, and Maven builds the jar `dev.lindera:lindera`. |
 | `lindera-python` | Binding | Python bindings via PyO3. |
 | `lindera-nodejs` | Binding | Node.js bindings via NAPI-RS. |
 | `lindera-ruby` | Binding | Ruby bindings via Magnus + rb-sys. |

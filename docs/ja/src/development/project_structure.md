@@ -28,6 +28,7 @@ lindera/
 ├── lindera-c/              # C の API（cbindgen + cargo-c）
 ├── lindera-go/             # C の API の上の Go バインディング（cgo）
 ├── lindera-dotnet/         # C の API の上の .NET バインディング（P/Invoke）
+├── lindera-java/           # Java バインディング（JNI）
 ├── lindera-python/         # Python バインディング（PyO3）
 ├── lindera-nodejs/         # Node.js バインディング（NAPI-RS）
 ├── lindera-ruby/           # Ruby バインディング（Magnus + rb-sys）
@@ -115,6 +116,10 @@ Go バインディングです。Go のモジュール `github.com/lindera/linde
 #### `lindera-dotnet`
 
 .NET バインディングです。NuGet のパッケージ `Lindera` で、ソース生成の P/Invoke で C の API を呼び出し、`lindera-c` のライブラリをプラットフォームごとに持ちます。ワークスペースのクレートではなく、.NET SDK がビルドし（`lindera-dotnet/Lindera.slnx`）、出力は `target/dotnet` に書かれます。
+
+#### `lindera-java`
+
+Java バインディングです。jar `dev.lindera:lindera` で、Java、Kotlin などの JVM の言語から使います。クレートは JNI の層で、[jni](https://github.com/jni-rs/jni-rs) で `lindera-binding` につなぎます。同じディレクトリの Maven のプロジェクト（`pom.xml`、`src/main/java`、`src/test`）が Java のライブラリで、クレートのライブラリをプラットフォームごとに jar に入れます。
 
 #### `lindera-python`
 

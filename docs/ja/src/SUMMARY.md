@@ -90,6 +90,9 @@
     - [テキスト処理パイプライン](./lindera-dotnet/text_processing_pipeline.md)
     - [学習](./lindera-dotnet/training.md)
 
+- [Lindera Java](./lindera-java.md)
+    - [インストール](./lindera-java/installation.md)
+
 - [Lindera Python](./lindera-python.md)
     - [インストール](./lindera-python/installation.md)
     - [クイックスタート](./lindera-python/quickstart.md)

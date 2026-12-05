@@ -1,0 +1,257 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+  <modelVersion>4.0.0</modelVersion>
+
+  <groupId>dev.lindera</groupId>
+  <artifactId>lindera</artifactId>
+  <!-- The version of Lindera: scripts/bump-up-version.sh writes it. -->
+  <version>7.3.0</version>
+  <packaging>jar</packaging>
+
+  <name>Lindera</name>
+  <description>Java binding for Lindera, a morphological analysis engine for CJK text. The jar carries the native library of each platform it supports.</description>
+  <url>https://github.com/lindera/lindera</url>
+  <licenses>
+    <license>
+      <name>MIT License</name>
+      <url>https://opensource.org/license/mit</url>
+    </license>
+  </licenses>
+  <developers>
+    <developer>
+      <name>Minoru Osuka</name>
+      <url>https://github.com/mosuka</url>
+    </developer>
+  </developers>
+  <scm>
+    <connection>scm:git:https://github.com/lindera/lindera.git</connection>
+    <developerConnection>scm:git:git@github.com:lindera/lindera.git</developerConnection>
+    <url>https://github.com/lindera/lindera</url>
+  </scm>
+
+  <properties>
+    <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
+    <maven.compiler.release>21</maven.compiler.release>
+    <kotlin.version>2.5.0</kotlin.version>
+    <!-- The native library the tests load (dev.lindera.library.file), which
+         scripts/test_lindera_java.sh builds; empty for the library of the
+         jar. -->
+    <lindera.library.file></lindera.library.file>
+    <!-- Extra arguments of the JVM of the tests: the CI runs them on a newer
+         Java with this. -->
+    <lindera.test.jvm.args></lindera.test.jvm.args>
+  </properties>
+
+  <dependencyManagement>
+    <dependencies>
+      <dependency>
+        <groupId>org.junit</groupId>
+        <artifactId>junit-bom</artifactId>
+        <version>6.1.3</version>
+        <type>pom</type>
+        <scope>import</scope>
+      </dependency>
+    </dependencies>
+  </dependencyManagement>
+
+  <dependencies>
+    <!-- The nullness annotations (@NullMarked), which Kotlin reads. -->
+    <dependency>
+      <groupId>org.jspecify</groupId>
+      <artifactId>jspecify</artifactId>
+      <version>1.0.1</version>
+    </dependency>
+    <dependency>
+      <groupId>org.junit.jupiter</groupId>
+      <artifactId>junit-jupiter</artifactId>
+      <scope>test</scope>
+    </dependency>
+    <dependency>
+      <groupId>org.jetbrains.kotlin</groupId>
+      <artifactId>kotlin-stdlib</artifactId>
+      <version>${kotlin.version}</version>
+      <scope>test</scope>
+    </dependency>
+    <dependency>
+      <groupId>org.jetbrains.kotlin</groupId>
+      <artifactId>kotlin-test-junit5</artifactId>
+      <version>${kotlin.version}</version>
+      <scope>test</scope>
+    </dependency>
+  </dependencies>
+
+  <build>
+    <plugins>
+      <plugin>
+        <groupId>org.apache.maven.plugins</groupId>
+        <artifactId>maven-enforcer-plugin</artifactId>
+        <version>3.7.0</version>
+        <executions>
+          <execution>
+            <id>enforce</id>
+            <goals>
+              <goal>enforce</goal>
+            </goals>
+            <configuration>
+              <rules>
+                <requireJavaVersion>
+                  <version>[21,)</version>
+                </requireJavaVersion>
+                <requireMavenVersion>
+                  <version>[3.9,)</version>
+                </requireMavenVersion>
+              </rules>
+            </configuration>
+          </execution>
+        </executions>
+      </plugin>
+      <!-- dev.lindera.Version, with the version of the project, which the
+           native library compares with its own when it is loaded. -->
+      <plugin>
+        <groupId>org.codehaus.mojo</groupId>
+        <artifactId>templating-maven-plugin</artifactId>
+        <version>3.2.1</version>
+        <executions>
+          <execution>
+            <id>version</id>
+            <goals>
+              <goal>filter-sources</goal>
+            </goals>
+          </execution>
+        </executions>
+      </plugin>
+      <!-- The tests in Kotlin, compiled before those in Java: they use the
+           library as a Kotlin program does. -->
+      <plugin>
+        <groupId>org.jetbrains.kotlin</groupId>
+        <artifactId>kotlin-maven-plugin</artifactId>
+        <version>${kotlin.version}</version>
+        <configuration>
+          <jvmTarget>21</jvmTarget>
+          <args>
+            <arg>-Werror</arg>
+          </args>
+        </configuration>
+        <executions>
+          <execution>
+            <id>test-compile</id>
+            <phase>test-compile</phase>
+            <goals>
+              <goal>test-compile</goal>
+            </goals>
+            <configuration>
+              <sourceDirs>
+                <sourceDir>${project.basedir}/src/test/kotlin</sourceDir>
+              </sourceDirs>
+            </configuration>
+          </execution>
+        </executions>
+      </plugin>
+      <plugin>
+        <groupId>org.apache.maven.plugins</groupId>
+        <artifactId>maven-compiler-plugin</artifactId>
+        <version>3.16.0</version>
+        <configuration>
+          <release>21</release>
+          <compilerArgs>
+            <arg>-Xlint:all</arg>
+            <arg>-Werror</arg>
+          </compilerArgs>
+        </configuration>
+      </plugin>
+      <!-- -Xcheck:jni checks each call of the native library into the JVM.
+           The native access is enabled, so that Java 24 and later do not
+           warn when the library is loaded. -->
+      <plugin>
+        <groupId>org.apache.maven.plugins</groupId>
+        <artifactId>maven-surefire-plugin</artifactId>
+        <version>3.6.1</version>
+        <configuration>
+          <argLine>-Xcheck:jni --enable-native-access=ALL-UNNAMED ${lindera.test.jvm.args}</argLine>
+          <systemPropertyVariables>
+            <dev.lindera.library.file>${lindera.library.file}</dev.lindera.library.file>
+          </systemPropertyVariables>
+        </configuration>
+      </plugin>
+      <plugin>
+        <groupId>org.apache.maven.plugins</groupId>
+        <artifactId>maven-jar-plugin</artifactId>
+        <version>3.5.1</version>
+        <configuration>
+          <archive>
+            <manifestEntries>
+              <Automatic-Module-Name>dev.lindera</Automatic-Module-Name>
+              <Implementation-Version>${project.version}</Implementation-Version>
+            </manifestEntries>
+          </archive>
+        </configuration>
+      </plugin>
+      <plugin>
+        <groupId>org.apache.maven.plugins</groupId>
+        <artifactId>maven-resources-plugin</artifactId>
+        <version>3.5.0</version>
+      </plugin>
+      <plugin>
+        <groupId>org.apache.maven.plugins</groupId>
+        <artifactId>maven-install-plugin</artifactId>
+        <version>3.2.0</version>
+      </plugin>
+      <!-- The Javadoc of the public API, whose warnings fail the build
+           (make check-docs-lindera-java). -->
+      <plugin>
+        <groupId>org.apache.maven.plugins</groupId>
+        <artifactId>maven-javadoc-plugin</artifactId>
+        <version>3.12.0</version>
+        <configuration>
+          <doclint>all</doclint>
+          <failOnWarnings>true</failOnWarnings>
+          <quiet>true</quiet>
+        </configuration>
+      </plugin>
+      <!-- The format of the Java sources (make lint-lindera-java checks it). -->
+      <plugin>
+        <groupId>com.diffplug.spotless</groupId>
+        <artifactId>spotless-maven-plugin</artifactId>
+        <version>3.12.0</version>
+        <configuration>
+          <java>
+            <includes>
+              <include>src/main/java/**/*.java</include>
+              <include>src/main/java-templates/**/*.java</include>
+              <include>src/test/java/**/*.java</include>
+              <include>examples/**/*.java</include>
+            </includes>
+            <googleJavaFormat>
+              <version>2.0.0</version>
+            </googleJavaFormat>
+          </java>
+        </configuration>
+      </plugin>
+    </plugins>
+  </build>
+
+  <profiles>
+    <!-- The native libraries of the jar: lindera.native.dir holds
+         <os>-<arch>/<library> for each platform, which the jar carries in
+         dev/lindera/native/. scripts/check_lindera_java_package.sh and the
+         release workflow set it. -->
+    <profile>
+      <id>native</id>
+      <activation>
+        <property>
+          <name>lindera.native.dir</name>
+        </property>
+      </activation>
+      <build>
+        <resources>
+          <resource>
+            <directory>${lindera.native.dir}</directory>
+            <targetPath>dev/lindera/native</targetPath>
+          </resource>
+        </resources>
+      </build>
+    </profile>
+  </profiles>
+</project>

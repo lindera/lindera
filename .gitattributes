@@ -10,6 +10,8 @@ scripts/check_lindera_go_module.sh text eol=lf
 scripts/test_lindera_dotnet.sh text eol=lf
 scripts/check_lindera_dotnet_package.sh text eol=lf
 scripts/pack_lindera_dotnet.sh text eol=lf
+scripts/test_lindera_java.sh text eol=lf
+scripts/check_lindera_java_package.sh text eol=lf
 
 # The sources of lindera-go keep LF line endings in every checkout: gofmt
 # writes LF, and the tests compare the pages of the documentation with the
@@ -20,3 +22,8 @@ lindera-go/** text eol=lf
 # `dotnet format --verify-no-changes` checks, and the tests compare the pages
 # of the documentation with the example they quote.
 lindera-dotnet/** text eol=lf
+
+# The Maven Wrapper of lindera-java is a script that Git Bash runs on
+# Windows, which needs LF; and mvnw.cmd, which cmd.exe runs, CRLF.
+lindera-java/mvnw text eol=lf
+lindera-java/mvnw.cmd text eol=crlf

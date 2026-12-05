@@ -13,6 +13,7 @@ Lindera は次の環境変数を読みます。どれも設定しなくても動
 | [`DOCS_RS`](#docs_rs) | 辞書クレートの build script | docs.rs が設定する | 本物の辞書をビルドする |
 | [`LINDERA_CONFIG_FILE`](#lindera_config_file) | `TokenizerBuilder::new()`（`lindera tokenize` とバインディングも） | ファイル | 空の設定 |
 | [`LINDERA_LIBRARY_FILE`](#lindera_library_file) | .NET のバインディング（C の API のライブラリを読み込むとき） | ファイル | パッケージにある、プログラムが動くプラットフォームのライブラリ |
+| [`LINDERA_JAVA_LIBRARY_FILE`](#lindera_java_library_file) | Java のバインディング（ネイティブライブラリを読み込むとき。システムプロパティ `dev.lindera.library.file` があればそちら） | ファイル | jar にある、プログラムが動くプラットフォームのライブラリ |
 | [`LINDERA_DICTIONARIES_DIR`](#lindera_dictionaries_dir) | CLI | ディレクトリ | OS のローカルデータディレクトリの `lindera/dictionaries` |
 | [`RUST_LOG`](#rust_log) | CLI | ログのフィルター | 警告とエラー |
 | [`RUST_LOG_STYLE`](#rust_log) | CLI | 色の設定（`never` など） | 標準エラー出力が端末なら色を付ける |
@@ -223,6 +224,16 @@ export LINDERA_LIBRARY_FILE=/path/to/liblindera.so
 ```
 
 ライブラリを静的にリンクする Native AOT のプログラムは、この変数を読みません。.NET のバインディングの[インストール](../lindera-dotnet/installation.md)を参照してください。
+
+### LINDERA_JAVA_LIBRARY_FILE
+
+Java のバインディング（jar `dev.lindera:lindera`）は、jar がプラットフォームごとに持つライブラリの代わりに、`LINDERA_JAVA_LIBRARY_FILE` が指すファイルからネイティブライブラリを読み込みます。jar にライブラリの無いプラットフォーム（musl の Linux など）や、ソースからビルドしたライブラリ（辞書を埋め込んだものなど）に使います。システムプロパティ `dev.lindera.library.file` があれば、そちらを読みます。無いファイルや読み込めないファイルは、そのファイル名を含むエラーになり、jar のライブラリには戻りません。
+
+```shell
+export LINDERA_JAVA_LIBRARY_FILE=/path/to/liblindera_java.so
+```
+
+このライブラリはクレート `lindera-java` のもので、`LINDERA_LIBRARY_FILE` が指す C の API のライブラリではありません。Java のバインディングの[インストール](../lindera-java/installation.md)を参照してください。
 
 ## CLI の変数
 

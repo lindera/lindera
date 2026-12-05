@@ -90,6 +90,11 @@ CARGO_C_VERSION  = 0.10.28
 # `test-hooks`, which adds the functions the tests alone call.
 LINDERA_C_TEST_FEATURES = embed-ipadic,train,dependency,test-hooks
 
+# The features the JNI library of lindera-java is built with for its tests
+# (the Rust unit tests, clippy, and the tests in Java and Kotlin), for the
+# same reasons.
+LINDERA_JAVA_TEST_FEATURES = embed-ipadic,train,dependency,test-hooks
+
 # Where cargo-c builds lindera-c: a directory of its own, because cargo-c
 # gives the crate the name `lindera` there (see lindera-c/Cargo.toml).
 LINDERA_C_TARGET_DIR = target/capi
@@ -112,7 +117,7 @@ CARGO_CRATES := lindera-crf lindera-dictionary lindera-trainer lindera-ipadic \
 	lindera-binding lindera-cli
 
 # Language bindings with bespoke tooling (explicit targets below).
-BINDING_CRATES := lindera-c lindera-python lindera-nodejs lindera-ruby lindera-php lindera-wasm
+BINDING_CRATES := lindera-c lindera-java lindera-python lindera-nodejs lindera-ruby lindera-php lindera-wasm
 
 # All crates, in the order the aggregate targets should visit them.
 ALL_CRATES := $(CARGO_CRATES) $(BINDING_CRATES)
@@ -199,6 +204,12 @@ clean-venv: ## Remove the lindera-python venv
 clean-%:
 	cargo clean -p $*
 
+# The JNI library of lindera-java is in the target directory of the workspace,
+# and Maven builds in lindera-java/target.
+clean-lindera-java: ## Clean lindera-java build artifacts (the JNI library and Maven's target)
+	cargo clean -p lindera-java
+	rm -rf lindera-java/target
+
 clean-lindera-python: ## Clean lindera-python build artifacts
 	rm -rf lindera-python/target
 	rm -rf lindera-python/dist
@@ -255,6 +266,10 @@ format-%:
 format-lindera-c: ## Format lindera-c (the Rust sources)
 	cargo fmt -p lindera-c
 
+format-lindera-java: ## Format lindera-java (the Rust sources, and the Java sources with google-java-format)
+	cargo fmt -p lindera-java
+	cd lindera-java && ./mvnw -B -ntp -q spotless:apply
+
 format-lindera-go: ## Format lindera-go (gofmt)
 	gofmt -w lindera-go
 
@@ -296,6 +311,15 @@ lint-%:
 lint-lindera-c: ## Lint lindera-c
 	cargo clippy -p lindera-c --features $(LINDERA_C_TEST_FEATURES) --all-targets -- -D warnings
 	cargo clippy -p lindera-c --no-default-features --all-targets -- -D warnings
+
+# The JNI layer with the features of the tests (test-hooks among them, so that
+# clippy lints the hooks) and without any feature, then the format of the
+# Java sources. javac, with the warnings as errors, runs in the build of the
+# tests (test-lindera-java).
+lint-lindera-java: ## Lint lindera-java (clippy, and the format of the Java sources)
+	cargo clippy -p lindera-java --features $(LINDERA_JAVA_TEST_FEATURES) --all-targets -- -D warnings
+	cargo clippy -p lindera-java --no-default-features --all-targets -- -D warnings
+	cd lindera-java && ./mvnw -B -ntp -q spotless:check
 
 # The format alone: `go vet` needs the header of the library, so it runs with
 # the tests (test-lindera-go), which install it.
@@ -421,6 +445,13 @@ check-docs-lindera-c: ## Check rustdoc warnings in lindera-c (public and private
 	$(CHECK_DOCS_BINDING) -p lindera-c --features test-hooks
 	$(CHECK_DOCS_BINDING) -p lindera-c --features test-hooks --document-private-items
 
+# The rustdoc of the JNI layer, then the Javadoc of the Java library, whose
+# warnings fail the build.
+check-docs-lindera-java: ## Check rustdoc warnings in lindera-java (public and private items) and its Javadoc
+	$(CHECK_DOCS_BINDING) -p lindera-java --features test-hooks
+	$(CHECK_DOCS_BINDING) -p lindera-java --features test-hooks --document-private-items
+	cd lindera-java && ./mvnw -B -ntp -q javadoc:javadoc
+
 check-docs-lindera-python: ## Check rustdoc warnings in lindera-python (public and private items)
 	$(CHECK_DOCS_BINDING) -p lindera-python
 	$(CHECK_DOCS_BINDING) -p lindera-python --document-private-items
@@ -505,6 +536,14 @@ test-lindera-go: ## Test lindera-go (go vet + go test against the installed libr
 # that run over the crates do not have it.
 test-lindera-dotnet: ## Test lindera-dotnet (the build, the tests and the package, against the installed library of lindera-c)
 	LINDERA_C_TEST_FEATURES=$(LINDERA_C_TEST_FEATURES) scripts/test_lindera_dotnet.sh
+
+# The tests of the Java binding: the unit tests of the JNI layer, then the
+# tests in Java and in Kotlin with the JNI library built with the features of
+# the tests, then a jar with that library, which a project of its own adds
+# (scripts/test_lindera_java.sh). Needs Java 21 or later; the Maven Wrapper
+# fetches Maven.
+test-lindera-java: ## Test lindera-java (the JNI layer, the tests in Java and Kotlin, and the jar)
+	LINDERA_JAVA_TEST_FEATURES=$(LINDERA_JAVA_TEST_FEATURES) scripts/test_lindera_java.sh
 
 test-lindera-python: setup-venv ## Test lindera-python (Rust unit tests + Python pytest)
 	cargo test -p lindera-python --lib
