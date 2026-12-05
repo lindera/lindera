@@ -65,6 +65,14 @@ public sealed class Dictionary : IDisposable
         return new Dictionary(handle);
     }
 
+    /// <summary>
+    /// A copy of the metadata of the dictionary: what its <c>metadata.json</c>
+    /// holds. The dictionary does not need it, and can be disposed before it.
+    /// The caller disposes it.
+    /// </summary>
+    /// <exception cref="ObjectDisposedException">The dictionary was disposed.</exception>
+    public Metadata GetMetadata() => Metadata.Of(Native.lindera_dictionary_metadata(Handle));
+
     /// <summary>The handle, for a call of the C API; throws after <see cref="Dispose"/>.</summary>
     internal DictionaryHandle Handle
     {

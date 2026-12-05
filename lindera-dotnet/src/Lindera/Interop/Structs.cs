@@ -10,6 +10,14 @@ internal unsafe struct LinderaStr
     public nuint Len;
 }
 
+/// <summary>A <c>LinderaStrs</c>: <see cref="Len"/> strings at <see cref="Ptr"/>, lent by the object they were read from.</summary>
+[StructLayout(LayoutKind.Sequential)]
+internal unsafe struct LinderaStrs
+{
+    public LinderaStr* Ptr;
+    public nuint Len;
+}
+
 /// <summary>A <c>LinderaTokenDependency</c>.</summary>
 [StructLayout(LayoutKind.Sequential)]
 internal struct LinderaTokenDependency

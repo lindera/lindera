@@ -80,6 +80,76 @@ internal sealed class PenaltyHandle : SafeHandle
     }
 }
 
+/// <summary>A <c>LinderaMetadata</c>.</summary>
+internal sealed class MetadataHandle : SafeHandle
+{
+    public MetadataHandle() : base(IntPtr.Zero, ownsHandle: true) { }
+
+    public override bool IsInvalid => handle == IntPtr.Zero;
+
+    protected override bool ReleaseHandle()
+    {
+        Native.lindera_metadata_free(handle);
+        return true;
+    }
+}
+
+/// <summary>A <c>LinderaSchema</c>.</summary>
+internal sealed class SchemaHandle : SafeHandle
+{
+    public SchemaHandle() : base(IntPtr.Zero, ownsHandle: true) { }
+
+    public override bool IsInvalid => handle == IntPtr.Zero;
+
+    protected override bool ReleaseHandle()
+    {
+        Native.lindera_schema_free(handle);
+        return true;
+    }
+}
+
+/// <summary>A <c>LinderaFieldDefinition</c>, which a <see cref="Schema"/> makes for a call and disposes after it.</summary>
+internal sealed class FieldDefinitionHandle : SafeHandle
+{
+    public FieldDefinitionHandle() : base(IntPtr.Zero, ownsHandle: true) { }
+
+    public override bool IsInvalid => handle == IntPtr.Zero;
+
+    protected override bool ReleaseHandle()
+    {
+        Native.lindera_field_definition_free(handle);
+        return true;
+    }
+}
+
+/// <summary>What the handles share.</summary>
+internal static class Handles
+{
+    /// <summary>
+    /// Runs a read of what the library lends from an object (its strings),
+    /// with the object kept from being freed until the read is done: the
+    /// handle of a call keeps it only while the call runs, and the strings
+    /// are valid until it is freed.
+    /// </summary>
+    /// <exception cref="ObjectDisposedException">The handle was disposed.</exception>
+    internal static T Hold<T>(this SafeHandle handle, Func<T> read)
+    {
+        bool added = false;
+        try
+        {
+            handle.DangerousAddRef(ref added);
+            return read();
+        }
+        finally
+        {
+            if (added)
+            {
+                handle.DangerousRelease();
+            }
+        }
+    }
+}
+
 /// <summary>A <c>LinderaTokenizer</c>.</summary>
 internal sealed class TokenizerHandle : SafeHandle
 {
