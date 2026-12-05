@@ -110,6 +110,50 @@ internal static unsafe class TokenCopier
         return tokens;
     }
 
+    /// <summary>Copies the surfaces of a text, with their UTF-16 offsets.</summary>
+    /// <param name="list">The surfaces, from a result that is not freed yet.</param>
+    /// <param name="text">The UTF-8 the library tokenized.</param>
+    internal static SurfaceToken[] Surfaces(in LinderaSurfaces list, ReadOnlySpan<byte> text)
+    {
+        int n = checked((int)list.Len);
+        if (n == 0)
+        {
+            return [];
+        }
+        var offsets = new Utf16Offsets(text);
+        var surfaces = new SurfaceToken[n];
+        for (int i = 0; i < n; i++)
+        {
+            LinderaSurface* s = &list.Surfaces[i];
+            CheckInside(s->Surface, list.Arena.Ptr, list.Arena.Len);
+            int byteStart = checked((int)s->ByteStart);
+            int byteEnd = checked((int)s->ByteEnd);
+            int start = offsets.Start(byteStart);
+            int end = Math.Max(start, offsets.End(byteEnd));
+            surfaces[i] = new SurfaceToken(Utf8Arg.ToManaged(s->Surface), start, end, byteStart, byteEnd);
+        }
+        return surfaces;
+    }
+
+    /// <summary>Copies the N best tokenizations of a text: the bytes of the details of each are copied apart, so that the tokens of one do not keep those of the others.</summary>
+    /// <param name="list">The tokenizations, from a result that is not freed yet.</param>
+    /// <param name="text">The UTF-8 the library tokenized.</param>
+    internal static NBestResult[] NBest(in LinderaNbest list, ReadOnlySpan<byte> text)
+    {
+        int n = checked((int)list.Len);
+        if (n == 0)
+        {
+            return [];
+        }
+        var results = new NBestResult[n];
+        for (int i = 0; i < n; i++)
+        {
+            LinderaNbestResult* r = &list.Results[i];
+            results[i] = new NBestResult(Tokens(r->Tokens, text), r->Cost);
+        }
+        return results;
+    }
+
     private static Dependency DependencyOf(LinderaTokenDependency* d) => new(
         d->Score,
         checked((int)d->Sentence),

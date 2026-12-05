@@ -124,6 +124,22 @@ public sealed class Token
     public override string ToString() => Surface;
 }
 
+/// <summary>
+/// A token without its details: its surface form and where it is in the
+/// text. <see cref="Tokenizer.TokenizeSurfaces"/> gives them.
+/// </summary>
+/// <param name="Surface">The surface form: the text of the token, after the filters.</param>
+/// <param name="Start">Where the token starts in the text, as an index of the .NET string (as <see cref="Token.Start"/>).</param>
+/// <param name="End">Where the token ends in the text (exclusive), as an index of the .NET string.</param>
+/// <param name="ByteStart">Where the token starts in the UTF-8 of the text, in bytes.</param>
+/// <param name="ByteEnd">Where the token ends in the UTF-8 of the text (exclusive), in bytes.</param>
+public readonly record struct SurfaceToken(string Surface, int Start, int End, int ByteStart, int ByteEnd);
+
+/// <summary>One of the N best tokenizations of a text. <see cref="Tokenizer.TokenizeNBest"/> gives them, the best first.</summary>
+/// <param name="Tokens">The tokens of this tokenization.</param>
+/// <param name="Cost">Its cost: the lower, the better.</param>
+public sealed record NBestResult(IReadOnlyList<Token> Tokens, long Cost);
+
 /// <summary>The bunsetsu of a token and what that bunsetsu depends on, which the token filter <c>japanese_dependency</c> writes.</summary>
 /// <param name="Score">The score of the decision that attached the bunsetsu to its head.</param>
 /// <param name="Sentence">The number of the sentence in the text, from 0.</param>

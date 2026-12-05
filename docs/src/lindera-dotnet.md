@@ -3,11 +3,13 @@
 Lindera .NET is the .NET binding of the Lindera morphological analysis engine: the package `Lindera` on nuget.org, which calls the C API of Lindera ([Lindera C](./lindera-c.md)) through source-generated P/Invoke. C#, F# and the other .NET languages use it.
 
 > [!NOTE]
-> The binding is experimental, as the C API it calls is ([Lindera C](./lindera-c.md)). This version tokenizes with a builder, character filters and token filters; the rest of the C API (modes, user dictionaries, N-best results, batches, the metadata and the schema, building dictionaries, training) is added in the next steps of [issue 1541](https://github.com/lindera/lindera/issues/1541).
+> The binding is experimental, as the C API it calls is ([Lindera C](./lindera-c.md)). This version tokenizes: with a builder or from a dictionary that is loaded, with modes, user dictionaries, character filters and token filters, and as the surfaces alone, the N best tokenizations, or several texts in one call. The rest of the C API (the metadata and the schema, building dictionaries, training) is added in the next steps of [issue 1541](https://github.com/lindera/lindera/issues/1541).
 
 ## Features
 
 - **Multi-language support**: Tokenize Japanese (IPADIC, IPADIC NEologd, UniDic, JUMAN, SudachiDict), Korean (ko-dic), and Chinese (CC-CEDICT, Jieba) text
+- **Modes and user dictionaries**: The normal mode and the decompose mode with its penalty, and words a program adds to those of a dictionary
+- **N-best results and batches**: The N best tokenizations of a text, and several texts in one call, on threads of the library
 - **Text processing pipeline**: Compose character filters and token filters, with their arguments as JSON
 - **Dependency analysis**: The token filter `japanese_dependency` writes the bunsetsu of each token and what it depends on
 - **Tokens as .NET values**: A tokenization returns a list of objects, with nothing to dispose, and offsets that index the .NET string
@@ -26,7 +28,7 @@ The package targets .NET 10, and runs on .NET 10 and later.
 
 ### Lifetimes
 
-A `Tokenizer`, a `TokenizerBuilder` and a `Dictionary` hold memory of the library, which `Dispose` frees; `using` disposes them at the end of a scope. One that is not disposed is freed when the garbage collector finds it, but the garbage collector does not see the memory of the library, so a program that makes many of them disposes them. A call after `Dispose` throws `ObjectDisposedException`, and a second `Dispose` does nothing.
+A `Tokenizer`, a `TokenizerBuilder`, a `Dictionary` and a `UserDictionary` hold memory of the library, which `Dispose` frees; `using` disposes them at the end of a scope. One that is not disposed is freed when the garbage collector finds it, but the garbage collector does not see the memory of the library, so a program that makes many of them disposes them. A call after `Dispose` throws `ObjectDisposedException`, and a second `Dispose` does nothing.
 
 The tokens of a result are .NET values: the result of the library is freed before `Tokenize` returns. The details of a token (`Details`) are made strings when they are first read; until then the token keeps the bytes of the tokens of its text, which the tokens of one call share.
 
@@ -67,7 +69,9 @@ What .NET can tell before it calls the library throws the exceptions of .NET: `A
 
 Threads may tokenize with one `Tokenizer` at the same time, and their calls run in parallel. A tokenizer of the library serves one call at a time, so the `Tokenizer` keeps copies of it, which share the dictionary: it makes one when a call finds none free, up to the number of processors (`Environment.ProcessorCount` when the tokenizer was made), and a call beyond that waits for a copy. A call that runs when the tokenizer is disposed finishes; a call that waits for a copy throws `ObjectDisposedException`.
 
-Threads may use one `Dictionary` at the same time, and share a `TokenizerBuilder`, whose calls take turns.
+The methods that tokenize several texts in one call (`TokenizeBatch` and the like) run on threads of the library, on the first tokenizer of the library, which keeps those threads, so the batches of one tokenizer take turns.
+
+Threads may use one `Dictionary` and one `UserDictionary` at the same time, and share a `TokenizerBuilder`, whose calls take turns. A `Mode` and a `Penalty` are values, which hold nothing of the library.
 
 ### Versions
 
@@ -79,3 +83,5 @@ Threads may use one `Dictionary` at the same time, and share a `TokenizerBuilder
 
 - [Installation](./lindera-dotnet/installation.md) -- Adding the package, the platforms, and a library of one's own
 - [Quick Start](./lindera-dotnet/quickstart.md) -- A program that tokenizes
+- [Tokenizer API](./lindera-dotnet/tokenizer_api.md) -- The dictionary, the mode, the builder, the tokenizer and the tokens
+- [Text Processing Pipeline](./lindera-dotnet/text_processing_pipeline.md) -- Character filters and token filters

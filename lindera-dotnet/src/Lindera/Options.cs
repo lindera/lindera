@@ -1,0 +1,44 @@
+namespace Lindera;
+
+// What a method can be told and does not need is in an options type, whose
+// properties are init-only and default to what the library does: adding a
+// property later keeps the programs built against an earlier version
+// working, which adding a parameter with a default value does not.
+
+/// <summary>The settings of <see cref="Tokenizer.Create"/>.</summary>
+public sealed record TokenizerOptions
+{
+    /// <summary>The mode; the normal mode by default.</summary>
+    public Mode Mode { get; init; }
+
+    /// <summary>A user dictionary, of which the tokenizer keeps a copy; none by default.</summary>
+    public UserDictionary? UserDictionary { get; init; }
+
+    /// <summary>
+    /// The left-space penalty (Korean), as JSON: <c>false</c> for none,
+    /// <c>true</c> for the rules the dictionary ships, or an object with
+    /// rules, such as <c>{"rules":[{"pos":["JKS"],"cost":6000}]}</c>. Null,
+    /// the default, is the rules of the dictionary, if it ships any.
+    /// </summary>
+    public string? SpacePenaltyJson { get; init; }
+}
+
+/// <summary>The settings of <see cref="Tokenizer.TokenizeNBest"/> and <see cref="Tokenizer.TokenizeNBestBatch"/>.</summary>
+public sealed record NBestOptions
+{
+    /// <summary>Whether a tokenization whose word boundaries are those of one before it is left out.</summary>
+    public bool Unique { get; init; }
+
+    /// <summary>When set, the tokenizations that cost more than the best one plus this are left out.</summary>
+    public long? CostThreshold { get; init; }
+}
+
+/// <summary>The settings of the methods that tokenize several texts in one call.</summary>
+public sealed record BatchOptions
+{
+    /// <summary>
+    /// The number of threads of the library the texts are tokenized on; 0,
+    /// the default, is the number of threads the system reports.
+    /// </summary>
+    public int MaxThreads { get; init; }
+}

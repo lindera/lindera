@@ -70,7 +70,81 @@ internal static unsafe partial class Native
     [LibraryImport(Library)]
     internal static partial LinderaStr lindera_dictionary_metadata_encoding(DictionaryHandle dictionary);
 
+    // ── User dictionaries ────────────────────────────────────────────────
+
+    [LibraryImport(Library)]
+    internal static partial uint lindera_user_dictionary_load_for(byte* uri, nuint uriLen, DictionaryHandle dictionary, out UserDictionaryHandle userDictionary, out nint error);
+
+    [LibraryImport(Library)]
+    internal static partial void lindera_user_dictionary_free(nint userDictionary);
+
+    // ── Modes and penalties ──────────────────────────────────────────────
+
+    [LibraryImport(Library)]
+    internal static partial PenaltyHandle lindera_penalty_new();
+
+    [LibraryImport(Library)]
+    internal static partial void lindera_penalty_free(nint penalty);
+
+    [LibraryImport(Library)]
+    internal static partial nuint lindera_penalty_kanji_penalty_length_threshold(PenaltyHandle penalty);
+
+    [LibraryImport(Library)]
+    internal static partial int lindera_penalty_kanji_penalty_length_penalty(PenaltyHandle penalty);
+
+    [LibraryImport(Library)]
+    internal static partial nuint lindera_penalty_other_penalty_length_threshold(PenaltyHandle penalty);
+
+    [LibraryImport(Library)]
+    internal static partial int lindera_penalty_other_penalty_length_penalty(PenaltyHandle penalty);
+
+    [LibraryImport(Library)]
+    internal static partial uint lindera_penalty_set_kanji_penalty_length_threshold(PenaltyHandle penalty, nuint threshold, out nint error);
+
+    [LibraryImport(Library)]
+    internal static partial uint lindera_penalty_set_kanji_penalty_length_penalty(PenaltyHandle penalty, int cost, out nint error);
+
+    [LibraryImport(Library)]
+    internal static partial uint lindera_penalty_set_other_penalty_length_threshold(PenaltyHandle penalty, nuint threshold, out nint error);
+
+    [LibraryImport(Library)]
+    internal static partial uint lindera_penalty_set_other_penalty_length_penalty(PenaltyHandle penalty, int cost, out nint error);
+
+    [LibraryImport(Library)]
+    internal static partial ModeHandle lindera_mode_normal();
+
+    [LibraryImport(Library)]
+    internal static partial ModeHandle lindera_mode_decompose(PenaltyHandle penalty);
+
+    /// <summary><c>lindera_mode_decompose</c> with no penalty: the decompose mode with the default one.</summary>
+    [LibraryImport(Library, EntryPoint = "lindera_mode_decompose")]
+    internal static partial ModeHandle lindera_mode_decompose_default(nint noPenalty);
+
+    [LibraryImport(Library)]
+    internal static partial uint lindera_mode_from_str(byte* name, nuint nameLen, out ModeHandle mode, out nint error);
+
+    [LibraryImport(Library)]
+    internal static partial void lindera_mode_free(nint mode);
+
+    [LibraryImport(Library)]
+    internal static partial byte* lindera_mode_name(ModeHandle mode);
+
+    [LibraryImport(Library)]
+    internal static partial PenaltyHandle lindera_mode_penalty(ModeHandle mode);
+
+    [LibraryImport(Library)]
+    internal static partial byte lindera_mode_is_normal(ModeHandle mode);
+
+    [LibraryImport(Library)]
+    internal static partial byte lindera_mode_is_decompose(ModeHandle mode);
+
+    [LibraryImport(Library)]
+    internal static partial byte lindera_mode_equals(ModeHandle a, ModeHandle b);
+
     // ── The builder ──────────────────────────────────────────────────────
+
+    [LibraryImport(Library)]
+    internal static partial uint lindera_tokenizer_builder_set_mode(TokenizerBuilderHandle builder, ModeHandle mode, out nint error);
 
     [LibraryImport(Library)]
     internal static partial uint lindera_tokenizer_builder_new(out TokenizerBuilderHandle builder, out nint error);
@@ -115,6 +189,28 @@ internal static unsafe partial class Native
     internal static partial uint lindera_tokenizer_builder_build(TokenizerBuilderHandle builder, out TokenizerHandle tokenizer, out nint error);
 
     // ── Tokenizers ───────────────────────────────────────────────────────
+
+    [LibraryImport(Library)]
+    internal static partial uint lindera_tokenizer_new(DictionaryHandle dictionary, ModeHandle mode, UserDictionaryHandle userDictionary, byte* spacePenaltyJson, nuint spacePenaltyJsonLen, out TokenizerHandle tokenizer, out nint error);
+
+    /// <summary><c>lindera_tokenizer_new</c> without a user dictionary (null).</summary>
+    [LibraryImport(Library, EntryPoint = "lindera_tokenizer_new")]
+    internal static partial uint lindera_tokenizer_new_without_user_dictionary(DictionaryHandle dictionary, ModeHandle mode, nint noUserDictionary, byte* spacePenaltyJson, nuint spacePenaltyJsonLen, out TokenizerHandle tokenizer, out nint error);
+
+    [LibraryImport(Library)]
+    internal static partial uint lindera_tokenizer_tokenize_surfaces(TokenizerHandle tokenizer, byte* text, nuint textLen, out nint result, LinderaSurfaces* surfaces, out nint error);
+
+    [LibraryImport(Library)]
+    internal static partial uint lindera_tokenizer_tokenize_nbest(TokenizerHandle tokenizer, byte* text, nuint textLen, nuint n, byte unique, long* costThreshold, out nint result, LinderaNbest* nbest, out nint error);
+
+    [LibraryImport(Library)]
+    internal static partial uint lindera_tokenizer_tokenize_batch(TokenizerHandle tokenizer, LinderaStr* texts, nuint textsLen, nuint maxThreads, out nint result, LinderaTokensBatch* batch, out nint error);
+
+    [LibraryImport(Library)]
+    internal static partial uint lindera_tokenizer_tokenize_surfaces_batch(TokenizerHandle tokenizer, LinderaStr* texts, nuint textsLen, nuint maxThreads, out nint result, LinderaSurfacesBatch* batch, out nint error);
+
+    [LibraryImport(Library)]
+    internal static partial uint lindera_tokenizer_tokenize_nbest_batch(TokenizerHandle tokenizer, LinderaStr* texts, nuint textsLen, nuint n, byte unique, long* costThreshold, nuint maxThreads, out nint result, LinderaNbestBatch* batch, out nint error);
 
     [LibraryImport(Library)]
     internal static partial uint lindera_tokenizer_clone(TokenizerHandle tokenizer, out TokenizerHandle copy, out nint error);

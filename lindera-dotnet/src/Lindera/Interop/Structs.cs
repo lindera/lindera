@@ -44,3 +44,61 @@ internal unsafe struct LinderaTokens
     public nuint Len;
     public LinderaStr Arena;
 }
+
+/// <summary>A <c>LinderaSurface</c>: a token without its details.</summary>
+[StructLayout(LayoutKind.Sequential)]
+internal struct LinderaSurface
+{
+    public LinderaStr Surface;
+    public nuint ByteStart;
+    public nuint ByteEnd;
+}
+
+/// <summary>A <c>LinderaSurfaces</c>: the surfaces of a text.</summary>
+[StructLayout(LayoutKind.Sequential)]
+internal unsafe struct LinderaSurfaces
+{
+    public LinderaSurface* Surfaces;
+    public nuint Len;
+    public LinderaStr Arena;
+}
+
+/// <summary>A <c>LinderaNbestResult</c>: one of the N best tokenizations of a text.</summary>
+[StructLayout(LayoutKind.Sequential)]
+internal struct LinderaNbestResult
+{
+    public LinderaTokens Tokens;
+    public long Cost;
+}
+
+/// <summary>A <c>LinderaNbest</c>: the N best tokenizations of a text.</summary>
+[StructLayout(LayoutKind.Sequential)]
+internal unsafe struct LinderaNbest
+{
+    public LinderaNbestResult* Results;
+    public nuint Len;
+}
+
+/// <summary>A <c>LinderaTokensBatch</c>: the tokens of several texts.</summary>
+[StructLayout(LayoutKind.Sequential)]
+internal unsafe struct LinderaTokensBatch
+{
+    public LinderaTokens* Texts;
+    public nuint Len;
+}
+
+/// <summary>A <c>LinderaSurfacesBatch</c>: the surfaces of several texts.</summary>
+[StructLayout(LayoutKind.Sequential)]
+internal unsafe struct LinderaSurfacesBatch
+{
+    public LinderaSurfaces* Texts;
+    public nuint Len;
+}
+
+/// <summary>A <c>LinderaNbestBatch</c>: the N best tokenizations of several texts.</summary>
+[StructLayout(LayoutKind.Sequential)]
+internal unsafe struct LinderaNbestBatch
+{
+    public LinderaNbest* Texts;
+    public nuint Len;
+}

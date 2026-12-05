@@ -22,7 +22,7 @@ public partial class CApiTests
         ["lindera_field_definition_new"] = "a schema is made from its field names; a field definition is read from a schema, never made",
     };
 
-    /// <summary>The functions the package does not declare yet: pull requests 2 to 4 of Issue 1541 wrap them, and empty the list.</summary>
+    /// <summary>The functions the package does not declare yet: pull requests 3 and 4 of Issue 1541 wrap them, and empty the list.</summary>
     private static readonly HashSet<string> NotYetWrapped =
     [
         "lindera_dictionary_build", "lindera_dictionary_metadata",
@@ -36,24 +36,15 @@ public partial class CApiTests
         "lindera_metadata_set_encoding", "lindera_metadata_set_flexible_csv", "lindera_metadata_set_name",
         "lindera_metadata_set_skip_invalid_cost_or_id", "lindera_metadata_set_user_dictionary_schema", "lindera_metadata_skip_invalid_cost_or_id",
         "lindera_metadata_space_penalty_json", "lindera_metadata_user_dictionary_schema",
-        "lindera_mode_decompose", "lindera_mode_equals", "lindera_mode_free", "lindera_mode_from_str", "lindera_mode_is_decompose",
-        "lindera_mode_is_normal", "lindera_mode_name", "lindera_mode_normal", "lindera_mode_penalty",
-        "lindera_penalty_free", "lindera_penalty_kanji_penalty_length_penalty", "lindera_penalty_kanji_penalty_length_threshold",
-        "lindera_penalty_new", "lindera_penalty_other_penalty_length_penalty", "lindera_penalty_other_penalty_length_threshold",
-        "lindera_penalty_set_kanji_penalty_length_penalty", "lindera_penalty_set_kanji_penalty_length_threshold",
-        "lindera_penalty_set_other_penalty_length_penalty", "lindera_penalty_set_other_penalty_length_threshold",
         "lindera_schema_custom_fields", "lindera_schema_default", "lindera_schema_field_by_name", "lindera_schema_field_count",
         "lindera_schema_field_index", "lindera_schema_field_name", "lindera_schema_fields", "lindera_schema_free", "lindera_schema_new",
         "lindera_schema_validate_record",
-        "lindera_tokenizer_builder_set_mode", "lindera_tokenizer_new", "lindera_tokenizer_tokenize_batch", "lindera_tokenizer_tokenize_nbest",
-        "lindera_tokenizer_tokenize_nbest_batch", "lindera_tokenizer_tokenize_surfaces", "lindera_tokenizer_tokenize_surfaces_batch",
         "lindera_trainer_config_free", "lindera_trainer_config_new", "lindera_trainer_config_set_char_def", "lindera_trainer_config_set_corpus",
         "lindera_trainer_config_set_elastic_net_l1_ratio", "lindera_trainer_config_set_eta", "lindera_trainer_config_set_feature_def",
         "lindera_trainer_config_set_lambda", "lindera_trainer_config_set_max_iter", "lindera_trainer_config_set_max_threads",
         "lindera_trainer_config_set_output", "lindera_trainer_config_set_regularization", "lindera_trainer_config_set_rewrite_def",
         "lindera_trainer_config_set_seed", "lindera_trainer_config_set_unk_def", "lindera_trainer_export", "lindera_trainer_train",
-        "lindera_user_dictionary_build", "lindera_user_dictionary_build_for", "lindera_user_dictionary_free", "lindera_user_dictionary_load",
-        "lindera_user_dictionary_load_for",
+        "lindera_user_dictionary_build", "lindera_user_dictionary_build_for", "lindera_user_dictionary_load",
     ];
 
     /// <summary>The constants of the header, and their values in the package; null for one the package does not need, with the reason in the comment.</summary>
