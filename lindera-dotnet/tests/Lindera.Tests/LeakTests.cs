@@ -138,6 +138,64 @@ public class LeakTests
     }
 
     [Fact]
+    public void The_results_of_the_other_forms_are_freed()
+    {
+        SkipUnlessLinux();
+        using Tokenizer tokenizer = TestSupport.IpadicTokenizer();
+        string text = string.Concat(Enumerable.Repeat("すもももももももものうち。", 6));
+        string[] texts = [text, text, text, text];
+        long grown = Growth(3000, () =>
+        {
+            tokenizer.TokenizeSurfaces(text);
+            tokenizer.TokenizeNBest(text, 3);
+            tokenizer.TokenizeBatch(texts, new BatchOptions { MaxThreads = 1 });
+            tokenizer.TokenizeSurfacesBatch(texts, new BatchOptions { MaxThreads = 1 });
+            tokenizer.TokenizeNBestBatch(texts, 2, options: new BatchOptions { MaxThreads = 1 });
+        });
+        Assert.True(grown < 32 * Mebibyte, $"the memory grew by {grown / (double)Mebibyte:F1} MiB over 3000 rounds of the other forms: their results are not freed");
+    }
+
+    [Fact]
+    public void Modes_and_penalties_are_freed()
+    {
+        SkipUnlessLinux();
+        Mode custom = Mode.DecomposeWith(new Penalty(2, 3000, 4, 1700));
+        long grown = Growth(200000, () =>
+        {
+            _ = custom.Equals(Mode.Decompose);
+            _ = Mode.Decompose.Penalty;
+            _ = Penalty.Default;
+            _ = Mode.Decompose.ToString();
+        });
+        Assert.True(grown < 32 * Mebibyte, $"the memory grew by {grown / (double)Mebibyte:F1} MiB over 200000 rounds of modes: the modes or the penalties are not freed");
+    }
+
+    [Fact]
+    public void Penalties_are_freed()
+    {
+        // A penalty of the library is a few tens of bytes: 2000000 of them
+        // grow the memory by about 90 MiB when they are not freed.
+        SkipUnlessLinux();
+        long grown = Growth(2000000, () => _ = Penalty.Default);
+        Assert.True(grown < 32 * Mebibyte, $"the memory grew by {grown / (double)Mebibyte:F1} MiB over 2000000 penalties: they are not freed");
+    }
+
+    [Fact]
+    public void User_dictionaries_and_tokenizers_made_from_a_dictionary_are_freed()
+    {
+        SkipUnlessLinux();
+        using Dictionary dictionary = Dictionary.Load("embedded://ipadic");
+        string file = TestSupport.RepositoryFile("resources", "user_dict", "ipadic_simple_userdic.csv");
+        long grown = Growth(2000, () =>
+        {
+            using UserDictionary user = UserDictionary.LoadFor(file, dictionary);
+            using Tokenizer tokenizer = Tokenizer.Create(dictionary, new TokenizerOptions { Mode = Mode.Decompose, UserDictionary = user });
+            tokenizer.Tokenize("東京スカイツリー");
+        });
+        Assert.True(grown < 64 * Mebibyte, $"the memory grew by {grown / (double)Mebibyte:F1} MiB over 2000 user dictionaries and tokenizers: they are not freed");
+    }
+
+    [Fact]
     public void Copies_of_a_tokenizer_are_freed_with_it()
     {
         SkipUnlessLinux();

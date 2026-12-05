@@ -38,6 +38,48 @@ internal sealed class TokenizerBuilderHandle : SafeHandle
     }
 }
 
+/// <summary>A <c>LinderaUserDictionary</c>.</summary>
+internal sealed class UserDictionaryHandle : SafeHandle
+{
+    public UserDictionaryHandle() : base(IntPtr.Zero, ownsHandle: true) { }
+
+    public override bool IsInvalid => handle == IntPtr.Zero;
+
+    protected override bool ReleaseHandle()
+    {
+        Native.lindera_user_dictionary_free(handle);
+        return true;
+    }
+}
+
+/// <summary>A <c>LinderaMode</c>, which a <see cref="Mode"/> makes for a call and disposes after it.</summary>
+internal sealed class ModeHandle : SafeHandle
+{
+    public ModeHandle() : base(IntPtr.Zero, ownsHandle: true) { }
+
+    public override bool IsInvalid => handle == IntPtr.Zero;
+
+    protected override bool ReleaseHandle()
+    {
+        Native.lindera_mode_free(handle);
+        return true;
+    }
+}
+
+/// <summary>A <c>LinderaPenalty</c>, which a <see cref="Penalty"/> makes for a call and disposes after it.</summary>
+internal sealed class PenaltyHandle : SafeHandle
+{
+    public PenaltyHandle() : base(IntPtr.Zero, ownsHandle: true) { }
+
+    public override bool IsInvalid => handle == IntPtr.Zero;
+
+    protected override bool ReleaseHandle()
+    {
+        Native.lindera_penalty_free(handle);
+        return true;
+    }
+}
+
 /// <summary>A <c>LinderaTokenizer</c>.</summary>
 internal sealed class TokenizerHandle : SafeHandle
 {

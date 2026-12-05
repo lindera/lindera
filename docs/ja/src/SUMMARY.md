@@ -85,6 +85,8 @@
 - [Lindera .NET](./lindera-dotnet.md)
     - [インストール](./lindera-dotnet/installation.md)
     - [クイックスタート](./lindera-dotnet/quickstart.md)
+    - [トークナイザー API](./lindera-dotnet/tokenizer_api.md)
+    - [テキスト処理パイプライン](./lindera-dotnet/text_processing_pipeline.md)
 
 - [Lindera Python](./lindera-python.md)
     - [インストール](./lindera-python/installation.md)

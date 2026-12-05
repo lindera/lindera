@@ -1,3 +1,4 @@
+using System.Runtime.InteropServices;
 using Lindera.Interop;
 
 namespace Lindera;
@@ -74,8 +75,361 @@ public sealed class Tokenizer : IDisposable
         }
     }
 
+    /// <summary>
+    /// Makes a tokenizer from a dictionary that is loaded, without a
+    /// builder: the mode, a user dictionary and the left-space penalty are in
+    /// the options. The tokenizer takes what it needs of the dictionary and
+    /// of the user dictionary, which can be disposed before it. It has no
+    /// filters; a <see cref="TokenizerBuilder"/> makes one with filters.
+    /// </summary>
+    /// <exception cref="ArgumentNullException"><paramref name="dictionary"/> is null.</exception>
+    /// <exception cref="ArgumentOutOfRangeException">The penalty of the mode has a negative threshold.</exception>
+    /// <exception cref="ObjectDisposedException">The dictionary or the user dictionary was disposed.</exception>
+    /// <exception cref="LinderaException">The penalty JSON is not valid, or the dictionary cannot hold a word of the user dictionary.</exception>
+    public static Tokenizer Create(Dictionary dictionary, TokenizerOptions? options = null)
+    {
+        ArgumentNullException.ThrowIfNull(dictionary);
+        LinderaLibrary.EnsureCompatible();
+        options ??= new TokenizerOptions();
+        using ModeHandle mode = options.Mode.ToHandle(nameof(options));
+        using var penalty = new Utf8Arg(options.SpacePenaltyJson, nameof(options));
+        uint status;
+        TokenizerHandle handle;
+        nint error;
+        unsafe
+        {
+            fixed (byte* p = penalty)
+            {
+                status = options.UserDictionary is { } user
+                    ? Native.lindera_tokenizer_new(dictionary.Handle, mode, user.Handle, p, penalty.Length, out handle, out error)
+                    : Native.lindera_tokenizer_new_without_user_dictionary(dictionary.Handle, mode, 0, p, penalty.Length, out handle, out error);
+            }
+        }
+        if (status != 0)
+        {
+            handle.Dispose();
+            LinderaException.ThrowIfFailed(status, error);
+        }
+        return new Tokenizer(handle);
+    }
+
+    /// <summary>
+    /// Tokenizes a text and returns the surfaces of its tokens alone, with
+    /// where they are, without their details: the fast way for a program that
+    /// needs the words and no part of speech. The surfaces are those
+    /// <see cref="Tokenize"/> gives.
+    /// </summary>
+    /// <exception cref="ArgumentNullException"><paramref name="text"/> is null.</exception>
+    /// <exception cref="ArgumentException"><paramref name="text"/> has a lone surrogate.</exception>
+    /// <exception cref="ObjectDisposedException">The tokenizer was disposed.</exception>
+    /// <exception cref="LinderaException">The library failed.</exception>
+    public IReadOnlyList<SurfaceToken> TokenizeSurfaces(string text)
+    {
+        ArgumentNullException.ThrowIfNull(text);
+        using var arg = new Utf8Arg(text, nameof(text));
+        TokenizerHandle handle = pool.Borrow(this);
+        uint status;
+        nint result;
+        nint error;
+        LinderaSurfaces list;
+        try
+        {
+            unsafe
+            {
+                fixed (byte* p = arg)
+                {
+                    status = Native.lindera_tokenizer_tokenize_surfaces(handle, p, arg.Length, out result, &list, out error);
+                }
+            }
+        }
+        finally
+        {
+            pool.GiveBack(handle);
+        }
+        LinderaException.ThrowIfFailed(status, error);
+        try
+        {
+            return TokenCopier.Surfaces(list, arg.Bytes);
+        }
+        finally
+        {
+            Native.lindera_result_free(result);
+        }
+    }
+
+    /// <summary>
+    /// Tokenizes a text and returns up to <paramref name="n"/> of its best
+    /// tokenizations, the best first, each with its cost. The first is what
+    /// <see cref="Tokenize"/> gives.
+    /// </summary>
+    /// <exception cref="ArgumentNullException"><paramref name="text"/> is null.</exception>
+    /// <exception cref="ArgumentOutOfRangeException"><paramref name="n"/> is negative.</exception>
+    /// <exception cref="ArgumentException"><paramref name="text"/> has a lone surrogate.</exception>
+    /// <exception cref="ObjectDisposedException">The tokenizer was disposed.</exception>
+    /// <exception cref="LinderaException">The library failed.</exception>
+    public IReadOnlyList<NBestResult> TokenizeNBest(string text, int n, NBestOptions? options = null)
+    {
+        ArgumentNullException.ThrowIfNull(text);
+        ArgumentOutOfRangeException.ThrowIfNegative(n);
+        options ??= new NBestOptions();
+        using var arg = new Utf8Arg(text, nameof(text));
+        long threshold = options.CostThreshold.GetValueOrDefault();
+        TokenizerHandle handle = pool.Borrow(this);
+        uint status;
+        nint result;
+        nint error;
+        LinderaNbest list;
+        try
+        {
+            unsafe
+            {
+                fixed (byte* p = arg)
+                {
+                    status = Native.lindera_tokenizer_tokenize_nbest(
+                        handle, p, arg.Length, (nuint)n, options.Unique ? (byte)1 : (byte)0,
+                        options.CostThreshold.HasValue ? &threshold : null, out result, &list, out error);
+                }
+            }
+        }
+        finally
+        {
+            pool.GiveBack(handle);
+        }
+        LinderaException.ThrowIfFailed(status, error);
+        try
+        {
+            return TokenCopier.NBest(list, arg.Bytes);
+        }
+        finally
+        {
+            Native.lindera_result_free(result);
+        }
+    }
+
+    /// <summary>
+    /// Tokenizes several texts in one call, on threads of the library, and
+    /// returns the tokens of each, in the order of the texts: for each text
+    /// what <see cref="Tokenize"/> gives. The calls of one tokenizer that
+    /// tokenize several texts take turns.
+    /// </summary>
+    /// <exception cref="ArgumentNullException"><paramref name="texts"/> or one of them is null.</exception>
+    /// <exception cref="ArgumentOutOfRangeException">The number of threads is negative.</exception>
+    /// <exception cref="ArgumentException">A text has a lone surrogate.</exception>
+    /// <exception cref="ObjectDisposedException">The tokenizer was disposed.</exception>
+    /// <exception cref="LinderaException">The library failed on a text: the first that fails, in the order of the texts.</exception>
+    public IReadOnlyList<IReadOnlyList<Token>> TokenizeBatch(IReadOnlyList<string> texts, BatchOptions? options = null)
+    {
+        nuint threads = ThreadsOf(options);
+        using var utf8 = new Utf8Texts(texts, nameof(texts));
+        uint status;
+        nint result;
+        nint error;
+        LinderaTokensBatch batch;
+        using (var input = new BatchInput(pool, this, utf8))
+        {
+            unsafe
+            {
+                status = Native.lindera_tokenizer_tokenize_batch(input.Handle, input.Texts, input.Count, threads, out result, &batch, out error);
+            }
+        }
+        LinderaException.ThrowIfFailed(status, error);
+        try
+        {
+            CheckCount(batch.Len, utf8.Count);
+            var output = new IReadOnlyList<Token>[utf8.Count];
+            unsafe
+            {
+                for (int i = 0; i < output.Length; i++)
+                {
+                    output[i] = TokenCopier.Tokens(batch.Texts[i], utf8.Text(i));
+                }
+            }
+            return output;
+        }
+        finally
+        {
+            Native.lindera_result_free(result);
+        }
+    }
+
+    /// <summary>
+    /// Tokenizes several texts in one call, as <see cref="TokenizeBatch"/>
+    /// does, and returns the surfaces of each, as
+    /// <see cref="TokenizeSurfaces"/> gives them.
+    /// </summary>
+    /// <exception cref="ArgumentNullException"><paramref name="texts"/> or one of them is null.</exception>
+    /// <exception cref="ArgumentOutOfRangeException">The number of threads is negative.</exception>
+    /// <exception cref="ArgumentException">A text has a lone surrogate.</exception>
+    /// <exception cref="ObjectDisposedException">The tokenizer was disposed.</exception>
+    /// <exception cref="LinderaException">The library failed on a text.</exception>
+    public IReadOnlyList<IReadOnlyList<SurfaceToken>> TokenizeSurfacesBatch(IReadOnlyList<string> texts, BatchOptions? options = null)
+    {
+        nuint threads = ThreadsOf(options);
+        using var utf8 = new Utf8Texts(texts, nameof(texts));
+        uint status;
+        nint result;
+        nint error;
+        LinderaSurfacesBatch batch;
+        using (var input = new BatchInput(pool, this, utf8))
+        {
+            unsafe
+            {
+                status = Native.lindera_tokenizer_tokenize_surfaces_batch(input.Handle, input.Texts, input.Count, threads, out result, &batch, out error);
+            }
+        }
+        LinderaException.ThrowIfFailed(status, error);
+        try
+        {
+            CheckCount(batch.Len, utf8.Count);
+            var output = new IReadOnlyList<SurfaceToken>[utf8.Count];
+            unsafe
+            {
+                for (int i = 0; i < output.Length; i++)
+                {
+                    output[i] = TokenCopier.Surfaces(batch.Texts[i], utf8.Text(i));
+                }
+            }
+            return output;
+        }
+        finally
+        {
+            Native.lindera_result_free(result);
+        }
+    }
+
+    /// <summary>
+    /// Tokenizes several texts in one call, as <see cref="TokenizeBatch"/>
+    /// does, and returns the N best tokenizations of each, as
+    /// <see cref="TokenizeNBest"/> gives them.
+    /// </summary>
+    /// <exception cref="ArgumentNullException"><paramref name="texts"/> or one of them is null.</exception>
+    /// <exception cref="ArgumentOutOfRangeException"><paramref name="n"/> or the number of threads is negative.</exception>
+    /// <exception cref="ArgumentException">A text has a lone surrogate.</exception>
+    /// <exception cref="ObjectDisposedException">The tokenizer was disposed.</exception>
+    /// <exception cref="LinderaException">The library failed on a text.</exception>
+    public IReadOnlyList<IReadOnlyList<NBestResult>> TokenizeNBestBatch(IReadOnlyList<string> texts, int n, NBestOptions? nbest = null, BatchOptions? options = null)
+    {
+        ArgumentOutOfRangeException.ThrowIfNegative(n);
+        nbest ??= new NBestOptions();
+        nuint threads = ThreadsOf(options);
+        long threshold = nbest.CostThreshold.GetValueOrDefault();
+        using var utf8 = new Utf8Texts(texts, nameof(texts));
+        uint status;
+        nint result;
+        nint error;
+        LinderaNbestBatch batch;
+        using (var input = new BatchInput(pool, this, utf8))
+        {
+            unsafe
+            {
+                status = Native.lindera_tokenizer_tokenize_nbest_batch(
+                    input.Handle, input.Texts, input.Count, (nuint)n, nbest.Unique ? (byte)1 : (byte)0,
+                    nbest.CostThreshold.HasValue ? &threshold : null, threads, out result, &batch, out error);
+            }
+        }
+        LinderaException.ThrowIfFailed(status, error);
+        try
+        {
+            CheckCount(batch.Len, utf8.Count);
+            var output = new IReadOnlyList<NBestResult>[utf8.Count];
+            unsafe
+            {
+                for (int i = 0; i < output.Length; i++)
+                {
+                    output[i] = TokenCopier.NBest(batch.Texts[i], utf8.Text(i));
+                }
+            }
+            return output;
+        }
+        finally
+        {
+            Native.lindera_result_free(result);
+        }
+    }
+
     /// <summary>Frees the tokenizer and its copies. A second call does nothing.</summary>
     public void Dispose() => pool.Dispose();
+
+    /// <summary>
+    /// What a call that tokenizes several texts gives the C API, for the time
+    /// of the call: the first handle, in the turn of the call; the buffer of
+    /// the texts, pinned; and the array of their strings, in memory of its
+    /// own. <see cref="Dispose"/> ends the turn and lets them go.
+    /// </summary>
+    private sealed unsafe class BatchInput : IDisposable
+    {
+        private readonly TokenizerPool pool;
+        private GCHandle buffer;
+        private LinderaStr* strings;
+        private bool turnEnded;
+
+        public BatchInput(TokenizerPool pool, object owner, Utf8Texts utf8)
+        {
+            this.pool = pool;
+            Handle = pool.BorrowForBatch(owner);
+            try
+            {
+                buffer = GCHandle.Alloc(utf8.Buffer, GCHandleType.Pinned);
+                byte* first = (byte*)buffer.AddrOfPinnedObject();
+                Count = (nuint)utf8.Count;
+                if (utf8.Count > 0)
+                {
+                    strings = (LinderaStr*)NativeMemory.Alloc((nuint)utf8.Count, (nuint)sizeof(LinderaStr));
+                    for (int i = 0; i < utf8.Count; i++)
+                    {
+                        strings[i].Ptr = first + utf8.Start(i);
+                        strings[i].Len = (nuint)utf8.Length(i);
+                    }
+                }
+            }
+            catch
+            {
+                Dispose();
+                throw;
+            }
+        }
+
+        /// <summary>The first handle of the tokenizer.</summary>
+        public TokenizerHandle Handle { get; }
+
+        /// <summary>The strings of the texts; null for no text.</summary>
+        public LinderaStr* Texts => strings;
+
+        /// <summary>The number of texts.</summary>
+        public nuint Count { get; }
+
+        public void Dispose()
+        {
+            if (strings is not null)
+            {
+                NativeMemory.Free(strings);
+                strings = null;
+            }
+            if (buffer.IsAllocated)
+            {
+                buffer.Free();
+            }
+            if (!turnEnded)
+            {
+                turnEnded = true;
+                pool.GiveBackBatch();
+            }
+        }
+    }
+
+    private static nuint ThreadsOf(BatchOptions? options)
+    {
+        int threads = options?.MaxThreads ?? 0;
+        ArgumentOutOfRangeException.ThrowIfNegative(threads, nameof(options));
+        return (nuint)threads;
+    }
+    private static void CheckCount(nuint given, int asked)
+    {
+        if (given != (nuint)asked)
+        {
+            throw new LinderaException(LinderaErrorKind.Runtime, $"The library gave {given} lists for {asked} texts.");
+        }
+    }
 }
 
 /// <summary>

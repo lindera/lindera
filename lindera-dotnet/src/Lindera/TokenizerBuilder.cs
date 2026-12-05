@@ -72,6 +72,15 @@ public sealed class TokenizerBuilder : IDisposable
         return new TokenizerBuilder(handle);
     }
 
+    /// <summary>Sets the mode: the normal mode, or the decompose mode with its penalty.</summary>
+    /// <exception cref="ArgumentOutOfRangeException">The penalty of the mode has a negative threshold.</exception>
+    /// <exception cref="ObjectDisposedException">The builder was disposed.</exception>
+    public TokenizerBuilder SetMode(Mode mode)
+    {
+        using ModeHandle handle = mode.ToHandle(nameof(mode));
+        return Change(h => (Native.lindera_tokenizer_builder_set_mode(h, handle, out nint e), e));
+    }
+
     /// <summary>
     /// Sets the dictionary: the path of a directory that holds a built
     /// dictionary, or <c>embedded://&lt;name&gt;</c>. It is loaded by
@@ -86,8 +95,11 @@ public sealed class TokenizerBuilder : IDisposable
     public TokenizerBuilder SetUserDictionary(string uri) => SetText(uri, nameof(uri), Setter.UserDictionary);
 
     /// <summary>
-    /// Sets the left-space penalty, as JSON: an object with the penalties,
-    /// or <c>"auto"</c>, as the configuration file has it.
+    /// Sets the left-space penalty (Korean), as JSON: <c>null</c> or an empty
+    /// text for the default (the rules the dictionary ships, if any),
+    /// <c>false</c> for none, <c>true</c> for the rules of the dictionary,
+    /// which must ship some, or an object with rules, such as
+    /// <c>{"rules":[{"pos":["JKS"],"cost":6000}]}</c>.
     /// </summary>
     public TokenizerBuilder SetSpacePenaltyJson(string json) => SetText(json, nameof(json), Setter.SpacePenalty);
 
