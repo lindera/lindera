@@ -260,4 +260,127 @@ public class DocsExamplesTests
             """.ReplaceLineEndings("\n"),
             printed);
     }
+
+    // ── Dictionary Management ───────────────────────────────────────────
+
+    [Fact]
+    public void A_dictionary_built_from_its_source()
+    {
+        // The source of a small dictionary of the repository, with one entry.
+        string source = TestSupport.RepositoryFile("resources", "connection_id_mapping");
+        DirectoryInfo temp = Directory.CreateTempSubdirectory("lindera-dotnet-");
+        string output = Path.Combine(temp.FullName, "dictionary");
+        try
+        {
+            string printed = Printed(() =>
+            {
+                // The metadata says how the source files are read: their
+                // encoding and the fields of their rows.
+                using Metadata metadata = Metadata.Load(Path.Combine(source, "metadata.json"));
+                using (Schema schema = metadata.GetDictionarySchema())
+                {
+                    Console.WriteLine($"{metadata.Name} {metadata.Encoding} {schema.FieldCount}");
+                }
+
+                DictionaryBuilder.Build(Path.Combine(source, "source"), output, metadata);
+
+                // The directory that was written is a dictionary like any other.
+                using Dictionary dictionary = Dictionary.Load(output);
+                using Tokenizer tokenizer = Tokenizer.Create(dictionary);
+                foreach (Token token in tokenizer.Tokenize("東京都"))
+                {
+                    Console.WriteLine($"{token.Surface}\t{string.Join(',', token.Details)}");
+                }
+                Console.WriteLine("EOS");
+            });
+            Assert.Equal(
+                """
+                connection_id_mapping UTF-8 13
+                東京	名詞,固有名詞,地域,一般,*,*,東京,トウキョウ,トウキョウ
+                都	名詞,一般,*,*,*,*,*,*,*
+                EOS
+
+                """.ReplaceLineEndings("\n"),
+                printed);
+        }
+        finally
+        {
+            temp.Delete(recursive: true);
+        }
+    }
+
+    [Fact]
+    public void A_user_dictionary_built_for_a_dictionary()
+    {
+        string csv = TestSupport.RepositoryFile("resources", "user_dict", "ipadic_simple_userdic.csv");
+        DirectoryInfo temp = Directory.CreateTempSubdirectory("lindera-dotnet-");
+        string directory = temp.FullName;
+        try
+        {
+            using Dictionary dictionary = Dictionary.Load("embedded://ipadic");
+
+            // The file that is written ends with .bin: a user dictionary is
+            // loaded by what its name ends with.
+            string bin = Path.Combine(directory, "userdic.bin");
+            DictionaryBuilder.BuildUserDictionaryFor(csv, bin, dictionary);
+            using UserDictionary userDictionary = UserDictionary.LoadFor(bin, dictionary);
+
+            using Tokenizer tokenizer = Tokenizer.Create(dictionary, new TokenizerOptions { UserDictionary = userDictionary });
+            Assert.Equal("東京スカイツリー", tokenizer.Tokenize("東京スカイツリーの最寄り駅")[0].Surface);
+        }
+        finally
+        {
+            temp.Delete(recursive: true);
+        }
+    }
+
+    [Fact]
+    public void The_values_of_a_metadata()
+    {
+        string printed = Printed(() =>
+        {
+            using var metadata = new Metadata();
+            Console.WriteLine($"{metadata.Name} {metadata.Encoding} {metadata.DefaultWordCost}");
+
+            metadata.Name = "my-dictionary";
+            metadata.DefaultWordCost = -5000;
+            Console.WriteLine($"{metadata.Name} {metadata.DefaultWordCost}");
+
+            // The schema of the user dictionaries: the fields of a simple entry.
+            using Schema schema = metadata.GetUserDictionarySchema();
+            Console.WriteLine(string.Join(' ', schema.Fields));
+        });
+        Assert.Equal("default UTF-8 -10000\nmy-dictionary -5000\nsurface reading pronunciation\n", printed);
+    }
+
+    [Fact]
+    public void The_fields_of_a_schema()
+    {
+        string printed = Printed(() =>
+        {
+            using var schema = new Schema(["surface", "left_context_id", "right_context_id", "cost", "pos", "reading"]);
+            // The fields after the first four are what a token gives as its
+            // details.
+            Console.WriteLine(string.Join(' ', schema.CustomFields));
+            Console.WriteLine(schema.IndexOf("reading"));
+
+            if (schema.Field("cost") is FieldDefinition field)
+            {
+                Console.WriteLine($"{field.Index} {field.Name} {field.Type} {LinderaNames.Of(field.Type)}");
+            }
+
+            // A row of a CSV is checked against the schema.
+            try
+            {
+                schema.ValidateRecord(["東京", "1", "2"]);
+            }
+            catch (LinderaException e)
+            {
+                Console.WriteLine($"{e.Kind}: {e.Message}");
+            }
+        });
+        Assert.Equal(
+            "pos reading\n5\n3 cost Cost cost\nValidation: CSV row has 3 fields but schema requires 6 fields\n",
+            printed);
+    }
 }

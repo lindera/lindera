@@ -18,6 +18,7 @@ What a method can be told and does not need is in an options type (`TokenizerOpt
 | --- | --- |
 | `static Dictionary Load(string uri)` | Loads a dictionary: the path of a directory that holds a built dictionary, or `embedded://<name>` for a dictionary the library was built with |
 | `Name`, `Encoding` | The name and the encoding of the dictionary, from its metadata |
+| `GetMetadata()` | A copy of the metadata of the dictionary ([Dictionary Management](./dictionary_management.md#metadata)) |
 | `Dispose()` | Frees the dictionary |
 
 A path that does not exist is a `LinderaException` of the kind `IO`, and an embedded dictionary the library does not have one of the kind `Dictionary`.
@@ -27,9 +28,10 @@ A path that does not exist is a `LinderaException` of the kind `IO`, and an embe
 | Member | What it does |
 | --- | --- |
 | `static UserDictionary LoadFor(string uri, Dictionary dictionary)` | Loads a user dictionary for a dictionary: the path of a CSV file of words, built with the metadata of the dictionary, or of a built user dictionary. The context IDs of its words are checked against the connection matrix of the dictionary |
+| `static UserDictionary Load(string uri, Metadata metadata)` | Loads a user dictionary with a metadata, without checking the context IDs of a CSV ([Dictionary Management](./dictionary_management.md#building-a-user-dictionary)) |
 | `Dispose()` | Frees the user dictionary |
 
-A tokenizer made with a user dictionary keeps a copy of it, so the user dictionary can be disposed before the tokenizer. Loading a user dictionary with the metadata of a dictionary of one's own comes with the metadata, in the next step of the binding.
+A tokenizer made with a user dictionary keeps a copy of it, so the user dictionary can be disposed before the tokenizer.
 
 ## Penalty and Mode
 

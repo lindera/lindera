@@ -22,29 +22,14 @@ public partial class CApiTests
         ["lindera_field_definition_new"] = "a schema is made from its field names; a field definition is read from a schema, never made",
     };
 
-    /// <summary>The functions the package does not declare yet: pull requests 3 and 4 of Issue 1541 wrap them, and empty the list.</summary>
+    /// <summary>The functions the package does not declare yet, those of training: pull request 4 of Issue 1541 wraps them, and empties the list.</summary>
     private static readonly HashSet<string> NotYetWrapped =
     [
-        "lindera_dictionary_build", "lindera_dictionary_metadata",
-        "lindera_field_definition_description", "lindera_field_definition_field_type", "lindera_field_definition_free",
-        "lindera_field_definition_index", "lindera_field_definition_name", "lindera_field_type_name",
-        "lindera_metadata_default_field_value", "lindera_metadata_default_left_context_id", "lindera_metadata_default_right_context_id",
-        "lindera_metadata_default_word_cost", "lindera_metadata_dictionary_schema", "lindera_metadata_encoding",
-        "lindera_metadata_flexible_csv", "lindera_metadata_free", "lindera_metadata_from_json_file", "lindera_metadata_name",
-        "lindera_metadata_new", "lindera_metadata_set_default_field_value", "lindera_metadata_set_default_left_context_id",
-        "lindera_metadata_set_default_right_context_id", "lindera_metadata_set_default_word_cost", "lindera_metadata_set_dictionary_schema",
-        "lindera_metadata_set_encoding", "lindera_metadata_set_flexible_csv", "lindera_metadata_set_name",
-        "lindera_metadata_set_skip_invalid_cost_or_id", "lindera_metadata_set_user_dictionary_schema", "lindera_metadata_skip_invalid_cost_or_id",
-        "lindera_metadata_space_penalty_json", "lindera_metadata_user_dictionary_schema",
-        "lindera_schema_custom_fields", "lindera_schema_default", "lindera_schema_field_by_name", "lindera_schema_field_count",
-        "lindera_schema_field_index", "lindera_schema_field_name", "lindera_schema_fields", "lindera_schema_free", "lindera_schema_new",
-        "lindera_schema_validate_record",
         "lindera_trainer_config_free", "lindera_trainer_config_new", "lindera_trainer_config_set_char_def", "lindera_trainer_config_set_corpus",
         "lindera_trainer_config_set_elastic_net_l1_ratio", "lindera_trainer_config_set_eta", "lindera_trainer_config_set_feature_def",
         "lindera_trainer_config_set_lambda", "lindera_trainer_config_set_max_iter", "lindera_trainer_config_set_max_threads",
         "lindera_trainer_config_set_output", "lindera_trainer_config_set_regularization", "lindera_trainer_config_set_rewrite_def",
         "lindera_trainer_config_set_seed", "lindera_trainer_config_set_unk_def", "lindera_trainer_export", "lindera_trainer_train",
-        "lindera_user_dictionary_build", "lindera_user_dictionary_build_for", "lindera_user_dictionary_load",
     ];
 
     /// <summary>The constants of the header, and their values in the package; null for one the package does not need, with the reason in the comment.</summary>
@@ -70,12 +55,11 @@ public partial class CApiTests
         ["LINDERA_BUNSETSU_ROLE_FUNCTION"] = (ulong)BunsetsuRole.Function,
         ["LINDERA_BUNSETSU_ROLE_HEAD_FUNCTION"] = (ulong)BunsetsuRole.HeadFunction,
         ["LINDERA_BUNSETSU_ROLE_OTHER"] = (ulong)BunsetsuRole.Other,
-        // Pull request 3 of Issue 1541 has the field types.
-        ["LINDERA_FIELD_TYPE_SURFACE"] = null,
-        ["LINDERA_FIELD_TYPE_LEFT_CONTEXT_ID"] = null,
-        ["LINDERA_FIELD_TYPE_RIGHT_CONTEXT_ID"] = null,
-        ["LINDERA_FIELD_TYPE_COST"] = null,
-        ["LINDERA_FIELD_TYPE_CUSTOM"] = null,
+        ["LINDERA_FIELD_TYPE_SURFACE"] = (ulong)FieldType.Surface,
+        ["LINDERA_FIELD_TYPE_LEFT_CONTEXT_ID"] = (ulong)FieldType.LeftContextId,
+        ["LINDERA_FIELD_TYPE_RIGHT_CONTEXT_ID"] = (ulong)FieldType.RightContextId,
+        ["LINDERA_FIELD_TYPE_COST"] = (ulong)FieldType.Cost,
+        ["LINDERA_FIELD_TYPE_CUSTOM"] = (ulong)FieldType.Custom,
     };
 
     private static HashSet<string> FunctionsOfTheCApi()

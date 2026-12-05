@@ -70,13 +70,152 @@ internal static unsafe partial class Native
     [LibraryImport(Library)]
     internal static partial LinderaStr lindera_dictionary_metadata_encoding(DictionaryHandle dictionary);
 
+    [LibraryImport(Library)]
+    internal static partial MetadataHandle lindera_dictionary_metadata(DictionaryHandle dictionary);
+
+    [LibraryImport(Library)]
+    internal static partial uint lindera_dictionary_build(byte* inputDir, nuint inputDirLen, byte* outputDir, nuint outputDirLen, MetadataHandle metadata, byte* contextIdFreq, nuint contextIdFreqLen, out nint error);
+
     // ── User dictionaries ────────────────────────────────────────────────
+
+    [LibraryImport(Library)]
+    internal static partial uint lindera_user_dictionary_load(byte* uri, nuint uriLen, MetadataHandle metadata, out UserDictionaryHandle userDictionary, out nint error);
 
     [LibraryImport(Library)]
     internal static partial uint lindera_user_dictionary_load_for(byte* uri, nuint uriLen, DictionaryHandle dictionary, out UserDictionaryHandle userDictionary, out nint error);
 
     [LibraryImport(Library)]
     internal static partial void lindera_user_dictionary_free(nint userDictionary);
+
+    [LibraryImport(Library)]
+    internal static partial uint lindera_user_dictionary_build(byte* inputFile, nuint inputFileLen, byte* outputFile, nuint outputFileLen, MetadataHandle metadata, out nint error);
+
+    [LibraryImport(Library)]
+    internal static partial uint lindera_user_dictionary_build_for(byte* inputFile, nuint inputFileLen, byte* outputFile, nuint outputFileLen, DictionaryHandle dictionary, out nint error);
+
+    // ── Metadata ─────────────────────────────────────────────────────────
+
+    [LibraryImport(Library)]
+    internal static partial MetadataHandle lindera_metadata_new();
+
+    [LibraryImport(Library)]
+    internal static partial uint lindera_metadata_from_json_file(byte* path, nuint pathLen, out MetadataHandle metadata, out nint error);
+
+    [LibraryImport(Library)]
+    internal static partial void lindera_metadata_free(nint metadata);
+
+    [LibraryImport(Library)]
+    internal static partial LinderaStr lindera_metadata_name(MetadataHandle metadata);
+
+    [LibraryImport(Library)]
+    internal static partial uint lindera_metadata_set_name(MetadataHandle metadata, byte* name, nuint nameLen, out nint error);
+
+    [LibraryImport(Library)]
+    internal static partial LinderaStr lindera_metadata_encoding(MetadataHandle metadata);
+
+    [LibraryImport(Library)]
+    internal static partial uint lindera_metadata_set_encoding(MetadataHandle metadata, byte* encoding, nuint encodingLen, out nint error);
+
+    [LibraryImport(Library)]
+    internal static partial short lindera_metadata_default_word_cost(MetadataHandle metadata);
+
+    [LibraryImport(Library)]
+    internal static partial uint lindera_metadata_set_default_word_cost(MetadataHandle metadata, short cost, out nint error);
+
+    [LibraryImport(Library)]
+    internal static partial ushort lindera_metadata_default_left_context_id(MetadataHandle metadata);
+
+    [LibraryImport(Library)]
+    internal static partial uint lindera_metadata_set_default_left_context_id(MetadataHandle metadata, ushort id, out nint error);
+
+    [LibraryImport(Library)]
+    internal static partial ushort lindera_metadata_default_right_context_id(MetadataHandle metadata);
+
+    [LibraryImport(Library)]
+    internal static partial uint lindera_metadata_set_default_right_context_id(MetadataHandle metadata, ushort id, out nint error);
+
+    [LibraryImport(Library)]
+    internal static partial LinderaStr lindera_metadata_default_field_value(MetadataHandle metadata);
+
+    [LibraryImport(Library)]
+    internal static partial uint lindera_metadata_set_default_field_value(MetadataHandle metadata, byte* value, nuint valueLen, out nint error);
+
+    [LibraryImport(Library)]
+    internal static partial byte lindera_metadata_flexible_csv(MetadataHandle metadata);
+
+    [LibraryImport(Library)]
+    internal static partial uint lindera_metadata_set_flexible_csv(MetadataHandle metadata, byte flexibleCsv, out nint error);
+
+    [LibraryImport(Library)]
+    internal static partial byte lindera_metadata_skip_invalid_cost_or_id(MetadataHandle metadata);
+
+    [LibraryImport(Library)]
+    internal static partial uint lindera_metadata_set_skip_invalid_cost_or_id(MetadataHandle metadata, byte skip, out nint error);
+
+    [LibraryImport(Library)]
+    internal static partial SchemaHandle lindera_metadata_dictionary_schema(MetadataHandle metadata);
+
+    [LibraryImport(Library)]
+    internal static partial uint lindera_metadata_set_dictionary_schema(MetadataHandle metadata, SchemaHandle schema, out nint error);
+
+    [LibraryImport(Library)]
+    internal static partial SchemaHandle lindera_metadata_user_dictionary_schema(MetadataHandle metadata);
+
+    [LibraryImport(Library)]
+    internal static partial uint lindera_metadata_set_user_dictionary_schema(MetadataHandle metadata, SchemaHandle schema, out nint error);
+
+    [LibraryImport(Library)]
+    internal static partial LinderaStr lindera_metadata_space_penalty_json(MetadataHandle metadata);
+
+    // ── Schemas and fields ───────────────────────────────────────────────
+
+    [LibraryImport(Library)]
+    internal static partial uint lindera_schema_new(LinderaStr* fields, nuint fieldsLen, out SchemaHandle schema, out nint error);
+
+    [LibraryImport(Library)]
+    internal static partial SchemaHandle lindera_schema_default();
+
+    [LibraryImport(Library)]
+    internal static partial void lindera_schema_free(nint schema);
+
+    [LibraryImport(Library)]
+    internal static partial nuint lindera_schema_field_count(SchemaHandle schema);
+
+    [LibraryImport(Library)]
+    internal static partial LinderaStrs lindera_schema_fields(SchemaHandle schema);
+
+    [LibraryImport(Library)]
+    internal static partial LinderaStrs lindera_schema_custom_fields(SchemaHandle schema);
+
+    [LibraryImport(Library)]
+    internal static partial byte lindera_schema_field_index(SchemaHandle schema, byte* name, nuint nameLen, nuint* index);
+
+    [LibraryImport(Library)]
+    internal static partial LinderaStr lindera_schema_field_name(SchemaHandle schema, nuint index);
+
+    [LibraryImport(Library)]
+    internal static partial FieldDefinitionHandle lindera_schema_field_by_name(SchemaHandle schema, byte* name, nuint nameLen);
+
+    [LibraryImport(Library)]
+    internal static partial uint lindera_schema_validate_record(SchemaHandle schema, LinderaStr* record, nuint recordLen, out nint error);
+
+    [LibraryImport(Library)]
+    internal static partial void lindera_field_definition_free(nint fieldDefinition);
+
+    [LibraryImport(Library)]
+    internal static partial nuint lindera_field_definition_index(FieldDefinitionHandle fieldDefinition);
+
+    [LibraryImport(Library)]
+    internal static partial LinderaStr lindera_field_definition_name(FieldDefinitionHandle fieldDefinition);
+
+    [LibraryImport(Library)]
+    internal static partial uint lindera_field_definition_field_type(FieldDefinitionHandle fieldDefinition);
+
+    [LibraryImport(Library)]
+    internal static partial LinderaStr lindera_field_definition_description(FieldDefinitionHandle fieldDefinition);
+
+    [LibraryImport(Library)]
+    internal static partial byte* lindera_field_type_name(uint fieldType);
 
     // ── Modes and penalties ──────────────────────────────────────────────
 

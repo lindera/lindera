@@ -18,6 +18,7 @@
 | --- | --- |
 | `static Dictionary Load(string uri)` | 辞書を読み込む。ビルド済みの辞書のディレクトリのパスか、ライブラリが埋め込んだ辞書の `embedded://<name>` |
 | `Name`、`Encoding` | 辞書のメタデータにある名前とエンコーディング |
+| `GetMetadata()` | 辞書のメタデータの写し（[辞書管理](./dictionary_management.md#metadata)） |
 | `Dispose()` | 辞書を解放する |
 
 存在しないパスは種類 `IO`、ライブラリが持たない埋め込みの辞書は種類 `Dictionary` の `LinderaException` になります。
@@ -27,9 +28,10 @@
 | メンバー | すること |
 | --- | --- |
 | `static UserDictionary LoadFor(string uri, Dictionary dictionary)` | 辞書に合わせてユーザー辞書を読み込む。語の CSV ファイル（辞書のメタデータでビルドする）か、ビルド済みのユーザー辞書のパス。語の文脈 ID を、辞書の連接表と照らし合わせる |
+| `static UserDictionary Load(string uri, Metadata metadata)` | ユーザー辞書をメタデータで読み込む。CSV の文脈 ID は照らし合わせない（[辞書管理](./dictionary_management.md#ユーザー辞書のビルド)） |
 | `Dispose()` | ユーザー辞書を解放する |
 
-ユーザー辞書を使って作ったトークナイザーは、その写しを持ちます。そのため、ユーザー辞書はトークナイザーより先に破棄できます。自前の辞書のメタデータでユーザー辞書を読み込む方法は、メタデータと一緒に、バインディングの次の段で足します。
+ユーザー辞書を使って作ったトークナイザーは、その写しを持ちます。そのため、ユーザー辞書はトークナイザーより先に破棄できます。
 
 ## Penalty と Mode
 

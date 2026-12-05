@@ -176,6 +176,15 @@ public static class LinderaNames
         }
     }
 
+    /// <summary>The name the library gives a field type, such as <c>left_context_id</c>, and <c>unknown</c> for a value it does not have.</summary>
+    public static string Of(FieldType fieldType)
+    {
+        unsafe
+        {
+            return Utf8Arg.FromStatic(Native.lindera_field_type_name((uint)fieldType)) ?? "unknown";
+        }
+    }
+
     /// <summary>The name the library gives the status of a kind of failure, such as <c>io</c>; null for <see cref="LinderaErrorKind.IncompatibleLibrary"/>, which is not a status of the library.</summary>
     public static string? Of(LinderaErrorKind kind)
     {

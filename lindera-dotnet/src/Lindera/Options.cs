@@ -33,6 +33,23 @@ public sealed record NBestOptions
     public long? CostThreshold { get; init; }
 }
 
+/// <summary>The settings of <see cref="DictionaryBuilder.Build"/>.</summary>
+public sealed record BuildOptions
+{
+    /// <summary>
+    /// The path of a histogram of the context IDs, such as the
+    /// <c>context_id_freq.txt</c> of a dictionary; none by default, and for
+    /// an empty path. It is read
+    /// only when the metadata turns <c>connection_id_mapping</c> on, as the
+    /// <c>metadata.json</c> of ko-dic and of UniDic does: the build then
+    /// relabels the context IDs of the connection matrix by how often they
+    /// are read, by the counts of the histogram or, without one, by the count
+    /// of the entries. The relabelling changes the speed of tokenizing, never
+    /// its result.
+    /// </summary>
+    public string? ContextIdFreqFile { get; init; }
+}
+
 /// <summary>The settings of the methods that tokenize several texts in one call.</summary>
 public sealed record BatchOptions
 {

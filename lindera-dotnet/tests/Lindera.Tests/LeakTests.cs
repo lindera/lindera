@@ -195,6 +195,66 @@ public class LeakTests
         Assert.True(grown < 64 * Mebibyte, $"the memory grew by {grown / (double)Mebibyte:F1} MiB over 2000 user dictionaries and tokenizers: they are not freed");
     }
 
+    private static readonly string[] SchemaNames = ["surface", "left_context_id", "right_context_id", "cost", "part_of_speech", "reading"];
+
+    [Fact]
+    public void Disposed_metadata_and_schemas_are_freed()
+    {
+        SkipUnlessLinux();
+        long grown = Growth(30000, () =>
+        {
+            using var metadata = new Metadata();
+            using Schema dictionary = metadata.GetDictionarySchema();
+            using Schema user = metadata.GetUserDictionarySchema();
+            using var schema = new Schema(SchemaNames);
+            using Schema defaults = Schema.CreateDefault();
+        });
+        Assert.True(grown < 32 * Mebibyte, $"the memory grew by {grown / (double)Mebibyte:F1} MiB over 30000 rounds: the metadata or the schemas are not freed");
+    }
+
+    [Fact]
+    public void Metadata_and_schemas_that_are_not_disposed_are_freed_by_the_garbage_collector()
+    {
+        SkipUnlessLinux();
+        int calls = 0;
+        long grown = Growth(30000, () =>
+        {
+            var metadata = new Metadata();
+            _ = metadata.GetDictionarySchema();
+            _ = metadata.GetUserDictionarySchema();
+            _ = new Schema(SchemaNames);
+            _ = Schema.CreateDefault();
+            if (++calls % 500 == 0)
+            {
+                Collect();
+            }
+        });
+        Assert.True(grown < 32 * Mebibyte, $"the memory grew by {grown / (double)Mebibyte:F1} MiB over 30000 rounds left to the garbage collector: the metadata or the schemas are not freed");
+    }
+
+    [Fact]
+    public void Metadata_that_are_read_are_freed()
+    {
+        SkipUnlessLinux();
+        using Dictionary dictionary = Dictionary.Load("embedded://ipadic");
+        string file = TestSupport.RepositoryFile("resources", "connection_id_mapping", "metadata.json");
+        long grown = Growth(20000, () =>
+        {
+            using Metadata copy = dictionary.GetMetadata();
+            using Metadata loaded = Metadata.Load(file);
+        });
+        Assert.True(grown < 32 * Mebibyte, $"the memory grew by {grown / (double)Mebibyte:F1} MiB over 20000 rounds: the metadata that are read are not freed");
+    }
+
+    [Fact]
+    public void The_definition_of_a_field_is_freed_after_the_call()
+    {
+        SkipUnlessLinux();
+        using Schema schema = Schema.CreateDefault();
+        long grown = Growth(500000, () => _ = schema.Field("conjugation_type"));
+        Assert.True(grown < 8 * Mebibyte, $"the memory grew by {grown / (double)Mebibyte:F1} MiB over 500000 calls of Field: the definitions are not freed");
+    }
+
     [Fact]
     public void Copies_of_a_tokenizer_are_freed_with_it()
     {

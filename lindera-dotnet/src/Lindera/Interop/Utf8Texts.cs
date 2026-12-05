@@ -78,4 +78,26 @@ internal sealed class Utf8Texts : IDisposable
             buffer = null;
         }
     }
+
+    /// <summary>
+    /// Runs a call that reads the texts as an array of strings, pinned while
+    /// it runs: null, with a count of 0, for no text.
+    /// </summary>
+    public unsafe T Call<T>(StringsCall<T> call)
+    {
+        var strings = new LinderaStr[Count];
+        fixed (byte* first = Buffer)
+        fixed (LinderaStr* array = strings)
+        {
+            for (int i = 0; i < Count; i++)
+            {
+                strings[i].Ptr = first + starts[i];
+                strings[i].Len = (nuint)lengths[i];
+            }
+            return call(array, (nuint)Count);
+        }
+    }
 }
+
+/// <summary>A call of the C API that reads an array of strings.</summary>
+internal unsafe delegate T StringsCall<T>(LinderaStr* strings, nuint count);

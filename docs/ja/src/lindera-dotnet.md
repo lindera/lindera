@@ -3,13 +3,14 @@
 Lindera .NET は、Lindera 形態素解析エンジンの .NET バインディングです。nuget.org のパッケージ `Lindera` が、Lindera の C の API（[Lindera C](./lindera-c.md)）をソース生成の P/Invoke で呼び出します。C#、F# などの .NET の言語から使えます。
 
 > [!NOTE]
-> このバインディングは、呼び出す C の API（[Lindera C](./lindera-c.md)）と同じく実験的です。この版でできるのはトークナイズです。ビルダーか読み込んだ辞書から、モード、ユーザー辞書、文字フィルタ、トークンフィルタを使ってトークナイズでき、表層だけ、上位 N 個、複数のテキストを 1 回の呼び出しで、という形もあります。C の API の残り（メタデータとスキーマ、辞書のビルド、学習）は、[issue 1541](https://github.com/lindera/lindera/issues/1541) の次の段で足します。
+> このバインディングは、呼び出す C の API（[Lindera C](./lindera-c.md)）と同じく実験的です。この版でできるのは、トークナイズ、辞書のメタデータとスキーマの読み書き、辞書のビルドです。トークナイズは、ビルダーか読み込んだ辞書から、モード、ユーザー辞書、文字フィルタ、トークンフィルタを使ってでき、表層だけ、上位 N 個、複数のテキストを 1 回の呼び出しで、という形もあります。C の API の残りの学習は、[issue 1541](https://github.com/lindera/lindera/issues/1541) の次の段で足します。
 
 ## 特徴
 
 - **多言語対応**: 日本語（IPADIC、IPADIC NEologd、UniDic、JUMAN、SudachiDict）、韓国語（ko-dic）、中国語（CC-CEDICT、Jieba）のテキストをトークナイズ
 - **モードとユーザー辞書**: normal モードと、ペナルティ付きの decompose モード。辞書の語に、プログラムが語を足せる
 - **N-best と一括のトークナイズ**: テキストの上位 N 個のトークナイズと、複数のテキストを 1 回の呼び出しでライブラリのスレッドに任せるトークナイズ
+- **辞書管理**: 辞書とユーザー辞書をソースファイルからビルドし、辞書のメタデータとスキーマを読む
 - **テキスト処理パイプライン**: 文字フィルタとトークンフィルタを組み合わせる。引数は JSON で渡す
 - **係り受け解析**: トークンフィルタ `japanese_dependency` が、各トークンの文節と係り先を書き込む
 - **.NET の値としてのトークン**: トークナイズの結果はオブジェクトのリストで返り、破棄するものがない。位置は .NET の文字列の添字で引ける
@@ -28,7 +29,7 @@ Lindera .NET は、Lindera 形態素解析エンジンの .NET バインディ�
 
 ### 寿命
 
-`Tokenizer`、`TokenizerBuilder`、`Dictionary`、`UserDictionary` はライブラリのメモリを持ち、`Dispose` がそれを解放します。`using` を使うと、スコープの終わりで破棄されます。破棄しなかったものはガベージコレクターが見つけたときに解放されますが、ガベージコレクターにはライブラリのメモリが見えないので、たくさん作るプログラムは破棄してください。`Dispose` の後の呼び出しは `ObjectDisposedException` を投げ、2 回目の `Dispose` は何もしません。
+`Tokenizer`、`TokenizerBuilder`、`Dictionary`、`UserDictionary`、`Metadata`、`Schema` はライブラリのメモリを持ち、`Dispose` がそれを解放します。`using` を使うと、スコープの終わりで破棄されます。破棄しなかったものはガベージコレクターが見つけたときに解放されますが、ガベージコレクターにはライブラリのメモリが見えないので、たくさん作るプログラムは破棄してください。`Dispose` の後の呼び出しは `ObjectDisposedException` を投げ、2 回目の `Dispose` は何もしません。
 
 結果のトークンは .NET の値です。ライブラリの結果は `Tokenize` が戻る前に解放されます。トークンの詳細（`Details`）は、最初に読まれたときに文字列になります。それまでのあいだ、トークンはそのテキストのトークンのバイト列を持ちます。このバイト列は、1 回の呼び出しのトークンで共有します。
 
@@ -71,7 +72,7 @@ catch (LinderaException e) when (e.Kind == LinderaErrorKind.IO)
 
 複数のテキストを 1 回の呼び出しでトークナイズするメソッド（`TokenizeBatch` など）は、ライブラリのスレッドで動きます。そのスレッドを持ち続ける最初のライブラリのトークナイザーの上で動くので、1 つのトークナイザーの一括の呼び出しは順番に進みます。
 
-1 つの `Dictionary` と 1 つの `UserDictionary` は、複数のスレッドから同時に使えます。`TokenizerBuilder` も共有でき、その呼び出しは順番に進みます。`Mode` と `Penalty` は値で、ライブラリのものを何も持ちません。
+1 つの `Dictionary`、1 つの `UserDictionary`、1 つの `Schema` は、複数のスレッドから同時に使えます。`TokenizerBuilder` と `Metadata` も共有でき、その呼び出しは順番に進みます。`Mode` と `Penalty` は値で、ライブラリのものを何も持ちません。
 
 ### 版
 
@@ -84,4 +85,5 @@ catch (LinderaException e) when (e.Kind == LinderaErrorKind.IO)
 - [インストール](./lindera-dotnet/installation.md) -- パッケージの追加、対応するプラットフォーム、自前のライブラリ
 - [クイックスタート](./lindera-dotnet/quickstart.md) -- トークナイズするプログラム
 - [トークナイザー API](./lindera-dotnet/tokenizer_api.md) -- 辞書、モード、ビルダー、トークナイザー、トークン
+- [辞書管理](./lindera-dotnet/dictionary_management.md) -- 辞書のビルド、メタデータ、スキーマ
 - [テキスト処理パイプライン](./lindera-dotnet/text_processing_pipeline.md) -- 文字フィルタとトークンフィルタ
