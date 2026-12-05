@@ -83,6 +83,23 @@ maven() { # <directory> <arguments>...
     -Dmaven.repo.local="$work/repository" -Dmaven.repo.local.tail="$user_repository" "$@")
 }
 
+# The Maven Wrapper downloads Maven once, without retrying: a failed download
+# fails the build. Maven is fetched first, with a few attempts.
+fetch_maven() {
+  local attempt
+  for attempt in 1 2 3; do
+    if (cd lindera-java && ./mvnw -B -ntp -q --version) > /dev/null; then
+      return 0
+    fi
+    echo "warning: the Maven Wrapper could not fetch Maven (attempt $attempt of 3)" >&2
+    sleep 10
+  done
+  echo "error: the Maven Wrapper could not fetch Maven" >&2
+  exit 1
+}
+
+fetch_maven
+
 # ── The jar ─────────────────────────────────────────────────────────────────
 maven lindera-java clean package -DskipTests -Dlindera.native.dir="$work/native" \
   > "$work/package.log" 2>&1 || {
