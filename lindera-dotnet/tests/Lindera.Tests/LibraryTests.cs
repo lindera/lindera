@@ -46,6 +46,18 @@ public class LibraryTests
     }
 
     [Fact]
+    public void The_assembly_is_not_named_as_the_library()
+    {
+        // On Windows file names ignore case: an assembly Lindera.dll would be
+        // the file lindera.dll of the C library, which a program published
+        // for a runtime has next to it, and .NET would load the assembly as
+        // the library.
+        string assembly = Path.GetFileNameWithoutExtension(typeof(LinderaLibrary).Assembly.Location);
+        Assert.Equal("Lindera.DotNet", assembly);
+        Assert.False(string.Equals(assembly, "lindera", StringComparison.OrdinalIgnoreCase));
+    }
+
+    [Fact]
     public void The_tests_run_on_the_runtime_the_run_asks_for()
     {
         // The CI runs the tests once on .NET 11 (DOTNET_ROLL_FORWARD=LatestMajor),

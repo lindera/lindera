@@ -18,6 +18,8 @@ Lindera .NET is the .NET binding of the Lindera morphological analysis engine: t
 
 The package has the library of [Lindera C](./lindera-c.md) for each platform, in `runtimes/<rid>/native/`, and .NET loads the one of the machine the program runs on ([Installation](./lindera-dotnet/installation.md)). The package has the version of Lindera, and has the library of that version.
 
+The assembly of the package is `Lindera.DotNet.dll`, and its namespace `Lindera`. It is not named `Lindera.dll`: on Windows, whose file names ignore case, that would be the file of the library, `lindera.dll`, which a program published for a runtime has next to it.
+
 The package targets .NET 10, and runs on .NET 10 and later.
 
 ## How the package works

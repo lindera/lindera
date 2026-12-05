@@ -1,7 +1,10 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
   <PropertyGroup>
-    <AssemblyName>Lindera</AssemblyName>
+    <!-- Not Lindera.dll: on Windows, whose file names ignore case, it would
+         be the file of the C library (lindera.dll), which the package puts
+         next to it when a program is published for a runtime. -->
+    <AssemblyName>Lindera.DotNet</AssemblyName>
     <RootNamespace>Lindera</RootNamespace>
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
     <IsAotCompatible>true</IsAotCompatible>

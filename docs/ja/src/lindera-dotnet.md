@@ -18,6 +18,8 @@ Lindera .NET は、Lindera 形態素解析エンジンの .NET バインディ�
 
 パッケージは、[Lindera C](./lindera-c.md) のライブラリをプラットフォームごとに `runtimes/<rid>/native/` に持ち、.NET はプログラムが動くマシンのものを読み込みます（[インストール](./lindera-dotnet/installation.md)）。パッケージの版は Lindera の版で、同じ版のライブラリを持ちます。
 
+パッケージのアセンブリは `Lindera.DotNet.dll` で、名前空間は `Lindera` です。`Lindera.dll` にしないのは、ファイル名の大文字と小文字を区別しない Windows では、それがライブラリのファイル `lindera.dll` と同じ名前になるためです。ランタイムを指定して publish したプログラムは、この 2 つを同じディレクトリに持ちます。
+
 パッケージは .NET 10 を対象にし、.NET 10 以降で動きます。
 
 ## パッケージの仕組み

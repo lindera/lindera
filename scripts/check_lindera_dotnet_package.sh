@@ -29,12 +29,15 @@
 # read as 東京 and 都.
 #
 # The package has the library in runtimes/<rid>/native/, and the program is
-# run with nothing set: .NET finds the library there. Then the program runs
-# twice with LINDERA_LIBRARY_FILE: with a file that is not there it must
-# fail and name the file, and with the library it must run.
+# run with nothing set: .NET finds the library there. It is then published
+# for the runtime of the target, which puts the library next to the program,
+# and run from there. Then the program runs twice with LINDERA_LIBRARY_FILE:
+# with a file that is not there it must fail and name the file, and with the
+# library it must run.
 #
-# Needs the .NET SDK 10 or later, and Python 3 to read the zip files. Runs
-# from the workspace root, on Linux, on macOS and on Windows (Git Bash).
+# Needs the .NET SDK 10 or later, Python 3 to read the zip files, and
+# nuget.org, for the packs of .NET that publishing for a runtime may need.
+# Runs from the workspace root, on Linux, on macOS and on Windows (Git Bash).
 #
 # Environment:
 #   DOTNET  The dotnet command. Default: dotnet.
@@ -158,7 +161,7 @@ package, rid, library = sys.argv[1:]
 with zipfile.ZipFile(package) as nupkg:
     names = sorted(n for n in nupkg.namelist() if not n.endswith("/"))
 print("\n".join(f"  {n}" for n in names))
-needed = {"lib/net10.0/Lindera.dll", "lib/net10.0/Lindera.xml", "README.md", f"runtimes/{rid}/native/{library}"}
+needed = {"lib/net10.0/Lindera.DotNet.dll", "lib/net10.0/Lindera.DotNet.xml", "README.md", f"runtimes/{rid}/native/{library}"}
 missing = needed - set(names)
 others = [n for n in names if n.startswith("runtimes/") and n != f"runtimes/{rid}/native/{library}"]
 if missing or others:
@@ -168,8 +171,9 @@ echo "--- $name: the package Lindera $version has the library for $rid ---"
 
 # ── A program of its own ────────────────────────────────────────────────────
 # A project with nothing of this repository: an empty Directory.Build.props
-# stops MSBuild from reading those of the directories above, the packages
-# come from the local feed alone, and they go to a cache of their own.
+# stops MSBuild from reading those of the directories above, and the packages
+# go to a cache of their own. Lindera comes from the local feed alone; the
+# packs of .NET that publishing for a runtime needs come from nuget.org.
 cat > "$work/Directory.Build.props" <<'XML'
 <Project />
 XML
@@ -179,7 +183,17 @@ cat > "$work/app/nuget.config" <<'XML'
   <packageSources>
     <clear />
     <add key="local" value="../feed" />
+    <add key="nuget.org" value="https://api.nuget.org/v3/index.json" />
   </packageSources>
+  <packageSourceMapping>
+    <packageSource key="local">
+      <package pattern="Lindera" />
+    </packageSource>
+    <packageSource key="nuget.org">
+      <package pattern="Microsoft.*" />
+      <package pattern="runtime.*" />
+    </packageSource>
+  </packageSourceMapping>
 </configuration>
 XML
 cat > "$work/app/Tokenize.csproj" <<XML
@@ -204,14 +218,14 @@ export NUGET_PACKAGES="$work/packages"
 }
 program="$work/app/out/Tokenize.dll"
 
-# Runs the program with the variables given, and checks what it prints: two
-# tokens, each with its details, and the end. The details after the first
-# fields are those of the dictionary.
+# Runs the command given (the variables, then the program), and checks what
+# it prints: two tokens, each with its details, and the end. The details
+# after the first fields are those of the dictionary.
 tab="$(printf '\t')"
 run_program() {
   local printed line
   local lines=()
-  printed="$("$@" "$dotnet" "$program" "$dictionary" 東京都 | tr -d '\r')"
+  printed="$("$@" "$dictionary" 東京都 | tr -d '\r')"
   echo "$printed"
   while IFS= read -r line; do
     lines+=("$line")
@@ -224,8 +238,28 @@ run_program() {
     exit 1
   fi
 }
-run_program env -u LINDERA_LIBRARY_FILE -u LD_LIBRARY_PATH -u DYLD_LIBRARY_PATH
+run_program env -u LINDERA_LIBRARY_FILE -u LD_LIBRARY_PATH -u DYLD_LIBRARY_PATH "$dotnet" "$program"
 echo "--- $name: a .NET program added the package and ran ---"
+
+# Published for the runtime of the target, the program has the library next
+# to it, in one directory with the assembly of the package. On Windows,
+# whose file names ignore case, an assembly Lindera.dll would be the file of
+# the library lindera.dll there.
+published="$work/app/published"
+"$dotnet" publish "$work/app/Tokenize.csproj" -c Release -r "$rid" --self-contained false -o "$published" > "$work/publish.log" 2>&1 || {
+  cat "$work/publish.log"
+  echo "error: the program was not published for $rid" >&2
+  exit 1
+}
+if [ ! -f "$published/$(basename "$file")" ]; then
+  ls -la "$published"
+  echo "error: the published program has no $(basename "$file") next to it" >&2
+  exit 1
+fi
+executable="$published/Tokenize"
+[ -f "$executable.exe" ] && executable="$executable.exe"
+run_program env -u LINDERA_LIBRARY_FILE -u LD_LIBRARY_PATH -u DYLD_LIBRARY_PATH "$executable"
+echo "--- $name: the program published for $rid ran ---"
 
 # LINDERA_LIBRARY_FILE names the library to load instead of that of the
 # package: a file that is not there is an error that names it, and the
@@ -241,5 +275,5 @@ if ! grep -q "no-such-library" <<< "$failed"; then
   echo "error: the failure does not name the file of LINDERA_LIBRARY_FILE" >&2
   exit 1
 fi
-run_program env LINDERA_LIBRARY_FILE="$prefix/$file"
+run_program env LINDERA_LIBRARY_FILE="$prefix/$file" "$dotnet" "$program"
 echo "--- $name: LINDERA_LIBRARY_FILE chooses the library ---"

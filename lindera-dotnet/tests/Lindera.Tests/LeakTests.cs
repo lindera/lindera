@@ -10,6 +10,14 @@ namespace Lindera.Tests;
 /// They read it from /proc, so they run on Linux. (As in
 /// lindera-go/leak_linux_test.go.)
 /// </summary>
+/// <remarks>
+/// What is compared is the growth of the resident memory less that of the
+/// memory the garbage collector holds: how much of its heap the collector
+/// keeps differs between versions of .NET (.NET 11 kept tens of MiB more
+/// than .NET 10), and is not memory of the library. The tests run alone, so
+/// that the other tests do not grow the memory meanwhile.
+/// </remarks>
+[Collection(nameof(MeasuresTheMemory))]
 public class LeakTests
 {
     private const long Mebibyte = 1 << 20;
@@ -30,7 +38,14 @@ public class LeakTests
         GC.Collect();
     }
 
-    /// <summary>How much the resident memory grows over the calls. A tenth as many calls run first, which make what is made once.</summary>
+    /// <summary>The memory the garbage collector holds for its heap.</summary>
+    private static long CollectorMemory() => GC.GetGCMemoryInfo().TotalCommittedBytes;
+
+    /// <summary>
+    /// How much the resident memory grows over the calls, less the growth of
+    /// the memory of the garbage collector. A tenth as many calls run first,
+    /// which make what is made once.
+    /// </summary>
     private static long Growth(int calls, Action call)
     {
         for (int i = 0; i < calls / 10; i++)
@@ -39,12 +54,14 @@ public class LeakTests
         }
         Collect();
         long before = ResidentMemory();
+        long collectorBefore = CollectorMemory();
         for (int i = 0; i < calls; i++)
         {
             call();
         }
         Collect();
-        return ResidentMemory() - before;
+        long collectorGrowth = Math.Max(0, CollectorMemory() - collectorBefore);
+        return ResidentMemory() - before - collectorGrowth;
     }
 
     private static void SkipUnlessLinux()
@@ -69,7 +86,9 @@ public class LeakTests
     public void The_error_of_each_failure_is_freed()
     {
         SkipUnlessLinux();
-        long grown = Growth(200000, () =>
+        // An error that is not freed takes about 200 bytes: 400000 of them
+        // grow the memory by about 80 MiB.
+        long grown = Growth(400000, () =>
         {
             try
             {
@@ -79,7 +98,7 @@ public class LeakTests
             {
             }
         });
-        Assert.True(grown < 32 * Mebibyte, $"the memory grew by {grown / (double)Mebibyte:F1} MiB over 200000 failures: the errors are not freed");
+        Assert.True(grown < 32 * Mebibyte, $"the memory grew by {grown / (double)Mebibyte:F1} MiB over 400000 failures: the errors are not freed");
     }
 
     [Fact]

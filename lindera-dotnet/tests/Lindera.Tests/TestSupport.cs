@@ -2,6 +2,10 @@ using System.Reflection;
 
 namespace Lindera.Tests;
 
+/// <summary>A collection of tests that run alone: they read the resident memory of the process.</summary>
+[CollectionDefinition(nameof(MeasuresTheMemory), DisableParallelization = true)]
+public sealed class MeasuresTheMemory;
+
 /// <summary>What the tests share: the files of the repository, and tokenizers of the embedded IPADIC.</summary>
 internal static class TestSupport
 {

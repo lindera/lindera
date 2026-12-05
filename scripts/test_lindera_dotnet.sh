@@ -106,8 +106,10 @@ if ! (cd lindera-dotnet && "$dotnet" test --project tests/Lindera.Tests/Lindera.
   echo "error: the tests of lindera-dotnet failed" >&2
   exit 1
 fi
+# A number of the summary of the run. The output has the escapes of colors
+# when the CI runs it, which are taken away first.
 summary() { # <name>
-  sed -n "s/^ *$1: *\([0-9][0-9]*\).*/\1/p" "$log" | tail -1
+  perl -pe 's/\e\[[0-9;]*m//g' "$log" | sed -n "s/^ *$1: *\([0-9][0-9]*\).*/\1/p" | tail -1
 }
 total="$(summary total)"
 succeeded="$(summary succeeded)"
