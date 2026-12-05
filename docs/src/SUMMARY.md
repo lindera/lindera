@@ -88,6 +88,7 @@
     - [Tokenizer API](./lindera-dotnet/tokenizer_api.md)
     - [Dictionary Management](./lindera-dotnet/dictionary_management.md)
     - [Text Processing Pipeline](./lindera-dotnet/text_processing_pipeline.md)
+    - [Training](./lindera-dotnet/training.md)
 
 - [Lindera Python](./lindera-python.md)
     - [Installation](./lindera-python/installation.md)

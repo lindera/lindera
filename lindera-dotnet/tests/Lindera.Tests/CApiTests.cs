@@ -22,16 +22,6 @@ public partial class CApiTests
         ["lindera_field_definition_new"] = "a schema is made from its field names; a field definition is read from a schema, never made",
     };
 
-    /// <summary>The functions the package does not declare yet, those of training: pull request 4 of Issue 1541 wraps them, and empties the list.</summary>
-    private static readonly HashSet<string> NotYetWrapped =
-    [
-        "lindera_trainer_config_free", "lindera_trainer_config_new", "lindera_trainer_config_set_char_def", "lindera_trainer_config_set_corpus",
-        "lindera_trainer_config_set_elastic_net_l1_ratio", "lindera_trainer_config_set_eta", "lindera_trainer_config_set_feature_def",
-        "lindera_trainer_config_set_lambda", "lindera_trainer_config_set_max_iter", "lindera_trainer_config_set_max_threads",
-        "lindera_trainer_config_set_output", "lindera_trainer_config_set_regularization", "lindera_trainer_config_set_rewrite_def",
-        "lindera_trainer_config_set_seed", "lindera_trainer_config_set_unk_def", "lindera_trainer_export", "lindera_trainer_train",
-    ];
-
     /// <summary>The constants of the header, and their values in the package; null for one the package does not need, with the reason in the comment.</summary>
     private static readonly Dictionary<string, ulong?> Constants = new()
     {
@@ -86,14 +76,12 @@ public partial class CApiTests
         HashSet<string> c = FunctionsOfTheCApi();
         HashSet<string> declared = FunctionsOfThePackage();
 
-        Assert.True(declared.Count >= 30, $"the package declares {declared.Count} functions");
+        Assert.True(declared.Count >= 100, $"the package declares {declared.Count} functions");
         Assert.Empty(declared.Except(c));
-        Assert.Empty(c.Except(declared).Except(NotUsed.Keys).Except(NotYetWrapped));
+        Assert.Empty(c.Except(declared).Except(NotUsed.Keys));
         // A stale entry of a list fails too.
         Assert.Empty(NotUsed.Keys.Except(c));
         Assert.Empty(NotUsed.Keys.Intersect(declared));
-        Assert.Empty(NotYetWrapped.Except(c));
-        Assert.Empty(NotYetWrapped.Intersect(declared));
     }
 
     [GeneratedRegex(@"^#define (LINDERA_\w+) (\S+)", RegexOptions.Multiline)]

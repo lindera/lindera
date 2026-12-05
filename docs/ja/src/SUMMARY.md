@@ -88,6 +88,7 @@
     - [トークナイザー API](./lindera-dotnet/tokenizer_api.md)
     - [辞書管理](./lindera-dotnet/dictionary_management.md)
     - [テキスト処理パイプライン](./lindera-dotnet/text_processing_pipeline.md)
+    - [学習](./lindera-dotnet/training.md)
 
 - [Lindera Python](./lindera-python.md)
     - [インストール](./lindera-python/installation.md)

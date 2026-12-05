@@ -383,4 +383,72 @@ public class DocsExamplesTests
             "pos reading\n5\n3 cost Cost cost\nValidation: CSV row has 3 fields but schema requires 6 fields\n",
             printed);
     }
+
+    // ── Training ────────────────────────────────────────────────────────
+
+    [Fact]
+    public void From_a_corpus_to_a_tokenizer()
+    {
+        TrainerTests.NeedsTraining();
+        // The files of a small training of the repository.
+        string training = TestSupport.RepositoryFile("resources", "training");
+        DirectoryInfo temp = Directory.CreateTempSubdirectory("lindera-dotnet-");
+        string output = temp.FullName;
+        try
+        {
+            string printed = Printed(() =>
+            {
+                // The training writes its progress to the standard output and
+                // to the standard error of the process.
+                string model = Path.Combine(output, "model.dat");
+                Trainer.Train(new TrainFiles
+                {
+                    Seed = Path.Combine(training, "seed.csv"),
+                    Corpus = Path.Combine(training, "corpus.txt"),
+                    CharDef = Path.Combine(training, "char.def"),
+                    UnkDef = Path.Combine(training, "unk.def"),
+                    FeatureDef = Path.Combine(training, "feature.def"),
+                    RewriteDef = Path.Combine(training, "rewrite.def"),
+                    Output = model,
+                }, new TrainOptions { MaxThreads = 1 });
+
+                // The source files of a dictionary, with the metadata.json,
+                // which the export updates with the values of the model.
+                string source = Path.Combine(output, "source");
+                Trainer.ExportModel(model, source, new ExportOptions { MetadataFile = Path.Combine(training, "metadata.json") });
+
+                string dictionary = Path.Combine(output, "dictionary");
+                using (Metadata metadata = Metadata.Load(Path.Combine(source, "metadata.json")))
+                {
+                    DictionaryBuilder.Build(source, dictionary, metadata);
+                }
+
+                using TokenizerBuilder builder = new TokenizerBuilder().SetDictionary(dictionary);
+                using Tokenizer tokenizer = builder.Build();
+                foreach (Token token in tokenizer.Tokenize("これは外国人参政権です。"))
+                {
+                    Console.WriteLine($"{token.Surface}\t{string.Join(',', token.Details)}");
+                }
+                Console.WriteLine("EOS");
+            });
+            Assert.Equal(
+                """
+                これ	名詞,代名詞,一般,*,*,*,これ,コレ,コレ
+                は	助詞,係助詞,*,*,*,*,は,ハ,ワ
+                外国	名詞,一般,*,*,*,*,外国,ガイコク,ガイコク
+                人	名詞,接尾,一般,*,*,*,人,ジン,ジン
+                参政	名詞,サ変接続,*,*,*,*,参政,サンセイ,サンセイ
+                権	名詞,接尾,一般,*,*,*,権,ケン,ケン
+                です	助動詞,*,*,*,特殊・デス,基本形,です,デス,デス
+                。	記号,句点,*,*,*,*,。,。,。
+                EOS
+
+                """.ReplaceLineEndings("\n"),
+                printed);
+        }
+        finally
+        {
+            temp.Delete(recursive: true);
+        }
+    }
 }

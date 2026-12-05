@@ -256,6 +256,36 @@ public class LeakTests
     }
 
     [Fact]
+    public void The_settings_of_a_training_are_freed_after_it()
+    {
+        SkipUnlessLinux();
+        TrainerTests.NeedsTraining();
+        // No seed: the training fails after the settings are made and set,
+        // before it reads a file.
+        TrainFiles files = TrainerTests.Files("model.dat") with { Seed = "", Corpus = "corpus.txt" };
+        var options = new TrainOptions
+        {
+            Lambda = 0.5,
+            MaxIterations = 3,
+            MaxThreads = 1,
+            Regularization = Regularization.ElasticNet,
+            ElasticNetL1Ratio = 0.25,
+            Eta = 0,
+        };
+        long grown = Growth(300000, () =>
+        {
+            try
+            {
+                Trainer.Train(files, options);
+            }
+            catch (LinderaException)
+            {
+            }
+        });
+        Assert.True(grown < 16 * Mebibyte, $"the memory grew by {grown / (double)Mebibyte:F1} MiB over 300000 calls of Train: the settings are not freed");
+    }
+
+    [Fact]
     public void Copies_of_a_tokenizer_are_freed_with_it()
     {
         SkipUnlessLinux();

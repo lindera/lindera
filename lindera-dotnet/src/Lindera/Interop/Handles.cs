@@ -122,6 +122,20 @@ internal sealed class FieldDefinitionHandle : SafeHandle
     }
 }
 
+/// <summary>A <c>LinderaTrainerConfig</c>, which <see cref="Trainer.Train"/> makes for a call and disposes after it.</summary>
+internal sealed class TrainerConfigHandle : SafeHandle
+{
+    public TrainerConfigHandle() : base(IntPtr.Zero, ownsHandle: true) { }
+
+    public override bool IsInvalid => handle == IntPtr.Zero;
+
+    protected override bool ReleaseHandle()
+    {
+        Native.lindera_trainer_config_free(handle);
+        return true;
+    }
+}
+
 /// <summary>What the handles share.</summary>
 internal static class Handles
 {
