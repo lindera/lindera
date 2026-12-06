@@ -11,7 +11,7 @@ Use `Lindera.load_dictionary(uri)` to load a system dictionary. Download a pre-b
 ```ruby
 require 'lindera'
 
-dictionary = Lindera.load_dictionary('/path/to/ipadic')
+dictionary = Lindera.load_dictionary('/path/to/lindera-ipadic')
 ```
 
 **Embedded dictionaries (advanced)** -- if you built with an `embed-*` feature flag, you can load an embedded dictionary:
@@ -28,7 +28,7 @@ one for the system dictionary it is used with:
 ```ruby
 require 'lindera'
 
-dictionary = Lindera.load_dictionary('/path/to/ipadic')
+dictionary = Lindera.load_dictionary('/path/to/lindera-ipadic')
 user_dict = Lindera.load_user_dictionary_for('/path/to/user_dictionary.csv', dictionary)
 ```
 
@@ -45,7 +45,7 @@ the system dictionary, and the error names the entry by its word id:
 ```ruby
 require 'lindera'
 
-dictionary = Lindera.load_dictionary('/path/to/ipadic')
+dictionary = Lindera.load_dictionary('/path/to/lindera-ipadic')
 metadata = dictionary.metadata
 user_dict = Lindera.load_user_dictionary('/path/to/user_dictionary.csv', metadata)
 ```
@@ -55,7 +55,7 @@ Pass the user dictionary when building a tokenizer:
 ```ruby
 require 'lindera'
 
-dictionary = Lindera.load_dictionary('/path/to/ipadic')
+dictionary = Lindera.load_dictionary('/path/to/lindera-ipadic')
 user_dict = Lindera.load_user_dictionary_for('/path/to/user_dictionary.csv', dictionary)
 
 tokenizer = Lindera::Tokenizer.new(dictionary, Lindera::Mode.normal, user_dict)
@@ -67,7 +67,7 @@ Or via the builder:
 require 'lindera'
 
 builder = Lindera::TokenizerBuilder.new
-builder.set_dictionary('/path/to/ipadic')
+builder.set_dictionary('/path/to/lindera-ipadic')
 builder.set_user_dictionary('/path/to/user_dictionary.csv')
 tokenizer = builder.build
 ```
@@ -105,7 +105,7 @@ with:
 ```ruby
 require 'lindera'
 
-dictionary = Lindera.load_dictionary('/path/to/ipadic')
+dictionary = Lindera.load_dictionary('/path/to/lindera-ipadic')
 Lindera.build_user_dictionary_for('user_words.csv', '/path/to/user_dictionary.bin', dictionary)
 user_dict = Lindera.load_user_dictionary_for('/path/to/user_dictionary.bin', dictionary)
 ```
@@ -182,7 +182,7 @@ metadata = Lindera::Metadata.from_json_file('metadata.json')
 A loaded dictionary's metadata can be retrieved directly:
 
 ```ruby
-dictionary = Lindera.load_dictionary('/path/to/ipadic')
+dictionary = Lindera.load_dictionary('/path/to/lindera-ipadic')
 metadata = dictionary.metadata
 ```
 

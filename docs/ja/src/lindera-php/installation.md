@@ -36,13 +36,15 @@ Lindera はパッケージに辞書を同梱していません。ビルド済み
 
 ### GitHub Releases からのダウンロード
 
-ビルド済み辞書は [GitHub Releases](https://github.com/lindera/lindera/releases) ページから入手できます。辞書アーカイブをダウンロードしてローカルディレクトリに展開してください：
+ビルド済み辞書は [GitHub Releases](https://github.com/lindera/lindera/releases) ページから入手できます。辞書アーカイブをダウンロードして展開してください。アーカイブにはディレクトリが 1 つ入っています（IPADIC なら `lindera-ipadic`）：
 
 ```bash
 # 例: IPADIC 辞書のダウンロードと展開
-curl -LO https://github.com/lindera/lindera/releases/download/<version>/lindera-ipadic-<version>.zip
-unzip lindera-ipadic-<version>.zip -d /path/to/ipadic
+curl -LO https://github.com/lindera/lindera/releases/download/v<version>/lindera-ipadic-<version>.zip
+unzip lindera-ipadic-<version>.zip -d /path/to
 ```
+
+辞書は `/path/to/lindera-ipadic` になります。プログラムは、このパスを `setDictionary` か `Lindera\Dictionary::load` に渡します。
 
 ## ソースからのビルド
 

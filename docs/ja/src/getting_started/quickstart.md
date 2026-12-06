@@ -41,7 +41,7 @@ fn main() -> LinderaResult<()> {
 ```
 
 > [!TIP]
-> 辞書をバイナリに埋め込みたくない場合は、[GitHub Releases](https://github.com/lindera/lindera/releases) からビルド済みIPADIC辞書をダウンロードしてローカルディレクトリ（例: `/path/to/ipadic`）に展開し、代わりに `load_dictionary("/path/to/ipadic")` を呼び出してください。この場合、`embed-ipadic` feature は不要です。詳細は [Feature フラグ](../development/feature_flags.md) を参照してください。
+> 辞書をバイナリに埋め込みたくない場合は、[GitHub Releases](https://github.com/lindera/lindera/releases) からビルド済みIPADIC辞書をダウンロードして展開し（`unzip lindera-ipadic-<version>.zip -d /path/to` で `/path/to/lindera-ipadic` ができます）、代わりに `load_dictionary("/path/to/lindera-ipadic")` を呼び出してください。この場合、`embed-ipadic` feature は不要です。詳細は [Feature フラグ](../development/feature_flags.md) を参照してください。
 
 実行結果は以下のようになります：
 

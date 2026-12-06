@@ -11,7 +11,7 @@ Use `loadDictionary(uri)` to load a system dictionary. Download a pre-built dict
 ```javascript
 const { loadDictionary } = require("lindera");
 
-const dictionary = loadDictionary("/path/to/ipadic");
+const dictionary = loadDictionary("/path/to/lindera-ipadic");
 ```
 
 **Embedded dictionaries (advanced)** -- if you built with an `embed-*` feature flag, you can load an embedded dictionary:
@@ -38,7 +38,7 @@ one for the system dictionary it is used with:
 ```javascript
 const { loadDictionary, loadUserDictionaryFor } = require("lindera");
 
-const dictionary = loadDictionary("/path/to/ipadic");
+const dictionary = loadDictionary("/path/to/lindera-ipadic");
 const userDict = loadUserDictionaryFor("/path/to/user_dictionary.csv", dictionary);
 ```
 
@@ -64,7 +64,7 @@ Pass the user dictionary when building a tokenizer:
 ```javascript
 const { Mode, Tokenizer, loadDictionary, loadUserDictionaryFor } = require("lindera");
 
-const dictionary = loadDictionary("/path/to/ipadic");
+const dictionary = loadDictionary("/path/to/lindera-ipadic");
 const userDict = loadUserDictionaryFor("/path/to/user_dictionary.csv", dictionary);
 
 const tokenizer = new Tokenizer(dictionary, Mode.normal(), userDict);
@@ -76,7 +76,7 @@ Or via the builder:
 const { TokenizerBuilder } = require("lindera");
 
 const builder = new TokenizerBuilder();
-builder.setDictionary("/path/to/ipadic");
+builder.setDictionary("/path/to/lindera-ipadic");
 builder.setUserDictionary("/path/to/user_dictionary.csv");
 const tokenizer = builder.build();
 ```
@@ -122,7 +122,7 @@ with:
 ```javascript
 const { buildUserDictionaryFor, loadDictionary, loadUserDictionaryFor } = require("lindera");
 
-const dictionary = loadDictionary("/path/to/ipadic");
+const dictionary = loadDictionary("/path/to/lindera-ipadic");
 buildUserDictionaryFor("user_words.csv", "/path/to/user_dictionary.bin", dictionary);
 const userDict = loadUserDictionaryFor("/path/to/user_dictionary.bin", dictionary);
 ```

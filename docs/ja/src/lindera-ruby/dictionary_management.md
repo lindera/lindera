@@ -11,7 +11,7 @@ Lindera Ruby は、形態素解析で使用する辞書の読み込み、ビル�
 ```ruby
 require 'lindera'
 
-dictionary = Lindera.load_dictionary('/path/to/ipadic')
+dictionary = Lindera.load_dictionary('/path/to/lindera-ipadic')
 ```
 
 **埋め込み辞書（上級者向け）** -- `embed-*` feature フラグ付きでビルドした場合、埋め込み辞書を使用できます：
@@ -28,7 +28,7 @@ dictionary = Lindera.load_dictionary('embedded://ipadic')
 ```ruby
 require 'lindera'
 
-dictionary = Lindera.load_dictionary('/path/to/ipadic')
+dictionary = Lindera.load_dictionary('/path/to/lindera-ipadic')
 user_dict = Lindera.load_user_dictionary_for('/path/to/user_dictionary.csv', dictionary)
 ```
 
@@ -44,7 +44,7 @@ user_dict = Lindera.load_user_dictionary_for('/path/to/user_dictionary.csv', dic
 ```ruby
 require 'lindera'
 
-dictionary = Lindera.load_dictionary('/path/to/ipadic')
+dictionary = Lindera.load_dictionary('/path/to/lindera-ipadic')
 metadata = dictionary.metadata
 user_dict = Lindera.load_user_dictionary('/path/to/user_dictionary.csv', metadata)
 ```
@@ -54,7 +54,7 @@ user_dict = Lindera.load_user_dictionary('/path/to/user_dictionary.csv', metadat
 ```ruby
 require 'lindera'
 
-dictionary = Lindera.load_dictionary('/path/to/ipadic')
+dictionary = Lindera.load_dictionary('/path/to/lindera-ipadic')
 user_dict = Lindera.load_user_dictionary_for('/path/to/user_dictionary.csv', dictionary)
 
 tokenizer = Lindera::Tokenizer.new(dictionary, Lindera::Mode.normal, user_dict)
@@ -66,7 +66,7 @@ tokenizer = Lindera::Tokenizer.new(dictionary, Lindera::Mode.normal, user_dict)
 require 'lindera'
 
 builder = Lindera::TokenizerBuilder.new
-builder.set_dictionary('/path/to/ipadic')
+builder.set_dictionary('/path/to/lindera-ipadic')
 builder.set_user_dictionary('/path/to/user_dictionary.csv')
 tokenizer = builder.build
 ```
@@ -103,7 +103,7 @@ Lindera.build_dictionary('/path/to/mecab-ko-dic', '/path/to/output_dir', metadat
 ```ruby
 require 'lindera'
 
-dictionary = Lindera.load_dictionary('/path/to/ipadic')
+dictionary = Lindera.load_dictionary('/path/to/lindera-ipadic')
 Lindera.build_user_dictionary_for('user_words.csv', '/path/to/user_dictionary.bin', dictionary)
 user_dict = Lindera.load_user_dictionary_for('/path/to/user_dictionary.bin', dictionary)
 ```
@@ -178,7 +178,7 @@ metadata = Lindera::Metadata.from_json_file('metadata.json')
 読み込み済みの辞書からメタデータを取得できます：
 
 ```ruby
-dictionary = Lindera.load_dictionary('/path/to/ipadic')
+dictionary = Lindera.load_dictionary('/path/to/lindera-ipadic')
 metadata = dictionary.metadata
 ```
 

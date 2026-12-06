@@ -56,7 +56,7 @@ The extension does not embed a dictionary. Download a pre-built one (for example
 ### Basic Tokenization
 
 ```php
-$dictionary = Lindera\Dictionary::load('/path/to/ipadic');
+$dictionary = Lindera\Dictionary::load('/path/to/lindera-ipadic');
 $tokenizer = new Lindera\Tokenizer($dictionary, Lindera\Mode::normal());
 $tokens = $tokenizer->tokenize('関西国際空港');
 
@@ -88,7 +88,7 @@ object straight to `json_encode` does not produce these fields — call
 
 ```php
 $builder = new Lindera\TokenizerBuilder();
-$builder->setDictionary('/path/to/ipadic');
+$builder->setDictionary('/path/to/lindera-ipadic');
 $builder->setMode(Lindera\Mode::decompose());
 $tokenizer = $builder->build();
 ```
@@ -97,7 +97,7 @@ $tokenizer = $builder->build();
 
 ```php
 $builder = new Lindera\TokenizerBuilder();
-$builder->setDictionary('/path/to/ipadic');
+$builder->setDictionary('/path/to/lindera-ipadic');
 $builder->appendCharacterFilter('unicode_normalize', ['kind' => 'nfkc']);
 $builder->appendTokenFilter('japanese_stop_tags', ['tags' => ['助詞,格助詞,一般', '助詞,係助詞', '助詞,連体化', '助動詞']]);
 $tokenizer = $builder->build();
@@ -106,7 +106,7 @@ $tokenizer = $builder->build();
 ### N-Best Tokenization
 
 ```php
-$tokenizer = new Lindera\Tokenizer(Lindera\Dictionary::load('/path/to/ipadic'));
+$tokenizer = new Lindera\Tokenizer(Lindera\Dictionary::load('/path/to/lindera-ipadic'));
 $results = $tokenizer->tokenizeNbest('東京都', 3);
 
 foreach ($results as $result) {

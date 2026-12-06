@@ -115,7 +115,7 @@ go clean -cache
 
 ```bash
 # 例: IPADIC 辞書のダウンロードと展開
-curl -LO https://github.com/lindera/lindera/releases/download/<version>/lindera-ipadic-<version>.zip
+curl -LO https://github.com/lindera/lindera/releases/download/v<version>/lindera-ipadic-<version>.zip
 unzip lindera-ipadic-<version>.zip -d /path/to
 ```
 

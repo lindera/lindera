@@ -28,7 +28,7 @@ Lindera uses Cargo feature flags to control optional functionality and dictionar
 The recommended approach is to use pre-built dictionaries as external files. Download a dictionary from [GitHub Releases](https://github.com/lindera/lindera/releases) and specify its path at runtime:
 
 ```rust
-let dictionary = load_dictionary("/path/to/ipadic")?;
+let dictionary = load_dictionary("/path/to/lindera-ipadic")?;
 ```
 
 No additional feature flags are required for this usage.

@@ -64,7 +64,7 @@
 //! use lindera_segmenter::segmenter::Segmenter;
 //! use serde_json::json;
 //!
-//! let dictionary = load_dictionary("/path/to/ipadic")?;
+//! let dictionary = load_dictionary("/path/to/lindera-ipadic")?;
 //! let mut tokenizer = Tokenizer::new(Segmenter::new(Mode::Normal, dictionary, None));
 //! // `japanese_dependency`, by its name: it is in a build with the feature
 //! // `dependency`, and refused with an error in a build without it.

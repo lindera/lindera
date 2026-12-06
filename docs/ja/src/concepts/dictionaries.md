@@ -21,7 +21,7 @@ Linderaは、日本語・韓国語・中国語の形態素解析のための様�
 
 ```rust
 // ローカルパスから外部辞書を読み込む
-let dictionary = load_dictionary("/path/to/ipadic")?;
+let dictionary = load_dictionary("/path/to/lindera-ipadic")?;
 ```
 
 > [!TIP]

@@ -87,7 +87,7 @@ Pre-built dictionaries are available on the [GitHub Releases](https://github.com
 
 ```bash
 # Example: download and extract the IPADIC dictionary
-curl -LO https://github.com/lindera/lindera/releases/download/<version>/lindera-ipadic-<version>.zip
+curl -LO https://github.com/lindera/lindera/releases/download/v<version>/lindera-ipadic-<version>.zip
 unzip lindera-ipadic-<version>.zip -d /path/to
 ```
 

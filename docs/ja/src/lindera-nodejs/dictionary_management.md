@@ -11,7 +11,7 @@ Lindera Node.js は、形態素解析で使用する辞書の読み込み、ビ�
 ```javascript
 const { loadDictionary } = require("lindera");
 
-const dictionary = loadDictionary("/path/to/ipadic");
+const dictionary = loadDictionary("/path/to/lindera-ipadic");
 ```
 
 **埋め込み辞書（上級者向け）** -- `embed-*` feature フラグ付きでビルドした場合、埋め込み辞書を使用できます：
@@ -38,7 +38,7 @@ console.log(metadata.defaultWordCost);
 ```javascript
 const { loadDictionary, loadUserDictionaryFor } = require("lindera");
 
-const dictionary = loadDictionary("/path/to/ipadic");
+const dictionary = loadDictionary("/path/to/lindera-ipadic");
 const userDict = loadUserDictionaryFor("/path/to/user_dictionary.csv", dictionary);
 ```
 
@@ -63,7 +63,7 @@ const userDict = loadUserDictionary("/path/to/user_dictionary.csv", metadata);
 ```javascript
 const { Mode, Tokenizer, loadDictionary, loadUserDictionaryFor } = require("lindera");
 
-const dictionary = loadDictionary("/path/to/ipadic");
+const dictionary = loadDictionary("/path/to/lindera-ipadic");
 const userDict = loadUserDictionaryFor("/path/to/user_dictionary.csv", dictionary);
 
 const tokenizer = new Tokenizer(dictionary, Mode.normal(), userDict);
@@ -75,7 +75,7 @@ const tokenizer = new Tokenizer(dictionary, Mode.normal(), userDict);
 const { TokenizerBuilder } = require("lindera");
 
 const builder = new TokenizerBuilder();
-builder.setDictionary("/path/to/ipadic");
+builder.setDictionary("/path/to/lindera-ipadic");
 builder.setUserDictionary("/path/to/user_dictionary.csv");
 const tokenizer = builder.build();
 ```
@@ -120,7 +120,7 @@ buildDictionary(
 ```javascript
 const { buildUserDictionaryFor, loadDictionary, loadUserDictionaryFor } = require("lindera");
 
-const dictionary = loadDictionary("/path/to/ipadic");
+const dictionary = loadDictionary("/path/to/lindera-ipadic");
 buildUserDictionaryFor("user_words.csv", "/path/to/user_dictionary.bin", dictionary);
 const userDict = loadUserDictionaryFor("/path/to/user_dictionary.bin", dictionary);
 ```
