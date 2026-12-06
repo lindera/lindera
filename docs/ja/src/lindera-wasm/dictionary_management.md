@@ -56,12 +56,12 @@ const tokenizer = builder.build();
 `embed-*` feature フラグ付きでビルドした場合、`embedded://` URI スキームで埋め込み辞書を読み込めます。WASM バイナリのサイズが大幅に増加します。
 
 > [!NOTE]
-> 以下の例の `lindera-wasm-ipadic` は `embed-ipadic` feature でローカルビルドした場合の説明用パッケージ名であり、npm に公開されているものではありません。実際に公開されているのは `lindera-wasm` のみです。詳細は [npm パッケージの命名規則](./installation.md#npm-パッケージの命名規則) を参照してください。
+> 以下の例の `@your-scope/lindera-wasm-ipadic` は、`embed-ipadic` feature でローカルビルドし、[npm パッケージの命名規則](./installation.md#npm-パッケージの命名規則) に従って名前を付けた自分のパッケージです。このプロジェクトが公開しているのは、辞書を含まない `lindera-wasm` だけです。npm にある scope の無い `lindera-wasm-ipadic` などは古い 2.x のビルドで、このパッケージではありません。
 
 ### 埋め込み辞書の読み込み
 
 ```javascript
-import { loadDictionary } from 'lindera-wasm-ipadic';
+import { loadDictionary } from '@your-scope/lindera-wasm-ipadic';
 
 const dictionary = loadDictionary("embedded://ipadic");
 ```
@@ -88,7 +88,7 @@ const tokenizer = builder.build();
 ### Tokenizer コンストラクタでの使用
 
 ```javascript
-import { loadDictionary, Mode, Tokenizer } from 'lindera-wasm-ipadic';
+import { loadDictionary, Mode, Tokenizer } from '@your-scope/lindera-wasm-ipadic';
 
 const dictionary = loadDictionary("embedded://ipadic");
 const tokenizer = new Tokenizer(dictionary, Mode.normal());

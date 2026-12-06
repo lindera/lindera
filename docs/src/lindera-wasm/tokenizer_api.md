@@ -358,7 +358,7 @@ There is no file system in WebAssembly, so the model is given as its bytes to `a
 ## Helper Functions
 
 > [!NOTE]
-> The examples below import from `lindera-wasm-ipadic`, an illustrative package name for a local build with the `embed-ipadic` feature -- it is not published to npm. Only `lindera-wasm` is actually published; see [NPM Package Naming Convention](./installation.md#npm-package-naming-convention).
+> The examples below that load `embedded://ipadic` import from `@your-scope/lindera-wasm-ipadic`, a package of one's own: a local build with the `embed-ipadic` feature, named as [NPM Package Naming Convention](./installation.md#npm-package-naming-convention) says; the others import from `lindera-wasm`. Only `lindera-wasm` is published by this project, with no dictionary; the unscoped names such as `lindera-wasm-ipadic` on npm are old 2.x builds, not this package.
 
 ### `loadDictionary(uri)`
 
@@ -368,7 +368,7 @@ Loads a dictionary from the specified URI.
 - **Returns**: `Dictionary`
 
 ```javascript
-import { loadDictionary } from 'lindera-wasm-ipadic';
+import { loadDictionary } from '@your-scope/lindera-wasm-ipadic';
 
 const dict = loadDictionary("embedded://ipadic");
 ```
@@ -405,7 +405,7 @@ Returns the version string of the lindera-wasm package.
 - **Returns**: `string`
 
 ```javascript
-import { version } from 'lindera-wasm-ipadic';
+import { version } from 'lindera-wasm';
 
 console.log(version()); // e.g., "7.3.0"
 ```
@@ -436,7 +436,7 @@ The tokenization mode: normal, or decompose with a [`Penalty`](#penalty). It is 
 A `Mode` cannot be changed. `Mode.decompose()` keeps its own copy of the `Penalty`, and `penalty` returns another copy, so changing either `Penalty` afterwards does not change the mode. The `Penalty` passed to `Mode.decompose()` stays usable, and so does a `Mode` passed to `setMode()` or to the `Tokenizer` constructor.
 
 ```javascript
-import { Mode, Penalty } from 'lindera-wasm-ipadic';
+import { Mode, Penalty } from 'lindera-wasm';
 
 const mode = Mode.decompose(new Penalty(undefined, 0));
 console.log(mode.name, mode.isNormal(), mode.isDecompose());
@@ -472,7 +472,7 @@ const penalty = new Penalty(
 Pass it to [`Mode.decompose()`](#mode), and the mode to [`setMode()`](#setmodemode) or to the [`Tokenizer` constructor](#tokenizer-constructor). The `Penalty` is read, not consumed, so the same one can be passed again. Without length penalties, decompose mode keeps long words whole, as normal mode does:
 
 ```javascript
-import { Mode, Penalty, Tokenizer, TokenizerBuilder, loadDictionary } from 'lindera-wasm-ipadic';
+import { Mode, Penalty, Tokenizer, TokenizerBuilder, loadDictionary } from '@your-scope/lindera-wasm-ipadic';
 
 const text = "関西国際空港限定トートバッグ";
 const surfaces = (tokenizer) => tokenizer.tokenize(text).map((token) => token.surface);

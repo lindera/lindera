@@ -355,7 +355,7 @@ WebAssembly にはファイルシステムが無いので、モデルはバイ�
 ## ヘルパー関数
 
 > [!NOTE]
-> 以下の例は `lindera-wasm-ipadic` からインポートしていますが、これは `embed-ipadic` feature を使ってローカルビルドした場合の説明用パッケージ名であり、npm に公開されているものではありません。実際に公開されているのは `lindera-wasm` のみです。詳細は [npm パッケージの命名規則](./installation.md#npm-パッケージの命名規則) を参照してください。
+> 以下の例のうち `embedded://ipadic` を読み込む例は、`@your-scope/lindera-wasm-ipadic` からインポートしています。これは、`embed-ipadic` feature でローカルビルドし、[npm パッケージの命名規則](./installation.md#npm-パッケージの命名規則) に従って名前を付けた自分のパッケージです。ほかの例は `lindera-wasm` からインポートしています。このプロジェクトが公開しているのは、辞書を含まない `lindera-wasm` だけです。npm にある scope の無い `lindera-wasm-ipadic` などは古い 2.x のビルドで、このパッケージではありません。
 
 ### `loadDictionary(uri)`
 
@@ -365,7 +365,7 @@ WebAssembly にはファイルシステムが無いので、モデルはバイ�
 - **戻り値**: `Dictionary`
 
 ```javascript
-import { loadDictionary } from 'lindera-wasm-ipadic';
+import { loadDictionary } from '@your-scope/lindera-wasm-ipadic';
 
 const dict = loadDictionary("embedded://ipadic");
 ```
@@ -402,7 +402,7 @@ lindera-wasm パッケージのバージョン文字列を返します。
 - **戻り値**: `string`
 
 ```javascript
-import { version } from 'lindera-wasm-ipadic';
+import { version } from 'lindera-wasm';
 
 console.log(version()); // 例: "7.3.0"
 ```
@@ -433,7 +433,7 @@ console.log(version()); // 例: "7.3.0"
 `Mode` は変更できません。`Mode.decompose()` は `Penalty` のコピーを持ち、`penalty` はさらに別のコピーを返すので、あとからどちらの `Penalty` を変更してもモードは変わりません。`Mode.decompose()` に渡した `Penalty` も、`setMode()` や `Tokenizer` のコンストラクタに渡した `Mode` も、そのまま使えます。
 
 ```javascript
-import { Mode, Penalty } from 'lindera-wasm-ipadic';
+import { Mode, Penalty } from 'lindera-wasm';
 
 const mode = Mode.decompose(new Penalty(undefined, 0));
 console.log(mode.name, mode.isNormal(), mode.isDecompose());
@@ -469,7 +469,7 @@ const penalty = new Penalty(
 [`Mode.decompose()`](#mode) に渡し、そのモードを [`setMode()`](#setmodemode) か [`Tokenizer` のコンストラクタ](#tokenizer-コンストラクタ) に渡します。`Penalty` は読み取られるだけで消費されないので、同じものを何度でも渡せます。長さのペナルティをなくすと、decompose モードでも normal モードと同じく長い語が分割されずに残ります。
 
 ```javascript
-import { Mode, Penalty, Tokenizer, TokenizerBuilder, loadDictionary } from 'lindera-wasm-ipadic';
+import { Mode, Penalty, Tokenizer, TokenizerBuilder, loadDictionary } from '@your-scope/lindera-wasm-ipadic';
 
 const text = "関西国際空港限定トートバッグ";
 const surfaces = (tokenizer) => tokenizer.tokenize(text).map((token) => token.surface);
