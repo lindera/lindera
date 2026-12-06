@@ -178,24 +178,23 @@ class TrainerTest {
       assertEquals(names.get(i) + " is not set", e.getMessage());
     }
     // A corpus that is not there.
+    Path missingCorpus = Path.of("/no/such/corpus.txt");
     LinderaException e =
-        assertThrows(
-            LinderaException.class,
-            () -> Trainer.train(with(files, 1, Path.of("/no/such/corpus.txt"))));
+        assertThrows(LinderaException.class, () -> Trainer.train(with(files, 1, missingCorpus)));
     assertEquals(LinderaException.Kind.IO, e.kind());
-    assertEquals("corpus file does not exist: /no/such/corpus.txt", e.getMessage());
+    // The path as Java writes it: with backslashes on Windows.
+    assertEquals("corpus file does not exist: " + missingCorpus, e.getMessage());
   }
 
   @Test
   void anExportThatFails() {
+    Path missingModel = Path.of("/no/such/model.dat");
     LinderaException e =
         assertThrows(
             LinderaException.class,
-            () ->
-                Trainer.exportModel(
-                    Path.of("/no/such/model.dat"), directory.resolve("not-exported")));
+            () -> Trainer.exportModel(missingModel, directory.resolve("not-exported")));
     assertEquals(LinderaException.Kind.IO, e.kind());
-    assertEquals("Model file does not exist: /no/such/model.dat", e.getMessage());
+    assertEquals("Model file does not exist: " + missingModel, e.getMessage());
     e =
         assertThrows(
             LinderaException.class,
