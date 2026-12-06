@@ -43,11 +43,11 @@ The `build-dependency-model` job of `release.yml` makes it, with `scripts/depend
 ## Releasing Lindera
 
 1. Raise the version (`scripts/bump-up-version.sh <version>`) in a pull request, and merge it. The script rewrites the manifests and the lines of the documentation whose only variable part is the version, and then lists the lines that still name the old version: first those in code blocks, manifests and sources, then those in the sentences of the documentation. Read the first part for a line that should have followed the version, and add it to the script; the sentences say as a rule what a version did, and stay.
-2. Optionally, run `release.yml` by hand on `main` (`workflow_dispatch`). This dry run runs every test and every build of a release, gathers the assets and checks that none is missing (`scripts/check_release_assets.sh`). It uploads and publishes nothing.
+2. Optionally, run `release.yml` by hand on `main` (`workflow_dispatch`). This dry run runs every test and every build of a release, gathers the assets and checks that none is missing (`scripts/check_release_assets.sh`). It publishes nothing; with the secrets of Maven Central, it uploads the jar of `lindera-java` to the Central Portal, waits for its validation and drops it (see below).
 3. Tag the release (`v<version>`). `release.yml` then goes through these steps, each only after the one before has passed ([#1413](https://github.com/lindera/lindera/issues/1413)):
-   1. runs the tests and builds every asset: the dictionaries from source, as above, the model of `lindera-dependency`, the CLI binaries, the archives of the C library (with each of which a Go program of `lindera-go` and a .NET program of `lindera-dotnet` are built and run), the package of `lindera-dotnet` with the libraries of the six archives, the wheels and the sdist, the gem, the PIE binaries, the WASM package and the Node.js binaries;
+   1. runs the tests and builds every asset: the dictionaries from source, as above, the model of `lindera-dependency`, the CLI binaries, the archives of the C library (with each of which a Go program of `lindera-go` and a .NET program of `lindera-dotnet` are built and run), the JNI libraries of `lindera-java` (built in the same jobs, and each run from a jar of its own), the package of `lindera-dotnet` with the libraries of the six archives, the jar of `lindera-java` with the six JNI libraries, the wheels and the sdist, the gem, the PIE binaries, the WASM package and the Node.js binaries;
    2. creates the release as a draft, and uploads the assets to it;
-   3. publishes the release, so that the dictionary archives have their public URLs; then, apart from the steps below, tags the Go module (`lindera-go/v<version>`, see below), asks the module proxy for it, and builds a Go program with the module of the proxy and the archive of the C library and the IPADIC dictionary of the release; and pushes the package `Lindera` to nuget.org, and runs it from there (see below);
+   3. publishes the release, so that the dictionary archives have their public URLs; then, apart from the steps below, tags the Go module (`lindera-go/v<version>`, see below), asks the module proxy for it, and builds a Go program with the module of the proxy and the archive of the C library and the IPADIC dictionary of the release; pushes the package `Lindera` to nuget.org, and runs it from there; and uploads the jar `dev.lindera:lindera` to Maven Central, and runs it from there (see below);
    4. downloads the archives again, and writes the `prebuilt.json` of each dictionary crate with its archive's SHA-256 (`scripts/write_dictionary_pins.sh`), and the one of `lindera-dependency` with the SHA-256 of the archive of the model (`scripts/write_dependency_model_pin.sh`);
    5. builds `lindera-ipadic` with `embed-ipadic` and `lindera-dependency` with the four `embed-model-<dictionary>` features, which download and check their pinned archives, so that no crate is published with a pin that does not work;
    6. publishes the crates; the dictionary crates and `lindera-dependency` with `cargo publish --allow-dirty`, as their `prebuilt.json` is not committed;
@@ -84,6 +84,24 @@ Before the first publication, the owner of the package does this once, on nuget.
 4. Optionally, asks nuget.org to reserve the prefix `Lindera`, so that no one else publishes an ID that starts with it.
 
 Until then, `publish-nuget` fails, and the rest of the release goes on: the job can be run again once the policy is there.
+
+### The Maven Central jar
+
+The jar `dev.lindera:lindera` on Maven Central has the version of Lindera, and the JNI library of `lindera-java` of each of the six targets, in `dev/lindera/native/<os>-<arch>/` ([#1542](https://github.com/lindera/lindera/issues/1542)):
+
+- Each job of the archives of the C library builds the JNI library of its target (`scripts/build_lindera_java_library.sh`, which checks on Linux that it needs glibc 2.34 or later), and, on the five targets that can run their programs, runs a jar of its own library from projects of their own in Java and in Kotlin.
+- The job `package-lindera-java` makes the release from the six libraries (`scripts/pack_lindera_java.sh`): the jar, the jars of its sources and of its Javadoc, and its POM, in the layout of a Maven repository. It checks that the jar has the six libraries, and runs it from projects of their own with the IPADIC dictionary of the release.
+- The job `publish-maven-central` signs those files and uploads them to the Central Portal (`scripts/publish_lindera_java.sh`), once the release is public: nothing is built again. The Central Portal validates the deployment (the signatures, the checksums, the POM) and publishes it. The job then asks Maven Central for the version, a minute apart for half an hour, and runs the jar of Maven Central from projects of their own. A version that Maven Central has already is skipped, so the job can be run again.
+- A version on Maven Central cannot be deleted or changed. A version with a problem is fixed by a patch version of Lindera: the jar has no version of its own.
+- A dry run of `release.yml` (`workflow_dispatch`) runs the job `try-maven-central`, which uploads the release as a deployment that waits to be published (`USER_MANAGED`), waits for its validation and drops it, so that the signing and the upload are checked before a tag. Without the secrets, the job says so and does nothing.
+
+Before the first publication, the owner does this once:
+
+1. Creates an account on the Central Portal (`https://central.sonatype.com`), and verifies the namespace `dev.lindera` there, with the TXT record of `lindera.dev` it asks for.
+2. Makes a user token on the Central Portal, and adds it to the repository secrets `MAVEN_CENTRAL_USERNAME` and `MAVEN_CENTRAL_PASSWORD`.
+3. Makes a PGP key that signs, publishes its public key on a key server (`keys.openpgp.org`), and adds the private key (`gpg --armor --export-secret-keys`) and its passphrase to the secrets `MAVEN_GPG_PRIVATE_KEY` and `MAVEN_GPG_PASSPHRASE`.
+
+Until then, `publish-maven-central` fails, and the rest of the release goes on: the job can be run again once the secrets are there.
 
 RubyGems is published with an API key. The account's multi-factor authentication level has to be "UI and gem signin" for a release: with "UI and API", `gem push` asks for a one-time password, and the job fails.
 

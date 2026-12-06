@@ -12,7 +12,10 @@
 #   scripts/check_lindera_java_package.sh target/debug/liblindera_java.so embedded://ipadic
 #
 # <library> is the native library of lindera-java built for the system this
-# machine runs (scripts/test_lindera_java.sh passes the one of the tests).
+# machine runs (scripts/test_lindera_java.sh passes the one of the tests), or
+# a directory of the libraries of the platforms, <os>-<arch>/<library>, as
+# scripts/build_lindera_java_library.sh writes them, which must have the one
+# of this machine: the jar carries them all.
 # <dictionary> is a directory that holds a built dictionary, or
 # `embedded://<name>` for one the library embeds.
 #
@@ -34,6 +37,18 @@
 #
 # Needs Java 21 or later; the Maven Wrapper of lindera-java fetches Maven.
 # Runs from the workspace root, on Linux, on macOS and on Windows (Git Bash).
+#
+# Environment:
+#   LINDERA_JAVA_JAR     A jar made already (that of a release, which
+#                        scripts/pack_lindera_java.sh made), which is checked
+#                        and installed instead of one made here.
+#   LINDERA_JAVA_SOURCE  `local` (the default: the jar made here or
+#                        LINDERA_JAVA_JAR) or `central`: the jar of Maven
+#                        Central, of the version of lindera-java/pom.xml, as a
+#                        user gets it.
+#   LINDERA_JAVA_TOKENS  `ipadic` (the default): the tokens of IPADIC, with
+#                        their details; or `any`: tokens and EOS, for another
+#                        dictionary (the small one of the check of a C archive).
 
 set -euo pipefail
 
@@ -44,10 +59,22 @@ fi
 
 library=$1
 dictionary=$2
-if [ ! -f "$library" ]; then
-  echo "error: $library is not a file" >&2
+source="${LINDERA_JAVA_SOURCE:-local}"
+tokens="${LINDERA_JAVA_TOKENS:-ipadic}"
+if [ ! -f "$library" ] && [ ! -d "$library" ]; then
+  echo "error: $library is neither a library nor a directory of libraries" >&2
   exit 1
 fi
+case "$source" in local | central) ;; *)
+  echo "error: LINDERA_JAVA_SOURCE is $source, neither local nor central" >&2
+  exit 1
+  ;;
+esac
+case "$tokens" in ipadic | any) ;; *)
+  echo "error: LINDERA_JAVA_TOKENS is $tokens, neither ipadic nor any" >&2
+  exit 1
+  ;;
+esac
 
 case "$(uname -s)" in
 Linux) system=linux name=liblindera_java.so ;;
@@ -68,8 +95,16 @@ aarch64 | arm64) arch=aarch64 ;;
 esac
 platform="$system-$arch"
 
-# The path is read before the directory changes: it may be relative.
+# The paths are read before the directory changes: they may be relative.
 library="$(cd "$(dirname "$library")" && (pwd -W 2>/dev/null || pwd))/$(basename "$library")"
+case "$dictionary" in
+embedded://*) ;;
+*) dictionary="$(cd "$dictionary" && (pwd -W 2>/dev/null || pwd))" ;;
+esac
+given_jar=""
+if [ -n "${LINDERA_JAVA_JAR:-}" ]; then
+  given_jar="$(cd "$(dirname "$LINDERA_JAVA_JAR")" && (pwd -W 2>/dev/null || pwd))/$(basename "$LINDERA_JAVA_JAR")"
+fi
 cd "$(dirname "${BASH_SOURCE[0]}")/.."
 # A path the native tools of Windows read too (D:/a/... and not /d/a/...).
 root="$(pwd -W 2>/dev/null || pwd)"
@@ -81,7 +116,19 @@ fi
 
 rm -rf "$work"
 mkdir -p "$work/native/$platform" "$work/java/src/main/java" "$work/kotlin/src/main/kotlin/check"
-cp "$library" "$work/native/$platform/$name"
+if [ -d "$library" ]; then
+  cp -R "$library"/. "$work/native/"
+else
+  cp "$library" "$work/native/$platform/$name"
+fi
+# The library of this machine, which the settings of a library of one's own
+# name below.
+library="$work/native/$platform/$name"
+if [ ! -f "$library" ]; then
+  find "$work/native"
+  echo "error: there is no library for $platform" >&2
+  exit 1
+fi
 
 # Maven with the local repository of the check, which reads what it lacks
 # from that of the user first.
@@ -110,24 +157,38 @@ fetch_maven() {
 fetch_maven
 
 # ── The jar ─────────────────────────────────────────────────────────────────
-maven lindera-java clean package -DskipTests -Dlindera.native.dir="$work/native" \
-  > "$work/package.log" 2>&1 || {
-  cat "$work/package.log"
-  echo "error: the jar was not made" >&2
-  exit 1
-}
 version="$(sed -n 's:^  <version>\(.*\)</version>$:\1:p' lindera-java/pom.xml | head -1)"
-jar="lindera-java/target/lindera-$version.jar"
+if [ -n "$given_jar" ]; then
+  jar="$given_jar"
+elif [ "$source" = local ]; then
+  maven lindera-java clean package -DskipTests -Dlindera.native.dir="$work/native" \
+    > "$work/package.log" 2>&1 || {
+    cat "$work/package.log"
+    echo "error: the jar was not made" >&2
+    exit 1
+  }
+  jar="$root/lindera-java/target/lindera-$version.jar"
+fi
+if [ "$source" = central ]; then
+  # The jar of Maven Central, which the projects below resolve: it is the
+  # one that was checked before it was published.
+  jar="$work/repository/dev/lindera/lindera/$version/lindera-$version.jar"
+  echo "--- the jar lindera-$version comes from Maven Central ---"
+else
 if [ ! -f "$jar" ]; then
-  ls -la lindera-java/target
   echo "error: there is no $jar" >&2
   exit 1
 fi
 
-# The entries of the jar: the classes, the library of this machine, and the
-# manifest with the name of the module; nothing of the tests.
+# The entries of the jar: the classes, the library of each platform of the
+# native directory, and the manifest with the name of the module; nothing of
+# the tests.
 entries="$(jar tf "$jar" | tr -d '\r')"
-for entry in dev/lindera/Lindera.class dev/lindera/Version.class "dev/lindera/native/$platform/$name"; do
+expected=(dev/lindera/Lindera.class dev/lindera/Version.class)
+while IFS= read -r file; do
+  expected+=("dev/lindera/native/${file#"$work/native/"}")
+done < <(find "$work/native" -type f | sort)
+for entry in "${expected[@]}"; do
   if ! grep -qx "$entry" <<< "$entries"; then
     echo "$entries"
     echo "error: the jar has no $entry" >&2
@@ -140,21 +201,22 @@ if grep -q 'Test\|LoadProbe\|HeldObject' <<< "$entries"; then
   exit 1
 fi
 mkdir -p "$work/manifest"
-(cd "$work/manifest" && jar xf "$root/$jar" META-INF/MANIFEST.MF)
+(cd "$work/manifest" && jar xf "$jar" META-INF/MANIFEST.MF)
 manifest="$(tr -d '\r' < "$work/manifest/META-INF/MANIFEST.MF")"
 if ! grep -qx 'Automatic-Module-Name: dev.lindera' <<< "$manifest"; then
   echo "$manifest"
   echo "error: the manifest of the jar names no module dev.lindera" >&2
   exit 1
 fi
-echo "--- the jar lindera-$version has the library for $platform ---"
+echo "--- the jar lindera-$version has the libraries of $(find "$work/native" -type f | wc -l | tr -d ' ') platforms ---"
 
 maven lindera-java org.apache.maven.plugins:maven-install-plugin:3.2.0:install-file \
-  -Dfile="$root/$jar" -DpomFile="$root/lindera-java/pom.xml" > "$work/install.log" 2>&1 || {
+  -Dfile="$jar" -DpomFile="$root/lindera-java/pom.xml" > "$work/install.log" 2>&1 || {
   cat "$work/install.log"
   echo "error: the jar was not installed in $work/repository" >&2
   exit 1
 }
+fi
 
 # ── The programs of their own ───────────────────────────────────────────────
 # A project in Java and one in Kotlin, which add dev.lindera:lindera and print
@@ -263,7 +325,8 @@ run() { # <language> <LINDERA_JAVA_LIBRARY_FILE> <jvm arguments>...
 }
 
 # What the example prints: each token with its details, then EOS, and
-# nothing else (no warning of the JVM).
+# nothing else (no warning of the JVM). With another dictionary than IPADIC,
+# tokens of a surface and details, and EOS.
 tab="$(printf '\t')"
 tokens_printed() { # <printed>
   local line
@@ -271,6 +334,13 @@ tokens_printed() { # <printed>
   while IFS= read -r line; do
     lines+=("$line")
   done <<< "$1"
+  if [ "$tokens" = any ]; then
+    [ "${#lines[@]}" -ge 2 ] && [ "${lines[${#lines[@]} - 1]}" = "EOS" ] || return 1
+    for line in "${lines[@]:0:${#lines[@]}-1}"; do
+      [[ "$line" == ?*"${tab}"?* ]] || return 1
+    done
+    return 0
+  fi
   [ "${#lines[@]}" -eq 4 ] &&
     [[ "${lines[0]}" == "関西国際空港${tab}名詞,"* ]] &&
     [[ "${lines[1]}" == "限定${tab}名詞,"* ]] &&
@@ -306,7 +376,13 @@ fi
 echo "--- a second run loaded the same copy ---"
 
 printed="$(run kotlin "" || true)"
-if [ "$printed" != "関西国際空港/限定/トートバッグ" ]; then
+kotlin_printed=false
+if [ "$tokens" = any ]; then
+  [[ "$printed" == ?* && "$printed" != *$'\n'* && "$printed" != *Exception* ]] && kotlin_printed=true
+elif [ "$printed" = "関西国際空港/限定/トートバッグ" ]; then
+  kotlin_printed=true
+fi
+if [ "$kotlin_printed" != true ]; then
   echo "$printed"
   echo "error: the program in Kotlin did not print the surfaces of the tokens alone" >&2
   exit 1

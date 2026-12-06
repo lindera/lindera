@@ -59,7 +59,7 @@ For more details, see the [lindera-dotnet](lindera-dotnet/) directory.
 
 ## Java Bindings
 
-Lindera also provides Java bindings, for Java, Kotlin and the other languages of the JVM: the jar `dev.lindera:lindera`, through JNI, with the native library for Linux, macOS and Windows on x86_64 and arm64. It is experimental and being built, needs Java 21 or later, and is to have a version for each release on Maven Central once it is complete:
+Lindera also provides Java bindings, for Java, Kotlin and the other languages of the JVM: the jar `dev.lindera:lindera`, through JNI, with the native library for Linux, macOS and Windows on x86_64 and arm64. It is experimental, needs Java 21 or later, and has a version for each release on Maven Central from the release after 7.3.0:
 
 ```xml
 <dependency>

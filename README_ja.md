@@ -53,7 +53,7 @@ dotnet add package Lindera
 
 ## Java バインディング
 
-Lindera は Java バインディングも提供しています。Java、Kotlin などの JVM の言語から使う jar `dev.lindera:lindera` で、JNI を通して呼び出し、Linux・macOS・Windows の x86_64 と arm64 のネイティブライブラリを持ちます。実験的で、作っている途中のバインディングです。Java 21 以降が必要で、出来上がったら、リリースごとのバージョンを Maven Central で配ります:
+Lindera は Java バインディングも提供しています。Java、Kotlin などの JVM の言語から使う jar `dev.lindera:lindera` で、JNI を通して呼び出し、Linux・macOS・Windows の x86_64 と arm64 のネイティブライブラリを持ちます。実験的なバインディングで、Java 21 以降が必要です。7.3.0 の次のリリースから、リリースごとのバージョンが Maven Central にあります:
 
 ```xml
 <dependency>

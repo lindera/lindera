@@ -205,6 +205,17 @@
         <artifactId>maven-install-plugin</artifactId>
         <version>3.2.0</version>
       </plugin>
+      <!-- The jar of the sources of a release (scripts/pack_lindera_java.sh). -->
+      <plugin>
+        <groupId>org.apache.maven.plugins</groupId>
+        <artifactId>maven-source-plugin</artifactId>
+        <version>3.4.0</version>
+        <configuration>
+          <!-- The sources alone: the native libraries are resources of the
+               jar, not sources. -->
+          <excludeResources>true</excludeResources>
+        </configuration>
+      </plugin>
       <!-- The Javadoc of the public API, whose warnings fail the build
            (make check-docs-lindera-java). -->
       <plugin>

@@ -12,6 +12,9 @@ scripts/check_lindera_dotnet_package.sh text eol=lf
 scripts/pack_lindera_dotnet.sh text eol=lf
 scripts/test_lindera_java.sh text eol=lf
 scripts/check_lindera_java_package.sh text eol=lf
+scripts/build_lindera_java_library.sh text eol=lf
+scripts/pack_lindera_java.sh text eol=lf
+scripts/publish_lindera_java.sh text eol=lf
 
 # The sources of lindera-go keep LF line endings in every checkout: gofmt
 # writes LF, and the tests compare the pages of the documentation with the
