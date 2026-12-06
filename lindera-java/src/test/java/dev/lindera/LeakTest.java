@@ -72,6 +72,28 @@ class LeakTest {
   }
 
   @Test
+  void theResultsOfTheOtherFormsAreFreed() throws Exception {
+    try (Tokenizer tokenizer = TestSupport.ipadicTokenizer()) {
+      String text = "すもももももももものうち。".repeat(6);
+      java.util.List<String> texts = java.util.List.of(text, text, text, text);
+      BatchOptions one = BatchOptions.builder().maxThreads(1).build();
+      long grown =
+          growth(
+              3000,
+              () -> {
+                tokenizer.tokenizeSurfaces(text);
+                tokenizer.tokenizeNBest(text, 3);
+                tokenizer.tokenizeBatch(texts, one);
+                tokenizer.tokenizeSurfacesBatch(texts, one);
+                tokenizer.tokenizeNBestBatch(texts, 2, NBestOptions.defaults(), one);
+              });
+      assertTrue(
+          grown < 32 * MEBIBYTE,
+          "the memory grew by " + grown / MEBIBYTE + " MiB over 3000 rounds of the other forms");
+    }
+  }
+
+  @Test
   void theFailuresAreFreed() throws Exception {
     long grown =
         growth(

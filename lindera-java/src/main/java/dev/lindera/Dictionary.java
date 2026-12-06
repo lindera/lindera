@@ -53,6 +53,11 @@ public final class Dictionary implements AutoCloseable {
     return handle.apply(Native::dictionaryEncoding);
   }
 
+  /** The handle, for the calls that take the dictionary. */
+  NativeHandle handle() {
+    return handle;
+  }
+
   /**
    * Frees the dictionary. A tokenizer made with it keeps what it needs of it. A second close does
    * nothing.

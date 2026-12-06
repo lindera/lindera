@@ -93,6 +93,8 @@
 - [Lindera Java](./lindera-java.md)
     - [Installation](./lindera-java/installation.md)
     - [Quick Start](./lindera-java/quickstart.md)
+    - [Tokenizer API](./lindera-java/tokenizer_api.md)
+    - [Text Processing Pipeline](./lindera-java/text_processing_pipeline.md)
 
 - [Lindera Python](./lindera-python.md)
     - [Installation](./lindera-python/installation.md)

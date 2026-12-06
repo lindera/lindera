@@ -19,6 +19,7 @@ mod dictionary;
 mod error;
 mod handle;
 mod library;
+mod mode;
 mod pack;
 mod test_hooks;
 mod text;
@@ -31,9 +32,13 @@ use jni::objects::JClass;
 use jni::sys::{JNI_OK, JNI_VERSION_1_8, JavaVM, jint};
 use jni::{Env, EnvUnowned, NativeMethod, jni_sig, jni_str, native_method};
 
-use crate::dictionary::{dictionary_encoding, dictionary_free, dictionary_load, dictionary_name};
+use crate::dictionary::{
+    dictionary_encoding, dictionary_free, dictionary_load, dictionary_name, user_dictionary_free,
+    user_dictionary_load_for,
+};
 use crate::error::ThrowLinderaException;
 use crate::library::{has_feature, registered_count, version};
+use crate::mode::{mode_parse, penalty_default};
 use crate::test_hooks::{
     test_fail, test_freed_count, test_object_free, test_object_hold, test_object_new, test_panic,
 };
@@ -41,8 +46,10 @@ use crate::tokenizer::{
     builder_append_character_filter, builder_append_token_filter, builder_build, builder_free,
     builder_from_file, builder_new, builder_reset_break_characters, builder_reset_skip_whitespace,
     builder_set_break_characters, builder_set_dictionary, builder_set_keep_whitespace,
-    builder_set_skip_whitespace, builder_set_space_penalty, tokenizer_clone, tokenizer_free,
-    tokenizer_tokenize,
+    builder_set_mode, builder_set_skip_whitespace, builder_set_space_penalty,
+    builder_set_user_dictionary, tokenizer_clone, tokenizer_free, tokenizer_new,
+    tokenizer_tokenize, tokenizer_tokenize_batch, tokenizer_tokenize_nbest,
+    tokenizer_tokenize_nbest_batch, tokenizer_tokenize_surfaces, tokenizer_tokenize_surfaces_batch,
 };
 
 /// The class whose native methods the table registers.
@@ -170,6 +177,54 @@ pub(crate) const NATIVES: &[NativeMethod] = &[
     },
     native_method! {
         static fn tokenizer_tokenize(handle: jlong, text: jbyte[]) -> jbyte[],
+        error_policy = ThrowLinderaException,
+    },
+    native_method! {
+        static fn user_dictionary_load_for(uri: jbyte[], dictionary: jlong) -> jlong,
+        error_policy = ThrowLinderaException,
+    },
+    native_method! {
+        static fn user_dictionary_free(handle: jlong),
+        error_policy = ThrowLinderaException,
+    },
+    native_method! {
+        static fn mode_parse(name: jbyte[]) -> jint[],
+        error_policy = ThrowLinderaException,
+    },
+    native_method! {
+        static fn penalty_default() -> jint[],
+        error_policy = ThrowLinderaException,
+    },
+    native_method! {
+        static fn builder_set_mode(handle: jlong, mode: jint[]),
+        error_policy = ThrowLinderaException,
+    },
+    native_method! {
+        static fn builder_set_user_dictionary(handle: jlong, uri: jbyte[]),
+        error_policy = ThrowLinderaException,
+    },
+    native_method! {
+        static fn tokenizer_new(dictionary: jlong, mode: jint[], user_dictionary: jlong, space_penalty: jbyte[]) -> jlong,
+        error_policy = ThrowLinderaException,
+    },
+    native_method! {
+        static fn tokenizer_tokenize_surfaces(handle: jlong, text: jbyte[]) -> jbyte[],
+        error_policy = ThrowLinderaException,
+    },
+    native_method! {
+        static fn tokenizer_tokenize_nbest(handle: jlong, text: jbyte[], n: jint, unique: jboolean, has_threshold: jboolean, threshold: jlong) -> jbyte[],
+        error_policy = ThrowLinderaException,
+    },
+    native_method! {
+        static fn tokenizer_tokenize_batch(handle: jlong, texts: jbyte[], ends: jint[], max_threads: jint) -> jbyte[][],
+        error_policy = ThrowLinderaException,
+    },
+    native_method! {
+        static fn tokenizer_tokenize_surfaces_batch(handle: jlong, texts: jbyte[], ends: jint[], max_threads: jint) -> jbyte[][],
+        error_policy = ThrowLinderaException,
+    },
+    native_method! {
+        static fn tokenizer_tokenize_nbest_batch(handle: jlong, texts: jbyte[], ends: jint[], n: jint, unique: jboolean, has_threshold: jboolean, threshold: jlong, max_threads: jint) -> jbyte[][],
         error_policy = ThrowLinderaException,
     },
 ];

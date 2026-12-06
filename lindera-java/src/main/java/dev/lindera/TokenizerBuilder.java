@@ -77,6 +77,29 @@ public final class TokenizerBuilder implements AutoCloseable {
   }
 
   /**
+   * The mode of the segmenter.
+   *
+   * @param mode the mode
+   * @return this builder
+   */
+  public TokenizerBuilder setMode(Mode mode) {
+    int[] ints = Objects.requireNonNull(mode, "mode").ints();
+    return change(address -> Native.builderSetMode(address, ints));
+  }
+
+  /**
+   * A user dictionary, which the tokenizer loads with the metadata of its dictionary when it is
+   * built.
+   *
+   * @param uri a CSV file of words, or a built user dictionary
+   * @return this builder
+   */
+  public TokenizerBuilder setUserDictionary(String uri) {
+    byte[] bytes = Utf8.encode(Objects.requireNonNull(uri, "uri"), "uri");
+    return change(address -> Native.builderSetUserDictionary(address, bytes));
+  }
+
+  /**
    * Whether whitespace is kept as tokens.
    *
    * @param keep whether to keep it
