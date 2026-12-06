@@ -56,6 +56,7 @@ pub mod dictionary;
 pub mod error;
 pub mod metadata;
 pub mod mode;
+mod part;
 pub mod result;
 pub mod schema;
 mod string;

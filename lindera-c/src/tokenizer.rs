@@ -10,6 +10,7 @@ use serde_json::Value;
 use crate::dictionary::{LinderaDictionary, LinderaUserDictionary};
 use crate::error::{LinderaError, LinderaStatus};
 use crate::mode::LinderaMode;
+use crate::part::{NbestPart, SurfacesPart, TokensPart};
 use crate::result::{
     LinderaNbest, LinderaNbestBatch, LinderaResult, LinderaSurfaces, LinderaSurfacesBatch,
     LinderaTokens, LinderaTokensBatch,
@@ -766,7 +767,10 @@ pub unsafe extern "C" fn lindera_tokenizer_tokenize(
                 || {
                     let tokenizer = tokenizer_ref(tokenizer)?;
                     let text = text_arg("text", text, text_len)?;
-                    Ok(LinderaResult::from_views(&tokenizer.inner.tokenize(text)?))
+                    let part = tokenizer
+                        .inner
+                        .tokenize_with(text, TokensPart::from_tokens)?;
+                    Ok(LinderaResult::from_token_parts(vec![part]))
                 },
                 LinderaResult::tokens,
             )
@@ -812,9 +816,10 @@ pub unsafe extern "C" fn lindera_tokenizer_tokenize_surfaces(
                 || {
                     let tokenizer = tokenizer_ref(tokenizer)?;
                     let text = text_arg("text", text, text_len)?;
-                    Ok(LinderaResult::from_surfaces(
-                        &tokenizer.inner.tokenize_surfaces(text)?,
-                    ))
+                    let part = tokenizer
+                        .inner
+                        .tokenize_with(text, SurfacesPart::from_tokens)?;
+                    Ok(LinderaResult::from_surface_parts(vec![part]))
                 },
                 LinderaResult::surfaces,
             )
@@ -868,12 +873,14 @@ pub unsafe extern "C" fn lindera_tokenizer_tokenize_nbest(
                     let tokenizer = tokenizer_ref(tokenizer)?;
                     let text = text_arg("text", text, text_len)?;
                     let cost_threshold = cost_threshold.as_ref().copied();
-                    Ok(LinderaResult::from_nbest(&tokenizer.inner.tokenize_nbest(
+                    let part = tokenizer.inner.tokenize_nbest_with(
                         text,
                         n,
                         unique,
                         cost_threshold,
-                    )?))
+                        NbestPart::from_results,
+                    )?;
+                    Ok(LinderaResult::from_nbest_parts(vec![part]))
                 },
                 LinderaResult::nbest,
             )
@@ -921,10 +928,12 @@ pub unsafe extern "C" fn lindera_tokenizer_tokenize_batch(
                 || {
                     let tokenizer = tokenizer_ref(tokenizer)?;
                     let texts = strs_arg("texts", texts, texts_len)?;
-                    Ok(LinderaResult::from_batch(
-                        &tokenizer
-                            .inner
-                            .tokenize_batch(&texts, threads_arg(max_threads))?,
+                    Ok(LinderaResult::from_token_parts(
+                        tokenizer.inner.tokenize_batch_with(
+                            &texts,
+                            threads_arg(max_threads),
+                            TokensPart::from_tokens,
+                        )?,
                     ))
                 },
                 LinderaResult::tokens_batch,
@@ -968,10 +977,12 @@ pub unsafe extern "C" fn lindera_tokenizer_tokenize_surfaces_batch(
                 || {
                     let tokenizer = tokenizer_ref(tokenizer)?;
                     let texts = strs_arg("texts", texts, texts_len)?;
-                    Ok(LinderaResult::from_surfaces_batch(
-                        &tokenizer
-                            .inner
-                            .tokenize_surfaces_batch(&texts, threads_arg(max_threads))?,
+                    Ok(LinderaResult::from_surface_parts(
+                        tokenizer.inner.tokenize_batch_with(
+                            &texts,
+                            threads_arg(max_threads),
+                            SurfacesPart::from_tokens,
+                        )?,
                     ))
                 },
                 LinderaResult::surfaces_batch,
@@ -1021,13 +1032,14 @@ pub unsafe extern "C" fn lindera_tokenizer_tokenize_nbest_batch(
                     let tokenizer = tokenizer_ref(tokenizer)?;
                     let texts = strs_arg("texts", texts, texts_len)?;
                     let cost_threshold = cost_threshold.as_ref().copied();
-                    Ok(LinderaResult::from_nbest_batch(
-                        &tokenizer.inner.tokenize_nbest_batch(
+                    Ok(LinderaResult::from_nbest_parts(
+                        tokenizer.inner.tokenize_nbest_batch_with(
                             &texts,
                             n,
                             unique,
                             cost_threshold,
                             threads_arg(max_threads),
+                            NbestPart::from_results,
                         )?,
                     ))
                 },
@@ -2642,6 +2654,119 @@ mod tests {
                     );
                     lindera_tokenizer_free(tokenizer);
                 }
+            }
+
+            /// The lines of 坊っちゃん (314 KB): input enough for a batch
+            /// to start threads, which take 16 KiB each, with the empty
+            /// lines between its paragraphs.
+            fn bocchan() -> Vec<String> {
+                let path = concat!(env!("CARGO_MANIFEST_DIR"), "/../resources/bocchan.txt");
+                std::fs::read_to_string(path)
+                    .unwrap()
+                    .lines()
+                    .map(str::to_string)
+                    .collect()
+            }
+
+            /// The batches of a large input run on threads, which pack the
+            /// tokens of their texts: each text gets, field by field, what
+            /// the views of lindera-binding give for it, in the order of the
+            /// texts, whatever the number of threads.
+            #[test]
+            fn the_batches_on_threads_give_the_tokens_of_lindera_binding() {
+                let tokenizer = build(ipadic_builder());
+                let core = core_tokenizer();
+                let lines = bocchan();
+                let texts: Vec<&str> = lines.iter().map(String::as_str).collect();
+                assert!(texts.concat().len() > 8 * 16 * 1024);
+                assert!(texts.iter().any(|text| text.is_empty()));
+                let strs = strings(&texts);
+                // The N-best results of a share of the texts, still enough
+                // for two threads.
+                let nbest_texts = &texts[..texts.len() / 4];
+                assert!(nbest_texts.concat().len() > 2 * 16 * 1024);
+                let nbest_strs = strings(nbest_texts);
+
+                let tokens: Vec<Vec<TokenView>> = texts
+                    .iter()
+                    .map(|text| core.tokenize(text).unwrap())
+                    .collect();
+                let nbest: Vec<NbestViews> = nbest_texts
+                    .iter()
+                    .map(|text| core.tokenize_nbest(text, 2, false, None).unwrap())
+                    .collect();
+
+                for max_threads in [0, 1, 2, 8] {
+                    // SAFETY: the tokenizer and the texts are live, the
+                    // pointers are valid, and each result is freed once,
+                    // after its lists are read.
+                    unsafe {
+                        let mut result = std::ptr::null_mut();
+                        let mut out = LinderaTokensBatch::EMPTY;
+                        let mut error = std::ptr::null_mut();
+                        let status = lindera_tokenizer_tokenize_batch(
+                            tokenizer,
+                            strs.as_ptr(),
+                            strs.len(),
+                            max_threads,
+                            &mut result,
+                            &mut out,
+                            &mut error,
+                        );
+                        assert_eq!(status, LINDERA_STATUS_OK, "{:?}", take_message(error));
+                        let lists = std::slice::from_raw_parts(out.texts, out.len);
+                        assert_eq!(lists.len(), texts.len());
+                        for ((list, expected), text) in lists.iter().zip(&tokens).zip(&texts) {
+                            assert_same(&views_of(*list), expected, text);
+                            assert_eq!(list.arena.ptr, lists[0].arena.ptr, "one block");
+                        }
+                        lindera_result_free(result);
+
+                        let mut result = std::ptr::null_mut();
+                        let mut out = LinderaSurfacesBatch::EMPTY;
+                        let status = lindera_tokenizer_tokenize_surfaces_batch(
+                            tokenizer,
+                            strs.as_ptr(),
+                            strs.len(),
+                            max_threads,
+                            &mut result,
+                            &mut out,
+                            &mut error,
+                        );
+                        assert_eq!(status, LINDERA_STATUS_OK, "{:?}", take_message(error));
+                        let lists = std::slice::from_raw_parts(out.texts, out.len);
+                        assert_eq!(lists.len(), texts.len());
+                        for (list, expected) in lists.iter().zip(&tokens) {
+                            assert_eq!(surfaces_of(*list), positions(expected));
+                        }
+                        lindera_result_free(result);
+
+                        let mut result = std::ptr::null_mut();
+                        let mut out = LinderaNbestBatch::EMPTY;
+                        let status = lindera_tokenizer_tokenize_nbest_batch(
+                            tokenizer,
+                            nbest_strs.as_ptr(),
+                            nbest_strs.len(),
+                            2,
+                            false,
+                            std::ptr::null(),
+                            max_threads,
+                            &mut result,
+                            &mut out,
+                            &mut error,
+                        );
+                        assert_eq!(status, LINDERA_STATUS_OK, "{:?}", take_message(error));
+                        let lists = std::slice::from_raw_parts(out.texts, out.len);
+                        assert_eq!(lists.len(), nbest_texts.len());
+                        for ((list, expected), text) in lists.iter().zip(&nbest).zip(nbest_texts) {
+                            assert_same_nbest(&nbest_of(*list), expected, text);
+                        }
+                        lindera_result_free(result);
+                    }
+                }
+
+                // SAFETY: the tokenizer is live and freed once.
+                unsafe { lindera_tokenizer_free(tokenizer) };
             }
 
             #[test]

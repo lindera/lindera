@@ -4,10 +4,8 @@
 use std::ffi::c_char;
 
 use lindera::token::BunsetsuRole;
-use lindera_binding::TokenView;
-use lindera_binding::token::SurfaceView;
-use lindera_binding::tokenizer::NbestViews;
 
+use crate::part::{NbestPart, SurfacesPart, TokensPart};
 use crate::string::LinderaStr;
 
 /// What a token is in its bunsetsu: one of the `LINDERA_BUNSETSU_ROLE_*`
@@ -316,7 +314,7 @@ unsafe impl Sync for LinderaResult {}
 /// # Returns
 ///
 /// One of the `LINDERA_BUNSETSU_ROLE_*` constants.
-fn role_of(role: BunsetsuRole) -> LinderaBunsetsuRole {
+pub(crate) fn role_of(role: BunsetsuRole) -> LinderaBunsetsuRole {
     match role {
         BunsetsuRole::Head => LINDERA_BUNSETSU_ROLE_HEAD,
         BunsetsuRole::Function => LINDERA_BUNSETSU_ROLE_FUNCTION,
@@ -385,38 +383,43 @@ fn run<T>(array: &[T], first: usize, len: usize) -> *const T {
 }
 
 impl LinderaResult {
-    /// Packs several lists of tokens into one result.
+    /// Joins the parts of the texts into one result: the strings of all
+    /// parts into one block, the tokens of all lists into one array, and one
+    /// list of `token_lists` for each list of the parts, in order.
     ///
-    /// The strings of all lists go into one block, and the tokens of all
-    /// lists into one array, so that the result is a fixed number of
-    /// allocations whatever the number of lists and of tokens.
+    /// The parts were packed on the threads that tokenized the texts; this
+    /// runs on the thread that called the library. The block is complete
+    /// before a pointer into it is taken, and so is each array before a
+    /// pointer into it is taken: the pointers stay valid when the arrays
+    /// move into the result.
     ///
     /// # Arguments
     ///
-    /// * `groups` - The lists, each the tokens of one tokenization, as
-    ///   lindera-binding gives them.
+    /// * `parts` - The parts, in the order of the texts.
     ///
     /// # Returns
     ///
-    /// The result, with one list of `token_lists` for each group.
-    fn from_token_groups(groups: &[&[TokenView]]) -> Self {
-        let views = || groups.iter().flat_map(|group| group.iter());
-
-        // The bytes first: the block must have its final address before a
-        // pointer into it is taken.
-        let bytes = views()
-            .map(|view| view.surface.len() + view.details.iter().map(String::len).sum::<usize>())
-            .sum();
-        let mut arena = Vec::with_capacity(bytes);
-        for view in views() {
-            arena.extend_from_slice(view.surface.as_bytes());
-            for detail in &view.details {
-                arena.extend_from_slice(detail.as_bytes());
+    /// The result. Its strings are the bytes of the parts, one after the
+    /// other, so the bytes of each list are one run of the block.
+    pub(crate) fn from_token_parts(mut parts: Vec<TokensPart>) -> Self {
+        // The bytes first. One part (a call for one text) gives its own;
+        // nothing below reads the bytes of the parts.
+        let arena = if parts.len() == 1 {
+            std::mem::take(&mut parts[0].bytes)
+        } else {
+            let mut arena = Vec::with_capacity(parts.iter().map(|part| part.bytes.len()).sum());
+            for part in &parts {
+                arena.extend_from_slice(&part.bytes);
             }
-        }
+            arena
+        };
+        let dependencies: Vec<LinderaTokenDependency> = parts
+            .iter()
+            .flat_map(|part| part.dependencies.iter().copied())
+            .collect();
 
-        // The strings, in the order their bytes were written. The block is
-        // complete: nothing is added to it after a pointer into it is taken.
+        // The strings, in the order their bytes were written: the surface of
+        // a token, then its details. The block is complete.
         let mut offset = 0;
         let mut lend = |len: usize| {
             let string = &arena[offset..offset + len];
@@ -426,72 +429,66 @@ impl LinderaResult {
                 len,
             }
         };
-        let mut surfaces = Vec::with_capacity(views().count());
-        let mut details = Vec::with_capacity(views().map(|view| view.details.len()).sum());
-        for view in views() {
-            surfaces.push(lend(view.surface.len()));
-            for detail in &view.details {
-                details.push(lend(detail.len()));
+        let token_count = parts.iter().map(|part| part.tokens.len()).sum();
+        let mut surfaces = Vec::with_capacity(token_count);
+        let mut details = Vec::with_capacity(parts.iter().map(|part| part.detail_lens.len()).sum());
+        for part in &parts {
+            let mut detail_lens = part.detail_lens.iter();
+            for token in &part.tokens {
+                surfaces.push(lend(token.surface_len));
+                for len in detail_lens.by_ref().take(token.details_len) {
+                    details.push(lend(*len));
+                }
             }
         }
+        debug_assert_eq!(offset, arena.len());
 
-        let dependencies: Vec<LinderaTokenDependency> = views()
-            .filter_map(|view| view.dependency.as_ref())
-            .map(|dependency| LinderaTokenDependency {
-                score: dependency.score,
-                sentence: dependency.sentence,
-                bunsetsu: dependency.bunsetsu,
-                head: dependency.head.unwrap_or(LINDERA_NO_HEAD),
-                role: role_of(dependency.role),
-            })
-            .collect();
-
+        // The tokens. The details of the tokens are in the order of the
+        // tokens, and so are the dependencies of the tokens that have one,
+        // across the parts.
         let mut first_detail = 0;
         let mut next_dependency = 0;
-        let tokens: Vec<LinderaToken> = views()
+        let mut tokens = Vec::with_capacity(token_count);
+        for (token, surface) in parts
+            .iter()
+            .flat_map(|part| part.tokens.iter())
             .zip(surfaces)
-            .map(|(view, surface)| {
-                // The details of the tokens are in the order of the tokens,
-                // and so are the dependencies of the tokens that have one.
-                let token_details =
-                    details[first_detail..first_detail + view.details.len()].as_ptr();
-                first_detail += view.details.len();
-                let dependency = if view.dependency.is_some() {
-                    let dependency: *const LinderaTokenDependency = &dependencies[next_dependency];
-                    next_dependency += 1;
-                    dependency
-                } else {
-                    std::ptr::null()
-                };
-                LinderaToken {
-                    surface,
-                    byte_start: view.byte_start,
-                    byte_end: view.byte_end,
-                    position: view.position,
-                    details: token_details,
-                    details_len: view.details.len(),
-                    dependency,
-                    word_id: view.word_id,
-                    flags: if view.is_unknown {
-                        LINDERA_TOKEN_FLAG_UNKNOWN
-                    } else {
-                        0
-                    },
-                }
-            })
-            .collect();
+        {
+            let token_details = details[first_detail..first_detail + token.details_len].as_ptr();
+            first_detail += token.details_len;
+            let dependency = if token.has_dependency {
+                let dependency: *const LinderaTokenDependency = &dependencies[next_dependency];
+                next_dependency += 1;
+                dependency
+            } else {
+                std::ptr::null()
+            };
+            tokens.push(LinderaToken {
+                surface,
+                byte_start: token.byte_start,
+                byte_end: token.byte_end,
+                position: token.position,
+                details: token_details,
+                details_len: token.details_len,
+                dependency,
+                word_id: token.word_id,
+                flags: token.flags,
+            });
+        }
+        debug_assert_eq!(next_dependency, dependencies.len());
 
         let strings = lend_arena(&arena);
         let mut first = 0;
-        let token_lists = groups
+        let token_lists = parts
             .iter()
-            .map(|group| {
+            .flat_map(|part| part.list_lens.iter())
+            .map(|&len| {
                 let list = LinderaTokens {
-                    tokens: run(&tokens, first, group.len()),
-                    len: group.len(),
+                    tokens: run(&tokens, first, len),
+                    len,
                     arena: strings,
                 };
-                first += group.len();
+                first += len;
                 list
             })
             .collect();
@@ -506,81 +503,46 @@ impl LinderaResult {
         }
     }
 
-    /// Packs the tokens of a text into one result.
+    /// Joins the N-best tokenizations of the texts into one result, as
+    /// [`Self::from_token_parts`] joins lists of tokens.
     ///
     /// # Arguments
     ///
-    /// * `views` - The tokens of the text.
+    /// * `parts` - The tokenizations of each text, in the order of the
+    ///   texts.
     ///
     /// # Returns
     ///
-    /// The result, which [`Self::tokens`] reads.
-    pub(crate) fn from_views(views: &[TokenView]) -> Self {
-        Self::from_token_groups(&[views])
-    }
-
-    /// Packs the tokens of the texts of a batch into one result.
-    ///
-    /// # Arguments
-    ///
-    /// * `texts` - The tokens of each text.
-    ///
-    /// # Returns
-    ///
-    /// The result, which [`Self::tokens_batch`] reads.
-    pub(crate) fn from_batch(texts: &[Vec<TokenView>]) -> Self {
-        let groups: Vec<&[TokenView]> = texts.iter().map(Vec::as_slice).collect();
-        Self::from_token_groups(&groups)
-    }
-
-    /// Packs the N-best tokenizations of a text into one result.
-    ///
-    /// # Arguments
-    ///
-    /// * `results` - The tokens and the cost of each tokenization.
-    ///
-    /// # Returns
-    ///
-    /// The result, which [`Self::nbest`] reads.
-    pub(crate) fn from_nbest(results: &NbestViews) -> Self {
-        Self::from_nbest_batch(std::slice::from_ref(results))
-    }
-
-    /// Packs the N-best tokenizations of the texts of a batch into one
-    /// result.
-    ///
-    /// # Arguments
-    ///
-    /// * `texts` - The tokenizations of each text, with their costs.
-    ///
-    /// # Returns
-    ///
-    /// The result, which [`Self::nbest_batch`] reads.
-    pub(crate) fn from_nbest_batch(texts: &[NbestViews]) -> Self {
-        let tokenizations = || texts.iter().flat_map(|text| text.iter());
-        let groups: Vec<&[TokenView]> =
-            tokenizations().map(|(views, _)| views.as_slice()).collect();
-        let mut result = Self::from_token_groups(&groups);
+    /// The result, which [`Self::nbest_batch`] reads, with one list for each
+    /// text.
+    pub(crate) fn from_nbest_parts(parts: Vec<NbestPart>) -> Self {
+        let mut counts = Vec::with_capacity(parts.len());
+        let mut costs = Vec::with_capacity(parts.iter().map(|part| part.costs.len()).sum());
+        let mut token_parts = Vec::with_capacity(parts.len());
+        for part in parts {
+            debug_assert_eq!(part.costs.len(), part.tokens.list_lens.len());
+            counts.push(part.costs.len());
+            costs.extend(part.costs);
+            token_parts.push(part.tokens);
+        }
+        let mut result = Self::from_token_parts(token_parts);
 
         // The lists of the tokenizations move into the array of the N-best
         // results, each with its cost.
         let nbest_results: Vec<LinderaNbestResult> = std::mem::take(&mut result.token_lists)
-            .iter()
-            .zip(tokenizations())
-            .map(|(tokens, (_, cost))| LinderaNbestResult {
-                tokens: *tokens,
-                cost: *cost,
-            })
+            .into_iter()
+            .zip(costs)
+            .map(|(tokens, cost)| LinderaNbestResult { tokens, cost })
             .collect();
         let mut first = 0;
-        result.nbest_lists = texts
-            .iter()
-            .map(|text| {
+        result.nbest_lists = counts
+            .into_iter()
+            .map(|len| {
                 let list = LinderaNbest {
-                    results: run(&nbest_results, first, text.len()),
-                    len: text.len(),
+                    results: run(&nbest_results, first, len),
+                    len,
                 };
-                first += text.len();
+                first += len;
                 list
             })
             .collect();
@@ -588,50 +550,55 @@ impl LinderaResult {
         result
     }
 
-    /// Packs several lists of surfaces into one result.
+    /// Joins the surfaces of the texts into one result: their strings into
+    /// one block, and one list of `surface_lists` for each part.
     ///
     /// # Arguments
     ///
-    /// * `groups` - The lists, each the surfaces of one text.
+    /// * `parts` - The surfaces of each text, in the order of the texts.
     ///
     /// # Returns
     ///
-    /// The result, with one list of `surface_lists` for each group.
-    fn from_surface_groups(groups: &[&[SurfaceView]]) -> Self {
-        let views = || groups.iter().flat_map(|group| group.iter());
-
-        let mut arena = Vec::with_capacity(views().map(|view| view.surface.len()).sum());
-        for view in views() {
-            arena.extend_from_slice(view.surface.as_bytes());
-        }
+    /// The result, which [`Self::surfaces_batch`] reads.
+    pub(crate) fn from_surface_parts(mut parts: Vec<SurfacesPart>) -> Self {
+        let arena = if parts.len() == 1 {
+            std::mem::take(&mut parts[0].bytes)
+        } else {
+            let mut arena = Vec::with_capacity(parts.iter().map(|part| part.bytes.len()).sum());
+            for part in &parts {
+                arena.extend_from_slice(&part.bytes);
+            }
+            arena
+        };
 
         let mut offset = 0;
-        let surfaces: Vec<LinderaSurface> = views()
-            .map(|view| {
-                let string = &arena[offset..offset + view.surface.len()];
-                offset += view.surface.len();
-                LinderaSurface {
-                    surface: LinderaStr {
-                        ptr: string.as_ptr(),
-                        len: string.len(),
-                    },
-                    byte_start: view.byte_start,
-                    byte_end: view.byte_end,
-                }
-            })
-            .collect();
+        let mut surfaces = Vec::with_capacity(parts.iter().map(|part| part.surfaces.len()).sum());
+        for surface in parts.iter().flat_map(|part| part.surfaces.iter()) {
+            let string = &arena[offset..offset + surface.len];
+            offset += surface.len;
+            surfaces.push(LinderaSurface {
+                surface: LinderaStr {
+                    ptr: string.as_ptr(),
+                    len: string.len(),
+                },
+                byte_start: surface.byte_start,
+                byte_end: surface.byte_end,
+            });
+        }
+        debug_assert_eq!(offset, arena.len());
 
         let strings = lend_arena(&arena);
         let mut first = 0;
-        let surface_lists = groups
+        let surface_lists = parts
             .iter()
-            .map(|group| {
+            .map(|part| {
+                let len = part.surfaces.len();
                 let list = LinderaSurfaces {
-                    surfaces: run(&surfaces, first, group.len()),
-                    len: group.len(),
+                    surfaces: run(&surfaces, first, len),
+                    len,
                     arena: strings,
                 };
-                first += group.len();
+                first += len;
                 list
             })
             .collect();
@@ -642,33 +609,6 @@ impl LinderaResult {
             surface_lists,
             ..Self::default()
         }
-    }
-
-    /// Packs the surfaces of a text into one result.
-    ///
-    /// # Arguments
-    ///
-    /// * `views` - The surfaces of the text.
-    ///
-    /// # Returns
-    ///
-    /// The result, which [`Self::surfaces`] reads.
-    pub(crate) fn from_surfaces(views: &[SurfaceView]) -> Self {
-        Self::from_surface_groups(&[views])
-    }
-
-    /// Packs the surfaces of the texts of a batch into one result.
-    ///
-    /// # Arguments
-    ///
-    /// * `texts` - The surfaces of each text.
-    ///
-    /// # Returns
-    ///
-    /// The result, which [`Self::surfaces_batch`] reads.
-    pub(crate) fn from_surfaces_batch(texts: &[Vec<SurfaceView>]) -> Self {
-        let groups: Vec<&[SurfaceView]> = texts.iter().map(Vec::as_slice).collect();
-        Self::from_surface_groups(&groups)
     }
 
     /// What a caller reads the tokens of a text through.
@@ -792,9 +732,12 @@ pub extern "C" fn lindera_bunsetsu_role_name(role: LinderaBunsetsuRole) -> *cons
 mod tests {
     use std::ffi::CStr;
 
-    use lindera_binding::DependencyView;
+    use lindera_binding::token::SurfaceView;
+    use lindera_binding::tokenizer::NbestViews;
+    use lindera_binding::{DependencyView, TokenView};
 
     use super::*;
+    use crate::part::NewToken;
 
     /// Reads a string the library lent.
     fn text(string: LinderaStr) -> &'static str {
@@ -816,6 +759,61 @@ mod tests {
             details: details.iter().map(|detail| detail.to_string()).collect(),
             dependency: None,
         }
+    }
+
+    /// Adds the tokens of views to a part, as one list.
+    fn push_views(part: &mut TokensPart, views: &[TokenView]) {
+        for view in views {
+            let token = NewToken {
+                byte_start: view.byte_start,
+                byte_end: view.byte_end,
+                position: view.position,
+                word_id: view.word_id,
+                unknown: view.is_unknown,
+                dependency: view
+                    .dependency
+                    .as_ref()
+                    .map(|dependency| LinderaTokenDependency {
+                        score: dependency.score,
+                        sentence: dependency.sentence,
+                        bunsetsu: dependency.bunsetsu,
+                        head: dependency.head.unwrap_or(LINDERA_NO_HEAD),
+                        role: role_of(dependency.role),
+                    }),
+            };
+            part.push_token(
+                &view.surface,
+                token,
+                view.details.iter().map(String::as_str),
+            );
+        }
+    }
+
+    /// The part of a text with the tokens of the views.
+    fn part(views: &[TokenView]) -> TokensPart {
+        let mut part = TokensPart::default();
+        push_views(&mut part, views);
+        part.end_list();
+        part
+    }
+
+    /// The part of the N-best tokenizations of a text.
+    fn nbest_part(results: &NbestViews) -> NbestPart {
+        let mut part = NbestPart::default();
+        for (views, cost) in results {
+            push_views(&mut part.tokens, views);
+            part.end_result(*cost);
+        }
+        part
+    }
+
+    /// The part of the surfaces of a text.
+    fn surfaces_part(views: &[SurfaceView]) -> SurfacesPart {
+        let mut part = SurfacesPart::default();
+        for view in views {
+            part.push_surface(&view.surface, view.byte_start, view.byte_end);
+        }
+        part
     }
 
     #[test]
@@ -842,7 +840,7 @@ mod tests {
             score: 0.0,
         });
 
-        let result = LinderaResult::from_views(&views);
+        let result = LinderaResult::from_token_parts(vec![part(&views)]);
         // The details, the dependencies, the tokens; no surface and no
         // N-best result.
         assert_eq!(result.counts()[1..], [6, 2, 4, 0, 0]);
@@ -907,7 +905,7 @@ mod tests {
 
     #[test]
     fn a_result_of_no_token_is_empty() {
-        let result = LinderaResult::from_views(&[]);
+        let result = LinderaResult::from_token_parts(vec![part(&[])]);
         let tokens = result.tokens();
         assert!(tokens.tokens.is_null());
         assert_eq!(tokens.len, 0);
@@ -939,12 +937,9 @@ mod tests {
 
     #[test]
     fn a_result_is_freed_through_its_pointer() {
-        let result = Box::into_raw(Box::new(LinderaResult::from_views(&[view(
-            "語",
-            0,
-            0,
-            &["名詞"],
-        )])));
+        let result = Box::into_raw(Box::new(LinderaResult::from_token_parts(vec![part(&[
+            view("語", 0, 0, &["名詞"]),
+        ])])));
         // SAFETY: `result` is a live result, freed once; null is allowed.
         unsafe {
             lindera_result_free(result);
@@ -968,12 +963,12 @@ mod tests {
 
     #[test]
     fn a_batch_has_one_list_for_each_text() {
-        let texts = vec![
+        let texts = [
             vec![view("東京", 0, 0, &["名詞"]), view("都", 6, 1, &["接尾"])],
             Vec::new(),
             vec![view("京都", 0, 0, &["名詞", "固有名詞"])],
         ];
-        let result = LinderaResult::from_batch(&texts);
+        let result = LinderaResult::from_token_parts(texts.iter().map(|text| part(text)).collect());
         // The bytes, the details, the dependencies, the tokens.
         assert_eq!(result.counts(), [45, 4, 0, 3, 0, 0]);
         let batch = result.tokens_batch();
@@ -1020,7 +1015,7 @@ mod tests {
 
     #[test]
     fn a_batch_of_no_text_is_empty() {
-        let result = LinderaResult::from_batch(&[]);
+        let result = LinderaResult::from_token_parts(Vec::new());
         let batch = result.tokens_batch();
         assert!(batch.texts.is_null());
         assert_eq!(batch.len, 0);
@@ -1036,7 +1031,7 @@ mod tests {
                 -250,
             ),
         ];
-        let result = LinderaResult::from_nbest(&results);
+        let result = LinderaResult::from_nbest_parts(vec![nbest_part(&results)]);
         // Three tokens, and two N-best results.
         assert_eq!(result.counts()[3..], [3, 0, 2]);
         let nbest = result.nbest();
@@ -1052,7 +1047,7 @@ mod tests {
         assert_eq!(result.tokens().len, 0);
         assert_eq!(result.tokens_batch().len, 0);
 
-        let none = LinderaResult::from_nbest(&Vec::new());
+        let none = LinderaResult::from_nbest_parts(vec![nbest_part(&Vec::new())]);
         assert!(none.nbest().results.is_null());
         assert_eq!(none.nbest().len, 0);
     }
@@ -1067,7 +1062,7 @@ mod tests {
             Vec::new(),
             vec![(vec![view("京都", 0, 0, &[])], 3)],
         ];
-        let result = LinderaResult::from_nbest_batch(&texts);
+        let result = LinderaResult::from_nbest_parts(texts.iter().map(nbest_part).collect());
         assert_eq!(result.counts()[3..], [4, 0, 3]);
         let batch = result.nbest_batch();
         assert_eq!(batch.len, 3);
@@ -1104,12 +1099,14 @@ mod tests {
                 byte_end: start + text.len(),
             }
         }
-        let texts = vec![
+        let texts = [
             vec![surface("東京", 0), surface("都", 6)],
             Vec::new(),
             vec![surface("京都", 3)],
         ];
-        let result = LinderaResult::from_surfaces_batch(&texts);
+        let result = LinderaResult::from_surface_parts(
+            texts.iter().map(|text| surfaces_part(text)).collect(),
+        );
         // The bytes and the surfaces; no token.
         assert_eq!(result.counts(), [15, 0, 0, 0, 3, 0]);
         let batch = result.surfaces_batch();
@@ -1137,14 +1134,136 @@ mod tests {
         assert_eq!(text(lists[0].arena), "東京都京都");
 
         // One text: the first list.
-        let one = LinderaResult::from_surfaces(&texts[0]);
+        let one = LinderaResult::from_surface_parts(vec![surfaces_part(&texts[0])]);
         let surfaces = one.surfaces();
         assert_eq!(surfaces.len, 2);
         assert_eq!(text(surfaces.arena), "東京都");
-        let none = LinderaResult::from_surfaces(&[]);
+        let none = LinderaResult::from_surface_parts(vec![surfaces_part(&[])]);
         assert!(none.surfaces().surfaces.is_null());
         assert_eq!(none.surfaces().len, 0);
         assert!(none.surfaces().arena.ptr.is_null());
+    }
+
+    /// A dependency with a number to tell it from the others.
+    fn dependency(bunsetsu: u32) -> DependencyView {
+        DependencyView {
+            sentence: 0,
+            bunsetsu,
+            head: Some(bunsetsu + 1),
+            role: BunsetsuRole::Head,
+            score: f64::from(bunsetsu),
+        }
+    }
+
+    /// The bunsetsu of the dependency of each token of a list, or `None`.
+    fn bunsetsu_of(tokens: LinderaTokens) -> Vec<Option<u32>> {
+        if tokens.len == 0 {
+            return Vec::new();
+        }
+        // SAFETY: the list has `len` tokens, and the result is alive.
+        unsafe { std::slice::from_raw_parts(tokens.tokens, tokens.len) }
+            .iter()
+            // SAFETY: a dependency that is not null is in the result.
+            .map(|token| unsafe { token.dependency.as_ref() }.map(|d| d.bunsetsu))
+            .collect()
+    }
+
+    #[test]
+    fn the_dependencies_of_the_parts_follow_each_other() {
+        // The dependencies of a part are counted on from those of the parts
+        // before it: A has one of two, B none, C two.
+        let mut a = vec![view("東京", 0, 0, &[]), view("都", 6, 1, &[])];
+        a[1].dependency = Some(dependency(1));
+        let b = vec![view("に", 0, 0, &[])];
+        let mut c = vec![view("住む", 0, 0, &[]), view("人", 6, 1, &[])];
+        c[0].dependency = Some(dependency(2));
+        c[1].dependency = Some(dependency(3));
+        let result = LinderaResult::from_token_parts(vec![part(&a), part(&b), part(&c)]);
+        assert_eq!(result.counts()[2], 3);
+        let batch = result.tokens_batch();
+        // SAFETY: the array has `len` lists and lives as long as `result`.
+        let lists = unsafe { std::slice::from_raw_parts(batch.texts, batch.len) };
+        assert_eq!(bunsetsu_of(lists[0]), [None, Some(1)]);
+        assert_eq!(bunsetsu_of(lists[1]), [None]);
+        assert_eq!(bunsetsu_of(lists[2]), [Some(2), Some(3)]);
+
+        // Every dependency is in the array of the result.
+        let range = result.dependencies.as_ptr_range();
+        for list in lists {
+            // SAFETY: the list has `len` tokens.
+            for token in unsafe { std::slice::from_raw_parts(list.tokens, list.len) } {
+                if !token.dependency.is_null() {
+                    assert!(range.contains(&token.dependency));
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn parts_without_strings_make_empty_lists() {
+        // A part with no token, and one whose tokens have empty strings and
+        // no details: lists, with no byte in the block.
+        let result = LinderaResult::from_token_parts(vec![
+            part(&[]),
+            part(&[view("", 0, 0, &[]), view("", 0, 1, &[""])]),
+        ]);
+        assert_eq!(result.counts(), [0, 1, 0, 2, 0, 0]);
+        let batch = result.tokens_batch();
+        assert_eq!(batch.len, 2);
+        // SAFETY: the array has `len` lists and lives as long as `result`.
+        let lists = unsafe { std::slice::from_raw_parts(batch.texts, batch.len) };
+        assert!(lists[0].tokens.is_null());
+        assert_eq!(lists[0].len, 0);
+        assert_eq!(surfaces_of(lists[1]), ["", ""]);
+        assert!(lists[1].arena.ptr.is_null());
+        assert_eq!(lists[1].arena.len, 0);
+        // SAFETY: the second token has one detail.
+        let detail = unsafe { *(*lists[1].tokens.add(1)).details };
+        assert_eq!(detail.len, 0);
+
+        // No part: no list.
+        let none = LinderaResult::from_surface_parts(Vec::new());
+        assert!(none.surfaces_batch().texts.is_null());
+        assert_eq!(none.surfaces_batch().len, 0);
+    }
+
+    #[test]
+    fn nbest_parts_keep_their_texts_apart() {
+        // A text with no tokenization (n = 0) between one with an empty
+        // tokenization (the empty text) and one with two.
+        let texts: Vec<NbestViews> = vec![
+            vec![(Vec::new(), 0)],
+            Vec::new(),
+            vec![
+                (vec![view("東京都", 0, 0, &["名詞"])], 7),
+                (
+                    vec![view("東京", 0, 0, &["名詞"]), view("都", 6, 1, &[])],
+                    9,
+                ),
+            ],
+        ];
+        let result = LinderaResult::from_nbest_parts(texts.iter().map(nbest_part).collect());
+        let batch = result.nbest_batch();
+        // SAFETY: the array has `len` lists and lives as long as `result`.
+        let lists = unsafe { std::slice::from_raw_parts(batch.texts, batch.len) };
+        assert_eq!(
+            lists.iter().map(|list| list.len).collect::<Vec<_>>(),
+            [1, 0, 2]
+        );
+        assert!(lists[1].results.is_null());
+        // SAFETY: the lists have the numbers of results checked above.
+        let (first, third) = unsafe {
+            (
+                std::slice::from_raw_parts(lists[0].results, 1),
+                std::slice::from_raw_parts(lists[2].results, 2),
+            )
+        };
+        assert_eq!(first[0].tokens.len, 0);
+        assert_eq!(first[0].cost, 0);
+        assert_eq!(surfaces_of(third[0].tokens), ["東京都"]);
+        assert_eq!(surfaces_of(third[1].tokens), ["東京", "都"]);
+        assert_eq!((third[0].cost, third[1].cost), (7, 9));
+        assert_eq!(text(third[0].tokens.arena), "東京都名詞東京名詞都");
     }
 
     #[test]

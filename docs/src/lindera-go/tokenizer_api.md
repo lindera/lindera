@@ -344,7 +344,7 @@ for i, tokens := range batch {
 
 Every text is tokenized as a call of its own: a slice of the lines of a document gives the tokens of each line, not those of the whole document as one text. A short slice runs on one thread (a thread needs at least 16 KiB of input), and every thread holds its own copy of the user dictionary, if any.
 
-The threads tokenize the texts; the result is put together, and copied into Go values, on the goroutine that called. For a large input, goroutines that each call `Tokenize` use the CPUs better than one batch does: see [Lindera Go](../lindera-go.md#goroutines).
+The threads tokenize the texts and pack their tokens into the result; the result is copied into Go values on the goroutine that called. For a large input, goroutines that each call `Tokenize` use the CPUs better than one batch does: see [Lindera Go](../lindera-go.md#goroutines).
 
 A batch already runs on several threads, so the batches of one tokenizer take turns: a batch that starts while another runs waits for it. The calls that tokenize one text do not wait for a batch.
 

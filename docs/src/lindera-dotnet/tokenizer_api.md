@@ -136,7 +136,7 @@ With the user dictionary of the repository (`resources/user_dict/ipadic_simple_u
 
 The methods that tokenize several texts run on threads of the library: `MaxThreads` is their number, and 0, the default, is the number of threads the system reports. The calls of one tokenizer that tokenize several texts take turns, on one tokenizer of the library, which keeps its threads. A failure on one text fails the call: the first text that fails, in the order of the texts. A negative `n` or `MaxThreads` is an `ArgumentOutOfRangeException`.
 
-A batch is not the fastest way to tokenize many texts: the library puts the results of the texts together on the thread that called it ([issue 1559](https://github.com/lindera/lindera/issues/1559)). With 1,024 texts of 1,380 characters on 32 processors, `TokenizeBatch` tokenized about 2,000 texts a second, and one tokenizer that 16 threads called `Tokenize` on about 18,000. Threads that share one `Tokenizer` are the way for many texts.
+A batch is not the fastest way to tokenize many texts: the tokens of the texts are made into .NET values one text after the other, on the thread that called. With 1,024 texts of 144 characters on 32 processors, `TokenizeBatch` took about 27 ms, 1,024 calls of `Tokenize` on one thread about 25 ms, and one tokenizer that 16 threads called `Tokenize` on about 3.5 ms. Threads that share one `Tokenizer` are the way for many texts.
 
 ```csharp
 foreach (SurfaceToken surface in tokenizer.TokenizeSurfaces("関西国際空港限定トートバッグ"))
