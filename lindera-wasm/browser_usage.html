@@ -219,9 +219,9 @@ main();
 <p>If you built with an <code>embed-*</code> feature flag, you can use embedded dictionaries instead of OPFS:</p>
 <blockquote>
 <p>[!NOTE]
-<code>lindera-wasm-ipadic</code> is an illustrative package name here, not something published to npm. Only <code>lindera-wasm</code> is actually published; see <a href="./installation.html#npm-package-naming-convention">NPM Package Naming Convention</a> for how to build and name a package like this yourself.</p>
+<code>@your-scope/lindera-wasm-ipadic</code> is a package of one's own here: a local build with the <code>embed-ipadic</code> feature, named as <a href="./installation.html#npm-package-naming-convention">NPM Package Naming Convention</a> says. Only <code>lindera-wasm</code> is published by this project, with no dictionary; the unscoped names such as <code>lindera-wasm-ipadic</code> on npm are old 2.x builds, not this package.</p>
 </blockquote>
-<pre><code class="language-javascript">import __wbg_init, { Mode, TokenizerBuilder } from 'lindera-wasm-ipadic';
+<pre><code class="language-javascript">import __wbg_init, { Mode, TokenizerBuilder } from '@your-scope/lindera-wasm-ipadic';
 
 async function main() {
     await __wbg_init();

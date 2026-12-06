@@ -228,10 +228,10 @@ const tokenizer = builder.build();
 <p>If you built with an <code>embed-*</code> feature flag, you can load embedded dictionaries via the <code>embedded://</code> URI scheme. This increases the WASM binary size significantly.</p>
 <blockquote>
 <p>[!NOTE]
-<code>lindera-wasm-ipadic</code> in the examples below is an illustrative package name for a local build with the <code>embed-ipadic</code> feature, not something published to npm. Only <code>lindera-wasm</code> is actually published; see <a href="./installation.html#npm-package-naming-convention">NPM Package Naming Convention</a>.</p>
+<code>@your-scope/lindera-wasm-ipadic</code> in the examples below is a package of one's own: a local build with the <code>embed-ipadic</code> feature, named as <a href="./installation.html#npm-package-naming-convention">NPM Package Naming Convention</a> says. Only <code>lindera-wasm</code> is published by this project, with no dictionary; the unscoped names such as <code>lindera-wasm-ipadic</code> on npm are old 2.x builds, not this package.</p>
 </blockquote>
 <h3 id="loading-an-embedded-dictionary"><a class="header" href="#loading-an-embedded-dictionary">Loading an Embedded Dictionary</a></h3>
-<pre><code class="language-javascript">import { loadDictionary } from 'lindera-wasm-ipadic';
+<pre><code class="language-javascript">import { loadDictionary } from '@your-scope/lindera-wasm-ipadic';
 
 const dictionary = loadDictionary("embedded://ipadic");
 </code></pre>
@@ -251,7 +251,7 @@ builder.setMode(Mode.normal());
 const tokenizer = builder.build();
 </code></pre>
 <h3 id="using-with-tokenizer-constructor"><a class="header" href="#using-with-tokenizer-constructor">Using with Tokenizer Constructor</a></h3>
-<pre><code class="language-javascript">import { loadDictionary, Mode, Tokenizer } from 'lindera-wasm-ipadic';
+<pre><code class="language-javascript">import { loadDictionary, Mode, Tokenizer } from '@your-scope/lindera-wasm-ipadic';
 
 const dictionary = loadDictionary("embedded://ipadic");
 const tokenizer = new Tokenizer(dictionary, Mode.normal());

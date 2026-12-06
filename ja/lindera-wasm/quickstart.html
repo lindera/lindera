@@ -227,9 +227,9 @@ main();
 <p><code>embed-*</code> feature フラグ付きでビルドした場合、埋め込み辞書を使用できます：</p>
 <blockquote>
 <p>[!NOTE]
-ここでの <code>lindera-wasm-ipadic</code> は説明用のパッケージ名であり、npm に公開されているものではありません。実際に公開されているのは <code>lindera-wasm</code> のみです。このようなパッケージを自分でビルド・命名する方法は <a href="./installation.html#npm-%E3%83%91%E3%83%83%E3%82%B1%E3%83%BC%E3%82%B8%E3%81%AE%E5%91%BD%E5%90%8D%E8%A6%8F%E5%89%87">npm パッケージの命名規則</a> を参照してください。</p>
+ここでの <code>@your-scope/lindera-wasm-ipadic</code> は、<code>embed-ipadic</code> feature でローカルビルドし、<a href="./installation.html#npm-%E3%83%91%E3%83%83%E3%82%B1%E3%83%BC%E3%82%B8%E3%81%AE%E5%91%BD%E5%90%8D%E8%A6%8F%E5%89%87">npm パッケージの命名規則</a> に従って名前を付けた自分のパッケージです。このプロジェクトが公開しているのは、辞書を含まない <code>lindera-wasm</code> だけです。npm にある scope の無い <code>lindera-wasm-ipadic</code> などは古い 2.x のビルドで、このパッケージではありません。</p>
 </blockquote>
-<pre><code class="language-javascript">import __wbg_init, { Mode, TokenizerBuilder } from 'lindera-wasm-ipadic';
+<pre><code class="language-javascript">import __wbg_init, { Mode, TokenizerBuilder } from '@your-scope/lindera-wasm-ipadic';
 
 async function main() {
     await __wbg_init();

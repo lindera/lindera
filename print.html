@@ -14591,9 +14591,9 @@ main();
 <p>If you built with an <code>embed-*</code> feature flag, you can use embedded dictionaries:</p>
 <blockquote>
 <p>[!NOTE]
-<code>lindera-wasm-ipadic</code> is an illustrative package name here, not something published to npm. Only <code>lindera-wasm</code> is actually published; see <a href="lindera-wasm/./installation.html#npm-package-naming-convention">NPM Package Naming Convention</a> for how to build and name a package like this yourself.</p>
+<code>@your-scope/lindera-wasm-ipadic</code> is a package of one's own here: a local build with the <code>embed-ipadic</code> feature, named as <a href="lindera-wasm/./installation.html#npm-package-naming-convention">NPM Package Naming Convention</a> says. Only <code>lindera-wasm</code> is published by this project, with no dictionary; the unscoped names such as <code>lindera-wasm-ipadic</code> on npm are old 2.x builds, not this package.</p>
 </blockquote>
-<pre><code class="language-javascript">import __wbg_init, { Mode, TokenizerBuilder } from 'lindera-wasm-ipadic';
+<pre><code class="language-javascript">import __wbg_init, { Mode, TokenizerBuilder } from '@your-scope/lindera-wasm-ipadic';
 
 async function main() {
     await __wbg_init();
@@ -14949,7 +14949,7 @@ for (const token of tokenizer.tokenize("彼は赤い花を見た。")) {
 <h2 id="helper-functions"><a class="header" href="#helper-functions">Helper Functions</a></h2>
 <blockquote>
 <p>[!NOTE]
-The examples below import from <code>lindera-wasm-ipadic</code>, an illustrative package name for a local build with the <code>embed-ipadic</code> feature -- it is not published to npm. Only <code>lindera-wasm</code> is actually published; see <a href="lindera-wasm/./installation.html#npm-package-naming-convention">NPM Package Naming Convention</a>.</p>
+The examples below that load <code>embedded://ipadic</code> import from <code>@your-scope/lindera-wasm-ipadic</code>, a package of one's own: a local build with the <code>embed-ipadic</code> feature, named as <a href="lindera-wasm/./installation.html#npm-package-naming-convention">NPM Package Naming Convention</a> says; the others import from <code>lindera-wasm</code>. Only <code>lindera-wasm</code> is published by this project, with no dictionary; the unscoped names such as <code>lindera-wasm-ipadic</code> on npm are old 2.x builds, not this package.</p>
 </blockquote>
 <h3 id="loaddictionaryuri"><a class="header" href="#loaddictionaryuri"><code>loadDictionary(uri)</code></a></h3>
 <p>Loads a dictionary from the specified URI.</p>
@@ -14957,7 +14957,7 @@ The examples below import from <code>lindera-wasm-ipadic</code>, an illustrative
 <li><strong>Parameters</strong>: <code>uri</code> (string) -- Dictionary URI (e.g., <code>"embedded://ipadic"</code>)</li>
 <li><strong>Returns</strong>: <code>Dictionary</code></li>
 </ul>
-<pre><code class="language-javascript">import { loadDictionary } from 'lindera-wasm-ipadic';
+<pre><code class="language-javascript">import { loadDictionary } from '@your-scope/lindera-wasm-ipadic';
 
 const dict = loadDictionary("embedded://ipadic");
 </code></pre>
@@ -14994,7 +14994,7 @@ const dict = loadDictionary("embedded://ipadic");
 <ul>
 <li><strong>Returns</strong>: <code>string</code></li>
 </ul>
-<pre><code class="language-javascript">import { version } from 'lindera-wasm-ipadic';
+<pre><code class="language-javascript">import { version } from 'lindera-wasm';
 
 console.log(version()); // e.g., "7.3.0"
 </code></pre>
@@ -15017,7 +15017,7 @@ console.log(version()); // e.g., "7.3.0"
 </tbody></table>
 </div>
 <p>A <code>Mode</code> cannot be changed. <code>Mode.decompose()</code> keeps its own copy of the <code>Penalty</code>, and <code>penalty</code> returns another copy, so changing either <code>Penalty</code> afterwards does not change the mode. The <code>Penalty</code> passed to <code>Mode.decompose()</code> stays usable, and so does a <code>Mode</code> passed to <code>setMode()</code> or to the <code>Tokenizer</code> constructor.</p>
-<pre><code class="language-javascript">import { Mode, Penalty } from 'lindera-wasm-ipadic';
+<pre><code class="language-javascript">import { Mode, Penalty } from 'lindera-wasm';
 
 const mode = Mode.decompose(new Penalty(undefined, 0));
 console.log(mode.name, mode.isNormal(), mode.isDecompose());
@@ -15046,7 +15046,7 @@ console.log(Mode.normal().penalty);
 </tbody></table>
 </div>
 <p>Pass it to <a href="lindera-wasm/tokenizer_api.html#mode"><code>Mode.decompose()</code></a>, and the mode to <a href="lindera-wasm/tokenizer_api.html#setmodemode"><code>setMode()</code></a> or to the <a href="lindera-wasm/tokenizer_api.html#tokenizer-constructor"><code>Tokenizer</code> constructor</a>. The <code>Penalty</code> is read, not consumed, so the same one can be passed again. Without length penalties, decompose mode keeps long words whole, as normal mode does:</p>
-<pre><code class="language-javascript">import { Mode, Penalty, Tokenizer, TokenizerBuilder, loadDictionary } from 'lindera-wasm-ipadic';
+<pre><code class="language-javascript">import { Mode, Penalty, Tokenizer, TokenizerBuilder, loadDictionary } from '@your-scope/lindera-wasm-ipadic';
 
 const text = "関西国際空港限定トートバッグ";
 const surfaces = (tokenizer) =&gt; tokenizer.tokenize(text).map((token) =&gt; token.surface);
@@ -15160,10 +15160,10 @@ const tokenizer = builder.build();
 <p>If you built with an <code>embed-*</code> feature flag, you can load embedded dictionaries via the <code>embedded://</code> URI scheme. This increases the WASM binary size significantly.</p>
 <blockquote>
 <p>[!NOTE]
-<code>lindera-wasm-ipadic</code> in the examples below is an illustrative package name for a local build with the <code>embed-ipadic</code> feature, not something published to npm. Only <code>lindera-wasm</code> is actually published; see <a href="lindera-wasm/./installation.html#npm-package-naming-convention">NPM Package Naming Convention</a>.</p>
+<code>@your-scope/lindera-wasm-ipadic</code> in the examples below is a package of one's own: a local build with the <code>embed-ipadic</code> feature, named as <a href="lindera-wasm/./installation.html#npm-package-naming-convention">NPM Package Naming Convention</a> says. Only <code>lindera-wasm</code> is published by this project, with no dictionary; the unscoped names such as <code>lindera-wasm-ipadic</code> on npm are old 2.x builds, not this package.</p>
 </blockquote>
 <h3 id="loading-an-embedded-dictionary"><a class="header" href="#loading-an-embedded-dictionary">Loading an Embedded Dictionary</a></h3>
-<pre><code class="language-javascript">import { loadDictionary } from 'lindera-wasm-ipadic';
+<pre><code class="language-javascript">import { loadDictionary } from '@your-scope/lindera-wasm-ipadic';
 
 const dictionary = loadDictionary("embedded://ipadic");
 </code></pre>
@@ -15183,7 +15183,7 @@ builder.setMode(Mode.normal());
 const tokenizer = builder.build();
 </code></pre>
 <h3 id="using-with-tokenizer-constructor"><a class="header" href="#using-with-tokenizer-constructor">Using with Tokenizer Constructor</a></h3>
-<pre><code class="language-javascript">import { loadDictionary, Mode, Tokenizer } from 'lindera-wasm-ipadic';
+<pre><code class="language-javascript">import { loadDictionary, Mode, Tokenizer } from '@your-scope/lindera-wasm-ipadic';
 
 const dictionary = loadDictionary("embedded://ipadic");
 const tokenizer = new Tokenizer(dictionary, Mode.normal());
@@ -15392,9 +15392,9 @@ main();
 <p>If you built with an <code>embed-*</code> feature flag, you can use embedded dictionaries instead of OPFS:</p>
 <blockquote>
 <p>[!NOTE]
-<code>lindera-wasm-ipadic</code> is an illustrative package name here, not something published to npm. Only <code>lindera-wasm</code> is actually published; see <a href="lindera-wasm/./installation.html#npm-package-naming-convention">NPM Package Naming Convention</a> for how to build and name a package like this yourself.</p>
+<code>@your-scope/lindera-wasm-ipadic</code> is a package of one's own here: a local build with the <code>embed-ipadic</code> feature, named as <a href="lindera-wasm/./installation.html#npm-package-naming-convention">NPM Package Naming Convention</a> says. Only <code>lindera-wasm</code> is published by this project, with no dictionary; the unscoped names such as <code>lindera-wasm-ipadic</code> on npm are old 2.x builds, not this package.</p>
 </blockquote>
-<pre><code class="language-javascript">import __wbg_init, { Mode, TokenizerBuilder } from 'lindera-wasm-ipadic';
+<pre><code class="language-javascript">import __wbg_init, { Mode, TokenizerBuilder } from '@your-scope/lindera-wasm-ipadic';
 
 async function main() {
     await __wbg_init();

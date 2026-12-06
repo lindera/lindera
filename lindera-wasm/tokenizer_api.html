@@ -468,7 +468,7 @@ for (const token of tokenizer.tokenize("彼は赤い花を見た。")) {
 <h2 id="helper-functions"><a class="header" href="#helper-functions">Helper Functions</a></h2>
 <blockquote>
 <p>[!NOTE]
-The examples below import from <code>lindera-wasm-ipadic</code>, an illustrative package name for a local build with the <code>embed-ipadic</code> feature -- it is not published to npm. Only <code>lindera-wasm</code> is actually published; see <a href="./installation.html#npm-package-naming-convention">NPM Package Naming Convention</a>.</p>
+The examples below that load <code>embedded://ipadic</code> import from <code>@your-scope/lindera-wasm-ipadic</code>, a package of one's own: a local build with the <code>embed-ipadic</code> feature, named as <a href="./installation.html#npm-package-naming-convention">NPM Package Naming Convention</a> says; the others import from <code>lindera-wasm</code>. Only <code>lindera-wasm</code> is published by this project, with no dictionary; the unscoped names such as <code>lindera-wasm-ipadic</code> on npm are old 2.x builds, not this package.</p>
 </blockquote>
 <h3 id="loaddictionaryuri"><a class="header" href="#loaddictionaryuri"><code>loadDictionary(uri)</code></a></h3>
 <p>Loads a dictionary from the specified URI.</p>
@@ -476,7 +476,7 @@ The examples below import from <code>lindera-wasm-ipadic</code>, an illustrative
 <li><strong>Parameters</strong>: <code>uri</code> (string) -- Dictionary URI (e.g., <code>"embedded://ipadic"</code>)</li>
 <li><strong>Returns</strong>: <code>Dictionary</code></li>
 </ul>
-<pre><code class="language-javascript">import { loadDictionary } from 'lindera-wasm-ipadic';
+<pre><code class="language-javascript">import { loadDictionary } from '@your-scope/lindera-wasm-ipadic';
 
 const dict = loadDictionary("embedded://ipadic");
 </code></pre>
@@ -513,7 +513,7 @@ const dict = loadDictionary("embedded://ipadic");
 <ul>
 <li><strong>Returns</strong>: <code>string</code></li>
 </ul>
-<pre><code class="language-javascript">import { version } from 'lindera-wasm-ipadic';
+<pre><code class="language-javascript">import { version } from 'lindera-wasm';
 
 console.log(version()); // e.g., "7.3.0"
 </code></pre>
@@ -536,7 +536,7 @@ console.log(version()); // e.g., "7.3.0"
 </tbody></table>
 </div>
 <p>A <code>Mode</code> cannot be changed. <code>Mode.decompose()</code> keeps its own copy of the <code>Penalty</code>, and <code>penalty</code> returns another copy, so changing either <code>Penalty</code> afterwards does not change the mode. The <code>Penalty</code> passed to <code>Mode.decompose()</code> stays usable, and so does a <code>Mode</code> passed to <code>setMode()</code> or to the <code>Tokenizer</code> constructor.</p>
-<pre><code class="language-javascript">import { Mode, Penalty } from 'lindera-wasm-ipadic';
+<pre><code class="language-javascript">import { Mode, Penalty } from 'lindera-wasm';
 
 const mode = Mode.decompose(new Penalty(undefined, 0));
 console.log(mode.name, mode.isNormal(), mode.isDecompose());
@@ -565,7 +565,7 @@ console.log(Mode.normal().penalty);
 </tbody></table>
 </div>
 <p>Pass it to <a href="#mode"><code>Mode.decompose()</code></a>, and the mode to <a href="#setmodemode"><code>setMode()</code></a> or to the <a href="#tokenizer-constructor"><code>Tokenizer</code> constructor</a>. The <code>Penalty</code> is read, not consumed, so the same one can be passed again. Without length penalties, decompose mode keeps long words whole, as normal mode does:</p>
-<pre><code class="language-javascript">import { Mode, Penalty, Tokenizer, TokenizerBuilder, loadDictionary } from 'lindera-wasm-ipadic';
+<pre><code class="language-javascript">import { Mode, Penalty, Tokenizer, TokenizerBuilder, loadDictionary } from '@your-scope/lindera-wasm-ipadic';
 
 const text = "関西国際空港限定トートバッグ";
 const surfaces = (tokenizer) =&gt; tokenizer.tokenize(text).map((token) =&gt; token.surface);

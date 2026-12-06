@@ -465,7 +465,7 @@ for (const token of tokenizer.tokenize("彼は赤い花を見た。")) {
 <h2 id="ヘルパー関数"><a class="header" href="#ヘルパー関数">ヘルパー関数</a></h2>
 <blockquote>
 <p>[!NOTE]
-以下の例は <code>lindera-wasm-ipadic</code> からインポートしていますが、これは <code>embed-ipadic</code> feature を使ってローカルビルドした場合の説明用パッケージ名であり、npm に公開されているものではありません。実際に公開されているのは <code>lindera-wasm</code> のみです。詳細は <a href="./installation.html#npm-%E3%83%91%E3%83%83%E3%82%B1%E3%83%BC%E3%82%B8%E3%81%AE%E5%91%BD%E5%90%8D%E8%A6%8F%E5%89%87">npm パッケージの命名規則</a> を参照してください。</p>
+以下の例のうち <code>embedded://ipadic</code> を読み込む例は、<code>@your-scope/lindera-wasm-ipadic</code> からインポートしています。これは、<code>embed-ipadic</code> feature でローカルビルドし、<a href="./installation.html#npm-%E3%83%91%E3%83%83%E3%82%B1%E3%83%BC%E3%82%B8%E3%81%AE%E5%91%BD%E5%90%8D%E8%A6%8F%E5%89%87">npm パッケージの命名規則</a> に従って名前を付けた自分のパッケージです。ほかの例は <code>lindera-wasm</code> からインポートしています。このプロジェクトが公開しているのは、辞書を含まない <code>lindera-wasm</code> だけです。npm にある scope の無い <code>lindera-wasm-ipadic</code> などは古い 2.x のビルドで、このパッケージではありません。</p>
 </blockquote>
 <h3 id="loaddictionaryuri"><a class="header" href="#loaddictionaryuri"><code>loadDictionary(uri)</code></a></h3>
 <p>指定された URI から辞書を読み込みます。</p>
@@ -473,7 +473,7 @@ for (const token of tokenizer.tokenize("彼は赤い花を見た。")) {
 <li><strong>パラメータ</strong>: <code>uri</code> (string) -- 辞書の URI（例: <code>"embedded://ipadic"</code>）</li>
 <li><strong>戻り値</strong>: <code>Dictionary</code></li>
 </ul>
-<pre><code class="language-javascript">import { loadDictionary } from 'lindera-wasm-ipadic';
+<pre><code class="language-javascript">import { loadDictionary } from '@your-scope/lindera-wasm-ipadic';
 
 const dict = loadDictionary("embedded://ipadic");
 </code></pre>
@@ -510,7 +510,7 @@ const dict = loadDictionary("embedded://ipadic");
 <ul>
 <li><strong>戻り値</strong>: <code>string</code></li>
 </ul>
-<pre><code class="language-javascript">import { version } from 'lindera-wasm-ipadic';
+<pre><code class="language-javascript">import { version } from 'lindera-wasm';
 
 console.log(version()); // 例: "7.3.0"
 </code></pre>
@@ -533,7 +533,7 @@ console.log(version()); // 例: "7.3.0"
 </tbody></table>
 </div>
 <p><code>Mode</code> は変更できません。<code>Mode.decompose()</code> は <code>Penalty</code> のコピーを持ち、<code>penalty</code> はさらに別のコピーを返すので、あとからどちらの <code>Penalty</code> を変更してもモードは変わりません。<code>Mode.decompose()</code> に渡した <code>Penalty</code> も、<code>setMode()</code> や <code>Tokenizer</code> のコンストラクタに渡した <code>Mode</code> も、そのまま使えます。</p>
-<pre><code class="language-javascript">import { Mode, Penalty } from 'lindera-wasm-ipadic';
+<pre><code class="language-javascript">import { Mode, Penalty } from 'lindera-wasm';
 
 const mode = Mode.decompose(new Penalty(undefined, 0));
 console.log(mode.name, mode.isNormal(), mode.isDecompose());
@@ -562,7 +562,7 @@ console.log(Mode.normal().penalty);
 </tbody></table>
 </div>
 <p><a href="#mode"><code>Mode.decompose()</code></a> に渡し、そのモードを <a href="#setmodemode"><code>setMode()</code></a> か <a href="#tokenizer-%E3%82%B3%E3%83%B3%E3%82%B9%E3%83%88%E3%83%A9%E3%82%AF%E3%82%BF"><code>Tokenizer</code> のコンストラクタ</a> に渡します。<code>Penalty</code> は読み取られるだけで消費されないので、同じものを何度でも渡せます。長さのペナルティをなくすと、decompose モードでも normal モードと同じく長い語が分割されずに残ります。</p>
-<pre><code class="language-javascript">import { Mode, Penalty, Tokenizer, TokenizerBuilder, loadDictionary } from 'lindera-wasm-ipadic';
+<pre><code class="language-javascript">import { Mode, Penalty, Tokenizer, TokenizerBuilder, loadDictionary } from '@your-scope/lindera-wasm-ipadic';
 
 const text = "関西国際空港限定トートバッグ";
 const surfaces = (tokenizer) =&gt; tokenizer.tokenize(text).map((token) =&gt; token.surface);
