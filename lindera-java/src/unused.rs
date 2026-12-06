@@ -8,7 +8,7 @@ use std::fs;
 use std::path::Path;
 
 /// The functions the layer does not call, by their file, and why.
-const UNUSED: [(&str, &str, &str); 23] = [
+const UNUSED: [(&str, &str, &str); 27] = [
     (
         "argument.rs",
         "argument_too_deep_message",
@@ -101,6 +101,18 @@ const UNUSED: [(&str, &str, &str); 23] = [
         "tokenizer.rs",
         "from_tokenizer",
         "the layer makes no lindera Tokenizer of its own",
+    ),
+    (
+        "tokenizer.rs",
+        "tokenize_with",
+        "the layer packs the views of the tokens; packing the tokens themselves, on the threads of a batch, as the C API does, is Issue 1581",
+    ),
+    ("tokenizer.rs", "tokenize_nbest_with", "as tokenize_with"),
+    ("tokenizer.rs", "tokenize_batch_with", "as tokenize_with"),
+    (
+        "tokenizer.rs",
+        "tokenize_nbest_batch_with",
+        "as tokenize_with",
     ),
     (
         "trainer.rs",
