@@ -3,8 +3,10 @@ package dev.lindera;
 import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
 import java.nio.charset.StandardCharsets;
+import java.util.Arrays;
 import java.util.List;
 import java.util.OptionalInt;
+import java.util.function.Function;
 import org.jspecify.annotations.Nullable;
 
 /**
@@ -26,12 +28,70 @@ final class TokenReader {
     if (bytes == null) {
       throw new LinderaException(LinderaException.Kind.RUNTIME, "The library gave no tokens");
     }
-    ByteBuffer buffer = ByteBuffer.wrap(bytes).order(ByteOrder.LITTLE_ENDIAN);
+    return tokens(bytes, 0);
+  }
+
+  /** The tokens of a text, from an offset of the bytes (after the cost of a result). */
+  private static List<Token> tokens(byte[] bytes, int at) {
+    ByteBuffer buffer = ByteBuffer.wrap(bytes).order(ByteOrder.LITTLE_ENDIAN).position(at);
     Token[] tokens = new Token[buffer.getInt()];
     for (int i = 0; i < tokens.length; i++) {
       tokens[i] = token(buffer, bytes);
     }
     return List.of(tokens);
+  }
+
+  /** The surfaces of the tokens of a text. */
+  static List<SurfaceToken> surfaces(byte @Nullable [] bytes) {
+    if (bytes == null) {
+      throw new LinderaException(LinderaException.Kind.RUNTIME, "The library gave no tokens");
+    }
+    ByteBuffer buffer = ByteBuffer.wrap(bytes).order(ByteOrder.LITTLE_ENDIAN);
+    SurfaceToken[] tokens = new SurfaceToken[buffer.getInt()];
+    for (int i = 0; i < tokens.length; i++) {
+      int start = buffer.getInt();
+      int end = buffer.getInt();
+      int byteStart = buffer.getInt();
+      int byteEnd = buffer.getInt();
+      tokens[i] = new SurfaceToken(text(buffer, bytes), start, end, byteStart, byteEnd);
+    }
+    return List.of(tokens);
+  }
+
+  /**
+   * The N best results of a text: their number, then each as its length and its bytes, which are
+   * copied into an array each, so that a token keeps the bytes of its own result alone.
+   */
+  static List<NBestResult> nbest(byte @Nullable [] bytes) {
+    if (bytes == null) {
+      throw new LinderaException(LinderaException.Kind.RUNTIME, "The library gave no results");
+    }
+    ByteBuffer buffer = ByteBuffer.wrap(bytes).order(ByteOrder.LITTLE_ENDIAN);
+    NBestResult[] results = new NBestResult[buffer.getInt()];
+    for (int i = 0; i < results.length; i++) {
+      int length = buffer.getInt();
+      int at = buffer.position();
+      byte[] result = Arrays.copyOfRange(bytes, at, at + length);
+      buffer.position(at + length);
+      long cost = ByteBuffer.wrap(result).order(ByteOrder.LITTLE_ENDIAN).getLong();
+      results[i] = new NBestResult(tokens(result, 8), cost);
+    }
+    return List.of(results);
+  }
+
+  /** What each text of a batch gave. */
+  static <T> List<T> each(byte @Nullable [][] arrays, int count, Function<byte[], T> read) {
+    if (arrays == null || arrays.length != count) {
+      throw new LinderaException(
+          LinderaException.Kind.RUNTIME, "The library gave no result for each text of the batch");
+    }
+    Object[] read_ = new Object[count];
+    for (int i = 0; i < count; i++) {
+      read_[i] = read.apply(arrays[i]);
+    }
+    @SuppressWarnings("unchecked")
+    List<T> list = (List<T>) List.of(read_);
+    return list;
   }
 
   private static Token token(ByteBuffer buffer, byte[] bytes) {

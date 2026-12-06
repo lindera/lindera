@@ -3,7 +3,7 @@
 Lindera Java is the Java binding of the Lindera morphological analysis engine: the artifact `dev.lindera:lindera` on Maven Central, whose package `dev.lindera` calls Lindera through a native library of its own, with JNI. Java, Kotlin and the other languages of the JVM use it.
 
 > [!NOTE]
-> The binding is being built (Issue 1542), and is experimental. It has, so far, the loading of its native library, dictionaries, a builder with the dictionary, the whitespace and the filters, and tokenizing a text into tokens; modes, user dictionaries, the other forms of tokenizing, the metadata and the schema, the building of dictionaries and training come next, as in [Lindera .NET](./lindera-dotnet.md).
+> The binding is being built (Issue 1542), and is experimental. It has, so far, the loading of its native library, dictionaries and user dictionaries, a builder with the dictionary, the mode, the whitespace and the filters, and tokenizing (the tokens, the surfaces alone, the N best tokenizations, and several texts in one call); the metadata and the schema, the building of dictionaries and training come next, as in [Lindera .NET](./lindera-dotnet.md).
 
 ## The jar and the native library
 
@@ -37,7 +37,9 @@ The tokens of a result are Java values: the result of the library is freed befor
 
 Threads may tokenize with one `Tokenizer` at the same time, and their calls run in parallel. A tokenizer of the library serves one call at a time, so the `Tokenizer` keeps copies of it, which share the dictionary: it makes one when a call finds none free, up to the number of processors (`Runtime.availableProcessors()` when the tokenizer was made), and a call beyond that waits for a copy. A call that runs when the tokenizer is closed finishes; a call that waits for a copy throws `IllegalStateException`.
 
-Threads may use one `Dictionary` at the same time, and share a `TokenizerBuilder`, whose calls take turns.
+The methods that tokenize several texts in one call (`tokenizeBatch` and the like) run on threads of the library, on the first tokenizer of the library, which keeps those threads, so the batches of one tokenizer take turns.
+
+Threads may use one `Dictionary` and one `UserDictionary` at the same time, and share a `TokenizerBuilder`, whose calls take turns. A `Mode`, a `Penalty` and the options are values, which hold nothing of the library.
 
 ### Versions and features
 
@@ -78,3 +80,5 @@ The package is `@NullMarked` ([JSpecify](https://jspecify.dev/)): a type is non-
 
 - [Installation](./lindera-java/installation.md) -- Adding the jar, the platforms, and a library of one's own
 - [Quick Start](./lindera-java/quickstart.md) -- A program that tokenizes
+- [Tokenizer API](./lindera-java/tokenizer_api.md) -- The dictionary, the mode, the builder, the tokenizer and the tokens
+- [Text Processing Pipeline](./lindera-java/text_processing_pipeline.md) -- Character filters and token filters

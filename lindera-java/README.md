@@ -2,7 +2,7 @@
 
 The Java binding of [Lindera](https://github.com/lindera/lindera), a morphological analysis engine for CJK text: the jar `dev.lindera:lindera`, for Java, Kotlin and the other languages of the JVM.
 
-The binding is being built (Issue 1542), and is experimental. It has, so far, the loading of its native library, dictionaries, a builder with the dictionary, the whitespace and the filters, and tokenizing a text into tokens.
+The binding is being built (Issue 1542), and is experimental. It has, so far, the loading of its native library, dictionaries and user dictionaries, a builder with the dictionary, the mode, the whitespace and the filters, and tokenizing (the tokens, the surfaces alone, the N best tokenizations, and several texts in one call).
 
 ## The directory
 

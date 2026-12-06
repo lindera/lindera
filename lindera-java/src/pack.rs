@@ -19,10 +19,19 @@
 //!       i32 length and UTF-8
 //! ```
 //!
+//! A result of the N best of a text starts with its cost, an `i64`, before
+//! its tokens. The surfaces of a text (`tokenizeSurfaces`) are:
+//!
+//! ```text
+//! i32 count
+//! count times: i32 start, end, byte_start, byte_end; i32 length, the surface
+//! ```
+//!
 //! A number that does not fit an `i32`, or an array of more than
 //! `i32::MAX` bytes, fails: Java cannot index it.
 
 use lindera_binding::TokenView;
+use lindera_binding::token::SurfaceView;
 
 use crate::error::{NativeError, NativeResult, code};
 
@@ -153,24 +162,72 @@ impl Packer {
 
     /// The tokens of a text, with the UTF-16 offsets in that text.
     pub(crate) fn tokens(text: &str, views: &[TokenView]) -> NativeResult<Vec<u8>> {
+        Self::tokens_at(&mut Utf16Offsets::new(text), views, None)
+    }
+
+    /// The N best results of a text, an array each, with the offsets of
+    /// one table of the text.
+    pub(crate) fn nbest(
+        text: &str,
+        results: &[(Vec<TokenView>, i64)],
+    ) -> NativeResult<Vec<Vec<u8>>> {
+        let mut offsets = Utf16Offsets::new(text);
+        results
+            .iter()
+            .map(|(views, cost)| Self::tokens_at(&mut offsets, views, Some(*cost)))
+            .collect()
+    }
+
+    /// The tokens of a text, with its offsets, after a cost for a result of
+    /// the N best.
+    fn tokens_at(
+        offsets: &mut Utf16Offsets<'_>,
+        views: &[TokenView],
+        cost: Option<i64>,
+    ) -> NativeResult<Vec<u8>> {
         let mut packer = Packer {
             bytes: Vec::with_capacity(16 + views.len() * 96),
+        };
+        if let Some(cost) = cost {
+            packer.bytes.extend_from_slice(&cost.to_le_bytes());
+        }
+        packer.put_usize(views.len(), "number of tokens")?;
+        for view in views {
+            packer.token(view, offsets)?;
+        }
+        packer.finish()
+    }
+
+    /// The surfaces of the tokens of a text.
+    pub(crate) fn surfaces(text: &str, views: &[SurfaceView]) -> NativeResult<Vec<u8>> {
+        let mut packer = Packer {
+            bytes: Vec::with_capacity(8 + views.len() * 32),
         };
         let mut offsets = Utf16Offsets::new(text);
         packer.put_usize(views.len(), "number of tokens")?;
         for view in views {
-            packer.token(view, &mut offsets)?;
+            let (start, end) = offsets.range(view.byte_start, view.byte_end);
+            packer.put_usize(start, "offset")?;
+            packer.put_usize(end, "offset")?;
+            packer.put_usize(view.byte_start, "byte offset")?;
+            packer.put_usize(view.byte_end, "byte offset")?;
+            packer.put_text(&view.surface, "surface length")?;
         }
-        if packer.bytes.len() > i32::MAX as usize {
+        packer.finish()
+    }
+
+    /// The bytes, unless Java cannot hold them.
+    fn finish(self) -> NativeResult<Vec<u8>> {
+        if self.bytes.len() > i32::MAX as usize {
             return Err(NativeError::new(
                 code::RUNTIME,
                 format!(
                     "the tokens take {} bytes, more than a Java array holds",
-                    packer.bytes.len()
+                    self.bytes.len()
                 ),
             ));
         }
-        Ok(packer.bytes)
+        Ok(self.bytes)
     }
 
     fn token(&mut self, view: &TokenView, offsets: &mut Utf16Offsets<'_>) -> NativeResult<()> {
@@ -384,6 +441,48 @@ mod tests {
         ];
         let codes: Vec<u8> = roles.iter().map(|role| role_code(role.as_str())).collect();
         assert_eq!(codes, vec![0, 1, 2, 3]);
+    }
+
+    #[test]
+    fn the_surfaces_of_a_text_in_the_format() {
+        let views = [
+            SurfaceView {
+                surface: "𠮷".into(),
+                byte_start: 0,
+                byte_end: 4,
+            },
+            SurfaceView {
+                surface: "野".into(),
+                byte_start: 4,
+                byte_end: 7,
+            },
+        ];
+        let bytes = Packer::surfaces("𠮷野", &views).unwrap();
+        let mut reader = Reader {
+            bytes: &bytes,
+            at: 0,
+        };
+        assert_eq!(reader.i32(), 2);
+        let ints: Vec<i32> = (0..4).map(|_| reader.i32()).collect();
+        assert_eq!(ints, vec![0, 2, 0, 4]);
+        assert_eq!(reader.text(), "𠮷");
+        let ints: Vec<i32> = (0..4).map(|_| reader.i32()).collect();
+        assert_eq!(ints, vec![2, 3, 4, 7]);
+        assert_eq!(reader.text(), "野");
+        assert_eq!(reader.at, bytes.len());
+    }
+
+    #[test]
+    fn each_result_of_the_n_best_starts_with_its_cost() {
+        let results = vec![(vec![view("𠮷", 0, &[])], 7_000_000_000), (vec![], -3)];
+        let arrays = Packer::nbest("𠮷", &results).unwrap();
+        assert_eq!(arrays.len(), 2);
+        assert_eq!(arrays[0][..8], 7_000_000_000i64.to_le_bytes());
+        assert_eq!(arrays[0][8..12], 1i32.to_le_bytes());
+        assert_eq!(
+            arrays[1],
+            [(-3i64).to_le_bytes().as_slice(), &0i32.to_le_bytes()].concat()
+        );
     }
 
     #[test]

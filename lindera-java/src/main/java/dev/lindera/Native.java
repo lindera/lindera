@@ -91,4 +91,47 @@ final class Native {
 
   /** The tokens of a text, packed ({@link TokenReader}). */
   static native byte[] tokenizerTokenize(long handle, byte[] text);
+
+  /** Loads a user dictionary with the metadata of a dictionary. */
+  static native long userDictionaryLoadFor(byte[] uri, long dictionary);
+
+  static native void userDictionaryFree(long handle);
+
+  /** The mode of a name, as five numbers ({@link Mode#ints}). */
+  static native int[] modeParse(byte[] name);
+
+  /** The default penalty, as four numbers. */
+  static native int[] penaltyDefault();
+
+  static native void builderSetMode(long handle, int[] mode);
+
+  static native void builderSetUserDictionary(long handle, byte[] uri);
+
+  /** A tokenizer of a dictionary, a mode, a user dictionary (0 for none) and a space penalty. */
+  static native long tokenizerNew(
+      long dictionary, int[] mode, long userDictionary, byte[] spacePenalty);
+
+  /** The surfaces of the tokens of a text, packed ({@link TokenReader#surfaces}). */
+  static native byte[] tokenizerTokenizeSurfaces(long handle, byte[] text);
+
+  /** The N best tokenizations of a text, packed ({@link TokenReader#nbest}). */
+  static native byte[] tokenizerTokenizeNbest(
+      long handle, byte[] text, int n, boolean unique, boolean hasThreshold, long threshold);
+
+  /** The tokens of each text of a batch: the texts are one array of UTF-8, and where each ends. */
+  static native byte[][] tokenizerTokenizeBatch(
+      long handle, byte[] texts, int[] ends, int maxThreads);
+
+  static native byte[][] tokenizerTokenizeSurfacesBatch(
+      long handle, byte[] texts, int[] ends, int maxThreads);
+
+  static native byte[][] tokenizerTokenizeNbestBatch(
+      long handle,
+      byte[] texts,
+      int[] ends,
+      int n,
+      boolean unique,
+      boolean hasThreshold,
+      long threshold,
+      int maxThreads);
 }
