@@ -17,8 +17,10 @@
 #     its own, in Java and in Kotlin, adds and runs
 #     (scripts/check_lindera_java_package.sh).
 #
-# A test that is skipped fails the run: the library and the machine have
-# everything the tests need, so a skip is a test that silently did not run.
+# On Linux a test that is skipped fails the run: there the library and the
+# machine have everything the tests need, so a skip is a test that silently
+# did not run. Elsewhere the tests of the memory (LeakTest), which read
+# /proc, skip.
 #
 # Needs Java 21 or later; the Maven Wrapper (lindera-java/mvnw) fetches
 # Maven. Runs from the workspace root, on Linux, on macOS and on Windows
@@ -50,9 +52,9 @@ for feature in test-hooks embed-ipadic train dependency; do
 done
 
 case "$(uname -s)" in
-Linux) library_name=liblindera_java.so ;;
-Darwin) library_name=liblindera_java.dylib ;;
-MINGW* | MSYS* | CYGWIN*) library_name=lindera_java.dll ;;
+Linux) system=linux library_name=liblindera_java.so ;;
+Darwin) system=macos library_name=liblindera_java.dylib ;;
+MINGW* | MSYS* | CYGWIN*) system=windows library_name=lindera_java.dll ;;
 *)
   echo "error: the tests of lindera-java are not set up for $(uname -s)" >&2
   exit 1
@@ -112,12 +114,13 @@ if [[ -z "$summary" ]]; then
   exit 1
 fi
 read -r total failures errors skipped <<<"$summary"
-if [[ "$total" == "0" || "$failures" != "0" || "$errors" != "0" || "$skipped" != "0" ]]; then
+if [[ "$total" == "0" || "$failures" != "0" || "$errors" != "0" ]] ||
+  [[ "$system" == "linux" && "$skipped" != "0" ]]; then
   cat "$log"
   echo "error: of $total tests of lindera-java, $failures failed, $errors had errors and $skipped were skipped" >&2
   exit 1
 fi
-echo "--- mvn verify: $total tests passed ---"
+echo "--- mvn verify: $((total - skipped)) tests passed, $skipped skipped, of $total ---"
 
 # ── The package ─────────────────────────────────────────────────────────────
 # A jar with the library of this machine, which a project of its own, in
