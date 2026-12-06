@@ -57,10 +57,10 @@ main();
 `embed-*` feature フラグ付きでビルドした場合、埋め込み辞書を使用できます：
 
 > [!NOTE]
-> ここでの `lindera-wasm-ipadic` は説明用のパッケージ名であり、npm に公開されているものではありません。実際に公開されているのは `lindera-wasm` のみです。このようなパッケージを自分でビルド・命名する方法は [npm パッケージの命名規則](./installation.md#npm-パッケージの命名規則) を参照してください。
+> ここでの `@your-scope/lindera-wasm-ipadic` は、`embed-ipadic` feature でローカルビルドし、[npm パッケージの命名規則](./installation.md#npm-パッケージの命名規則) に従って名前を付けた自分のパッケージです。このプロジェクトが公開しているのは、辞書を含まない `lindera-wasm` だけです。npm にある scope の無い `lindera-wasm-ipadic` などは古い 2.x のビルドで、このパッケージではありません。
 
 ```javascript
-import __wbg_init, { Mode, TokenizerBuilder } from 'lindera-wasm-ipadic';
+import __wbg_init, { Mode, TokenizerBuilder } from '@your-scope/lindera-wasm-ipadic';
 
 async function main() {
     await __wbg_init();

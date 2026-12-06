@@ -48,10 +48,10 @@ main();
 If you built with an `embed-*` feature flag, you can use embedded dictionaries instead of OPFS:
 
 > [!NOTE]
-> `lindera-wasm-ipadic` is an illustrative package name here, not something published to npm. Only `lindera-wasm` is actually published; see [NPM Package Naming Convention](./installation.md#npm-package-naming-convention) for how to build and name a package like this yourself.
+> `@your-scope/lindera-wasm-ipadic` is a package of one's own here: a local build with the `embed-ipadic` feature, named as [NPM Package Naming Convention](./installation.md#npm-package-naming-convention) says. Only `lindera-wasm` is published by this project, with no dictionary; the unscoped names such as `lindera-wasm-ipadic` on npm are old 2.x builds, not this package.
 
 ```javascript
-import __wbg_init, { Mode, TokenizerBuilder } from 'lindera-wasm-ipadic';
+import __wbg_init, { Mode, TokenizerBuilder } from '@your-scope/lindera-wasm-ipadic';
 
 async function main() {
     await __wbg_init();
