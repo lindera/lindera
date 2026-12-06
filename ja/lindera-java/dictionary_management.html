@@ -1,0 +1,381 @@
+<!DOCTYPE HTML>
+<html lang="ja" class="light" dir="ltr">
+    <head>
+        <!-- Book generated using mdBook -->
+        <meta charset="UTF-8">
+        <title>辞書管理 - Lindera ドキュメント</title>
+
+
+        <!-- Custom HTML head -->
+        
+        <meta name="description" content="">
+        <meta name="viewport" content="width=device-width, initial-scale=1">
+        <meta name="theme-color" content="#ffffff">
+
+        <link rel="icon" href="../favicon.svg">
+        <link rel="shortcut icon" href="../favicon.png">
+        <link rel="stylesheet" href="../css/variables.css">
+        <link rel="stylesheet" href="../css/general.css">
+        <link rel="stylesheet" href="../css/chrome.css">
+        <link rel="stylesheet" href="../css/print.css" media="print">
+
+        <!-- Fonts -->
+        <link rel="stylesheet" href="../FontAwesome/css/font-awesome.css">
+        <link rel="stylesheet" href="../fonts/fonts.css">
+
+        <!-- Highlight.js Stylesheets -->
+        <link rel="stylesheet" href="../highlight.css">
+        <link rel="stylesheet" href="../tomorrow-night.css">
+        <link rel="stylesheet" href="../ayu-highlight.css">
+
+        <!-- Custom theme stylesheets -->
+
+    </head>
+    <body class="sidebar-visible no-js">
+    <div id="body-container">
+        <!-- Provide site root to javascript -->
+        <script>
+            var path_to_root = "../";
+            var default_theme = window.matchMedia("(prefers-color-scheme: dark)").matches ? "navy" : "light";
+        </script>
+
+        <!-- Work around some values being stored in localStorage wrapped in quotes -->
+        <script>
+            try {
+                var theme = localStorage.getItem('mdbook-theme');
+                var sidebar = localStorage.getItem('mdbook-sidebar');
+
+                if (theme.startsWith('"') && theme.endsWith('"')) {
+                    localStorage.setItem('mdbook-theme', theme.slice(1, theme.length - 1));
+                }
+
+                if (sidebar.startsWith('"') && sidebar.endsWith('"')) {
+                    localStorage.setItem('mdbook-sidebar', sidebar.slice(1, sidebar.length - 1));
+                }
+            } catch (e) { }
+        </script>
+
+        <!-- Set the theme before any content is loaded, prevents flash -->
+        <script>
+            var theme;
+            try { theme = localStorage.getItem('mdbook-theme'); } catch(e) { }
+            if (theme === null || theme === undefined) { theme = default_theme; }
+            var html = document.querySelector('html');
+            html.classList.remove('light')
+            html.classList.add(theme);
+            var body = document.querySelector('body');
+            body.classList.remove('no-js')
+            body.classList.add('js');
+        </script>
+
+        <input type="checkbox" id="sidebar-toggle-anchor" class="hidden">
+
+        <!-- Hide / unhide sidebar before it is displayed -->
+        <script>
+            var body = document.querySelector('body');
+            var sidebar = null;
+            var sidebar_toggle = document.getElementById("sidebar-toggle-anchor");
+            if (document.body.clientWidth >= 1080) {
+                try { sidebar = localStorage.getItem('mdbook-sidebar'); } catch(e) { }
+                sidebar = sidebar || 'visible';
+            } else {
+                sidebar = 'hidden';
+            }
+            sidebar_toggle.checked = sidebar === 'visible';
+            body.classList.remove('sidebar-visible');
+            body.classList.add("sidebar-" + sidebar);
+        </script>
+
+        <nav id="sidebar" class="sidebar" aria-label="Table of contents">
+            <div class="sidebar-scrollbox">
+                <ol class="chapter"><li class="chapter-item expanded "><a href="../index.html"><strong aria-hidden="true">1.</strong> はじめに</a></li><li class="chapter-item expanded "><a href="../architecture.html"><strong aria-hidden="true">2.</strong> アーキテクチャ</a></li><li class="spacer"></li><li class="chapter-item expanded "><a href="../getting_started.html"><strong aria-hidden="true">3.</strong> はじめる</a></li><li><ol class="section"><li class="chapter-item expanded "><a href="../getting_started/installation.html"><strong aria-hidden="true">3.1.</strong> インストール</a></li><li class="chapter-item expanded "><a href="../getting_started/environment_variables.html"><strong aria-hidden="true">3.2.</strong> 環境変数</a></li><li class="chapter-item expanded "><a href="../getting_started/quickstart.html"><strong aria-hidden="true">3.3.</strong> クイックスタート</a></li><li class="chapter-item expanded "><a href="../getting_started/examples.html"><strong aria-hidden="true">3.4.</strong> サンプル</a></li><li class="spacer"></li></ol></li><li class="chapter-item expanded "><a href="../concepts.html"><strong aria-hidden="true">4.</strong> 基本概念</a></li><li><ol class="section"><li class="chapter-item expanded "><a href="../concepts/morphological_analysis.html"><strong aria-hidden="true">4.1.</strong> 形態素解析</a></li><li class="chapter-item expanded "><a href="../concepts/dictionaries.html"><strong aria-hidden="true">4.2.</strong> 辞書</a></li><li class="chapter-item expanded "><a href="../concepts/tokenization.html"><strong aria-hidden="true">4.3.</strong> トークナイズ</a></li><li class="chapter-item expanded "><a href="../concepts/user_dictionary.html"><strong aria-hidden="true">4.4.</strong> ユーザー辞書</a></li><li class="chapter-item expanded "><a href="../concepts/filters.html"><strong aria-hidden="true">4.5.</strong> フィルタ</a></li><li class="spacer"></li></ol></li><li class="chapter-item expanded "><a href="../lindera-crf.html"><strong aria-hidden="true">5.</strong> Lindera CRF</a></li><li><ol class="section"><li class="chapter-item expanded "><a href="../lindera-crf/architecture.html"><strong aria-hidden="true">5.1.</strong> アーキテクチャ</a></li><li class="chapter-item expanded "><a href="../lindera-crf/api_reference.html"><strong aria-hidden="true">5.2.</strong> APIリファレンス</a></li></ol></li><li class="chapter-item expanded "><a href="../lindera-dictionary.html"><strong aria-hidden="true">6.</strong> Lindera Dictionary</a></li><li><ol class="section"><li class="chapter-item expanded "><a href="../lindera-dictionary/architecture.html"><strong aria-hidden="true">6.1.</strong> アーキテクチャ</a></li><li class="chapter-item expanded "><a href="../lindera-dictionary/api_reference.html"><strong aria-hidden="true">6.2.</strong> APIリファレンス</a></li></ol></li><li class="chapter-item expanded "><a href="../lindera-trainer.html"><strong aria-hidden="true">7.</strong> Lindera Trainer</a></li><li><ol class="section"><li class="chapter-item expanded "><a href="../lindera-trainer/architecture.html"><strong aria-hidden="true">7.1.</strong> アーキテクチャ</a></li><li class="chapter-item expanded "><a href="../lindera-trainer/api_reference.html"><strong aria-hidden="true">7.2.</strong> APIリファレンス</a></li></ol></li><li class="chapter-item expanded "><a href="../lindera.html"><strong aria-hidden="true">8.</strong> Lindera ライブラリ</a></li><li><ol class="section"><li class="chapter-item expanded "><a href="../lindera/segmenter.html"><strong aria-hidden="true">8.1.</strong> セグメンタ</a></li><li class="chapter-item expanded "><a href="../lindera/error_handling.html"><strong aria-hidden="true">8.2.</strong> エラーハンドリング</a></li><li class="chapter-item expanded "><a href="../lindera/api_reference.html"><strong aria-hidden="true">8.3.</strong> APIリファレンス</a></li></ol></li><li class="chapter-item expanded "><a href="../lindera-analysis.html"><strong aria-hidden="true">9.</strong> Lindera Analysis</a></li><li><ol class="section"><li class="chapter-item expanded "><a href="../lindera-analysis/configuration.html"><strong aria-hidden="true">9.1.</strong> 設定</a></li><li class="chapter-item expanded "><a href="../lindera-analysis/filters.html"><strong aria-hidden="true">9.2.</strong> フィルタ</a></li><li class="chapter-item expanded "><a href="../lindera-analysis/architecture.html"><strong aria-hidden="true">9.3.</strong> アーキテクチャ</a></li><li class="chapter-item expanded "><a href="../lindera-analysis/api_reference.html"><strong aria-hidden="true">9.4.</strong> APIリファレンス</a></li></ol></li><li class="chapter-item expanded "><a href="../lindera-dependency.html"><strong aria-hidden="true">10.</strong> Lindera Dependency</a></li><li><ol class="section"><li class="chapter-item expanded "><a href="../lindera-dependency/installation.html"><strong aria-hidden="true">10.1.</strong> インストール</a></li><li class="chapter-item expanded "><a href="../lindera-dependency/quickstart.html"><strong aria-hidden="true">10.2.</strong> クイックスタート</a></li><li class="chapter-item expanded "><a href="../lindera-dependency/reading_the_result.html"><strong aria-hidden="true">10.3.</strong> 結果の読み方と使い方</a></li><li class="chapter-item expanded "><a href="../lindera-dependency/architecture.html"><strong aria-hidden="true">10.4.</strong> アーキテクチャ</a></li><li class="chapter-item expanded "><a href="../lindera-dependency/chunking.html"><strong aria-hidden="true">10.5.</strong> 文節の区切り</a></li><li class="chapter-item expanded "><a href="../lindera-dependency/parsing.html"><strong aria-hidden="true">10.6.</strong> 係り受けの解析</a></li><li class="chapter-item expanded "><a href="../lindera-dependency/model_file.html"><strong aria-hidden="true">10.7.</strong> モデルファイル</a></li><li class="chapter-item expanded "><a href="../lindera-dependency/cabocha_models.html"><strong aria-hidden="true">10.8.</strong> CaboCha のモデル</a></li><li class="chapter-item expanded "><a href="../lindera-dependency/command_line.html"><strong aria-hidden="true">10.9.</strong> コマンドライン</a></li><li class="chapter-item expanded "><a href="../lindera-dependency/token_filter.html"><strong aria-hidden="true">10.10.</strong> トークンフィルター</a></li><li class="chapter-item expanded "><a href="../lindera-dependency/head_and_function_word.html"><strong aria-hidden="true">10.11.</strong> 主辞と機能語</a></li><li class="chapter-item expanded "><a href="../lindera-dependency/training_data.html"><strong aria-hidden="true">10.12.</strong> 学習データ</a></li><li class="chapter-item expanded "><a href="../lindera-dependency/evaluation.html"><strong aria-hidden="true">10.13.</strong> 評価</a></li><li class="chapter-item expanded "><a href="../lindera-dependency/api_reference.html"><strong aria-hidden="true">10.14.</strong> API リファレンス</a></li></ol></li><li class="chapter-item expanded "><a href="../lindera-cli.html"><strong aria-hidden="true">11.</strong> Lindera CLI</a></li><li><ol class="section"><li class="chapter-item expanded "><a href="../lindera-cli/installation.html"><strong aria-hidden="true">11.1.</strong> インストール</a></li><li class="chapter-item expanded "><a href="../lindera-cli/commands.html"><strong aria-hidden="true">11.2.</strong> コマンド</a></li><li class="chapter-item expanded "><a href="../lindera-cli/tutorial.html"><strong aria-hidden="true">11.3.</strong> チュートリアル</a></li></ol></li><li class="chapter-item expanded "><a href="../lindera-c.html"><strong aria-hidden="true">12.</strong> Lindera C</a></li><li><ol class="section"><li class="chapter-item expanded "><a href="../lindera-c/installation.html"><strong aria-hidden="true">12.1.</strong> インストール</a></li><li class="chapter-item expanded "><a href="../lindera-c/quickstart.html"><strong aria-hidden="true">12.2.</strong> クイックスタート</a></li><li class="chapter-item expanded "><a href="../lindera-c/tokenizer_api.html"><strong aria-hidden="true">12.3.</strong> トークナイザー API</a></li><li class="chapter-item expanded "><a href="../lindera-c/dictionary_management.html"><strong aria-hidden="true">12.4.</strong> 辞書管理</a></li><li class="chapter-item expanded "><a href="../lindera-c/text_processing_pipeline.html"><strong aria-hidden="true">12.5.</strong> テキスト処理パイプライン</a></li><li class="chapter-item expanded "><a href="../lindera-c/training.html"><strong aria-hidden="true">12.6.</strong> 学習</a></li></ol></li><li class="chapter-item expanded "><a href="../lindera-go.html"><strong aria-hidden="true">13.</strong> Lindera Go</a></li><li><ol class="section"><li class="chapter-item expanded "><a href="../lindera-go/installation.html"><strong aria-hidden="true">13.1.</strong> インストール</a></li><li class="chapter-item expanded "><a href="../lindera-go/quickstart.html"><strong aria-hidden="true">13.2.</strong> クイックスタート</a></li><li class="chapter-item expanded "><a href="../lindera-go/tokenizer_api.html"><strong aria-hidden="true">13.3.</strong> トークナイザー API</a></li><li class="chapter-item expanded "><a href="../lindera-go/dictionary_management.html"><strong aria-hidden="true">13.4.</strong> 辞書管理</a></li><li class="chapter-item expanded "><a href="../lindera-go/text_processing_pipeline.html"><strong aria-hidden="true">13.5.</strong> テキスト処理パイプライン</a></li><li class="chapter-item expanded "><a href="../lindera-go/training.html"><strong aria-hidden="true">13.6.</strong> 学習</a></li></ol></li><li class="chapter-item expanded "><a href="../lindera-dotnet.html"><strong aria-hidden="true">14.</strong> Lindera .NET</a></li><li><ol class="section"><li class="chapter-item expanded "><a href="../lindera-dotnet/installation.html"><strong aria-hidden="true">14.1.</strong> インストール</a></li><li class="chapter-item expanded "><a href="../lindera-dotnet/quickstart.html"><strong aria-hidden="true">14.2.</strong> クイックスタート</a></li><li class="chapter-item expanded "><a href="../lindera-dotnet/tokenizer_api.html"><strong aria-hidden="true">14.3.</strong> トークナイザー API</a></li><li class="chapter-item expanded "><a href="../lindera-dotnet/dictionary_management.html"><strong aria-hidden="true">14.4.</strong> 辞書管理</a></li><li class="chapter-item expanded "><a href="../lindera-dotnet/text_processing_pipeline.html"><strong aria-hidden="true">14.5.</strong> テキスト処理パイプライン</a></li><li class="chapter-item expanded "><a href="../lindera-dotnet/training.html"><strong aria-hidden="true">14.6.</strong> 学習</a></li></ol></li><li class="chapter-item expanded "><a href="../lindera-java.html"><strong aria-hidden="true">15.</strong> Lindera Java</a></li><li><ol class="section"><li class="chapter-item expanded "><a href="../lindera-java/installation.html"><strong aria-hidden="true">15.1.</strong> インストール</a></li><li class="chapter-item expanded "><a href="../lindera-java/quickstart.html"><strong aria-hidden="true">15.2.</strong> クイックスタート</a></li><li class="chapter-item expanded "><a href="../lindera-java/tokenizer_api.html"><strong aria-hidden="true">15.3.</strong> トークナイザー API</a></li><li class="chapter-item expanded "><a href="../lindera-java/dictionary_management.html" class="active"><strong aria-hidden="true">15.4.</strong> 辞書管理</a></li><li class="chapter-item expanded "><a href="../lindera-java/text_processing_pipeline.html"><strong aria-hidden="true">15.5.</strong> テキスト処理パイプライン</a></li></ol></li><li class="chapter-item expanded "><a href="../lindera-python.html"><strong aria-hidden="true">16.</strong> Lindera Python</a></li><li><ol class="section"><li class="chapter-item expanded "><a href="../lindera-python/installation.html"><strong aria-hidden="true">16.1.</strong> インストール</a></li><li class="chapter-item expanded "><a href="../lindera-python/quickstart.html"><strong aria-hidden="true">16.2.</strong> クイックスタート</a></li><li class="chapter-item expanded "><a href="../lindera-python/tokenizer_api.html"><strong aria-hidden="true">16.3.</strong> トークナイザー API</a></li><li class="chapter-item expanded "><a href="../lindera-python/dictionary_management.html"><strong aria-hidden="true">16.4.</strong> 辞書管理</a></li><li class="chapter-item expanded "><a href="../lindera-python/text_processing_pipeline.html"><strong aria-hidden="true">16.5.</strong> テキスト処理パイプライン</a></li><li class="chapter-item expanded "><a href="../lindera-python/training.html"><strong aria-hidden="true">16.6.</strong> 学習</a></li></ol></li><li class="chapter-item expanded "><a href="../lindera-nodejs.html"><strong aria-hidden="true">17.</strong> Lindera Node.js</a></li><li><ol class="section"><li class="chapter-item expanded "><a href="../lindera-nodejs/installation.html"><strong aria-hidden="true">17.1.</strong> インストール</a></li><li class="chapter-item expanded "><a href="../lindera-nodejs/quickstart.html"><strong aria-hidden="true">17.2.</strong> クイックスタート</a></li><li class="chapter-item expanded "><a href="../lindera-nodejs/tokenizer_api.html"><strong aria-hidden="true">17.3.</strong> トークナイザー API</a></li><li class="chapter-item expanded "><a href="../lindera-nodejs/dictionary_management.html"><strong aria-hidden="true">17.4.</strong> 辞書管理</a></li><li class="chapter-item expanded "><a href="../lindera-nodejs/text_processing_pipeline.html"><strong aria-hidden="true">17.5.</strong> テキスト処理パイプライン</a></li><li class="chapter-item expanded "><a href="../lindera-nodejs/training.html"><strong aria-hidden="true">17.6.</strong> 学習</a></li></ol></li><li class="chapter-item expanded "><a href="../lindera-ruby.html"><strong aria-hidden="true">18.</strong> Lindera Ruby</a></li><li><ol class="section"><li class="chapter-item expanded "><a href="../lindera-ruby/installation.html"><strong aria-hidden="true">18.1.</strong> インストール</a></li><li class="chapter-item expanded "><a href="../lindera-ruby/quickstart.html"><strong aria-hidden="true">18.2.</strong> クイックスタート</a></li><li class="chapter-item expanded "><a href="../lindera-ruby/tokenizer_api.html"><strong aria-hidden="true">18.3.</strong> トークナイザー API</a></li><li class="chapter-item expanded "><a href="../lindera-ruby/dictionary_management.html"><strong aria-hidden="true">18.4.</strong> 辞書管理</a></li><li class="chapter-item expanded "><a href="../lindera-ruby/text_processing_pipeline.html"><strong aria-hidden="true">18.5.</strong> テキスト処理パイプライン</a></li><li class="chapter-item expanded "><a href="../lindera-ruby/training.html"><strong aria-hidden="true">18.6.</strong> 学習</a></li></ol></li><li class="chapter-item expanded "><a href="../lindera-php.html"><strong aria-hidden="true">19.</strong> Lindera PHP</a></li><li><ol class="section"><li class="chapter-item expanded "><a href="../lindera-php/installation.html"><strong aria-hidden="true">19.1.</strong> インストール</a></li><li class="chapter-item expanded "><a href="../lindera-php/quickstart.html"><strong aria-hidden="true">19.2.</strong> クイックスタート</a></li><li class="chapter-item expanded "><a href="../lindera-php/tokenizer_api.html"><strong aria-hidden="true">19.3.</strong> トークナイザー API</a></li><li class="chapter-item expanded "><a href="../lindera-php/dictionary_management.html"><strong aria-hidden="true">19.4.</strong> 辞書管理</a></li><li class="chapter-item expanded "><a href="../lindera-php/text_processing_pipeline.html"><strong aria-hidden="true">19.5.</strong> テキスト処理パイプライン</a></li><li class="chapter-item expanded "><a href="../lindera-php/training.html"><strong aria-hidden="true">19.6.</strong> 学習</a></li></ol></li><li class="chapter-item expanded "><a href="../lindera-wasm.html"><strong aria-hidden="true">20.</strong> Lindera WASM</a></li><li><ol class="section"><li class="chapter-item expanded "><a href="../lindera-wasm/installation.html"><strong aria-hidden="true">20.1.</strong> インストール</a></li><li class="chapter-item expanded "><a href="../lindera-wasm/quickstart.html"><strong aria-hidden="true">20.2.</strong> クイックスタート</a></li><li class="chapter-item expanded "><a href="../lindera-wasm/tokenizer_api.html"><strong aria-hidden="true">20.3.</strong> トークナイザー API</a></li><li class="chapter-item expanded "><a href="../lindera-wasm/dictionary_management.html"><strong aria-hidden="true">20.4.</strong> 辞書管理</a></li><li class="chapter-item expanded "><a href="../lindera-wasm/browser_usage.html"><strong aria-hidden="true">20.5.</strong> ブラウザでの使用</a></li><li class="chapter-item expanded "><a href="../lindera-wasm/opfs.html"><strong aria-hidden="true">20.6.</strong> OPFS 辞書ストレージ</a></li><li class="spacer"></li></ol></li><li class="chapter-item expanded "><a href="../lindera-ipadic.html"><strong aria-hidden="true">21.</strong> Lindera IPADIC</a></li><li><ol class="section"><li class="chapter-item expanded "><a href="../lindera-ipadic/dictionary_format.html"><strong aria-hidden="true">21.1.</strong> 辞書フォーマット</a></li><li class="chapter-item expanded "><a href="../lindera-ipadic/build.html"><strong aria-hidden="true">21.2.</strong> ビルド</a></li><li class="chapter-item expanded "><a href="../lindera-ipadic/examples.html"><strong aria-hidden="true">21.3.</strong> 使用例</a></li></ol></li><li class="chapter-item expanded "><a href="../lindera-ipadic-neologd.html"><strong aria-hidden="true">22.</strong> Lindera IPADIC NEologd</a></li><li><ol class="section"><li class="chapter-item expanded "><a href="../lindera-ipadic-neologd/dictionary_format.html"><strong aria-hidden="true">22.1.</strong> 辞書フォーマット</a></li><li class="chapter-item expanded "><a href="../lindera-ipadic-neologd/build.html"><strong aria-hidden="true">22.2.</strong> ビルド</a></li><li class="chapter-item expanded "><a href="../lindera-ipadic-neologd/examples.html"><strong aria-hidden="true">22.3.</strong> 使用例</a></li></ol></li><li class="chapter-item expanded "><a href="../lindera-unidic.html"><strong aria-hidden="true">23.</strong> Lindera UniDic</a></li><li><ol class="section"><li class="chapter-item expanded "><a href="../lindera-unidic/dictionary_format.html"><strong aria-hidden="true">23.1.</strong> 辞書フォーマット</a></li><li class="chapter-item expanded "><a href="../lindera-unidic/build.html"><strong aria-hidden="true">23.2.</strong> ビルド</a></li><li class="chapter-item expanded "><a href="../lindera-unidic/examples.html"><strong aria-hidden="true">23.3.</strong> 使用例</a></li></ol></li><li class="chapter-item expanded "><a href="../lindera-unidic-cwj.html"><strong aria-hidden="true">24.</strong> Lindera UniDic CWJ</a></li><li><ol class="section"><li class="chapter-item expanded "><a href="../lindera-unidic-cwj/dictionary_format.html"><strong aria-hidden="true">24.1.</strong> 辞書フォーマット</a></li><li class="chapter-item expanded "><a href="../lindera-unidic-cwj/build.html"><strong aria-hidden="true">24.2.</strong> ビルド</a></li><li class="chapter-item expanded "><a href="../lindera-unidic-cwj/examples.html"><strong aria-hidden="true">24.3.</strong> 使用例</a></li></ol></li><li class="chapter-item expanded "><a href="../lindera-unidic-csj.html"><strong aria-hidden="true">25.</strong> Lindera UniDic CSJ</a></li><li><ol class="section"><li class="chapter-item expanded "><a href="../lindera-unidic-csj/dictionary_format.html"><strong aria-hidden="true">25.1.</strong> 辞書フォーマット</a></li><li class="chapter-item expanded "><a href="../lindera-unidic-csj/build.html"><strong aria-hidden="true">25.2.</strong> ビルド</a></li><li class="chapter-item expanded "><a href="../lindera-unidic-csj/examples.html"><strong aria-hidden="true">25.3.</strong> 使用例</a></li></ol></li><li class="chapter-item expanded "><a href="../lindera-sudachidict.html"><strong aria-hidden="true">26.</strong> Lindera SudachiDict</a></li><li><ol class="section"><li class="chapter-item expanded "><a href="../lindera-sudachidict/dictionary_format.html"><strong aria-hidden="true">26.1.</strong> 辞書フォーマット</a></li><li class="chapter-item expanded "><a href="../lindera-sudachidict/build.html"><strong aria-hidden="true">26.2.</strong> ビルド</a></li><li class="chapter-item expanded "><a href="../lindera-sudachidict/examples.html"><strong aria-hidden="true">26.3.</strong> 使用例</a></li></ol></li><li class="chapter-item expanded "><a href="../lindera-jumandic.html"><strong aria-hidden="true">27.</strong> Lindera JUMAN 辞書</a></li><li><ol class="section"><li class="chapter-item expanded "><a href="../lindera-jumandic/dictionary_format.html"><strong aria-hidden="true">27.1.</strong> 辞書フォーマット</a></li><li class="chapter-item expanded "><a href="../lindera-jumandic/build.html"><strong aria-hidden="true">27.2.</strong> ビルド</a></li><li class="chapter-item expanded "><a href="../lindera-jumandic/examples.html"><strong aria-hidden="true">27.3.</strong> 使用例</a></li></ol></li><li class="chapter-item expanded "><a href="../lindera-ko-dic.html"><strong aria-hidden="true">28.</strong> Lindera ko-dic</a></li><li><ol class="section"><li class="chapter-item expanded "><a href="../lindera-ko-dic/dictionary_format.html"><strong aria-hidden="true">28.1.</strong> 辞書フォーマット</a></li><li class="chapter-item expanded "><a href="../lindera-ko-dic/build.html"><strong aria-hidden="true">28.2.</strong> ビルド</a></li><li class="chapter-item expanded "><a href="../lindera-ko-dic/examples.html"><strong aria-hidden="true">28.3.</strong> 使用例</a></li></ol></li><li class="chapter-item expanded "><a href="../lindera-cc-cedict.html"><strong aria-hidden="true">29.</strong> Lindera CC-CEDICT</a></li><li><ol class="section"><li class="chapter-item expanded "><a href="../lindera-cc-cedict/dictionary_format.html"><strong aria-hidden="true">29.1.</strong> 辞書フォーマット</a></li><li class="chapter-item expanded "><a href="../lindera-cc-cedict/build.html"><strong aria-hidden="true">29.2.</strong> ビルド</a></li><li class="chapter-item expanded "><a href="../lindera-cc-cedict/examples.html"><strong aria-hidden="true">29.3.</strong> 使用例</a></li></ol></li><li class="chapter-item expanded "><a href="../lindera-jieba.html"><strong aria-hidden="true">30.</strong> Lindera Jieba</a></li><li><ol class="section"><li class="chapter-item expanded "><a href="../lindera-jieba/dictionary_format.html"><strong aria-hidden="true">30.1.</strong> 辞書フォーマット</a></li><li class="chapter-item expanded "><a href="../lindera-jieba/build.html"><strong aria-hidden="true">30.2.</strong> ビルド</a></li><li class="chapter-item expanded "><a href="../lindera-jieba/examples.html"><strong aria-hidden="true">30.3.</strong> 使用例</a></li></ol></li><li class="chapter-item expanded "><a href="../sudachidict.html"><strong aria-hidden="true">31.</strong> SudachiDict（カスタムビルド）</a></li><li class="spacer"></li><li class="chapter-item expanded "><a href="../migration_v3_to_v4.html"><strong aria-hidden="true">32.</strong> v3 から v4 への移行</a></li><li class="chapter-item expanded "><a href="../migration_v4_to_v5.html"><strong aria-hidden="true">33.</strong> v4 から v5 への移行</a></li><li class="chapter-item expanded "><a href="../migration_v5_to_v6.html"><strong aria-hidden="true">34.</strong> v5 から v6 への移行</a></li><li class="chapter-item expanded "><a href="../migration_v6_to_v7.html"><strong aria-hidden="true">35.</strong> v6 から v7 への移行</a></li><li class="chapter-item expanded "><a href="../migration_v7_0_to_v7_1.html"><strong aria-hidden="true">36.</strong> v7.0 から v7.1 への移行</a></li><li class="chapter-item expanded "><a href="../migration_v7_1_to_v7_2.html"><strong aria-hidden="true">37.</strong> v7.1 から v7.2 への移行</a></li><li class="chapter-item expanded "><a href="../migration_v7_2_to_v7_3.html"><strong aria-hidden="true">38.</strong> v7.2 から v7.3 への移行</a></li><li class="spacer"></li><li class="chapter-item expanded "><a href="../development.html"><strong aria-hidden="true">39.</strong> 開発ガイド</a></li><li><ol class="section"><li class="chapter-item expanded "><a href="../development/build_and_test.html"><strong aria-hidden="true">39.1.</strong> ビルドとテスト</a></li><li class="chapter-item expanded "><a href="../development/feature_flags.html"><strong aria-hidden="true">39.2.</strong> Feature フラグ</a></li><li class="chapter-item expanded "><a href="../development/project_structure.html"><strong aria-hidden="true">39.3.</strong> プロジェクト構成</a></li><li class="chapter-item expanded "><a href="../development/training_pipeline.html"><strong aria-hidden="true">39.4.</strong> 学習パイプライン</a></li><li class="chapter-item expanded "><a href="../development/dictionary_release.html"><strong aria-hidden="true">39.5.</strong> 辞書のリリース</a></li><li class="chapter-item expanded "><a href="../development/dependency_design.html"><strong aria-hidden="true">39.6.</strong> 設計メモ: 係り受け解析</a></li><li class="chapter-item expanded "><a href="../development/contributing.html"><strong aria-hidden="true">39.7.</strong> 貢献ガイド</a></li></ol></li></ol>
+            </div>
+            <div id="sidebar-resize-handle" class="sidebar-resize-handle">
+                <div class="sidebar-resize-indicator"></div>
+            </div>
+        </nav>
+
+        <!-- Track and set sidebar scroll position -->
+        <script>
+            var sidebarScrollbox = document.querySelector('#sidebar .sidebar-scrollbox');
+            sidebarScrollbox.addEventListener('click', function(e) {
+                if (e.target.tagName === 'A') {
+                    sessionStorage.setItem('sidebar-scroll', sidebarScrollbox.scrollTop);
+                }
+            }, { passive: true });
+            var sidebarScrollTop = sessionStorage.getItem('sidebar-scroll');
+            sessionStorage.removeItem('sidebar-scroll');
+            if (sidebarScrollTop) {
+                // preserve sidebar scroll position when navigating via links within sidebar
+                sidebarScrollbox.scrollTop = sidebarScrollTop;
+            } else {
+                // scroll sidebar to current active section when navigating via "next/previous chapter" buttons
+                var activeSection = document.querySelector('#sidebar .active');
+                if (activeSection) {
+                    activeSection.scrollIntoView({ block: 'center' });
+                }
+            }
+        </script>
+
+        <div id="page-wrapper" class="page-wrapper">
+
+            <div class="page">
+                                <div id="menu-bar-hover-placeholder"></div>
+                <div id="menu-bar" class="menu-bar sticky">
+                    <div class="left-buttons">
+                        <label id="sidebar-toggle" class="icon-button" for="sidebar-toggle-anchor" title="Toggle Table of Contents" aria-label="Toggle Table of Contents" aria-controls="sidebar">
+                            <i class="fa fa-bars"></i>
+                        </label>
+                        <button id="theme-toggle" class="icon-button" type="button" title="Change theme" aria-label="Change theme" aria-haspopup="true" aria-expanded="false" aria-controls="theme-list">
+                            <i class="fa fa-paint-brush"></i>
+                        </button>
+                        <ul id="theme-list" class="theme-popup" aria-label="Themes" role="menu">
+                            <li role="none"><button role="menuitem" class="theme" id="light">Light</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="rust">Rust</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="coal">Coal</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="navy">Navy</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="ayu">Ayu</button></li>
+                        </ul>
+                        <button id="search-toggle" class="icon-button" type="button" title="Search. (Shortkey: s)" aria-label="Toggle Searchbar" aria-expanded="false" aria-keyshortcuts="S" aria-controls="searchbar">
+                            <i class="fa fa-search"></i>
+                        </button>
+                    </div>
+
+                    <h1 class="menu-title">Lindera ドキュメント</h1>
+
+                    <div class="right-buttons">
+                        <a href="../print.html" title="Print this book" aria-label="Print this book">
+                            <i id="print-button" class="fa fa-print"></i>
+                        </a>
+                        <a href="https://github.com/lindera/lindera" title="Git repository" aria-label="Git repository">
+                            <i id="git-repository-button" class="fa fa-github"></i>
+                        </a>
+
+                    </div>
+                </div>
+
+                <div id="search-wrapper" class="hidden">
+                    <form id="searchbar-outer" class="searchbar-outer">
+                        <input type="search" id="searchbar" name="searchbar" placeholder="Search this book ..." aria-controls="searchresults-outer" aria-describedby="searchresults-header">
+                    </form>
+                    <div id="searchresults-outer" class="searchresults-outer hidden">
+                        <div id="searchresults-header" class="searchresults-header"></div>
+                        <ul id="searchresults">
+                        </ul>
+                    </div>
+                </div>
+
+                <!-- Apply ARIA attributes after the sidebar and the sidebar toggle button are added to the DOM -->
+                <script>
+                    document.getElementById('sidebar-toggle').setAttribute('aria-expanded', sidebar === 'visible');
+                    document.getElementById('sidebar').setAttribute('aria-hidden', sidebar !== 'visible');
+                    Array.from(document.querySelectorAll('#sidebar a')).forEach(function(link) {
+                        link.setAttribute('tabIndex', sidebar === 'visible' ? 0 : -1);
+                    });
+                </script>
+
+                <div id="content" class="content">
+                    <main>
+                        <h1 id="辞書管理"><a class="header" href="#辞書管理">辞書管理</a></h1>
+<p>辞書そのものを扱う、パッケージ <code>dev.lindera</code> のクラスです。辞書とユーザー辞書のビルド、辞書のメタデータ、スキーマを扱います。トークナイザーのための辞書の読み込みは<a href="./tokenizer_api.html#dictionary">トークナイザー API</a>にあります。クラスに共通すること（寿命、エラー、スレッド）は <a href="../lindera-java.html#%E3%83%90%E3%82%A4%E3%83%B3%E3%83%87%E3%82%A3%E3%83%B3%E3%82%B0%E3%81%AE%E4%BB%95%E7%B5%84%E3%81%BF">Lindera Java</a> にあります。</p>
+<h2 id="辞書のビルド"><a class="header" href="#辞書のビルド">辞書のビルド</a></h2>
+<div class="table-wrapper"><table><thead><tr><th>メンバー</th><th>すること</th></tr></thead><tbody>
+<tr><td><code>DictionaryBuilder.build(Path inputDir, Path outputDir, Metadata metadata)</code></td><td>ソースファイルから辞書をビルドする</td></tr>
+<tr><td><code>DictionaryBuilder.build(Path inputDir, Path outputDir, Metadata metadata, BuildOptions options)</code></td><td>同じく、文脈 ID の頻度表のパス（<code>BuildOptions.builder().contextIdFreqFile(Path)</code>）を付けて</td></tr>
+</tbody></table>
+</div>
+<p><code>DictionaryBuilder.build</code> は、<code>lindera dictionary build</code> と同じく、ソースファイルから辞書をビルドします。<code>inputDir</code> はソースファイル（語彙の CSV、<code>matrix.def</code>、<code>char.def</code>、<code>unk.def</code>）のディレクトリで、<code>outputDir</code> は辞書を書き込むディレクトリです。<code>metadata</code> はソースファイルの読み方を決めます。ふつうは、辞書の <code>metadata.json</code> から <code>Metadata.load</code> で読みます。</p>
+<p>文脈 ID の頻度表（辞書のクレートの <code>context_id_freq.txt</code> など）は、ko-dic や UniDic の <code>metadata.json</code> のように、メタデータが <code>connection_id_mapping</code> を有効にしているときだけ読みます。そのとき、ビルドは接続表の文脈 ID を読まれる頻度の順に付け直します。これはトークナイズの速さを変えますが、結果は変えません。</p>
+<p>ソースのディレクトリや頻度表を読めないときは、<code>Failed to build dictionary:</code> で始まる文言の、種類 <code>IO</code> の <code>LinderaException</code> を投げます。</p>
+<p>次の例は、メタデータを読み、辞書をビルドし、それを読み込んでテキストをトークナイズします。<code>source</code> はリポジトリの <code>resources/connection_id_mapping</code> で、語が 1 つ（<code>東京</code>）の小さな辞書のソースです。テストが使っています。</p>
+<pre><code class="language-java">// The metadata says how the source files are read: their encoding and the fields of their rows.
+try (Metadata metadata = Metadata.load(source.resolve("metadata.json"))) {
+  try (Schema schema = metadata.dictionarySchema()) {
+    System.out.println(metadata.name() + " " + metadata.encoding() + " " + schema.fieldCount());
+  }
+  DictionaryBuilder.build(source.resolve("source"), output, metadata);
+}
+// The directory that was written is a dictionary like any other.
+try (Dictionary dictionary = Dictionary.load(output.toString());
+    Tokenizer tokenizer = Tokenizer.create(dictionary)) {
+  for (Token token : tokenizer.tokenize("東京都")) {
+    System.out.println(token.surface() + "\t" + String.join(",", token.details()));
+  }
+  System.out.println("EOS");
+}
+</code></pre>
+<p>期待される出力:</p>
+<pre><code class="language-text">connection_id_mapping UTF-8 13
+東京    名詞,固有名詞,地域,一般,*,*,東京,トウキョウ,トウキョウ
+都    名詞,一般,*,*,*,*,*,*,*
+EOS
+</code></pre>
+<h2 id="ユーザー辞書のビルド"><a class="header" href="#ユーザー辞書のビルド">ユーザー辞書のビルド</a></h2>
+<div class="table-wrapper"><table><thead><tr><th>メンバー</th><th>すること</th></tr></thead><tbody>
+<tr><td><code>DictionaryBuilder.buildUserDictionaryFor(Path inputFile, Path outputFile, Dictionary dictionary)</code></td><td>辞書のために、CSV ファイルからユーザー辞書をビルドしてファイルに書く</td></tr>
+<tr><td><code>DictionaryBuilder.buildUserDictionary(Path inputFile, Path outputFile, Metadata metadata)</code></td><td>同じく、メタデータで</td></tr>
+<tr><td><code>UserDictionary.load(String uri, Metadata metadata)</code></td><td>ユーザー辞書（<code>.csv</code> か <code>.bin</code> のファイル）をメタデータで読み込む</td></tr>
+</tbody></table>
+</div>
+<p><code>buildUserDictionaryFor</code> は辞書のメタデータでビルドし、CSV をビルドするときに各行の文脈 ID を辞書の接続表と照らします。<code>buildUserDictionary</code> はメタデータだけでビルドし、文脈 ID を照らしません。そのユーザー辞書でトークナイザーを作るときに照らします。どちらも、CSV を読めないときは、<code>Failed to build user dictionary:</code> で始まる文言の、種類 <code>IO</code> の <code>LinderaException</code> を投げます。ユーザー辞書を読み込むメソッドは拡張子でファイルの読み方を選ぶので、<code>outputFile</code> は <code>.bin</code> で終わるようにします。</p>
+<p>読み込んだ辞書があるなら、<code>For</code> で終わる 2 つのメソッドを使います。</p>
+<pre><code class="language-java">// The file that is written ends with .bin: a user dictionary is loaded by what its name ends with.
+Path bin = directory.resolve("userdic.bin");
+DictionaryBuilder.buildUserDictionaryFor(csv, bin, dictionary);
+try (UserDictionary user = UserDictionary.loadFor(bin.toString(), dictionary)) {
+  // ...
+}
+</code></pre>
+<h2 id="metadata"><a class="header" href="#metadata">Metadata</a></h2>
+<p>辞書のメタデータで、辞書の <code>metadata.json</code> が持つものです。</p>
+<div class="table-wrapper"><table><thead><tr><th>メンバー</th><th>すること</th></tr></thead><tbody>
+<tr><td><code>new Metadata()</code></td><td>既定の値のメタデータを作る</td></tr>
+<tr><td><code>static Metadata load(Path path)</code></td><td>辞書の <code>metadata.json</code> などの JSON ファイルからメタデータを読む</td></tr>
+<tr><td><code>Dictionary.metadata()</code></td><td>読み込んだ辞書のメタデータの写し</td></tr>
+<tr><td><code>close()</code></td><td>メタデータを解放する</td></tr>
+</tbody></table>
+</div>
+<p><code>Metadata.load</code> は、ファイルを読めないときは種類 <code>IO</code> の、メタデータの JSON でないときは種類 <code>PARSE</code> の <code>LinderaException</code> を投げます。辞書のメタデータは写しなので、辞書はそれを必要とせず、先に閉じられます。</p>
+<p>各値にゲッターとセッターがあります。</p>
+<div class="table-wrapper"><table><thead><tr><th>ゲッター</th><th>型</th><th>既定</th><th>中身</th></tr></thead><tbody>
+<tr><td><code>name()</code></td><td><code>String</code></td><td><code>default</code></td><td>辞書の名前</td></tr>
+<tr><td><code>encoding()</code></td><td><code>String</code></td><td><code>UTF-8</code></td><td>ソースファイルの文字の符号化方式</td></tr>
+<tr><td><code>defaultWordCost()</code></td><td><code>short</code></td><td>-10000</td><td>コストを持たない、ユーザー辞書の簡単な形の語のコスト</td></tr>
+<tr><td><code>defaultLeftContextId()</code></td><td><code>int</code>（0〜65535）</td><td>1288</td><td>ユーザー辞書の簡単な形の語の左文脈 ID</td></tr>
+<tr><td><code>defaultRightContextId()</code></td><td><code>int</code>（0〜65535）</td><td>1288</td><td>ユーザー辞書の簡単な形の語の右文脈 ID</td></tr>
+<tr><td><code>defaultFieldValue()</code></td><td><code>String</code></td><td><code>*</code></td><td>ユーザー辞書の簡単な形の語が持たない欄の値</td></tr>
+<tr><td><code>flexibleCsv()</code></td><td><code>boolean</code></td><td><code>false</code></td><td>CSV ファイルの行の列の数が変わってよいか</td></tr>
+<tr><td><code>skipInvalidCostOrId()</code></td><td><code>boolean</code></td><td><code>false</code></td><td>コストや文脈 ID が正しくない行を、失敗せずに飛ばすか</td></tr>
+</tbody></table>
+</div>
+<p>0〜65535 の外の文脈 ID は、種類 <code>INVALID_ARGUMENT</code> の <code>LinderaException</code> になります。</p>
+<pre><code class="language-java">try (Metadata metadata = new Metadata()) {
+  System.out.println(metadata.name() + " " + metadata.encoding() + " " + metadata.defaultWordCost());
+  metadata.setName("my-dictionary");
+  metadata.setDefaultWordCost((short) -5000);
+  System.out.println(metadata.name() + " " + metadata.defaultWordCost());
+  // The schema of the user dictionaries: the fields of a simple entry.
+  try (Schema schema = metadata.userDictionarySchema()) {
+    System.out.println(String.join(" ", schema.fields()));
+  }
+}
+</code></pre>
+<pre><code class="language-text">default UTF-8 -10000
+my-dictionary -5000
+surface reading pronunciation
+</code></pre>
+<p>メタデータの 2 つのスキーマと、持っている左の空白のペナルティの規則です。</p>
+<div class="table-wrapper"><table><thead><tr><th>メンバー</th><th>すること</th></tr></thead><tbody>
+<tr><td><code>dictionarySchema()</code></td><td>辞書のスキーマ（語彙の行の欄）の写し</td></tr>
+<tr><td><code>setDictionarySchema(Schema schema)</code></td><td>辞書のスキーマを設定する。メタデータは写しを持つ</td></tr>
+<tr><td><code>userDictionarySchema()</code></td><td>ユーザー辞書のスキーマ（簡単な形の語の欄。既定は <code>surface</code>、<code>reading</code>、<code>pronunciation</code>）の写し</td></tr>
+<tr><td><code>setUserDictionarySchema(Schema schema)</code></td><td>ユーザー辞書のスキーマを設定する。メタデータは写しを持つ</td></tr>
+<tr><td><code>spacePenaltyJson()</code></td><td>メタデータが持つ左の空白のペナルティの規則の JSON、または空</td></tr>
+</tbody></table>
+</div>
+<p>読み出したスキーマは新しい <code>Schema</code> で、呼び出し側が閉じます。メタデータは自分の写しを持つので、設定したスキーマはすぐに閉じられます。<code>spacePenaltyJson()</code> は、<a href="./tokenizer_api.html#%E8%A8%AD%E5%AE%9A"><code>setSpacePenaltyJson</code></a> と <code>TokenizerOptions.builder().spacePenaltyJson</code> が受け取るものです。規則のないメタデータ（ko-dic のもの以外すべて）では空です。</p>
+<p>複数のスレッドが 1 つのメタデータを共有できます。呼び出しは順番に動きます。</p>
+<h2 id="schema"><a class="header" href="#schema">Schema</a></h2>
+<p>辞書のスキーマで、語の欄の名前を、CSV の列の順に持ちます。スキーマは作った後に変わらず、複数のスレッドが同時に使えます。</p>
+<div class="table-wrapper"><table><thead><tr><th>メンバー</th><th>すること</th></tr></thead><tbody>
+<tr><td><code>new Schema(List&lt;String&gt; fields)</code></td><td>欄の名前からスキーマを作る。写しを持つ</td></tr>
+<tr><td><code>static Schema defaults()</code></td><td>既定のスキーマを作る</td></tr>
+<tr><td><code>close()</code></td><td>スキーマを解放する</td></tr>
+</tbody></table>
+</div>
+<p>既定のスキーマは 13 の欄を持ちます。<code>surface</code>、<code>left_context_id</code>、<code>right_context_id</code>、<code>cost</code>、<code>major_pos</code>、<code>pos_detail_1</code>、<code>pos_detail_2</code>、<code>pos_detail_3</code>、<code>conjugation_type</code>、<code>conjugation_form</code>、<code>base_form</code>、<code>reading</code>、<code>pronunciation</code> です。</p>
+<p>スキーマの最初の 4 つの欄は、名前によらず、表層、左文脈 ID、右文脈 ID、コストです。その後の欄が辞書に固有の欄（カスタムの欄）で、トークンが詳細として返すものです。</p>
+<div class="table-wrapper"><table><thead><tr><th>メンバー</th><th>返すもの</th></tr></thead><tbody>
+<tr><td><code>fieldCount()</code></td><td>欄の数</td></tr>
+<tr><td><code>fields()</code></td><td>欄の名前</td></tr>
+<tr><td><code>customFields()</code></td><td>最初の 4 つの後の欄の名前</td></tr>
+<tr><td><code>nameAt(int index)</code></td><td>添字の欄の名前、または空</td></tr>
+<tr><td><code>indexOf(String name)</code></td><td>名前の欄の添字、または空</td></tr>
+<tr><td><code>field(String name)</code></td><td>名前の欄の定義（<code>FieldDefinition</code>）、または空</td></tr>
+<tr><td><code>validateRecord(List&lt;String&gt; record)</code></td><td>1 つの語（CSV の 1 行）の値をスキーマと照らす</td></tr>
+</tbody></table>
+</div>
+<pre><code class="language-java">try (Schema schema = new Schema(
+    List.of("surface", "left_context_id", "right_context_id", "cost", "pos", "reading"))) {
+  // The fields after the first four are what a token gives as its details.
+  System.out.println(String.join(" ", schema.customFields()));
+  System.out.println(schema.indexOf("reading").orElseThrow());
+  FieldDefinition field = schema.field("cost").orElseThrow();
+  System.out.println(field.index() + " " + field.name() + " " + field.type());
+  // A row of a CSV is checked against the schema.
+  try {
+    schema.validateRecord(List.of("東京", "1", "2"));
+  } catch (LinderaException e) {
+    System.out.println(e.kind() + ": " + e.getMessage());
+  }
+}
+</code></pre>
+<pre><code class="language-text">pos reading
+5
+3 cost COST
+VALIDATION: CSV row has 3 fields but schema requires 6 fields
+</code></pre>
+<p><code>validateRecord</code> は、値の数がスキーマの欄の数より少ないときや、スキーマの欄の値が空のとき（<code>Field reading is missing or empty</code>）に、種類 <code>VALIDATION</code> の <code>LinderaException</code> を投げます。スキーマの欄より後の値は照らしません。</p>
+<h2 id="fielddefinition-と-fieldtype"><a class="header" href="#fielddefinition-と-fieldtype">FieldDefinition と FieldType</a></h2>
+<p><code>FieldDefinition</code> はスキーマの 1 つの欄のレコードで、<code>index()</code>（0 から）、<code>name()</code>、<code>type()</code>（<code>FieldType</code>）、<code>description()</code> を持ちます。スキーマが返す定義は説明を持ちません（null）。</p>
+<div class="table-wrapper"><table><thead><tr><th><code>FieldType</code></th><th>欄</th></tr></thead><tbody>
+<tr><td><code>SURFACE</code></td><td>1 つ目。語の表層</td></tr>
+<tr><td><code>LEFT_CONTEXT_ID</code></td><td>2 つ目。左文脈 ID</td></tr>
+<tr><td><code>RIGHT_CONTEXT_ID</code></td><td>3 つ目。右文脈 ID</td></tr>
+<tr><td><code>COST</code></td><td>4 つ目。語のコスト</td></tr>
+<tr><td><code>CUSTOM</code></td><td>4 つ目より後のすべての欄</td></tr>
+</tbody></table>
+</div>
+                    </main>
+
+                    <nav class="nav-wrapper" aria-label="Page navigation">
+                        <!-- Mobile navigation buttons -->
+                            <a rel="prev" href="../lindera-java/tokenizer_api.html" class="mobile-nav-chapters previous" title="Previous chapter" aria-label="Previous chapter" aria-keyshortcuts="Left">
+                                <i class="fa fa-angle-left"></i>
+                            </a>
+
+                            <a rel="next prefetch" href="../lindera-java/text_processing_pipeline.html" class="mobile-nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
+                                <i class="fa fa-angle-right"></i>
+                            </a>
+
+                        <div style="clear: both"></div>
+                    </nav>
+                </div>
+            </div>
+
+            <nav class="nav-wide-wrapper" aria-label="Page navigation">
+                    <a rel="prev" href="../lindera-java/tokenizer_api.html" class="nav-chapters previous" title="Previous chapter" aria-label="Previous chapter" aria-keyshortcuts="Left">
+                        <i class="fa fa-angle-left"></i>
+                    </a>
+
+                    <a rel="next prefetch" href="../lindera-java/text_processing_pipeline.html" class="nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
+                        <i class="fa fa-angle-right"></i>
+                    </a>
+            </nav>
+
+        </div>
+
+
+
+
+        <script>
+            window.playground_copyable = true;
+        </script>
+
+
+        <script src="../elasticlunr.min.js"></script>
+        <script src="../mark.min.js"></script>
+        <script src="../searcher.js"></script>
+
+        <script src="../clipboard.min.js"></script>
+        <script src="../highlight.js"></script>
+        <script src="../book.js"></script>
+
+        <!-- Custom JS scripts -->
+        <script src="../../mermaid.min.js"></script>
+        <script src="../../mermaid-init.js"></script>
+
+
+    </div>
+    </body>
+</html>
