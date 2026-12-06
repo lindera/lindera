@@ -84,3 +84,4 @@ default = ["train", "dependency"]
 jni = "0.22.4"
 lindera = { workspace = true }
 lindera-binding = { workspace = true }
+serde_json = { workspace = true }

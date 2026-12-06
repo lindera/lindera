@@ -92,6 +92,7 @@
 
 - [Lindera Java](./lindera-java.md)
     - [Installation](./lindera-java/installation.md)
+    - [Quick Start](./lindera-java/quickstart.md)
 
 - [Lindera Python](./lindera-python.md)
     - [Installation](./lindera-python/installation.md)

@@ -3,6 +3,8 @@ package dev.lindera;
 import java.lang.ref.Cleaner;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
+import java.util.function.LongConsumer;
+import java.util.function.LongFunction;
 
 /**
  * An object of the native library, by its address, and its lifetime: it is freed once, after it is
@@ -50,6 +52,42 @@ final class NativeHandle {
     this.address = address;
     this.free = free;
     this.what = what;
+  }
+
+  /**
+   * Runs an action when an owner is no longer reachable: the action holds what it frees, never the
+   * owner. For an owner of several handles (a tokenizer and its copies).
+   */
+  static Cleaner.Cleanable register(Object owner, Runnable action) {
+    return CLEANER.register(owner, action);
+  }
+
+  /**
+   * Calls the library with the address, between {@link #acquire} and {@link #release}.
+   *
+   * @throws IllegalStateException the handle is closed
+   */
+  <T> T apply(LongFunction<T> call) {
+    long address = acquire();
+    try {
+      return call.apply(address);
+    } finally {
+      release();
+    }
+  }
+
+  /**
+   * Calls the library with the address, between {@link #acquire} and {@link #release}.
+   *
+   * @throws IllegalStateException the handle is closed
+   */
+  void accept(LongConsumer call) {
+    long address = acquire();
+    try {
+      call.accept(address);
+    } finally {
+      release();
+    }
   }
 
   /** Closes this handle when the owner is no longer reachable. */

@@ -3,16 +3,24 @@
 # Checks that a program on the JVM uses the jar of lindera-java as the
 # installation page says: the jar is made with the native library of this
 # machine, a Maven project of its own adds it (one in Java, one in Kotlin),
-# and the program loads the library from the jar (#1542).
+# and the program loads the library from the jar and tokenizes (#1542).
 #
 # Usage:
-#   scripts/check_lindera_java_package.sh <library>
+#   scripts/check_lindera_java_package.sh <library> <dictionary>
 #
 # Example:
-#   scripts/check_lindera_java_package.sh target/debug/liblindera_java.so
+#   scripts/check_lindera_java_package.sh target/debug/liblindera_java.so embedded://ipadic
 #
 # <library> is the native library of lindera-java built for the system this
 # machine runs (scripts/test_lindera_java.sh passes the one of the tests).
+# <dictionary> is a directory that holds a built dictionary, or
+# `embedded://<name>` for one the library embeds.
+#
+# The program in Java is the example of the Quick Start
+# (lindera-java/examples/tokenize/Tokenize.java), and the one in Kotlin
+# tokenizes the same text. They tokenize the text of the example, which is in
+# their sources: Java on Windows reads the arguments of a command line in the
+# code page of the system, which may not have Japanese.
 #
 # The jar carries the library in dev/lindera/native/<os>-<arch>/, and the
 # programs run with nothing set: the Java library copies the library out of
@@ -29,12 +37,13 @@
 
 set -euo pipefail
 
-if [ "$#" -ne 1 ]; then
-  echo "Usage: $(basename "$0") <library>" >&2
+if [ "$#" -ne 2 ]; then
+  echo "Usage: $(basename "$0") <library> <dictionary>" >&2
   exit 1
 fi
 
 library=$1
+dictionary=$2
 if [ ! -f "$library" ]; then
   echo "error: $library is not a file" >&2
   exit 1
@@ -71,7 +80,7 @@ if command -v cygpath > /dev/null 2>&1; then
 fi
 
 rm -rf "$work"
-mkdir -p "$work/native/$platform" "$work/java/src/main/java/check" "$work/kotlin/src/main/kotlin/check"
+mkdir -p "$work/native/$platform" "$work/java/src/main/java" "$work/kotlin/src/main/kotlin/check"
 cp "$library" "$work/native/$platform/$name"
 
 # Maven with the local repository of the check, which reads what it lacks
@@ -185,17 +194,7 @@ $4
 XML
 }
 project "$work/java" check-java "" ""
-cat > "$work/java/src/main/java/check/Main.java" <<'JAVA'
-package check;
-
-import dev.lindera.Lindera;
-
-public final class Main {
-  public static void main(String[] args) {
-    System.out.println("Lindera " + Lindera.version());
-  }
-}
-JAVA
+cp lindera-java/examples/tokenize/Tokenize.java "$work/java/src/main/java/"
 kotlin_version="$(sed -n 's:^    <kotlin.version>\(.*\)</kotlin.version>$:\1:p' lindera-java/pom.xml)"
 project "$work/kotlin" check-kotlin "    <dependency>
       <groupId>org.jetbrains.kotlin</groupId>
@@ -223,12 +222,16 @@ project "$work/kotlin" check-kotlin "    <dependency>
 cat > "$work/kotlin/src/main/kotlin/check/Main.kt" <<'KOTLIN'
 package check
 
-import dev.lindera.Lindera
+import dev.lindera.TokenizerBuilder
 
-fun main() {
-    // A String of Kotlin, not a String!: the package is @NullMarked.
-    val version: String = Lindera.version()
-    println("Lindera $version")
+fun main(args: Array<String>) {
+    TokenizerBuilder().setDictionary(args[0]).use { builder ->
+        builder.build().use { tokenizer ->
+            // A String of Kotlin, not a String!: the package is @NullMarked.
+            val surfaces: List<String> = tokenizer.tokenize("関西国際空港限定トートバッグ").map { it.surface() }
+            println(surfaces.joinToString("/"))
+        }
+    }
 }
 KOTLIN
 
@@ -242,27 +245,44 @@ for language in java kotlin; do
   }
 done
 
-# Runs the program in a language, with LINDERA_JAVA_LIBRARY_FILE set to a
-# value (none when it is empty) and the arguments of the JVM given, and prints
-# what it printed, the standard error with it.
+# Runs the program in a language with the dictionary, with
+# LINDERA_JAVA_LIBRARY_FILE set to a value (none when it is empty) and the
+# arguments of the JVM given, and prints what it printed, the standard error
+# with it. The standard output is UTF-8, which the console of Windows may not
+# be by default.
 run() { # <language> <LINDERA_JAVA_LIBRARY_FILE> <jvm arguments>...
   local language=$1 variable=$2
   shift 2
-  local main=check.Main
+  local main=Tokenize
   [ "$language" = kotlin ] && main=check.MainKt
   local classpath="$work/$language/target/classes$classpath_separator$work/$language/target/dependency/*"
   local environment=(env -u LINDERA_JAVA_LIBRARY_FILE)
   [ -n "$variable" ] && environment=(env LINDERA_JAVA_LIBRARY_FILE="$variable")
-  "${environment[@]}" java --enable-native-access=ALL-UNNAMED "$@" \
-    -Ddev.lindera.library.dir="$work/extracted" -cp "$classpath" "$main" 2>&1 | tr -d '\r'
+  "${environment[@]}" java --enable-native-access=ALL-UNNAMED -Dstdout.encoding=UTF-8 "$@" \
+    -Ddev.lindera.library.dir="$work/extracted" -cp "$classpath" "$main" "$dictionary" 2>&1 | tr -d '\r'
 }
 
-# The library of the jar, with nothing set: the program prints the version
-# and nothing else (no warning of the JVM).
+# What the example prints: each token with its details, then EOS, and
+# nothing else (no warning of the JVM).
+tab="$(printf '\t')"
+tokens_printed() { # <printed>
+  local line
+  local lines=()
+  while IFS= read -r line; do
+    lines+=("$line")
+  done <<< "$1"
+  [ "${#lines[@]}" -eq 4 ] &&
+    [[ "${lines[0]}" == "関西国際空港${tab}名詞,"* ]] &&
+    [[ "${lines[1]}" == "限定${tab}名詞,"* ]] &&
+    [[ "${lines[2]}" == "トートバッグ${tab}名詞,"* ]] &&
+    [ "${lines[3]}" = "EOS" ]
+}
+
+# The library of the jar, with nothing set.
 printed="$(run java "" || true)"
-if [ "$printed" != "Lindera $version" ]; then
+if ! tokens_printed "$printed"; then
   echo "$printed"
-  echo "error: the program in Java did not print the version $version alone" >&2
+  echo "error: the example did not print the tokens with their details, then EOS, alone" >&2
   exit 1
 fi
 copies="$(find "$work/extracted" -name "$name" | wc -l | tr -d ' ')"
@@ -271,13 +291,13 @@ if [ "$copies" != "1" ]; then
   echo "error: the library was copied out of the jar $copies times, not once" >&2
   exit 1
 fi
-echo "--- a program in Java added the jar and loaded its library ---"
+echo "--- the example of the Quick Start added the jar, loaded its library and tokenized ---"
 
 # Again: the copy is used again, not written anew.
 copy="$(find "$work/extracted" -name "$name")"
 touch -t 200001010000 "$copy"
 printed="$(run java "" || true)"
-if [ "$printed" != "Lindera $version" ] || [ -n "$(find "$copy" -newer "$jar")" ]; then
+if ! tokens_printed "$printed" || [ -n "$(find "$copy" -newer "$jar")" ]; then
   echo "$printed"
   ls -la "$(dirname "$copy")"
   echo "error: the second run did not load the copy of the first" >&2
@@ -286,12 +306,12 @@ fi
 echo "--- a second run loaded the same copy ---"
 
 printed="$(run kotlin "" || true)"
-if [ "$printed" != "Lindera $version" ]; then
+if [ "$printed" != "関西国際空港/限定/トートバッグ" ]; then
   echo "$printed"
-  echo "error: the program in Kotlin did not print the version $version alone" >&2
+  echo "error: the program in Kotlin did not print the surfaces of the tokens alone" >&2
   exit 1
 fi
-echo "--- a program in Kotlin added the jar and loaded its library ---"
+echo "--- a program in Kotlin added the jar and tokenized ---"
 
 # A library of one's own: a file that is not there is an error that names
 # it, by the system property and by the environment variable, and the
@@ -299,14 +319,14 @@ echo "--- a program in Kotlin added the jar and loaded its library ---"
 missing="$work/no-such-library"
 for printed in "$(run java "" -Ddev.lindera.library.file="$missing" || true)" \
   "$(run java "$missing" || true)"; do
-  if [ "$printed" = "Lindera $version" ] || ! grep -q "no-such-library" <<< "$printed"; then
+  if tokens_printed "$printed" || ! grep -q "no-such-library" <<< "$printed"; then
     echo "$printed"
     echo "error: with a setting naming a file that is not there, the program did not fail naming it" >&2
     exit 1
   fi
 done
 printed="$(run java "$library" || true)"
-if [ "$printed" != "Lindera $version" ]; then
+if ! tokens_printed "$printed"; then
   echo "$printed"
   echo "error: the program did not run with LINDERA_JAVA_LIBRARY_FILE naming the library" >&2
   exit 1

@@ -3,7 +3,7 @@
 Lindera Java は、Lindera 形態素解析エンジンの Java バインディングです。Maven Central のアーティファクト `dev.lindera:lindera` のパッケージ `dev.lindera` が、自前のネイティブライブラリを通して JNI で Lindera を呼び出します。Java、Kotlin などの JVM の言語から使えます。
 
 > [!NOTE]
-> このバインディングは作っている途中で（Issue 1542）、実験的です。今あるのは、ネイティブライブラリの読み込み、ライブラリの版と feature、例外です。トークナイズ、辞書、メタデータとスキーマ、辞書のビルド、学習は、[Lindera .NET](./lindera-dotnet.md) と同じく、これから足します。
+> このバインディングは作っている途中で（Issue 1542）、実験的です。今あるのは、ネイティブライブラリの読み込み、辞書、辞書・空白・フィルターを設定するビルダー、テキストをトークンにするトークナイズです。モード、ユーザー辞書、ほかの形のトークナイズ、メタデータとスキーマ、辞書のビルド、学習は、[Lindera .NET](./lindera-dotnet.md) と同じく、これから足します。
 
 ## jar とネイティブライブラリ
 
@@ -20,6 +20,24 @@ Lindera を初めて使うとき、jar からプラットフォームのネイ�
 Java 24 以降の JVM は、ネイティブアクセスを有効にしていないモジュールがライブラリを読み込むと警告します（[JEP 472](https://openjdk.org/jeps/472)）。jar をクラスパスに置くなら `--enable-native-access=ALL-UNNAMED`、モジュールパスに置くなら `--enable-native-access=dev.lindera`（jar は自動モジュール `dev.lindera`）で有効にします。実行可能な jar は、manifest に `Enable-Native-Access: ALL-UNNAMED` と書けます。
 
 読み込めないライブラリは `UnsatisfiedLinkError` になり、そのライブラリと確かめることを文言に書きます。ネイティブライブラリの版が Java のライブラリの版と違うときは、ネイティブライブラリが読み込みを断り、それぞれの版を文言に書きます。
+
+### 寿命
+
+`Tokenizer`、`TokenizerBuilder`、`Dictionary` はネイティブライブラリのメモリを持ち、`close` がそれを解放します。`AutoCloseable` なので、リソース付きの `try`（Kotlin では `use`）で閉じられます。閉じなかったものは、ガベージコレクターが到達できないと見つけたときに `Cleaner` が解放しますが、ガベージコレクターにはライブラリのメモリが見えないので、たくさん作るプログラムは閉じてください。`close` の後の呼び出しは `IllegalStateException` を投げ、2 回目の `close` は何もしません。
+
+結果のトークンは Java の値です。ライブラリの結果は `tokenize` が戻る前に解放されます。トークンの詳細（`details()`）は、最初に読まれたときに文字列になります。それまでのあいだ、トークンはそのテキストのトークンのバイト列を持ちます。このバイト列は、1 回の呼び出しのトークンで共有します。
+
+### 位置
+
+トークンの `start()` と `end()` は Java の文字列の添字（UTF-16 のコード単位）で、`byteStart()` と `byteEnd()` は、ライブラリが返す UTF-8 での位置です。`text.substring(token.start(), token.end())` は、トークナイズしたテキストの中でのトークンの範囲です。フィルターが表層を書き換えない限り、表層と一致します。文字フィルターが範囲を置き換えると、位置が文字の途中を指すことがあります。そのときは、始まりをその文字の先頭に、終わりをその文字の末尾に動かします。
+
+`position()` はトークンの位置で、`positionLength()` はトークンがまたがる位置の数です。普通は 1 で、フィルター（`japanese_compound_word`、`korean_compound_word`）が複数のトークンをまとめたトークンでは、それより大きくなります。
+
+### スレッド
+
+複数のスレッドが、1 つの `Tokenizer` で同時にトークナイズでき、その呼び出しは並列に動きます。ライブラリのトークナイザーは一度に 1 つの呼び出ししか受けないので、`Tokenizer` はその複製を持ちます。複製は辞書を共有します。空いた複製がない呼び出しが来ると複製を 1 つ作り、プロセッサの数（トークナイザーを作ったときの `Runtime.availableProcessors()`）まで増やします。それを超える呼び出しは、複製が空くのを待ちます。トークナイザーを閉じたときに動いている呼び出しは最後まで動き、複製を待っている呼び出しは `IllegalStateException` を投げます。
+
+複数のスレッドが 1 つの `Dictionary` を同時に使え、1 つの `TokenizerBuilder` を共有できます。ビルダーの呼び出しは順番に動きます。
 
 ### 版と feature
 
@@ -59,3 +77,4 @@ System.out.println(Lindera.hasFeature("train"));
 ## ドキュメント
 
 - [インストール](./lindera-java/installation.md) -- jar の追加、プラットフォーム、自前のライブラリ
+- [クイックスタート](./lindera-java/quickstart.md) -- トークナイズするプログラム

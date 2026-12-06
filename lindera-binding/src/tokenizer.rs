@@ -822,6 +822,31 @@ mod tests {
             }
         }
 
+        /// A token that a filter merges from several keeps the number of
+        /// positions it spans: `japanese_compound_word` merges the four
+        /// numerals of 百三十四 into one token, at the position of the first.
+        #[test]
+        fn a_merged_token_spans_the_positions_it_was_made_of() {
+            let mut builder = CoreTokenizerBuilder::new().unwrap();
+            builder.set_dictionary("embedded://ipadic");
+            builder.append_token_filter(
+                "japanese_compound_word",
+                &serde_json::json!({"tags": ["名詞,数"], "new_tag": "名詞,数"}),
+            );
+            let tokens = builder.build().unwrap().tokenize("百三十四円").unwrap();
+            let spans: Vec<(&str, usize, usize)> = tokens
+                .iter()
+                .map(|token| {
+                    (
+                        token.surface.as_str(),
+                        token.position,
+                        token.position_length,
+                    )
+                })
+                .collect();
+            assert_eq!(spans, vec![("百三十四", 0, 4), ("円", 4, 1)]);
+        }
+
         /// Repeated calls through the internal reused worker must keep
         /// producing identical output (lattice-reuse regression gate).
         #[test]

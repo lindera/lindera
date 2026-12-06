@@ -1873,6 +1873,8 @@ mod tests {
                         byte_start: token.byte_start,
                         byte_end: token.byte_end,
                         position: token.position,
+                        // The C API does not give it.
+                        position_length: 1,
                         word_id: token.word_id,
                         is_unknown: token.flags & LINDERA_TOKEN_FLAG_UNKNOWN != 0,
                         details: std::slice::from_raw_parts(token.details, token.details_len)
@@ -2336,6 +2338,8 @@ mod tests {
                         byte_start: token.byte_start,
                         byte_end: token.byte_end,
                         position: token.position,
+                        // The C API does not give it.
+                        position_length: 1,
                         word_id: token.word_id,
                         is_unknown: token.flags & LINDERA_TOKEN_FLAG_UNKNOWN != 0,
                         // SAFETY: the token has `details_len` details.

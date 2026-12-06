@@ -1145,6 +1145,7 @@ mod tests {
             byte_start: 0,
             byte_end: surface.len(),
             position: 0,
+            position_length: 1,
             word_id: 0,
             is_unknown: false,
             details: vec!["*".to_string(); details],

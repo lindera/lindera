@@ -59,6 +59,10 @@ pub struct TokenView {
     pub byte_start: usize,
     pub byte_end: usize,
     pub position: usize,
+    /// The number of positions the token spans: 1, or more for a token a
+    /// filter made of several (`japanese_number`, `korean_compound_word`),
+    /// which a graph of tokens (Lucene's `PositionLengthAttribute`) needs.
+    pub position_length: usize,
     pub word_id: u32,
     pub is_unknown: bool,
     pub details: Vec<String>,
@@ -82,6 +86,7 @@ impl TokenView {
             byte_start: token.byte_start,
             byte_end: token.byte_end,
             position: token.position,
+            position_length: token.position_length,
             word_id: token.word_id.id(),
             is_unknown: token.word_id.is_unknown(),
             details,

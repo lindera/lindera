@@ -79,6 +79,22 @@ A file that is not there, or cannot be loaded, is an `UnsatisfiedLinkError` that
 
 The native library is that of the crate `lindera-java`, which is not the library of the C API (`LINDERA_LIBRARY_FILE` of [Lindera .NET](../lindera-dotnet/installation.md) names that one).
 
+## Obtaining Dictionaries
+
+The native library of the jar embeds no dictionary. A program loads one from a directory.
+
+Pre-built dictionaries are available on the [GitHub Releases](https://github.com/lindera/lindera/releases) page. Download and extract the dictionary archive; the archive holds one directory, `lindera-ipadic` for IPADIC:
+
+```bash
+# Example: download and extract the IPADIC dictionary
+curl -LO https://github.com/lindera/lindera/releases/download/<version>/lindera-ipadic-<version>.zip
+unzip lindera-ipadic-<version>.zip -d /path/to
+```
+
+The dictionary is then `/path/to/lindera-ipadic`, which is what a program passes to `setDictionary` or to `Dictionary.load`.
+
+A native library built from the sources with an `embed-*` feature holds the dictionary, and a program names it as `embedded://<name>`, for example `embedded://ipadic` (see [A library of one's own](#a-library-of-ones-own)).
+
 ## Development
 
 The Makefile has the targets of the binding:

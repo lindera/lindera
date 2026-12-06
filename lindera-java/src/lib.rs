@@ -15,10 +15,14 @@
 //! The native methods take texts as UTF-8 (`byte[]`), which Java encodes,
 //! and give their failures and panics to Java as `LinderaException`.
 
+mod dictionary;
 mod error;
+mod handle;
 mod library;
+mod pack;
 mod test_hooks;
 mod text;
+mod tokenizer;
 
 use std::ffi::c_void;
 use std::panic::{AssertUnwindSafe, catch_unwind};
@@ -27,10 +31,18 @@ use jni::objects::JClass;
 use jni::sys::{JNI_OK, JNI_VERSION_1_8, JavaVM, jint};
 use jni::{Env, EnvUnowned, NativeMethod, jni_sig, jni_str, native_method};
 
+use crate::dictionary::{dictionary_encoding, dictionary_free, dictionary_load, dictionary_name};
 use crate::error::ThrowLinderaException;
 use crate::library::{has_feature, registered_count, version};
 use crate::test_hooks::{
     test_fail, test_freed_count, test_object_free, test_object_hold, test_object_new, test_panic,
+};
+use crate::tokenizer::{
+    builder_append_character_filter, builder_append_token_filter, builder_build, builder_free,
+    builder_from_file, builder_new, builder_reset_break_characters, builder_reset_skip_whitespace,
+    builder_set_break_characters, builder_set_dictionary, builder_set_keep_whitespace,
+    builder_set_skip_whitespace, builder_set_space_penalty, tokenizer_clone, tokenizer_free,
+    tokenizer_tokenize,
 };
 
 /// The class whose native methods the table registers.
@@ -78,6 +90,86 @@ pub(crate) const NATIVES: &[NativeMethod] = &[
     },
     native_method! {
         static fn test_freed_count() -> jlong,
+        error_policy = ThrowLinderaException,
+    },
+    native_method! {
+        static fn dictionary_load(uri: jbyte[]) -> jlong,
+        error_policy = ThrowLinderaException,
+    },
+    native_method! {
+        static fn dictionary_free(handle: jlong),
+        error_policy = ThrowLinderaException,
+    },
+    native_method! {
+        static fn dictionary_name(handle: jlong) -> JString,
+        error_policy = ThrowLinderaException,
+    },
+    native_method! {
+        static fn dictionary_encoding(handle: jlong) -> JString,
+        error_policy = ThrowLinderaException,
+    },
+    native_method! {
+        static fn builder_new() -> jlong,
+        error_policy = ThrowLinderaException,
+    },
+    native_method! {
+        static fn builder_from_file(path: jbyte[]) -> jlong,
+        error_policy = ThrowLinderaException,
+    },
+    native_method! {
+        static fn builder_free(handle: jlong),
+        error_policy = ThrowLinderaException,
+    },
+    native_method! {
+        static fn builder_set_dictionary(handle: jlong, uri: jbyte[]),
+        error_policy = ThrowLinderaException,
+    },
+    native_method! {
+        static fn builder_set_keep_whitespace(handle: jlong, keep: jboolean),
+        error_policy = ThrowLinderaException,
+    },
+    native_method! {
+        static fn builder_set_skip_whitespace(handle: jlong, skip: jboolean),
+        error_policy = ThrowLinderaException,
+    },
+    native_method! {
+        static fn builder_reset_skip_whitespace(handle: jlong),
+        error_policy = ThrowLinderaException,
+    },
+    native_method! {
+        static fn builder_set_break_characters(handle: jlong, characters: jbyte[]),
+        error_policy = ThrowLinderaException,
+    },
+    native_method! {
+        static fn builder_reset_break_characters(handle: jlong),
+        error_policy = ThrowLinderaException,
+    },
+    native_method! {
+        static fn builder_set_space_penalty(handle: jlong, json: jbyte[]),
+        error_policy = ThrowLinderaException,
+    },
+    native_method! {
+        static fn builder_append_character_filter(handle: jlong, kind: jbyte[], args: jbyte[]),
+        error_policy = ThrowLinderaException,
+    },
+    native_method! {
+        static fn builder_append_token_filter(handle: jlong, kind: jbyte[], args: jbyte[]),
+        error_policy = ThrowLinderaException,
+    },
+    native_method! {
+        static fn builder_build(handle: jlong) -> jlong,
+        error_policy = ThrowLinderaException,
+    },
+    native_method! {
+        static fn tokenizer_clone(handle: jlong) -> jlong,
+        error_policy = ThrowLinderaException,
+    },
+    native_method! {
+        static fn tokenizer_free(handle: jlong),
+        error_policy = ThrowLinderaException,
+    },
+    native_method! {
+        static fn tokenizer_tokenize(handle: jlong, text: jbyte[]) -> jbyte[],
         error_policy = ThrowLinderaException,
     },
 ];
