@@ -26,6 +26,9 @@ mod schema;
 mod test_hooks;
 mod text;
 mod tokenizer;
+mod trainer;
+#[cfg(test)]
+mod unused;
 
 use std::ffi::c_void;
 use std::panic::{AssertUnwindSafe, catch_unwind};
@@ -61,6 +64,11 @@ use crate::tokenizer::{
     builder_set_user_dictionary, tokenizer_clone, tokenizer_free, tokenizer_new,
     tokenizer_tokenize, tokenizer_tokenize_batch, tokenizer_tokenize_nbest,
     tokenizer_tokenize_nbest_batch, tokenizer_tokenize_surfaces, tokenizer_tokenize_surfaces_batch,
+};
+use crate::trainer::{
+    trainer_config_free, trainer_config_new, trainer_config_set_file,
+    trainer_config_set_max_iterations, trainer_config_set_max_threads, trainer_config_set_number,
+    trainer_config_set_regularization, trainer_export, trainer_train,
 };
 
 /// The class whose native methods the table registers.
@@ -328,6 +336,42 @@ pub(crate) const NATIVES: &[NativeMethod] = &[
     },
     native_method! {
         static fn schema_validate_record(handle: jlong, record: jbyte[], ends: jint[]),
+        error_policy = ThrowLinderaException,
+    },
+    native_method! {
+        static fn trainer_config_new() -> jlong,
+        error_policy = ThrowLinderaException,
+    },
+    native_method! {
+        static fn trainer_config_free(handle: jlong),
+        error_policy = ThrowLinderaException,
+    },
+    native_method! {
+        static fn trainer_config_set_file(handle: jlong, file: jint, path: jbyte[]),
+        error_policy = ThrowLinderaException,
+    },
+    native_method! {
+        static fn trainer_config_set_number(handle: jlong, field: jint, value: jdouble),
+        error_policy = ThrowLinderaException,
+    },
+    native_method! {
+        static fn trainer_config_set_max_iterations(handle: jlong, max_iterations: jlong),
+        error_policy = ThrowLinderaException,
+    },
+    native_method! {
+        static fn trainer_config_set_max_threads(handle: jlong, max_threads: jint),
+        error_policy = ThrowLinderaException,
+    },
+    native_method! {
+        static fn trainer_config_set_regularization(handle: jlong, name: jbyte[]),
+        error_policy = ThrowLinderaException,
+    },
+    native_method! {
+        static fn trainer_train(handle: jlong),
+        error_policy = ThrowLinderaException,
+    },
+    native_method! {
+        static fn trainer_export(model: jbyte[], output_dir: jbyte[], metadata: jbyte[]),
         error_policy = ThrowLinderaException,
     },
 ];
