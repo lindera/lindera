@@ -171,6 +171,81 @@ impl AnalysisWorkerPool {
         })
     }
 
+    /// Tokenizes every text of `texts` as [`Self::tokenize_batch`] does, and
+    /// hands `f` each text with its tokens.
+    ///
+    /// The text is the one of `texts`, as given, before the character
+    /// filters: the byte offsets of the tokens are offsets in it, which a
+    /// caller needs to convert them (into the UTF-16 offsets of a string of
+    /// Java, for one). `f` runs on the thread that tokenized the text. Errors
+    /// and panics are as in [`Self::tokenize_batch`].
+    ///
+    /// # Arguments
+    ///
+    /// * `texts` - The texts, each tokenized as a call of its own.
+    /// * `max_threads` - The most threads to run on, the calling thread
+    ///   included.
+    /// * `f` - Turns a text and its tokens into its result.
+    ///
+    /// # Returns
+    ///
+    /// The results of `f`, in the order of `texts`.
+    pub fn tokenize_batch_with_text<S, F, R>(
+        &mut self,
+        texts: &[S],
+        max_threads: NonZeroUsize,
+        f: F,
+    ) -> LinderaResult<Vec<R>>
+    where
+        S: AsRef<str> + Sync,
+        F: for<'t> Fn(&str, Vec<Token<'t>>) -> R + Sync,
+        R: Send,
+    {
+        self.run(texts, max_threads, MIN_BYTES_PER_THREAD, |worker, text| {
+            worker.tokenize(text).map(|tokens| f(text, tokens))
+        })
+    }
+
+    /// Tokenizes every text of `texts` as [`Self::tokenize_nbest_batch`]
+    /// does, and hands `f` each text with its `(tokens, cost)` pairs, as
+    /// [`Self::tokenize_batch_with_text`] does.
+    ///
+    /// # Arguments
+    ///
+    /// * `texts` - The texts, each tokenized as a call of its own.
+    /// * `n` - Maximum number of tokenizations per text.
+    /// * `unique` - Deduplicate results with identical word boundaries.
+    /// * `cost_threshold` - Discard results costing more than the best
+    ///   result of their text + threshold.
+    /// * `max_threads` - The most threads to run on, the calling thread
+    ///   included.
+    /// * `f` - Turns a text and the `(tokens, cost)` pairs of its results
+    ///   into its result.
+    ///
+    /// # Returns
+    ///
+    /// The results of `f`, in the order of `texts`.
+    pub fn tokenize_nbest_batch_with_text<S, F, R>(
+        &mut self,
+        texts: &[S],
+        n: usize,
+        unique: bool,
+        cost_threshold: Option<i64>,
+        max_threads: NonZeroUsize,
+        f: F,
+    ) -> LinderaResult<Vec<R>>
+    where
+        S: AsRef<str> + Sync,
+        F: for<'t> Fn(&str, Vec<(Vec<Token<'t>>, i64)>) -> R + Sync,
+        R: Send,
+    {
+        self.run(texts, max_threads, MIN_BYTES_PER_THREAD, |worker, text| {
+            worker
+                .tokenize_nbest(text, n, unique, cost_threshold)
+                .map(|results| f(text, results))
+        })
+    }
+
     /// Returns the number of workers the pool holds.
     ///
     /// # Returns
@@ -716,6 +791,64 @@ mod tests {
                 Ok(actual) => assert!(actual == expected, "the N-best batch differs"),
                 Err(err) => panic!("the N-best batch failed: {err}"),
             }
+        }
+
+        /// The methods that hand the text hand each text of `texts` as it
+        /// was given (the mapping filter changes it before the tokenizing),
+        /// with its tokens, in the order of the texts, on several threads.
+        #[test]
+        fn test_the_with_text_methods_hand_each_text_as_given() {
+            let tokenizer = ipadic_tokenizer();
+            let mut texts = bocchan_lines();
+            texts.extend(["リンデラは形態素解析器です。", ""].map(str::to_string));
+            assert!(texts.concat().len() > 4 * super::super::MIN_BYTES_PER_THREAD);
+            let expected = one_by_one(&mut tokenizer.new_worker(), &texts);
+
+            let mut pool = tokenizer.new_worker_pool();
+            let given = match pool.tokenize_batch_with_text(&texts, threads(4), |text, tokens| {
+                (text.to_string(), fields(tokens))
+            }) {
+                Ok(given) => given,
+                Err(err) => panic!("the batch failed: {err}"),
+            };
+            let (handed, tokens): (Vec<String>, Vec<Vec<TokenFields>>) = given.into_iter().unzip();
+            assert!(handed == texts, "a text was not handed as given");
+            assert!(tokens == expected, "the tokens differ from one worker");
+
+            let some: Vec<String> = texts[texts.len() - 42..].to_vec();
+            let mut worker = tokenizer.new_worker();
+            let expected: Vec<Vec<(Vec<TokenFields>, i64)>> = some
+                .iter()
+                .map(
+                    |text| match worker.tokenize_nbest(text, 3, true, Some(5000)) {
+                        Ok(results) => results
+                            .into_iter()
+                            .map(|(tokens, cost)| (fields(tokens), cost))
+                            .collect(),
+                        Err(err) => panic!("tokenize_nbest failed: {err}"),
+                    },
+                )
+                .collect();
+            let given = match pool.tokenize_nbest_batch_with_text(
+                &some,
+                3,
+                true,
+                Some(5000),
+                threads(4),
+                |text, results| {
+                    let results: Vec<(Vec<TokenFields>, i64)> = results
+                        .into_iter()
+                        .map(|(tokens, cost)| (fields(tokens), cost))
+                        .collect();
+                    (text.to_string(), results)
+                },
+            ) {
+                Ok(given) => given,
+                Err(err) => panic!("the N-best batch failed: {err}"),
+            };
+            let (handed, results): (Vec<String>, Vec<_>) = given.into_iter().unzip();
+            assert!(handed == some, "a text was not handed as given");
+            assert!(results == expected, "the N-best results differ");
         }
 
         /// A worker's tokenizer tokenizes as the worker does, with the
