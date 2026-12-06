@@ -19,8 +19,10 @@ mod dictionary;
 mod error;
 mod handle;
 mod library;
+mod metadata;
 mod mode;
 mod pack;
+mod schema;
 mod test_hooks;
 mod text;
 mod tokenizer;
@@ -33,12 +35,21 @@ use jni::sys::{JNI_OK, JNI_VERSION_1_8, JavaVM, jint};
 use jni::{Env, EnvUnowned, NativeMethod, jni_sig, jni_str, native_method};
 
 use crate::dictionary::{
-    dictionary_encoding, dictionary_free, dictionary_load, dictionary_name, user_dictionary_free,
-    user_dictionary_load_for,
+    dictionary_build, dictionary_encoding, dictionary_free, dictionary_load, dictionary_metadata,
+    dictionary_name, user_dictionary_build, user_dictionary_build_for, user_dictionary_free,
+    user_dictionary_load, user_dictionary_load_for,
 };
 use crate::error::ThrowLinderaException;
 use crate::library::{has_feature, registered_count, version};
+use crate::metadata::{
+    metadata_free, metadata_int, metadata_load, metadata_new, metadata_schema, metadata_set_int,
+    metadata_set_schema, metadata_set_string, metadata_space_penalty_json, metadata_string,
+};
 use crate::mode::{mode_parse, penalty_default};
+use crate::schema::{
+    schema_default, schema_field, schema_field_index, schema_field_name, schema_fields,
+    schema_free, schema_new, schema_validate_record,
+};
 use crate::test_hooks::{
     test_fail, test_freed_count, test_object_free, test_object_hold, test_object_new, test_panic,
 };
@@ -225,6 +236,98 @@ pub(crate) const NATIVES: &[NativeMethod] = &[
     },
     native_method! {
         static fn tokenizer_tokenize_nbest_batch(handle: jlong, texts: jbyte[], ends: jint[], n: jint, unique: jboolean, has_threshold: jboolean, threshold: jlong, max_threads: jint) -> jbyte[][],
+        error_policy = ThrowLinderaException,
+    },
+    native_method! {
+        static fn user_dictionary_load(uri: jbyte[], metadata: jlong) -> jlong,
+        error_policy = ThrowLinderaException,
+    },
+    native_method! {
+        static fn dictionary_metadata(handle: jlong) -> jlong,
+        error_policy = ThrowLinderaException,
+    },
+    native_method! {
+        static fn dictionary_build(input_dir: jbyte[], output_dir: jbyte[], metadata: jlong, context_id_freq: jbyte[]),
+        error_policy = ThrowLinderaException,
+    },
+    native_method! {
+        static fn user_dictionary_build(input_file: jbyte[], output_file: jbyte[], metadata: jlong),
+        error_policy = ThrowLinderaException,
+    },
+    native_method! {
+        static fn user_dictionary_build_for(input_file: jbyte[], output_file: jbyte[], dictionary: jlong),
+        error_policy = ThrowLinderaException,
+    },
+    native_method! {
+        static fn metadata_new() -> jlong,
+        error_policy = ThrowLinderaException,
+    },
+    native_method! {
+        static fn metadata_load(path: jbyte[]) -> jlong,
+        error_policy = ThrowLinderaException,
+    },
+    native_method! {
+        static fn metadata_free(handle: jlong),
+        error_policy = ThrowLinderaException,
+    },
+    native_method! {
+        static fn metadata_string(handle: jlong, field: jint) -> JString,
+        error_policy = ThrowLinderaException,
+    },
+    native_method! {
+        static fn metadata_set_string(handle: jlong, field: jint, value: jbyte[]),
+        error_policy = ThrowLinderaException,
+    },
+    native_method! {
+        static fn metadata_int(handle: jlong, field: jint) -> jint,
+        error_policy = ThrowLinderaException,
+    },
+    native_method! {
+        static fn metadata_set_int(handle: jlong, field: jint, value: jint),
+        error_policy = ThrowLinderaException,
+    },
+    native_method! {
+        static fn metadata_space_penalty_json(handle: jlong) -> JString,
+        error_policy = ThrowLinderaException,
+    },
+    native_method! {
+        static fn metadata_schema(handle: jlong, user: jboolean) -> jlong,
+        error_policy = ThrowLinderaException,
+    },
+    native_method! {
+        static fn metadata_set_schema(handle: jlong, user: jboolean, schema: jlong),
+        error_policy = ThrowLinderaException,
+    },
+    native_method! {
+        static fn schema_new(fields: jbyte[], ends: jint[]) -> jlong,
+        error_policy = ThrowLinderaException,
+    },
+    native_method! {
+        static fn schema_default() -> jlong,
+        error_policy = ThrowLinderaException,
+    },
+    native_method! {
+        static fn schema_free(handle: jlong),
+        error_policy = ThrowLinderaException,
+    },
+    native_method! {
+        static fn schema_fields(handle: jlong, custom: jboolean) -> jbyte[],
+        error_policy = ThrowLinderaException,
+    },
+    native_method! {
+        static fn schema_field_index(handle: jlong, name: jbyte[]) -> jint,
+        error_policy = ThrowLinderaException,
+    },
+    native_method! {
+        static fn schema_field_name(handle: jlong, index: jint) -> JString,
+        error_policy = ThrowLinderaException,
+    },
+    native_method! {
+        static fn schema_field(handle: jlong, name: jbyte[]) -> jbyte[],
+        error_policy = ThrowLinderaException,
+    },
+    native_method! {
+        static fn schema_validate_record(handle: jlong, record: jbyte[], ends: jint[]),
         error_policy = ThrowLinderaException,
     },
 ];

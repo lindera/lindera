@@ -79,6 +79,34 @@ final class TokenReader {
     return List.of(results);
   }
 
+  /** A list of strings: their number, then each as its length and its UTF-8. */
+  static List<String> strings(byte @Nullable [] bytes) {
+    if (bytes == null) {
+      throw new LinderaException(LinderaException.Kind.RUNTIME, "The library gave no list");
+    }
+    ByteBuffer buffer = ByteBuffer.wrap(bytes).order(ByteOrder.LITTLE_ENDIAN);
+    String[] strings = new String[buffer.getInt()];
+    for (int i = 0; i < strings.length; i++) {
+      strings[i] = text(buffer, bytes);
+    }
+    return List.of(strings);
+  }
+
+  /**
+   * The definition of a field: its index, the ordinal of its type, then its name and its
+   * description, if any, as a list of strings.
+   */
+  static @Nullable FieldDefinition field(byte @Nullable [] bytes) {
+    if (bytes == null) {
+      return null;
+    }
+    ByteBuffer buffer = ByteBuffer.wrap(bytes).order(ByteOrder.LITTLE_ENDIAN);
+    int index = buffer.getInt();
+    FieldType type = FieldType.values()[buffer.get()];
+    List<String> texts = strings(Arrays.copyOfRange(bytes, buffer.position(), bytes.length));
+    return new FieldDefinition(index, texts.get(0), type, texts.size() > 1 ? texts.get(1) : null);
+  }
+
   /** What each text of a batch gave. */
   static <T> List<T> each(byte @Nullable [][] arrays, int count, Function<byte[], T> read) {
     if (arrays == null || arrays.length != count) {

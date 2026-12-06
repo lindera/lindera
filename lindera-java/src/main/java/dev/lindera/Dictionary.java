@@ -53,6 +53,16 @@ public final class Dictionary implements AutoCloseable {
     return handle.apply(Native::dictionaryEncoding);
   }
 
+  /**
+   * A copy of the metadata of the dictionary.
+   *
+   * @return the metadata, which the caller closes
+   * @throws IllegalStateException the dictionary is closed
+   */
+  public Metadata metadata() {
+    return new Metadata(handle.apply(Native::dictionaryMetadata));
+  }
+
   /** The handle, for the calls that take the dictionary. */
   NativeHandle handle() {
     return handle;

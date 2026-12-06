@@ -35,6 +35,21 @@ public final class UserDictionary implements AutoCloseable {
         dictionary.handle().apply(address -> Native.userDictionaryLoadFor(bytes, address)));
   }
 
+  /**
+   * Loads a user dictionary with a metadata, which tells how to read its CSV.
+   *
+   * @param uri a CSV file of words, or a built user dictionary
+   * @param metadata the metadata
+   * @return the user dictionary
+   * @throws LinderaException the user dictionary cannot be read
+   * @throws IllegalStateException the metadata is closed
+   */
+  public static UserDictionary load(String uri, Metadata metadata) {
+    byte[] bytes = Utf8.encode(Objects.requireNonNull(uri, "uri"), "uri");
+    Objects.requireNonNull(metadata, "metadata");
+    return new UserDictionary(metadata.read(address -> Native.userDictionaryLoad(bytes, address)));
+  }
+
   /** The handle, for the calls that take the user dictionary. */
   NativeHandle handle() {
     return handle;

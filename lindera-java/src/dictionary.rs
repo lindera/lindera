@@ -4,12 +4,29 @@
 use jni::Env;
 use jni::objects::{JByteArray, JClass, JString};
 use jni::sys::jlong;
-use lindera::dictionary::{Dictionary, UserDictionary, load_dictionary, load_user_dictionary_for};
+use std::path::Path;
+
+use lindera::dictionary::{
+    Dictionary, DictionaryBuilder, UserDictionary, load_dictionary, load_user_dictionary,
+    load_user_dictionary_for,
+};
 use lindera_binding::CoreError;
+use lindera_binding::CoreMetadata;
+use lindera_binding::dictionary::{build_dictionary, build_user_dictionary_for};
 
 use crate::error::{NativeError, NativeResult};
 use crate::handle::{borrow, free, into_handle};
+use crate::metadata::metadata;
 use crate::text::utf8;
+
+/// A failure to build, with what was built.
+fn build_error(what: &str, err: lindera::error::LinderaError) -> NativeError {
+    let err = CoreError::from(err);
+    NativeError::from(CoreError::new(
+        err.kind(),
+        format!("Failed to build {what}: {err}"),
+    ))
+}
 
 /// `Native.dictionaryLoad(byte[])`: loads a dictionary, and gives its
 /// address.
@@ -48,6 +65,102 @@ pub(crate) fn user_dictionary_load_for<'local>(
         ))
     })?;
     Ok(into_handle(user_dictionary))
+}
+
+/// `Native.userDictionaryLoad(byte[], long)`: loads a user dictionary with a
+/// metadata, and gives its address.
+pub(crate) fn user_dictionary_load<'local>(
+    env: &mut Env<'local>,
+    _class: JClass<'local>,
+    uri: JByteArray<'local>,
+    metadata_handle: jlong,
+) -> NativeResult<jlong> {
+    let uri = utf8(env, &uri, "uri")?;
+    // SAFETY: the Java library passes the address of a live metadata.
+    let metadata = unsafe { metadata(metadata_handle) }?.clone().into();
+    let user_dictionary = load_user_dictionary(&uri, &metadata).map_err(|err| {
+        let err = CoreError::from(err);
+        NativeError::from(CoreError::new(
+            err.kind(),
+            format!("Failed to load user dictionary from '{uri}': {err}"),
+        ))
+    })?;
+    Ok(into_handle(user_dictionary))
+}
+
+/// `Native.dictionaryMetadata(long)`: a copy of the metadata of a
+/// dictionary.
+pub(crate) fn dictionary_metadata<'local>(
+    _env: &mut Env<'local>,
+    _class: JClass<'local>,
+    handle: jlong,
+) -> NativeResult<jlong> {
+    // SAFETY: the Java library passes the address of a live dictionary.
+    let dictionary = unsafe { borrow::<Dictionary>(handle, "dictionary") }?;
+    Ok(into_handle(CoreMetadata::from(
+        (*dictionary.metadata).clone(),
+    )))
+}
+
+/// `Native.dictionaryBuild(byte[], byte[], long, byte[])`: builds a
+/// dictionary from its source files, with a metadata and a file of the
+/// frequencies of the context ids (empty for none).
+pub(crate) fn dictionary_build<'local>(
+    env: &mut Env<'local>,
+    _class: JClass<'local>,
+    input_dir: JByteArray<'local>,
+    output_dir: JByteArray<'local>,
+    metadata_handle: jlong,
+    context_id_freq: JByteArray<'local>,
+) -> NativeResult<()> {
+    let input_dir = utf8(env, &input_dir, "input directory")?;
+    let output_dir = utf8(env, &output_dir, "output directory")?;
+    let context_id_freq = utf8(env, &context_id_freq, "context id frequencies")?;
+    // SAFETY: the Java library passes the address of a live metadata.
+    let metadata = unsafe { metadata(metadata_handle) }?.clone().into();
+    build_dictionary(
+        Path::new(&input_dir),
+        Path::new(&output_dir),
+        metadata,
+        (!context_id_freq.is_empty()).then(|| Path::new(&context_id_freq)),
+    )
+    .map_err(|err| build_error("dictionary", err))
+}
+
+/// `Native.userDictionaryBuild(byte[], byte[], long)`: builds a user
+/// dictionary from a CSV file, with a metadata.
+pub(crate) fn user_dictionary_build<'local>(
+    env: &mut Env<'local>,
+    _class: JClass<'local>,
+    input_file: JByteArray<'local>,
+    output_file: JByteArray<'local>,
+    metadata_handle: jlong,
+) -> NativeResult<()> {
+    let input_file = utf8(env, &input_file, "input file")?;
+    let output_file = utf8(env, &output_file, "output file")?;
+    // SAFETY: the Java library passes the address of a live metadata.
+    let metadata = unsafe { metadata(metadata_handle) }?.clone().into();
+    DictionaryBuilder::new(metadata)
+        .build_user_dictionary(Path::new(&input_file), Path::new(&output_file))
+        .map_err(|err| build_error("user dictionary", err))
+}
+
+/// `Native.userDictionaryBuildFor(byte[], byte[], long)`: builds a user
+/// dictionary from a CSV file, for a dictionary, whose connection matrix
+/// its context ids must fit.
+pub(crate) fn user_dictionary_build_for<'local>(
+    env: &mut Env<'local>,
+    _class: JClass<'local>,
+    input_file: JByteArray<'local>,
+    output_file: JByteArray<'local>,
+    dictionary: jlong,
+) -> NativeResult<()> {
+    let input_file = utf8(env, &input_file, "input file")?;
+    let output_file = utf8(env, &output_file, "output file")?;
+    // SAFETY: the Java library passes the address of a live dictionary.
+    let dictionary = unsafe { borrow::<Dictionary>(dictionary, "dictionary") }?;
+    build_user_dictionary_for(Path::new(&input_file), Path::new(&output_file), dictionary)
+        .map_err(|err| build_error("user dictionary", err))
 }
 
 /// `Native.userDictionaryFree(long)`.
