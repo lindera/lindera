@@ -43,11 +43,11 @@ crates.io に公開した辞書クレートには、`metadata.json` の隣に `p
 ## Lindera のリリース
 
 1. pull request でバージョンを上げ（`scripts/bump-up-version.sh <バージョン>`）、マージします。このスクリプトは、マニフェストと、バージョンだけで決まるドキュメントの行を書き換えます。そのあと、古いバージョンにまだ触れている行を一覧にします。先に、コードブロック・マニフェスト・ソースの中の行、続いて、ドキュメントの地の文の行です。前半を読み、バージョンに合わせて変わるべきだった行があれば、スクリプトに足します。地の文は、ふつう、あるバージョンで何が変わったかを述べたもので、そのまま残します。
-2. 必要なら、`main` で `release.yml` を手動で実行します（`workflow_dispatch`）。この dry run は、リリースの全テストと全ビルドを実行し、成果物を集めて、欠けがないことを確かめます（`scripts/check_release_assets.sh`）。アップロードも公開もしません。
+2. 必要なら、`main` で `release.yml` を手動で実行します（`workflow_dispatch`）。この dry run は、リリースの全テストと全ビルドを実行し、成果物を集めて、欠けがないことを確かめます（`scripts/check_release_assets.sh`）。何も公開しません。Maven Central の secrets があれば、`lindera-java` の jar を Central Portal に上げ、検証を待って取り消します（下を参照）。
 3. リリースのタグ（`v<バージョン>`）を打ちます。`release.yml` は次の順に進めます。どの手順も、前の手順が通ってから始まります（[#1413](https://github.com/lindera/lindera/issues/1413)）。
-   1. テストを実行し、すべての成果物をビルドします。辞書（上のとおりソースから）、`lindera-dependency` のモデル、CLI のバイナリ、C のライブラリのアーカイブ（それぞれで `lindera-go` の Go のプログラムと `lindera-dotnet` の .NET のプログラムをビルドして実行します）、6 つのアーカイブのライブラリを持つ `lindera-dotnet` のパッケージ、wheel と sdist、gem、PIE のバイナリ、WASM のパッケージ、Node.js のバイナリです。
+   1. テストを実行し、すべての成果物をビルドします。辞書（上のとおりソースから）、`lindera-dependency` のモデル、CLI のバイナリ、C のライブラリのアーカイブ（それぞれで `lindera-go` の Go のプログラムと `lindera-dotnet` の .NET のプログラムをビルドして実行します）、`lindera-java` の JNI のライブラリ（同じジョブでビルドし、それぞれ専用の jar から動かします）、6 つのアーカイブのライブラリを持つ `lindera-dotnet` のパッケージ、6 つの JNI のライブラリを持つ `lindera-java` の jar、wheel と sdist、gem、PIE のバイナリ、WASM のパッケージ、Node.js のバイナリです。
    2. リリースを下書きで作り、成果物を上げます。
-   3. リリースを公開します。辞書のアーカイブに公開の URL が付きます。続けて、以下の手順とは別に、Go のモジュールのタグ（`lindera-go/v<バージョン>`。下を参照）を打ち、モジュールの proxy にそのバージョンを尋ね、proxy のモジュールと、リリースの C のライブラリのアーカイブと IPADIC の辞書で、Go のプログラムをビルドします。また、パッケージ `Lindera` を nuget.org に公開し、そこから動かします（下を参照）。
+   3. リリースを公開します。辞書のアーカイブに公開の URL が付きます。続けて、以下の手順とは別に、Go のモジュールのタグ（`lindera-go/v<バージョン>`。下を参照）を打ち、モジュールの proxy にそのバージョンを尋ね、proxy のモジュールと、リリースの C のライブラリのアーカイブと IPADIC の辞書で、Go のプログラムをビルドします。また、パッケージ `Lindera` を nuget.org に公開し、そこから動かします。jar `dev.lindera:lindera` を Maven Central に上げ、そこから動かします（下を参照）。
    4. アーカイブをもう一度ダウンロードし、各辞書クレートの `prebuilt.json` に、そのアーカイブの SHA-256 を書きます（`scripts/write_dictionary_pins.sh`）。`lindera-dependency` の `prebuilt.json` には、モデルのアーカイブの SHA-256 を書きます（`scripts/write_dependency_model_pin.sh`）。
    5. `lindera-ipadic` を `embed-ipadic` 付きで、`lindera-dependency` を 4 つの `embed-model-<辞書>` 付きでビルドし、固定したアーカイブのダウンロードと照合が通ることを確かめます。固定が働かないクレートを公開しないためです。
    6. クレートを公開します。`prebuilt.json` は commit しないので、辞書クレートと `lindera-dependency` は `cargo publish --allow-dirty` で公開します。
@@ -84,6 +84,24 @@ nuget.org の .NET のパッケージ `Lindera` のバージョンは Lindera �
 4. 必要なら、nuget.org に接頭辞 `Lindera` の予約を頼みます。ほかの人が、その接頭辞で始まる ID を公開できなくなります。
 
 それまでは `publish-nuget` は失敗し、リリースのほかの手順は進みます。ポリシーを足した後に、ジョブを実行し直せます。
+
+### Maven Central の jar
+
+Maven Central の jar `dev.lindera:lindera` のバージョンは Lindera のバージョンで、jar は、6 つのターゲットの `lindera-java` の JNI のライブラリを、`dev/lindera/native/<os>-<arch>/` に持ちます（[#1542](https://github.com/lindera/lindera/issues/1542)）。
+
+- C のライブラリのアーカイブの各ジョブが、そのターゲットの JNI のライブラリをビルドします（`scripts/build_lindera_java_library.sh`。Linux では glibc 2.34 以降で動くことを確かめます）。プログラムを動かせる 5 つのターゲットでは、そのライブラリだけの jar を、Java と Kotlin の専用のプロジェクトから動かします。
+- ジョブ `package-lindera-java` が、6 つのライブラリからリリースを作ります（`scripts/pack_lindera_java.sh`）。jar、そのソースと Javadoc の jar、POM を、Maven のリポジトリの形に並べます。jar に 6 つのライブラリがあることを確かめ、専用のプロジェクトからリリースの IPADIC の辞書で動かします。
+- ジョブ `publish-maven-central` が、リリースが公開された後に、それらのファイルに署名して Central Portal に上げます（`scripts/publish_lindera_java.sh`）。何もビルドし直しません。Central Portal がデプロイ（署名、チェックサム、POM）を検証して公開します。続けて、Maven Central にそのバージョンを 1 分おきに 30 分のあいだ尋ね、Maven Central の jar を専用のプロジェクトから動かします。Maven Central がすでに持つバージョンは飛ばすので、ジョブは実行し直せます。
+- Maven Central のバージョンは消すことも変えることもできません。問題のあるバージョンは、Lindera のパッチバージョンで直します。jar に独自のバージョンはありません。
+- `release.yml` の dry run（`workflow_dispatch`）はジョブ `try-maven-central` を実行します。リリースを、公開を待つデプロイ（`USER_MANAGED`）として上げ、検証を待って取り消すので、タグの前に署名と上げ方を確かめられます。secrets がなければ、そう知らせて何もしません。
+
+最初の公開の前に、持ち主が次のことを一度だけ行います。
+
+1. Central Portal（`https://central.sonatype.com`）にアカウントを作り、名前空間 `dev.lindera` を、求められる `lindera.dev` の TXT のレコードで確かめます。
+2. Central Portal でユーザートークンを作り、リポジトリの secrets の `MAVEN_CENTRAL_USERNAME` と `MAVEN_CENTRAL_PASSWORD` に入れます。
+3. 署名する PGP の鍵を作り、公開鍵を鍵サーバー（`keys.openpgp.org`）に公開し、秘密鍵（`gpg --armor --export-secret-keys`）とそのパスフレーズを、secrets の `MAVEN_GPG_PRIVATE_KEY` と `MAVEN_GPG_PASSPHRASE` に入れます。
+
+それまでは `publish-maven-central` は失敗し、リリースのほかの手順は進みます。secrets を入れた後に、ジョブを実行し直せます。
 
 RubyGems には API キーで公開します。リリースのときは、アカウントの多要素認証のレベルを「UI and gem signin」にしておきます。「UI and API」では `gem push` がワンタイムパスワードを求め、ジョブが失敗します。
 

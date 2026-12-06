@@ -528,6 +528,37 @@ jobs:
       - name: Run the .NET tests
         run: make test-lindera-dotnet
 
+  test-lindera-java:
+    name: Test lindera-java
+    needs: [format]
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Run checkout
+        uses: actions/checkout@v7
+
+      - name: Set up Rust
+        uses: ./.github/actions/setup-rust
+
+      - name: Cache Cargo
+        uses: Swatinem/rust-cache@v2
+
+      # Java 21, the oldest the jar supports; the regression workflow runs
+      # Java 25 too, and the tests on each system.
+      - name: Set up Java
+        uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+          cache-dependency-path: lindera-java/pom.xml
+
+      # The unit tests of the JNI layer, the tests in Java and Kotlin, and a
+      # jar with the library of the tests, which projects of their own add
+      # (scripts/test_lindera_java.sh).
+      - name: Run the Java tests
+        run: make test-lindera-java
+
   build-dictionary:
     name: Build Dictionary (${{ matrix.dictionary.name }})
     strategy:
@@ -1276,7 +1307,7 @@ jobs:
   # programs and cannot run them.
   build-lindera-c:
     name: Build the C library for ${{ matrix.platform.target }}
-    needs: [test-lindera-c]
+    needs: [test-lindera-c, test-lindera-java]
     strategy:
       fail-fast: false
       matrix:
@@ -1300,7 +1331,7 @@ jobs:
             target: aarch64-pc-windows-msvc
             check: link
     runs-on: ${{ matrix.platform.runner }}
-    timeout-minutes: 45
+    timeout-minutes: 75
     defaults:
       run:
         shell: bash
@@ -1388,6 +1419,43 @@ jobs:
           "dist/lindera-c-${TARGET}-${VERSION}.zip" "$TARGET"
           target/capi/archive-check/build/output/shared/built
 
+      # The JNI library of lindera-java for the target, which the jar of the
+      # release carries (package-lindera-java): built here, so that the six
+      # targets are built once. On Linux it needs glibc 2.34 or later, as the
+      # library of the C API, which the script checks.
+      - name: Build the JNI library of lindera-java
+        env:
+          TARGET: ${{ matrix.platform.target }}
+        run: scripts/build_lindera_java_library.sh "$TARGET" dist/java-native
+
+      # A jar with this library, which projects of their own in Java and in
+      # Kotlin add and run, with the small dictionary the check of the
+      # archive built (LINDERA_JAVA_TOKENS=any: it is not IPADIC). Not on
+      # Windows on arm64, whose library is only built.
+      - name: Set up Java
+        if: matrix.platform.check == 'run'
+        uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+          cache-dependency-path: lindera-java/pom.xml
+
+      - name: Check a Java program with the library
+        if: matrix.platform.check == 'run'
+        env:
+          LINDERA_JAVA_TOKENS: any
+        run: >-
+          scripts/check_lindera_java_package.sh dist/java-native
+          target/capi/archive-check/build/output/shared/built
+
+      - name: Upload the JNI library
+        uses: actions/upload-artifact@v7
+        with:
+          name: lindera-java-native-${{ matrix.platform.target }}
+          path: dist/java-native
+          if-no-files-found: error
+
       - name: Upload artifact
         uses: actions/upload-artifact@v7
         with:
@@ -1470,6 +1538,120 @@ jobs:
             ${{ runner.temp }}/package/Lindera.${{ steps.get_version.outputs.version }}.nupkg
             ${{ runner.temp }}/package/Lindera.${{ steps.get_version.outputs.version }}.snupkg
           if-no-files-found: error
+
+  # The release of dev.lindera:lindera for Maven Central (#1542): the jar with
+  # the JNI library of each of the six targets, the jars of its sources and
+  # its Javadoc, and its POM (scripts/pack_lindera_java.sh). The jar is
+  # checked as a user gets it before it is uploaded: projects of their own
+  # add it and run the example of the Quick Start of lindera-java, with the
+  # IPADIC dictionary of build-dictionary. The release is no asset of the
+  # release page; publish-maven-central uploads it.
+  package-lindera-java:
+    name: Package lindera-java
+    needs: [build-lindera-c, build-dictionary]
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Run checkout
+        uses: actions/checkout@v7
+
+      - name: Set up Java
+        uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+          cache-dependency-path: lindera-java/pom.xml
+
+      # The version of Lindera, which the jar has.
+      - name: Get version
+        id: get_version
+        run: |
+          VERSION=$(cargo metadata --no-deps --format-version=1 | jq -r '.packages[] | select(.name=="lindera") | .version')
+          echo "version=${VERSION}" >> "$GITHUB_OUTPUT"
+
+      - name: Download the JNI libraries
+        uses: actions/download-artifact@v8
+        with:
+          pattern: lindera-java-native-*
+          merge-multiple: true
+          path: ${{ runner.temp }}/native
+
+      - name: Download the IPADIC dictionary
+        uses: actions/download-artifact@v8
+        with:
+          name: dictionary-lindera-ipadic
+          path: ${{ runner.temp }}/dictionary-archive
+
+      - name: Extract the dictionary
+        env:
+          VERSION: ${{ steps.get_version.outputs.version }}
+        run: >-
+          python3 -c 'import sys, zipfile; zipfile.ZipFile(sys.argv[1]).extractall(sys.argv[2])'
+          "$RUNNER_TEMP/dictionary-archive/lindera-ipadic-${VERSION}.zip" "$RUNNER_TEMP/dictionary"
+
+      - name: Make the release
+        env:
+          VERSION: ${{ steps.get_version.outputs.version }}
+        run: scripts/pack_lindera_java.sh "$RUNNER_TEMP/native" "$VERSION" "$RUNNER_TEMP/repository"
+
+      - name: Check a Java program with the jar
+        env:
+          LINDERA_JAVA_JAR: ${{ runner.temp }}/repository/dev/lindera/lindera/${{ steps.get_version.outputs.version }}/lindera-${{ steps.get_version.outputs.version }}.jar
+        run: >-
+          scripts/check_lindera_java_package.sh "$RUNNER_TEMP/native"
+          "$RUNNER_TEMP/dictionary/lindera-ipadic"
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v7
+        with:
+          name: lindera-java
+          path: ${{ runner.temp }}/repository/dev
+          if-no-files-found: error
+
+  # A try of the release workflow (workflow_dispatch) uploads the release of
+  # lindera-java to the Central Portal as a deployment that waits to be
+  # published (USER_MANAGED), waits for its validation (the signatures, the
+  # checksums, the POM), and drops it: the signing and the upload are checked
+  # before a tag. Without the secrets of Maven Central, the job says so and
+  # does nothing.
+  try-maven-central:
+    name: Try the upload to Maven Central
+    needs: [package-lindera-java]
+    if: ${{ github.event_name == 'workflow_dispatch' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      MAVEN_CENTRAL_USERNAME: ${{ secrets.MAVEN_CENTRAL_USERNAME }}
+      MAVEN_CENTRAL_PASSWORD: ${{ secrets.MAVEN_CENTRAL_PASSWORD }}
+      MAVEN_GPG_PRIVATE_KEY: ${{ secrets.MAVEN_GPG_PRIVATE_KEY }}
+      MAVEN_GPG_PASSPHRASE: ${{ secrets.MAVEN_GPG_PASSPHRASE }}
+    steps:
+      - name: Run checkout
+        uses: actions/checkout@v7
+
+      - name: Get version
+        id: get_version
+        run: |
+          VERSION=$(cargo metadata --no-deps --format-version=1 | jq -r '.packages[] | select(.name=="lindera") | .version')
+          echo "version=${VERSION}" >> "$GITHUB_OUTPUT"
+
+      - name: Download the release
+        uses: actions/download-artifact@v8
+        with:
+          name: lindera-java
+          path: ${{ runner.temp }}/repository/dev
+
+      - name: Upload, validate and drop
+        env:
+          VERSION: ${{ steps.get_version.outputs.version }}
+        run: |
+          if [ -z "$MAVEN_CENTRAL_USERNAME" ] || [ -z "$MAVEN_GPG_PRIVATE_KEY" ]; then
+            echo "::notice::The secrets of Maven Central are not set: the upload is not tried."
+            exit 0
+          fi
+          gpg --batch --import <<< "$MAVEN_GPG_PRIVATE_KEY"
+          scripts/publish_lindera_java.sh "$RUNNER_TEMP/repository" "$VERSION" USER_MANAGED drop
 
   build-dependency-model:
     name: Build the dependency model (${{ matrix.dictionary }})
@@ -1603,6 +1785,7 @@ jobs:
         test-lindera-c,
         test-lindera-go,
         test-lindera-dotnet,
+        test-lindera-java,
         build-dictionary,
         build-dependency-model,
         build,
@@ -1614,6 +1797,7 @@ jobs:
         build-lindera-nodejs,
         build-lindera-c,
         package-lindera-dotnet,
+        package-lindera-java,
       ]
     runs-on: ubuntu-latest
     timeout-minutes: 20
@@ -1941,6 +2125,114 @@ jobs:
           scripts/check_lindera_dotnet_package.sh
           "$RUNNER_TEMP/release/lindera-c-x86_64-unknown-linux-gnu-${VERSION}.zip"
           x86_64-unknown-linux-gnu
+          "$RUNNER_TEMP/release/dictionary/lindera-ipadic"
+
+  publish-maven-central:
+    name: Publish to Maven Central
+    # The release of package-lindera-java, once the release is public: the
+    # jar has the libraries of the release, and Maven Central keeps a version
+    # once it has it (it cannot be removed). The files are signed and
+    # uploaded as they were checked (scripts/publish_lindera_java.sh), with
+    # the user token of the Central Portal and the key in the secrets.
+    needs: [publish-release]
+    runs-on: ubuntu-latest
+    timeout-minutes: 75
+    if: ${{ startsWith(github.ref, 'refs/tags/') }}
+    env:
+      MAVEN_CENTRAL_USERNAME: ${{ secrets.MAVEN_CENTRAL_USERNAME }}
+      MAVEN_CENTRAL_PASSWORD: ${{ secrets.MAVEN_CENTRAL_PASSWORD }}
+      MAVEN_GPG_PASSPHRASE: ${{ secrets.MAVEN_GPG_PASSPHRASE }}
+    steps:
+      - name: Run checkout
+        uses: actions/checkout@v7
+
+      - name: Set up Java
+        uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      # The version of the tag of the release, without its v (7.4.0).
+      - name: Get version
+        id: get_version
+        run: echo "version=${GITHUB_REF_NAME#v}" >> "$GITHUB_OUTPUT"
+
+      - name: Download the release
+        uses: actions/download-artifact@v8
+        with:
+          name: lindera-java
+          path: ${{ runner.temp }}/repository/dev
+
+      - name: Check the version of the release
+        env:
+          VERSION: ${{ steps.get_version.outputs.version }}
+        run: |
+          ls -l "$RUNNER_TEMP/repository/dev/lindera/lindera/${VERSION}"
+          if [ ! -f "$RUNNER_TEMP/repository/dev/lindera/lindera/${VERSION}/lindera-${VERSION}.jar" ]; then
+            echo "::error::The release of lindera-java is not of version ${VERSION}."
+            exit 1
+          fi
+
+      - name: Import the key
+        env:
+          MAVEN_GPG_PRIVATE_KEY: ${{ secrets.MAVEN_GPG_PRIVATE_KEY }}
+        run: gpg --batch --import <<< "$MAVEN_GPG_PRIVATE_KEY"
+
+      # The Central Portal publishes the deployment once it has validated
+      # it. A version Maven Central has already is skipped, so that the job
+      # can run again.
+      - name: Upload to Maven Central
+        env:
+          VERSION: ${{ steps.get_version.outputs.version }}
+        run: scripts/publish_lindera_java.sh "$RUNNER_TEMP/repository" "$VERSION" AUTOMATIC
+
+      # Maven Central serves a version a while after the Central Portal
+      # publishes it. It is asked every minute, for half an hour; a version it
+      # does not serve yet is a warning and not a failure.
+      - name: Ask Maven Central for the version
+        id: served
+        env:
+          VERSION: ${{ steps.get_version.outputs.version }}
+        run: |
+          url="https://repo1.maven.org/maven2/dev/lindera/lindera/${VERSION}/lindera-${VERSION}.pom"
+          for attempt in $(seq 1 30); do
+            if curl -fsSI "$url" > /dev/null 2>&1; then
+              echo "Maven Central serves dev.lindera:lindera:${VERSION}."
+              echo "served=true" >> "$GITHUB_OUTPUT"
+              exit 0
+            fi
+            echo "Maven Central does not serve dev.lindera:lindera:${VERSION} yet (attempt ${attempt})."
+            sleep 60
+          done
+          echo "::warning::Maven Central does not serve dev.lindera:lindera:${VERSION} yet: ${url}"
+          echo "served=false" >> "$GITHUB_OUTPUT"
+
+      # The jar as a user gets it: from Maven Central, with the IPADIC
+      # dictionary of the release page, and the library of the jar for the
+      # settings of a library of one's own.
+      - name: Download the dictionary of the release
+        if: steps.served.outputs.served == 'true'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ github.ref_name }}
+          VERSION: ${{ steps.get_version.outputs.version }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/release/dictionary" "$RUNNER_TEMP/release/native"
+          gh release download "$TAG" --repo "$GITHUB_REPOSITORY" --dir "$RUNNER_TEMP/release" \
+            --pattern "lindera-ipadic-${VERSION}.zip"
+          python3 -c 'import sys, zipfile; zipfile.ZipFile(sys.argv[1]).extractall(sys.argv[2])' \
+            "$RUNNER_TEMP/release/lindera-ipadic-${VERSION}.zip" "$RUNNER_TEMP/release/dictionary"
+          (cd "$RUNNER_TEMP/release/native" &&
+            jar xf "$RUNNER_TEMP/repository/dev/lindera/lindera/${VERSION}/lindera-${VERSION}.jar" \
+              dev/lindera/native/linux-x86_64/liblindera_java.so)
+
+      - name: Check a Java program with the jar of Maven Central
+        if: steps.served.outputs.served == 'true'
+        env:
+          LINDERA_JAVA_SOURCE: central
+        run: >-
+          scripts/check_lindera_java_package.sh
+          "$RUNNER_TEMP/release/native/dev/lindera/native/linux-x86_64/liblindera_java.so"
           "$RUNNER_TEMP/release/dictionary/lindera-ipadic"
 
   publish-crates:
