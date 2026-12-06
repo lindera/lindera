@@ -353,7 +353,7 @@ fn nbest_array(
 
 /// The texts of a batch: Java passes their UTF-8 in one array, and where
 /// each ends.
-fn texts_arg(
+pub(crate) fn texts_arg(
     env: &Env<'_>,
     texts: &JByteArray<'_>,
     ends: &JIntArray<'_>,
@@ -381,7 +381,7 @@ fn texts_arg(
 }
 
 /// The texts of a batch, as slices of all of them.
-fn split<'a>(all: &'a str, ends: &[usize]) -> Vec<&'a str> {
+pub(crate) fn split<'a>(all: &'a str, ends: &[usize]) -> Vec<&'a str> {
     let mut start = 0;
     ends.iter()
         .map(|&end| {

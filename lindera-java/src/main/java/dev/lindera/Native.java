@@ -97,6 +97,65 @@ final class Native {
 
   static native void userDictionaryFree(long handle);
 
+  /** Loads a user dictionary with a metadata. */
+  static native long userDictionaryLoad(byte[] uri, long metadata);
+
+  /** A copy of the metadata of a dictionary. */
+  static native long dictionaryMetadata(long handle);
+
+  /** Builds a dictionary; the frequencies of the context ids are empty for none. */
+  static native void dictionaryBuild(
+      byte[] inputDir, byte[] outputDir, long metadata, byte[] contextIdFreq);
+
+  static native void userDictionaryBuild(byte[] inputFile, byte[] outputFile, long metadata);
+
+  static native void userDictionaryBuildFor(byte[] inputFile, byte[] outputFile, long dictionary);
+
+  static native long metadataNew();
+
+  static native long metadataLoad(byte[] path);
+
+  static native void metadataFree(long handle);
+
+  /** A string of a metadata: 0 the name, 1 the encoding, 2 the default field value. */
+  static native String metadataString(long handle, int field);
+
+  static native void metadataSetString(long handle, int field, byte[] value);
+
+  /**
+   * A number of a metadata: 0 the default word cost, 1 and 2 the default left and right context
+   * ids, 3 flexible CSV and 4 skip invalid cost or id (0 or 1).
+   */
+  static native int metadataInt(long handle, int field);
+
+  static native void metadataSetInt(long handle, int field, int value);
+
+  static native String metadataSpacePenaltyJson(long handle);
+
+  /** A copy of the schema of the dictionary, or of the user dictionary. */
+  static native long metadataSchema(long handle, boolean user);
+
+  static native void metadataSetSchema(long handle, boolean user, long schema);
+
+  /** A schema of fields, given as one array of UTF-8 and the ends of the fields. */
+  static native long schemaNew(byte[] fields, int[] ends);
+
+  static native long schemaDefault();
+
+  static native void schemaFree(long handle);
+
+  /** The fields, or the custom fields, as a list of strings ({@link TokenReader#strings}). */
+  static native byte[] schemaFields(long handle, boolean custom);
+
+  static native int schemaFieldIndex(long handle, byte[] name);
+
+  static native String schemaFieldName(long handle, int index);
+
+  /** The definition of a field, or null ({@link TokenReader#field}). */
+  static native byte[] schemaField(long handle, byte[] name);
+
+  static native void schemaValidateRecord(long handle, byte[] record, int[] ends);
+
   /** The mode of a name, as five numbers ({@link Mode#ints}). */
   static native int[] modeParse(byte[] name);
 

@@ -3,7 +3,7 @@
 Lindera Java is the Java binding of the Lindera morphological analysis engine: the artifact `dev.lindera:lindera` on Maven Central, whose package `dev.lindera` calls Lindera through a native library of its own, with JNI. Java, Kotlin and the other languages of the JVM use it.
 
 > [!NOTE]
-> The binding is being built (Issue 1542), and is experimental. It has, so far, the loading of its native library, dictionaries and user dictionaries, a builder with the dictionary, the mode, the whitespace and the filters, and tokenizing (the tokens, the surfaces alone, the N best tokenizations, and several texts in one call); the metadata and the schema, the building of dictionaries and training come next, as in [Lindera .NET](./lindera-dotnet.md).
+> The binding is being built (Issue 1542), and is experimental. It has, so far, the loading of its native library, dictionaries and user dictionaries, a builder with the dictionary, the mode, the whitespace and the filters, and tokenizing (the tokens, the surfaces alone, the N best tokenizations, and several texts in one call), the metadata and the schema of a dictionary, and the building of dictionaries; training comes next, as in [Lindera .NET](./lindera-dotnet.md).
 
 ## The jar and the native library
 
@@ -81,4 +81,5 @@ The package is `@NullMarked` ([JSpecify](https://jspecify.dev/)): a type is non-
 - [Installation](./lindera-java/installation.md) -- Adding the jar, the platforms, and a library of one's own
 - [Quick Start](./lindera-java/quickstart.md) -- A program that tokenizes
 - [Tokenizer API](./lindera-java/tokenizer_api.md) -- The dictionary, the mode, the builder, the tokenizer and the tokens
+- [Dictionary Management](./lindera-java/dictionary_management.md) -- Building dictionaries, the metadata and the schema
 - [Text Processing Pipeline](./lindera-java/text_processing_pipeline.md) -- Character filters and token filters
