@@ -96,6 +96,7 @@
     - [トークナイザー API](./lindera-java/tokenizer_api.md)
     - [辞書管理](./lindera-java/dictionary_management.md)
     - [テキスト処理パイプライン](./lindera-java/text_processing_pipeline.md)
+    - [学習](./lindera-java/training.md)
 
 - [Lindera Python](./lindera-python.md)
     - [インストール](./lindera-python/installation.md)

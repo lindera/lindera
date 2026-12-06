@@ -176,6 +176,10 @@
           <systemPropertyVariables>
             <dev.lindera.library.file>${lindera.library.file}</dev.lindera.library.file>
           </systemPropertyVariables>
+          <!-- The JVM of the tests talks to Maven over a socket: the training
+               prints to the standard output from the native library, which
+               would otherwise corrupt the channel. -->
+          <forkNode implementation="org.apache.maven.plugin.surefire.extensions.SurefireForkNodeFactory"/>
         </configuration>
       </plugin>
       <plugin>

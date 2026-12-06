@@ -156,6 +156,33 @@ final class Native {
 
   static native void schemaValidateRecord(long handle, byte[] record, int[] ends);
 
+  /** A configuration of a training, with the defaults. */
+  static native long trainerConfigNew();
+
+  static native void trainerConfigFree(long handle);
+
+  /**
+   * A file of a training: 0 the seed, 1 the corpus, 2 char.def, 3 unk.def, 4 feature.def, 5
+   * rewrite.def, 6 the output.
+   */
+  static native void trainerConfigSetFile(long handle, int file, byte[] path);
+
+  /** A number of a training: 0 the lambda, 1 the L1 ratio of the elastic net, 2 the eta. */
+  static native void trainerConfigSetNumber(long handle, int field, double value);
+
+  static native void trainerConfigSetMaxIterations(long handle, long maxIterations);
+
+  /** The number of threads; 0 for the default. */
+  static native void trainerConfigSetMaxThreads(long handle, int maxThreads);
+
+  static native void trainerConfigSetRegularization(long handle, byte[] name);
+
+  /** Trains with a configuration, and writes the model to its output. */
+  static native void trainerTrain(long handle);
+
+  /** Exports a model as the source files of a dictionary; the metadata file is empty for none. */
+  static native void trainerExport(byte[] model, byte[] outputDir, byte[] metadata);
+
   /** The mode of a name, as five numbers ({@link Mode#ints}). */
   static native int[] modeParse(byte[] name);
 

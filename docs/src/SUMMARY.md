@@ -96,6 +96,7 @@
     - [Tokenizer API](./lindera-java/tokenizer_api.md)
     - [Dictionary Management](./lindera-java/dictionary_management.md)
     - [Text Processing Pipeline](./lindera-java/text_processing_pipeline.md)
+    - [Training](./lindera-java/training.md)
 
 - [Lindera Python](./lindera-python.md)
     - [Installation](./lindera-python/installation.md)
