@@ -194,11 +194,11 @@
 <p>See <a href="commands.html#download">Commands</a> for the available dictionary names and storage locations, and <a href="commands.html#list"><code>lindera dictionary list</code></a> for the dictionaries in place.</p>
 <p>Alternatively, you can download a pre-built dictionary manually from the <a href="https://github.com/lindera/lindera/releases">GitHub Releases</a> page:</p>
 <pre><code class="language-shell"># Example: download and extract the IPADIC dictionary
-% curl -LO https://github.com/lindera/lindera/releases/download/&lt;version&gt;/lindera-ipadic-&lt;version&gt;.zip
-% unzip lindera-ipadic-&lt;version&gt;.zip -d /path/to/ipadic
+% curl -LO https://github.com/lindera/lindera/releases/download/v&lt;version&gt;/lindera-ipadic-&lt;version&gt;.zip
+% unzip lindera-ipadic-&lt;version&gt;.zip -d /path/to
 </code></pre>
-<p>Then specify the extracted dictionary path when using the CLI (note that the archive contains a <code>lindera-ipadic</code> directory):</p>
-<pre><code class="language-shell">% echo "関西国際空港限定トートバッグ" | lindera tokenize --dict /path/to/ipadic/lindera-ipadic
+<p>The archive holds one directory, <code>lindera-ipadic</code> for IPADIC, so the dictionary is then <code>/path/to/lindera-ipadic</code>, which the CLI takes with <code>--dict</code>:</p>
+<pre><code class="language-shell">% echo "関西国際空港限定トートバッグ" | lindera tokenize --dict /path/to/lindera-ipadic
 </code></pre>
 <h2 id="build-from-source"><a class="header" href="#build-from-source">Build from Source</a></h2>
 <h3 id="build-without-dictionaries-default"><a class="header" href="#build-without-dictionaries-default">Build without dictionaries (default)</a></h3>

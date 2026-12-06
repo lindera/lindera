@@ -203,7 +203,7 @@
 <p>推奨される方法は、ビルド済み辞書を外部ファイルとして使用することです。<a href="https://github.com/lindera/lindera/releases">GitHub Releases</a> から辞書をダウンロードし、実行時にそのパスを指定してください：</p>
 <pre><pre class="playground"><code class="language-rust"><span class="boring">#![allow(unused)]
 </span><span class="boring">fn main() {
-</span>let dictionary = load_dictionary("/path/to/ipadic")?;
+</span>let dictionary = load_dictionary("/path/to/lindera-ipadic")?;
 <span class="boring">}</span></code></pre></pre>
 <p>この使用方法では、追加の feature フラグは不要です。</p>
 <h2 id="辞書埋め込み-feature上級者向け"><a class="header" href="#辞書埋め込み-feature上級者向け">辞書埋め込み Feature（上級者向け）</a></h2>

@@ -292,7 +292,7 @@ async function main() {
     await __wbg_init();
 
     const DICT_NAME = "ipadic";
-    const DICT_URL = "https://github.com/lindera/lindera/releases/download/&lt;version&gt;/lindera-ipadic-&lt;version&gt;.zip";
+    const DICT_URL = "https://github.com/lindera/lindera/releases/download/v&lt;version&gt;/lindera-ipadic-&lt;version&gt;.zip";
 
     // Download dictionary if not already cached
     if (!await hasDictionary(DICT_NAME)) {

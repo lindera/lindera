@@ -190,7 +190,7 @@ async function main() {
     // Download dictionary if not cached
     if (!await hasDictionary("ipadic")) {
         await downloadDictionary(
-            "https://github.com/lindera/lindera/releases/download/&lt;version&gt;/lindera-ipadic-&lt;version&gt;.zip",
+            "https://github.com/lindera/lindera/releases/download/v&lt;version&gt;/lindera-ipadic-&lt;version&gt;.zip",
             "ipadic",
         );
     }
@@ -266,7 +266,7 @@ main();
             if (!await hasDictionary("ipadic")) {
                 document.getElementById('output').textContent = 'Downloading dictionary...';
                 await downloadDictionary(
-                    "https://github.com/lindera/lindera/releases/download/&lt;version&gt;/lindera-ipadic-&lt;version&gt;.zip",
+                    "https://github.com/lindera/lindera/releases/download/v&lt;version&gt;/lindera-ipadic-&lt;version&gt;.zip",
                     "ipadic",
                 );
             }

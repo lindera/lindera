@@ -183,7 +183,7 @@
 <p><code>load_dictionary(uri)</code> を使用してシステム辞書を読み込みます。<a href="https://github.com/lindera/lindera/releases">GitHub Releases</a> からビルド済み辞書をダウンロードし、展開したディレクトリのパスを指定してください：</p>
 <pre><code class="language-python">from lindera import load_dictionary
 
-dictionary = load_dictionary("/path/to/ipadic")
+dictionary = load_dictionary("/path/to/lindera-ipadic")
 </code></pre>
 <p><strong>埋め込み辞書（上級者向け）</strong> -- <code>embed-*</code> feature フラグ付きでビルドした場合、埋め込み辞書を使用できます：</p>
 <pre><code class="language-python">dictionary = load_dictionary("embedded://ipadic")
@@ -203,7 +203,7 @@ metadata = dictionary.metadata()       # Metadata オブジェクト全体
 合わせて読み込みます：</p>
 <pre><code class="language-python">from lindera import load_dictionary, load_user_dictionary_for
 
-dictionary = load_dictionary("/path/to/ipadic")
+dictionary = load_dictionary("/path/to/lindera-ipadic")
 user_dict = load_user_dictionary_for("/path/to/user_dictionary.csv", dictionary)
 </code></pre>
 <p><code>.csv</code> はシステム辞書のメタデータでビルドし、ビルドしながら接続コスト行列と
@@ -221,7 +221,7 @@ user_dict = load_user_dictionary("/path/to/user_dictionary.csv", metadata)
 <p>トークナイザーのビルド時にユーザー辞書を渡します：</p>
 <pre><code class="language-python">from lindera import Mode, Tokenizer, load_dictionary, load_user_dictionary_for
 
-dictionary = load_dictionary("/path/to/ipadic")
+dictionary = load_dictionary("/path/to/lindera-ipadic")
 user_dict = load_user_dictionary_for("/path/to/user_dictionary.csv", dictionary)
 
 tokenizer = Tokenizer(dictionary, mode=Mode.normal(), user_dictionary=user_dict)
@@ -231,7 +231,7 @@ tokenizer = Tokenizer(dictionary, mode=Mode.normal(), user_dictionary=user_dict)
 
 tokenizer = (
     TokenizerBuilder()
-    .set_dictionary("/path/to/ipadic")
+    .set_dictionary("/path/to/lindera-ipadic")
     .set_user_dictionary("/path/to/user_dictionary.csv")
     .build()
 )
@@ -259,7 +259,7 @@ build_dictionary(
 <p>組み合わせるシステム辞書に合わせて、CSV ファイルからユーザー辞書をビルドします：</p>
 <pre><code class="language-python">from lindera import build_user_dictionary_for, load_dictionary, load_user_dictionary_for
 
-dictionary = load_dictionary("/path/to/ipadic")
+dictionary = load_dictionary("/path/to/lindera-ipadic")
 build_user_dictionary_for("user_words.csv", "/path/to/user_dictionary.bin", dictionary)
 user_dict = load_user_dictionary_for("/path/to/user_dictionary.bin", dictionary)
 </code></pre>

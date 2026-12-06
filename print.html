@@ -439,7 +439,7 @@ Upgrading from v6? See <a href="getting_started/../migration_v6_to_v7.html">Migr
 <p>Lindera requires a pre-built dictionary at runtime. Download a dictionary from <a href="https://github.com/lindera/lindera/releases">GitHub Releases</a> and specify its path when loading:</p>
 <pre><pre class="playground"><code class="language-rust"><span class="boring">#![allow(unused)]
 </span><span class="boring">fn main() {
-</span>let dictionary = load_dictionary("/path/to/ipadic")?;
+</span>let dictionary = load_dictionary("/path/to/lindera-ipadic")?;
 <span class="boring">}</span></code></pre></pre>
 <blockquote>
 <p>[!TIP]
@@ -694,7 +694,7 @@ fn main() -&gt; LinderaResult&lt;()&gt; {
 </code></pre>
 <blockquote>
 <p>[!TIP]
-If you prefer not to embed the dictionary into the binary, download a pre-built IPADIC dictionary from <a href="https://github.com/lindera/lindera/releases">GitHub Releases</a>, extract it to a local directory (e.g., <code>/path/to/ipadic</code>), and call <code>load_dictionary("/path/to/ipadic")</code> instead — no <code>embed-ipadic</code> feature needed in that case. See <a href="getting_started/../development/feature_flags.html">Feature Flags</a> for details.</p>
+If you prefer not to embed the dictionary into the binary, download a pre-built IPADIC dictionary from <a href="https://github.com/lindera/lindera/releases">GitHub Releases</a>, extract it (<code>unzip lindera-ipadic-&lt;version&gt;.zip -d /path/to</code> makes the directory <code>/path/to/lindera-ipadic</code>), and call <code>load_dictionary("/path/to/lindera-ipadic")</code> instead — no <code>embed-ipadic</code> feature needed in that case. See <a href="getting_started/../development/feature_flags.html">Feature Flags</a> for details.</p>
 </blockquote>
 <p>You can see the result as follows:</p>
 <pre><code class="language-text">text:   関西国際空港限定トートバッグ
@@ -807,7 +807,7 @@ segmenter, so it also works with <code>default-features = false</code>.</p>
 <pre><pre class="playground"><code class="language-rust"><span class="boring">#![allow(unused)]
 </span><span class="boring">fn main() {
 </span>// Load an external dictionary from a local path
-let dictionary = load_dictionary("/path/to/ipadic")?;
+let dictionary = load_dictionary("/path/to/lindera-ipadic")?;
 <span class="boring">}</span></code></pre></pre>
 <blockquote>
 <p>[!TIP]
@@ -5068,11 +5068,11 @@ paired sentences: both 887, first only 4, second only 12, neither 6121, McNemar 
 <p>See <a href="lindera-cli/commands.html#download">Commands</a> for the available dictionary names and storage locations, and <a href="lindera-cli/commands.html#list"><code>lindera dictionary list</code></a> for the dictionaries in place.</p>
 <p>Alternatively, you can download a pre-built dictionary manually from the <a href="https://github.com/lindera/lindera/releases">GitHub Releases</a> page:</p>
 <pre><code class="language-shell"># Example: download and extract the IPADIC dictionary
-% curl -LO https://github.com/lindera/lindera/releases/download/&lt;version&gt;/lindera-ipadic-&lt;version&gt;.zip
-% unzip lindera-ipadic-&lt;version&gt;.zip -d /path/to/ipadic
+% curl -LO https://github.com/lindera/lindera/releases/download/v&lt;version&gt;/lindera-ipadic-&lt;version&gt;.zip
+% unzip lindera-ipadic-&lt;version&gt;.zip -d /path/to
 </code></pre>
-<p>Then specify the extracted dictionary path when using the CLI (note that the archive contains a <code>lindera-ipadic</code> directory):</p>
-<pre><code class="language-shell">% echo "関西国際空港限定トートバッグ" | lindera tokenize --dict /path/to/ipadic/lindera-ipadic
+<p>The archive holds one directory, <code>lindera-ipadic</code> for IPADIC, so the dictionary is then <code>/path/to/lindera-ipadic</code>, which the CLI takes with <code>--dict</code>:</p>
+<pre><code class="language-shell">% echo "関西国際空港限定トートバッグ" | lindera tokenize --dict /path/to/lindera-ipadic
 </code></pre>
 <h2 id="build-from-source"><a class="header" href="#build-from-source">Build from Source</a></h2>
 <h3 id="build-without-dictionaries-default"><a class="header" href="#build-without-dictionaries-default">Build without dictionaries (default)</a></h3>
@@ -6386,7 +6386,7 @@ cc -o tokenize lindera-c/examples/tokenize.c $(pkg-config --cflags --libs linder
 <h3 id="download-from-github-releases-1"><a class="header" href="#download-from-github-releases-1">Download from GitHub Releases</a></h3>
 <p>Pre-built dictionaries are available on the <a href="https://github.com/lindera/lindera/releases">GitHub Releases</a> page. Download and extract the dictionary archive; the archive holds one directory, <code>lindera-ipadic</code> for IPADIC:</p>
 <pre><code class="language-bash"># Example: download and extract the IPADIC dictionary
-curl -LO https://github.com/lindera/lindera/releases/download/&lt;version&gt;/lindera-ipadic-&lt;version&gt;.zip
+curl -LO https://github.com/lindera/lindera/releases/download/v&lt;version&gt;/lindera-ipadic-&lt;version&gt;.zip
 unzip lindera-ipadic-&lt;version&gt;.zip -d /path/to
 </code></pre>
 <p>The dictionary is then <code>/path/to/lindera-ipadic</code>, which is what a program passes to <code>lindera_tokenizer_builder_set_dictionary</code> or to <code>lindera_dictionary_load</code>.</p>
@@ -7781,7 +7781,7 @@ go build -tags lindera_flags
 <p>The library of an archive embeds no dictionary. A program loads one from a directory.</p>
 <p>Pre-built dictionaries are available on the <a href="https://github.com/lindera/lindera/releases">GitHub Releases</a> page. Download and extract the dictionary archive; the archive holds one directory, <code>lindera-ipadic</code> for IPADIC:</p>
 <pre><code class="language-bash"># Example: download and extract the IPADIC dictionary
-curl -LO https://github.com/lindera/lindera/releases/download/&lt;version&gt;/lindera-ipadic-&lt;version&gt;.zip
+curl -LO https://github.com/lindera/lindera/releases/download/v&lt;version&gt;/lindera-ipadic-&lt;version&gt;.zip
 unzip lindera-ipadic-&lt;version&gt;.zip -d /path/to
 </code></pre>
 <p>The dictionary is then <code>/path/to/lindera-ipadic</code>, which is what a program passes to <code>SetDictionary</code> or to <code>LoadDictionary</code>.</p>
@@ -8764,7 +8764,7 @@ catch (LinderaException e) when (e.Kind == LinderaErrorKind.IO)
 <p>The library of the package embeds no dictionary. A program loads one from a directory.</p>
 <p>Pre-built dictionaries are available on the <a href="https://github.com/lindera/lindera/releases">GitHub Releases</a> page. Download and extract the dictionary archive; the archive holds one directory, <code>lindera-ipadic</code> for IPADIC:</p>
 <pre><code class="language-bash"># Example: download and extract the IPADIC dictionary
-curl -LO https://github.com/lindera/lindera/releases/download/&lt;version&gt;/lindera-ipadic-&lt;version&gt;.zip
+curl -LO https://github.com/lindera/lindera/releases/download/v&lt;version&gt;/lindera-ipadic-&lt;version&gt;.zip
 unzip lindera-ipadic-&lt;version&gt;.zip -d /path/to
 </code></pre>
 <p>The dictionary is then <code>/path/to/lindera-ipadic</code>, which is what a program passes to <code>SetDictionary</code> or to <code>Dictionary.Load</code>.</p>
@@ -9539,7 +9539,7 @@ export LINDERA_JAVA_LIBRARY_FILE=/path/to/liblindera_java.so
 <p>The native library of the jar embeds no dictionary. A program loads one from a directory.</p>
 <p>Pre-built dictionaries are available on the <a href="https://github.com/lindera/lindera/releases">GitHub Releases</a> page. Download and extract the dictionary archive; the archive holds one directory, <code>lindera-ipadic</code> for IPADIC:</p>
 <pre><code class="language-bash"># Example: download and extract the IPADIC dictionary
-curl -LO https://github.com/lindera/lindera/releases/download/&lt;version&gt;/lindera-ipadic-&lt;version&gt;.zip
+curl -LO https://github.com/lindera/lindera/releases/download/v&lt;version&gt;/lindera-ipadic-&lt;version&gt;.zip
 unzip lindera-ipadic-&lt;version&gt;.zip -d /path/to
 </code></pre>
 <p>The dictionary is then <code>/path/to/lindera-ipadic</code>, which is what a program passes to <code>setDictionary</code> or to <code>Dictionary.load</code>.</p>
@@ -10159,11 +10159,12 @@ The PyPI package does not include dictionaries. See <a href="lindera-python/inst
 <h2 id="obtaining-dictionaries-6"><a class="header" href="#obtaining-dictionaries-6">Obtaining Dictionaries</a></h2>
 <p>Lindera does not bundle dictionaries with the package. You need to obtain a pre-built dictionary separately.</p>
 <h3 id="download-from-github-releases-2"><a class="header" href="#download-from-github-releases-2">Download from GitHub Releases</a></h3>
-<p>Pre-built dictionaries are available on the <a href="https://github.com/lindera/lindera/releases">GitHub Releases</a> page. Download and extract the dictionary archive to a local directory:</p>
+<p>Pre-built dictionaries are available on the <a href="https://github.com/lindera/lindera/releases">GitHub Releases</a> page. Download and extract the dictionary archive; the archive holds one directory, <code>lindera-ipadic</code> for IPADIC:</p>
 <pre><code class="language-bash"># Example: download and extract the IPADIC dictionary
-curl -LO https://github.com/lindera/lindera/releases/download/&lt;version&gt;/lindera-ipadic-&lt;version&gt;.zip
-unzip lindera-ipadic-&lt;version&gt;.zip -d /path/to/ipadic
+curl -LO https://github.com/lindera/lindera/releases/download/v&lt;version&gt;/lindera-ipadic-&lt;version&gt;.zip
+unzip lindera-ipadic-&lt;version&gt;.zip -d /path/to
 </code></pre>
+<p>The dictionary is then <code>/path/to/lindera-ipadic</code>, which is what a program passes to <code>set_dictionary</code> or to <code>load_dictionary</code>.</p>
 <h2 id="building-from-source"><a class="header" href="#building-from-source">Building from Source</a></h2>
 <p>If you need to build from source (e.g., to enable specific feature flags), the following prerequisites are required:</p>
 <ul>
@@ -10229,7 +10230,7 @@ print(lindera.version())
 
 builder = TokenizerBuilder()
 builder.set_mode(Mode.normal())
-builder.set_dictionary("/path/to/ipadic")
+builder.set_dictionary("/path/to/lindera-ipadic")
 tokenizer = builder.build()
 
 tokens = tokenizer.tokenize("関西国際空港限定トートバッグ")
@@ -10251,7 +10252,7 @@ for token in tokens:
 tokenizer = (
     TokenizerBuilder()
     .set_mode(Mode.normal())
-    .set_dictionary("/path/to/ipadic")
+    .set_dictionary("/path/to/lindera-ipadic")
     .build()
 )
 
@@ -10263,7 +10264,7 @@ for token in tokens:
 <p>Each token exposes the following properties:</p>
 <pre><code class="language-python">from lindera import TokenizerBuilder
 
-tokenizer = TokenizerBuilder().set_dictionary("/path/to/ipadic").build()
+tokenizer = TokenizerBuilder().set_dictionary("/path/to/lindera-ipadic").build()
 tokens = tokenizer.tokenize("東京タワー")
 
 for token in tokens:
@@ -10279,7 +10280,7 @@ for token in tokens:
 <p>Retrieve multiple tokenization candidates ranked by cost:</p>
 <pre><code class="language-python">from lindera import TokenizerBuilder
 
-tokenizer = TokenizerBuilder().set_dictionary("/path/to/ipadic").build()
+tokenizer = TokenizerBuilder().set_dictionary("/path/to/lindera-ipadic").build()
 results = tokenizer.tokenize_nbest("すもももももももものうち", n=3)
 
 for tokens, cost in results:
@@ -10678,7 +10679,7 @@ handling errors from this library, not <code>LinderaError</code>.</p>
 <p>Use <code>load_dictionary(uri)</code> to load a system dictionary. Download a pre-built dictionary from <a href="https://github.com/lindera/lindera/releases">GitHub Releases</a> and specify the path to the extracted directory:</p>
 <pre><code class="language-python">from lindera import load_dictionary
 
-dictionary = load_dictionary("/path/to/ipadic")
+dictionary = load_dictionary("/path/to/lindera-ipadic")
 </code></pre>
 <p><strong>Embedded dictionaries (advanced)</strong> -- if you built with an <code>embed-*</code> feature flag, you can load an embedded dictionary:</p>
 <pre><code class="language-python">dictionary = load_dictionary("embedded://ipadic")
@@ -10698,7 +10699,7 @@ dictionary and uses its metadata, as in
 one for the system dictionary it is used with:</p>
 <pre><code class="language-python">from lindera import load_dictionary, load_user_dictionary_for
 
-dictionary = load_dictionary("/path/to/ipadic")
+dictionary = load_dictionary("/path/to/lindera-ipadic")
 user_dict = load_user_dictionary_for("/path/to/user_dictionary.csv", dictionary)
 </code></pre>
 <p>A <code>.csv</code> is built with the system dictionary's metadata and checked against
@@ -10717,7 +10718,7 @@ user_dict = load_user_dictionary("/path/to/user_dictionary.csv", metadata)
 <p>Pass the user dictionary when building a tokenizer:</p>
 <pre><code class="language-python">from lindera import Mode, Tokenizer, load_dictionary, load_user_dictionary_for
 
-dictionary = load_dictionary("/path/to/ipadic")
+dictionary = load_dictionary("/path/to/lindera-ipadic")
 user_dict = load_user_dictionary_for("/path/to/user_dictionary.csv", dictionary)
 
 tokenizer = Tokenizer(dictionary, mode=Mode.normal(), user_dictionary=user_dict)
@@ -10727,7 +10728,7 @@ tokenizer = Tokenizer(dictionary, mode=Mode.normal(), user_dictionary=user_dict)
 
 tokenizer = (
     TokenizerBuilder()
-    .set_dictionary("/path/to/ipadic")
+    .set_dictionary("/path/to/lindera-ipadic")
     .set_user_dictionary("/path/to/user_dictionary.csv")
     .build()
 )
@@ -10756,7 +10757,7 @@ build_dictionary(
 with:</p>
 <pre><code class="language-python">from lindera import build_user_dictionary_for, load_dictionary, load_user_dictionary_for
 
-dictionary = load_dictionary("/path/to/ipadic")
+dictionary = load_dictionary("/path/to/lindera-ipadic")
 build_user_dictionary_for("user_words.csv", "/path/to/user_dictionary.bin", dictionary)
 user_dict = load_user_dictionary_for("/path/to/user_dictionary.bin", dictionary)
 </code></pre>
@@ -11203,11 +11204,12 @@ For browser/WASM usage, see <a href="lindera-nodejs/../lindera-wasm/installation
 <h2 id="obtaining-dictionaries-7"><a class="header" href="#obtaining-dictionaries-7">Obtaining Dictionaries</a></h2>
 <p>Lindera does not bundle dictionaries with the package. You need to obtain a pre-built dictionary separately.</p>
 <h3 id="download-from-github-releases-3"><a class="header" href="#download-from-github-releases-3">Download from GitHub Releases</a></h3>
-<p>Pre-built dictionaries are available on the <a href="https://github.com/lindera/lindera/releases">GitHub Releases</a> page. Download and extract the dictionary archive to a local directory:</p>
+<p>Pre-built dictionaries are available on the <a href="https://github.com/lindera/lindera/releases">GitHub Releases</a> page. Download and extract the dictionary archive; the archive holds one directory, <code>lindera-ipadic</code> for IPADIC:</p>
 <pre><code class="language-bash"># Example: download and extract the IPADIC dictionary
-curl -LO https://github.com/lindera/lindera/releases/download/&lt;version&gt;/lindera-ipadic-&lt;version&gt;.zip
-unzip lindera-ipadic-&lt;version&gt;.zip -d /path/to/ipadic
+curl -LO https://github.com/lindera/lindera/releases/download/v&lt;version&gt;/lindera-ipadic-&lt;version&gt;.zip
+unzip lindera-ipadic-&lt;version&gt;.zip -d /path/to
 </code></pre>
+<p>The dictionary is then <code>/path/to/lindera-ipadic</code>, which is what a program passes to <code>setDictionary</code> or to <code>loadDictionary</code>.</p>
 <h2 id="development-build-1"><a class="header" href="#development-build-1">Development Build</a></h2>
 <p>Build lindera-nodejs in release mode. <code>npm install</code> also installs the NAPI-RS CLI (<code>@napi-rs/cli</code>) at the version <code>package.json</code> pins, which <code>npm run build</code> runs:</p>
 <pre><code class="language-bash">cd lindera-nodejs
@@ -11273,7 +11275,7 @@ console.log(typeof TokenizerBuilder); // "function"
 
 const builder = new TokenizerBuilder();
 builder.setMode(Mode.normal());
-builder.setDictionary("/path/to/ipadic");
+builder.setDictionary("/path/to/lindera-ipadic");
 const tokenizer = builder.build();
 
 const tokens = tokenizer.tokenize("関西国際空港限定トートバッグ");
@@ -11296,7 +11298,7 @@ chained:</p>
 
 const tokenizer = new TokenizerBuilder()
   .setMode(Mode.normal())
-  .setDictionary("/path/to/ipadic")
+  .setDictionary("/path/to/lindera-ipadic")
   .build();
 
 const tokens = tokenizer.tokenize("すもももももももものうち");
@@ -11311,7 +11313,7 @@ configure the same builder.</p>
 <pre><code class="language-javascript">const { TokenizerBuilder } = require("lindera");
 
 const builder = new TokenizerBuilder();
-builder.setDictionary("/path/to/ipadic");
+builder.setDictionary("/path/to/lindera-ipadic");
 const tokenizer = builder.build();
 
 const tokens = tokenizer.tokenize("東京タワー");
@@ -11330,7 +11332,7 @@ for (const token of tokens) {
 <pre><code class="language-javascript">const { TokenizerBuilder } = require("lindera");
 
 const builder = new TokenizerBuilder();
-builder.setDictionary("/path/to/ipadic");
+builder.setDictionary("/path/to/lindera-ipadic");
 const tokenizer = builder.build();
 
 const results = tokenizer.tokenizeNbest("すもももももももものうち", 3);
@@ -11346,7 +11348,7 @@ import { Mode, TokenizerBuilder } from "lindera";
 
 const builder = new TokenizerBuilder();
 builder.setMode(Mode.normal());
-builder.setDictionary("/path/to/ipadic");
+builder.setDictionary("/path/to/lindera-ipadic");
 const tokenizer = builder.build();
 
 const tokens: Token[] = tokenizer.tokenize("形態素解析");
@@ -11731,7 +11733,7 @@ console.log(surfaces(tokenizer));
 <p>Use <code>loadDictionary(uri)</code> to load a system dictionary. Download a pre-built dictionary from <a href="https://github.com/lindera/lindera/releases">GitHub Releases</a> and specify the path to the extracted directory:</p>
 <pre><code class="language-javascript">const { loadDictionary } = require("lindera");
 
-const dictionary = loadDictionary("/path/to/ipadic");
+const dictionary = loadDictionary("/path/to/lindera-ipadic");
 </code></pre>
 <p><strong>Embedded dictionaries (advanced)</strong> -- if you built with an <code>embed-*</code> feature flag, you can load an embedded dictionary:</p>
 <pre><code class="language-javascript">const dictionary = loadDictionary("embedded://ipadic");
@@ -11748,7 +11750,7 @@ console.log(metadata.defaultWordCost);
 one for the system dictionary it is used with:</p>
 <pre><code class="language-javascript">const { loadDictionary, loadUserDictionaryFor } = require("lindera");
 
-const dictionary = loadDictionary("/path/to/ipadic");
+const dictionary = loadDictionary("/path/to/lindera-ipadic");
 const userDict = loadUserDictionaryFor("/path/to/user_dictionary.csv", dictionary);
 </code></pre>
 <p>A <code>.csv</code> is built with the system dictionary's metadata and checked against
@@ -11767,7 +11769,7 @@ const userDict = loadUserDictionary("/path/to/user_dictionary.csv", metadata);
 <p>Pass the user dictionary when building a tokenizer:</p>
 <pre><code class="language-javascript">const { Mode, Tokenizer, loadDictionary, loadUserDictionaryFor } = require("lindera");
 
-const dictionary = loadDictionary("/path/to/ipadic");
+const dictionary = loadDictionary("/path/to/lindera-ipadic");
 const userDict = loadUserDictionaryFor("/path/to/user_dictionary.csv", dictionary);
 
 const tokenizer = new Tokenizer(dictionary, Mode.normal(), userDict);
@@ -11776,7 +11778,7 @@ const tokenizer = new Tokenizer(dictionary, Mode.normal(), userDict);
 <pre><code class="language-javascript">const { TokenizerBuilder } = require("lindera");
 
 const builder = new TokenizerBuilder();
-builder.setDictionary("/path/to/ipadic");
+builder.setDictionary("/path/to/lindera-ipadic");
 builder.setUserDictionary("/path/to/user_dictionary.csv");
 const tokenizer = builder.build();
 </code></pre>
@@ -11806,7 +11808,7 @@ buildDictionary("/path/to/mecab-ko-dic", "/path/to/output_dir", metadata);
 with:</p>
 <pre><code class="language-javascript">const { buildUserDictionaryFor, loadDictionary, loadUserDictionaryFor } = require("lindera");
 
-const dictionary = loadDictionary("/path/to/ipadic");
+const dictionary = loadDictionary("/path/to/lindera-ipadic");
 buildUserDictionaryFor("user_words.csv", "/path/to/user_dictionary.bin", dictionary);
 const userDict = loadUserDictionaryFor("/path/to/user_dictionary.bin", dictionary);
 </code></pre>
@@ -12250,11 +12252,12 @@ Use lindera v6.1.0 or later. The <code>lindera</code> gems published before v6.1
 <h2 id="obtaining-dictionaries-8"><a class="header" href="#obtaining-dictionaries-8">Obtaining Dictionaries</a></h2>
 <p>Lindera does not bundle dictionaries with the package. You need to obtain a pre-built dictionary separately.</p>
 <h3 id="download-from-github-releases-4"><a class="header" href="#download-from-github-releases-4">Download from GitHub Releases</a></h3>
-<p>Pre-built dictionaries are available on the <a href="https://github.com/lindera/lindera/releases">GitHub Releases</a> page. Download and extract the dictionary archive to a local directory:</p>
+<p>Pre-built dictionaries are available on the <a href="https://github.com/lindera/lindera/releases">GitHub Releases</a> page. Download and extract the dictionary archive; the archive holds one directory, <code>lindera-ipadic</code> for IPADIC:</p>
 <pre><code class="language-bash"># Example: download and extract the IPADIC dictionary
-curl -LO https://github.com/lindera/lindera/releases/download/&lt;version&gt;/lindera-ipadic-&lt;version&gt;.zip
-unzip lindera-ipadic-&lt;version&gt;.zip -d /path/to/ipadic
+curl -LO https://github.com/lindera/lindera/releases/download/v&lt;version&gt;/lindera-ipadic-&lt;version&gt;.zip
+unzip lindera-ipadic-&lt;version&gt;.zip -d /path/to
 </code></pre>
+<p>The dictionary is then <code>/path/to/lindera-ipadic</code>, which is what a program passes to <code>set_dictionary</code> or to <code>Lindera.load_dictionary</code>.</p>
 <h2 id="development-build-2"><a class="header" href="#development-build-2">Development Build</a></h2>
 <p>Build the native extension of lindera-ruby in release mode. Rake puts it in <code>lindera-ruby/lib/lindera/</code> and does not install the gem; Ruby run with <code>bundle exec</code> from <code>lindera-ruby/</code> loads it from there:</p>
 <pre><code class="language-bash">cd lindera-ruby
@@ -12322,7 +12325,7 @@ puts Lindera.version
 
 builder = Lindera::TokenizerBuilder.new
 builder.set_mode(Lindera::Mode.normal)
-builder.set_dictionary('/path/to/ipadic')
+builder.set_dictionary('/path/to/lindera-ipadic')
 tokenizer = builder.build
 
 tokens = tokenizer.tokenize('関西国際空港限定トートバッグ')
@@ -12344,7 +12347,7 @@ end
 
 builder = Lindera::TokenizerBuilder.new
 builder.set_mode(Lindera::Mode.normal)
-builder.set_dictionary('/path/to/ipadic')
+builder.set_dictionary('/path/to/lindera-ipadic')
 tokenizer = builder.build
 
 tokens = tokenizer.tokenize('すもももももももものうち')
@@ -12357,7 +12360,7 @@ end
 <pre><code class="language-ruby">require 'lindera'
 
 builder = Lindera::TokenizerBuilder.new
-builder.set_dictionary('/path/to/ipadic')
+builder.set_dictionary('/path/to/lindera-ipadic')
 tokenizer = builder.build
 
 tokens = tokenizer.tokenize('東京タワー')
@@ -12377,7 +12380,7 @@ end
 <pre><code class="language-ruby">require 'lindera'
 
 builder = Lindera::TokenizerBuilder.new
-builder.set_dictionary('/path/to/ipadic')
+builder.set_dictionary('/path/to/lindera-ipadic')
 tokenizer = builder.build
 
 results = tokenizer.tokenize_nbest('すもももももももものうち', 3, false, nil)
@@ -12828,7 +12831,7 @@ field.field_type.to_s  # "surface"
 <p>Use <code>Lindera.load_dictionary(uri)</code> to load a system dictionary. Download a pre-built dictionary from <a href="https://github.com/lindera/lindera/releases">GitHub Releases</a> and specify the path to the extracted directory:</p>
 <pre><code class="language-ruby">require 'lindera'
 
-dictionary = Lindera.load_dictionary('/path/to/ipadic')
+dictionary = Lindera.load_dictionary('/path/to/lindera-ipadic')
 </code></pre>
 <p><strong>Embedded dictionaries (advanced)</strong> -- if you built with an <code>embed-*</code> feature flag, you can load an embedded dictionary:</p>
 <pre><code class="language-ruby">dictionary = Lindera.load_dictionary('embedded://ipadic')
@@ -12838,7 +12841,7 @@ dictionary = Lindera.load_dictionary('/path/to/ipadic')
 one for the system dictionary it is used with:</p>
 <pre><code class="language-ruby">require 'lindera'
 
-dictionary = Lindera.load_dictionary('/path/to/ipadic')
+dictionary = Lindera.load_dictionary('/path/to/lindera-ipadic')
 user_dict = Lindera.load_user_dictionary_for('/path/to/user_dictionary.csv', dictionary)
 </code></pre>
 <p>A <code>.csv</code> is built with the system dictionary's metadata and checked against
@@ -12851,14 +12854,14 @@ metadata only. A <code>.csv</code> loaded this way is checked when it is combine
 the system dictionary, and the error names the entry by its word id:</p>
 <pre><code class="language-ruby">require 'lindera'
 
-dictionary = Lindera.load_dictionary('/path/to/ipadic')
+dictionary = Lindera.load_dictionary('/path/to/lindera-ipadic')
 metadata = dictionary.metadata
 user_dict = Lindera.load_user_dictionary('/path/to/user_dictionary.csv', metadata)
 </code></pre>
 <p>Pass the user dictionary when building a tokenizer:</p>
 <pre><code class="language-ruby">require 'lindera'
 
-dictionary = Lindera.load_dictionary('/path/to/ipadic')
+dictionary = Lindera.load_dictionary('/path/to/lindera-ipadic')
 user_dict = Lindera.load_user_dictionary_for('/path/to/user_dictionary.csv', dictionary)
 
 tokenizer = Lindera::Tokenizer.new(dictionary, Lindera::Mode.normal, user_dict)
@@ -12867,7 +12870,7 @@ tokenizer = Lindera::Tokenizer.new(dictionary, Lindera::Mode.normal, user_dict)
 <pre><code class="language-ruby">require 'lindera'
 
 builder = Lindera::TokenizerBuilder.new
-builder.set_dictionary('/path/to/ipadic')
+builder.set_dictionary('/path/to/lindera-ipadic')
 builder.set_user_dictionary('/path/to/user_dictionary.csv')
 tokenizer = builder.build
 </code></pre>
@@ -12891,7 +12894,7 @@ Lindera.build_dictionary('/path/to/mecab-ko-dic', '/path/to/output_dir', metadat
 with:</p>
 <pre><code class="language-ruby">require 'lindera'
 
-dictionary = Lindera.load_dictionary('/path/to/ipadic')
+dictionary = Lindera.load_dictionary('/path/to/lindera-ipadic')
 Lindera.build_user_dictionary_for('user_words.csv', '/path/to/user_dictionary.bin', dictionary)
 user_dict = Lindera.load_user_dictionary_for('/path/to/user_dictionary.bin', dictionary)
 </code></pre>
@@ -12947,7 +12950,7 @@ you need to override specific values:</p>
 </code></pre>
 <h3 id="getting-metadata-from-a-dictionary"><a class="header" href="#getting-metadata-from-a-dictionary">Getting Metadata from a Dictionary</a></h3>
 <p>A loaded dictionary's metadata can be retrieved directly:</p>
-<pre><code class="language-ruby">dictionary = Lindera.load_dictionary('/path/to/ipadic')
+<pre><code class="language-ruby">dictionary = Lindera.load_dictionary('/path/to/lindera-ipadic')
 metadata = dictionary.metadata
 </code></pre>
 <h3 id="properties-5"><a class="header" href="#properties-5">Properties</a></h3>
@@ -13312,11 +13315,12 @@ PIE does not check the glibc version. On a glibc system older than 2.35 (e.g. Ub
 <h2 id="obtaining-dictionaries-9"><a class="header" href="#obtaining-dictionaries-9">Obtaining Dictionaries</a></h2>
 <p>Lindera does not bundle dictionaries with the package. You need to obtain a pre-built dictionary separately.</p>
 <h3 id="download-from-github-releases-5"><a class="header" href="#download-from-github-releases-5">Download from GitHub Releases</a></h3>
-<p>Pre-built dictionaries are available on the <a href="https://github.com/lindera/lindera/releases">GitHub Releases</a> page. Download and extract the dictionary archive to a local directory:</p>
+<p>Pre-built dictionaries are available on the <a href="https://github.com/lindera/lindera/releases">GitHub Releases</a> page. Download and extract the dictionary archive; the archive holds one directory, <code>lindera-ipadic</code> for IPADIC:</p>
 <pre><code class="language-bash"># Example: download and extract the IPADIC dictionary
-curl -LO https://github.com/lindera/lindera/releases/download/&lt;version&gt;/lindera-ipadic-&lt;version&gt;.zip
-unzip lindera-ipadic-&lt;version&gt;.zip -d /path/to/ipadic
+curl -LO https://github.com/lindera/lindera/releases/download/v&lt;version&gt;/lindera-ipadic-&lt;version&gt;.zip
+unzip lindera-ipadic-&lt;version&gt;.zip -d /path/to
 </code></pre>
+<p>The dictionary is then <code>/path/to/lindera-ipadic</code>, which is what a program passes to <code>setDictionary</code> or to <code>Lindera\Dictionary::load</code>.</p>
 <h2 id="building-from-source-2"><a class="header" href="#building-from-source-2">Building from Source</a></h2>
 <p>Build the lindera-php extension from the project root:</p>
 <pre><code class="language-bash">cargo build -p lindera-php
@@ -13399,7 +13403,7 @@ parameters:
 <pre><code class="language-php">&lt;?php
 
 // Load the dictionary
-$dictionary = Lindera\Dictionary::load('/path/to/ipadic');
+$dictionary = Lindera\Dictionary::load('/path/to/lindera-ipadic');
 
 // Create a tokenizer
 $tokenizer = new Lindera\Tokenizer($dictionary, Lindera\Mode::normal());
@@ -13424,7 +13428,7 @@ foreach ($tokens as $token) {
 
 $builder = new Lindera\TokenizerBuilder();
 $builder-&gt;setMode(Lindera\Mode::normal());
-$builder-&gt;setDictionary('/path/to/ipadic');
+$builder-&gt;setDictionary('/path/to/lindera-ipadic');
 $tokenizer = $builder-&gt;build();
 
 $tokens = $tokenizer-&gt;tokenize('すもももももももものうち');
@@ -13437,7 +13441,7 @@ foreach ($tokens as $token) {
 <pre><code class="language-php">&lt;?php
 
 $builder = new Lindera\TokenizerBuilder();
-$builder-&gt;setDictionary('/path/to/ipadic');
+$builder-&gt;setDictionary('/path/to/lindera-ipadic');
 $tokenizer = $builder-&gt;build();
 $tokens = $tokenizer-&gt;tokenize('東京タワー');
 
@@ -13456,7 +13460,7 @@ foreach ($tokens as $token) {
 <pre><code class="language-php">&lt;?php
 
 $builder = new Lindera\TokenizerBuilder();
-$builder-&gt;setDictionary('/path/to/ipadic');
+$builder-&gt;setDictionary('/path/to/lindera-ipadic');
 $tokenizer = $builder-&gt;build();
 $results = $tokenizer-&gt;tokenizeNbest('すもももももももものうち', 3);
 
@@ -13900,7 +13904,7 @@ echo $surfaces($tokenizer-&gt;tokenize($text)), "\n";
 <p>Use <code>Lindera\Dictionary::load($uri)</code> to load a system dictionary. Download a pre-built dictionary from <a href="https://github.com/lindera/lindera/releases">GitHub Releases</a> and specify the path to the extracted directory:</p>
 <pre><code class="language-php">&lt;?php
 
-$dictionary = Lindera\Dictionary::load('/path/to/ipadic');
+$dictionary = Lindera\Dictionary::load('/path/to/lindera-ipadic');
 </code></pre>
 <p><strong>Embedded dictionaries (advanced)</strong> -- if you built with an <code>embed-*</code> feature flag, you can load an embedded dictionary:</p>
 <pre><code class="language-php">&lt;?php
@@ -13912,7 +13916,7 @@ $dictionary = Lindera\Dictionary::load('embedded://ipadic');
 one for the system dictionary it is used with:</p>
 <pre><code class="language-php">&lt;?php
 
-$dictionary = Lindera\Dictionary::load('/path/to/ipadic');
+$dictionary = Lindera\Dictionary::load('/path/to/lindera-ipadic');
 $userDict = Lindera\Dictionary::loadUserFor('/path/to/user_dictionary.csv', $dictionary);
 </code></pre>
 <p>A <code>.csv</code> is built with the system dictionary's metadata and checked against
@@ -13925,14 +13929,14 @@ metadata only. A <code>.csv</code> loaded this way is checked when it is combine
 the system dictionary, and the error names the entry by its word id:</p>
 <pre><code class="language-php">&lt;?php
 
-$dictionary = Lindera\Dictionary::load('/path/to/ipadic');
+$dictionary = Lindera\Dictionary::load('/path/to/lindera-ipadic');
 $metadata = $dictionary-&gt;metadata();
 $userDict = Lindera\Dictionary::loadUser('/path/to/user_dictionary.csv', $metadata);
 </code></pre>
 <p>Pass the user dictionary when creating a tokenizer directly:</p>
 <pre><code class="language-php">&lt;?php
 
-$dictionary = Lindera\Dictionary::load('/path/to/ipadic');
+$dictionary = Lindera\Dictionary::load('/path/to/lindera-ipadic');
 $userDict = Lindera\Dictionary::loadUserFor('/path/to/user_dictionary.csv', $dictionary);
 
 $tokenizer = new Lindera\Tokenizer($dictionary, Lindera\Mode::normal(), $userDict);
@@ -13941,7 +13945,7 @@ $tokenizer = new Lindera\Tokenizer($dictionary, Lindera\Mode::normal(), $userDic
 <pre><code class="language-php">&lt;?php
 
 $builder = new Lindera\TokenizerBuilder();
-$builder-&gt;setDictionary('/path/to/ipadic');
+$builder-&gt;setDictionary('/path/to/lindera-ipadic');
 $builder-&gt;setUserDictionary('/path/to/user_dictionary.csv');
 $tokenizer = $builder-&gt;build();
 </code></pre>
@@ -13990,7 +13994,7 @@ Lindera\Dictionary::build(
 with:</p>
 <pre><code class="language-php">&lt;?php
 
-$dictionary = Lindera\Dictionary::load('/path/to/ipadic');
+$dictionary = Lindera\Dictionary::load('/path/to/lindera-ipadic');
 Lindera\Dictionary::buildUserFor('user_words.csv', '/path/to/user_dictionary.bin', $dictionary);
 $userDict = Lindera\Dictionary::loadUserFor('/path/to/user_dictionary.bin', $dictionary);
 </code></pre>
@@ -14075,7 +14079,7 @@ $rules = json_decode($metadata-&gt;toArray()['space_penalty'], true);
 <p>The <code>Lindera\Dictionary</code> object provides metadata accessors:</p>
 <pre><code class="language-php">&lt;?php
 
-$dictionary = Lindera\Dictionary::load('/path/to/ipadic');
+$dictionary = Lindera\Dictionary::load('/path/to/lindera-ipadic');
 echo $dictionary-&gt;metadataName();      // Dictionary name
 echo $dictionary-&gt;metadataEncoding();  // Dictionary encoding
 $metadata = $dictionary-&gt;metadata();   // Full Metadata object
@@ -14437,7 +14441,7 @@ foreach ($tokens as $token) {
 
 if (!await hasDictionary("ipadic")) {
     await downloadDictionary(
-        "https://github.com/lindera/lindera/releases/download/&lt;version&gt;/lindera-ipadic-&lt;version&gt;.zip",
+        "https://github.com/lindera/lindera/releases/download/v&lt;version&gt;/lindera-ipadic-&lt;version&gt;.zip",
         "ipadic",
     );
 }
@@ -14549,7 +14553,7 @@ async function main() {
     // Download dictionary if not cached
     if (!await hasDictionary("ipadic")) {
         await downloadDictionary(
-            "https://github.com/lindera/lindera/releases/download/&lt;version&gt;/lindera-ipadic-&lt;version&gt;.zip",
+            "https://github.com/lindera/lindera/releases/download/v&lt;version&gt;/lindera-ipadic-&lt;version&gt;.zip",
             "ipadic",
         );
     }
@@ -15359,7 +15363,7 @@ async function main() {
     // Download dictionary if not cached
     if (!await hasDictionary("ipadic")) {
         await downloadDictionary(
-            "https://github.com/lindera/lindera/releases/download/&lt;version&gt;/lindera-ipadic-&lt;version&gt;.zip",
+            "https://github.com/lindera/lindera/releases/download/v&lt;version&gt;/lindera-ipadic-&lt;version&gt;.zip",
             "ipadic",
         );
     }
@@ -15435,7 +15439,7 @@ main();
             if (!await hasDictionary("ipadic")) {
                 document.getElementById('output').textContent = 'Downloading dictionary...';
                 await downloadDictionary(
-                    "https://github.com/lindera/lindera/releases/download/&lt;version&gt;/lindera-ipadic-&lt;version&gt;.zip",
+                    "https://github.com/lindera/lindera/releases/download/v&lt;version&gt;/lindera-ipadic-&lt;version&gt;.zip",
                     "ipadic",
                 );
             }
@@ -15658,7 +15662,7 @@ async function main() {
     await __wbg_init();
 
     const DICT_NAME = "ipadic";
-    const DICT_URL = "https://github.com/lindera/lindera/releases/download/&lt;version&gt;/lindera-ipadic-&lt;version&gt;.zip";
+    const DICT_URL = "https://github.com/lindera/lindera/releases/download/v&lt;version&gt;/lindera-ipadic-&lt;version&gt;.zip";
 
     // Download dictionary if not already cached
     if (!await hasDictionary(DICT_NAME)) {
@@ -21477,7 +21481,7 @@ as a separate dependency.</li>
 <p>The recommended approach is to use pre-built dictionaries as external files. Download a dictionary from <a href="https://github.com/lindera/lindera/releases">GitHub Releases</a> and specify its path at runtime:</p>
 <pre><pre class="playground"><code class="language-rust"><span class="boring">#![allow(unused)]
 </span><span class="boring">fn main() {
-</span>let dictionary = load_dictionary("/path/to/ipadic")?;
+</span>let dictionary = load_dictionary("/path/to/lindera-ipadic")?;
 <span class="boring">}</span></code></pre></pre>
 <p>No additional feature flags are required for this usage.</p>
 <h2 id="dictionary-embedding-features-advanced"><a class="header" href="#dictionary-embedding-features-advanced">Dictionary Embedding Features (Advanced)</a></h2>

@@ -184,7 +184,7 @@
 
 builder = Lindera::TokenizerBuilder.new
 builder.set_mode(Lindera::Mode.normal)
-builder.set_dictionary('/path/to/ipadic')
+builder.set_dictionary('/path/to/lindera-ipadic')
 tokenizer = builder.build
 
 tokens = tokenizer.tokenize('関西国際空港限定トートバッグ')
@@ -206,7 +206,7 @@ end
 
 builder = Lindera::TokenizerBuilder.new
 builder.set_mode(Lindera::Mode.normal)
-builder.set_dictionary('/path/to/ipadic')
+builder.set_dictionary('/path/to/lindera-ipadic')
 tokenizer = builder.build
 
 tokens = tokenizer.tokenize('すもももももももものうち')
@@ -219,7 +219,7 @@ end
 <pre><code class="language-ruby">require 'lindera'
 
 builder = Lindera::TokenizerBuilder.new
-builder.set_dictionary('/path/to/ipadic')
+builder.set_dictionary('/path/to/lindera-ipadic')
 tokenizer = builder.build
 
 tokens = tokenizer.tokenize('東京タワー')
@@ -239,7 +239,7 @@ end
 <pre><code class="language-ruby">require 'lindera'
 
 builder = Lindera::TokenizerBuilder.new
-builder.set_dictionary('/path/to/ipadic')
+builder.set_dictionary('/path/to/lindera-ipadic')
 tokenizer = builder.build
 
 results = tokenizer.tokenize_nbest('すもももももももものうち', 3, false, nil)

@@ -206,11 +206,12 @@ PIE does not check the glibc version. On a glibc system older than 2.35 (e.g. Ub
 <h2 id="obtaining-dictionaries"><a class="header" href="#obtaining-dictionaries">Obtaining Dictionaries</a></h2>
 <p>Lindera does not bundle dictionaries with the package. You need to obtain a pre-built dictionary separately.</p>
 <h3 id="download-from-github-releases"><a class="header" href="#download-from-github-releases">Download from GitHub Releases</a></h3>
-<p>Pre-built dictionaries are available on the <a href="https://github.com/lindera/lindera/releases">GitHub Releases</a> page. Download and extract the dictionary archive to a local directory:</p>
+<p>Pre-built dictionaries are available on the <a href="https://github.com/lindera/lindera/releases">GitHub Releases</a> page. Download and extract the dictionary archive; the archive holds one directory, <code>lindera-ipadic</code> for IPADIC:</p>
 <pre><code class="language-bash"># Example: download and extract the IPADIC dictionary
-curl -LO https://github.com/lindera/lindera/releases/download/&lt;version&gt;/lindera-ipadic-&lt;version&gt;.zip
-unzip lindera-ipadic-&lt;version&gt;.zip -d /path/to/ipadic
+curl -LO https://github.com/lindera/lindera/releases/download/v&lt;version&gt;/lindera-ipadic-&lt;version&gt;.zip
+unzip lindera-ipadic-&lt;version&gt;.zip -d /path/to
 </code></pre>
+<p>The dictionary is then <code>/path/to/lindera-ipadic</code>, which is what a program passes to <code>setDictionary</code> or to <code>Lindera\Dictionary::load</code>.</p>
 <h2 id="building-from-source"><a class="header" href="#building-from-source">Building from Source</a></h2>
 <p>Build the lindera-php extension from the project root:</p>
 <pre><code class="language-bash">cargo build -p lindera-php

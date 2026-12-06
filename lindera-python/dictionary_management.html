@@ -183,7 +183,7 @@
 <p>Use <code>load_dictionary(uri)</code> to load a system dictionary. Download a pre-built dictionary from <a href="https://github.com/lindera/lindera/releases">GitHub Releases</a> and specify the path to the extracted directory:</p>
 <pre><code class="language-python">from lindera import load_dictionary
 
-dictionary = load_dictionary("/path/to/ipadic")
+dictionary = load_dictionary("/path/to/lindera-ipadic")
 </code></pre>
 <p><strong>Embedded dictionaries (advanced)</strong> -- if you built with an <code>embed-*</code> feature flag, you can load an embedded dictionary:</p>
 <pre><code class="language-python">dictionary = load_dictionary("embedded://ipadic")
@@ -203,7 +203,7 @@ dictionary and uses its metadata, as in
 one for the system dictionary it is used with:</p>
 <pre><code class="language-python">from lindera import load_dictionary, load_user_dictionary_for
 
-dictionary = load_dictionary("/path/to/ipadic")
+dictionary = load_dictionary("/path/to/lindera-ipadic")
 user_dict = load_user_dictionary_for("/path/to/user_dictionary.csv", dictionary)
 </code></pre>
 <p>A <code>.csv</code> is built with the system dictionary's metadata and checked against
@@ -222,7 +222,7 @@ user_dict = load_user_dictionary("/path/to/user_dictionary.csv", metadata)
 <p>Pass the user dictionary when building a tokenizer:</p>
 <pre><code class="language-python">from lindera import Mode, Tokenizer, load_dictionary, load_user_dictionary_for
 
-dictionary = load_dictionary("/path/to/ipadic")
+dictionary = load_dictionary("/path/to/lindera-ipadic")
 user_dict = load_user_dictionary_for("/path/to/user_dictionary.csv", dictionary)
 
 tokenizer = Tokenizer(dictionary, mode=Mode.normal(), user_dictionary=user_dict)
@@ -232,7 +232,7 @@ tokenizer = Tokenizer(dictionary, mode=Mode.normal(), user_dictionary=user_dict)
 
 tokenizer = (
     TokenizerBuilder()
-    .set_dictionary("/path/to/ipadic")
+    .set_dictionary("/path/to/lindera-ipadic")
     .set_user_dictionary("/path/to/user_dictionary.csv")
     .build()
 )
@@ -261,7 +261,7 @@ build_dictionary(
 with:</p>
 <pre><code class="language-python">from lindera import build_user_dictionary_for, load_dictionary, load_user_dictionary_for
 
-dictionary = load_dictionary("/path/to/ipadic")
+dictionary = load_dictionary("/path/to/lindera-ipadic")
 build_user_dictionary_for("user_words.csv", "/path/to/user_dictionary.bin", dictionary)
 user_dict = load_user_dictionary_for("/path/to/user_dictionary.bin", dictionary)
 </code></pre>

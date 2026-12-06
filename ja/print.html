@@ -439,7 +439,7 @@ v6 からアップグレードする場合は<a href="getting_started/../migrati
 <p>Linderaの実行にはビルド済み辞書が必要です。<a href="https://github.com/lindera/lindera/releases">GitHub Releases</a> から辞書をダウンロードし、読み込み時にそのパスを指定してください：</p>
 <pre><pre class="playground"><code class="language-rust"><span class="boring">#![allow(unused)]
 </span><span class="boring">fn main() {
-</span>let dictionary = load_dictionary("/path/to/ipadic")?;
+</span>let dictionary = load_dictionary("/path/to/lindera-ipadic")?;
 <span class="boring">}</span></code></pre></pre>
 <blockquote>
 <p>[!TIP]
@@ -694,7 +694,7 @@ fn main() -&gt; LinderaResult&lt;()&gt; {
 </code></pre>
 <blockquote>
 <p>[!TIP]
-辞書をバイナリに埋め込みたくない場合は、<a href="https://github.com/lindera/lindera/releases">GitHub Releases</a> からビルド済みIPADIC辞書をダウンロードしてローカルディレクトリ（例: <code>/path/to/ipadic</code>）に展開し、代わりに <code>load_dictionary("/path/to/ipadic")</code> を呼び出してください。この場合、<code>embed-ipadic</code> feature は不要です。詳細は <a href="getting_started/../development/feature_flags.html">Feature フラグ</a> を参照してください。</p>
+辞書をバイナリに埋め込みたくない場合は、<a href="https://github.com/lindera/lindera/releases">GitHub Releases</a> からビルド済みIPADIC辞書をダウンロードして展開し（<code>unzip lindera-ipadic-&lt;version&gt;.zip -d /path/to</code> で <code>/path/to/lindera-ipadic</code> ができます）、代わりに <code>load_dictionary("/path/to/lindera-ipadic")</code> を呼び出してください。この場合、<code>embed-ipadic</code> feature は不要です。詳細は <a href="getting_started/../development/feature_flags.html">Feature フラグ</a> を参照してください。</p>
 </blockquote>
 <p>実行結果は以下のようになります：</p>
 <pre><code class="language-text">text:   関西国際空港限定トートバッグ
@@ -804,7 +804,7 @@ character filter・token filter・<code>Tokenizer</code> API は <code>lindera::
 <pre><pre class="playground"><code class="language-rust"><span class="boring">#![allow(unused)]
 </span><span class="boring">fn main() {
 </span>// ローカルパスから外部辞書を読み込む
-let dictionary = load_dictionary("/path/to/ipadic")?;
+let dictionary = load_dictionary("/path/to/lindera-ipadic")?;
 <span class="boring">}</span></code></pre></pre>
 <blockquote>
 <p>[!TIP]
@@ -5072,11 +5072,11 @@ paired sentences: both 887, first only 4, second only 12, neither 6121, McNemar 
 <p>利用可能な辞書名と保存場所については<a href="lindera-cli/commands.html#download">コマンド</a>を、置いてある辞書の一覧については <a href="lindera-cli/commands.html#list"><code>lindera dictionary list</code></a> を参照してください。</p>
 <p>または、<a href="https://github.com/lindera/lindera/releases">GitHub Releases</a> ページからビルド済み辞書を手動でダウンロードすることもできます：</p>
 <pre><code class="language-shell"># 例: IPADIC 辞書のダウンロードと展開
-% curl -LO https://github.com/lindera/lindera/releases/download/&lt;version&gt;/lindera-ipadic-&lt;version&gt;.zip
-% unzip lindera-ipadic-&lt;version&gt;.zip -d /path/to/ipadic
+% curl -LO https://github.com/lindera/lindera/releases/download/v&lt;version&gt;/lindera-ipadic-&lt;version&gt;.zip
+% unzip lindera-ipadic-&lt;version&gt;.zip -d /path/to
 </code></pre>
-<p>CLI 使用時に展開した辞書パスを指定します（アーカイブには <code>lindera-ipadic</code> ディレクトリが含まれる点に注意）：</p>
-<pre><code class="language-shell">% echo "関西国際空港限定トートバッグ" | lindera tokenize --dict /path/to/ipadic/lindera-ipadic
+<p>アーカイブにはディレクトリが 1 つ入っている（IPADIC なら <code>lindera-ipadic</code>）ので、辞書は <code>/path/to/lindera-ipadic</code> になります。CLI には、このパスを <code>--dict</code> で渡します：</p>
+<pre><code class="language-shell">% echo "関西国際空港限定トートバッグ" | lindera tokenize --dict /path/to/lindera-ipadic
 </code></pre>
 <h2 id="ソースからビルド"><a class="header" href="#ソースからビルド">ソースからビルド</a></h2>
 <h3 id="辞書なしでビルドデフォルト"><a class="header" href="#辞書なしでビルドデフォルト">辞書なしでビルド（デフォルト）</a></h3>
@@ -6390,7 +6390,7 @@ cc -o tokenize lindera-c/examples/tokenize.c $(pkg-config --cflags --libs linder
 <h3 id="github-releases-からのダウンロード"><a class="header" href="#github-releases-からのダウンロード">GitHub Releases からのダウンロード</a></h3>
 <p>ビルド済み辞書は <a href="https://github.com/lindera/lindera/releases">GitHub Releases</a> ページから入手できます。辞書アーカイブをダウンロードして展開してください。アーカイブにはディレクトリが 1 つ入っています（IPADIC なら <code>lindera-ipadic</code>）：</p>
 <pre><code class="language-bash"># 例: IPADIC 辞書のダウンロードと展開
-curl -LO https://github.com/lindera/lindera/releases/download/&lt;version&gt;/lindera-ipadic-&lt;version&gt;.zip
+curl -LO https://github.com/lindera/lindera/releases/download/v&lt;version&gt;/lindera-ipadic-&lt;version&gt;.zip
 unzip lindera-ipadic-&lt;version&gt;.zip -d /path/to
 </code></pre>
 <p>辞書は <code>/path/to/lindera-ipadic</code> になります。プログラムは、このパスを <code>lindera_tokenizer_builder_set_dictionary</code> か <code>lindera_dictionary_load</code> に渡します。</p>
@@ -7781,7 +7781,7 @@ go build -tags lindera_flags
 <p>アーカイブのライブラリは辞書を埋め込んでいません。プログラムは、ディレクトリから辞書を読み込みます。</p>
 <p>ビルド済み辞書は <a href="https://github.com/lindera/lindera/releases">GitHub Releases</a> ページから入手できます。辞書アーカイブをダウンロードして展開してください。アーカイブにはディレクトリが 1 つ入っています（IPADIC なら <code>lindera-ipadic</code>）：</p>
 <pre><code class="language-bash"># 例: IPADIC 辞書のダウンロードと展開
-curl -LO https://github.com/lindera/lindera/releases/download/&lt;version&gt;/lindera-ipadic-&lt;version&gt;.zip
+curl -LO https://github.com/lindera/lindera/releases/download/v&lt;version&gt;/lindera-ipadic-&lt;version&gt;.zip
 unzip lindera-ipadic-&lt;version&gt;.zip -d /path/to
 </code></pre>
 <p>辞書は <code>/path/to/lindera-ipadic</code> になります。プログラムは、このパスを <code>SetDictionary</code> か <code>LoadDictionary</code> に渡します。</p>
@@ -8760,7 +8760,7 @@ catch (LinderaException e) when (e.Kind == LinderaErrorKind.IO)
 <p>パッケージのライブラリは辞書を埋め込んでいません。プログラムは、ディレクトリから辞書を読み込みます。</p>
 <p>ビルド済みの辞書は <a href="https://github.com/lindera/lindera/releases">GitHub Releases</a> のページにあります。辞書のアーカイブをダウンロードして展開します。アーカイブはディレクトリを 1 つ持ち、IPADIC なら <code>lindera-ipadic</code> です：</p>
 <pre><code class="language-bash"># 例: IPADIC 辞書をダウンロードして展開する
-curl -LO https://github.com/lindera/lindera/releases/download/&lt;version&gt;/lindera-ipadic-&lt;version&gt;.zip
+curl -LO https://github.com/lindera/lindera/releases/download/v&lt;version&gt;/lindera-ipadic-&lt;version&gt;.zip
 unzip lindera-ipadic-&lt;version&gt;.zip -d /path/to
 </code></pre>
 <p>辞書は <code>/path/to/lindera-ipadic</code> になり、プログラムはこれを <code>SetDictionary</code> や <code>Dictionary.Load</code> に渡します。</p>
@@ -9534,7 +9534,7 @@ export LINDERA_JAVA_LIBRARY_FILE=/path/to/liblindera_java.so
 <p>jar のネイティブライブラリは辞書を埋め込んでいません。プログラムは、ディレクトリから辞書を読み込みます。</p>
 <p>ビルド済みの辞書は <a href="https://github.com/lindera/lindera/releases">GitHub Releases</a> のページにあります。辞書のアーカイブをダウンロードして展開します。アーカイブはディレクトリを 1 つ持ち、IPADIC なら <code>lindera-ipadic</code> です：</p>
 <pre><code class="language-bash"># 例: IPADIC 辞書をダウンロードして展開する
-curl -LO https://github.com/lindera/lindera/releases/download/&lt;version&gt;/lindera-ipadic-&lt;version&gt;.zip
+curl -LO https://github.com/lindera/lindera/releases/download/v&lt;version&gt;/lindera-ipadic-&lt;version&gt;.zip
 unzip lindera-ipadic-&lt;version&gt;.zip -d /path/to
 </code></pre>
 <p>辞書は <code>/path/to/lindera-ipadic</code> になり、プログラムはこれを <code>setDictionary</code> や <code>Dictionary.load</code> に渡します。</p>
@@ -10153,11 +10153,12 @@ PyPI パッケージには辞書が含まれていません。下記の<a href="
 <h2 id="辞書の入手-5"><a class="header" href="#辞書の入手-5">辞書の入手</a></h2>
 <p>Lindera はパッケージに辞書を同梱していません。ビルド済み辞書を別途入手する必要があります。</p>
 <h3 id="github-releases-からのダウンロード-1"><a class="header" href="#github-releases-からのダウンロード-1">GitHub Releases からのダウンロード</a></h3>
-<p>ビルド済み辞書は <a href="https://github.com/lindera/lindera/releases">GitHub Releases</a> ページから入手できます。辞書アーカイブをダウンロードしてローカルディレクトリに展開してください：</p>
+<p>ビルド済み辞書は <a href="https://github.com/lindera/lindera/releases">GitHub Releases</a> ページから入手できます。辞書アーカイブをダウンロードして展開してください。アーカイブにはディレクトリが 1 つ入っています（IPADIC なら <code>lindera-ipadic</code>）：</p>
 <pre><code class="language-bash"># 例: IPADIC 辞書のダウンロードと展開
-curl -LO https://github.com/lindera/lindera/releases/download/&lt;version&gt;/lindera-ipadic-&lt;version&gt;.zip
-unzip lindera-ipadic-&lt;version&gt;.zip -d /path/to/ipadic
+curl -LO https://github.com/lindera/lindera/releases/download/v&lt;version&gt;/lindera-ipadic-&lt;version&gt;.zip
+unzip lindera-ipadic-&lt;version&gt;.zip -d /path/to
 </code></pre>
+<p>辞書は <code>/path/to/lindera-ipadic</code> になります。プログラムは、このパスを <code>set_dictionary</code> か <code>load_dictionary</code> に渡します。</p>
 <h2 id="ソースからのビルド"><a class="header" href="#ソースからのビルド">ソースからのビルド</a></h2>
 <p>特定の feature フラグを有効にする必要がある場合など、ソースからビルドするには以下の前提条件が必要です：</p>
 <ul>
@@ -10223,7 +10224,7 @@ print(lindera.version())
 
 builder = TokenizerBuilder()
 builder.set_mode(Mode.normal())
-builder.set_dictionary("/path/to/ipadic")
+builder.set_dictionary("/path/to/lindera-ipadic")
 tokenizer = builder.build()
 
 tokens = tokenizer.tokenize("関西国際空港限定トートバッグ")
@@ -10245,7 +10246,7 @@ for token in tokens:
 tokenizer = (
     TokenizerBuilder()
     .set_mode(Mode.normal())
-    .set_dictionary("/path/to/ipadic")
+    .set_dictionary("/path/to/lindera-ipadic")
     .build()
 )
 
@@ -10257,7 +10258,7 @@ for token in tokens:
 <p>各トークンは以下のプロパティを公開しています：</p>
 <pre><code class="language-python">from lindera import TokenizerBuilder
 
-tokenizer = TokenizerBuilder().set_dictionary("/path/to/ipadic").build()
+tokenizer = TokenizerBuilder().set_dictionary("/path/to/lindera-ipadic").build()
 tokens = tokenizer.tokenize("東京タワー")
 
 for token in tokens:
@@ -10273,7 +10274,7 @@ for token in tokens:
 <p>コスト順にランク付けされた複数のトークナイズ候補を取得します：</p>
 <pre><code class="language-python">from lindera import TokenizerBuilder
 
-tokenizer = TokenizerBuilder().set_dictionary("/path/to/ipadic").build()
+tokenizer = TokenizerBuilder().set_dictionary("/path/to/lindera-ipadic").build()
 results = tokenizer.tokenize_nbest("すもももももももものうち", n=3)
 
 for tokens, cost in results:
@@ -10672,7 +10673,7 @@ except ValueError as e:
 <p><code>load_dictionary(uri)</code> を使用してシステム辞書を読み込みます。<a href="https://github.com/lindera/lindera/releases">GitHub Releases</a> からビルド済み辞書をダウンロードし、展開したディレクトリのパスを指定してください：</p>
 <pre><code class="language-python">from lindera import load_dictionary
 
-dictionary = load_dictionary("/path/to/ipadic")
+dictionary = load_dictionary("/path/to/lindera-ipadic")
 </code></pre>
 <p><strong>埋め込み辞書（上級者向け）</strong> -- <code>embed-*</code> feature フラグ付きでビルドした場合、埋め込み辞書を使用できます：</p>
 <pre><code class="language-python">dictionary = load_dictionary("embedded://ipadic")
@@ -10692,7 +10693,7 @@ metadata = dictionary.metadata()       # Metadata オブジェクト全体
 合わせて読み込みます：</p>
 <pre><code class="language-python">from lindera import load_dictionary, load_user_dictionary_for
 
-dictionary = load_dictionary("/path/to/ipadic")
+dictionary = load_dictionary("/path/to/lindera-ipadic")
 user_dict = load_user_dictionary_for("/path/to/user_dictionary.csv", dictionary)
 </code></pre>
 <p><code>.csv</code> はシステム辞書のメタデータでビルドし、ビルドしながら接続コスト行列と
@@ -10710,7 +10711,7 @@ user_dict = load_user_dictionary("/path/to/user_dictionary.csv", metadata)
 <p>トークナイザーのビルド時にユーザー辞書を渡します：</p>
 <pre><code class="language-python">from lindera import Mode, Tokenizer, load_dictionary, load_user_dictionary_for
 
-dictionary = load_dictionary("/path/to/ipadic")
+dictionary = load_dictionary("/path/to/lindera-ipadic")
 user_dict = load_user_dictionary_for("/path/to/user_dictionary.csv", dictionary)
 
 tokenizer = Tokenizer(dictionary, mode=Mode.normal(), user_dictionary=user_dict)
@@ -10720,7 +10721,7 @@ tokenizer = Tokenizer(dictionary, mode=Mode.normal(), user_dictionary=user_dict)
 
 tokenizer = (
     TokenizerBuilder()
-    .set_dictionary("/path/to/ipadic")
+    .set_dictionary("/path/to/lindera-ipadic")
     .set_user_dictionary("/path/to/user_dictionary.csv")
     .build()
 )
@@ -10748,7 +10749,7 @@ build_dictionary(
 <p>組み合わせるシステム辞書に合わせて、CSV ファイルからユーザー辞書をビルドします：</p>
 <pre><code class="language-python">from lindera import build_user_dictionary_for, load_dictionary, load_user_dictionary_for
 
-dictionary = load_dictionary("/path/to/ipadic")
+dictionary = load_dictionary("/path/to/lindera-ipadic")
 build_user_dictionary_for("user_words.csv", "/path/to/user_dictionary.bin", dictionary)
 user_dict = load_user_dictionary_for("/path/to/user_dictionary.bin", dictionary)
 </code></pre>
@@ -11193,11 +11194,12 @@ npm パッケージには辞書が含まれていません。下記の<a href="l
 <h2 id="辞書の入手-6"><a class="header" href="#辞書の入手-6">辞書の入手</a></h2>
 <p>Lindera はパッケージに辞書を同梱していません。ビルド済み辞書を別途入手する必要があります。</p>
 <h3 id="github-releases-からのダウンロード-2"><a class="header" href="#github-releases-からのダウンロード-2">GitHub Releases からのダウンロード</a></h3>
-<p>ビルド済み辞書は <a href="https://github.com/lindera/lindera/releases">GitHub Releases</a> ページから入手できます。辞書アーカイブをダウンロードしてローカルディレクトリに展開してください：</p>
+<p>ビルド済み辞書は <a href="https://github.com/lindera/lindera/releases">GitHub Releases</a> ページから入手できます。辞書アーカイブをダウンロードして展開してください。アーカイブにはディレクトリが 1 つ入っています（IPADIC なら <code>lindera-ipadic</code>）：</p>
 <pre><code class="language-bash"># 例: IPADIC 辞書のダウンロードと展開
-curl -LO https://github.com/lindera/lindera/releases/download/&lt;version&gt;/lindera-ipadic-&lt;version&gt;.zip
-unzip lindera-ipadic-&lt;version&gt;.zip -d /path/to/ipadic
+curl -LO https://github.com/lindera/lindera/releases/download/v&lt;version&gt;/lindera-ipadic-&lt;version&gt;.zip
+unzip lindera-ipadic-&lt;version&gt;.zip -d /path/to
 </code></pre>
+<p>辞書は <code>/path/to/lindera-ipadic</code> になります。プログラムは、このパスを <code>setDictionary</code> か <code>loadDictionary</code> に渡します。</p>
 <h2 id="開発ビルド-1"><a class="header" href="#開発ビルド-1">開発ビルド</a></h2>
 <p>lindera-nodejs をリリースモードでビルドします。<code>npm install</code> は、<code>package.json</code> が版を固定している NAPI-RS CLI（<code>@napi-rs/cli</code>）もインストールし、<code>npm run build</code> はこの CLI を実行します：</p>
 <pre><code class="language-bash">cd lindera-nodejs
@@ -11263,7 +11265,7 @@ console.log(typeof TokenizerBuilder); // "function"
 
 const builder = new TokenizerBuilder();
 builder.setMode(Mode.normal());
-builder.setDictionary("/path/to/ipadic");
+builder.setDictionary("/path/to/lindera-ipadic");
 const tokenizer = builder.build();
 
 const tokens = tokenizer.tokenize("関西国際空港限定トートバッグ");
@@ -11285,7 +11287,7 @@ for (const token of tokens) {
 
 const tokenizer = new TokenizerBuilder()
   .setMode(Mode.normal())
-  .setDictionary("/path/to/ipadic")
+  .setDictionary("/path/to/lindera-ipadic")
   .build();
 
 const tokens = tokenizer.tokenize("すもももももももものうち");
@@ -11299,7 +11301,7 @@ for (const token of tokens) {
 <pre><code class="language-javascript">const { TokenizerBuilder } = require("lindera");
 
 const builder = new TokenizerBuilder();
-builder.setDictionary("/path/to/ipadic");
+builder.setDictionary("/path/to/lindera-ipadic");
 const tokenizer = builder.build();
 
 const tokens = tokenizer.tokenize("東京タワー");
@@ -11318,7 +11320,7 @@ for (const token of tokens) {
 <pre><code class="language-javascript">const { TokenizerBuilder } = require("lindera");
 
 const builder = new TokenizerBuilder();
-builder.setDictionary("/path/to/ipadic");
+builder.setDictionary("/path/to/lindera-ipadic");
 const tokenizer = builder.build();
 
 const results = tokenizer.tokenizeNbest("すもももももももものうち", 3);
@@ -11334,7 +11336,7 @@ import { Mode, TokenizerBuilder } from "lindera";
 
 const builder = new TokenizerBuilder();
 builder.setMode(Mode.normal());
-builder.setDictionary("/path/to/ipadic");
+builder.setDictionary("/path/to/lindera-ipadic");
 const tokenizer = builder.build();
 
 const tokens: Token[] = tokenizer.tokenize("形態素解析");
@@ -11721,7 +11723,7 @@ console.log(surfaces(tokenizer));
 <p><code>loadDictionary(uri)</code> を使用してシステム辞書を読み込みます。<a href="https://github.com/lindera/lindera/releases">GitHub Releases</a> からビルド済み辞書をダウンロードし、展開したディレクトリのパスを指定してください：</p>
 <pre><code class="language-javascript">const { loadDictionary } = require("lindera");
 
-const dictionary = loadDictionary("/path/to/ipadic");
+const dictionary = loadDictionary("/path/to/lindera-ipadic");
 </code></pre>
 <p><strong>埋め込み辞書（上級者向け）</strong> -- <code>embed-*</code> feature フラグ付きでビルドした場合、埋め込み辞書を使用できます：</p>
 <pre><code class="language-javascript">const dictionary = loadDictionary("embedded://ipadic");
@@ -11738,7 +11740,7 @@ console.log(metadata.defaultWordCost);
 合わせて読み込みます：</p>
 <pre><code class="language-javascript">const { loadDictionary, loadUserDictionaryFor } = require("lindera");
 
-const dictionary = loadDictionary("/path/to/ipadic");
+const dictionary = loadDictionary("/path/to/lindera-ipadic");
 const userDict = loadUserDictionaryFor("/path/to/user_dictionary.csv", dictionary);
 </code></pre>
 <p><code>.csv</code> はシステム辞書のメタデータでビルドし、ビルドしながら接続コスト行列と
@@ -11756,7 +11758,7 @@ const userDict = loadUserDictionary("/path/to/user_dictionary.csv", metadata);
 <p>トークナイザーのビルド時にユーザー辞書を渡します：</p>
 <pre><code class="language-javascript">const { Mode, Tokenizer, loadDictionary, loadUserDictionaryFor } = require("lindera");
 
-const dictionary = loadDictionary("/path/to/ipadic");
+const dictionary = loadDictionary("/path/to/lindera-ipadic");
 const userDict = loadUserDictionaryFor("/path/to/user_dictionary.csv", dictionary);
 
 const tokenizer = new Tokenizer(dictionary, Mode.normal(), userDict);
@@ -11765,7 +11767,7 @@ const tokenizer = new Tokenizer(dictionary, Mode.normal(), userDict);
 <pre><code class="language-javascript">const { TokenizerBuilder } = require("lindera");
 
 const builder = new TokenizerBuilder();
-builder.setDictionary("/path/to/ipadic");
+builder.setDictionary("/path/to/lindera-ipadic");
 builder.setUserDictionary("/path/to/user_dictionary.csv");
 const tokenizer = builder.build();
 </code></pre>
@@ -11794,7 +11796,7 @@ buildDictionary("/path/to/mecab-ko-dic", "/path/to/output_dir", metadata);
 <p>組み合わせるシステム辞書に合わせて、CSV ファイルからユーザー辞書をビルドします：</p>
 <pre><code class="language-javascript">const { buildUserDictionaryFor, loadDictionary, loadUserDictionaryFor } = require("lindera");
 
-const dictionary = loadDictionary("/path/to/ipadic");
+const dictionary = loadDictionary("/path/to/lindera-ipadic");
 buildUserDictionaryFor("user_words.csv", "/path/to/user_dictionary.bin", dictionary);
 const userDict = loadUserDictionaryFor("/path/to/user_dictionary.bin", dictionary);
 </code></pre>
@@ -12232,11 +12234,12 @@ lindera v6.1.0 以降を使用してください。v6.1.0 より前に公開さ�
 <h2 id="辞書の入手-7"><a class="header" href="#辞書の入手-7">辞書の入手</a></h2>
 <p>Lindera はパッケージに辞書を同梱していません。ビルド済み辞書を別途入手する必要があります。</p>
 <h3 id="github-releases-からのダウンロード-3"><a class="header" href="#github-releases-からのダウンロード-3">GitHub Releases からのダウンロード</a></h3>
-<p>ビルド済み辞書は <a href="https://github.com/lindera/lindera/releases">GitHub Releases</a> ページから入手できます。辞書アーカイブをダウンロードしてローカルディレクトリに展開してください：</p>
+<p>ビルド済み辞書は <a href="https://github.com/lindera/lindera/releases">GitHub Releases</a> ページから入手できます。辞書アーカイブをダウンロードして展開してください。アーカイブにはディレクトリが 1 つ入っています（IPADIC なら <code>lindera-ipadic</code>）：</p>
 <pre><code class="language-bash"># 例: IPADIC 辞書のダウンロードと展開
-curl -LO https://github.com/lindera/lindera/releases/download/&lt;version&gt;/lindera-ipadic-&lt;version&gt;.zip
-unzip lindera-ipadic-&lt;version&gt;.zip -d /path/to/ipadic
+curl -LO https://github.com/lindera/lindera/releases/download/v&lt;version&gt;/lindera-ipadic-&lt;version&gt;.zip
+unzip lindera-ipadic-&lt;version&gt;.zip -d /path/to
 </code></pre>
+<p>辞書は <code>/path/to/lindera-ipadic</code> になります。プログラムは、このパスを <code>set_dictionary</code> か <code>Lindera.load_dictionary</code> に渡します。</p>
 <h2 id="開発ビルド-2"><a class="header" href="#開発ビルド-2">開発ビルド</a></h2>
 <p>lindera-ruby のネイティブ拡張をリリースモードでビルドします。拡張は Rake が <code>lindera-ruby/lib/lindera/</code> に配置し、gem はインストールしません。<code>lindera-ruby/</code> で <code>bundle exec</code> を付けて実行した Ruby は、ここから拡張を読み込みます：</p>
 <pre><code class="language-bash">cd lindera-ruby
@@ -12304,7 +12307,7 @@ puts Lindera.version
 
 builder = Lindera::TokenizerBuilder.new
 builder.set_mode(Lindera::Mode.normal)
-builder.set_dictionary('/path/to/ipadic')
+builder.set_dictionary('/path/to/lindera-ipadic')
 tokenizer = builder.build
 
 tokens = tokenizer.tokenize('関西国際空港限定トートバッグ')
@@ -12326,7 +12329,7 @@ end
 
 builder = Lindera::TokenizerBuilder.new
 builder.set_mode(Lindera::Mode.normal)
-builder.set_dictionary('/path/to/ipadic')
+builder.set_dictionary('/path/to/lindera-ipadic')
 tokenizer = builder.build
 
 tokens = tokenizer.tokenize('すもももももももものうち')
@@ -12339,7 +12342,7 @@ end
 <pre><code class="language-ruby">require 'lindera'
 
 builder = Lindera::TokenizerBuilder.new
-builder.set_dictionary('/path/to/ipadic')
+builder.set_dictionary('/path/to/lindera-ipadic')
 tokenizer = builder.build
 
 tokens = tokenizer.tokenize('東京タワー')
@@ -12359,7 +12362,7 @@ end
 <pre><code class="language-ruby">require 'lindera'
 
 builder = Lindera::TokenizerBuilder.new
-builder.set_dictionary('/path/to/ipadic')
+builder.set_dictionary('/path/to/lindera-ipadic')
 tokenizer = builder.build
 
 results = tokenizer.tokenize_nbest('すもももももももものうち', 3, false, nil)
@@ -12809,7 +12812,7 @@ field.field_type.to_s  # "surface"
 <p><code>Lindera.load_dictionary(uri)</code> を使用してシステム辞書を読み込みます。<a href="https://github.com/lindera/lindera/releases">GitHub Releases</a> からビルド済み辞書をダウンロードし、展開したディレクトリのパスを指定してください：</p>
 <pre><code class="language-ruby">require 'lindera'
 
-dictionary = Lindera.load_dictionary('/path/to/ipadic')
+dictionary = Lindera.load_dictionary('/path/to/lindera-ipadic')
 </code></pre>
 <p><strong>埋め込み辞書（上級者向け）</strong> -- <code>embed-*</code> feature フラグ付きでビルドした場合、埋め込み辞書を使用できます：</p>
 <pre><code class="language-ruby">dictionary = Lindera.load_dictionary('embedded://ipadic')
@@ -12819,7 +12822,7 @@ dictionary = Lindera.load_dictionary('/path/to/ipadic')
 合わせて読み込みます：</p>
 <pre><code class="language-ruby">require 'lindera'
 
-dictionary = Lindera.load_dictionary('/path/to/ipadic')
+dictionary = Lindera.load_dictionary('/path/to/lindera-ipadic')
 user_dict = Lindera.load_user_dictionary_for('/path/to/user_dictionary.csv', dictionary)
 </code></pre>
 <p><code>.csv</code> はシステム辞書のメタデータでビルドし、ビルドしながら接続コスト行列と
@@ -12831,14 +12834,14 @@ user_dict = Lindera.load_user_dictionary_for('/path/to/user_dictionary.csv', dic
 確認し、エラーは見出し語をその単語 ID で示します：</p>
 <pre><code class="language-ruby">require 'lindera'
 
-dictionary = Lindera.load_dictionary('/path/to/ipadic')
+dictionary = Lindera.load_dictionary('/path/to/lindera-ipadic')
 metadata = dictionary.metadata
 user_dict = Lindera.load_user_dictionary('/path/to/user_dictionary.csv', metadata)
 </code></pre>
 <p>トークナイザーの作成時にユーザー辞書を渡します：</p>
 <pre><code class="language-ruby">require 'lindera'
 
-dictionary = Lindera.load_dictionary('/path/to/ipadic')
+dictionary = Lindera.load_dictionary('/path/to/lindera-ipadic')
 user_dict = Lindera.load_user_dictionary_for('/path/to/user_dictionary.csv', dictionary)
 
 tokenizer = Lindera::Tokenizer.new(dictionary, Lindera::Mode.normal, user_dict)
@@ -12847,7 +12850,7 @@ tokenizer = Lindera::Tokenizer.new(dictionary, Lindera::Mode.normal, user_dict)
 <pre><code class="language-ruby">require 'lindera'
 
 builder = Lindera::TokenizerBuilder.new
-builder.set_dictionary('/path/to/ipadic')
+builder.set_dictionary('/path/to/lindera-ipadic')
 builder.set_user_dictionary('/path/to/user_dictionary.csv')
 tokenizer = builder.build
 </code></pre>
@@ -12870,7 +12873,7 @@ Lindera.build_dictionary('/path/to/mecab-ko-dic', '/path/to/output_dir', metadat
 <p>組み合わせるシステム辞書に合わせて、CSV ファイルからユーザー辞書をビルドします：</p>
 <pre><code class="language-ruby">require 'lindera'
 
-dictionary = Lindera.load_dictionary('/path/to/ipadic')
+dictionary = Lindera.load_dictionary('/path/to/lindera-ipadic')
 Lindera.build_user_dictionary_for('user_words.csv', '/path/to/user_dictionary.bin', dictionary)
 user_dict = Lindera.load_user_dictionary_for('/path/to/user_dictionary.bin', dictionary)
 </code></pre>
@@ -12924,7 +12927,7 @@ metadata = Lindera::Metadata.create_default
 </code></pre>
 <h3 id="辞書からのメタデータ取得"><a class="header" href="#辞書からのメタデータ取得">辞書からのメタデータ取得</a></h3>
 <p>読み込み済みの辞書からメタデータを取得できます：</p>
-<pre><code class="language-ruby">dictionary = Lindera.load_dictionary('/path/to/ipadic')
+<pre><code class="language-ruby">dictionary = Lindera.load_dictionary('/path/to/lindera-ipadic')
 metadata = dictionary.metadata
 </code></pre>
 <h3 id="プロパティ-5"><a class="header" href="#プロパティ-5">プロパティ</a></h3>
@@ -13277,11 +13280,12 @@ PIE は glibc のバージョンを確認しません。glibc 2.35 未満の環�
 <h2 id="辞書の入手-8"><a class="header" href="#辞書の入手-8">辞書の入手</a></h2>
 <p>Lindera はパッケージに辞書を同梱していません。ビルド済み辞書を別途入手する必要があります。</p>
 <h3 id="github-releases-からのダウンロード-4"><a class="header" href="#github-releases-からのダウンロード-4">GitHub Releases からのダウンロード</a></h3>
-<p>ビルド済み辞書は <a href="https://github.com/lindera/lindera/releases">GitHub Releases</a> ページから入手できます。辞書アーカイブをダウンロードしてローカルディレクトリに展開してください：</p>
+<p>ビルド済み辞書は <a href="https://github.com/lindera/lindera/releases">GitHub Releases</a> ページから入手できます。辞書アーカイブをダウンロードして展開してください。アーカイブにはディレクトリが 1 つ入っています（IPADIC なら <code>lindera-ipadic</code>）：</p>
 <pre><code class="language-bash"># 例: IPADIC 辞書のダウンロードと展開
-curl -LO https://github.com/lindera/lindera/releases/download/&lt;version&gt;/lindera-ipadic-&lt;version&gt;.zip
-unzip lindera-ipadic-&lt;version&gt;.zip -d /path/to/ipadic
+curl -LO https://github.com/lindera/lindera/releases/download/v&lt;version&gt;/lindera-ipadic-&lt;version&gt;.zip
+unzip lindera-ipadic-&lt;version&gt;.zip -d /path/to
 </code></pre>
+<p>辞書は <code>/path/to/lindera-ipadic</code> になります。プログラムは、このパスを <code>setDictionary</code> か <code>Lindera\Dictionary::load</code> に渡します。</p>
 <h2 id="ソースからのビルド-2"><a class="header" href="#ソースからのビルド-2">ソースからのビルド</a></h2>
 <p>lindera-php をビルドします：</p>
 <pre><code class="language-bash">cargo build -p lindera-php
@@ -13370,7 +13374,7 @@ parameters:
 <pre><code class="language-php">&lt;?php
 
 // Load the dictionary
-$dictionary = Lindera\Dictionary::load('/path/to/ipadic');
+$dictionary = Lindera\Dictionary::load('/path/to/lindera-ipadic');
 
 // Create a tokenizer
 $tokenizer = new Lindera\Tokenizer($dictionary, Lindera\Mode::normal());
@@ -13395,7 +13399,7 @@ foreach ($tokens as $token) {
 
 $builder = new Lindera\TokenizerBuilder();
 $builder-&gt;setMode(Lindera\Mode::normal());
-$builder-&gt;setDictionary('/path/to/ipadic');
+$builder-&gt;setDictionary('/path/to/lindera-ipadic');
 $tokenizer = $builder-&gt;build();
 
 $tokens = $tokenizer-&gt;tokenize('すもももももももものうち');
@@ -13407,7 +13411,7 @@ foreach ($tokens as $token) {
 <p>各トークンは以下のプロパティを公開しています：</p>
 <pre><code class="language-php">&lt;?php
 
-$dictionary = Lindera\Dictionary::load('/path/to/ipadic');
+$dictionary = Lindera\Dictionary::load('/path/to/lindera-ipadic');
 $tokenizer = new Lindera\Tokenizer($dictionary, Lindera\Mode::normal());
 $tokens = $tokenizer-&gt;tokenize('東京タワー');
 
@@ -13426,7 +13430,7 @@ foreach ($tokens as $token) {
 <pre><code class="language-php">&lt;?php
 
 $builder = new Lindera\TokenizerBuilder();
-$builder-&gt;setDictionary('/path/to/ipadic');
+$builder-&gt;setDictionary('/path/to/lindera-ipadic');
 $tokenizer = $builder-&gt;build();
 
 $results = $tokenizer-&gt;tokenizeNbest('東京都', 3);
@@ -13439,7 +13443,7 @@ foreach ($results as $result) {
 <p>Decompose モードでは、複合語をより小さな単位に分解します：</p>
 <pre><code class="language-php">&lt;?php
 
-$dictionary = Lindera\Dictionary::load('/path/to/ipadic');
+$dictionary = Lindera\Dictionary::load('/path/to/lindera-ipadic');
 $tokenizer = new Lindera\Tokenizer($dictionary, Lindera\Mode::decompose());
 
 $tokens = $tokenizer-&gt;tokenize('関西国際空港限定トートバッグ');
@@ -13853,7 +13857,7 @@ echo $surfaces($tokenizer-&gt;tokenize($text)), "\n";
 <p><code>Lindera\Dictionary::load($uri)</code> を使用してシステム辞書を読み込みます。<a href="https://github.com/lindera/lindera/releases">GitHub Releases</a> からビルド済み辞書をダウンロードし、展開したディレクトリのパスを指定してください：</p>
 <pre><code class="language-php">&lt;?php
 
-$dictionary = Lindera\Dictionary::load('/path/to/ipadic');
+$dictionary = Lindera\Dictionary::load('/path/to/lindera-ipadic');
 </code></pre>
 <p><strong>埋め込み辞書（上級者向け）</strong> -- <code>embed-*</code> feature フラグ付きでビルドした場合、埋め込み辞書を使用できます：</p>
 <pre><code class="language-php">&lt;?php
@@ -13864,7 +13868,7 @@ $dictionary = Lindera\Dictionary::load('embedded://ipadic');
 <p>ユーザー辞書はシステム辞書にカスタム語彙を追加します。<code>Lindera\Dictionary::loadUserFor()</code> を使用して、組み合わせるシステム辞書に合わせて読み込みます。</p>
 <pre><code class="language-php">&lt;?php
 
-$dictionary = Lindera\Dictionary::load('/path/to/ipadic');
+$dictionary = Lindera\Dictionary::load('/path/to/lindera-ipadic');
 $userDictionary = Lindera\Dictionary::loadUserFor('/path/to/user_dictionary.csv', $dictionary);
 </code></pre>
 <p><code>.csv</code> はシステム辞書のメタデータでビルドし、ビルドしながら接続コスト行列と
@@ -13876,14 +13880,14 @@ $userDictionary = Lindera\Dictionary::loadUserFor('/path/to/user_dictionary.csv'
 確認し、エラーは見出し語をその単語 ID で示します：</p>
 <pre><code class="language-php">&lt;?php
 
-$dictionary = Lindera\Dictionary::load('/path/to/ipadic');
+$dictionary = Lindera\Dictionary::load('/path/to/lindera-ipadic');
 $metadata = $dictionary-&gt;metadata();
 $userDictionary = Lindera\Dictionary::loadUser('/path/to/user_dictionary.csv', $metadata);
 </code></pre>
 <p>トークナイザーの作成時にユーザー辞書を渡します：</p>
 <pre><code class="language-php">&lt;?php
 
-$dictionary = Lindera\Dictionary::load('/path/to/ipadic');
+$dictionary = Lindera\Dictionary::load('/path/to/lindera-ipadic');
 $userDictionary = Lindera\Dictionary::loadUserFor('/path/to/user_dictionary.csv', $dictionary);
 
 $tokenizer = new Lindera\Tokenizer($dictionary, Lindera\Mode::normal(), $userDictionary);
@@ -13892,7 +13896,7 @@ $tokenizer = new Lindera\Tokenizer($dictionary, Lindera\Mode::normal(), $userDic
 <pre><code class="language-php">&lt;?php
 
 $builder = new Lindera\TokenizerBuilder();
-$builder-&gt;setDictionary('/path/to/ipadic');
+$builder-&gt;setDictionary('/path/to/lindera-ipadic');
 $builder-&gt;setUserDictionary('/path/to/user_dictionary.csv');
 $tokenizer = $builder-&gt;build();
 </code></pre>
@@ -13954,7 +13958,7 @@ Lindera\Dictionary::build(
 <p>組み合わせるシステム辞書に合わせて、CSV ファイルからユーザー辞書をビルドします：</p>
 <pre><code class="language-php">&lt;?php
 
-$dictionary = Lindera\Dictionary::load('/path/to/ipadic');
+$dictionary = Lindera\Dictionary::load('/path/to/lindera-ipadic');
 Lindera\Dictionary::buildUserFor('user_words.csv', '/path/to/user_dictionary.bin', $dictionary);
 $userDict = Lindera\Dictionary::loadUserFor('/path/to/user_dictionary.bin', $dictionary);
 </code></pre>
@@ -14344,7 +14348,7 @@ foreach ($tokens as $token) {
 
 if (!await hasDictionary("ipadic")) {
     await downloadDictionary(
-        "https://github.com/lindera/lindera/releases/download/&lt;version&gt;/lindera-ipadic-&lt;version&gt;.zip",
+        "https://github.com/lindera/lindera/releases/download/v&lt;version&gt;/lindera-ipadic-&lt;version&gt;.zip",
         "ipadic",
     );
 }
@@ -14418,7 +14422,7 @@ async function main() {
     // キャッシュされていない場合は辞書をダウンロード
     if (!await hasDictionary("ipadic")) {
         await downloadDictionary(
-            "https://github.com/lindera/lindera/releases/download/&lt;version&gt;/lindera-ipadic-&lt;version&gt;.zip",
+            "https://github.com/lindera/lindera/releases/download/v&lt;version&gt;/lindera-ipadic-&lt;version&gt;.zip",
             "ipadic",
         );
     }
@@ -15226,7 +15230,7 @@ async function main() {
     // キャッシュされていない場合は辞書をダウンロード
     if (!await hasDictionary("ipadic")) {
         await downloadDictionary(
-            "https://github.com/lindera/lindera/releases/download/&lt;version&gt;/lindera-ipadic-&lt;version&gt;.zip",
+            "https://github.com/lindera/lindera/releases/download/v&lt;version&gt;/lindera-ipadic-&lt;version&gt;.zip",
             "ipadic",
         );
     }
@@ -15303,7 +15307,7 @@ main();
             if (!await hasDictionary("ipadic")) {
                 document.getElementById('output').textContent = 'Downloading dictionary...';
                 await downloadDictionary(
-                    "https://github.com/lindera/lindera/releases/download/&lt;version&gt;/lindera-ipadic-&lt;version&gt;.zip",
+                    "https://github.com/lindera/lindera/releases/download/v&lt;version&gt;/lindera-ipadic-&lt;version&gt;.zip",
                     "ipadic",
                 );
             }
@@ -15526,7 +15530,7 @@ async function main() {
     await __wbg_init();
 
     const DICT_NAME = "ipadic";
-    const DICT_URL = "https://github.com/lindera/lindera/releases/download/&lt;version&gt;/lindera-ipadic-&lt;version&gt;.zip";
+    const DICT_URL = "https://github.com/lindera/lindera/releases/download/v&lt;version&gt;/lindera-ipadic-&lt;version&gt;.zip";
 
     // キャッシュされていない場合は辞書をダウンロード
     if (!await hasDictionary(DICT_NAME)) {
@@ -21015,7 +21019,7 @@ decompose モードを調整するには <code>Penalty</code> を渡す。実行
 <p>推奨される方法は、ビルド済み辞書を外部ファイルとして使用することです。<a href="https://github.com/lindera/lindera/releases">GitHub Releases</a> から辞書をダウンロードし、実行時にそのパスを指定してください：</p>
 <pre><pre class="playground"><code class="language-rust"><span class="boring">#![allow(unused)]
 </span><span class="boring">fn main() {
-</span>let dictionary = load_dictionary("/path/to/ipadic")?;
+</span>let dictionary = load_dictionary("/path/to/lindera-ipadic")?;
 <span class="boring">}</span></code></pre></pre>
 <p>この使用方法では、追加の feature フラグは不要です。</p>
 <h2 id="辞書埋め込み-feature上級者向け"><a class="header" href="#辞書埋め込み-feature上級者向け">辞書埋め込み Feature（上級者向け）</a></h2>

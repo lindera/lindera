@@ -211,7 +211,7 @@ fn main() -&gt; LinderaResult&lt;()&gt; {
 </code></pre>
 <blockquote>
 <p>[!TIP]
-If you prefer not to embed the dictionary into the binary, download a pre-built IPADIC dictionary from <a href="https://github.com/lindera/lindera/releases">GitHub Releases</a>, extract it to a local directory (e.g., <code>/path/to/ipadic</code>), and call <code>load_dictionary("/path/to/ipadic")</code> instead — no <code>embed-ipadic</code> feature needed in that case. See <a href="../development/feature_flags.html">Feature Flags</a> for details.</p>
+If you prefer not to embed the dictionary into the binary, download a pre-built IPADIC dictionary from <a href="https://github.com/lindera/lindera/releases">GitHub Releases</a>, extract it (<code>unzip lindera-ipadic-&lt;version&gt;.zip -d /path/to</code> makes the directory <code>/path/to/lindera-ipadic</code>), and call <code>load_dictionary("/path/to/lindera-ipadic")</code> instead — no <code>embed-ipadic</code> feature needed in that case. See <a href="../development/feature_flags.html">Feature Flags</a> for details.</p>
 </blockquote>
 <p>You can see the result as follows:</p>
 <pre><code class="language-text">text:   関西国際空港限定トートバッグ

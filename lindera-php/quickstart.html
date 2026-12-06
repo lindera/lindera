@@ -183,7 +183,7 @@
 <pre><code class="language-php">&lt;?php
 
 // Load the dictionary
-$dictionary = Lindera\Dictionary::load('/path/to/ipadic');
+$dictionary = Lindera\Dictionary::load('/path/to/lindera-ipadic');
 
 // Create a tokenizer
 $tokenizer = new Lindera\Tokenizer($dictionary, Lindera\Mode::normal());
@@ -208,7 +208,7 @@ foreach ($tokens as $token) {
 
 $builder = new Lindera\TokenizerBuilder();
 $builder-&gt;setMode(Lindera\Mode::normal());
-$builder-&gt;setDictionary('/path/to/ipadic');
+$builder-&gt;setDictionary('/path/to/lindera-ipadic');
 $tokenizer = $builder-&gt;build();
 
 $tokens = $tokenizer-&gt;tokenize('すもももももももものうち');
@@ -221,7 +221,7 @@ foreach ($tokens as $token) {
 <pre><code class="language-php">&lt;?php
 
 $builder = new Lindera\TokenizerBuilder();
-$builder-&gt;setDictionary('/path/to/ipadic');
+$builder-&gt;setDictionary('/path/to/lindera-ipadic');
 $tokenizer = $builder-&gt;build();
 $tokens = $tokenizer-&gt;tokenize('東京タワー');
 
@@ -240,7 +240,7 @@ foreach ($tokens as $token) {
 <pre><code class="language-php">&lt;?php
 
 $builder = new Lindera\TokenizerBuilder();
-$builder-&gt;setDictionary('/path/to/ipadic');
+$builder-&gt;setDictionary('/path/to/lindera-ipadic');
 $tokenizer = $builder-&gt;build();
 $results = $tokenizer-&gt;tokenizeNbest('すもももももももものうち', 3);
 

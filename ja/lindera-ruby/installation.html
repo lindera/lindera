@@ -201,11 +201,12 @@ lindera v6.1.0 以降を使用してください。v6.1.0 より前に公開さ�
 <h2 id="辞書の入手"><a class="header" href="#辞書の入手">辞書の入手</a></h2>
 <p>Lindera はパッケージに辞書を同梱していません。ビルド済み辞書を別途入手する必要があります。</p>
 <h3 id="github-releases-からのダウンロード"><a class="header" href="#github-releases-からのダウンロード">GitHub Releases からのダウンロード</a></h3>
-<p>ビルド済み辞書は <a href="https://github.com/lindera/lindera/releases">GitHub Releases</a> ページから入手できます。辞書アーカイブをダウンロードしてローカルディレクトリに展開してください：</p>
+<p>ビルド済み辞書は <a href="https://github.com/lindera/lindera/releases">GitHub Releases</a> ページから入手できます。辞書アーカイブをダウンロードして展開してください。アーカイブにはディレクトリが 1 つ入っています（IPADIC なら <code>lindera-ipadic</code>）：</p>
 <pre><code class="language-bash"># 例: IPADIC 辞書のダウンロードと展開
-curl -LO https://github.com/lindera/lindera/releases/download/&lt;version&gt;/lindera-ipadic-&lt;version&gt;.zip
-unzip lindera-ipadic-&lt;version&gt;.zip -d /path/to/ipadic
+curl -LO https://github.com/lindera/lindera/releases/download/v&lt;version&gt;/lindera-ipadic-&lt;version&gt;.zip
+unzip lindera-ipadic-&lt;version&gt;.zip -d /path/to
 </code></pre>
+<p>辞書は <code>/path/to/lindera-ipadic</code> になります。プログラムは、このパスを <code>set_dictionary</code> か <code>Lindera.load_dictionary</code> に渡します。</p>
 <h2 id="開発ビルド"><a class="header" href="#開発ビルド">開発ビルド</a></h2>
 <p>lindera-ruby のネイティブ拡張をリリースモードでビルドします。拡張は Rake が <code>lindera-ruby/lib/lindera/</code> に配置し、gem はインストールしません。<code>lindera-ruby/</code> で <code>bundle exec</code> を付けて実行した Ruby は、ここから拡張を読み込みます：</p>
 <pre><code class="language-bash">cd lindera-ruby

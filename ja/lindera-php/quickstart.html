@@ -183,7 +183,7 @@
 <pre><code class="language-php">&lt;?php
 
 // Load the dictionary
-$dictionary = Lindera\Dictionary::load('/path/to/ipadic');
+$dictionary = Lindera\Dictionary::load('/path/to/lindera-ipadic');
 
 // Create a tokenizer
 $tokenizer = new Lindera\Tokenizer($dictionary, Lindera\Mode::normal());
@@ -208,7 +208,7 @@ foreach ($tokens as $token) {
 
 $builder = new Lindera\TokenizerBuilder();
 $builder-&gt;setMode(Lindera\Mode::normal());
-$builder-&gt;setDictionary('/path/to/ipadic');
+$builder-&gt;setDictionary('/path/to/lindera-ipadic');
 $tokenizer = $builder-&gt;build();
 
 $tokens = $tokenizer-&gt;tokenize('すもももももももものうち');
@@ -220,7 +220,7 @@ foreach ($tokens as $token) {
 <p>各トークンは以下のプロパティを公開しています：</p>
 <pre><code class="language-php">&lt;?php
 
-$dictionary = Lindera\Dictionary::load('/path/to/ipadic');
+$dictionary = Lindera\Dictionary::load('/path/to/lindera-ipadic');
 $tokenizer = new Lindera\Tokenizer($dictionary, Lindera\Mode::normal());
 $tokens = $tokenizer-&gt;tokenize('東京タワー');
 
@@ -239,7 +239,7 @@ foreach ($tokens as $token) {
 <pre><code class="language-php">&lt;?php
 
 $builder = new Lindera\TokenizerBuilder();
-$builder-&gt;setDictionary('/path/to/ipadic');
+$builder-&gt;setDictionary('/path/to/lindera-ipadic');
 $tokenizer = $builder-&gt;build();
 
 $results = $tokenizer-&gt;tokenizeNbest('東京都', 3);
@@ -252,7 +252,7 @@ foreach ($results as $result) {
 <p>Decompose モードでは、複合語をより小さな単位に分解します：</p>
 <pre><code class="language-php">&lt;?php
 
-$dictionary = Lindera\Dictionary::load('/path/to/ipadic');
+$dictionary = Lindera\Dictionary::load('/path/to/lindera-ipadic');
 $tokenizer = new Lindera\Tokenizer($dictionary, Lindera\Mode::decompose());
 
 $tokens = $tokenizer-&gt;tokenize('関西国際空港限定トートバッグ');

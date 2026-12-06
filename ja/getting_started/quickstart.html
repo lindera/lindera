@@ -211,7 +211,7 @@ fn main() -&gt; LinderaResult&lt;()&gt; {
 </code></pre>
 <blockquote>
 <p>[!TIP]
-辞書をバイナリに埋め込みたくない場合は、<a href="https://github.com/lindera/lindera/releases">GitHub Releases</a> からビルド済みIPADIC辞書をダウンロードしてローカルディレクトリ（例: <code>/path/to/ipadic</code>）に展開し、代わりに <code>load_dictionary("/path/to/ipadic")</code> を呼び出してください。この場合、<code>embed-ipadic</code> feature は不要です。詳細は <a href="../development/feature_flags.html">Feature フラグ</a> を参照してください。</p>
+辞書をバイナリに埋め込みたくない場合は、<a href="https://github.com/lindera/lindera/releases">GitHub Releases</a> からビルド済みIPADIC辞書をダウンロードして展開し（<code>unzip lindera-ipadic-&lt;version&gt;.zip -d /path/to</code> で <code>/path/to/lindera-ipadic</code> ができます）、代わりに <code>load_dictionary("/path/to/lindera-ipadic")</code> を呼び出してください。この場合、<code>embed-ipadic</code> feature は不要です。詳細は <a href="../development/feature_flags.html">Feature フラグ</a> を参照してください。</p>
 </blockquote>
 <p>実行結果は以下のようになります：</p>
 <pre><code class="language-text">text:   関西国際空港限定トートバッグ

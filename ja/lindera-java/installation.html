@@ -232,7 +232,7 @@ export LINDERA_JAVA_LIBRARY_FILE=/path/to/liblindera_java.so
 <p>jar のネイティブライブラリは辞書を埋め込んでいません。プログラムは、ディレクトリから辞書を読み込みます。</p>
 <p>ビルド済みの辞書は <a href="https://github.com/lindera/lindera/releases">GitHub Releases</a> のページにあります。辞書のアーカイブをダウンロードして展開します。アーカイブはディレクトリを 1 つ持ち、IPADIC なら <code>lindera-ipadic</code> です：</p>
 <pre><code class="language-bash"># 例: IPADIC 辞書をダウンロードして展開する
-curl -LO https://github.com/lindera/lindera/releases/download/&lt;version&gt;/lindera-ipadic-&lt;version&gt;.zip
+curl -LO https://github.com/lindera/lindera/releases/download/v&lt;version&gt;/lindera-ipadic-&lt;version&gt;.zip
 unzip lindera-ipadic-&lt;version&gt;.zip -d /path/to
 </code></pre>
 <p>辞書は <code>/path/to/lindera-ipadic</code> になり、プログラムはこれを <code>setDictionary</code> や <code>Dictionary.load</code> に渡します。</p>

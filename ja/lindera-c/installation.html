@@ -246,7 +246,7 @@ cc -o tokenize lindera-c/examples/tokenize.c $(pkg-config --cflags --libs linder
 <h3 id="github-releases-からのダウンロード"><a class="header" href="#github-releases-からのダウンロード">GitHub Releases からのダウンロード</a></h3>
 <p>ビルド済み辞書は <a href="https://github.com/lindera/lindera/releases">GitHub Releases</a> ページから入手できます。辞書アーカイブをダウンロードして展開してください。アーカイブにはディレクトリが 1 つ入っています（IPADIC なら <code>lindera-ipadic</code>）：</p>
 <pre><code class="language-bash"># 例: IPADIC 辞書のダウンロードと展開
-curl -LO https://github.com/lindera/lindera/releases/download/&lt;version&gt;/lindera-ipadic-&lt;version&gt;.zip
+curl -LO https://github.com/lindera/lindera/releases/download/v&lt;version&gt;/lindera-ipadic-&lt;version&gt;.zip
 unzip lindera-ipadic-&lt;version&gt;.zip -d /path/to
 </code></pre>
 <p>辞書は <code>/path/to/lindera-ipadic</code> になります。プログラムは、このパスを <code>lindera_tokenizer_builder_set_dictionary</code> か <code>lindera_dictionary_load</code> に渡します。</p>

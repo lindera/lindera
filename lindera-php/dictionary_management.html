@@ -183,7 +183,7 @@
 <p>Use <code>Lindera\Dictionary::load($uri)</code> to load a system dictionary. Download a pre-built dictionary from <a href="https://github.com/lindera/lindera/releases">GitHub Releases</a> and specify the path to the extracted directory:</p>
 <pre><code class="language-php">&lt;?php
 
-$dictionary = Lindera\Dictionary::load('/path/to/ipadic');
+$dictionary = Lindera\Dictionary::load('/path/to/lindera-ipadic');
 </code></pre>
 <p><strong>Embedded dictionaries (advanced)</strong> -- if you built with an <code>embed-*</code> feature flag, you can load an embedded dictionary:</p>
 <pre><code class="language-php">&lt;?php
@@ -195,7 +195,7 @@ $dictionary = Lindera\Dictionary::load('embedded://ipadic');
 one for the system dictionary it is used with:</p>
 <pre><code class="language-php">&lt;?php
 
-$dictionary = Lindera\Dictionary::load('/path/to/ipadic');
+$dictionary = Lindera\Dictionary::load('/path/to/lindera-ipadic');
 $userDict = Lindera\Dictionary::loadUserFor('/path/to/user_dictionary.csv', $dictionary);
 </code></pre>
 <p>A <code>.csv</code> is built with the system dictionary's metadata and checked against
@@ -208,14 +208,14 @@ metadata only. A <code>.csv</code> loaded this way is checked when it is combine
 the system dictionary, and the error names the entry by its word id:</p>
 <pre><code class="language-php">&lt;?php
 
-$dictionary = Lindera\Dictionary::load('/path/to/ipadic');
+$dictionary = Lindera\Dictionary::load('/path/to/lindera-ipadic');
 $metadata = $dictionary-&gt;metadata();
 $userDict = Lindera\Dictionary::loadUser('/path/to/user_dictionary.csv', $metadata);
 </code></pre>
 <p>Pass the user dictionary when creating a tokenizer directly:</p>
 <pre><code class="language-php">&lt;?php
 
-$dictionary = Lindera\Dictionary::load('/path/to/ipadic');
+$dictionary = Lindera\Dictionary::load('/path/to/lindera-ipadic');
 $userDict = Lindera\Dictionary::loadUserFor('/path/to/user_dictionary.csv', $dictionary);
 
 $tokenizer = new Lindera\Tokenizer($dictionary, Lindera\Mode::normal(), $userDict);
@@ -224,7 +224,7 @@ $tokenizer = new Lindera\Tokenizer($dictionary, Lindera\Mode::normal(), $userDic
 <pre><code class="language-php">&lt;?php
 
 $builder = new Lindera\TokenizerBuilder();
-$builder-&gt;setDictionary('/path/to/ipadic');
+$builder-&gt;setDictionary('/path/to/lindera-ipadic');
 $builder-&gt;setUserDictionary('/path/to/user_dictionary.csv');
 $tokenizer = $builder-&gt;build();
 </code></pre>
@@ -273,7 +273,7 @@ Lindera\Dictionary::build(
 with:</p>
 <pre><code class="language-php">&lt;?php
 
-$dictionary = Lindera\Dictionary::load('/path/to/ipadic');
+$dictionary = Lindera\Dictionary::load('/path/to/lindera-ipadic');
 Lindera\Dictionary::buildUserFor('user_words.csv', '/path/to/user_dictionary.bin', $dictionary);
 $userDict = Lindera\Dictionary::loadUserFor('/path/to/user_dictionary.bin', $dictionary);
 </code></pre>
@@ -358,7 +358,7 @@ $rules = json_decode($metadata-&gt;toArray()['space_penalty'], true);
 <p>The <code>Lindera\Dictionary</code> object provides metadata accessors:</p>
 <pre><code class="language-php">&lt;?php
 
-$dictionary = Lindera\Dictionary::load('/path/to/ipadic');
+$dictionary = Lindera\Dictionary::load('/path/to/lindera-ipadic');
 echo $dictionary-&gt;metadataName();      // Dictionary name
 echo $dictionary-&gt;metadataEncoding();  // Dictionary encoding
 $metadata = $dictionary-&gt;metadata();   // Full Metadata object

@@ -194,11 +194,11 @@
 <p>利用可能な辞書名と保存場所については<a href="commands.html#download">コマンド</a>を、置いてある辞書の一覧については <a href="commands.html#list"><code>lindera dictionary list</code></a> を参照してください。</p>
 <p>または、<a href="https://github.com/lindera/lindera/releases">GitHub Releases</a> ページからビルド済み辞書を手動でダウンロードすることもできます：</p>
 <pre><code class="language-shell"># 例: IPADIC 辞書のダウンロードと展開
-% curl -LO https://github.com/lindera/lindera/releases/download/&lt;version&gt;/lindera-ipadic-&lt;version&gt;.zip
-% unzip lindera-ipadic-&lt;version&gt;.zip -d /path/to/ipadic
+% curl -LO https://github.com/lindera/lindera/releases/download/v&lt;version&gt;/lindera-ipadic-&lt;version&gt;.zip
+% unzip lindera-ipadic-&lt;version&gt;.zip -d /path/to
 </code></pre>
-<p>CLI 使用時に展開した辞書パスを指定します（アーカイブには <code>lindera-ipadic</code> ディレクトリが含まれる点に注意）：</p>
-<pre><code class="language-shell">% echo "関西国際空港限定トートバッグ" | lindera tokenize --dict /path/to/ipadic/lindera-ipadic
+<p>アーカイブにはディレクトリが 1 つ入っている（IPADIC なら <code>lindera-ipadic</code>）ので、辞書は <code>/path/to/lindera-ipadic</code> になります。CLI には、このパスを <code>--dict</code> で渡します：</p>
+<pre><code class="language-shell">% echo "関西国際空港限定トートバッグ" | lindera tokenize --dict /path/to/lindera-ipadic
 </code></pre>
 <h2 id="ソースからビルド"><a class="header" href="#ソースからビルド">ソースからビルド</a></h2>
 <h3 id="辞書なしでビルドデフォルト"><a class="header" href="#辞書なしでビルドデフォルト">辞書なしでビルド（デフォルト）</a></h3>

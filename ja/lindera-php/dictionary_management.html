@@ -183,7 +183,7 @@
 <p><code>Lindera\Dictionary::load($uri)</code> を使用してシステム辞書を読み込みます。<a href="https://github.com/lindera/lindera/releases">GitHub Releases</a> からビルド済み辞書をダウンロードし、展開したディレクトリのパスを指定してください：</p>
 <pre><code class="language-php">&lt;?php
 
-$dictionary = Lindera\Dictionary::load('/path/to/ipadic');
+$dictionary = Lindera\Dictionary::load('/path/to/lindera-ipadic');
 </code></pre>
 <p><strong>埋め込み辞書（上級者向け）</strong> -- <code>embed-*</code> feature フラグ付きでビルドした場合、埋め込み辞書を使用できます：</p>
 <pre><code class="language-php">&lt;?php
@@ -194,7 +194,7 @@ $dictionary = Lindera\Dictionary::load('embedded://ipadic');
 <p>ユーザー辞書はシステム辞書にカスタム語彙を追加します。<code>Lindera\Dictionary::loadUserFor()</code> を使用して、組み合わせるシステム辞書に合わせて読み込みます。</p>
 <pre><code class="language-php">&lt;?php
 
-$dictionary = Lindera\Dictionary::load('/path/to/ipadic');
+$dictionary = Lindera\Dictionary::load('/path/to/lindera-ipadic');
 $userDictionary = Lindera\Dictionary::loadUserFor('/path/to/user_dictionary.csv', $dictionary);
 </code></pre>
 <p><code>.csv</code> はシステム辞書のメタデータでビルドし、ビルドしながら接続コスト行列と
@@ -206,14 +206,14 @@ $userDictionary = Lindera\Dictionary::loadUserFor('/path/to/user_dictionary.csv'
 確認し、エラーは見出し語をその単語 ID で示します：</p>
 <pre><code class="language-php">&lt;?php
 
-$dictionary = Lindera\Dictionary::load('/path/to/ipadic');
+$dictionary = Lindera\Dictionary::load('/path/to/lindera-ipadic');
 $metadata = $dictionary-&gt;metadata();
 $userDictionary = Lindera\Dictionary::loadUser('/path/to/user_dictionary.csv', $metadata);
 </code></pre>
 <p>トークナイザーの作成時にユーザー辞書を渡します：</p>
 <pre><code class="language-php">&lt;?php
 
-$dictionary = Lindera\Dictionary::load('/path/to/ipadic');
+$dictionary = Lindera\Dictionary::load('/path/to/lindera-ipadic');
 $userDictionary = Lindera\Dictionary::loadUserFor('/path/to/user_dictionary.csv', $dictionary);
 
 $tokenizer = new Lindera\Tokenizer($dictionary, Lindera\Mode::normal(), $userDictionary);
@@ -222,7 +222,7 @@ $tokenizer = new Lindera\Tokenizer($dictionary, Lindera\Mode::normal(), $userDic
 <pre><code class="language-php">&lt;?php
 
 $builder = new Lindera\TokenizerBuilder();
-$builder-&gt;setDictionary('/path/to/ipadic');
+$builder-&gt;setDictionary('/path/to/lindera-ipadic');
 $builder-&gt;setUserDictionary('/path/to/user_dictionary.csv');
 $tokenizer = $builder-&gt;build();
 </code></pre>
@@ -284,7 +284,7 @@ Lindera\Dictionary::build(
 <p>組み合わせるシステム辞書に合わせて、CSV ファイルからユーザー辞書をビルドします：</p>
 <pre><code class="language-php">&lt;?php
 
-$dictionary = Lindera\Dictionary::load('/path/to/ipadic');
+$dictionary = Lindera\Dictionary::load('/path/to/lindera-ipadic');
 Lindera\Dictionary::buildUserFor('user_words.csv', '/path/to/user_dictionary.bin', $dictionary);
 $userDict = Lindera\Dictionary::loadUserFor('/path/to/user_dictionary.bin', $dictionary);
 </code></pre>

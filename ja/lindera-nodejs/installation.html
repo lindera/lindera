@@ -196,11 +196,12 @@ npm パッケージには辞書が含まれていません。下記の<a href="#
 <h2 id="辞書の入手"><a class="header" href="#辞書の入手">辞書の入手</a></h2>
 <p>Lindera はパッケージに辞書を同梱していません。ビルド済み辞書を別途入手する必要があります。</p>
 <h3 id="github-releases-からのダウンロード"><a class="header" href="#github-releases-からのダウンロード">GitHub Releases からのダウンロード</a></h3>
-<p>ビルド済み辞書は <a href="https://github.com/lindera/lindera/releases">GitHub Releases</a> ページから入手できます。辞書アーカイブをダウンロードしてローカルディレクトリに展開してください：</p>
+<p>ビルド済み辞書は <a href="https://github.com/lindera/lindera/releases">GitHub Releases</a> ページから入手できます。辞書アーカイブをダウンロードして展開してください。アーカイブにはディレクトリが 1 つ入っています（IPADIC なら <code>lindera-ipadic</code>）：</p>
 <pre><code class="language-bash"># 例: IPADIC 辞書のダウンロードと展開
-curl -LO https://github.com/lindera/lindera/releases/download/&lt;version&gt;/lindera-ipadic-&lt;version&gt;.zip
-unzip lindera-ipadic-&lt;version&gt;.zip -d /path/to/ipadic
+curl -LO https://github.com/lindera/lindera/releases/download/v&lt;version&gt;/lindera-ipadic-&lt;version&gt;.zip
+unzip lindera-ipadic-&lt;version&gt;.zip -d /path/to
 </code></pre>
+<p>辞書は <code>/path/to/lindera-ipadic</code> になります。プログラムは、このパスを <code>setDictionary</code> か <code>loadDictionary</code> に渡します。</p>
 <h2 id="開発ビルド"><a class="header" href="#開発ビルド">開発ビルド</a></h2>
 <p>lindera-nodejs をリリースモードでビルドします。<code>npm install</code> は、<code>package.json</code> が版を固定している NAPI-RS CLI（<code>@napi-rs/cli</code>）もインストールし、<code>npm run build</code> はこの CLI を実行します：</p>
 <pre><code class="language-bash">cd lindera-nodejs

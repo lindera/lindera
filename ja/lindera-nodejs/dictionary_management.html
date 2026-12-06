@@ -183,7 +183,7 @@
 <p><code>loadDictionary(uri)</code> を使用してシステム辞書を読み込みます。<a href="https://github.com/lindera/lindera/releases">GitHub Releases</a> からビルド済み辞書をダウンロードし、展開したディレクトリのパスを指定してください：</p>
 <pre><code class="language-javascript">const { loadDictionary } = require("lindera");
 
-const dictionary = loadDictionary("/path/to/ipadic");
+const dictionary = loadDictionary("/path/to/lindera-ipadic");
 </code></pre>
 <p><strong>埋め込み辞書（上級者向け）</strong> -- <code>embed-*</code> feature フラグ付きでビルドした場合、埋め込み辞書を使用できます：</p>
 <pre><code class="language-javascript">const dictionary = loadDictionary("embedded://ipadic");
@@ -200,7 +200,7 @@ console.log(metadata.defaultWordCost);
 合わせて読み込みます：</p>
 <pre><code class="language-javascript">const { loadDictionary, loadUserDictionaryFor } = require("lindera");
 
-const dictionary = loadDictionary("/path/to/ipadic");
+const dictionary = loadDictionary("/path/to/lindera-ipadic");
 const userDict = loadUserDictionaryFor("/path/to/user_dictionary.csv", dictionary);
 </code></pre>
 <p><code>.csv</code> はシステム辞書のメタデータでビルドし、ビルドしながら接続コスト行列と
@@ -218,7 +218,7 @@ const userDict = loadUserDictionary("/path/to/user_dictionary.csv", metadata);
 <p>トークナイザーのビルド時にユーザー辞書を渡します：</p>
 <pre><code class="language-javascript">const { Mode, Tokenizer, loadDictionary, loadUserDictionaryFor } = require("lindera");
 
-const dictionary = loadDictionary("/path/to/ipadic");
+const dictionary = loadDictionary("/path/to/lindera-ipadic");
 const userDict = loadUserDictionaryFor("/path/to/user_dictionary.csv", dictionary);
 
 const tokenizer = new Tokenizer(dictionary, Mode.normal(), userDict);
@@ -227,7 +227,7 @@ const tokenizer = new Tokenizer(dictionary, Mode.normal(), userDict);
 <pre><code class="language-javascript">const { TokenizerBuilder } = require("lindera");
 
 const builder = new TokenizerBuilder();
-builder.setDictionary("/path/to/ipadic");
+builder.setDictionary("/path/to/lindera-ipadic");
 builder.setUserDictionary("/path/to/user_dictionary.csv");
 const tokenizer = builder.build();
 </code></pre>
@@ -256,7 +256,7 @@ buildDictionary("/path/to/mecab-ko-dic", "/path/to/output_dir", metadata);
 <p>組み合わせるシステム辞書に合わせて、CSV ファイルからユーザー辞書をビルドします：</p>
 <pre><code class="language-javascript">const { buildUserDictionaryFor, loadDictionary, loadUserDictionaryFor } = require("lindera");
 
-const dictionary = loadDictionary("/path/to/ipadic");
+const dictionary = loadDictionary("/path/to/lindera-ipadic");
 buildUserDictionaryFor("user_words.csv", "/path/to/user_dictionary.bin", dictionary);
 const userDict = loadUserDictionaryFor("/path/to/user_dictionary.bin", dictionary);
 </code></pre>
