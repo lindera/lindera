@@ -21,7 +21,7 @@ Pre-built dictionaries are available for download from [GitHub Releases](https:/
 
 ```rust
 // Load an external dictionary from a local path
-let dictionary = load_dictionary("/path/to/ipadic")?;
+let dictionary = load_dictionary("/path/to/lindera-ipadic")?;
 ```
 
 > [!TIP]

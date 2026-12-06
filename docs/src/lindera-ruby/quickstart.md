@@ -11,7 +11,7 @@ require 'lindera'
 
 builder = Lindera::TokenizerBuilder.new
 builder.set_mode(Lindera::Mode.normal)
-builder.set_dictionary('/path/to/ipadic')
+builder.set_dictionary('/path/to/lindera-ipadic')
 tokenizer = builder.build
 
 tokens = tokenizer.tokenize('関西国際空港限定トートバッグ')
@@ -39,7 +39,7 @@ require 'lindera'
 
 builder = Lindera::TokenizerBuilder.new
 builder.set_mode(Lindera::Mode.normal)
-builder.set_dictionary('/path/to/ipadic')
+builder.set_dictionary('/path/to/lindera-ipadic')
 tokenizer = builder.build
 
 tokens = tokenizer.tokenize('すもももももももものうち')
@@ -56,7 +56,7 @@ Each token exposes the following properties:
 require 'lindera'
 
 builder = Lindera::TokenizerBuilder.new
-builder.set_dictionary('/path/to/ipadic')
+builder.set_dictionary('/path/to/lindera-ipadic')
 tokenizer = builder.build
 
 tokens = tokenizer.tokenize('東京タワー')
@@ -80,7 +80,7 @@ Retrieve multiple tokenization candidates ranked by cost:
 require 'lindera'
 
 builder = Lindera::TokenizerBuilder.new
-builder.set_dictionary('/path/to/ipadic')
+builder.set_dictionary('/path/to/lindera-ipadic')
 tokenizer = builder.build
 
 results = tokenizer.tokenize_nbest('すもももももももものうち', 3, false, nil)

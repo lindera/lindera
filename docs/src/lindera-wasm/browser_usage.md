@@ -17,7 +17,7 @@ async function main() {
     // Download dictionary if not cached
     if (!await hasDictionary("ipadic")) {
         await downloadDictionary(
-            "https://github.com/lindera/lindera/releases/download/<version>/lindera-ipadic-<version>.zip",
+            "https://github.com/lindera/lindera/releases/download/v<version>/lindera-ipadic-<version>.zip",
             "ipadic",
         );
     }
@@ -100,7 +100,7 @@ A minimal HTML page using lindera-wasm with OPFS dictionary loading:
             if (!await hasDictionary("ipadic")) {
                 document.getElementById('output').textContent = 'Downloading dictionary...';
                 await downloadDictionary(
-                    "https://github.com/lindera/lindera/releases/download/<version>/lindera-ipadic-<version>.zip",
+                    "https://github.com/lindera/lindera/releases/download/v<version>/lindera-ipadic-<version>.zip",
                     "ipadic",
                 );
             }

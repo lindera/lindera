@@ -41,7 +41,7 @@ The above example can be run as follows:
 ```
 
 > [!TIP]
-> If you prefer not to embed the dictionary into the binary, download a pre-built IPADIC dictionary from [GitHub Releases](https://github.com/lindera/lindera/releases), extract it to a local directory (e.g., `/path/to/ipadic`), and call `load_dictionary("/path/to/ipadic")` instead — no `embed-ipadic` feature needed in that case. See [Feature Flags](../development/feature_flags.md) for details.
+> If you prefer not to embed the dictionary into the binary, download a pre-built IPADIC dictionary from [GitHub Releases](https://github.com/lindera/lindera/releases), extract it (`unzip lindera-ipadic-<version>.zip -d /path/to` makes the directory `/path/to/lindera-ipadic`), and call `load_dictionary("/path/to/lindera-ipadic")` instead — no `embed-ipadic` feature needed in that case. See [Feature Flags](../development/feature_flags.md) for details.
 
 You can see the result as follows:
 

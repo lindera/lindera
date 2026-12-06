@@ -17,7 +17,7 @@ async function main() {
     // キャッシュされていない場合は辞書をダウンロード
     if (!await hasDictionary("ipadic")) {
         await downloadDictionary(
-            "https://github.com/lindera/lindera/releases/download/<version>/lindera-ipadic-<version>.zip",
+            "https://github.com/lindera/lindera/releases/download/v<version>/lindera-ipadic-<version>.zip",
             "ipadic",
         );
     }
@@ -101,7 +101,7 @@ OPFS 辞書ロードを使用した lindera-wasm の最小限の HTML ページ�
             if (!await hasDictionary("ipadic")) {
                 document.getElementById('output').textContent = 'Downloading dictionary...';
                 await downloadDictionary(
-                    "https://github.com/lindera/lindera/releases/download/<version>/lindera-ipadic-<version>.zip",
+                    "https://github.com/lindera/lindera/releases/download/v<version>/lindera-ipadic-<version>.zip",
                     "ipadic",
                 );
             }

@@ -29,7 +29,7 @@ use lindera::dictionary::load_dictionary;
 use lindera::mode::Mode;
 use lindera::segmenter::Segmenter;
 
-let dictionary = load_dictionary("/path/to/ipadic")?;
+let dictionary = load_dictionary("/path/to/lindera-ipadic")?;
 let segmenter = Segmenter::new(Mode::Normal, dictionary, None);
 let tokenizer = Tokenizer::new(segmenter);
 let tokens = tokenizer.tokenize("関西国際空港限定トートバッグ")?;
@@ -52,7 +52,7 @@ use lindera_segmenter::dictionary::load_dictionary;
 use lindera_segmenter::mode::Mode;
 use lindera_segmenter::segmenter::Segmenter;
 
-let dictionary = load_dictionary("/path/to/ipadic")?;
+let dictionary = load_dictionary("/path/to/lindera-ipadic")?;
 let segmenter = Segmenter::new(Mode::Normal, dictionary, None);
 let tokenizer = Tokenizer::new(segmenter);
 ```

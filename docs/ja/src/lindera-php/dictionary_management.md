@@ -11,7 +11,7 @@ Lindera PHP は、形態素解析で使用する辞書の読み込み、ビル�
 ```php
 <?php
 
-$dictionary = Lindera\Dictionary::load('/path/to/ipadic');
+$dictionary = Lindera\Dictionary::load('/path/to/lindera-ipadic');
 ```
 
 **埋め込み辞書（上級者向け）** -- `embed-*` feature フラグ付きでビルドした場合、埋め込み辞書を使用できます：
@@ -29,7 +29,7 @@ $dictionary = Lindera\Dictionary::load('embedded://ipadic');
 ```php
 <?php
 
-$dictionary = Lindera\Dictionary::load('/path/to/ipadic');
+$dictionary = Lindera\Dictionary::load('/path/to/lindera-ipadic');
 $userDictionary = Lindera\Dictionary::loadUserFor('/path/to/user_dictionary.csv', $dictionary);
 ```
 
@@ -45,7 +45,7 @@ $userDictionary = Lindera\Dictionary::loadUserFor('/path/to/user_dictionary.csv'
 ```php
 <?php
 
-$dictionary = Lindera\Dictionary::load('/path/to/ipadic');
+$dictionary = Lindera\Dictionary::load('/path/to/lindera-ipadic');
 $metadata = $dictionary->metadata();
 $userDictionary = Lindera\Dictionary::loadUser('/path/to/user_dictionary.csv', $metadata);
 ```
@@ -55,7 +55,7 @@ $userDictionary = Lindera\Dictionary::loadUser('/path/to/user_dictionary.csv', $
 ```php
 <?php
 
-$dictionary = Lindera\Dictionary::load('/path/to/ipadic');
+$dictionary = Lindera\Dictionary::load('/path/to/lindera-ipadic');
 $userDictionary = Lindera\Dictionary::loadUserFor('/path/to/user_dictionary.csv', $dictionary);
 
 $tokenizer = new Lindera\Tokenizer($dictionary, Lindera\Mode::normal(), $userDictionary);
@@ -67,7 +67,7 @@ $tokenizer = new Lindera\Tokenizer($dictionary, Lindera\Mode::normal(), $userDic
 <?php
 
 $builder = new Lindera\TokenizerBuilder();
-$builder->setDictionary('/path/to/ipadic');
+$builder->setDictionary('/path/to/lindera-ipadic');
 $builder->setUserDictionary('/path/to/user_dictionary.csv');
 $tokenizer = $builder->build();
 ```
@@ -147,7 +147,7 @@ Lindera\Dictionary::build(
 ```php
 <?php
 
-$dictionary = Lindera\Dictionary::load('/path/to/ipadic');
+$dictionary = Lindera\Dictionary::load('/path/to/lindera-ipadic');
 Lindera\Dictionary::buildUserFor('user_words.csv', '/path/to/user_dictionary.bin', $dictionary);
 $userDict = Lindera\Dictionary::loadUserFor('/path/to/user_dictionary.bin', $dictionary);
 ```

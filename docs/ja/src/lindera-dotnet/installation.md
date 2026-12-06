@@ -54,7 +54,7 @@ export LINDERA_LIBRARY_FILE=/path/to/liblindera.so
 
 ```bash
 # 例: IPADIC 辞書をダウンロードして展開する
-curl -LO https://github.com/lindera/lindera/releases/download/<version>/lindera-ipadic-<version>.zip
+curl -LO https://github.com/lindera/lindera/releases/download/v<version>/lindera-ipadic-<version>.zip
 unzip lindera-ipadic-<version>.zip -d /path/to
 ```
 

@@ -28,7 +28,7 @@ Lindera は Cargo の feature フラグを使用して、オプション機能�
 推奨される方法は、ビルド済み辞書を外部ファイルとして使用することです。[GitHub Releases](https://github.com/lindera/lindera/releases) から辞書をダウンロードし、実行時にそのパスを指定してください：
 
 ```rust
-let dictionary = load_dictionary("/path/to/ipadic")?;
+let dictionary = load_dictionary("/path/to/lindera-ipadic")?;
 ```
 
 この使用方法では、追加の feature フラグは不要です。

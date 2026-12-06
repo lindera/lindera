@@ -140,7 +140,7 @@ async function main() {
     await __wbg_init();
 
     const DICT_NAME = "ipadic";
-    const DICT_URL = "https://github.com/lindera/lindera/releases/download/<version>/lindera-ipadic-<version>.zip";
+    const DICT_URL = "https://github.com/lindera/lindera/releases/download/v<version>/lindera-ipadic-<version>.zip";
 
     // キャッシュされていない場合は辞書をダウンロード
     if (!await hasDictionary(DICT_NAME)) {

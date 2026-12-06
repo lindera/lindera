@@ -11,7 +11,7 @@ from lindera import Mode, TokenizerBuilder
 
 builder = TokenizerBuilder()
 builder.set_mode(Mode.normal())
-builder.set_dictionary("/path/to/ipadic")
+builder.set_dictionary("/path/to/lindera-ipadic")
 tokenizer = builder.build()
 
 tokens = tokenizer.tokenize("関西国際空港限定トートバッグ")
@@ -39,7 +39,7 @@ from lindera import Mode, TokenizerBuilder
 tokenizer = (
     TokenizerBuilder()
     .set_mode(Mode.normal())
-    .set_dictionary("/path/to/ipadic")
+    .set_dictionary("/path/to/lindera-ipadic")
     .build()
 )
 
@@ -55,7 +55,7 @@ for token in tokens:
 ```python
 from lindera import TokenizerBuilder
 
-tokenizer = TokenizerBuilder().set_dictionary("/path/to/ipadic").build()
+tokenizer = TokenizerBuilder().set_dictionary("/path/to/lindera-ipadic").build()
 tokens = tokenizer.tokenize("東京タワー")
 
 for token in tokens:
@@ -75,7 +75,7 @@ for token in tokens:
 ```python
 from lindera import TokenizerBuilder
 
-tokenizer = TokenizerBuilder().set_dictionary("/path/to/ipadic").build()
+tokenizer = TokenizerBuilder().set_dictionary("/path/to/lindera-ipadic").build()
 results = tokenizer.tokenize_nbest("すもももももももものうち", n=3)
 
 for tokens, cost in results:

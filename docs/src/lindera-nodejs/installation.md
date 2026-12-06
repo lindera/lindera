@@ -27,13 +27,15 @@ Lindera does not bundle dictionaries with the package. You need to obtain a pre-
 
 ### Download from GitHub Releases
 
-Pre-built dictionaries are available on the [GitHub Releases](https://github.com/lindera/lindera/releases) page. Download and extract the dictionary archive to a local directory:
+Pre-built dictionaries are available on the [GitHub Releases](https://github.com/lindera/lindera/releases) page. Download and extract the dictionary archive; the archive holds one directory, `lindera-ipadic` for IPADIC:
 
 ```bash
 # Example: download and extract the IPADIC dictionary
-curl -LO https://github.com/lindera/lindera/releases/download/<version>/lindera-ipadic-<version>.zip
-unzip lindera-ipadic-<version>.zip -d /path/to/ipadic
+curl -LO https://github.com/lindera/lindera/releases/download/v<version>/lindera-ipadic-<version>.zip
+unzip lindera-ipadic-<version>.zip -d /path/to
 ```
+
+The dictionary is then `/path/to/lindera-ipadic`, which is what a program passes to `setDictionary` or to `loadDictionary`.
 
 ## Development Build
 

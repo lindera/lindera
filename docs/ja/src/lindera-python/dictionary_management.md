@@ -11,7 +11,7 @@ Lindera Python は、形態素解析で使用する辞書の読み込み、ビ�
 ```python
 from lindera import load_dictionary
 
-dictionary = load_dictionary("/path/to/ipadic")
+dictionary = load_dictionary("/path/to/lindera-ipadic")
 ```
 
 **埋め込み辞書（上級者向け）** -- `embed-*` feature フラグ付きでビルドした場合、埋め込み辞書を使用できます：
@@ -42,7 +42,7 @@ metadata = dictionary.metadata()       # Metadata オブジェクト全体
 ```python
 from lindera import load_dictionary, load_user_dictionary_for
 
-dictionary = load_dictionary("/path/to/ipadic")
+dictionary = load_dictionary("/path/to/lindera-ipadic")
 user_dict = load_user_dictionary_for("/path/to/user_dictionary.csv", dictionary)
 ```
 
@@ -67,7 +67,7 @@ user_dict = load_user_dictionary("/path/to/user_dictionary.csv", metadata)
 ```python
 from lindera import Mode, Tokenizer, load_dictionary, load_user_dictionary_for
 
-dictionary = load_dictionary("/path/to/ipadic")
+dictionary = load_dictionary("/path/to/lindera-ipadic")
 user_dict = load_user_dictionary_for("/path/to/user_dictionary.csv", dictionary)
 
 tokenizer = Tokenizer(dictionary, mode=Mode.normal(), user_dictionary=user_dict)
@@ -80,7 +80,7 @@ from lindera import TokenizerBuilder
 
 tokenizer = (
     TokenizerBuilder()
-    .set_dictionary("/path/to/ipadic")
+    .set_dictionary("/path/to/lindera-ipadic")
     .set_user_dictionary("/path/to/user_dictionary.csv")
     .build()
 )
@@ -122,7 +122,7 @@ build_dictionary(
 ```python
 from lindera import build_user_dictionary_for, load_dictionary, load_user_dictionary_for
 
-dictionary = load_dictionary("/path/to/ipadic")
+dictionary = load_dictionary("/path/to/lindera-ipadic")
 build_user_dictionary_for("user_words.csv", "/path/to/user_dictionary.bin", dictionary)
 user_dict = load_user_dictionary_for("/path/to/user_dictionary.bin", dictionary)
 ```

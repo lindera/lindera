@@ -93,7 +93,7 @@ This command builds the library with development settings (debug build).
 from lindera import Mode, Tokenizer, load_dictionary
 
 # Load dictionary from a local path (download from GitHub Releases)
-dictionary = load_dictionary("/path/to/ipadic")
+dictionary = load_dictionary("/path/to/lindera-ipadic")
 
 # Create a tokenizer
 tokenizer = Tokenizer(dictionary, mode=Mode.normal())
@@ -129,7 +129,7 @@ from lindera import Mode, TokenizerBuilder
 # Create tokenizer builder
 builder = TokenizerBuilder()
 builder.set_mode(Mode.normal())
-builder.set_dictionary("/path/to/ipadic")
+builder.set_dictionary("/path/to/lindera-ipadic")
 
 # Add character filters
 builder.append_character_filter("mapping", {"mapping": {"ー": "-"}})
@@ -149,7 +149,7 @@ from lindera import Mode, TokenizerBuilder
 # Create tokenizer builder
 builder = TokenizerBuilder()
 builder.set_mode(Mode.normal())
-builder.set_dictionary("/path/to/ipadic")
+builder.set_dictionary("/path/to/lindera-ipadic")
 
 # Add token filters
 builder.append_token_filter("lowercase")
@@ -171,7 +171,7 @@ from lindera import Mode, TokenizerBuilder
 # Build tokenizer with integrated filters
 builder = TokenizerBuilder()
 builder.set_mode(Mode.normal())
-builder.set_dictionary("/path/to/ipadic")
+builder.set_dictionary("/path/to/lindera-ipadic")
 
 # Add character filters
 builder.append_character_filter("mapping", {"mapping": {"ー": "-"}})
@@ -192,7 +192,7 @@ tokens = tokenizer.tokenize("コーヒーショップ")
 from lindera import Metadata
 
 # Get metadata for a specific dictionary
-metadata = Metadata.load("/path/to/ipadic")
+metadata = Metadata.load("/path/to/lindera-ipadic")
 print(f"Dictionary: {metadata.dictionary_name}")
 print(f"Version: {metadata.dictionary_version}")
 
@@ -212,7 +212,7 @@ Character filters and token filters accept configuration as dictionary arguments
 from lindera import TokenizerBuilder
 
 builder = TokenizerBuilder()
-builder.set_dictionary("/path/to/ipadic")
+builder.set_dictionary("/path/to/lindera-ipadic")
 
 # Character filters with dict configuration
 builder.append_character_filter("unicode_normalize", {"kind": "nfkc"})

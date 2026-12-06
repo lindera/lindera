@@ -29,14 +29,14 @@ Alternatively, you can download a pre-built dictionary manually from the [GitHub
 
 ```shell
 # Example: download and extract the IPADIC dictionary
-% curl -LO https://github.com/lindera/lindera/releases/download/<version>/lindera-ipadic-<version>.zip
-% unzip lindera-ipadic-<version>.zip -d /path/to/ipadic
+% curl -LO https://github.com/lindera/lindera/releases/download/v<version>/lindera-ipadic-<version>.zip
+% unzip lindera-ipadic-<version>.zip -d /path/to
 ```
 
-Then specify the extracted dictionary path when using the CLI (note that the archive contains a `lindera-ipadic` directory):
+The archive holds one directory, `lindera-ipadic` for IPADIC, so the dictionary is then `/path/to/lindera-ipadic`, which the CLI takes with `--dict`:
 
 ```shell
-% echo "関西国際空港限定トートバッグ" | lindera tokenize --dict /path/to/ipadic/lindera-ipadic
+% echo "関西国際空港限定トートバッグ" | lindera tokenize --dict /path/to/lindera-ipadic
 ```
 
 ## Build from Source

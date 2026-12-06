@@ -11,7 +11,7 @@ Use `Lindera\Dictionary::load($uri)` to load a system dictionary. Download a pre
 ```php
 <?php
 
-$dictionary = Lindera\Dictionary::load('/path/to/ipadic');
+$dictionary = Lindera\Dictionary::load('/path/to/lindera-ipadic');
 ```
 
 **Embedded dictionaries (advanced)** -- if you built with an `embed-*` feature flag, you can load an embedded dictionary:
@@ -30,7 +30,7 @@ one for the system dictionary it is used with:
 ```php
 <?php
 
-$dictionary = Lindera\Dictionary::load('/path/to/ipadic');
+$dictionary = Lindera\Dictionary::load('/path/to/lindera-ipadic');
 $userDict = Lindera\Dictionary::loadUserFor('/path/to/user_dictionary.csv', $dictionary);
 ```
 
@@ -47,7 +47,7 @@ the system dictionary, and the error names the entry by its word id:
 ```php
 <?php
 
-$dictionary = Lindera\Dictionary::load('/path/to/ipadic');
+$dictionary = Lindera\Dictionary::load('/path/to/lindera-ipadic');
 $metadata = $dictionary->metadata();
 $userDict = Lindera\Dictionary::loadUser('/path/to/user_dictionary.csv', $metadata);
 ```
@@ -57,7 +57,7 @@ Pass the user dictionary when creating a tokenizer directly:
 ```php
 <?php
 
-$dictionary = Lindera\Dictionary::load('/path/to/ipadic');
+$dictionary = Lindera\Dictionary::load('/path/to/lindera-ipadic');
 $userDict = Lindera\Dictionary::loadUserFor('/path/to/user_dictionary.csv', $dictionary);
 
 $tokenizer = new Lindera\Tokenizer($dictionary, Lindera\Mode::normal(), $userDict);
@@ -69,7 +69,7 @@ Or via the builder:
 <?php
 
 $builder = new Lindera\TokenizerBuilder();
-$builder->setDictionary('/path/to/ipadic');
+$builder->setDictionary('/path/to/lindera-ipadic');
 $builder->setUserDictionary('/path/to/user_dictionary.csv');
 $tokenizer = $builder->build();
 ```
@@ -135,7 +135,7 @@ with:
 ```php
 <?php
 
-$dictionary = Lindera\Dictionary::load('/path/to/ipadic');
+$dictionary = Lindera\Dictionary::load('/path/to/lindera-ipadic');
 Lindera\Dictionary::buildUserFor('user_words.csv', '/path/to/user_dictionary.bin', $dictionary);
 $userDict = Lindera\Dictionary::loadUserFor('/path/to/user_dictionary.bin', $dictionary);
 ```
@@ -248,7 +248,7 @@ The `Lindera\Dictionary` object provides metadata accessors:
 ```php
 <?php
 
-$dictionary = Lindera\Dictionary::load('/path/to/ipadic');
+$dictionary = Lindera\Dictionary::load('/path/to/lindera-ipadic');
 echo $dictionary->metadataName();      // Dictionary name
 echo $dictionary->metadataEncoding();  // Dictionary encoding
 $metadata = $dictionary->metadata();   // Full Metadata object

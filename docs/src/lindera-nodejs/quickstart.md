@@ -11,7 +11,7 @@ const { Mode, TokenizerBuilder } = require("lindera");
 
 const builder = new TokenizerBuilder();
 builder.setMode(Mode.normal());
-builder.setDictionary("/path/to/ipadic");
+builder.setDictionary("/path/to/lindera-ipadic");
 const tokenizer = builder.build();
 
 const tokens = tokenizer.tokenize("関西国際空港限定トートバッグ");
@@ -40,7 +40,7 @@ const { Mode, TokenizerBuilder } = require("lindera");
 
 const tokenizer = new TokenizerBuilder()
   .setMode(Mode.normal())
-  .setDictionary("/path/to/ipadic")
+  .setDictionary("/path/to/lindera-ipadic")
   .build();
 
 const tokens = tokenizer.tokenize("すもももももももものうち");
@@ -60,7 +60,7 @@ Each token exposes the following properties:
 const { TokenizerBuilder } = require("lindera");
 
 const builder = new TokenizerBuilder();
-builder.setDictionary("/path/to/ipadic");
+builder.setDictionary("/path/to/lindera-ipadic");
 const tokenizer = builder.build();
 
 const tokens = tokenizer.tokenize("東京タワー");
@@ -83,7 +83,7 @@ Retrieve multiple tokenization candidates ranked by cost:
 const { TokenizerBuilder } = require("lindera");
 
 const builder = new TokenizerBuilder();
-builder.setDictionary("/path/to/ipadic");
+builder.setDictionary("/path/to/lindera-ipadic");
 const tokenizer = builder.build();
 
 const results = tokenizer.tokenizeNbest("すもももももももものうち", 3);
@@ -103,7 +103,7 @@ import { Mode, TokenizerBuilder } from "lindera";
 
 const builder = new TokenizerBuilder();
 builder.setMode(Mode.normal());
-builder.setDictionary("/path/to/ipadic");
+builder.setDictionary("/path/to/lindera-ipadic");
 const tokenizer = builder.build();
 
 const tokens: Token[] = tokenizer.tokenize("形態素解析");

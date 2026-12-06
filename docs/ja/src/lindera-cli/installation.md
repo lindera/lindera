@@ -29,14 +29,14 @@ Lindera はバイナリに辞書を同梱していません。最も簡単な入
 
 ```shell
 # 例: IPADIC 辞書のダウンロードと展開
-% curl -LO https://github.com/lindera/lindera/releases/download/<version>/lindera-ipadic-<version>.zip
-% unzip lindera-ipadic-<version>.zip -d /path/to/ipadic
+% curl -LO https://github.com/lindera/lindera/releases/download/v<version>/lindera-ipadic-<version>.zip
+% unzip lindera-ipadic-<version>.zip -d /path/to
 ```
 
-CLI 使用時に展開した辞書パスを指定します（アーカイブには `lindera-ipadic` ディレクトリが含まれる点に注意）：
+アーカイブにはディレクトリが 1 つ入っている（IPADIC なら `lindera-ipadic`）ので、辞書は `/path/to/lindera-ipadic` になります。CLI には、このパスを `--dict` で渡します：
 
 ```shell
-% echo "関西国際空港限定トートバッグ" | lindera tokenize --dict /path/to/ipadic/lindera-ipadic
+% echo "関西国際空港限定トートバッグ" | lindera tokenize --dict /path/to/lindera-ipadic
 ```
 
 ## ソースからビルド

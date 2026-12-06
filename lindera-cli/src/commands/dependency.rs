@@ -8,7 +8,7 @@
 //! format, which is what `cabocha -f1` writes:
 //!
 //! ```text
-//! lindera dependency parse --model ipadic.model --dict /path/to/ipadic < text.txt
+//! lindera dependency parse --model ipadic.model --dict /path/to/lindera-ipadic < text.txt
 //! ```
 //!
 //! With `--input-layer` it takes input that is tokenized already
@@ -23,7 +23,7 @@
 //! (`convert-cabocha`) and evaluates (`evaluate`):
 //!
 //! ```text
-//! lindera dependency convert --dict /path/to/ipadic \
+//! lindera dependency convert --dict /path/to/lindera-ipadic \
 //!     --input ja_gsd-ud-train.conllu --output train.lattice
 //! lindera dependency train-chunker --input train.lattice --output chunker.model
 //! lindera dependency train-parser --input train.lattice --chunker chunker.model \

@@ -10,7 +10,7 @@ Load a dictionary, create a tokenizer, and tokenize text:
 <?php
 
 // Load the dictionary
-$dictionary = Lindera\Dictionary::load('/path/to/ipadic');
+$dictionary = Lindera\Dictionary::load('/path/to/lindera-ipadic');
 
 // Create a tokenizer
 $tokenizer = new Lindera\Tokenizer($dictionary, Lindera\Mode::normal());
@@ -41,7 +41,7 @@ Expected output:
 
 $builder = new Lindera\TokenizerBuilder();
 $builder->setMode(Lindera\Mode::normal());
-$builder->setDictionary('/path/to/ipadic');
+$builder->setDictionary('/path/to/lindera-ipadic');
 $tokenizer = $builder->build();
 
 $tokens = $tokenizer->tokenize('すもももももももものうち');
@@ -58,7 +58,7 @@ Each token exposes the following properties:
 <?php
 
 $builder = new Lindera\TokenizerBuilder();
-$builder->setDictionary('/path/to/ipadic');
+$builder->setDictionary('/path/to/lindera-ipadic');
 $tokenizer = $builder->build();
 $tokens = $tokenizer->tokenize('東京タワー');
 
@@ -81,7 +81,7 @@ Retrieve multiple tokenization candidates ranked by cost:
 <?php
 
 $builder = new Lindera\TokenizerBuilder();
-$builder->setDictionary('/path/to/ipadic');
+$builder->setDictionary('/path/to/lindera-ipadic');
 $tokenizer = $builder->build();
 $results = $tokenizer->tokenizeNbest('すもももももももものうち', 3);
 

@@ -92,7 +92,7 @@ const { loadDictionary, Mode, Tokenizer } = require("lindera");
 
 // Load dictionary
 // Load dictionary from a local path (download from GitHub Releases)
-const dictionary = loadDictionary("/path/to/ipadic");
+const dictionary = loadDictionary("/path/to/lindera-ipadic");
 
 // Create a tokenizer
 const tokenizer = new Tokenizer(dictionary, Mode.normal());
@@ -136,7 +136,7 @@ const { Mode, TokenizerBuilder } = require("lindera");
 // Create tokenizer builder
 const builder = new TokenizerBuilder();
 builder.setMode(Mode.normal());
-builder.setDictionary("/path/to/ipadic");
+builder.setDictionary("/path/to/lindera-ipadic");
 
 // Add character filters
 builder.appendCharacterFilter("mapping", { mapping: { "ー": "-" } });
@@ -156,7 +156,7 @@ const { Mode, TokenizerBuilder } = require("lindera");
 // Create tokenizer builder
 const builder = new TokenizerBuilder();
 builder.setMode(Mode.normal());
-builder.setDictionary("/path/to/ipadic");
+builder.setDictionary("/path/to/lindera-ipadic");
 
 // Add token filters
 builder.appendTokenFilter("lowercase");
@@ -178,7 +178,7 @@ const { Mode, TokenizerBuilder } = require("lindera");
 // Build tokenizer with integrated filters
 const builder = new TokenizerBuilder();
 builder.setMode(Mode.normal());
-builder.setDictionary("/path/to/ipadic");
+builder.setDictionary("/path/to/lindera-ipadic");
 
 // Add character filters
 builder.appendCharacterFilter("mapping", { mapping: { "ー": "-" } });
@@ -218,7 +218,7 @@ Character filters and token filters accept configuration as object arguments:
 const { TokenizerBuilder } = require("lindera");
 
 const builder = new TokenizerBuilder();
-builder.setDictionary("/path/to/ipadic");
+builder.setDictionary("/path/to/lindera-ipadic");
 
 // Character filters with object configuration
 builder.appendCharacterFilter("unicode_normalize", { kind: "nfkc" });

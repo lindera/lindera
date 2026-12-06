@@ -54,7 +54,7 @@ Download a dictionary archive (e.g. `lindera-ipadic-*.zip`) and extract it to a 
 require "lindera"
 
 # Load dictionary from a local path (download from GitHub Releases)
-dictionary = Lindera.load_dictionary("/path/to/ipadic")
+dictionary = Lindera.load_dictionary("/path/to/lindera-ipadic")
 
 # Create a tokenizer
 tokenizer = Lindera::Tokenizer.new(dictionary, Lindera::Mode.normal, nil)
@@ -88,7 +88,7 @@ require "lindera"
 
 builder = Lindera::TokenizerBuilder.new
 builder.set_mode(Lindera::Mode.normal)
-builder.set_dictionary("/path/to/ipadic")
+builder.set_dictionary("/path/to/lindera-ipadic")
 
 # Add filters
 builder.append_character_filter("unicode_normalize", { "kind" => "nfkc" })

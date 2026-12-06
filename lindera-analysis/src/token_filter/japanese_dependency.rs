@@ -43,7 +43,7 @@
 //! use lindera_segmenter::mode::Mode;
 //! use lindera_segmenter::segmenter::Segmenter;
 //!
-//! let dictionary = load_dictionary("/path/to/ipadic")?;
+//! let dictionary = load_dictionary("/path/to/lindera-ipadic")?;
 //! let mut tokenizer = Tokenizer::new(Segmenter::new(Mode::Normal, dictionary, None));
 //! let filter = JapaneseDependencyTokenFilter::from_path(Path::new("ipadic.model"))?;
 //! tokenizer.append_token_filter(BoxTokenFilter::from(filter));
