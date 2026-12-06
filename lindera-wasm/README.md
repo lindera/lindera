@@ -27,14 +27,19 @@ default-exported async init function (`__wbg_init`) once before using any API.
 Dictionaries are loaded at runtime from a local path or downloaded from [GitHub Releases](https://github.com/lindera/lindera/releases) using the OPFS API.
 
 ```js
-import __wbg_init, { Mode, TokenizerBuilder, loadDictionaryFromBytes } from 'lindera-wasm';
+import __wbg_init, { Mode, TokenizerBuilder, loadDictionaryFromBytes, version } from 'lindera-wasm';
 import { downloadDictionary, loadDictionaryFiles } from 'lindera-wasm/opfs';
 
 async function main() {
     await __wbg_init();
 
-    // Download dictionary from GitHub Releases (first time only)
-    await downloadDictionary("https://github.com/lindera/lindera/releases/download/v3.0.0/lindera-ipadic-3.0.0.zip", "ipadic");
+    // Download the dictionary of the release of this package from GitHub
+    // Releases (first time only): a dictionary has the format of its release
+    const v = version();
+    await downloadDictionary(
+        `https://github.com/lindera/lindera/releases/download/v${v}/lindera-ipadic-${v}.zip`,
+        "ipadic",
+    );
 
     // Load dictionary from OPFS
     const files = await loadDictionaryFiles("ipadic");

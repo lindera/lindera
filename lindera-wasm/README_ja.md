@@ -28,14 +28,19 @@ Lindera の WebAssembly 版
 パッケージは `web` ターゲットでビルドされているため、使用前にデフォルトエクスポートの非同期初期化関数（下記の `__wbg_init`）を必ず呼び出してください。
 
 ```js
-import __wbg_init, { Mode, TokenizerBuilder, loadDictionaryFromBytes } from 'lindera-wasm';
+import __wbg_init, { Mode, TokenizerBuilder, loadDictionaryFromBytes, version } from 'lindera-wasm';
 import { downloadDictionary, loadDictionaryFiles } from 'lindera-wasm/opfs';
 
 async function main() {
     await __wbg_init();
 
-    // Download dictionary from GitHub Releases (first time only)
-    await downloadDictionary("https://github.com/lindera/lindera/releases/download/v3.0.0/lindera-ipadic-3.0.0.zip", "ipadic");
+    // Download the dictionary of the release of this package from GitHub
+    // Releases (first time only): a dictionary has the format of its release
+    const v = version();
+    await downloadDictionary(
+        `https://github.com/lindera/lindera/releases/download/v${v}/lindera-ipadic-${v}.zip`,
+        "ipadic",
+    );
 
     // Load dictionary from OPFS
     const files = await loadDictionaryFiles("ipadic");
