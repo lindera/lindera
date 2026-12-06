@@ -279,7 +279,7 @@ Console.WriteLine(string.Join(" / ", tokenizer.Tokenize("東京スカイツリ�
 </tbody></table>
 </div>
 <p>複数のテキストをトークナイズするメソッドは、ライブラリのスレッドで動きます。<code>MaxThreads</code> はその数で、既定の 0 はシステムが示すスレッド数です。1 つのトークナイザーの、複数のテキストをトークナイズする呼び出しは、ライブラリのトークナイザー 1 つの上で順番に進みます（そのトークナイザーがスレッドを持ち続けるため）。1 つのテキストでの失敗は、呼び出し全体の失敗になります（テキストの順で最初に失敗したもの）。負の <code>n</code> や <code>MaxThreads</code> は <code>ArgumentOutOfRangeException</code> です。</p>
-<p>一括は、たくさんのテキストをトークナイズするいちばん速い方法ではありません。ライブラリが、各テキストの結果を呼び出したスレッドでまとめるためです（<a href="https://github.com/lindera/lindera/issues/1559">issue 1559</a>）。1,380 文字のテキスト 1,024 個を 32 プロセッサーで処理したとき、<code>TokenizeBatch</code> は毎秒約 2,000 個、1 つのトークナイザーを 16 スレッドから <code>Tokenize</code> で呼んだときは毎秒約 18,000 個でした。たくさんのテキストには、1 つの <code>Tokenizer</code> を複数のスレッドで共有する方法を使ってください。</p>
+<p>一括は、たくさんのテキストをトークナイズするいちばん速い方法ではありません。各テキストのトークンを .NET の値にする処理が、呼び出したスレッドで 1 テキストずつ進むためです。144 文字のテキスト 1,024 個を 32 プロセッサーで処理したとき、<code>TokenizeBatch</code> は約 27 ms、1 スレッドで <code>Tokenize</code> を 1,024 回呼んだときは約 25 ms、1 つのトークナイザーを 16 スレッドから <code>Tokenize</code> で呼んだときは約 3.5 ms でした。たくさんのテキストには、1 つの <code>Tokenizer</code> を複数のスレッドで共有する方法を使ってください。</p>
 <pre><code class="language-csharp">foreach (SurfaceToken surface in tokenizer.TokenizeSurfaces("関西国際空港限定トートバッグ"))
 {
     Console.WriteLine($"{surface.Surface} {surface.Start}..{surface.End}");

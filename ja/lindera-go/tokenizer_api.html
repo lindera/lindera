@@ -445,7 +445,7 @@ for i, tokens := range batch {
 東京都に住む 4
 </code></pre>
 <p>テキストは 1 つずつ別の呼び出しとしてトークナイズされます。文書の行のスライスを渡すと、行ごとのトークンが返り、文書全体を 1 つのテキストとしたトークンにはなりません。短いスライスは 1 スレッドで動き（1 スレッドには 16 KiB 以上の入力が必要です）、ユーザー辞書があるときは、スレッドごとにそのコピーを持ちます。</p>
-<p>スレッドで進むのは、テキストのトークナイズです。結果を 1 つにまとめる処理と Go の値への写しは、呼び出した goroutine で進みます。入力が大きいときは、1 回の一括より、goroutine ごとに <code>Tokenize</code> を呼ぶほうが CPU を使えます。<a href="../lindera-go.html#goroutine">Lindera Go</a> を参照してください。</p>
+<p>スレッドで進むのは、テキストのトークナイズと、トークンを結果に詰める処理です。Go の値への写しは、呼び出した goroutine で進みます。入力が大きいときは、1 回の一括より、goroutine ごとに <code>Tokenize</code> を呼ぶほうが CPU を使えます。<a href="../lindera-go.html#goroutine">Lindera Go</a> を参照してください。</p>
 <p>一括の処理は、それ自体が複数のスレッドで進みます。そのため、1 つのトークナイザーの一括の呼び出しは、1 つずつ順に進みます。ほかの一括の処理中に始めた呼び出しは、その終わりを待ちます。1 つのテキストをトークナイズする呼び出しは、一括の処理を待ちません。</p>
 <h3 id="token"><a class="header" href="#token">Token</a></h3>
 <div class="table-wrapper"><table><thead><tr><th>フィールド</th><th>型</th><th>内容</th></tr></thead><tbody>

@@ -6784,7 +6784,7 @@ if (lindera_tokenizer_tokenize_nbest(tokenizer, text, text_len, 3, false, NULL, 
     lindera_result_free(result);
 }
 </code></pre>
-<p><strong>複数のテキスト。</strong> 一括の形は、<code>texts_len</code> 個のテキストのそれぞれを、1 つのテキスト用の形と同じようにトークナイズします。使うスレッドは最大 <code>max_threads</code> 個で、0 はシステムが報告するスレッド数です。<code>texts[i]</code> は <code>LinderaStr</code>（ポインターと長さ）です。書き込まれる構造体は、<code>texts</code> の順に、テキストごとの要素を 1 つずつ持ちます。その順で最初に失敗したテキストが、呼び出しを失敗させます。</p>
+<p><strong>複数のテキスト。</strong> 一括の形は、<code>texts_len</code> 個のテキストのそれぞれを、1 つのテキスト用の形と同じようにトークナイズします。使うスレッドは最大 <code>max_threads</code> 個で、0 はシステムが報告するスレッド数です。<code>texts[i]</code> は <code>LinderaStr</code>（ポインターと長さ）です。スレッドは、テキストのトークンを結果の形に詰めるところまで行い、呼び出したスレッドが、それらを結果の 1 つのブロックにつなぎます。書き込まれる構造体は、<code>texts</code> の順に、テキストごとの要素を 1 つずつ持ちます。その順で最初に失敗したテキストが、呼び出しを失敗させます。</p>
 <pre><code class="language-c">LinderaStr texts[2] = {{first, first_len}, {second, second_len}};
 LinderaResult *result = NULL;
 LinderaTokensBatch batch;
@@ -8187,7 +8187,7 @@ for i, tokens := range batch {
 東京都に住む 4
 </code></pre>
 <p>テキストは 1 つずつ別の呼び出しとしてトークナイズされます。文書の行のスライスを渡すと、行ごとのトークンが返り、文書全体を 1 つのテキストとしたトークンにはなりません。短いスライスは 1 スレッドで動き（1 スレッドには 16 KiB 以上の入力が必要です）、ユーザー辞書があるときは、スレッドごとにそのコピーを持ちます。</p>
-<p>スレッドで進むのは、テキストのトークナイズです。結果を 1 つにまとめる処理と Go の値への写しは、呼び出した goroutine で進みます。入力が大きいときは、1 回の一括より、goroutine ごとに <code>Tokenize</code> を呼ぶほうが CPU を使えます。<a href="lindera-go/../lindera-go.html#goroutine">Lindera Go</a> を参照してください。</p>
+<p>スレッドで進むのは、テキストのトークナイズと、トークンを結果に詰める処理です。Go の値への写しは、呼び出した goroutine で進みます。入力が大きいときは、1 回の一括より、goroutine ごとに <code>Tokenize</code> を呼ぶほうが CPU を使えます。<a href="lindera-go/../lindera-go.html#goroutine">Lindera Go</a> を参照してください。</p>
 <p>一括の処理は、それ自体が複数のスレッドで進みます。そのため、1 つのトークナイザーの一括の呼び出しは、1 つずつ順に進みます。ほかの一括の処理中に始めた呼び出しは、その終わりを待ちます。1 つのテキストをトークナイズする呼び出しは、一括の処理を待ちません。</p>
 <h3 id="token"><a class="header" href="#token">Token</a></h3>
 <div class="table-wrapper"><table><thead><tr><th>フィールド</th><th>型</th><th>内容</th></tr></thead><tbody>
@@ -9002,7 +9002,7 @@ Console.WriteLine(string.Join(" / ", tokenizer.Tokenize("東京スカイツリ�
 </tbody></table>
 </div>
 <p>複数のテキストをトークナイズするメソッドは、ライブラリのスレッドで動きます。<code>MaxThreads</code> はその数で、既定の 0 はシステムが示すスレッド数です。1 つのトークナイザーの、複数のテキストをトークナイズする呼び出しは、ライブラリのトークナイザー 1 つの上で順番に進みます（そのトークナイザーがスレッドを持ち続けるため）。1 つのテキストでの失敗は、呼び出し全体の失敗になります（テキストの順で最初に失敗したもの）。負の <code>n</code> や <code>MaxThreads</code> は <code>ArgumentOutOfRangeException</code> です。</p>
-<p>一括は、たくさんのテキストをトークナイズするいちばん速い方法ではありません。ライブラリが、各テキストの結果を呼び出したスレッドでまとめるためです（<a href="https://github.com/lindera/lindera/issues/1559">issue 1559</a>）。1,380 文字のテキスト 1,024 個を 32 プロセッサーで処理したとき、<code>TokenizeBatch</code> は毎秒約 2,000 個、1 つのトークナイザーを 16 スレッドから <code>Tokenize</code> で呼んだときは毎秒約 18,000 個でした。たくさんのテキストには、1 つの <code>Tokenizer</code> を複数のスレッドで共有する方法を使ってください。</p>
+<p>一括は、たくさんのテキストをトークナイズするいちばん速い方法ではありません。各テキストのトークンを .NET の値にする処理が、呼び出したスレッドで 1 テキストずつ進むためです。144 文字のテキスト 1,024 個を 32 プロセッサーで処理したとき、<code>TokenizeBatch</code> は約 27 ms、1 スレッドで <code>Tokenize</code> を 1,024 回呼んだときは約 25 ms、1 つのトークナイザーを 16 スレッドから <code>Tokenize</code> で呼んだときは約 3.5 ms でした。たくさんのテキストには、1 つの <code>Tokenizer</code> を複数のスレッドで共有する方法を使ってください。</p>
 <pre><code class="language-csharp">foreach (SurfaceToken surface in tokenizer.TokenizeSurfaces("関西国際空港限定トートバッグ"))
 {
     Console.WriteLine($"{surface.Surface} {surface.Start}..{surface.End}");

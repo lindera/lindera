@@ -385,7 +385,7 @@ if (lindera_tokenizer_tokenize_nbest(tokenizer, text, text_len, 3, false, NULL, 
     lindera_result_free(result);
 }
 </code></pre>
-<p><strong>複数のテキスト。</strong> 一括の形は、<code>texts_len</code> 個のテキストのそれぞれを、1 つのテキスト用の形と同じようにトークナイズします。使うスレッドは最大 <code>max_threads</code> 個で、0 はシステムが報告するスレッド数です。<code>texts[i]</code> は <code>LinderaStr</code>（ポインターと長さ）です。書き込まれる構造体は、<code>texts</code> の順に、テキストごとの要素を 1 つずつ持ちます。その順で最初に失敗したテキストが、呼び出しを失敗させます。</p>
+<p><strong>複数のテキスト。</strong> 一括の形は、<code>texts_len</code> 個のテキストのそれぞれを、1 つのテキスト用の形と同じようにトークナイズします。使うスレッドは最大 <code>max_threads</code> 個で、0 はシステムが報告するスレッド数です。<code>texts[i]</code> は <code>LinderaStr</code>（ポインターと長さ）です。スレッドは、テキストのトークンを結果の形に詰めるところまで行い、呼び出したスレッドが、それらを結果の 1 つのブロックにつなぎます。書き込まれる構造体は、<code>texts</code> の順に、テキストごとの要素を 1 つずつ持ちます。その順で最初に失敗したテキストが、呼び出しを失敗させます。</p>
 <pre><code class="language-c">LinderaStr texts[2] = {{first, first_len}, {second, second_len}};
 LinderaResult *result = NULL;
 LinderaTokensBatch batch;

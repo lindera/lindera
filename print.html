@@ -6780,7 +6780,7 @@ if (lindera_tokenizer_tokenize_nbest(tokenizer, text, text_len, 3, false, NULL, 
     lindera_result_free(result);
 }
 </code></pre>
-<p><strong>Several texts.</strong> The batch forms tokenize each of <code>texts_len</code> texts as the form for one text does, on up to <code>max_threads</code> threads; 0 is the number of threads the system reports. <code>texts[i]</code> is a <code>LinderaStr</code>, a pointer and a length. The struct they fill has one entry for each text, in the order of <code>texts</code>, and the first text that fails, in that order, fails the call.</p>
+<p><strong>Several texts.</strong> The batch forms tokenize each of <code>texts_len</code> texts as the form for one text does, on up to <code>max_threads</code> threads; 0 is the number of threads the system reports. <code>texts[i]</code> is a <code>LinderaStr</code>, a pointer and a length. The threads also pack the tokens of their texts into the form of the result, and the calling thread joins them into the one block of the result. The struct they fill has one entry for each text, in the order of <code>texts</code>, and the first text that fails, in that order, fails the call.</p>
 <pre><code class="language-c">LinderaStr texts[2] = {{first, first_len}, {second, second_len}};
 LinderaResult *result = NULL;
 LinderaTokensBatch batch;
@@ -8187,7 +8187,7 @@ for i, tokens := range batch {
 東京都に住む 4
 </code></pre>
 <p>Every text is tokenized as a call of its own: a slice of the lines of a document gives the tokens of each line, not those of the whole document as one text. A short slice runs on one thread (a thread needs at least 16 KiB of input), and every thread holds its own copy of the user dictionary, if any.</p>
-<p>The threads tokenize the texts; the result is put together, and copied into Go values, on the goroutine that called. For a large input, goroutines that each call <code>Tokenize</code> use the CPUs better than one batch does: see <a href="lindera-go/../lindera-go.html#goroutines">Lindera Go</a>.</p>
+<p>The threads tokenize the texts and pack their tokens into the result; the result is copied into Go values on the goroutine that called. For a large input, goroutines that each call <code>Tokenize</code> use the CPUs better than one batch does: see <a href="lindera-go/../lindera-go.html#goroutines">Lindera Go</a>.</p>
 <p>A batch already runs on several threads, so the batches of one tokenizer take turns: a batch that starts while another runs waits for it. The calls that tokenize one text do not wait for a batch.</p>
 <h3 id="token"><a class="header" href="#token">Token</a></h3>
 <div class="table-wrapper"><table><thead><tr><th>Field</th><th>Type</th><th>What it is</th></tr></thead><tbody>
@@ -9006,7 +9006,7 @@ Console.WriteLine(string.Join(" / ", tokenizer.Tokenize("東京スカイツリ�
 </tbody></table>
 </div>
 <p>The methods that tokenize several texts run on threads of the library: <code>MaxThreads</code> is their number, and 0, the default, is the number of threads the system reports. The calls of one tokenizer that tokenize several texts take turns, on one tokenizer of the library, which keeps its threads. A failure on one text fails the call: the first text that fails, in the order of the texts. A negative <code>n</code> or <code>MaxThreads</code> is an <code>ArgumentOutOfRangeException</code>.</p>
-<p>A batch is not the fastest way to tokenize many texts: the library puts the results of the texts together on the thread that called it (<a href="https://github.com/lindera/lindera/issues/1559">issue 1559</a>). With 1,024 texts of 1,380 characters on 32 processors, <code>TokenizeBatch</code> tokenized about 2,000 texts a second, and one tokenizer that 16 threads called <code>Tokenize</code> on about 18,000. Threads that share one <code>Tokenizer</code> are the way for many texts.</p>
+<p>A batch is not the fastest way to tokenize many texts: the tokens of the texts are made into .NET values one text after the other, on the thread that called. With 1,024 texts of 144 characters on 32 processors, <code>TokenizeBatch</code> took about 27 ms, 1,024 calls of <code>Tokenize</code> on one thread about 25 ms, and one tokenizer that 16 threads called <code>Tokenize</code> on about 3.5 ms. Threads that share one <code>Tokenizer</code> are the way for many texts.</p>
 <pre><code class="language-csharp">foreach (SurfaceToken surface in tokenizer.TokenizeSurfaces("関西国際空港限定トートバッグ"))
 {
     Console.WriteLine($"{surface.Surface} {surface.Start}..{surface.End}");

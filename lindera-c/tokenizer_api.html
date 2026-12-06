@@ -385,7 +385,7 @@ if (lindera_tokenizer_tokenize_nbest(tokenizer, text, text_len, 3, false, NULL, 
     lindera_result_free(result);
 }
 </code></pre>
-<p><strong>Several texts.</strong> The batch forms tokenize each of <code>texts_len</code> texts as the form for one text does, on up to <code>max_threads</code> threads; 0 is the number of threads the system reports. <code>texts[i]</code> is a <code>LinderaStr</code>, a pointer and a length. The struct they fill has one entry for each text, in the order of <code>texts</code>, and the first text that fails, in that order, fails the call.</p>
+<p><strong>Several texts.</strong> The batch forms tokenize each of <code>texts_len</code> texts as the form for one text does, on up to <code>max_threads</code> threads; 0 is the number of threads the system reports. <code>texts[i]</code> is a <code>LinderaStr</code>, a pointer and a length. The threads also pack the tokens of their texts into the form of the result, and the calling thread joins them into the one block of the result. The struct they fill has one entry for each text, in the order of <code>texts</code>, and the first text that fails, in that order, fails the call.</p>
 <pre><code class="language-c">LinderaStr texts[2] = {{first, first_len}, {second, second_len}};
 LinderaResult *result = NULL;
 LinderaTokensBatch batch;
