@@ -1,0 +1,141 @@
+package dev.lindera;
+
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.condition.EnabledOnOs;
+import org.junit.jupiter.api.condition.OS;
+import org.junit.jupiter.api.parallel.Isolated;
+
+/**
+ * The memory of the native library is not seen by the garbage collector: an object the Java library
+ * forgets to free stays for good. These tests call what makes such objects many times, and fail
+ * when the resident memory of the process has grown by what the objects would take if none were
+ * freed. They read it from /proc, so they run on Linux (as the tests of .NET and Go).
+ *
+ * <p>The heap of Java is bounded and collected before each reading, and the growth of the memory
+ * the heap commits is taken away: it is not memory of the library. Isolated, so that the other
+ * tests do not grow the memory meanwhile.
+ */
+@Isolated
+@EnabledOnOs(OS.LINUX)
+class LeakTest {
+  private static final long MEBIBYTE = 1 << 20;
+
+  private static long residentMemory() throws IOException {
+    String[] fields = Files.readString(Path.of("/proc/self/statm")).trim().split("\\s+");
+    return Long.parseLong(fields[1]) * 4096;
+  }
+
+  private static long heapMemory() {
+    return Runtime.getRuntime().totalMemory();
+  }
+
+  private static void collect() throws InterruptedException {
+    for (int i = 0; i < 3; i++) {
+      System.gc();
+      Thread.sleep(50);
+    }
+  }
+
+  /**
+   * How much the resident memory grows over the calls, less the growth of the heap. A tenth as many
+   * calls run first, which make what is made once.
+   */
+  private static long growth(int calls, Runnable call) throws Exception {
+    for (int i = 0; i < calls / 10; i++) {
+      call.run();
+    }
+    collect();
+    long before = residentMemory();
+    long heapBefore = heapMemory();
+    for (int i = 0; i < calls; i++) {
+      call.run();
+    }
+    collect();
+    long heapGrowth = Math.max(0, heapMemory() - heapBefore);
+    return residentMemory() - before - heapGrowth;
+  }
+
+  @Test
+  void theResultOfEachTokenizationIsFreed() throws Exception {
+    try (Tokenizer tokenizer = TestSupport.ipadicTokenizer()) {
+      String text = "東京都に住んでいます。すもももももももものうち。".repeat(6);
+      long grown = growth(20_000, () -> tokenizer.tokenize(text).get(0).details());
+      assertTrue(
+          grown < 32 * MEBIBYTE,
+          "the memory grew by " + grown / MEBIBYTE + " MiB over 20000 tokenizations");
+    }
+  }
+
+  @Test
+  void theFailuresAreFreed() throws Exception {
+    long grown =
+        growth(
+            100_000,
+            () -> {
+              try {
+                Dictionary.load("/no/such/dictionary").close();
+              } catch (LinderaException expected) {
+                // The failure is what is measured.
+              }
+            });
+    assertTrue(
+        grown < 32 * MEBIBYTE,
+        "the memory grew by " + grown / MEBIBYTE + " MiB over 100000 failures");
+  }
+
+  /**
+   * A tokenizer that is not freed takes tens of KiB, which 2000 of them make visible. A builder
+   * holds its settings alone, a few KiB, which is below what the test sees: its free goes through
+   * the same {@link NativeHandle} as that of the tokenizer.
+   */
+  @Test
+  void closedBuildersAndTokenizersAreFreed() throws Exception {
+    long grown =
+        growth(
+            2000,
+            () -> {
+              try (TokenizerBuilder builder =
+                      TestSupport.ipadicBuilder()
+                          .appendTokenFilter("japanese_stop_tags", "{\"tags\": [\"助詞\"]}");
+                  Tokenizer tokenizer = builder.build()) {
+                tokenizer.tokenize("東京");
+              }
+            });
+    assertTrue(
+        grown < 64 * MEBIBYTE,
+        "the memory grew by " + grown / MEBIBYTE + " MiB over 2000 builders and tokenizers");
+  }
+
+  @Test
+  void buildersAndTokenizersThatAreNotClosedAreFreedByTheCleaner() throws Exception {
+    // The garbage collector does not see the memory of the library: collecting every 50 calls
+    // keeps the peak to 50 objects, and the memory stays flat if the cleaner frees them.
+    int[] calls = {0};
+    long grown =
+        growth(
+            2000,
+            () -> {
+              TokenizerBuilder builder =
+                  TestSupport.ipadicBuilder()
+                      .appendTokenFilter("japanese_stop_tags", "{\"tags\": [\"助詞\"]}");
+              builder.build().tokenize("東京");
+              if (++calls[0] % 50 == 0) {
+                try {
+                  collect();
+                } catch (InterruptedException e) {
+                  Thread.currentThread().interrupt();
+                }
+              }
+            });
+    assertTrue(
+        grown < 64 * MEBIBYTE,
+        "the memory grew by "
+            + grown / MEBIBYTE
+            + " MiB over 2000 builders and tokenizers left to the cleaner");
+  }
+}

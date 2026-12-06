@@ -51,6 +51,20 @@ dotnet add package Lindera
 
 詳細は [lindera-dotnet](lindera-dotnet/) ディレクトリを参照してください。
 
+## Java バインディング
+
+Lindera は Java バインディングも提供しています。Java、Kotlin などの JVM の言語から使う jar `dev.lindera:lindera` で、JNI を通して呼び出し、Linux・macOS・Windows の x86_64 と arm64 のネイティブライブラリを持ちます。実験的で、作っている途中のバインディングです。Java 21 以降が必要で、出来上がったら、リリースごとのバージョンを Maven Central で配ります:
+
+```xml
+<dependency>
+  <groupId>dev.lindera</groupId>
+  <artifactId>lindera</artifactId>
+  <version>VERSION</version>
+</dependency>
+```
+
+詳細は [lindera-java](lindera-java/) ディレクトリを参照してください。
+
 ## Python バインディング
 
 Lindera は Python バインディングも提供しています。pip でインストールできます:

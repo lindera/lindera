@@ -1681,6 +1681,7 @@ dependencies = [
  "jni",
  "lindera",
  "lindera-binding",
+ "serde_json",
 ]
 
 [[package]]

@@ -79,6 +79,22 @@ cargo build --release -p lindera-java --features embed-ipadic
 
 このネイティブライブラリはクレート `lindera-java` のもので、C の API のライブラリではありません（[Lindera .NET](../lindera-dotnet/installation.md) の `LINDERA_LIBRARY_FILE` が指すのはそちらです）。
 
+## 辞書の入手
+
+jar のネイティブライブラリは辞書を埋め込んでいません。プログラムは、ディレクトリから辞書を読み込みます。
+
+ビルド済みの辞書は [GitHub Releases](https://github.com/lindera/lindera/releases) のページにあります。辞書のアーカイブをダウンロードして展開します。アーカイブはディレクトリを 1 つ持ち、IPADIC なら `lindera-ipadic` です：
+
+```bash
+# 例: IPADIC 辞書をダウンロードして展開する
+curl -LO https://github.com/lindera/lindera/releases/download/<version>/lindera-ipadic-<version>.zip
+unzip lindera-ipadic-<version>.zip -d /path/to
+```
+
+辞書は `/path/to/lindera-ipadic` になり、プログラムはこれを `setDictionary` や `Dictionary.load` に渡します。
+
+`embed-*` の feature 付きでソースからビルドしたネイティブライブラリは辞書を持ち、プログラムは `embedded://<name>`（例えば `embedded://ipadic`）で指します（[自前のライブラリ](#自前のライブラリ)を参照）。
+
 ## 開発
 
 Makefile にバインディングのターゲットがあります。

@@ -57,6 +57,20 @@ dotnet add package Lindera
 
 For more details, see the [lindera-dotnet](lindera-dotnet/) directory.
 
+## Java Bindings
+
+Lindera also provides Java bindings, for Java, Kotlin and the other languages of the JVM: the jar `dev.lindera:lindera`, through JNI, with the native library for Linux, macOS and Windows on x86_64 and arm64. It is experimental and being built, needs Java 21 or later, and is to have a version for each release on Maven Central once it is complete:
+
+```xml
+<dependency>
+  <groupId>dev.lindera</groupId>
+  <artifactId>lindera</artifactId>
+  <version>VERSION</version>
+</dependency>
+```
+
+For more details, see the [lindera-java](lindera-java/) directory.
+
 ## Python Bindings
 
 Lindera also provides Python bindings. You can install it via pip:

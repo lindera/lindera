@@ -810,6 +810,7 @@ mod tests {
             byte_start: start,
             byte_end: start + surface.len(),
             position,
+            position_length: 1,
             word_id: 100 + position as u32,
             is_unknown: false,
             details: details.iter().map(|detail| detail.to_string()).collect(),

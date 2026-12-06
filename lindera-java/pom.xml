@@ -163,13 +163,16 @@
       </plugin>
       <!-- -Xcheck:jni checks each call of the native library into the JVM.
            The native access is enabled, so that Java 24 and later do not
-           warn when the library is loaded. -->
+           warn when the library is loaded. The heap is of a fixed size and
+           touched when the JVM starts: the tests of the memory (LeakTest)
+           read the resident memory of the process, which the pages of the
+           heap would grow as the garbage of the calls reaches them. -->
       <plugin>
         <groupId>org.apache.maven.plugins</groupId>
         <artifactId>maven-surefire-plugin</artifactId>
         <version>3.6.1</version>
         <configuration>
-          <argLine>-Xcheck:jni --enable-native-access=ALL-UNNAMED ${lindera.test.jvm.args}</argLine>
+          <argLine>-Xcheck:jni --enable-native-access=ALL-UNNAMED -Xms256m -Xmx256m -XX:+AlwaysPreTouch ${lindera.test.jvm.args}</argLine>
           <systemPropertyVariables>
             <dev.lindera.library.file>${lindera.library.file}</dev.lindera.library.file>
           </systemPropertyVariables>

@@ -42,4 +42,53 @@ final class Native {
 
   /** The number of objects of {@link #testObjectNew} freed. */
   static native long testFreedCount();
+
+  /** Loads a dictionary from a directory or {@code embedded://<name>}. */
+  static native long dictionaryLoad(byte[] uri);
+
+  static native void dictionaryFree(long handle);
+
+  static native String dictionaryName(long handle);
+
+  static native String dictionaryEncoding(long handle);
+
+  /** A builder with the default settings. */
+  static native long builderNew();
+
+  /** A builder from a YAML configuration file. */
+  static native long builderFromFile(byte[] path);
+
+  static native void builderFree(long handle);
+
+  static native void builderSetDictionary(long handle, byte[] uri);
+
+  static native void builderSetKeepWhitespace(long handle, boolean keep);
+
+  static native void builderSetSkipWhitespace(long handle, boolean skip);
+
+  static native void builderResetSkipWhitespace(long handle);
+
+  static native void builderSetBreakCharacters(long handle, byte[] characters);
+
+  static native void builderResetBreakCharacters(long handle);
+
+  /** The space penalty, as JSON. */
+  static native void builderSetSpacePenalty(long handle, byte[] json);
+
+  /** A character filter, with its arguments as a JSON object (empty for none). */
+  static native void builderAppendCharacterFilter(long handle, byte[] kind, byte[] args);
+
+  /** A token filter, with its arguments as a JSON object (empty for none). */
+  static native void builderAppendTokenFilter(long handle, byte[] kind, byte[] args);
+
+  /** A tokenizer with the settings of a builder. */
+  static native long builderBuild(long handle);
+
+  /** A copy of a tokenizer, which tokenizes at the same time as it. */
+  static native long tokenizerClone(long handle);
+
+  static native void tokenizerFree(long handle);
+
+  /** The tokens of a text, packed ({@link TokenReader}). */
+  static native byte[] tokenizerTokenize(long handle, byte[] text);
 }

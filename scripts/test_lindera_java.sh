@@ -123,4 +123,4 @@ echo "--- mvn verify: $total tests passed ---"
 # A jar with the library of this machine, which a project of its own, in
 # Java and in Kotlin, adds and runs, as a user does with the jar of a
 # release.
-scripts/check_lindera_java_package.sh "$library"
+scripts/check_lindera_java_package.sh "$library" embedded://ipadic

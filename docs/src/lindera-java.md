@@ -3,7 +3,7 @@
 Lindera Java is the Java binding of the Lindera morphological analysis engine: the artifact `dev.lindera:lindera` on Maven Central, whose package `dev.lindera` calls Lindera through a native library of its own, with JNI. Java, Kotlin and the other languages of the JVM use it.
 
 > [!NOTE]
-> The binding is being built (Issue 1542), and is experimental. It has, so far, the loading of its native library, the versions and the features of the library, and the exceptions; tokenizing, dictionaries, the metadata and the schema, the building of dictionaries and training come next, as in [Lindera .NET](./lindera-dotnet.md).
+> The binding is being built (Issue 1542), and is experimental. It has, so far, the loading of its native library, dictionaries, a builder with the dictionary, the whitespace and the filters, and tokenizing a text into tokens; modes, user dictionaries, the other forms of tokenizing, the metadata and the schema, the building of dictionaries and training come next, as in [Lindera .NET](./lindera-dotnet.md).
 
 ## The jar and the native library
 
@@ -20,6 +20,24 @@ The first use of Lindera copies the native library of the platform out of the ja
 On Java 24 and later, the JVM warns when a library is loaded by a module whose native access is not enabled ([JEP 472](https://openjdk.org/jeps/472)). A program enables it with `--enable-native-access=ALL-UNNAMED` when the jar is on the class path, or `--enable-native-access=dev.lindera` on the module path (the jar is the automatic module `dev.lindera`); an executable jar can say `Enable-Native-Access: ALL-UNNAMED` in its manifest.
 
 A library that cannot be loaded is an `UnsatisfiedLinkError` that names the library and what to check. When the native library is not of the version of the Java library, it refuses to load and says which versions they are.
+
+### Lifetimes
+
+A `Tokenizer`, a `TokenizerBuilder` and a `Dictionary` hold memory of the native library, which `close` frees; they are `AutoCloseable`, so that `try` with resources (and `use` in Kotlin) closes them. One that is not closed is freed by a `Cleaner` when the garbage collector finds it unreachable, but the garbage collector does not see the memory of the library, so a program that makes many of them closes them. A call after `close` throws `IllegalStateException`, and a second `close` does nothing.
+
+The tokens of a result are Java values: the result of the library is freed before `tokenize` returns. The details of a token (`details()`) are made strings when they are first read; until then the token keeps the bytes of the tokens of its text, which the tokens of one call share.
+
+### Offsets
+
+`start()` and `end()` of a token are indexes of the Java string (UTF-16 code units), and `byteStart()` and `byteEnd()` the offsets in its UTF-8, as the library gives them. `text.substring(token.start(), token.end())` is the range of the token in the text that was tokenized, which is its surface unless a filter rewrote the surface. A character filter that replaced a range can make an offset fall inside a character: the start is then moved to the start of that character, and the end to its end.
+
+`position()` is the position of the token, and `positionLength()` the number of positions it spans: 1, or more for a token a filter merged from several (`japanese_compound_word`, `korean_compound_word`).
+
+### Threads
+
+Threads may tokenize with one `Tokenizer` at the same time, and their calls run in parallel. A tokenizer of the library serves one call at a time, so the `Tokenizer` keeps copies of it, which share the dictionary: it makes one when a call finds none free, up to the number of processors (`Runtime.availableProcessors()` when the tokenizer was made), and a call beyond that waits for a copy. A call that runs when the tokenizer is closed finishes; a call that waits for a copy throws `IllegalStateException`.
+
+Threads may use one `Dictionary` at the same time, and share a `TokenizerBuilder`, whose calls take turns.
 
 ### Versions and features
 
@@ -59,3 +77,4 @@ The package is `@NullMarked` ([JSpecify](https://jspecify.dev/)): a type is non-
 ## Documentation
 
 - [Installation](./lindera-java/installation.md) -- Adding the jar, the platforms, and a library of one's own
+- [Quick Start](./lindera-java/quickstart.md) -- A program that tokenizes
