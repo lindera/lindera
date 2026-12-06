@@ -120,6 +120,16 @@ fn has_word(text: &str, name: &str) -> bool {
     })
 }
 
+/// A source without its tests, with the line endings of Unix: a checkout of
+/// Windows has CRLF, which the search of the tests must see as LF.
+fn without_tests(text: &str) -> String {
+    let text = text.replace("\r\n", "\n");
+    match text.find("#[cfg(test)]\nmod tests") {
+        Some(at) => text[..at].to_string(),
+        None => text,
+    }
+}
+
 /// The Rust sources of a directory, each with its name, without their tests.
 fn sources(directory: &Path) -> Vec<(String, String)> {
     let mut files: Vec<_> = fs::read_dir(directory)
@@ -131,14 +141,9 @@ fn sources(directory: &Path) -> Vec<(String, String)> {
     files
         .into_iter()
         .map(|path| {
-            let text = fs::read_to_string(&path).unwrap();
-            let text = match text.find("#[cfg(test)]\nmod tests") {
-                Some(at) => text[..at].to_string(),
-                None => text,
-            };
             (
                 path.file_name().unwrap().to_string_lossy().into_owned(),
-                text,
+                without_tests(&fs::read_to_string(&path).unwrap()),
             )
         })
         .collect()
@@ -180,6 +185,19 @@ fn every_public_function_of_lindera_binding_is_called_or_listed() {
         unused, listed,
         "the functions of lindera-binding the layer does not call, and the list"
     );
+}
+
+#[test]
+fn the_tests_of_a_source_are_left_out_whatever_its_line_endings() {
+    for newline in ["\n", "\r\n"] {
+        let text = [
+            "pub fn kept() {}",
+            "#[cfg(test)]",
+            "mod tests { fn left() {} }",
+        ]
+        .join(newline);
+        assert_eq!(without_tests(&text), "pub fn kept() {}\n");
+    }
 }
 
 #[test]
