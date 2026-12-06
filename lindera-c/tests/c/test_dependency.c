@@ -7,6 +7,8 @@
  * the tests of the other bindings (lindera-ruby/test/test_dependency.rb).
  */
 
+#include <stdlib.h>
+
 #include "check.h"
 
 /* What the dependency of one token is expected to be. */
@@ -93,6 +95,79 @@ static int test_dependency(void) {
     return 0;
 }
 
+/* Whether two lists of tokens have the same surfaces and dependencies. */
+static int same_dependencies(LinderaTokens given, LinderaTokens expected) {
+    size_t i;
+
+    CHECK(given.len == expected.len);
+    for (i = 0; i < given.len; i++) {
+        const LinderaTokenDependency *a = given.tokens[i].dependency;
+        const LinderaTokenDependency *b = expected.tokens[i].dependency;
+
+        CHECK(given.tokens[i].surface.len == expected.tokens[i].surface.len);
+        CHECK(memcmp(given.tokens[i].surface.ptr, expected.tokens[i].surface.ptr,
+                     given.tokens[i].surface.len) == 0);
+        CHECK((a == NULL) == (b == NULL));
+        if (a != NULL) {
+            CHECK(a->sentence == b->sentence);
+            CHECK(a->bunsetsu == b->bunsetsu);
+            CHECK(a->head == b->head);
+            CHECK(a->role == b->role);
+            CHECK(a->score == b->score);
+        }
+    }
+    return 0;
+}
+
+/* A batch gives every text the dependencies a call for it alone gives, on
+ * threads too: the texts are enough for several threads (each takes 16 KiB),
+ * and some of them are empty. */
+static int test_dependency_in_a_batch(void) {
+    enum { TEXTS = 2049 };
+    static const size_t max_threads[] = {0, 1, 4};
+    const char *sentences = "彼は本を読んだ。本を読んだ。";
+    LinderaStr *texts = calloc(TEXTS, sizeof(LinderaStr));
+    LinderaTokenizer *tokenizer;
+    LinderaResult *alone = NULL;
+    LinderaResult *empty_alone = NULL;
+    LinderaTokens expected;
+    LinderaTokens expected_empty;
+    size_t i;
+    size_t t;
+
+    CHECK(texts != NULL);
+    for (i = 0; i < TEXTS; i++) {
+        /* One text in three is empty. */
+        texts[i].ptr = (const uint8_t *)sentences;
+        texts[i].len = i % 3 == 1 ? 0 : strlen(sentences);
+    }
+    tokenizer = build_and_free(dependency_builder(LINDERA_TEST_MODEL));
+    CHECK(tokenizer != NULL);
+    CHECK(lindera_tokenizer_tokenize(tokenizer, texts[0].ptr, texts[0].len, &alone, &expected, NULL) ==
+          LINDERA_STATUS_OK);
+    CHECK(expected.len == 12);
+    CHECK(lindera_tokenizer_tokenize(tokenizer, texts[1].ptr, 0, &empty_alone, &expected_empty, NULL) ==
+          LINDERA_STATUS_OK);
+
+    for (t = 0; t < sizeof(max_threads) / sizeof(max_threads[0]); t++) {
+        LinderaResult *result = NULL;
+        LinderaTokensBatch batch;
+
+        CHECK(lindera_tokenizer_tokenize_batch(tokenizer, texts, TEXTS, max_threads[t], &result, &batch, NULL) ==
+              LINDERA_STATUS_OK);
+        CHECK(batch.len == TEXTS);
+        for (i = 0; i < TEXTS; i++) {
+            CHECK(same_dependencies(batch.texts[i], i % 3 == 1 ? expected_empty : expected) == 0);
+        }
+        lindera_result_free(result);
+    }
+    lindera_result_free(alone);
+    lindera_result_free(empty_alone);
+    lindera_tokenizer_free(tokenizer);
+    free(texts);
+    return 0;
+}
+
 /* Without the filter, a token has no dependency. */
 static int test_no_dependency_without_the_filter(void) {
     LinderaTokenizer *tokenizer = build_and_free(ipadic_builder());
@@ -132,6 +207,7 @@ static int test_a_model_that_cannot_be_read(void) {
 
 int main(void) {
     CHECK(test_dependency() == 0);
+    CHECK(test_dependency_in_a_batch() == 0);
     CHECK(test_no_dependency_without_the_filter() == 0);
     CHECK(test_a_model_that_cannot_be_read() == 0);
     printf("dependency: ok\n");

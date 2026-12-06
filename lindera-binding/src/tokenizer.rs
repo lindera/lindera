@@ -378,7 +378,11 @@ impl CoreTokenizerBuilder {
 /// request scope), so the lock is uncontended in practice.
 ///
 /// Returns owned [`TokenView`]s so the bindings never handle borrowed
-/// `lindera` tokens directly.
+/// `lindera` tokens directly. The methods with `_with`
+/// ([`Self::tokenize_with`] and the others) hand the borrowed tokens to a
+/// function instead, which turns them into owned data of its own: the C API
+/// packs them so, on the threads of a batch, without a `String` for each
+/// field of a view.
 ///
 /// The batch methods ([`Self::tokenize_batch`] and the others) run on an
 /// [`AnalysisWorkerPool`] of their own, made from the worker's configuration
@@ -486,6 +490,11 @@ fn default_max_threads() -> NonZeroUsize {
 /// generic and compiled in the binding's crate: a conversion written in it
 /// was a second copy of the loop, and the compiler stopped inlining
 /// [`TokenView::from_token`] into the loop of the single-text methods.
+///
+/// The methods with `_with` are generic too, but they do not convert: the
+/// function they are given does, in the crate that gives it (lindera-c packs
+/// its results with plain functions, for the same reason). So this function
+/// is compiled as before, whoever calls them.
 ///
 /// # Arguments
 ///
@@ -714,6 +723,132 @@ impl CoreTokenizer {
         let max_threads = max_threads.unwrap_or_else(default_max_threads);
         self.with_pool(|pool| {
             pool.tokenize_nbest_batch(texts, n, unique, cost_threshold, max_threads, nbest_views)
+        })
+    }
+
+    /// Tokenizes `text` as [`Self::tokenize`] does, and hands its tokens to
+    /// `f`, which turns them into the result, in place of [`TokenView`]s.
+    ///
+    /// The tokens borrow from the tokenizer, so `f` returns owned data. A
+    /// binding whose values do not need owned strings for each field (the C
+    /// API, which copies every string of a result into one block) packs the
+    /// tokens in `f` and so allocates and copies each string once.
+    ///
+    /// # Arguments
+    ///
+    /// * `text` - The text to tokenize.
+    /// * `f` - Turns the tokens of the text into its result. It runs with
+    ///   the worker of the tokenizer locked.
+    ///
+    /// # Returns
+    ///
+    /// What `f` returns.
+    pub fn tokenize_with<R>(
+        &self,
+        text: &str,
+        f: impl for<'t> FnOnce(Vec<Token<'t>>) -> R,
+    ) -> CoreResult<R> {
+        let mut worker = lock_worker(&self.worker);
+        let tokens = worker.tokenize(text)?;
+        Ok(f(tokens))
+    }
+
+    /// Tokenizes `text` as [`Self::tokenize_nbest`] does, and hands its
+    /// N-best results to `f`, as [`Self::tokenize_with`] does.
+    ///
+    /// # Arguments
+    ///
+    /// * `text` - The text to tokenize.
+    /// * `n` - Maximum number of tokenizations.
+    /// * `unique` - Deduplicate results with identical word boundaries.
+    /// * `cost_threshold` - Discard results costing more than the best
+    ///   result + threshold.
+    /// * `f` - Turns the `(tokens, cost)` pairs of the text, best first,
+    ///   into its result. It runs with the worker of the tokenizer locked.
+    ///
+    /// # Returns
+    ///
+    /// What `f` returns.
+    pub fn tokenize_nbest_with<R>(
+        &self,
+        text: &str,
+        n: usize,
+        unique: bool,
+        cost_threshold: Option<i64>,
+        f: impl for<'t> FnOnce(Vec<(Vec<Token<'t>>, i64)>) -> R,
+    ) -> CoreResult<R> {
+        let mut worker = lock_worker(&self.worker);
+        let results = worker.tokenize_nbest(text, n, unique, cost_threshold)?;
+        Ok(f(results))
+    }
+
+    /// Tokenizes every text of `texts` as [`Self::tokenize_batch`] does, and
+    /// hands the tokens of each text to `f`, as [`Self::tokenize_with`]
+    /// does. `f` runs on the thread that tokenized the text, so the work of
+    /// turning the tokens into results is shared by the threads too.
+    ///
+    /// # Arguments
+    ///
+    /// * `texts` - The texts, each tokenized as a call of its own.
+    /// * `max_threads` - The most threads to run on, or `None` for the
+    ///   parallelism the system reports.
+    /// * `f` - Turns the tokens of one text into its result.
+    ///
+    /// # Returns
+    ///
+    /// The results of `f`, in the order of `texts`, or the error of the
+    /// first text in input order that fails.
+    pub fn tokenize_batch_with<S, F, R>(
+        &self,
+        texts: &[S],
+        max_threads: Option<NonZeroUsize>,
+        f: F,
+    ) -> CoreResult<Vec<R>>
+    where
+        S: AsRef<str> + Sync,
+        F: for<'t> Fn(Vec<Token<'t>>) -> R + Sync,
+        R: Send,
+    {
+        let max_threads = max_threads.unwrap_or_else(default_max_threads);
+        self.with_pool(|pool| pool.tokenize_batch(texts, max_threads, f))
+    }
+
+    /// Tokenizes every text of `texts` as [`Self::tokenize_nbest_batch`]
+    /// does, and hands the N-best results of each text to `f` on the thread
+    /// that tokenized it, as [`Self::tokenize_batch_with`] does.
+    ///
+    /// # Arguments
+    ///
+    /// * `texts` - The texts, each tokenized as a call of its own.
+    /// * `n` - Maximum number of tokenizations per text.
+    /// * `unique` - Deduplicate results with identical word boundaries.
+    /// * `cost_threshold` - Discard results costing more than the best
+    ///   result of their text + threshold.
+    /// * `max_threads` - The most threads to run on, or `None` for the
+    ///   parallelism the system reports.
+    /// * `f` - Turns the `(tokens, cost)` pairs of one text into its result.
+    ///
+    /// # Returns
+    ///
+    /// The results of `f`, in the order of `texts`, or the error of the
+    /// first text in input order that fails.
+    pub fn tokenize_nbest_batch_with<S, F, R>(
+        &self,
+        texts: &[S],
+        n: usize,
+        unique: bool,
+        cost_threshold: Option<i64>,
+        max_threads: Option<NonZeroUsize>,
+        f: F,
+    ) -> CoreResult<Vec<R>>
+    where
+        S: AsRef<str> + Sync,
+        F: for<'t> Fn(Vec<(Vec<Token<'t>>, i64)>) -> R + Sync,
+        R: Send,
+    {
+        let max_threads = max_threads.unwrap_or_else(default_max_threads);
+        self.with_pool(|pool| {
+            pool.tokenize_nbest_batch(texts, n, unique, cost_threshold, max_threads, f)
         })
     }
 
@@ -1046,6 +1181,82 @@ mod tests {
                 let actual: Vec<Vec<ViewFields>> =
                     actual.iter().map(|views| view_fields(views)).collect();
                 assert!(actual == expected, "the batch on {max_threads:?} differs");
+            }
+        }
+
+        /// The methods that hand the tokens to a function give it the
+        /// tokens the methods of views give, for one text and in a batch on
+        /// every number of threads, with the N-best settings passed through.
+        #[test]
+        fn the_with_methods_hand_over_the_tokens_of_the_view_methods() {
+            let tokenizer = ipadic_tokenizer();
+            let texts = bocchan_lines();
+            let expected = one_by_one(&tokenizer, &texts);
+            let fields_of = |batch: Vec<Vec<TokenView>>| {
+                batch
+                    .iter()
+                    .map(|views| view_fields(views))
+                    .collect::<Vec<_>>()
+            };
+            let nbest_fields_of = |batch: Vec<NbestViews>| {
+                batch
+                    .iter()
+                    .map(|results| {
+                        results
+                            .iter()
+                            .map(|(views, cost)| (view_fields(views), *cost))
+                            .collect::<Vec<_>>()
+                    })
+                    .collect::<Vec<_>>()
+            };
+            let some: Vec<String> = texts.iter().take(60).cloned().collect();
+            let expected_nbest = nbest_fields_of(
+                some.iter()
+                    .map(
+                        |text| match tokenizer.tokenize_nbest(text, 3, true, Some(5000)) {
+                            Ok(results) => results,
+                            Err(err) => panic!("tokenize_nbest failed: {err}"),
+                        },
+                    )
+                    .collect(),
+            );
+
+            for (text, expected) in texts.iter().zip(&expected).take(20) {
+                let views = match tokenizer.tokenize_with(text, token_views) {
+                    Ok(views) => views,
+                    Err(err) => panic!("tokenize_with failed: {err}"),
+                };
+                assert!(&view_fields(&views) == expected, "{text}");
+            }
+            for (text, expected) in some.iter().zip(&expected_nbest).take(20) {
+                let results =
+                    match tokenizer.tokenize_nbest_with(text, 3, true, Some(5000), nbest_views) {
+                        Ok(results) => results,
+                        Err(err) => panic!("tokenize_nbest_with failed: {err}"),
+                    };
+                assert!(&nbest_fields_of(vec![results])[0] == expected, "{text}");
+            }
+            for max_threads in thread_counts() {
+                let actual = match tokenizer.tokenize_batch_with(&texts, max_threads, token_views) {
+                    Ok(batch) => fields_of(batch),
+                    Err(err) => panic!("tokenize_batch_with failed: {err}"),
+                };
+                assert!(actual == expected, "the batch on {max_threads:?} differs");
+                let actual = match tokenizer.tokenize_nbest_batch_with(
+                    &some,
+                    3,
+                    true,
+                    Some(5000),
+                    max_threads,
+                    nbest_views,
+                ) {
+                    Ok(batch) => nbest_fields_of(batch),
+                    Err(err) => panic!("tokenize_nbest_batch_with failed: {err}"),
+                };
+                assert!(
+                    actual == expected_nbest,
+                    "the N-best batch on {max_threads:?} differs"
+                );
             }
         }
 
