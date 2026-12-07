@@ -460,6 +460,45 @@ def test_train_accepts_the_bounds_of_each_setting(kwargs):
     assert "seed file does not exist" in str(excinfo.value)
 
 
+def test_train_raises_value_error_for_a_corpus_it_cannot_load(tmp_path):
+    """A failure once the files are read, here a corpus that is not UTF-8, is
+    a ValueError with the message of lindera_binding::trainer, which train
+    calls (#1550)."""
+    import lindera
+
+    corpus = tmp_path / "corpus.txt"
+    corpus.write_bytes(b"\xff\xfe\n")
+    output = tmp_path / "model.dat"
+    with pytest.raises(ValueError) as excinfo:
+        lindera.train(
+            seed=str(TRAINING / "seed.csv"),
+            corpus=str(corpus),
+            char_def=str(TRAINING / "char.def"),
+            unk_def=str(TRAINING / "unk.def"),
+            feature_def=str(TRAINING / "feature.def"),
+            rewrite_def=str(TRAINING / "rewrite.def"),
+            output=str(output),
+            max_iter=5,
+            max_threads=1,
+        )
+    assert type(excinfo.value) is ValueError
+    assert str(excinfo.value).startswith("Failed to load corpus: ")
+    assert not output.exists()
+
+
+def test_export_raises_value_error_for_a_file_that_is_not_a_model(tmp_path):
+    """A model file that cannot be loaded is a ValueError with the message of
+    lindera_binding::trainer, which export calls (#1550)."""
+    import lindera
+
+    model = tmp_path / "model.dat"
+    model.write_text("not a model")
+    with pytest.raises(ValueError) as excinfo:
+        lindera.export(model=str(model), output=str(tmp_path / "out"))
+    assert type(excinfo.value) is ValueError
+    assert str(excinfo.value).startswith("Failed to load model: ")
+
+
 # A child that makes its standard output non-blocking, fills it until a
 # write fails with EAGAIN, and then trains from the directory and into the
 # file it is given. It exits with 3 if 64 MiB went through without EAGAIN,

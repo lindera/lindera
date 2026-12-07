@@ -43,7 +43,10 @@ embed-jieba = ["lindera/embed-jieba"] # Include Chinese dictionary (Jieba)
 embed-cjk = [
     "lindera/embed-cjk",
 ] # Embed CJK dictionaries (IPADIC, ko-dic, Jieba)
-train = ["lindera/train"] # Enable training functionality
+train = [
+    "lindera/train",
+    "lindera-binding/train",
+] # Enable training functionality
 dependency = [
     "lindera-binding/dependency",
 ] # The token filter japanese_dependency (bunsetsu dependency analysis)

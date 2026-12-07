@@ -26,24 +26,22 @@
 //!     output_dir="/path/to/output"
 //! )
 //! ```
+//!
+//! The steps of the training and of the export are those of
+//! `lindera_binding::trainer`, which the C API uses too (#1550). This module
+//! reads the arguments, checks them and the input files with the names of
+//! the signatures, and raises the exceptions of Python.
 
-// The lines go through `console`, which does not panic when a standard stream
-// is full or closed, as `println!` does (#1312).
-#![cfg_attr(not(test), deny(clippy::print_stdout, clippy::print_stderr))]
-
-use std::fs::File;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 
 use pyo3::{exceptions::PyValueError, prelude::*};
 
-use lindera::dictionary::trainer::{
-    Corpus, DEFAULT_ELASTIC_NET_L1_RATIO, DEFAULT_ETA, DEFAULT_LAMBDA, Model,
-    ParseRegularizationTypeError, RegularizationType, SerializableModel, Trainer, TrainerConfig,
-    console::{self, Stream},
-};
+use lindera::dictionary::trainer::{DEFAULT_ELASTIC_NET_L1_RATIO, DEFAULT_ETA, DEFAULT_LAMBDA};
 use lindera_binding::argument::{
     Positive, integer_argument_message, non_negative_float_argument, unit_interval_argument,
 };
+use lindera_binding::error::CoreError;
+use lindera_binding::trainer::{self, CoreTrainerConfig};
 
 // The defaults of `lambda_`, `elastic_net_l1_ratio` and `eta` in the
 // signature below are literals, which `help()` shows; they must be the
@@ -60,6 +58,12 @@ const _: () = assert!(
     DEFAULT_ETA == 5e-5,
     "update the default of eta in the signature of train"
 );
+
+/// The `ValueError` of an error of `lindera_binding::trainer`: every error
+/// of the training and of the export is one, as it was before they used it.
+fn value_error(err: CoreError) -> PyErr {
+    PyValueError::new_err(err.message().to_string())
+}
 
 /// Trains a morphological analysis model from an annotated corpus.
 ///
@@ -114,10 +118,12 @@ pub fn train(
     elastic_net_l1_ratio: f64,
     eta: f64,
 ) -> PyResult<()> {
-    // Check the settings before touching any file.
-    let regularization: RegularizationType = regularization
-        .parse()
-        .map_err(|e: ParseRegularizationTypeError| PyValueError::new_err(e.to_string()))?;
+    // Check the settings before touching any file, with the names of the
+    // signature.
+    let mut config = CoreTrainerConfig::new();
+    config
+        .set_regularization(regularization)
+        .map_err(value_error)?;
     let lambda_ = non_negative_float_argument("lambda_", lambda_).map_err(PyValueError::new_err)?;
     let elastic_net_l1_ratio = unit_interval_argument("elastic_net_l1_ratio", elastic_net_l1_ratio)
         .map_err(PyValueError::new_err)?;
@@ -134,24 +140,25 @@ pub fn train(
             Positive<usize>,
         >("max_threads", 0)));
     }
+    // The setters accept the values checked above.
+    config.set_lambda(lambda_).map_err(value_error)?;
+    config
+        .set_elastic_net_l1_ratio(elastic_net_l1_ratio)
+        .map_err(value_error)?;
+    config.set_eta(eta).map_err(value_error)?;
+    config.set_max_iter(max_iter).map_err(value_error)?;
+    config.set_max_threads(max_threads).map_err(value_error)?;
 
-    let seed_path = Path::new(seed);
-    let corpus_path = Path::new(corpus);
-    let char_def_path = Path::new(char_def);
-    let unk_def_path = Path::new(unk_def);
-    let feature_def_path = Path::new(feature_def);
-    let rewrite_def_path = Path::new(rewrite_def);
-    let output_path = Path::new(output);
-
-    // Validate input files
+    // The input files must exist.
     for (path, name) in [
-        (seed_path, "seed"),
-        (corpus_path, "corpus"),
-        (char_def_path, "char_def"),
-        (unk_def_path, "unk_def"),
-        (feature_def_path, "feature_def"),
-        (rewrite_def_path, "rewrite_def"),
+        (seed, "seed"),
+        (corpus, "corpus"),
+        (char_def, "char_def"),
+        (unk_def, "unk_def"),
+        (feature_def, "feature_def"),
+        (rewrite_def, "rewrite_def"),
     ] {
+        let path = Path::new(path);
         if !path.exists() {
             return Err(PyValueError::new_err(format!(
                 "{} file does not exist: {}",
@@ -160,62 +167,15 @@ pub fn train(
             )));
         }
     }
+    config.seed = Some(PathBuf::from(seed));
+    config.corpus = Some(PathBuf::from(corpus));
+    config.char_def = Some(PathBuf::from(char_def));
+    config.unk_def = Some(PathBuf::from(unk_def));
+    config.feature_def = Some(PathBuf::from(feature_def));
+    config.rewrite_def = Some(PathBuf::from(rewrite_def));
+    config.output = Some(PathBuf::from(output));
 
-    // Load configuration
-    let config = TrainerConfig::from_paths(
-        seed_path,
-        char_def_path,
-        unk_def_path,
-        feature_def_path,
-        rewrite_def_path,
-    )
-    .map_err(|e| PyValueError::new_err(format!("Failed to load trainer configuration: {e}")))?;
-
-    // Initialize trainer
-    let num_threads = max_threads.unwrap_or_else(num_cpus::get);
-    let trainer = Trainer::new(config)
-        .map_err(|e| PyValueError::new_err(format!("Failed to initialize trainer: {e}")))?
-        .regularization_cost(lambda_)
-        .regularization_type(regularization, elastic_net_l1_ratio)
-        .max_iter(max_iter)
-        .eta(eta)
-        .num_threads(num_threads);
-
-    // Load corpus
-    let corpus_file = File::open(corpus_path)
-        .map_err(|e| PyValueError::new_err(format!("Failed to open corpus file: {e}")))?;
-    let corpus = Corpus::from_reader(corpus_file)
-        .map_err(|e| PyValueError::new_err(format!("Failed to load corpus: {e}")))?;
-
-    console::write_line(
-        Stream::Stdout,
-        format_args!("Training with {} examples...", corpus.len()),
-    );
-
-    // Train model
-    let model = trainer
-        .train(corpus)
-        .map_err(|e| PyValueError::new_err(format!("Training failed: {e}")))?;
-
-    // Save model
-    if let Some(parent) = output_path.parent() {
-        std::fs::create_dir_all(parent).map_err(|e| {
-            PyValueError::new_err(format!("Failed to create output directory: {e}"))
-        })?;
-    }
-
-    let mut output_file = File::create(output_path)
-        .map_err(|e| PyValueError::new_err(format!("Failed to create output file: {e}")))?;
-
-    model
-        .write_model(&mut output_file)
-        .map_err(|e| PyValueError::new_err(format!("Failed to write model: {e}")))?;
-
-    console::write_line(
-        Stream::Stdout,
-        format_args!("Model saved to {}", output_path.display()),
-    );
-    Ok(())
+    trainer::train(&config).map_err(value_error)
 }
 
 /// Export dictionary files from trained model
@@ -238,10 +198,9 @@ pub fn train(
 #[pyo3(signature = (model, output, metadata=None))]
 pub fn export(model: &str, output: &str, metadata: Option<&str>) -> PyResult<()> {
     let model_path = Path::new(model);
-    let output_path = Path::new(output);
     let metadata_path = metadata.map(Path::new);
 
-    // Validate input files
+    // The model and the metadata must exist.
     if !model_path.exists() {
         return Err(PyValueError::new_err(format!(
             "Model file does not exist: {}",
@@ -257,33 +216,5 @@ pub fn export(model: &str, output: &str, metadata: Option<&str>) -> PyResult<()>
         )));
     }
 
-    // Load trained model
-    let model_file = File::open(model_path)
-        .map_err(|e| PyValueError::new_err(format!("Failed to open model file: {e}")))?;
-
-    let serializable_model: SerializableModel = Model::read_model(model_file)
-        .map_err(|e| PyValueError::new_err(format!("Failed to load model: {e}")))?;
-
-    // Export dictionary files
-    let files_created = serializable_model
-        .export(output_path, metadata_path)
-        .map_err(|e| PyValueError::new_err(format!("Failed to export dictionary files: {e}")))?;
-
-    if metadata_path.is_some() {
-        console::write_line(
-            Stream::Stdout,
-            format_args!("Updated metadata.json with trained model values"),
-        );
-    }
-
-    console::write_line(
-        Stream::Stdout,
-        format_args!("Dictionary files exported to: {}", output_path.display()),
-    );
-    console::write_line(Stream::Stdout, format_args!("Files created:"));
-    for file in &files_created {
-        console::write_line(Stream::Stdout, format_args!("  - {}", file.display()));
-    }
-
-    Ok(())
+    trainer::export(model_path, Path::new(output), metadata_path).map_err(value_error)
 }
