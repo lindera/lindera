@@ -41,6 +41,8 @@ pub mod tokenizer;
 pub mod util;
 
 #[cfg(feature = "train")]
+pub mod dependency_trainer;
+#[cfg(feature = "train")]
 pub mod trainer;
 
 use pyo3::prelude::*;
@@ -73,6 +75,15 @@ fn lindera(m: &Bound<'_, PyModule>) -> PyResult<()> {
         let trainer_mod = PyModule::new(py, "trainer")?;
         trainer_mod.add_function(wrap_pyfunction!(crate::trainer::train, &trainer_mod)?)?;
         trainer_mod.add_function(wrap_pyfunction!(crate::trainer::export, &trainer_mod)?)?;
+        // The training of a dependency model (#1544).
+        trainer_mod.add_function(wrap_pyfunction!(
+            crate::dependency_trainer::train_chunker,
+            &trainer_mod
+        )?)?;
+        trainer_mod.add_function(wrap_pyfunction!(
+            crate::dependency_trainer::train_parser,
+            &trainer_mod
+        )?)?;
         m.add_submodule(&trainer_mod)?;
     }
 
@@ -141,6 +152,14 @@ fn lindera(m: &Bound<'_, PyModule>) -> PyResult<()> {
     {
         m.add("train", m.getattr("trainer")?.getattr("train")?)?;
         m.add("export", m.getattr("trainer")?.getattr("export")?)?;
+        m.add(
+            "train_chunker",
+            m.getattr("trainer")?.getattr("train_chunker")?,
+        )?;
+        m.add(
+            "train_parser",
+            m.getattr("trainer")?.getattr("train_parser")?,
+        )?;
     }
 
     Ok(())

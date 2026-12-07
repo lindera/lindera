@@ -328,7 +328,7 @@ bytes: 6304266
 | `--quantization` | `i8` | ファイルの中の重み。`f32` はそのまま、`i16` と `i8` は整数と尺度の積 |
 | `--seed` | `1` | `dcd` のとき、判定を回る順の種 |
 
-Rust からは、`lindera_dependency::training::train_parser_file`（feature `train`）が同じ手順で学習します。設定は `ParserFileOptions` に入れ、その既定はコマンドの既定と同じです。区切りのモデルファイルは、`--chunker` と同じく引数で渡します。コマンドもこの関数を呼ぶので、同じ設定なら同じバイト列になります。戻り値は、コマンドが表示する要約です。
+Rust からは、`lindera_dependency::training::train_parser_file`（feature `train`）が同じ手順で学習します。設定は `ParserFileOptions` に入れ、その既定はコマンドの既定と同じです。区切りのモデルファイルは、`--chunker` と同じく引数で渡します。コマンドもこの関数を呼ぶので、同じ設定なら同じバイト列になります。戻り値は、コマンドが表示する要約です。Python・Node.js・Ruby・PHP のバインディングも、この関数で学習します。各バインディングの学習のページ（たとえば [Python](../lindera-python/training.md#係り受けのモデルの学習)）を見てください。
 
 [`parse`](./command_line.md) に `--input-layer` を付けると、モデルで、ラティス形式のファイルの係り先を求めます。[`evaluate`](./evaluation.md) で正解と比べるためのものです。
 

@@ -147,3 +147,80 @@ for (const token of tokens) {
   console.log(`${token.surface}\t${token.details.join(",")}`);
 }
 ```
+
+## Training a Dependency Model
+
+`trainChunker` and `trainParser` train the chunker and the parser of a [dependency model](../lindera-dependency/model_file.md). They call the steps of [`lindera dependency train-chunker` and `train-parser`](../lindera-dependency/chunking.md#training-a-model), so the same training data and settings give the same model file. The training data is a file in the lattice format, which [`lindera dependency convert`](../lindera-dependency/training_data.md) makes from a corpus. The settings are the fields of an options object.
+
+```javascript
+const lindera = require("lindera");
+
+// The chunker: a model file with the chunker alone.
+lindera.trainChunker({ input: "resources/dependency/training/train.lattice", output: "/tmp/chunker.bin" });
+
+// The parser, added to the model file of the chunker.
+lindera.trainParser({
+  input: "resources/dependency/training/train.lattice",
+  output: "/tmp/model.bin",
+  chunker: "/tmp/chunker.bin",
+});
+
+// The token filter japanese_dependency reads the model.
+const tokenizer = new lindera.TokenizerBuilder()
+  .setDictionary("/path/to/lindera-ipadic")
+  .appendTokenFilter("japanese_dependency", { model: "/tmp/model.bin" })
+  .build();
+```
+
+The training of the chunker writes a model file with the chunker alone. The training of the parser adds the parser to the model file of a chunker when one is given (`chunker`), and writes a model file with the parser alone otherwise. The token filter `japanese_dependency` needs both.
+
+### Settings of the Chunker
+
+| Name | Default | Meaning |
+| --- | --- | --- |
+| `input` | Required | The training data, in the lattice format |
+| `output` | Required | The model file to write |
+| `dictionary` | `ipadic` | `ipadic`, `unidic`, `unidic-cwj` or `unidic-csj`: the dictionary the model is for, whose schema and defaults the training takes |
+| `template` | The one of the dictionary | A file with the template |
+| `columns` | Those of the dictionary | The columns the template reads, as `surface,pos,cform` |
+| `regularization` | `l1` | `l1` or `l2` |
+| `lambda` | 0.5 (0.25 with UniDic) | The regularization coefficient, finite and 0 or more |
+| `maxIterations` | 1000 | The largest number of iterations, 1 or more |
+| `eta` | 0.00005 | The tolerance of the convergence test, finite and 0 or more; 0 turns the test off |
+| `threads` | The number of CPUs | The number of threads, 1 or more; the model does not depend on it |
+| `sentencesOnly` | false | Train on the sentences alone, without the texts made from them |
+
+### Settings of the Parser
+
+| Name | Default | Meaning |
+| --- | --- | --- |
+| `input` | Required | The training data, in the lattice format, with the head of every bunsetsu |
+| `output` | Required | The model file to write |
+| `chunker` | None | The model file of a chunker for the same dictionary, which the model file written starts from |
+| `dictionary` | `ipadic` | The dictionary the model is for, as for the chunker |
+| `features` | Every group but `agree` | The groups of features |
+| `algorithm` | `dcd` | `dcd` (dual coordinate descent) or `pa` (passive-aggressive) |
+| `cost` | 0.0015 for `dcd`, 0.001 for `pa` | The most one decision adds to the weights, finite and above 0 |
+| `iterations` | 10 | For `pa`: the passes, 1 or more |
+| `averaged` | false | For `pa`: average the weights |
+| `pairs` | `hashed` | `hashed` (a table of a fixed size) or `exact` (a weight for every pair) |
+| `minSupport` | 1 | With `exact`: the decisions a pair has to be in |
+| `bits` | 22 | With `hashed`: the bits of the table, 1 to 30 |
+| `minCount` | 1 | The training decisions a feature has to be in to be used |
+| `pairThreshold` | 0 | With `exact`: a pair whose weight is closer to 0 is left out; finite and 0 or more |
+| `quantization` | `i8` | `i8`, `i16` or `f32`: the weights in the file |
+| `seed` | 1 | For `dcd`: the seed of the order of the decisions |
+
+Each setting means what the option of the same name of the command means: see [Chunking](../lindera-dependency/chunking.md#training-a-model) and [Parsing](../lindera-dependency/parsing.md#training-a-model).
+
+### Errors
+
+A setting that is not accepted is an `InvalidArg` error, raised before any file is read, and so is the model file of a chunker for another dictionary or without a chunker. A file that cannot be read or written, or training data that cannot be trained on, is a `GenericFailure` error.
+
+### Output
+
+The summary the command prints goes to the standard error, and so does a line an iteration of the optimizer of the chunker.
+
+### What Stays with the Command Line Tool
+
+Making training data from a corpus (`convert`), measuring a model (`evaluate`), the folds of a cross-validation (`split`), the training instances of the parser (`instances`) and the conversion of a model of CaboCha (`convert-cabocha`) are in the [command line tool](../lindera-dependency/command_line.md) only.

@@ -74,6 +74,14 @@ class ArgumentRangeTest extends TestCase
             $cases += [
                 'Trainer::train($max_iter)' => [static fn(int $v) => Lindera\Trainer::train($missing, $missing, $missing, $missing, $missing, $missing, $missing, max_iter: $v), 1, $unsigned],
                 'Trainer::train($max_threads)' => [static fn(int $v) => Lindera\Trainer::train($missing, $missing, $missing, $missing, $missing, $missing, $missing, max_threads: $v), 1, $unsigned],
+                // The integers of the training of a dependency model (#1544).
+                'Trainer::trainChunker($max_iterations)' => [static fn(int $v) => Lindera\Trainer::trainChunker($missing, $missing, max_iterations: $v), 1, $unsigned],
+                'Trainer::trainChunker($threads)' => [static fn(int $v) => Lindera\Trainer::trainChunker($missing, $missing, threads: $v), 1, $unsigned],
+                'Trainer::trainParser($iterations)' => [static fn(int $v) => Lindera\Trainer::trainParser($missing, $missing, iterations: $v), 1, 4294967295],
+                'Trainer::trainParser($min_support)' => [static fn(int $v) => Lindera\Trainer::trainParser($missing, $missing, min_support: $v), 0, 4294967295],
+                'Trainer::trainParser($bits)' => [static fn(int $v) => Lindera\Trainer::trainParser($missing, $missing, bits: $v), 0, 4294967295],
+                'Trainer::trainParser($min_count)' => [static fn(int $v) => Lindera\Trainer::trainParser($missing, $missing, min_count: $v), 0, 4294967295],
+                'Trainer::trainParser($seed)' => [static fn(int $v) => Lindera\Trainer::trainParser($missing, $missing, seed: $v), 0, $unsigned],
             ];
         }
         return $cases;

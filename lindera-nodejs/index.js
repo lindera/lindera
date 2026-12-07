@@ -857,4 +857,6 @@ module.exports.loadDictionary = nativeBinding.loadDictionary
 module.exports.loadUserDictionary = nativeBinding.loadUserDictionary
 module.exports.loadUserDictionaryFor = nativeBinding.loadUserDictionaryFor
 module.exports.train = nativeBinding.train
+module.exports.trainChunker = nativeBinding.trainChunker
+module.exports.trainParser = nativeBinding.trainParser
 module.exports.version = nativeBinding.version

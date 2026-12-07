@@ -41,6 +41,8 @@ pub mod tokenizer;
 pub mod util;
 
 #[cfg(feature = "train")]
+pub mod dependency_trainer;
+#[cfg(feature = "train")]
 pub mod trainer;
 
 use magnus::{Error, Ruby, function};
@@ -85,6 +87,8 @@ fn init(ruby: &Ruby) -> Result<(), Error> {
     // Trainer (feature = "train")
     #[cfg(feature = "train")]
     trainer::define(ruby, &module)?;
+    #[cfg(feature = "train")]
+    dependency_trainer::define(ruby, &module)?;
 
     Ok(())
 }
