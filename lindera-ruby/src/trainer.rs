@@ -2,26 +2,35 @@
 //!
 //! This module provides functions for training custom morphological analysis models
 //! from annotated corpora.
+//!
+//! The steps of the training and of the export are those of
+//! `lindera_binding::trainer`, which the C API uses too (#1550). This module
+//! reads the arguments, checks them and the input files with the names of
+//! the signatures, and raises the exceptions of Ruby.
 
-// The lines go through `console`, which does not panic when a standard stream
-// is full or closed, as `println!` does (#1312).
-#![cfg_attr(not(test), deny(clippy::print_stdout, clippy::print_stderr))]
-
-use std::fs::File;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 
 use magnus::scan_args::{get_kwargs, scan_args};
 use magnus::{Error, Integer, RHash, Ruby, Value, function};
 
-use lindera::dictionary::trainer::{
-    Corpus, DEFAULT_ELASTIC_NET_L1_RATIO, DEFAULT_ETA, DEFAULT_LAMBDA, Model,
-    ParseRegularizationTypeError, RegularizationType, SerializableModel, Trainer, TrainerConfig,
-    console::{self, Stream},
-};
+use lindera::dictionary::trainer::{DEFAULT_ELASTIC_NET_L1_RATIO, DEFAULT_ETA, DEFAULT_LAMBDA};
 use lindera_binding::argument::{Positive, non_negative_float_argument, unit_interval_argument};
+use lindera_binding::error::CoreError;
+use lindera_binding::trainer::{self, CoreTrainerConfig};
 
 use crate::error::to_magnus_error;
 use crate::util::optional_integer_arg;
+
+/// The `RuntimeError` of a failure of `lindera_binding::trainer` once the
+/// files are read, as it was before they used it.
+///
+/// # Arguments
+///
+/// * `ruby` - Ruby runtime handle.
+/// * `err` - The error.
+fn failure(ruby: &Ruby, err: CoreError) -> Error {
+    to_magnus_error(ruby, err.message().to_string())
+}
 
 /// Trains a morphological analysis model from an annotated corpus.
 ///
@@ -99,13 +108,15 @@ fn train(ruby: &Ruby, args: &[Value]) -> Result<(), Error> {
     )?;
     let (regularization, elastic_net_l1_ratio, eta) = keywords.optional;
 
+    // Check the settings before touching any file, with the names of the
+    // signature.
     let range_error = |message: String| Error::new(ruby.exception_range_error(), message);
-    let regularization = match regularization.flatten() {
-        Some(name) => name.parse().map_err(|e: ParseRegularizationTypeError| {
-            Error::new(ruby.exception_arg_error(), e.to_string())
-        })?,
-        None => RegularizationType::default(),
-    };
+    let mut config = CoreTrainerConfig::new();
+    if let Some(name) = regularization.flatten() {
+        config
+            .set_regularization(&name)
+            .map_err(|err| Error::new(ruby.exception_arg_error(), err.message().to_string()))?;
+    }
     let lambda_val =
         non_negative_float_argument("lambda", lambda.flatten().unwrap_or(DEFAULT_LAMBDA))
             .map_err(range_error)?;
@@ -122,24 +133,33 @@ fn train(ruby: &Ruby, args: &[Value]) -> Result<(), Error> {
         optional_integer_arg(ruby, "max_iter", max_iter.flatten())?;
     let max_threads: Option<Positive<usize>> =
         optional_integer_arg(ruby, "max_threads", max_threads.flatten())?;
+    // The setters accept the values checked above; a setting left out keeps
+    // the default.
+    let setting_error = |err: CoreError| range_error(err.message().to_string());
+    config.set_lambda(lambda_val).map_err(setting_error)?;
+    config
+        .set_elastic_net_l1_ratio(elastic_net_l1_ratio)
+        .map_err(setting_error)?;
+    config.set_eta(eta).map_err(setting_error)?;
+    if let Some(Positive(max_iter)) = max_iter {
+        config.set_max_iter(max_iter).map_err(setting_error)?;
+    }
+    if let Some(Positive(max_threads)) = max_threads {
+        config
+            .set_max_threads(Some(max_threads))
+            .map_err(setting_error)?;
+    }
 
-    let seed_path = Path::new(&seed);
-    let corpus_path = Path::new(&corpus);
-    let char_def_path = Path::new(&char_def);
-    let unk_def_path = Path::new(&unk_def);
-    let feature_def_path = Path::new(&feature_def);
-    let rewrite_def_path = Path::new(&rewrite_def);
-    let output_path = Path::new(&output);
-
-    // Validate input files
+    // The input files must exist.
     for (path, name) in [
-        (seed_path, "seed"),
-        (corpus_path, "corpus"),
-        (char_def_path, "char_def"),
-        (unk_def_path, "unk_def"),
-        (feature_def_path, "feature_def"),
-        (rewrite_def_path, "rewrite_def"),
+        (&seed, "seed"),
+        (&corpus, "corpus"),
+        (&char_def, "char_def"),
+        (&unk_def, "unk_def"),
+        (&feature_def, "feature_def"),
+        (&rewrite_def, "rewrite_def"),
     ] {
+        let path = Path::new(path);
         if !path.exists() {
             return Err(Error::new(
                 ruby.exception_arg_error(),
@@ -147,64 +167,15 @@ fn train(ruby: &Ruby, args: &[Value]) -> Result<(), Error> {
             ));
         }
     }
+    config.seed = Some(PathBuf::from(seed));
+    config.corpus = Some(PathBuf::from(corpus));
+    config.char_def = Some(PathBuf::from(char_def));
+    config.unk_def = Some(PathBuf::from(unk_def));
+    config.feature_def = Some(PathBuf::from(feature_def));
+    config.rewrite_def = Some(PathBuf::from(rewrite_def));
+    config.output = Some(PathBuf::from(output));
 
-    // Load configuration
-    let config = TrainerConfig::from_paths(
-        seed_path,
-        char_def_path,
-        unk_def_path,
-        feature_def_path,
-        rewrite_def_path,
-    )
-    .map_err(|e| to_magnus_error(ruby, format!("Failed to load trainer configuration: {e}")))?;
-
-    // Initialize trainer
-    let num_threads = max_threads.map_or_else(num_cpus::get, |Positive(n)| n);
-    let max_iter_val = max_iter.map_or(100, |Positive(n)| n);
-
-    let trainer = Trainer::new(config)
-        .map_err(|e| to_magnus_error(ruby, format!("Failed to initialize trainer: {e}")))?
-        .regularization_cost(lambda_val)
-        .regularization_type(regularization, elastic_net_l1_ratio)
-        .max_iter(max_iter_val)
-        .eta(eta)
-        .num_threads(num_threads);
-
-    // Load corpus
-    let corpus_file = File::open(corpus_path)
-        .map_err(|e| to_magnus_error(ruby, format!("Failed to open corpus file: {e}")))?;
-    let corpus_data = Corpus::from_reader(corpus_file)
-        .map_err(|e| to_magnus_error(ruby, format!("Failed to load corpus: {e}")))?;
-
-    console::write_line(
-        Stream::Stdout,
-        format_args!("Training with {} examples...", corpus_data.len()),
-    );
-
-    // Train model
-    let model = trainer
-        .train(corpus_data)
-        .map_err(|e| to_magnus_error(ruby, format!("Training failed: {e}")))?;
-
-    // Save model
-    if let Some(parent) = output_path.parent() {
-        std::fs::create_dir_all(parent).map_err(|e| {
-            to_magnus_error(ruby, format!("Failed to create output directory: {e}"))
-        })?;
-    }
-
-    let mut output_file = File::create(output_path)
-        .map_err(|e| to_magnus_error(ruby, format!("Failed to create output file: {e}")))?;
-
-    model
-        .write_model(&mut output_file)
-        .map_err(|e| to_magnus_error(ruby, format!("Failed to write model: {e}")))?;
-
-    console::write_line(
-        Stream::Stdout,
-        format_args!("Model saved to {}", output_path.display()),
-    );
-    Ok(())
+    trainer::train(&config).map_err(|err| failure(ruby, err))
 }
 
 /// Export dictionary files from trained model.
@@ -231,9 +202,9 @@ fn export(
     metadata: Option<String>,
 ) -> Result<(), Error> {
     let model_path = Path::new(&model);
-    let output_path = Path::new(&output);
     let metadata_path = metadata.as_deref().map(Path::new);
 
+    // The model and the metadata must exist.
     if !model_path.exists() {
         return Err(Error::new(
             ruby.exception_arg_error(),
@@ -249,35 +220,7 @@ fn export(
         ));
     }
 
-    // Load trained model
-    let model_file = File::open(model_path)
-        .map_err(|e| to_magnus_error(ruby, format!("Failed to open model file: {e}")))?;
-
-    let serializable_model: SerializableModel = Model::read_model(model_file)
-        .map_err(|e| to_magnus_error(ruby, format!("Failed to load model: {e}")))?;
-
-    // Export dictionary files
-    let files_created = serializable_model
-        .export(output_path, metadata_path)
-        .map_err(|e| to_magnus_error(ruby, format!("Failed to export dictionary files: {e}")))?;
-
-    if metadata_path.is_some() {
-        console::write_line(
-            Stream::Stdout,
-            format_args!("Updated metadata.json with trained model values"),
-        );
-    }
-
-    console::write_line(
-        Stream::Stdout,
-        format_args!("Dictionary files exported to: {}", output_path.display()),
-    );
-    console::write_line(Stream::Stdout, format_args!("Files created:"));
-    for file in &files_created {
-        console::write_line(Stream::Stdout, format_args!("  - {}", file.display()));
-    }
-
-    Ok(())
+    trainer::export(model_path, Path::new(&output), metadata_path).map_err(|err| failure(ruby, err))
 }
 
 /// Defines train and export module functions in the given Ruby module.

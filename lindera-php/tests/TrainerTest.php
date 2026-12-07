@@ -349,6 +349,55 @@ class TrainerTest extends TestCase
     }
 
     /**
+     * A failure once the files are read, here a corpus that is not UTF-8,
+     * throws a `ValueError` with the message of `lindera_binding::trainer`,
+     * which `train()` calls (#1550).
+     */
+    public function testTrainThrowsValueErrorForACorpusItCannotLoad(): void
+    {
+        self::withInputs(function (string $dir): void {
+            file_put_contents($dir . '/corpus.txt', "\xFF\xFE\n");
+            $model = $dir . '/model.dat';
+            try {
+                Lindera\Trainer::train(
+                    $dir . '/seed.csv',
+                    $dir . '/corpus.txt',
+                    $dir . '/char.def',
+                    $dir . '/unk.def',
+                    $dir . '/feature.def',
+                    $dir . '/rewrite.def',
+                    $model,
+                    ...['max_iter' => 5, 'max_threads' => 1],
+                );
+                $this->fail('trained from a corpus that is not UTF-8');
+            } catch (ValueError $e) {
+                $this->assertSame(ValueError::class, $e::class);
+                $this->assertStringStartsWith('Failed to load corpus: ', $e->getMessage());
+            }
+            $this->assertFileDoesNotExist($model);
+        });
+    }
+
+    /**
+     * A model file that cannot be loaded throws a `ValueError` with the
+     * message of `lindera_binding::trainer`, which `export()` calls (#1550).
+     */
+    public function testExportThrowsValueErrorForAFileThatIsNotAModel(): void
+    {
+        self::withInputs(function (string $dir): void {
+            $model = $dir . '/model.dat';
+            file_put_contents($model, 'not a model');
+            try {
+                Lindera\Trainer::export($model, $dir . '/out', null);
+                $this->fail('exported a file that is not a model');
+            } catch (ValueError $e) {
+                $this->assertSame(ValueError::class, $e::class);
+                $this->assertStringStartsWith('Failed to load model: ', $e->getMessage());
+            }
+        });
+    }
+
+    /**
      * A child that makes its standard output non-blocking, fills it until a
      * write fails with EAGAIN, and then trains from the directory and into
      * the file it is given. It exits with 3 if 64 MiB went through without

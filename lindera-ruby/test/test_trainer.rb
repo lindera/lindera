@@ -213,6 +213,39 @@ class TestTrainer < Minitest::Test
     assert_raises(TypeError) { train_missing(elastic_net_l1_ratio: '0.5') }
   end
 
+  # A failure once the files are read, here a corpus that is not UTF-8, is a
+  # RuntimeError with the message of lindera_binding::trainer, which
+  # Lindera.train calls (#1550).
+  def test_train_raises_runtime_error_for_a_corpus_it_cannot_load
+    Dir.mktmpdir('lindera-trainer-') do |dir|
+      corpus = File.join(dir, 'corpus.txt')
+      File.binwrite(corpus, "\xFF\xFE\n".b)
+      inputs = %w[seed.csv char.def unk.def feature.def rewrite.def].map { |file| File.join(TRAINING, file) }
+      seed, char_def, unk_def, feature_def, rewrite_def = inputs
+      model = File.join(dir, 'model.dat')
+      raised = assert_raises(RuntimeError) do
+        Lindera.train(seed, corpus, char_def, unk_def, feature_def, rewrite_def, model, nil, 5, 1)
+      end
+
+      assert_instance_of RuntimeError, raised
+      assert_match(/\AFailed to load corpus: /, raised.message)
+      refute_path_exists model
+    end
+  end
+
+  # A model file that cannot be loaded is a RuntimeError with the message of
+  # lindera_binding::trainer, which Lindera.export calls (#1550).
+  def test_export_raises_runtime_error_for_a_file_that_is_not_a_model
+    Dir.mktmpdir('lindera-trainer-') do |dir|
+      model = File.join(dir, 'model.dat')
+      File.write(model, 'not a model')
+      raised = assert_raises(RuntimeError) { Lindera.export(model, File.join(dir, 'out'), nil) }
+
+      assert_instance_of RuntimeError, raised
+      assert_match(/\AFailed to load model: /, raised.message)
+    end
+  end
+
   # A child that makes its standard output non-blocking, fills it until a
   # write fails with EAGAIN, and then trains from the directory and into the
   # file it is given. It exits with 3 if 64 MiB went through without EAGAIN,

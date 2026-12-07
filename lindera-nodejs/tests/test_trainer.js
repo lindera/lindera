@@ -515,6 +515,67 @@ describe(
   },
 );
 
+// A failure once the files are read is a GenericFailure error, with the
+// message of lindera_binding::trainer, which train and exportModel call
+// (#1550).
+describe(
+  "Training failures",
+  { skip: !hasTrainFeature && "train feature not available" },
+  () => {
+    const training = path.join(__dirname, "..", "..", "resources", "training");
+
+    it("fails to train from a corpus that is not UTF-8", () => {
+      const tmpdir = fs.mkdtempSync(path.join(os.tmpdir(), "lindera-test-"));
+      try {
+        const corpus = path.join(tmpdir, "corpus.txt");
+        fs.writeFileSync(corpus, Buffer.from([0xff, 0xfe, 0x0a]));
+        const output = path.join(tmpdir, "model.dat");
+        assert.throws(
+          () =>
+            lindera.train({
+              seed: path.join(training, "seed.csv"),
+              corpus,
+              charDef: path.join(training, "char.def"),
+              unkDef: path.join(training, "unk.def"),
+              featureDef: path.join(training, "feature.def"),
+              rewriteDef: path.join(training, "rewrite.def"),
+              output,
+              maxIter: 5,
+              maxThreads: 1,
+            }),
+          (error) => {
+            assert.strictEqual(error.code, "GenericFailure");
+            assert.match(error.message, /^Failed to load corpus: /);
+            return true;
+          },
+        );
+        assert.ok(!fs.existsSync(output), "a model was written");
+      } finally {
+        fs.rmSync(tmpdir, { recursive: true, force: true });
+      }
+    });
+
+    it("fails to export a file that is not a model", () => {
+      const tmpdir = fs.mkdtempSync(path.join(os.tmpdir(), "lindera-test-"));
+      try {
+        const model = path.join(tmpdir, "model.dat");
+        fs.writeFileSync(model, "not a model");
+        assert.throws(
+          () =>
+            lindera.exportModel({ model, output: path.join(tmpdir, "out") }),
+          (error) => {
+            assert.strictEqual(error.code, "GenericFailure");
+            assert.match(error.message, /^Failed to load model: /);
+            return true;
+          },
+        );
+      } finally {
+        fs.rmSync(tmpdir, { recursive: true, force: true });
+      }
+    });
+  },
+);
+
 // Node.js makes the standard streams of a `node --test` child non-blocking,
 // and the training used to panic on a write that would block, which aborted
 // Node.js (#1312). Each child below fills one of its streams until a write
