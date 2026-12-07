@@ -13,7 +13,8 @@
 //! * the values go into handle scopes of a bounded number of tokens, closed
 //!   as they fill, instead of the one scope of the call, whose handles every
 //!   young-generation collection visits;
-//! * each distinct string is made once per scope and used again;
+//! * each distinct string is made once per scope and used again, found in a
+//!   table with a cheap hash ([`Strings`]);
 //! * the views, whose strings were allocated on the tokenizer's threads, are
 //!   dropped on a thread of their own when there are many.
 //!
@@ -21,10 +22,10 @@
 //! filled when a scope closes is read back from its parent, which belongs to
 //! the call's scope (`fill`).
 
-use std::collections::HashMap;
 use std::sync::OnceLock;
 use std::sync::mpsc;
 
+use hashbrown::HashMap;
 use lindera_binding::tokenizer::NbestViews;
 use lindera_binding::{DependencyView, TokenView};
 use napi::sys;
@@ -58,6 +59,18 @@ const DEPENDENCY_FIELDS: [&str; 5] = ["sentence", "bunsetsu", "head", "role", "s
 
 /// The fields of an N-best result, in the order of `NbestResult`.
 const NBEST_FIELDS: [&str; 2] = ["tokens", "cost"];
+
+/// The strings made in a scope, by their text.
+///
+/// The table is hashed with foldhash, the default hasher of hashbrown, which
+/// is cheaper than the SipHash of the standard library: with SipHash,
+/// hashing took about 7.7 % of the cycles of `tokenize` with IPADIC
+/// (#1587). Its keys come from
+/// the text the caller gives (the surface of an unknown word is a piece of
+/// it), so the hash must be seeded: foldhash draws a seed for each table,
+/// and no text makes its strings collide in every table, as it could with a
+/// hash without a seed.
+type Strings<'v> = HashMap<&'v str, sys::napi_value>;
 
 /// The state that the test hooks set (`crate::test_hooks`).
 #[cfg(feature = "test-hooks")]
@@ -156,7 +169,7 @@ struct Maker<'v> {
     /// has one, so that a call without the filter makes none.
     dependency_fields: Option<([sys::napi_value; 8], [sys::napi_value; 5])>,
     /// The strings made in the current scope.
-    strings: HashMap<&'v str, sys::napi_value>,
+    strings: Strings<'v>,
     /// The current scope.
     scope: sys::napi_handle_scope,
     /// The tokens made in the current scope.
@@ -189,7 +202,7 @@ impl<'v> Maker<'v> {
             token_fields,
             nbest_fields,
             dependency_fields: None,
-            strings: HashMap::new(),
+            strings: Strings::default(),
             scope,
             made: 0,
             bound: scope_tokens(),
@@ -622,4 +635,28 @@ pub(crate) unsafe fn nbest_batch(
         .sum();
     drop_views(tokens, batch);
     Ok(outer)
+}
+
+#[cfg(test)]
+mod tests {
+    use std::hash::BuildHasher;
+
+    use super::*;
+
+    /// Strings of the tokens of a text: details, and surfaces of known and
+    /// unknown words.
+    const KEYS: [&str; 5] = ["名詞", "*", "東京", "すもも", "ＡＢＣ"];
+
+    /// The hashes of `KEYS` in `table`.
+    fn hashes(table: &Strings) -> [u64; 5] {
+        KEYS.map(|key| table.hasher().hash_one(key))
+    }
+
+    /// Two tables hash the same strings differently: the hash is seeded for
+    /// each table, so no text makes its strings collide in every table
+    /// (#1587).
+    #[test]
+    fn each_table_hashes_with_a_seed_of_its_own() {
+        assert_ne!(hashes(&Strings::default()), hashes(&Strings::default()));
+    }
 }
