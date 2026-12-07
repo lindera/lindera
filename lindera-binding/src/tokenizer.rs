@@ -622,9 +622,9 @@ impl CoreTokenizer {
     /// without materializing any morphological details.
     ///
     /// This is the fast path for wakati-style callers: it skips the
-    /// per-token details loading and string materialization that
-    /// [`CoreTokenizer::tokenize`] pays (~14 allocations per IPADIC token
-    /// down to ~1), while reusing the internal worker's buffers like the
+    /// per-token details loading and copying that
+    /// [`CoreTokenizer::tokenize`] pays (one allocation per token instead
+    /// of two, and no details read), while reusing the internal worker's buffers like the
     /// other methods. Token filters configured on the tokenizer still run
     /// (some may load details internally); the saving on this path is the
     /// FFI-side materialization.
@@ -976,13 +976,7 @@ mod tests {
             let tokens = builder.build().unwrap().tokenize("百三十四円").unwrap();
             let spans: Vec<(&str, usize, usize)> = tokens
                 .iter()
-                .map(|token| {
-                    (
-                        token.surface.as_str(),
-                        token.position,
-                        token.position_length,
-                    )
-                })
+                .map(|token| (token.surface(), token.position, token.position_length))
                 .collect();
             assert_eq!(spans, vec![("百三十四", 0, 4), ("円", 4, 1)]);
         }
@@ -1004,10 +998,10 @@ mod tests {
                 };
                 assert_eq!(first.len(), again.len());
                 for (a, b) in first.iter().zip(again.iter()) {
-                    assert_eq!(a.surface, b.surface);
+                    assert_eq!(a.surface(), b.surface());
                     assert_eq!(a.byte_start, b.byte_start);
                     assert_eq!(a.byte_end, b.byte_end);
-                    assert_eq!(a.details, b.details);
+                    assert!(a.details().eq(b.details()));
                 }
             }
         }
@@ -1072,7 +1066,7 @@ mod tests {
                     };
                     assert_eq!(full.len(), surfaces.len(), "count for {text:?}");
                     for (a, b) in full.iter().zip(surfaces.iter()) {
-                        assert_eq!(a.surface, b.surface);
+                        assert_eq!(a.surface(), b.surface);
                         assert_eq!(a.byte_start, b.byte_start);
                         assert_eq!(a.byte_end, b.byte_end);
                     }
@@ -1110,7 +1104,7 @@ mod tests {
             };
             assert_eq!(expected.len(), after.len());
             for (a, b) in expected.iter().zip(after.iter()) {
-                assert_eq!(a.surface, b.surface);
+                assert_eq!(a.surface(), b.surface());
             }
         }
 
@@ -1123,13 +1117,13 @@ mod tests {
                 .iter()
                 .map(|view| {
                     (
-                        view.surface.clone(),
+                        view.surface().to_string(),
                         view.byte_start,
                         view.byte_end,
                         view.position,
                         view.word_id,
                         view.is_unknown,
-                        view.details.clone(),
+                        view.details().map(str::to_string).collect(),
                     )
                 })
                 .collect()
@@ -1827,7 +1821,12 @@ mod tests {
             match tokenizer.tokenize(SPACED_TEXT) {
                 Ok(tokens) => tokens
                     .into_iter()
-                    .map(|t| (t.surface, t.details.first().cloned().unwrap_or_default()))
+                    .map(|t| {
+                        (
+                            t.surface().to_string(),
+                            t.detail(0).unwrap_or_default().to_string(),
+                        )
+                    })
                     .collect(),
                 Err(err) => panic!("tokenize failed: {err}"),
             }
@@ -1935,7 +1934,12 @@ mod tests {
             match tokenizer.tokenize(text) {
                 Ok(tokens) => tokens
                     .into_iter()
-                    .map(|t| (t.surface, t.details.first().cloned().unwrap_or_default()))
+                    .map(|t| {
+                        (
+                            t.surface().to_string(),
+                            t.detail(0).unwrap_or_default().to_string(),
+                        )
+                    })
                     .collect(),
                 Err(err) => panic!("tokenize failed: {err}"),
             }
@@ -1996,7 +2000,12 @@ mod tests {
                 let from_instance: Vec<(String, String)> = match tokenizer.tokenize(text) {
                     Ok(tokens) => tokens
                         .into_iter()
-                        .map(|t| (t.surface, t.details.first().cloned().unwrap_or_default()))
+                        .map(|t| {
+                            (
+                                t.surface().to_string(),
+                                t.detail(0).unwrap_or_default().to_string(),
+                            )
+                        })
                         .collect(),
                     Err(err) => panic!("tokenize failed: {err}"),
                 };
@@ -2023,7 +2032,12 @@ mod tests {
                 let from_instance: Vec<(String, String)> = match tokenizer.tokenize(text) {
                     Ok(tokens) => tokens
                         .into_iter()
-                        .map(|t| (t.surface, t.details.first().cloned().unwrap_or_default()))
+                        .map(|t| {
+                            (
+                                t.surface().to_string(),
+                                t.detail(0).unwrap_or_default().to_string(),
+                            )
+                        })
                         .collect(),
                     Err(err) => panic!("tokenize failed: {err}"),
                 };
@@ -2049,8 +2063,8 @@ mod tests {
                     Ok(tokens) => tokens,
                     Err(err) => panic!("tokenize failed: {err}"),
                 };
-                match tokens.into_iter().find(|t| t.surface == "전") {
-                    Some(token) => token.details.first().cloned().unwrap_or_default(),
+                match tokens.into_iter().find(|t| t.surface() == "전") {
+                    Some(token) => token.detail(0).unwrap_or_default().to_string(),
                     None => panic!("no token with surface 전"),
                 }
             };
@@ -2083,6 +2097,108 @@ mod tests {
             builder
         }
 
+        /// The fields of a token that a view holds, read from the token.
+        type Held = (
+            String,
+            Vec<String>,
+            (usize, usize, usize, usize, u32, bool),
+            Option<DependencyView>,
+        );
+
+        /// What a token holds, before it is made into a view.
+        fn held(token: &mut Token<'_>) -> Held {
+            let details = token.details_iter().map(str::to_string).collect();
+            let dependency = token.dependency().map(DependencyView::from_dependency);
+            let fields = (
+                token.byte_start,
+                token.byte_end,
+                token.position,
+                token.position_length,
+                token.word_id.id(),
+                token.word_id.is_unknown(),
+            );
+            (token.surface.to_string(), details, fields, dependency)
+        }
+
+        /// What a view gives back, through its methods.
+        fn given(view: &TokenView) -> Held {
+            let details: Vec<String> = view.details().map(str::to_string).collect();
+            assert_eq!(view.details().len(), details.len());
+            assert_eq!(view.details_len(), details.len());
+            for (index, detail) in details.iter().enumerate() {
+                assert_eq!(view.detail(index), Some(detail.as_str()));
+            }
+            assert_eq!(view.detail(details.len()), None);
+            let fields = (
+                view.byte_start,
+                view.byte_end,
+                view.position,
+                view.position_length,
+                view.word_id,
+                view.is_unknown,
+            );
+            (
+                view.surface().to_string(),
+                details,
+                fields,
+                view.dependency.clone(),
+            )
+        }
+
+        /// Every token of `resources/bocchan.txt` and of texts at the edges
+        /// (outside the BMP, empty, with tokens joined and with
+        /// dependencies) is made into a view that gives back what the token
+        /// held: its surface, its details, read from the dictionary or
+        /// written by a filter, and its other fields.
+        #[test]
+        fn the_views_hold_what_the_tokens_hold() {
+            let path =
+                std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../resources/bocchan.txt");
+            let bocchan = match std::fs::read_to_string(&path) {
+                Ok(text) => text,
+                Err(err) => panic!("failed to read {}: {err}", path.display()),
+            };
+            let mut texts: Vec<&str> = bocchan.lines().collect();
+            texts.extend(["😀関西国際空港と𠮷野家", "", "10個の荷物を運んだ。", TEXT]);
+
+            let plain = builder().build().expect("tokenizer");
+            let mut filtered = builder();
+            filtered
+                .append_token_filter("japanese_dependency", &json!({ "model": MODEL_FILE }))
+                .append_token_filter(
+                    "japanese_compound_word",
+                    &json!({"tags": ["名詞,数", "名詞,接尾,助数詞"], "new_tag": "複合語"}),
+                );
+            let filtered = filtered.build().expect("tokenizer");
+
+            let (mut views, mut unknown, mut joined, mut dependencies) = (0, 0, 0, 0);
+            for tokenizer in [&plain, &filtered] {
+                for text in &texts {
+                    let pairs = match tokenizer.tokenize_with(text, |tokens| {
+                        tokens
+                            .into_iter()
+                            .map(|mut token| {
+                                let held = held(&mut token);
+                                (held, TokenView::from_token(token))
+                            })
+                            .collect::<Vec<_>>()
+                    }) {
+                        Ok(pairs) => pairs,
+                        Err(err) => panic!("tokenize_with failed: {err}"),
+                    };
+                    for (held, view) in &pairs {
+                        assert!(given(view) == *held, "{text}: {held:?}");
+                        views += 1;
+                        unknown += usize::from(view.is_unknown);
+                        joined += usize::from(view.position_length > 1);
+                        dependencies += usize::from(view.dependency.is_some());
+                    }
+                }
+            }
+            assert!(views > 100_000, "{views} views");
+            assert!(unknown > 0 && joined > 0 && dependencies > 0);
+        }
+
         /// The bunsetsu, the head and the role of the dependency of a token.
         type Written<'a> = Option<(u32, Option<u32>, &'a str)>;
 
@@ -2095,14 +2211,14 @@ mod tests {
                         .dependency
                         .as_ref()
                         .map(|one| (one.bunsetsu, one.head, one.role()));
-                    (view.surface.as_str(), dependency)
+                    (view.surface(), dependency)
                 })
                 .collect()
         }
 
         /// The surfaces of the tokens.
         fn surfaces(views: &[TokenView]) -> Vec<&str> {
-            views.iter().map(|view| view.surface.as_str()).collect()
+            views.iter().map(|view| view.surface()).collect()
         }
 
         /// The token filter `japanese_dependency_pair` (#1502) is one more

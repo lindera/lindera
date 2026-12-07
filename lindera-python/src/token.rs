@@ -1,5 +1,5 @@
 use pyo3::prelude::*;
-use pyo3::types::PyDict;
+use pyo3::types::{PyDict, PyList};
 
 use lindera::token::Token;
 
@@ -77,45 +77,69 @@ impl PyTokenDependency {
 
 /// Token object wrapping the Rust Token data.
 ///
-/// This class provides robust access to token field and details.
+/// This class provides robust access to token field and details. It keeps
+/// the view of the token, whose surface and details are one string, and
+/// makes the Python values of its attributes on every read (a new `list`
+/// for `details`), as attributes of fields did.
 #[pyclass(name = "Token")]
 pub struct PyToken {
-    /// Surface form of the token.
-    #[pyo3(get)]
-    pub surface: String,
-
-    /// Start byte position in the original text.
-    #[pyo3(get)]
-    pub byte_start: usize,
-
-    /// End byte position in the original text.
-    #[pyo3(get)]
-    pub byte_end: usize,
-
-    /// Position index of the token.
-    #[pyo3(get)]
-    pub position: usize,
-
-    /// Word ID in the dictionary.
-    #[pyo3(get)]
-    pub word_id: u32,
-
-    /// Whether this token is an unknown word (not found in the dictionary).
-    #[pyo3(get)]
-    pub is_unknown: bool,
-
-    /// Morphological details of the token.
-    #[pyo3(get)]
-    pub details: Vec<String>,
-
-    /// The bunsetsu of the token and its head, or None unless the token
-    /// filter `japanese_dependency` ran.
-    #[pyo3(get)]
-    pub dependency: Option<PyTokenDependency>,
+    view: lindera_binding::TokenView,
 }
 
 #[pymethods]
 impl PyToken {
+    /// Surface form of the token.
+    #[getter]
+    fn surface(&self) -> &str {
+        self.view.surface()
+    }
+
+    /// Start byte position in the original text.
+    #[getter]
+    fn byte_start(&self) -> usize {
+        self.view.byte_start
+    }
+
+    /// End byte position in the original text.
+    #[getter]
+    fn byte_end(&self) -> usize {
+        self.view.byte_end
+    }
+
+    /// Position index of the token.
+    #[getter]
+    fn position(&self) -> usize {
+        self.view.position
+    }
+
+    /// Word ID in the dictionary.
+    #[getter]
+    fn word_id(&self) -> u32 {
+        self.view.word_id
+    }
+
+    /// Whether this token is an unknown word (not found in the dictionary).
+    #[getter]
+    fn is_unknown(&self) -> bool {
+        self.view.is_unknown
+    }
+
+    /// Morphological details of the token, a new list on every read.
+    #[getter]
+    fn details<'py>(&self, py: Python<'py>) -> PyResult<Bound<'py, PyList>> {
+        PyList::new(py, self.view.details())
+    }
+
+    /// The bunsetsu of the token and its head, or None unless the token
+    /// filter `japanese_dependency` ran.
+    #[getter]
+    fn dependency(&self) -> Option<PyTokenDependency> {
+        self.view
+            .dependency
+            .clone()
+            .map(PyTokenDependency::from_view)
+    }
+
     /// Returns the detail at the specified index.
     ///
     /// # Arguments
@@ -126,8 +150,8 @@ impl PyToken {
     ///
     /// The detail string if found, otherwise None.
     #[pyo3(signature = (index))]
-    fn get_detail(&self, index: usize) -> Option<String> {
-        self.details.get(index).cloned()
+    fn get_detail(&self, index: usize) -> Option<&str> {
+        self.view.detail(index)
     }
 
     /// Returns the token as a plain dictionary.
@@ -143,15 +167,16 @@ impl PyToken {
     /// None, or the dict of
     /// `TokenDependency.to_dict`.
     fn to_dict<'py>(&self, py: Python<'py>) -> PyResult<Bound<'py, PyDict>> {
+        let view = &self.view;
         let dict = PyDict::new(py);
-        dict.set_item("surface", &self.surface)?;
-        dict.set_item("byte_start", self.byte_start)?;
-        dict.set_item("byte_end", self.byte_end)?;
-        dict.set_item("position", self.position)?;
-        dict.set_item("word_id", self.word_id)?;
-        dict.set_item("is_unknown", self.is_unknown)?;
-        dict.set_item("details", &self.details)?;
-        match &self.dependency {
+        dict.set_item("surface", view.surface())?;
+        dict.set_item("byte_start", view.byte_start)?;
+        dict.set_item("byte_end", view.byte_end)?;
+        dict.set_item("position", view.position)?;
+        dict.set_item("word_id", view.word_id)?;
+        dict.set_item("is_unknown", view.is_unknown)?;
+        dict.set_item("details", PyList::new(py, view.details())?)?;
+        match self.dependency() {
             Some(dependency) => dict.set_item("dependency", dependency.to_dict(py)?)?,
             None => dict.set_item("dependency", py.None())?,
         }
@@ -160,31 +185,24 @@ impl PyToken {
 
     /// Returns a string representation of the token.
     fn __repr__(&self) -> String {
+        let view = &self.view;
         format!(
             "<Token surface='{}', start={}, end={}, position={}, word_id={}, is_unknown={}>",
-            self.surface,
-            self.byte_start,
-            self.byte_end,
-            self.position,
-            self.word_id,
-            self.is_unknown
+            view.surface(),
+            view.byte_start,
+            view.byte_end,
+            view.position,
+            view.word_id,
+            view.is_unknown
         )
     }
 }
 
 impl PyToken {
-    /// Builds a `PyToken` from a lindera-binding [`TokenView`](lindera_binding::TokenView).
+    /// Builds a `PyToken` from a lindera-binding [`TokenView`](lindera_binding::TokenView),
+    /// which it keeps.
     pub fn from_view(view: lindera_binding::TokenView) -> Self {
-        Self {
-            surface: view.surface,
-            byte_start: view.byte_start,
-            byte_end: view.byte_end,
-            position: view.position,
-            word_id: view.word_id,
-            is_unknown: view.is_unknown,
-            details: view.details,
-            dependency: view.dependency.map(PyTokenDependency::from_view),
-        }
+        Self { view }
     }
 
     /// Builds a `PyToken` from a `lindera` token via [`TokenView`](lindera_binding::TokenView).

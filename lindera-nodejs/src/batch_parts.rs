@@ -72,7 +72,7 @@ pub(crate) trait Weight {
 
 impl Weight for TokenView {
     fn weight(&self) -> usize {
-        TOKEN_WEIGHT + self.details.len()
+        TOKEN_WEIGHT + self.details_len()
     }
 }
 
@@ -1140,17 +1140,7 @@ mod tests {
     use super::*;
 
     fn token(surface: &str, details: usize) -> TokenView {
-        TokenView {
-            surface: surface.to_string(),
-            byte_start: 0,
-            byte_end: surface.len(),
-            position: 0,
-            position_length: 1,
-            word_id: 0,
-            is_unknown: false,
-            details: vec!["*".to_string(); details],
-            dependency: None,
-        }
+        TokenView::from_strings(surface, std::iter::repeat_n("*", details))
     }
 
     /// Texts of `sizes` tokens each, with surfaces `"<text>.<token>"`.
@@ -1163,7 +1153,7 @@ mod tests {
     }
 
     fn surfaces(text: &[TokenView]) -> Vec<String> {
-        text.iter().map(|view| view.surface.clone()).collect()
+        text.iter().map(|view| view.surface().to_string()).collect()
     }
 
     /// Rebuilds the texts from the parts, as `place_flat` does, and checks

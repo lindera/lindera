@@ -231,7 +231,10 @@ mod tests {
 
         fn surfaces(tokenizer: &CoreTokenizer, text: &str) -> Vec<String> {
             match tokenizer.tokenize(text) {
-                Ok(tokens) => tokens.into_iter().map(|token| token.surface).collect(),
+                Ok(tokens) => tokens
+                    .iter()
+                    .map(|token| token.surface().to_string())
+                    .collect(),
                 Err(err) => panic!("failed to tokenize {text:?}: {err}"),
             }
         }

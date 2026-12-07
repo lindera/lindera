@@ -221,13 +221,13 @@ impl<'v> Maker<'v> {
         // SAFETY: `env` is the environment of the current call, and every
         // handle belongs to the current scope or to the call's.
         unsafe {
-            let details = js::array(env, view.details.len())?;
-            for (index, detail) in view.details.iter().enumerate() {
+            let details = js::array(env, view.details_len())?;
+            for (index, detail) in view.details().enumerate() {
                 let value = self.string(detail)?;
                 js::set_element(env, details, index as u32, value)?;
             }
             let values = [
-                self.string(&view.surface)?,
+                self.string(view.surface())?,
                 js::uint32(env, view.byte_start as u32)?,
                 js::uint32(env, view.byte_end as u32)?,
                 js::uint32(env, view.position as u32)?,

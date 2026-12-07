@@ -24,6 +24,6 @@ pub use error::{CoreError, CoreResult, ErrorKind};
 pub use metadata::CoreMetadata;
 pub use mode::parse_mode;
 pub use schema::{CoreFieldDefinition, CoreFieldType, CoreSchema};
-pub use token::{DependencyView, TokenView};
+pub use token::{DependencyView, Details, TokenView};
 pub use tokenizer::{CoreTokenizer, CoreTokenizerBuilder};
 pub use trainer::CoreTrainerConfig;

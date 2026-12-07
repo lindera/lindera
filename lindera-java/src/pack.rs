@@ -698,13 +698,10 @@ pub(crate) mod tests {
                     bytes.push(role(dependency.role()));
                     bytes.extend_from_slice(&dependency.score.to_le_bytes());
                 }
-                put_text(bytes, &view.surface);
-                i32(bytes, view.details.len());
-                i32(
-                    bytes,
-                    view.details.iter().map(|detail| 4 + detail.len()).sum(),
-                );
-                for detail in &view.details {
+                put_text(bytes, view.surface());
+                i32(bytes, view.details_len());
+                i32(bytes, view.details().map(|detail| 4 + detail.len()).sum());
+                for detail in view.details() {
                     put_text(bytes, detail);
                 }
             }

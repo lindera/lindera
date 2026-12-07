@@ -8,7 +8,7 @@ use std::fs;
 use std::path::Path;
 
 /// The functions the layer does not call, by their file, and why.
-const UNUSED: [(&str, &str, &str); 29] = [
+const UNUSED: [(&str, &str, &str); 30] = [
     (
         "argument.rs",
         "argument_too_deep_message",
@@ -77,6 +77,11 @@ const UNUSED: [(&str, &str, &str); 29] = [
         "the layer packs the tokens of lindera, and makes no views",
     ),
     ("token.rs", "from_token", "as from_dependency"),
+    (
+        "token.rs",
+        "from_strings",
+        "for views that do not come from a token (the tests of other bindings); the layer packs the tokens of lindera",
+    ),
     (
         "tokenizer.rs",
         "append_token_filter_instance",

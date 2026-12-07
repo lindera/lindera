@@ -971,7 +971,7 @@ mod tests {
                 .tokenize("これは外国人参政権です。")
                 .unwrap()
                 .into_iter()
-                .map(|token| token.surface)
+                .map(|token| token.surface().to_string())
                 .collect();
             assert_eq!(
                 surfaces,
