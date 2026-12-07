@@ -398,6 +398,45 @@ fn main() -&gt; lindera::LinderaResult&lt;()&gt; {
     args:
       form: "word_particle"
 </code></pre>
+<h3 id="compound-nouns"><a class="header" href="#compound-nouns">Compound nouns</a></h3>
+<p>The head word of a compound noun is its last noun, so 台風5号が発生した。 gives <code>号/が&gt;発生</code>, and 東西銀行 and 南北銀行 both give 銀行. The argument <code>compound</code> makes the word of a bunsetsu its <strong>compound</strong>: the surfaces, joined, of the nouns in a row that hold its head word.</p>
+<div class="table-wrapper"><table><thead><tr><th><code>compound</code></th><th>The word is the compound</th><th>東西銀行の新宿支店が開業した。 gives</th></tr></thead><tbody>
+<tr><td><code>none</code> (the default)</td><td>nowhere</td><td><code>銀行&gt;支店</code> and <code>支店&gt;開業</code></td></tr>
+<tr><td><code>dependent</code></td><td>in the dependent, left of <code>&gt;</code></td><td><code>東西銀行&gt;支店</code> and <code>新宿支店&gt;開業</code></td></tr>
+<tr><td><code>both</code></td><td>on both sides</td><td><code>東西銀行&gt;新宿支店</code> and <code>新宿支店&gt;開業</code></td></tr>
+</tbody></table>
+</div>
+<pre><code class="language-shell">echo '台風5号が発生した。東西銀行が南北銀行を買収した。' | lindera tokenize --dict embedded://ipadic --output wakati \
+    --token-filter 'japanese_dependency:{"model":"ipadic.model"}' \
+    --token-filter 'japanese_dependency_pair:{"form":"word_particle","compound":"dependent"}'
+</code></pre>
+<pre><code class="language-text">台風5号/が&gt;発生 東西銀行/が&gt;買収 南北銀行/を&gt;買収
+</code></pre>
+<ul>
+<li>With <code>dependent</code>, the head of a pair stays one word, and a search by that word finds all its pairs: 男を現行犯逮捕。 gives <code>男/を&gt;逮捕</code>, and <code>男/を&gt;現行犯逮捕</code> with <code>both</code>. <code>both</code> tells 東西銀行の新宿支店 from 東西銀行の支店.</li>
+<li>A bunsetsu where a verb follows the head word is a predicate and keeps its head word, with either value: 男を現行犯逮捕した。 gives <code>男/を&gt;逮捕</code>.</li>
+<li>A noun is a token whose part of speech is 名詞, or 接尾辞,名詞的 in UniDic, and whose surface has a letter or a digit. A prefix is none: 総需要が gives 需要.</li>
+<li>A compound is made of surfaces and has no base form. A head word alone, and a head word that is no noun, give the base form as without the argument.</li>
+<li>The compound is around the head word: in 山田太郎容疑者（35歳）を the head word is 歳, inside the brackets, and the compound is 35歳.</li>
+</ul>
+<p>The argument <code>compound_number</code> says what becomes of the numbers a compound begins with:</p>
+<div class="table-wrapper"><table><thead><tr><th><code>compound_number</code></th><th>7議席を</th><th>3容疑者を</th><th>35歳を</th><th>2014年7月11日に</th><th>台風5号が</th></tr></thead><tbody>
+<tr><td><code>keep</code> (the default)</td><td>7議席</td><td>3容疑者</td><td>35歳</td><td>2014年7月11日</td><td>台風5号</td></tr>
+<tr><td><code>drop_leading</code></td><td>議席</td><td>容疑者</td><td>歳</td><td>日</td><td>台風5号</td></tr>
+</tbody></table>
+</div>
+<p>With <code>drop_leading</code>, a compound that begins with a number loses all up to its last number, and the counter right after that number; what is left without its head word gives the head word. A count by the word then has one word where <code>keep</code> has one for each number.</p>
+<p>Give the documents and the queries the same arguments: a pair is found by the same word only. In a configuration file:</p>
+<pre><code class="language-yaml">token_filters:
+  - kind: "japanese_dependency"
+    args:
+      model: "/path/to/ipadic.model"
+  - kind: "japanese_dependency_pair"
+    args:
+      form: "word_particle"
+      compound: "dependent"
+      compound_number: "drop_leading"
+</code></pre>
 <h2 id="the-dictionary"><a class="header" href="#the-dictionary">The dictionary</a></h2>
 <p>A model gives wrong answers on the tokens of another dictionary without failing. The filter compares the name of the dictionary of the tokens with the name in the model file, and stops when they differ:</p>
 <pre><code class="language-text">the model is for the dictionary "unidic", and the morphemes are of "ipadic"

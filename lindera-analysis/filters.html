@@ -305,13 +305,17 @@
 <p><strong>Parameters:</strong></p>
 <div class="table-wrapper"><table><thead><tr><th>Argument</th><th>Type</th><th>Required</th><th>Description</th></tr></thead><tbody>
 <tr><td><code>form</code></td><td>string</td><td>No</td><td>The form of a pair. <code>word</code>, the default, gives <code>&lt;word&gt;&gt;&lt;head word&gt;</code>, such as <code>頭痛&gt;治す</code>. <code>word_particle</code> gives <code>&lt;word&gt;/&lt;particle&gt;&gt;&lt;head word&gt;</code>, such as <code>頭痛/を&gt;治す</code>, and nothing for a bunsetsu without a particle</td></tr>
+<tr><td><code>compound</code></td><td>string</td><td>No</td><td>Where the word of a pair is the compound noun of its bunsetsu, the nouns in a row that hold the head word, in place of the head word. <code>none</code>, the default: nowhere. <code>dependent</code>: in the dependent, left of <code>&gt;</code>, such as <code>東西銀行&gt;支店</code> for 東西銀行の支店 in place of <code>銀行&gt;支店</code>. <code>both</code>: on both sides. See <a href="../lindera-dependency/token_filter.html#compound-nouns">Compound nouns</a></td></tr>
+<tr><td><code>compound_number</code></td><td>string</td><td>No</td><td>What becomes of the numbers a compound noun begins with. <code>keep</code>, the default, leaves them: 7議席. With <code>drop_leading</code>, a compound that begins with a number loses all up to its last number, and the counter right after that number: 議席</td></tr>
 </tbody></table>
 </div>
 <p><strong>Example:</strong></p>
 <pre><code class="language-json">{
   "kind": "japanese_dependency_pair",
   "args": {
-    "form": "word_particle"
+    "form": "word_particle",
+    "compound": "dependent",
+    "compound_number": "drop_leading"
   }
 }
 </code></pre>
