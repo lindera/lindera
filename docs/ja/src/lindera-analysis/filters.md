@@ -183,6 +183,8 @@
 | パラメータ | 型 | 必須 | 説明 |
 | --- | --- | --- | --- |
 | `form` | string | いいえ | ペアの形。既定の `word` は `<word>><head word>` で、たとえば `頭痛>治す` です。`word_particle` は `<word>/<particle>><head word>` で、たとえば `頭痛/を>治す` です。助詞の無い文節からは何も出しません |
+| `compound` | string | いいえ | ペアの語を、主辞の代わりに、文節の複合名詞（主辞を含んで並ぶ名詞）にする場所。既定の `none` は、どこもしません。`dependent` は、係る側（`>` の左）で、たとえば 東西銀行の支店 は `銀行>支店` ではなく `東西銀行>支店` です。`both` は、両側です。[複合名詞](../lindera-dependency/token_filter.md#複合名詞)を参照してください |
+| `compound_number` | string | いいえ | 複合名詞の先頭の数の扱い。既定の `keep` は残します（7議席）。`drop_leading` は、数で始まる複合名詞から、最後の数までと、その直後の助数詞を除きます（議席） |
 
 **例:**
 
@@ -190,7 +192,9 @@
 {
   "kind": "japanese_dependency_pair",
   "args": {
-    "form": "word_particle"
+    "form": "word_particle",
+    "compound": "dependent",
+    "compound_number": "drop_leading"
   }
 }
 ```

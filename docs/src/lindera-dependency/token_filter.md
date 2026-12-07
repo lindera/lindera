@@ -288,6 +288,55 @@ token_filters:
       form: "word_particle"
 ```
 
+### Compound nouns
+
+The head word of a compound noun is its last noun, so 台風5号が発生した。 gives `号/が>発生`, and 東西銀行 and 南北銀行 both give 銀行. The argument `compound` makes the word of a bunsetsu its **compound**: the surfaces, joined, of the nouns in a row that hold its head word.
+
+| `compound` | The word is the compound | 東西銀行の新宿支店が開業した。 gives |
+| --- | --- | --- |
+| `none` (the default) | nowhere | `銀行>支店` and `支店>開業` |
+| `dependent` | in the dependent, left of `>` | `東西銀行>支店` and `新宿支店>開業` |
+| `both` | on both sides | `東西銀行>新宿支店` and `新宿支店>開業` |
+
+```shell
+echo '台風5号が発生した。東西銀行が南北銀行を買収した。' | lindera tokenize --dict embedded://ipadic --output wakati \
+    --token-filter 'japanese_dependency:{"model":"ipadic.model"}' \
+    --token-filter 'japanese_dependency_pair:{"form":"word_particle","compound":"dependent"}'
+```
+
+```text
+台風5号/が>発生 東西銀行/が>買収 南北銀行/を>買収
+```
+
+- With `dependent`, the head of a pair stays one word, and a search by that word finds all its pairs: 男を現行犯逮捕。 gives `男/を>逮捕`, and `男/を>現行犯逮捕` with `both`. `both` tells 東西銀行の新宿支店 from 東西銀行の支店.
+- A bunsetsu where a verb follows the head word is a predicate and keeps its head word, with either value: 男を現行犯逮捕した。 gives `男/を>逮捕`.
+- A noun is a token whose part of speech is 名詞, or 接尾辞,名詞的 in UniDic, and whose surface has a letter or a digit. A prefix is none: 総需要が gives 需要.
+- A compound is made of surfaces and has no base form. A head word alone, and a head word that is no noun, give the base form as without the argument.
+- The compound is around the head word: in 山田太郎容疑者（35歳）を the head word is 歳, inside the brackets, and the compound is 35歳.
+
+The argument `compound_number` says what becomes of the numbers a compound begins with:
+
+| `compound_number` | 7議席を | 3容疑者を | 35歳を | 2014年7月11日に | 台風5号が |
+| --- | --- | --- | --- | --- | --- |
+| `keep` (the default) | 7議席 | 3容疑者 | 35歳 | 2014年7月11日 | 台風5号 |
+| `drop_leading` | 議席 | 容疑者 | 歳 | 日 | 台風5号 |
+
+With `drop_leading`, a compound that begins with a number loses all up to its last number, and the counter right after that number; what is left without its head word gives the head word. A count by the word then has one word where `keep` has one for each number.
+
+Give the documents and the queries the same arguments: a pair is found by the same word only. In a configuration file:
+
+```yaml
+token_filters:
+  - kind: "japanese_dependency"
+    args:
+      model: "/path/to/ipadic.model"
+  - kind: "japanese_dependency_pair"
+    args:
+      form: "word_particle"
+      compound: "dependent"
+      compound_number: "drop_leading"
+```
+
 ## The dictionary
 
 A model gives wrong answers on the tokens of another dictionary without failing. The filter compares the name of the dictionary of the tokens with the name in the model file, and stops when they differ:

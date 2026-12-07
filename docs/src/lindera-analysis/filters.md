@@ -183,6 +183,8 @@ Put this filter after `japanese_dependency`, whose result it reads: a token with
 | Argument | Type | Required | Description |
 | --- | --- | --- | --- |
 | `form` | string | No | The form of a pair. `word`, the default, gives `<word>><head word>`, such as `頭痛>治す`. `word_particle` gives `<word>/<particle>><head word>`, such as `頭痛/を>治す`, and nothing for a bunsetsu without a particle |
+| `compound` | string | No | Where the word of a pair is the compound noun of its bunsetsu, the nouns in a row that hold the head word, in place of the head word. `none`, the default: nowhere. `dependent`: in the dependent, left of `>`, such as `東西銀行>支店` for 東西銀行の支店 in place of `銀行>支店`. `both`: on both sides. See [Compound nouns](../lindera-dependency/token_filter.md#compound-nouns) |
+| `compound_number` | string | No | What becomes of the numbers a compound noun begins with. `keep`, the default, leaves them: 7議席. With `drop_leading`, a compound that begins with a number loses all up to its last number, and the counter right after that number: 議席 |
 
 **Example:**
 
@@ -190,7 +192,9 @@ Put this filter after `japanese_dependency`, whose result it reads: a token with
 {
   "kind": "japanese_dependency_pair",
   "args": {
-    "form": "word_particle"
+    "form": "word_particle",
+    "compound": "dependent",
+    "compound_number": "drop_leading"
   }
 }
 ```
