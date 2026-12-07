@@ -64,6 +64,16 @@ pub enum Error {
     /// hold the same number of sentences.
     #[cfg(feature = "train")]
     Evaluation(String),
+    /// A training from files failed (`training`): a setting, a file or what
+    /// a file holds cannot be used. The message names the file when there
+    /// is one.
+    #[cfg(feature = "train")]
+    Training {
+        /// What failed.
+        kind: crate::training::TrainingErrorKind,
+        /// What is wrong.
+        message: String,
+    },
 }
 
 impl Error {
@@ -123,6 +133,8 @@ impl fmt::Display for Error {
             Error::Tokenizer(error) => write!(f, "tokenizer: {error}"),
             #[cfg(feature = "train")]
             Error::Evaluation(message) => write!(f, "{message}"),
+            #[cfg(feature = "train")]
+            Error::Training { message, .. } => write!(f, "{message}"),
         }
     }
 }

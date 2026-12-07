@@ -148,6 +148,8 @@ pub mod morpheme;
 pub mod parser;
 pub mod schema;
 pub mod sentence;
+#[cfg(feature = "train")]
+pub mod training;
 
 pub use error::{Error, Result};
 pub use morpheme::{DictionaryMorpheme, Morpheme};

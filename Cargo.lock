@@ -1563,6 +1563,7 @@ version = "7.3.0"
 dependencies = [
  "criterion",
  "lindera",
+ "lindera-dependency",
  "num_cpus",
  "serde_json",
  "tempfile",

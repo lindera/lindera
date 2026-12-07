@@ -209,6 +209,29 @@ pub fn non_negative_float_argument(name: &str, value: f64) -> Result<f64, String
     }
 }
 
+/// Checks a float argument that must be finite and > 0, such as the cost
+/// of the training of a parser.
+///
+/// # Arguments
+///
+/// * `name` - The parameter's name, as the caller writes it.
+/// * `value` - The value passed.
+///
+/// # Returns
+///
+/// The value, or a message such as `cost must be a finite number > 0, got
+/// 0` when it is 0 or less, `NaN` or infinite.
+pub fn positive_float_argument(name: &str, value: f64) -> Result<f64, String> {
+    if value.is_finite() && value > 0.0 {
+        Ok(value)
+    } else {
+        Err(format!(
+            "{name} must be a finite number > 0, got {}",
+            JsNumber(value)
+        ))
+    }
+}
+
 /// Checks a float argument that must be between 0 and 1, both included,
 /// such as the Elastic Net L1 ratio of training.
 ///
