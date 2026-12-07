@@ -125,6 +125,8 @@ Merges consecutive tokens whose part-of-speech tag matches one of `tags` into a 
 
 The merged token's details carry `new_tag` at the part-of-speech position resolved from the dictionary schema; any leading non-part-of-speech field (SudachiDict's `display_surface`) and every remaining field are set to `*`.
 
+After `japanese_dependency`, a run of tokens to merge also ends at the end of a bunsetsu, and the merged token has the roles of the tokens it joined: 台風, 5 and 号, of which 号 is the head word of 台風5号が, become 台風5号, the head word. `japanese_dependency_pair` after it makes its pairs of the merged words; see [Compound nouns in a pair](../lindera-dependency/token_filter.md#compound-nouns-in-a-pair). Up to Lindera 7.3.0 a merged token kept the role of its first token and could span two bunsetsu.
+
 **Parameters:**
 
 | Argument | Type | Required | Description |

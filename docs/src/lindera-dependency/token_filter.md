@@ -214,6 +214,8 @@ japanese_dependency: token 1 ("赤い") is at position 2 with a length of 1: an 
 
 This is seen from the positions of the tokens. What is not seen, and gives a wrong analysis without an error: a surface or a feature that an earlier filter rewrote (`japanese_base_form`, `lowercase`), and tokens removed from the end of the text. A character filter changes the text before the dictionary reads it, which the model was not trained on either.
 
+A filter that joins tokens goes after this one. `japanese_compound_word` there joins tokens of one bunsetsu and keeps what this filter wrote on them: see [Compound nouns in a pair](#compound-nouns-in-a-pair).
+
 ## Dependency pairs
 
 The token filter `japanese_dependency_pair`, from 7.2.0 on, turns what `japanese_dependency` wrote into terms for a search engine. It goes after `japanese_dependency`, and replaces the tokens of a text with one token for each bunsetsu that depends on another: a **dependency pair**, the head word of the bunsetsu with the head word of the bunsetsu it depends on. [In search: dependency pairs](./reading_the_result.md#in-search-dependency-pairs) says what the pairs are for.
@@ -287,6 +289,39 @@ token_filters:
     args:
       form: "word_particle"
 ```
+
+### Compound nouns in a pair
+
+The head word of a bunsetsu is one word, and for a compound noun it is the last: 台風5号が gives 号, and 東西銀行 and 南北銀行 both give 銀行.
+
+```shell
+echo '台風5号が発生した。東西銀行が南北銀行を買収した。' | lindera tokenize --dict embedded://ipadic --output wakati \
+    --token-filter 'japanese_dependency:{"model":"ipadic.model"}' \
+    --token-filter 'japanese_dependency_pair:{"form":"word_particle"}'
+```
+
+```text
+号/が>発生 銀行/が>買収 銀行/を>買収
+```
+
+The token filter `japanese_compound_word` between the two joins the nouns of a compound into one token, and the pair has the whole compound:
+
+```shell
+echo '台風5号が発生した。東西銀行が南北銀行を買収した。' | lindera tokenize --dict embedded://ipadic --output wakati \
+    --token-filter 'japanese_dependency:{"model":"ipadic.model"}' \
+    --token-filter 'japanese_compound_word:{"tags":["名詞,一般","名詞,数","名詞,接尾,一般"],"new_tag":"名詞,一般"}' \
+    --token-filter 'japanese_dependency_pair:{"form":"word_particle"}'
+```
+
+```text
+台風5号/が>発生 東西銀行/が>買収 南北銀行/を>買収
+```
+
+- After `japanese_dependency`, `japanese_compound_word` joins tokens of one bunsetsu only, and the token it makes is the head word when one of the tokens it joined was (the function word likewise). Up to Lindera 7.3.0 the merged token kept the role of its first token, the bunsetsu was left without a head word, and it gave no pair.
+- The order matters. With `japanese_compound_word` before `japanese_dependency`, the first text is the error of [Where the filter goes](#where-the-filter-goes).
+- The word of a merged token is its surface: it has no base form.
+- `tags` decides what is joined, and a pair is found by the same word only. With the tag of the nouns that する makes a verb of (`名詞,サ変接続`), 経営統合を発表した gives `経営統合/を>発表` in place of `統合/を>発表`, and 男を現行犯逮捕した gives `男/を>現行犯逮捕` in place of `男/を>逮捕`. With the tag of the numbers (`名詞,数`), 7議席を獲得した gives `7議席/を>獲得` in place of `議席/を>獲得`. Give the documents and the queries the same filters.
+- A bracket ends a run: the head word of 山田太郎容疑者（35歳）を is 歳, inside the brackets, with or without the merge.
 
 ## The dictionary
 

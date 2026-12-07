@@ -553,6 +553,50 @@ mod tests {
         );
     }
 
+    /// 台風5号が / 発生した。, the first bunsetsu depending on the second.
+    const TYPHOON: &str = "台風5号が発生した。";
+    const TYPHOON_DEPENDENCIES: [(&str, u32, u32, Option<u32>, BunsetsuRole); 8] = [
+        ("台風", 0, 0, Some(1), Other),
+        ("5", 0, 0, Some(1), Other),
+        ("号", 0, 0, Some(1), Head),
+        ("が", 0, 0, Some(1), Function),
+        ("発生", 0, 1, None, Head),
+        ("し", 0, 1, None, Other),
+        ("た", 0, 1, None, Function),
+        ("。", 0, 1, None, Other),
+    ];
+
+    #[test]
+    fn a_compound_noun_merged_after_the_analysis_is_the_word_of_its_pair() {
+        use crate::token_filter::japanese_compound_word::JapaneseCompoundWordTokenFilter;
+
+        // The head word of 台風5号が is its last noun.
+        assert_eq!(
+            pairs(TYPHOON, &TYPHOON_DEPENDENCIES, PairForm::WordParticle),
+            ["号/が>発生"]
+        );
+
+        // `japanese_compound_word` between the analysis and this filter joins
+        // 台風, 5 and 号, and the token it makes is the head word.
+        let tokenizer = tokenizer();
+        let mut tokens = analyzed(&tokenizer, TYPHOON, &TYPHOON_DEPENDENCIES);
+        let tags = ["名詞,一般", "名詞,数", "名詞,接尾,一般"]
+            .map(String::from)
+            .into_iter()
+            .collect();
+        JapaneseCompoundWordTokenFilter::new(tags, Some("名詞,一般".to_string()))
+            .apply(&mut tokens)
+            .unwrap();
+        assert_eq!(
+            surfaces(&tokens),
+            ["台風5号", "が", "発生", "し", "た", "。"]
+        );
+        JapaneseDependencyPairTokenFilter::new(PairForm::WordParticle)
+            .apply(&mut tokens)
+            .unwrap();
+        assert_eq!(surfaces(&tokens), ["台風5号/が>発生"]);
+    }
+
     #[test]
     fn a_bunsetsu_without_a_head_word_gives_and_takes_no_pair() {
         // 「 alone is a bunsetsu without a head word that depends on 本を;

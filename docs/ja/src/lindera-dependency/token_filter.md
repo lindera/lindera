@@ -214,6 +214,8 @@ japanese_dependency: token 1 ("赤い") is at position 2 with a length of 1: an 
 
 これは、トークンの位置から見分けています。見分けられず、エラーなしに誤った解析になるものもあります。前のフィルターが書き換えた表層や素性（`japanese_base_form`、`lowercase`）と、テキストの末尾から消されたトークンです。文字フィルターは、辞書が読む前のテキストを変えます。これも、モデルが学習したテキストではなくなります。
 
+トークンをつなぐフィルターは、このフィルターの後に置きます。後に置いた `japanese_compound_word` は、1 つの文節のトークンをつなぎ、このフィルターが書き込んだものを残します。[ペアに複合名詞を入れる](#ペアに複合名詞を入れる)を参照してください。
+
 ## 係り受けペア
 
 トークンフィルター `japanese_dependency_pair` は、7.2.0 から使えます。`japanese_dependency` が書き込んだ結果を、検索エンジンの term に変えます。`japanese_dependency` の後に置くと、テキストのトークンを、ほかの文節に係る文節ごとのトークン 1 つに置き換えます。これが**係り受けペア**で、文節の主辞と、係り先の文節の主辞の組です。ペアの使いみちは、[検索で使う: 係り受けペア](./reading_the_result.md#検索で使う-係り受けペア)にあります。
@@ -287,6 +289,39 @@ token_filters:
     args:
       form: "word_particle"
 ```
+
+### ペアに複合名詞を入れる
+
+文節の主辞は 1 つの語で、複合名詞では末尾の語です。台風5号が からは 号 が得られ、東西銀行 と 南北銀行 からは、どちらも 銀行 が得られます。
+
+```shell
+echo '台風5号が発生した。東西銀行が南北銀行を買収した。' | lindera tokenize --dict embedded://ipadic --output wakati \
+    --token-filter 'japanese_dependency:{"model":"ipadic.model"}' \
+    --token-filter 'japanese_dependency_pair:{"form":"word_particle"}'
+```
+
+```text
+号/が>発生 銀行/が>買収 銀行/を>買収
+```
+
+2 つのフィルターの間にトークンフィルター `japanese_compound_word` を置くと、複合名詞の名詞が 1 つのトークンにつながり、ペアに複合名詞の全体が入ります。
+
+```shell
+echo '台風5号が発生した。東西銀行が南北銀行を買収した。' | lindera tokenize --dict embedded://ipadic --output wakati \
+    --token-filter 'japanese_dependency:{"model":"ipadic.model"}' \
+    --token-filter 'japanese_compound_word:{"tags":["名詞,一般","名詞,数","名詞,接尾,一般"],"new_tag":"名詞,一般"}' \
+    --token-filter 'japanese_dependency_pair:{"form":"word_particle"}'
+```
+
+```text
+台風5号/が>発生 東西銀行/が>買収 南北銀行/を>買収
+```
+
+- `japanese_dependency` の後では、`japanese_compound_word` は 1 つの文節のトークンだけをつなぎます。つないだトークンは、つないだトークンの中に主辞があれば主辞になります（機能語も同じです）。Lindera 7.3.0 までは、つないだトークンが先頭のトークンの役割のままで、文節に主辞が無くなり、ペアができませんでした。
+- 順序を守ります。`japanese_compound_word` を `japanese_dependency` の前に置くと、最初のテキストで、[フィルターを置く位置](#フィルターを置く位置)のエラーになります。
+- つないだトークンの語は、その表層です。基本形はありません。
+- 何をつなぐかは `tags` で決まり、ペアは同じ語どうしでしか一致しません。する を付けて動詞になる名詞のタグ（`名詞,サ変接続`）を入れると、経営統合を発表した は `統合/を>発表` ではなく `経営統合/を>発表` になり、男を現行犯逮捕した は `男/を>逮捕` ではなく `男/を>現行犯逮捕` になります。数のタグ（`名詞,数`）を入れると、7議席を獲得した は `議席/を>獲得` ではなく `7議席/を>獲得` になります。文書とクエリには、同じフィルターを使います。
+- 括弧があると、つなぐ並びはそこで切れます。山田太郎容疑者（35歳）を の主辞は括弧の中の 歳 で、つないでも変わりません。
 
 ## 辞書
 

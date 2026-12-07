@@ -6,7 +6,7 @@ use serde_json::Value;
 use crate::token_filter::tags::KEY_BUFFER_CAPACITY;
 use lindera_segmenter::LinderaResult;
 use lindera_segmenter::error::LinderaErrorKind;
-use lindera_segmenter::token::Token;
+use lindera_segmenter::token::{BunsetsuRole, Token, TokenDependency};
 
 /// Parses the optional `"new_tag"` string shared by the compound-word token
 /// filters.
@@ -50,6 +50,12 @@ pub(crate) fn parse_new_tag(config: &Value) -> LinderaResult<Option<String>> {
 /// share their token's span. Concatenating those would duplicate text
 /// (`무궁화` + `무궁` + `화` + `꽃` becoming `무궁화무궁화꽃`) under an offset
 /// range that no longer matches the surface.
+///
+/// After a dependency analysis (`japanese_dependency`), a run also ends at the
+/// end of a bunsetsu, so a merged token belongs to one bunsetsu, and it takes
+/// the roles of all the tokens it joins: 台風 (other), 5 (other) and 号 (head)
+/// give 台風5号 (head). The first token alone would leave the bunsetsu without
+/// a head word, and `japanese_dependency_pair` would make no pair of it.
 ///
 /// The key extraction strategy is supplied by the caller for the same reason
 /// as in [`super::tags::apply_tag_filter`]: Japanese filters join up to four
@@ -108,6 +114,7 @@ pub(crate) fn merge_consecutive_tokens<'a, W, D>(
             // never extracted just to be discarded.
             while end < len
                 && tokens[end].byte_start >= tokens[end - 1].byte_end
+                && same_bunsetsu(&tokens[end - 1], &tokens[end])
                 && matches(&mut tokens[end])
             {
                 end += 1;
@@ -129,6 +136,13 @@ pub(crate) fn merge_consecutive_tokens<'a, W, D>(
                 merged.position_length += next.position_length;
             }
             merged.surface = Cow::Owned(surface);
+            if let Some(dependency) = merged.dependency().cloned() {
+                let role = absorbed
+                    .iter()
+                    .filter_map(|next| next.dependency())
+                    .fold(dependency.role, |role, next| join_roles(role, next.role));
+                merged.set_dependency(Some(TokenDependency { role, ..dependency }));
+            }
             set_merged_details(merged);
         }
 
@@ -143,6 +157,54 @@ pub(crate) fn merge_consecutive_tokens<'a, W, D>(
     }
 
     tokens.truncate(write);
+}
+
+/// Whether two tokens are of one bunsetsu: of the same bunsetsu of the same
+/// sentence, or both without a dependency analysis.
+///
+/// # Arguments
+///
+/// * `left` - A token.
+/// * `right` - The token after it.
+///
+/// # Returns
+///
+/// `false` when a merge of the two would join two bunsetsu.
+fn same_bunsetsu(left: &Token<'_>, right: &Token<'_>) -> bool {
+    match (left.dependency(), right.dependency()) {
+        (Some(left), Some(right)) => {
+            left.sentence == right.sentence && left.bunsetsu == right.bunsetsu
+        }
+        (None, None) => true,
+        _ => false,
+    }
+}
+
+/// The role of a token made of two tokens of one bunsetsu: the head word when
+/// either is, the function word when either is, both when both are there.
+///
+/// # Arguments
+///
+/// * `left` - The role of a token.
+/// * `right` - The role of the token joined to it.
+///
+/// # Returns
+///
+/// The role of the two as one token.
+fn join_roles(left: BunsetsuRole, right: BunsetsuRole) -> BunsetsuRole {
+    use BunsetsuRole::{Function, Head, HeadAndFunction, Other};
+    let head = [left, right]
+        .iter()
+        .any(|role| matches!(role, Head | HeadAndFunction));
+    let function = [left, right]
+        .iter()
+        .any(|role| matches!(role, Function | HeadAndFunction));
+    match (head, function) {
+        (true, true) => HeadAndFunction,
+        (true, false) => Head,
+        (false, true) => Function,
+        (false, false) => Other,
+    }
 }
 
 /// Replaces `token`'s details with `leading` followed by `*` up to the
@@ -509,5 +571,149 @@ mod tests {
         // No leading field at all still yields a full-width row of `*`.
         write_compound_details(&mut token, std::iter::empty());
         assert_eq!(token.details(), vec!["*"; width]);
+    }
+
+    /// The sentence, the bunsetsu and the role of a token, or `None` for a
+    /// token without a dependency.
+    type Placed = Option<(u32, u32, BunsetsuRole)>;
+
+    /// The tokens of `shape` with the dependencies it gives, merged: for each
+    /// token, whether its tag matches, and where the analysis placed it.
+    /// Returns the surface and the place of each token that is left.
+    fn merged_with_dependencies(shape: &[(bool, Placed)]) -> Vec<(String, Placed)> {
+        let dictionary = load_embedded_dictionary(DictionaryKind::IPADIC).unwrap();
+        let mut tokens: Vec<Token<'_>> = shape
+            .iter()
+            .enumerate()
+            .map(|(i, &(matching, dependency))| {
+                let mut token = make(&dictionary, i, matching);
+                token.set_dependency(dependency.map(|(sentence, bunsetsu, role)| {
+                    TokenDependency {
+                        sentence,
+                        bunsetsu,
+                        head: None,
+                        role,
+                        score: 0.0,
+                    }
+                }));
+                token
+            })
+            .collect();
+
+        merge_consecutive_tokens(
+            &mut tokens,
+            &match_set(),
+            |token, key| write_japanese_pos_key(token, 0, key),
+            mark_merged,
+        );
+
+        tokens
+            .iter()
+            .map(|token| {
+                (
+                    token.surface.to_string(),
+                    token
+                        .dependency()
+                        .map(|one| (one.sentence, one.bunsetsu, one.role)),
+                )
+            })
+            .collect()
+    }
+
+    /// After a dependency analysis a run ends at the end of a bunsetsu, and
+    /// the merged token takes the roles of the tokens it joins: without
+    /// that, the bunsetsu of 台風 5 号 が would lose its head word.
+    #[test]
+    fn test_merge_consecutive_tokens_keeps_the_bunsetsu_and_joins_the_roles() {
+        use BunsetsuRole::{Function, Head, HeadAndFunction, Other};
+
+        // 台風 5 号 が | 発生 | 東京 都
+        assert_eq!(
+            merged_with_dependencies(&[
+                (true, Some((0, 0, Other))),
+                (true, Some((0, 0, Other))),
+                (true, Some((0, 0, Head))),
+                (false, Some((0, 0, Function))),
+                (true, Some((0, 1, HeadAndFunction))),
+                (true, Some((0, 2, Other))),
+                (true, Some((0, 2, HeadAndFunction))),
+            ]),
+            vec![
+                ("s0s1s2".to_string(), Some((0, 0, Head))),
+                ("s3".to_string(), Some((0, 0, Function))),
+                ("s4".to_string(), Some((0, 1, HeadAndFunction))),
+                ("s5s6".to_string(), Some((0, 2, HeadAndFunction))),
+            ]
+        );
+    }
+
+    /// The first bunsetsu of a sentence has the number of the first bunsetsu
+    /// of the sentence before it: a run ends between two sentences of one
+    /// bunsetsu each.
+    #[test]
+    fn test_merge_consecutive_tokens_ends_a_run_at_the_end_of_a_sentence() {
+        use BunsetsuRole::HeadAndFunction;
+
+        assert_eq!(
+            merged_with_dependencies(&[
+                (true, Some((0, 0, HeadAndFunction))),
+                (true, Some((1, 0, HeadAndFunction))),
+            ]),
+            vec![
+                ("s0".to_string(), Some((0, 0, HeadAndFunction))),
+                ("s1".to_string(), Some((1, 0, HeadAndFunction))),
+            ]
+        );
+    }
+
+    /// A token with a dependency and one without are not known to be of one
+    /// bunsetsu, in either order, and tokens without any are merged as ever.
+    #[test]
+    fn test_merge_consecutive_tokens_does_not_join_a_token_without_a_dependency_to_one_with() {
+        use BunsetsuRole::Head;
+
+        assert_eq!(
+            merged_with_dependencies(&[
+                (true, Some((0, 0, Head))),
+                (true, None),
+                (true, None),
+                (true, Some((0, 0, Head))),
+            ]),
+            vec![
+                ("s0".to_string(), Some((0, 0, Head))),
+                ("s1s2".to_string(), None),
+                ("s3".to_string(), Some((0, 0, Head))),
+            ]
+        );
+    }
+
+    /// The role of two tokens as one, for every two roles.
+    #[test]
+    fn test_join_roles_keeps_the_head_word_and_the_function_word() {
+        use BunsetsuRole::{Function, Head, HeadAndFunction, Other};
+
+        let expected = [
+            (Other, Other, Other),
+            (Other, Head, Head),
+            (Other, Function, Function),
+            (Other, HeadAndFunction, HeadAndFunction),
+            (Head, Other, Head),
+            (Head, Head, Head),
+            (Head, Function, HeadAndFunction),
+            (Head, HeadAndFunction, HeadAndFunction),
+            (Function, Other, Function),
+            (Function, Head, HeadAndFunction),
+            (Function, Function, Function),
+            (Function, HeadAndFunction, HeadAndFunction),
+            (HeadAndFunction, Other, HeadAndFunction),
+            (HeadAndFunction, Head, HeadAndFunction),
+            (HeadAndFunction, Function, HeadAndFunction),
+            (HeadAndFunction, HeadAndFunction, HeadAndFunction),
+        ];
+        let wrong: Vec<_> = expected
+            .iter()
+            .filter(|&&(left, right, role)| join_roles(left, right) != role)
+            .collect();
+        assert!(wrong.is_empty(), "{wrong:?}");
     }
 }
