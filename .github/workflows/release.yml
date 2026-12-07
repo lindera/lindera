@@ -1209,7 +1209,7 @@ jobs:
         run: |
           cd lindera-wasm/pkg
           jq '
-            .files += ["opfs.js", "opfs.d.ts"] |
+            .files += ["opfs.js", "opfs.d.ts", "snippets"] |
             .exports = {
               ".": {
                 "types": "./lindera_wasm.d.ts",
@@ -1222,6 +1222,28 @@ jobs:
             }
           ' package.json > package.json.tmp
           mv package.json.tmp package.json
+
+      # The token objects are made by a JS file, js/tokens.js, which
+      # wasm-bindgen copies under snippets/ and the package.json of wasm-pack
+      # does not list (#1586). Assert that the tarball has it, with the entry
+      # points, BEFORE the package goes on to be published, as the release
+      # checks the package of lindera-nodejs (#832).
+      - name: Verify tarball contents
+        shell: bash
+        run: |
+          cd lindera-wasm/pkg
+          FILES=$(npm pack --dry-run --json | jq -r '.[0].files[].path')
+          echo "${FILES}"
+          for required in lindera_wasm.js lindera_wasm.d.ts lindera_wasm_bg.wasm opfs.js opfs.d.ts; do
+            if ! echo "${FILES}" | grep -Fxq "${required}"; then
+              echo "::error::${required} is missing from the package tarball; refusing to publish."
+              exit 1
+            fi
+          done
+          if ! echo "${FILES}" | grep -Eq '^snippets/[^/]+/js/tokens\.js$'; then
+            echo "::error::snippets/*/js/tokens.js is missing from the package tarball; refusing to publish."
+            exit 1
+          fi
 
       - name: Upload artifact
         uses: actions/upload-artifact@v7

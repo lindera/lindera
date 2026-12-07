@@ -3,7 +3,9 @@
 //
 // Same workload and assertion as memcheck_nodejs.mjs, against a
 // `wasm-pack build --target nodejs` artifact so the check runs in a plain
-// Node process rather than a browser. Exits non-zero on regression.
+// Node process rather than a browser; and a second workload that keeps one
+// long surface of each call, which must not keep the strings of all the
+// tokens of the call alive (#1586). Exits non-zero on regression.
 //
 // Must be run with --expose-gc, and on macOS with MallocLargeCache=0 in the
 // environment (see memcheck_common.mjs); it needs a nodejs-target build first.
@@ -16,6 +18,7 @@
 //   MEMCHECK_ITER          measured iterations (default 24)
 //   MEMCHECK_WARMUP        warmup iterations (default 4)
 //   MEMCHECK_CHARS         size of the generated input text (default 100000)
+//   MEMCHECK_LONG_CHARS    size of the text with long tokens (default 3 x MEMCHECK_CHARS)
 
 import { createRequire } from "node:module";
 import path from "node:path";
@@ -71,4 +74,44 @@ const passed = reportVerdict({
   ceilingBytes: 512 * 1024 * 1024,
 });
 
-process.exit(passed ? 0 : 1);
+// Long strings (#1586): the token objects are made in JS from one string of
+// all the strings of the tokens of a text, cut with `substring`, which V8
+// makes a sliced string from 13 UTF-16 units on, keeping the whole string
+// alive. So the long strings cross as strings of their own. Keeping one long
+// surface of each call must not keep the strings of every call's tokens.
+// Three times the text of the first workload: each kept surface would keep
+// about 1 MB of strings a 100,000 characters, and the first half has to grow
+// past the trend floor of reportVerdict (16 MB) for the trend to be judged.
+const LONG_CHARS = Number(process.env.MEMCHECK_LONG_CHARS ?? String(CHARS * 3));
+const LONG_WORD = "ヌ".repeat(16);
+const LONG_SENTENCE = `${SENTENCE}${LONG_WORD}。`;
+const LONG_TEXT = LONG_SENTENCE.repeat(
+  Math.ceil(LONG_CHARS / LONG_SENTENCE.length),
+).slice(0, LONG_CHARS);
+const longSurface = (tokens) =>
+  tokens.find((token) => token.surface.length >= 13)?.surface;
+if (longSurface(tokenizer.tokenize(LONG_TEXT)) === undefined) {
+  console.error(
+    "FAIL: no surface of 13 UTF-16 units or more; nothing was measured",
+  );
+  process.exit(1);
+}
+const kept = [];
+const longGrowth = measureRssGrowth({
+  tokenizeOnce: () => {
+    kept.push(longSurface(tokenizer.tokenize(LONG_TEXT)));
+  },
+  iterations: ITERATIONS,
+  warmup: WARMUP,
+});
+const longPassed = reportVerdict({
+  label: "wasm-long-surfaces-kept",
+  growth: longGrowth,
+  tolerance: 0.5,
+  ceilingBytes: 512 * 1024 * 1024,
+  cause:
+    "A long surface the caller keeps keeps the strings of all the tokens of its call: " +
+    "a long string was cut from the joined string with substring (#1586).",
+});
+
+process.exit(passed && longPassed ? 0 : 1);

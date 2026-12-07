@@ -109,7 +109,11 @@ Examples:
 - `@your-scope/lindera-wasm-cjk`
 
 To set the package name before publishing, edit the `name` field in the
-generated `pkg/package.json`. Note that a package with an embedded dictionary
+generated `pkg/package.json`. Add `snippets` to its `files` as well: the
+package needs the JavaScript that wasm-bindgen puts in `pkg/snippets/` (the
+function that makes the token objects), and the `files` that wasm-pack writes
+do not list that directory. Check with `npm pack --dry-run` that the tarball
+has it. Note that a package with an embedded dictionary
 redistributes that dictionary, so follow the dictionary's license terms
 (attribution and so on) as well.
 

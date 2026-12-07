@@ -84,7 +84,7 @@ wasm-pack build --target web --features embed-ipadic,embed-ko-dic
 - `@your-scope/lindera-wasm-unidic`
 - `@your-scope/lindera-wasm-cjk`
 
-公開前にパッケージ名を設定するには、生成された `pkg/package.json` の `name` フィールドを編集します。なお、辞書を埋め込んだパッケージは辞書の再配布にあたるため、各辞書のライセンス条件（帰属表示など）にも従ってください。
+公開前にパッケージ名を設定するには、生成された `pkg/package.json` の `name` フィールドを編集します。あわせて、その `files` に `snippets` を加えてください。パッケージには、wasm-bindgen が `pkg/snippets/` に置く JavaScript（トークンのオブジェクトを作る関数）が必要ですが、wasm-pack が書く `files` にはこのディレクトリが入っていません。tarball に入ったことは `npm pack --dry-run` で確かめられます。なお、辞書を埋め込んだパッケージは辞書の再配布にあたるため、各辞書のライセンス条件（帰属表示など）にも従ってください。
 
 > [!NOTE]
 > 本プロジェクトのリリースワークフロー（`.github/workflows/release.yml`）が実際にビルドして npm に公開しているのは、`embed-*` feature を一切使わずに `web` ターゲットでビルドした `lindera-wasm` という汎用パッケージのみです。`lindera-wasm-ipadic` のようなスコープなしの辞書名付きパッケージ名は、v3 以前のリリースの名残としてプロジェクトが確保しているもので、現在は更新されていません。第三者がこれらの名前で公開することはできません（しないでください）。本ドキュメント内でのこれらの名前は、対応する `embed-*` feature（上記の[利用可能な Feature フラグ](#利用可能な-feature-フラグ上級者向け)を参照）でローカルビルドした場合の説明用の例に過ぎません。
