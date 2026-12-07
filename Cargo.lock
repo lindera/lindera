@@ -1709,6 +1709,7 @@ dependencies = [
 name = "lindera-nodejs"
 version = "7.3.0"
 dependencies = [
+ "hashbrown 0.17.2",
  "lindera",
  "lindera-binding",
  "napi",
