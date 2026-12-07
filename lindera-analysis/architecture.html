@@ -256,6 +256,7 @@ let surfaces: Vec&lt;Vec&lt;String&gt;&gt; = pool.tokenize_batch(&amp;lines, thr
 <ul>
 <li><code>tokenize_batch(&amp;mut self, texts, max_threads, f)</code> — tokenizes every text on up to <code>max_threads</code> threads, the calling thread included, and returns the results of <code>f</code> in the order of <code>texts</code>.</li>
 <li><code>tokenize_nbest_batch(&amp;mut self, texts, n, unique, cost_threshold, max_threads, f)</code> — the same with <code>AnalysisWorker::tokenize_nbest</code>; <code>f</code> gets the <code>(tokens, cost)</code> pairs of one text.</li>
+<li><code>tokenize_batch_with_text(&amp;mut self, texts, max_threads, f)</code>, <code>tokenize_nbest_batch_with_text(&amp;mut self, texts, n, unique, cost_threshold, max_threads, f)</code> — the same, with <code>f</code> also given the text as it is in <code>texts</code>, before the character filters: the byte offsets of the tokens are in it. A binding that turns the tokens into offsets of its own string (the UTF-16 offsets of Java) needs the text on that thread.</li>
 <li><code>worker_count(&amp;self)</code>, <code>truncate_workers(&amp;mut self, max_workers)</code> — the number of workers the pool holds, and dropping the ones beyond <code>max_workers</code>.</li>
 <li><code>shrink_to(&amp;mut self, text_len_hint)</code>, <code>reset(&amp;mut self)</code> — as <code>AnalysisWorker</code>'s, for every worker.</li>
 </ul>

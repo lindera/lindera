@@ -245,6 +245,7 @@
 </tbody></table>
 </div>
 <p><code>NBestOptions.builder()</code> では、区切り方が重ならない結果だけにする <code>unique(true)</code> と、最良より超えた分がそれより大きい結果を除く <code>costThreshold(long)</code> を設定します。<code>BatchOptions.builder().maxThreads(int)</code> は、一括の処理が動くライブラリのスレッドの数を設定します。既定の 0 は、システムのプロセッサの数です。一括の処理は、そのスレッドを持つライブラリの最初のトークナイザーで動くので、1 つのトークナイザーの一括の処理は順番に動きます。</p>
+<p>一括の処理のスレッドは、テキストをトークナイズし、各テキストのトークンを Java のライブラリが読むバイト列に詰めます。そのあとトークンを Java の値にする処理は、呼び出したスレッドで 1 テキストずつ進むので、一括はたくさんのテキストをトークナイズするいちばん速い方法ではありません。144 文字のテキスト 1,024 個を 32 プロセッサーで処理し、各トークンの表層と詳細を読んだとき、<code>tokenizeBatch</code> は約 25 ms、1 スレッドで <code>tokenize</code> を 1,024 回呼んだときは約 40 ms、1 つのトークナイザーを 16 スレッドから <code>tokenize</code> で呼んだときは約 5.4 ms でした。たくさんのテキストには、1 つの <code>Tokenizer</code> を複数のスレッドで共有する方法を使ってください。</p>
 <h3 id="token"><a class="header" href="#token">Token</a></h3>
 <div class="table-wrapper"><table><thead><tr><th>メンバー</th><th>中身</th></tr></thead><tbody>
 <tr><td><code>surface()</code></td><td>表層</td></tr>

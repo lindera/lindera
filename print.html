@@ -2510,6 +2510,7 @@ let surfaces: Vec&lt;Vec&lt;String&gt;&gt; = pool.tokenize_batch(&amp;lines, thr
 <ul>
 <li><code>tokenize_batch(&amp;mut self, texts, max_threads, f)</code> — tokenizes every text on up to <code>max_threads</code> threads, the calling thread included, and returns the results of <code>f</code> in the order of <code>texts</code>.</li>
 <li><code>tokenize_nbest_batch(&amp;mut self, texts, n, unique, cost_threshold, max_threads, f)</code> — the same with <code>AnalysisWorker::tokenize_nbest</code>; <code>f</code> gets the <code>(tokens, cost)</code> pairs of one text.</li>
+<li><code>tokenize_batch_with_text(&amp;mut self, texts, max_threads, f)</code>, <code>tokenize_nbest_batch_with_text(&amp;mut self, texts, n, unique, cost_threshold, max_threads, f)</code> — the same, with <code>f</code> also given the text as it is in <code>texts</code>, before the character filters: the byte offsets of the tokens are in it. A binding that turns the tokens into offsets of its own string (the UTF-16 offsets of Java) needs the text on that thread.</li>
 <li><code>worker_count(&amp;self)</code>, <code>truncate_workers(&amp;mut self, max_workers)</code> — the number of workers the pool holds, and dropping the ones beyond <code>max_workers</code>.</li>
 <li><code>shrink_to(&amp;mut self, text_len_hint)</code>, <code>reset(&amp;mut self)</code> — as <code>AnalysisWorker</code>'s, for every worker.</li>
 </ul>
@@ -9760,6 +9761,7 @@ for (Token t : tokenizer.tokenize(text)) {
 </tbody></table>
 </div>
 <p><code>NBestOptions.builder()</code> sets <code>unique(true)</code>, for results that never share their segmentation, and <code>costThreshold(long)</code>, which leaves out a result that costs more than the best by more than it. <code>BatchOptions.builder().maxThreads(int)</code> sets the number of threads of the library a batch runs on; 0, the default, is as many as the system has processors. A batch runs on the first tokenizer of the library, which keeps those threads, so the batches of one tokenizer take turns.</p>
+<p>The threads of a batch tokenize the texts and pack the tokens of each text into the bytes the Java library reads. The tokens are then made into Java values one text after the other, on the thread that called, so a batch is not the fastest way to tokenize many texts. With 1,024 texts of 144 characters on 32 processors, reading the surface and the details of every token, <code>tokenizeBatch</code> took about 25 ms, 1,024 calls of <code>tokenize</code> on one thread about 40 ms, and one tokenizer that 16 threads called <code>tokenize</code> on about 5.4 ms. Threads that share one <code>Tokenizer</code> are the way for many texts.</p>
 <h3 id="token-2"><a class="header" href="#token-2">Token</a></h3>
 <div class="table-wrapper"><table><thead><tr><th>Member</th><th>What it is</th></tr></thead><tbody>
 <tr><td><code>surface()</code></td><td>The surface</td></tr>

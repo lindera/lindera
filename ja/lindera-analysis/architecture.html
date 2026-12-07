@@ -256,6 +256,7 @@ let surfaces: Vec&lt;Vec&lt;String&gt;&gt; = pool.tokenize_batch(&amp;lines, thr
 <ul>
 <li><code>tokenize_batch(&amp;mut self, texts, max_threads, f)</code> — 呼び出したスレッドを含めて最大<code>max_threads</code>個のスレッドで各テキストをトークナイズし、<code>f</code>の結果を<code>texts</code>の順に返します。</li>
 <li><code>tokenize_nbest_batch(&amp;mut self, texts, n, unique, cost_threshold, max_threads, f)</code> — 同じことを<code>AnalysisWorker::tokenize_nbest</code>で行います。<code>f</code>は 1 つのテキストの<code>(tokens, cost)</code>の組を受け取ります。</li>
+<li><code>tokenize_batch_with_text(&amp;mut self, texts, max_threads, f)</code>・<code>tokenize_nbest_batch_with_text(&amp;mut self, texts, n, unique, cost_threshold, max_threads, f)</code> — 同じことを行い、<code>f</code>にテキストも渡します。渡すテキストは<code>texts</code>に与えたまま（文字フィルターをかける前）で、トークンのバイトの位置はこのテキストの中の位置です。トークンを自分の文字列の位置（Java の UTF-16 の位置）に直すバインディングは、そのスレッドでテキストを要します。</li>
 <li><code>worker_count(&amp;self)</code>・<code>truncate_workers(&amp;mut self, max_workers)</code> — プールが持つワーカーの数と、<code>max_workers</code>を超えるワーカーの解放です。</li>
 <li><code>shrink_to(&amp;mut self, text_len_hint)</code>・<code>reset(&amp;mut self)</code> — <code>AnalysisWorker</code>の同名のメソッドを全ワーカーに行います。</li>
 </ul>
