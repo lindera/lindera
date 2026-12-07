@@ -8,9 +8,11 @@
 //! plain Rust so it can be unit-tested without any FFI toolchain.
 //!
 //! The C API (`lindera-c`) is built on it too, and calls its training of a
-//! dictionary ([`trainer`], with the feature `train`).
+//! dictionary ([`trainer`], with the feature `train`). The training of a
+//! dependency model ([`dependency_trainer`], #1544) is shared the same way.
 
 pub mod argument;
+pub mod dependency_trainer;
 pub mod dictionary;
 pub mod error;
 pub mod metadata;
@@ -20,6 +22,7 @@ pub mod token;
 pub mod tokenizer;
 pub mod trainer;
 
+pub use dependency_trainer::{CoreChunkerTrainerConfig, CoreParserTrainerConfig};
 pub use error::{CoreError, CoreResult, ErrorKind};
 pub use metadata::CoreMetadata;
 pub use mode::parse_mode;

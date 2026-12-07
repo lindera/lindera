@@ -328,6 +328,8 @@ A last line, `seconds:`, has the time of the training; it is left out here. Trai
 | `--quantization` | `i8` | The weights in the file: `f32` as they are, `i16` or `i8` as whole numbers times a scale |
 | `--seed` | `1` | For `dcd`: the seed of the order of the decisions |
 
+In Rust, `lindera_dependency::training::train_parser_file` (behind the `train` feature) runs the same steps, with the settings in `ParserFileOptions`, whose default is the default of the command, and the model file of a chunker as `--chunker` takes it. The command calls it, so the same settings give the same bytes; it returns the summary the command prints.
+
 [`parse`](./command_line.md) with `--input-layer` finds the heads of a file in the lattice format with a model, for [`evaluate`](./evaluation.md) to compare with the answer:
 
 ```shell

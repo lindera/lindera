@@ -8,7 +8,7 @@ use std::fs;
 use std::path::Path;
 
 /// The functions the layer does not call, by their file, and why.
-const UNUSED: [(&str, &str, &str); 30] = [
+const UNUSED: [(&str, &str, &str); 49] = [
     (
         "argument.rs",
         "argument_too_deep_message",
@@ -36,9 +36,52 @@ const UNUSED: [(&str, &str, &str); 30] = [
     ),
     (
         "argument.rs",
+        "positive_float_argument",
+        "the setters of CoreParserTrainerConfig check the cost of a training of a parser",
+    ),
+    (
+        "argument.rs",
         "unit_interval_argument",
         "as non_negative_float_argument",
     ),
+    (
+        "dependency_trainer.rs",
+        "set_columns",
+        "the layer does not train a dependency model yet: a later pull request of #1544 adds it",
+    ),
+    (
+        "dependency_trainer.rs",
+        "set_max_iterations",
+        "as set_columns",
+    ),
+    ("dependency_trainer.rs", "set_threads", "as set_columns"),
+    (
+        "dependency_trainer.rs",
+        "set_sentences_only",
+        "as set_columns",
+    ),
+    ("dependency_trainer.rs", "set_features", "as set_columns"),
+    ("dependency_trainer.rs", "set_algorithm", "as set_columns"),
+    ("dependency_trainer.rs", "set_cost", "as set_columns"),
+    ("dependency_trainer.rs", "set_iterations", "as set_columns"),
+    ("dependency_trainer.rs", "set_averaged", "as set_columns"),
+    ("dependency_trainer.rs", "set_pairs", "as set_columns"),
+    ("dependency_trainer.rs", "set_min_support", "as set_columns"),
+    ("dependency_trainer.rs", "set_bits", "as set_columns"),
+    ("dependency_trainer.rs", "set_min_count", "as set_columns"),
+    (
+        "dependency_trainer.rs",
+        "set_pair_threshold",
+        "as set_columns",
+    ),
+    (
+        "dependency_trainer.rs",
+        "set_quantization",
+        "as set_columns",
+    ),
+    ("dependency_trainer.rs", "set_seed", "as set_columns"),
+    ("dependency_trainer.rs", "train_chunker", "as set_columns"),
+    ("dependency_trainer.rs", "train_parser", "as set_columns"),
     (
         "error.rs",
         "as_str",

@@ -13,14 +13,13 @@ use lindera::dictionary::load_dictionary;
 use lindera::mode::Mode;
 use lindera::segmenter::Segmenter;
 use lindera_dependency::cabocha;
-use lindera_dependency::chunker::{self, Regularization, Template, TrainOptions};
+use lindera_dependency::chunker::Regularization;
 use lindera_dependency::corpus::{self, TokenizerError};
 use lindera_dependency::evaluation::{self, Comparison, Count, Evaluation, Pairs};
 use lindera_dependency::lattice;
-use lindera_dependency::model::{Model, ModelBuilder};
-use lindera_dependency::parser::{
-    self, Algorithm, FeatureSet, Pairs as PairTable, Quantization,
-    TrainOptions as ParserTrainOptions,
+use lindera_dependency::parser::{self, FeatureSet, Quantization};
+use lindera_dependency::training::{
+    self, ChunkerFileOptions, ParserAlgorithm, ParserFileOptions, ParserPairs,
 };
 use lindera_dependency::{DictionaryMorpheme, Schema};
 
@@ -647,62 +646,23 @@ pub(crate) fn split(args: SplitArgs) -> Result<(), CommandError> {
 /// cannot be read or written, columns or a template that cannot be read, or
 /// training data that cannot be trained on.
 pub(crate) fn train_chunker(args: TrainChunkerArgs) -> Result<(), CommandError> {
-    // The settings of the dictionary, for what no option gives.
-    let schema = schema_of(&args.dictionary_name)?;
-    let defaults = TrainOptions::for_dictionary(&args.dictionary_name).unwrap_or_default();
-    let template = match &args.template {
-        None => defaults.template,
-        Some(path) => {
-            let text = fs::read_to_string(path)
-                .map_err(|error| format!("cannot read {}: {error}", path.display()))?;
-            Template::parse(&text).map_err(|error| format!("{}: {error}", path.display()))?
-        }
+    let mut options = ChunkerFileOptions::default();
+    options.dictionary = args.dictionary_name;
+    options.template = args.template;
+    options.columns = args.columns;
+    options.regularization = match args.regularization {
+        RegularizationArg::L1 => Regularization::L1,
+        RegularizationArg::L2 => Regularization::L2,
     };
-    let options = TrainOptions {
-        schema,
-        columns: match &args.columns {
-            None => defaults.columns,
-            Some(columns) => chunker::parse_columns(columns)?,
-        },
-        template,
-        regularization: match args.regularization {
-            RegularizationArg::L1 => Regularization::L1,
-            RegularizationArg::L2 => Regularization::L2,
-        },
-        lambda: args.lambda.unwrap_or(defaults.lambda),
-        max_iterations: args.max_iterations,
-        eta: args.eta.unwrap_or(defaults.eta),
-        threads: args
-            .threads
-            .or_else(|| std::thread::available_parallelism().ok())
-            .map_or(1, NonZeroUsize::get),
-        unfinished_texts: !args.sentences_only,
-    };
-    let sentences = read_lattice(&args.input)?;
-    let trained = chunker::train(&sentences, &options)
-        .map_err(|error| format!("{}: {error}", args.input.display()))?;
-    let bytes = ModelBuilder::new(&args.dictionary_name, options.schema.clone())?
-        .chunker(&trained.model)?
-        .to_bytes();
-    fs::write(&args.output, &bytes)
-        .map_err(|error| format!("cannot write {}: {error}", args.output.display()))?;
+    options.lambda = args.lambda;
+    options.max_iterations = args.max_iterations;
+    options.eta = args.eta;
+    options.threads = args.threads;
+    options.unfinished_texts = !args.sentences_only;
+    let summary = training::train_chunker_file(&args.input, &args.output, &options)?;
 
     // A failure to write the summary is ignored: the model is complete.
-    let _ = writeln!(
-        io::stderr(),
-        "{}: {} sentences\niterations: {}{}\nfeature strings: {}\nweights: {}\nbytes: {}",
-        args.input.display(),
-        sentences.len(),
-        trained.iterations,
-        if trained.converged {
-            ""
-        } else {
-            " (not converged)"
-        },
-        trained.model.feature_count(),
-        trained.model.weight_count(),
-        bytes.len()
-    );
+    let _ = writeln!(io::stderr(), "{summary}");
     Ok(())
 }
 
@@ -722,81 +682,35 @@ pub(crate) fn train_chunker(args: TrainChunkerArgs) -> Result<(), CommandError> 
 /// read, a model file whose dictionary is another one, or training data
 /// that cannot be trained on.
 pub(crate) fn train_parser(args: TrainParserArgs) -> Result<(), CommandError> {
-    let options = ParserTrainOptions {
-        schema: schema_of(&args.dictionary_name)?,
-        features: FeatureSet::parse(&args.features)?,
-        algorithm: match args.algorithm {
-            AlgorithmArg::Dcd => Algorithm::DualCoordinateDescent {
-                cost: args.cost.unwrap_or(0.0015),
-            },
-            AlgorithmArg::Pa => Algorithm::PassiveAggressive {
-                cost: args.cost.unwrap_or(0.001),
-                iterations: args.iterations,
-                averaged: args.averaged,
-            },
-        },
-        pairs: match args.pairs {
-            PairsArg::Exact => PairTable::Exact {
-                min_support: args.min_support,
-            },
-            PairsArg::Hashed => PairTable::Hashed { bits: args.bits },
-        },
-        min_count: args.min_count,
-        pair_threshold: args.pair_threshold,
-        seed: args.seed,
+    let mut options = ParserFileOptions::default();
+    options.dictionary = args.dictionary_name;
+    options.features = args.features;
+    options.algorithm = match args.algorithm {
+        AlgorithmArg::Dcd => ParserAlgorithm::DualCoordinateDescent,
+        AlgorithmArg::Pa => ParserAlgorithm::PassiveAggressive,
     };
-    let quantization = match args.quantization {
+    options.cost = args.cost;
+    options.iterations = args.iterations;
+    options.averaged = args.averaged;
+    options.pairs = match args.pairs {
+        PairsArg::Exact => ParserPairs::Exact,
+        PairsArg::Hashed => ParserPairs::Hashed,
+    };
+    options.min_support = args.min_support;
+    options.bits = args.bits;
+    options.min_count = args.min_count;
+    options.pair_threshold = args.pair_threshold;
+    options.quantization = match args.quantization {
         QuantizationArg::F32 => Quantization::F32,
         QuantizationArg::I16 => Quantization::I16,
         QuantizationArg::I8 => Quantization::I8,
     };
-    // The file the chunker comes from is read before the training: a file
-    // that cannot be used is found at once.
-    let builder = match &args.chunker {
-        None => ModelBuilder::new(&args.dictionary_name, options.schema.clone())?,
-        Some(path) => {
-            let bytes = fs::read(path)
-                .map_err(|error| format!("cannot read {}: {error}", path.display()))?;
-            let model =
-                Model::new(bytes).map_err(|error| format!("{}: {error}", path.display()))?;
-            model
-                .check_dictionary(&args.dictionary_name)
-                .map_err(|error| format!("{}: {error}", path.display()))?;
-            if model.chunker().is_none() {
-                return Err(format!("{}: the model has no chunker", path.display()).into());
-            }
-            ModelBuilder::from_model(&model)
-        }
-    };
-
-    let sentences = read_lattice(&args.input)?;
-    let started = Instant::now();
-    let trained = parser::train(&sentences, &options)
-        .map_err(|error| format!("{}: {error}", args.input.display()))?;
-    let seconds = started.elapsed().as_secs_f64();
-    let bytes = builder.parser(&trained.model, quantization)?.to_bytes();
-    fs::write(&args.output, &bytes)
-        .map_err(|error| format!("cannot write {}: {error}", args.output.display()))?;
+    options.seed = args.seed;
+    let summary =
+        training::train_parser_file(&args.input, &args.output, args.chunker.as_deref(), &options)?;
 
     // A failure to write the summary is ignored: the model is complete.
-    let _ = writeln!(
-        io::stderr(),
-        "{}: {} sentences\nfeatures: {}\ninstances: {}\npasses: {}{}\nupdates: {}\nfeature strings: {}\npair weights: {}\nbytes: {}\nseconds: {seconds:.1}",
-        args.input.display(),
-        sentences.len(),
-        options.features,
-        trained.instances,
-        trained.passes,
-        if trained.converged {
-            ""
-        } else {
-            " (not converged)"
-        },
-        trained.updates,
-        trained.model.feature_count(),
-        trained.model.pair_count(),
-        bytes.len()
-    );
+    let _ = writeln!(io::stderr(), "{summary}");
     Ok(())
 }
 
