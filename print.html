@@ -3439,6 +3439,7 @@ bytes: 309775
 <tr><td><code>--sentences-only</code></td><td>Off</td><td>Train on the sentences alone, without the <a href="lindera-dependency/chunking.html#texts-that-do-not-end-as-a-sentence">texts made from them</a></td></tr>
 </tbody></table>
 </div>
+<p>In Rust, <code>lindera_dependency::training::train_chunker_file</code> (behind the <code>train</code> feature) runs the same steps, with the settings in <code>ChunkerFileOptions</code>, whose default is the default of the command. The command calls it, so the same settings give the same bytes; it returns the summary the command prints.</p>
 <p><code>chunk</code> segments the morphemes of a file again with a model, for <a href="lindera-dependency/./evaluation.html"><code>evaluate</code></a> to compare with the answer:</p>
 <pre><code class="language-shell">cargo run --release -p lindera-cli -- dependency chunk \
     --model chunker.model --input dev.lattice --output output.lattice
@@ -3791,6 +3792,7 @@ bytes: 6304266
 <tr><td><code>--seed</code></td><td><code>1</code></td><td>For <code>dcd</code>: the seed of the order of the decisions</td></tr>
 </tbody></table>
 </div>
+<p>In Rust, <code>lindera_dependency::training::train_parser_file</code> (behind the <code>train</code> feature) runs the same steps, with the settings in <code>ParserFileOptions</code>, whose default is the default of the command, and the model file of a chunker as <code>--chunker</code> takes it. The command calls it, so the same settings give the same bytes; it returns the summary the command prints.</p>
 <p><a href="lindera-dependency/./command_line.html"><code>parse</code></a> with <code>--input-layer</code> finds the heads of a file in the lattice format with a model, for <a href="lindera-dependency/./evaluation.html"><code>evaluate</code></a> to compare with the answer:</p>
 <pre><code class="language-shell">cargo run --release -p lindera-cli -- dependency parse \
     --input-layer bunsetsu --model ipadic.model --input dev.lattice --output output.lattice

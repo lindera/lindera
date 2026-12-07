@@ -266,6 +266,7 @@ bytes: 309775
 <tr><td><code>--sentences-only</code></td><td>無効</td><td>文だけで学習する。<a href="#%E6%96%87%E3%81%A7%E7%B5%82%E3%82%8F%E3%82%89%E3%81%AA%E3%81%84%E3%83%86%E3%82%AD%E3%82%B9%E3%83%88">文から作るテキスト</a>を足さない</td></tr>
 </tbody></table>
 </div>
+<p>Rust からは、<code>lindera_dependency::training::train_chunker_file</code>（feature <code>train</code>）が同じ手順で学習します。設定は <code>ChunkerFileOptions</code> に入れ、その既定はコマンドの既定と同じです。コマンドもこの関数を呼ぶので、同じ設定なら同じバイト列になります。戻り値は、コマンドが表示する要約です。</p>
 <p><code>chunk</code> は、モデルでファイルの形態素を区切り直します。<a href="./evaluation.html"><code>evaluate</code></a> で正解と比べるためのものです。</p>
 <pre><code class="language-shell">cargo run --release -p lindera-cli -- dependency chunk \
     --model chunker.model --input dev.lattice --output output.lattice
