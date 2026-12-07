@@ -287,6 +287,65 @@ foreach ($tokens as $token) {
     echo $token-&gt;surface . "\t" . implode(',', $token-&gt;details) . "\n";
 }
 </code></pre>
+<h2 id="係り受けのモデルの学習"><a class="header" href="#係り受けのモデルの学習">係り受けのモデルの学習</a></h2>
+<p><code>Lindera\Trainer::trainChunker</code> と <code>Lindera\Trainer::trainParser</code> は、<a href="../lindera-dependency/model_file.html">係り受けのモデル</a>の区切りと解析器を学習します。<a href="../lindera-dependency/chunking.html#%E3%83%A2%E3%83%87%E3%83%AB%E3%82%92%E5%AD%A6%E7%BF%92%E3%81%99%E3%82%8B"><code>lindera dependency train-chunker</code> と <code>train-parser</code></a> と同じ手順を呼ぶので、同じ学習データと設定なら同じモデルファイルになります。学習データはラティス形式のファイルで、<a href="../lindera-dependency/training_data.html"><code>lindera dependency convert</code></a> がコーパスから作ります。設定は名前で渡せる引数で渡します。</p>
+<pre><code class="language-php">&lt;?php
+
+// The chunker: a model file with the chunker alone.
+Lindera\Trainer::trainChunker('resources/dependency/training/train.lattice', '/tmp/chunker.bin');
+
+// The parser, added to the model file of the chunker.
+Lindera\Trainer::trainParser('resources/dependency/training/train.lattice', '/tmp/model.bin', chunker: '/tmp/chunker.bin');
+
+// The token filter japanese_dependency reads the model.
+$builder = new Lindera\TokenizerBuilder();
+$builder-&gt;setDictionary('/path/to/lindera-ipadic');
+$builder-&gt;appendTokenFilter('japanese_dependency', ['model' =&gt; '/tmp/model.bin']);
+$tokenizer = $builder-&gt;build();
+</code></pre>
+<p>区切りの学習は、区切りだけのモデルファイルを書きます。解析器の学習は、区切りのモデルファイル（<code>chunker</code>）を渡すとそこに解析器を足し、渡さなければ解析器だけのモデルファイルを書きます。トークンフィルター <code>japanese_dependency</code> には両方が要ります。</p>
+<h3 id="区切りの設定"><a class="header" href="#区切りの設定">区切りの設定</a></h3>
+<div class="table-wrapper"><table><thead><tr><th>名前</th><th>既定</th><th>意味</th></tr></thead><tbody>
+<tr><td><code>input</code></td><td>必須</td><td>学習データ。ラティス形式</td></tr>
+<tr><td><code>output</code></td><td>必須</td><td>書き出すモデルファイル</td></tr>
+<tr><td><code>dictionary</code></td><td><code>ipadic</code></td><td><code>ipadic</code>・<code>unidic</code>・<code>unidic-cwj</code>・<code>unidic-csj</code> のどれか。モデルが対象とする辞書で、学習はそのスキーマと既定の値を使う</td></tr>
+<tr><td><code>template</code></td><td>辞書のもの</td><td>テンプレートのファイル</td></tr>
+<tr><td><code>columns</code></td><td>辞書のもの</td><td>テンプレートが読む列。<code>surface,pos,cform</code> の形</td></tr>
+<tr><td><code>regularization</code></td><td><code>l1</code></td><td><code>l1</code> か <code>l2</code></td></tr>
+<tr><td><code>lambda</code></td><td>0.5（UniDic は 0.25）</td><td>正則化の係数。0 以上の有限の数</td></tr>
+<tr><td><code>max_iterations</code></td><td>1000</td><td>反復の上限。1 以上</td></tr>
+<tr><td><code>eta</code></td><td>0.00005</td><td>収束判定の許容値。0 以上の有限の数。0 で判定を止める</td></tr>
+<tr><td><code>threads</code></td><td>CPU の数</td><td>スレッドの数。1 以上。モデルはこれに依らない</td></tr>
+<tr><td><code>sentences_only</code></td><td>false</td><td>文だけで学習し、文から作るテキストを足さない</td></tr>
+</tbody></table>
+</div>
+<h3 id="解析器の設定"><a class="header" href="#解析器の設定">解析器の設定</a></h3>
+<div class="table-wrapper"><table><thead><tr><th>名前</th><th>既定</th><th>意味</th></tr></thead><tbody>
+<tr><td><code>input</code></td><td>必須</td><td>学習データ。ラティス形式で、各文節の係り先を持つ</td></tr>
+<tr><td><code>output</code></td><td>必須</td><td>書き出すモデルファイル</td></tr>
+<tr><td><code>chunker</code></td><td>なし</td><td>同じ辞書の区切りのモデルファイル。書き出すモデルファイルはこれを元にする</td></tr>
+<tr><td><code>dictionary</code></td><td><code>ipadic</code></td><td>モデルが対象とする辞書。区切りと同じ</td></tr>
+<tr><td><code>features</code></td><td><code>agree</code> を除くすべての組</td><td>素性の組</td></tr>
+<tr><td><code>algorithm</code></td><td><code>dcd</code></td><td><code>dcd</code>（双対座標降下法）か <code>pa</code>（passive-aggressive）</td></tr>
+<tr><td><code>cost</code></td><td><code>dcd</code> は 0.0015、<code>pa</code> は 0.001</td><td>1 つの判定が重みに足す量の上限。0 より大きい有限の数</td></tr>
+<tr><td><code>iterations</code></td><td>10</td><td><code>pa</code> のとき、回る回数。1 以上</td></tr>
+<tr><td><code>averaged</code></td><td>false</td><td><code>pa</code> のとき、重みを平均する</td></tr>
+<tr><td><code>pairs</code></td><td><code>hashed</code></td><td><code>hashed</code>（決まった大きさの表）か <code>exact</code>（ペアごとに重み）</td></tr>
+<tr><td><code>min_support</code></td><td>1</td><td><code>exact</code> のとき、ペアが現れるべき判定の数</td></tr>
+<tr><td><code>bits</code></td><td>22</td><td><code>hashed</code> のとき、表のビット数。1〜30</td></tr>
+<tr><td><code>min_count</code></td><td>1</td><td>素性を使うのに要る、その素性を含む学習の判定の数</td></tr>
+<tr><td><code>pair_threshold</code></td><td>0</td><td><code>exact</code> のとき、重みがこれより 0 に近いペアを外す。0 以上の有限の数</td></tr>
+<tr><td><code>quantization</code></td><td><code>i8</code></td><td><code>i8</code>・<code>i16</code>・<code>f32</code> のどれか。ファイルの中の重み</td></tr>
+<tr><td><code>seed</code></td><td>1</td><td><code>dcd</code> のとき、判定を回る順の種</td></tr>
+</tbody></table>
+</div>
+<p>各設定の意味は、コマンドの同じ名前のオプションと同じです。<a href="../lindera-dependency/chunking.html#%E3%83%A2%E3%83%87%E3%83%AB%E3%82%92%E5%AD%A6%E7%BF%92%E3%81%99%E3%82%8B">区切り</a>と<a href="../lindera-dependency/parsing.html#%E3%83%A2%E3%83%87%E3%83%AB%E3%82%92%E5%AD%A6%E7%BF%92%E3%81%99%E3%82%8B">係り受けの解析</a>を見てください。</p>
+<h3 id="エラー"><a class="header" href="#エラー">エラー</a></h3>
+<p>エラーはすべて <code>ValueError</code> です。受け付けない設定（ファイルを読む前に出す）、読めない・書けないファイル、別の辞書の・区切りの無い区切りのモデルファイル、学習できない学習データのどれでも同じです。</p>
+<h3 id="出力"><a class="header" href="#出力">出力</a></h3>
+<p>コマンドが表示する要約を、標準エラーに書きます。区切りの学習では、最適化の反復ごとの行も標準エラーに書きます。</p>
+<h3 id="コマンドラインツールに残るもの"><a class="header" href="#コマンドラインツールに残るもの">コマンドラインツールに残るもの</a></h3>
+<p>コーパスから学習データを作る <code>convert</code>、モデルを測る <code>evaluate</code>、交差検証のために分ける <code>split</code>、解析器の学習事例を書き出す <code>instances</code>、CaboCha のモデルを変換する <code>convert-cabocha</code> は、<a href="../lindera-dependency/command_line.html">コマンドラインツール</a>だけにあります。</p>
 
                     </main>
 

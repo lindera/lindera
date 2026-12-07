@@ -3443,7 +3443,7 @@ bytes: 309775
 <tr><td><code>--sentences-only</code></td><td>Off</td><td>Train on the sentences alone, without the <a href="lindera-dependency/chunking.html#texts-that-do-not-end-as-a-sentence">texts made from them</a></td></tr>
 </tbody></table>
 </div>
-<p>In Rust, <code>lindera_dependency::training::train_chunker_file</code> (behind the <code>train</code> feature) runs the same steps, with the settings in <code>ChunkerFileOptions</code>, whose default is the default of the command. The command calls it, so the same settings give the same bytes; it returns the summary the command prints.</p>
+<p>In Rust, <code>lindera_dependency::training::train_chunker_file</code> (behind the <code>train</code> feature) runs the same steps, with the settings in <code>ChunkerFileOptions</code>, whose default is the default of the command. The command calls it, so the same settings give the same bytes; it returns the summary the command prints. The Python, Node.js, Ruby and PHP bindings train through it too: see the training page of each, as <a href="lindera-dependency/../lindera-python/training.html#training-a-dependency-model">Python's</a>.</p>
 <p><code>chunk</code> segments the morphemes of a file again with a model, for <a href="lindera-dependency/./evaluation.html"><code>evaluate</code></a> to compare with the answer:</p>
 <pre><code class="language-shell">cargo run --release -p lindera-cli -- dependency chunk \
     --model chunker.model --input dev.lattice --output output.lattice
@@ -3796,7 +3796,7 @@ bytes: 6304266
 <tr><td><code>--seed</code></td><td><code>1</code></td><td>For <code>dcd</code>: the seed of the order of the decisions</td></tr>
 </tbody></table>
 </div>
-<p>In Rust, <code>lindera_dependency::training::train_parser_file</code> (behind the <code>train</code> feature) runs the same steps, with the settings in <code>ParserFileOptions</code>, whose default is the default of the command, and the model file of a chunker as <code>--chunker</code> takes it. The command calls it, so the same settings give the same bytes; it returns the summary the command prints.</p>
+<p>In Rust, <code>lindera_dependency::training::train_parser_file</code> (behind the <code>train</code> feature) runs the same steps, with the settings in <code>ParserFileOptions</code>, whose default is the default of the command, and the model file of a chunker as <code>--chunker</code> takes it. The command calls it, so the same settings give the same bytes; it returns the summary the command prints. The Python, Node.js, Ruby and PHP bindings train through it too: see the training page of each, as <a href="lindera-dependency/../lindera-python/training.html#training-a-dependency-model">Python's</a>.</p>
 <p><a href="lindera-dependency/./command_line.html"><code>parse</code></a> with <code>--input-layer</code> finds the heads of a file in the lattice format with a model, for <a href="lindera-dependency/./evaluation.html"><code>evaluate</code></a> to compare with the answer:</p>
 <pre><code class="language-shell">cargo run --release -p lindera-cli -- dependency parse \
     --input-layer bunsetsu --model ipadic.model --input dev.lattice --output output.lattice
@@ -11200,6 +11200,71 @@ tokens = tokenizer.tokenize("形態素解析のテスト")
 for token in tokens:
     print(f"{token.surface}\t{','.join(token.details)}")
 </code></pre>
+<h2 id="training-a-dependency-model"><a class="header" href="#training-a-dependency-model">Training a Dependency Model</a></h2>
+<p><code>lindera.train_chunker</code> and <code>lindera.train_parser</code> train the chunker and the parser of a <a href="lindera-python/../lindera-dependency/model_file.html">dependency model</a>. They call the steps of <a href="lindera-python/../lindera-dependency/chunking.html#training-a-model"><code>lindera dependency train-chunker</code> and <code>train-parser</code></a>, so the same training data and settings give the same model file. The training data is a file in the lattice format, which <a href="lindera-python/../lindera-dependency/training_data.html"><code>lindera dependency convert</code></a> makes from a corpus. The settings are keyword arguments.</p>
+<pre><code class="language-python">import lindera
+
+# The chunker: a model file with the chunker alone.
+lindera.train_chunker(input="resources/dependency/training/train.lattice", output="/tmp/chunker.bin")
+
+# The parser, added to the model file of the chunker.
+lindera.train_parser(
+    input="resources/dependency/training/train.lattice",
+    output="/tmp/model.bin",
+    chunker="/tmp/chunker.bin",
+)
+
+# The token filter japanese_dependency reads the model.
+tokenizer = (
+    lindera.TokenizerBuilder()
+    .set_dictionary("/path/to/lindera-ipadic")
+    .append_token_filter("japanese_dependency", {"model": "/tmp/model.bin"})
+    .build()
+)
+</code></pre>
+<p>The training of the chunker writes a model file with the chunker alone. The training of the parser adds the parser to the model file of a chunker when one is given (<code>chunker</code>), and writes a model file with the parser alone otherwise. The token filter <code>japanese_dependency</code> needs both.</p>
+<h3 id="settings-of-the-chunker"><a class="header" href="#settings-of-the-chunker">Settings of the Chunker</a></h3>
+<div class="table-wrapper"><table><thead><tr><th>Name</th><th>Default</th><th>Meaning</th></tr></thead><tbody>
+<tr><td><code>input</code></td><td>Required</td><td>The training data, in the lattice format</td></tr>
+<tr><td><code>output</code></td><td>Required</td><td>The model file to write</td></tr>
+<tr><td><code>dictionary</code></td><td><code>ipadic</code></td><td><code>ipadic</code>, <code>unidic</code>, <code>unidic-cwj</code> or <code>unidic-csj</code>: the dictionary the model is for, whose schema and defaults the training takes</td></tr>
+<tr><td><code>template</code></td><td>The one of the dictionary</td><td>A file with the template</td></tr>
+<tr><td><code>columns</code></td><td>Those of the dictionary</td><td>The columns the template reads, as <code>surface,pos,cform</code></td></tr>
+<tr><td><code>regularization</code></td><td><code>l1</code></td><td><code>l1</code> or <code>l2</code></td></tr>
+<tr><td><code>lambda_</code></td><td>0.5 (0.25 with UniDic)</td><td>The regularization coefficient, finite and 0 or more</td></tr>
+<tr><td><code>max_iterations</code></td><td>1000</td><td>The largest number of iterations, 1 or more</td></tr>
+<tr><td><code>eta</code></td><td>0.00005</td><td>The tolerance of the convergence test, finite and 0 or more; 0 turns the test off</td></tr>
+<tr><td><code>threads</code></td><td>The number of CPUs</td><td>The number of threads, 1 or more; the model does not depend on it</td></tr>
+<tr><td><code>sentences_only</code></td><td>false</td><td>Train on the sentences alone, without the texts made from them</td></tr>
+</tbody></table>
+</div>
+<h3 id="settings-of-the-parser"><a class="header" href="#settings-of-the-parser">Settings of the Parser</a></h3>
+<div class="table-wrapper"><table><thead><tr><th>Name</th><th>Default</th><th>Meaning</th></tr></thead><tbody>
+<tr><td><code>input</code></td><td>Required</td><td>The training data, in the lattice format, with the head of every bunsetsu</td></tr>
+<tr><td><code>output</code></td><td>Required</td><td>The model file to write</td></tr>
+<tr><td><code>chunker</code></td><td>None</td><td>The model file of a chunker for the same dictionary, which the model file written starts from</td></tr>
+<tr><td><code>dictionary</code></td><td><code>ipadic</code></td><td>The dictionary the model is for, as for the chunker</td></tr>
+<tr><td><code>features</code></td><td>Every group but <code>agree</code></td><td>The groups of features</td></tr>
+<tr><td><code>algorithm</code></td><td><code>dcd</code></td><td><code>dcd</code> (dual coordinate descent) or <code>pa</code> (passive-aggressive)</td></tr>
+<tr><td><code>cost</code></td><td>0.0015 for <code>dcd</code>, 0.001 for <code>pa</code></td><td>The most one decision adds to the weights, finite and above 0</td></tr>
+<tr><td><code>iterations</code></td><td>10</td><td>For <code>pa</code>: the passes, 1 or more</td></tr>
+<tr><td><code>averaged</code></td><td>false</td><td>For <code>pa</code>: average the weights</td></tr>
+<tr><td><code>pairs</code></td><td><code>hashed</code></td><td><code>hashed</code> (a table of a fixed size) or <code>exact</code> (a weight for every pair)</td></tr>
+<tr><td><code>min_support</code></td><td>1</td><td>With <code>exact</code>: the decisions a pair has to be in</td></tr>
+<tr><td><code>bits</code></td><td>22</td><td>With <code>hashed</code>: the bits of the table, 1 to 30</td></tr>
+<tr><td><code>min_count</code></td><td>1</td><td>The training decisions a feature has to be in to be used</td></tr>
+<tr><td><code>pair_threshold</code></td><td>0</td><td>With <code>exact</code>: a pair whose weight is closer to 0 is left out; finite and 0 or more</td></tr>
+<tr><td><code>quantization</code></td><td><code>i8</code></td><td><code>i8</code>, <code>i16</code> or <code>f32</code>: the weights in the file</td></tr>
+<tr><td><code>seed</code></td><td>1</td><td>For <code>dcd</code>: the seed of the order of the decisions</td></tr>
+</tbody></table>
+</div>
+<p>Each setting means what the option of the same name of the command means: see <a href="lindera-python/../lindera-dependency/chunking.html#training-a-model">Chunking</a> and <a href="lindera-python/../lindera-dependency/parsing.html#training-a-model">Parsing</a>.</p>
+<h3 id="errors-5"><a class="header" href="#errors-5">Errors</a></h3>
+<p>Every error is a <code>ValueError</code>: a setting that is not accepted, raised before any file is read, a file that cannot be read or written, the model file of a chunker for another dictionary or without a chunker, or training data that cannot be trained on.</p>
+<h3 id="output"><a class="header" href="#output">Output</a></h3>
+<p>The summary the command prints goes to the standard error, and so does a line an iteration of the optimizer of the chunker.</p>
+<h3 id="what-stays-with-the-command-line-tool"><a class="header" href="#what-stays-with-the-command-line-tool">What Stays with the Command Line Tool</a></h3>
+<p>Making training data from a corpus (<code>convert</code>), measuring a model (<code>evaluate</code>), the folds of a cross-validation (<code>split</code>), the training instances of the parser (<code>instances</code>) and the conversion of a model of CaboCha (<code>convert-cabocha</code>) are in the <a href="lindera-python/../lindera-dependency/command_line.html">command line tool</a> only.</p>
 <div style="break-before: page; page-break-before: always;"></div><h1 id="lindera-nodejs"><a class="header" href="#lindera-nodejs">Lindera Node.js</a></h1>
 <p>Lindera Node.js provides Node.js bindings for the Lindera morphological analysis engine, built with <a href="https://napi.rs/">NAPI-RS</a>. It brings Lindera's high-performance tokenization capabilities to the Node.js ecosystem, on the Node.js versions <code>^20.17.0 || ^22.13.0 || &gt;= 23.5.0</code>.</p>
 <h2 id="features-4"><a class="header" href="#features-4">Features</a></h2>
@@ -11221,7 +11286,7 @@ for token in tokens:
 <li><a href="./lindera-nodejs/text_processing_pipeline.html">Text Processing Pipeline</a> -- Character filters and token filters</li>
 <li><a href="./lindera-nodejs/training.html">Training</a> -- Training custom CRF models and exporting dictionaries</li>
 </ul>
-<h2 id="errors-5"><a class="header" href="#errors-5">Errors</a></h2>
+<h2 id="errors-6"><a class="header" href="#errors-6">Errors</a></h2>
 <p>A function or method that fails throws an <code>Error</code>. Its <code>message</code> says what went wrong, and its <code>code</code> tells the kind of failure:</p>
 <div class="table-wrapper"><table><thead><tr><th><code>code</code></th><th>Failure</th><th>Example</th></tr></thead><tbody>
 <tr><td>The type expected, such as <code>StringExpected</code> or <code>ArrayExpected</code></td><td>An argument of another type</td><td><code>loadDictionary(123)</code>, <code>new Schema("a")</code></td></tr>
@@ -12233,6 +12298,69 @@ for (const token of tokens) {
   console.log(`${token.surface}\t${token.details.join(",")}`);
 }
 </code></pre>
+<h2 id="training-a-dependency-model-1"><a class="header" href="#training-a-dependency-model-1">Training a Dependency Model</a></h2>
+<p><code>trainChunker</code> and <code>trainParser</code> train the chunker and the parser of a <a href="lindera-nodejs/../lindera-dependency/model_file.html">dependency model</a>. They call the steps of <a href="lindera-nodejs/../lindera-dependency/chunking.html#training-a-model"><code>lindera dependency train-chunker</code> and <code>train-parser</code></a>, so the same training data and settings give the same model file. The training data is a file in the lattice format, which <a href="lindera-nodejs/../lindera-dependency/training_data.html"><code>lindera dependency convert</code></a> makes from a corpus. The settings are the fields of an options object.</p>
+<pre><code class="language-javascript">const lindera = require("lindera");
+
+// The chunker: a model file with the chunker alone.
+lindera.trainChunker({ input: "resources/dependency/training/train.lattice", output: "/tmp/chunker.bin" });
+
+// The parser, added to the model file of the chunker.
+lindera.trainParser({
+  input: "resources/dependency/training/train.lattice",
+  output: "/tmp/model.bin",
+  chunker: "/tmp/chunker.bin",
+});
+
+// The token filter japanese_dependency reads the model.
+const tokenizer = new lindera.TokenizerBuilder()
+  .setDictionary("/path/to/lindera-ipadic")
+  .appendTokenFilter("japanese_dependency", { model: "/tmp/model.bin" })
+  .build();
+</code></pre>
+<p>The training of the chunker writes a model file with the chunker alone. The training of the parser adds the parser to the model file of a chunker when one is given (<code>chunker</code>), and writes a model file with the parser alone otherwise. The token filter <code>japanese_dependency</code> needs both.</p>
+<h3 id="settings-of-the-chunker-1"><a class="header" href="#settings-of-the-chunker-1">Settings of the Chunker</a></h3>
+<div class="table-wrapper"><table><thead><tr><th>Name</th><th>Default</th><th>Meaning</th></tr></thead><tbody>
+<tr><td><code>input</code></td><td>Required</td><td>The training data, in the lattice format</td></tr>
+<tr><td><code>output</code></td><td>Required</td><td>The model file to write</td></tr>
+<tr><td><code>dictionary</code></td><td><code>ipadic</code></td><td><code>ipadic</code>, <code>unidic</code>, <code>unidic-cwj</code> or <code>unidic-csj</code>: the dictionary the model is for, whose schema and defaults the training takes</td></tr>
+<tr><td><code>template</code></td><td>The one of the dictionary</td><td>A file with the template</td></tr>
+<tr><td><code>columns</code></td><td>Those of the dictionary</td><td>The columns the template reads, as <code>surface,pos,cform</code></td></tr>
+<tr><td><code>regularization</code></td><td><code>l1</code></td><td><code>l1</code> or <code>l2</code></td></tr>
+<tr><td><code>lambda</code></td><td>0.5 (0.25 with UniDic)</td><td>The regularization coefficient, finite and 0 or more</td></tr>
+<tr><td><code>maxIterations</code></td><td>1000</td><td>The largest number of iterations, 1 or more</td></tr>
+<tr><td><code>eta</code></td><td>0.00005</td><td>The tolerance of the convergence test, finite and 0 or more; 0 turns the test off</td></tr>
+<tr><td><code>threads</code></td><td>The number of CPUs</td><td>The number of threads, 1 or more; the model does not depend on it</td></tr>
+<tr><td><code>sentencesOnly</code></td><td>false</td><td>Train on the sentences alone, without the texts made from them</td></tr>
+</tbody></table>
+</div>
+<h3 id="settings-of-the-parser-1"><a class="header" href="#settings-of-the-parser-1">Settings of the Parser</a></h3>
+<div class="table-wrapper"><table><thead><tr><th>Name</th><th>Default</th><th>Meaning</th></tr></thead><tbody>
+<tr><td><code>input</code></td><td>Required</td><td>The training data, in the lattice format, with the head of every bunsetsu</td></tr>
+<tr><td><code>output</code></td><td>Required</td><td>The model file to write</td></tr>
+<tr><td><code>chunker</code></td><td>None</td><td>The model file of a chunker for the same dictionary, which the model file written starts from</td></tr>
+<tr><td><code>dictionary</code></td><td><code>ipadic</code></td><td>The dictionary the model is for, as for the chunker</td></tr>
+<tr><td><code>features</code></td><td>Every group but <code>agree</code></td><td>The groups of features</td></tr>
+<tr><td><code>algorithm</code></td><td><code>dcd</code></td><td><code>dcd</code> (dual coordinate descent) or <code>pa</code> (passive-aggressive)</td></tr>
+<tr><td><code>cost</code></td><td>0.0015 for <code>dcd</code>, 0.001 for <code>pa</code></td><td>The most one decision adds to the weights, finite and above 0</td></tr>
+<tr><td><code>iterations</code></td><td>10</td><td>For <code>pa</code>: the passes, 1 or more</td></tr>
+<tr><td><code>averaged</code></td><td>false</td><td>For <code>pa</code>: average the weights</td></tr>
+<tr><td><code>pairs</code></td><td><code>hashed</code></td><td><code>hashed</code> (a table of a fixed size) or <code>exact</code> (a weight for every pair)</td></tr>
+<tr><td><code>minSupport</code></td><td>1</td><td>With <code>exact</code>: the decisions a pair has to be in</td></tr>
+<tr><td><code>bits</code></td><td>22</td><td>With <code>hashed</code>: the bits of the table, 1 to 30</td></tr>
+<tr><td><code>minCount</code></td><td>1</td><td>The training decisions a feature has to be in to be used</td></tr>
+<tr><td><code>pairThreshold</code></td><td>0</td><td>With <code>exact</code>: a pair whose weight is closer to 0 is left out; finite and 0 or more</td></tr>
+<tr><td><code>quantization</code></td><td><code>i8</code></td><td><code>i8</code>, <code>i16</code> or <code>f32</code>: the weights in the file</td></tr>
+<tr><td><code>seed</code></td><td>1</td><td>For <code>dcd</code>: the seed of the order of the decisions</td></tr>
+</tbody></table>
+</div>
+<p>Each setting means what the option of the same name of the command means: see <a href="lindera-nodejs/../lindera-dependency/chunking.html#training-a-model">Chunking</a> and <a href="lindera-nodejs/../lindera-dependency/parsing.html#training-a-model">Parsing</a>.</p>
+<h3 id="errors-7"><a class="header" href="#errors-7">Errors</a></h3>
+<p>A setting that is not accepted is an <code>InvalidArg</code> error, raised before any file is read, and so is the model file of a chunker for another dictionary or without a chunker. A file that cannot be read or written, or training data that cannot be trained on, is a <code>GenericFailure</code> error.</p>
+<h3 id="output-1"><a class="header" href="#output-1">Output</a></h3>
+<p>The summary the command prints goes to the standard error, and so does a line an iteration of the optimizer of the chunker.</p>
+<h3 id="what-stays-with-the-command-line-tool-1"><a class="header" href="#what-stays-with-the-command-line-tool-1">What Stays with the Command Line Tool</a></h3>
+<p>Making training data from a corpus (<code>convert</code>), measuring a model (<code>evaluate</code>), the folds of a cross-validation (<code>split</code>), the training instances of the parser (<code>instances</code>) and the conversion of a model of CaboCha (<code>convert-cabocha</code>) are in the <a href="lindera-nodejs/../lindera-dependency/command_line.html">command line tool</a> only.</p>
 <div style="break-before: page; page-break-before: always;"></div><h1 id="lindera-ruby"><a class="header" href="#lindera-ruby">Lindera Ruby</a></h1>
 <p>Lindera Ruby provides Ruby bindings for the Lindera morphological analysis engine, built with <a href="https://github.com/matsadler/magnus">Magnus</a> and <a href="https://github.com/oxidize-rb/rb-sys">rb-sys</a>. It brings Lindera's high-performance tokenization capabilities to the Ruby ecosystem with support for Ruby 3.1 and later.</p>
 <h2 id="features-5"><a class="header" href="#features-5">Features</a></h2>
@@ -13268,6 +13396,65 @@ tokens.each do |token|
   puts "#{token.surface}\t#{token.details.join(',')}"
 end
 </code></pre>
+<h2 id="training-a-dependency-model-2"><a class="header" href="#training-a-dependency-model-2">Training a Dependency Model</a></h2>
+<p><code>Lindera.train_chunker</code> and <code>Lindera.train_parser</code> train the chunker and the parser of a <a href="lindera-ruby/../lindera-dependency/model_file.html">dependency model</a>. They call the steps of <a href="lindera-ruby/../lindera-dependency/chunking.html#training-a-model"><code>lindera dependency train-chunker</code> and <code>train-parser</code></a>, so the same training data and settings give the same model file. The training data is a file in the lattice format, which <a href="lindera-ruby/../lindera-dependency/training_data.html"><code>lindera dependency convert</code></a> makes from a corpus. The settings are the input and the output, then keywords.</p>
+<pre><code class="language-ruby">require 'lindera'
+
+# The chunker: a model file with the chunker alone.
+Lindera.train_chunker('resources/dependency/training/train.lattice', '/tmp/chunker.bin')
+
+# The parser, added to the model file of the chunker.
+Lindera.train_parser('resources/dependency/training/train.lattice', '/tmp/model.bin', chunker: '/tmp/chunker.bin')
+
+# The token filter japanese_dependency reads the model.
+builder = Lindera::TokenizerBuilder.new
+builder.set_dictionary('/path/to/lindera-ipadic')
+builder.append_token_filter('japanese_dependency', { 'model' =&gt; '/tmp/model.bin' })
+tokenizer = builder.build
+</code></pre>
+<p>The training of the chunker writes a model file with the chunker alone. The training of the parser adds the parser to the model file of a chunker when one is given (<code>chunker</code>), and writes a model file with the parser alone otherwise. The token filter <code>japanese_dependency</code> needs both.</p>
+<h3 id="settings-of-the-chunker-2"><a class="header" href="#settings-of-the-chunker-2">Settings of the Chunker</a></h3>
+<div class="table-wrapper"><table><thead><tr><th>Name</th><th>Default</th><th>Meaning</th></tr></thead><tbody>
+<tr><td><code>input</code></td><td>Required</td><td>The training data, in the lattice format</td></tr>
+<tr><td><code>output</code></td><td>Required</td><td>The model file to write</td></tr>
+<tr><td><code>dictionary</code></td><td><code>ipadic</code></td><td><code>ipadic</code>, <code>unidic</code>, <code>unidic-cwj</code> or <code>unidic-csj</code>: the dictionary the model is for, whose schema and defaults the training takes</td></tr>
+<tr><td><code>template</code></td><td>The one of the dictionary</td><td>A file with the template</td></tr>
+<tr><td><code>columns</code></td><td>Those of the dictionary</td><td>The columns the template reads, as <code>surface,pos,cform</code></td></tr>
+<tr><td><code>regularization</code></td><td><code>l1</code></td><td><code>l1</code> or <code>l2</code></td></tr>
+<tr><td><code>lambda</code></td><td>0.5 (0.25 with UniDic)</td><td>The regularization coefficient, finite and 0 or more</td></tr>
+<tr><td><code>max_iterations</code></td><td>1000</td><td>The largest number of iterations, 1 or more</td></tr>
+<tr><td><code>eta</code></td><td>0.00005</td><td>The tolerance of the convergence test, finite and 0 or more; 0 turns the test off</td></tr>
+<tr><td><code>threads</code></td><td>The number of CPUs</td><td>The number of threads, 1 or more; the model does not depend on it</td></tr>
+<tr><td><code>sentences_only</code></td><td>false</td><td>Train on the sentences alone, without the texts made from them</td></tr>
+</tbody></table>
+</div>
+<h3 id="settings-of-the-parser-2"><a class="header" href="#settings-of-the-parser-2">Settings of the Parser</a></h3>
+<div class="table-wrapper"><table><thead><tr><th>Name</th><th>Default</th><th>Meaning</th></tr></thead><tbody>
+<tr><td><code>input</code></td><td>Required</td><td>The training data, in the lattice format, with the head of every bunsetsu</td></tr>
+<tr><td><code>output</code></td><td>Required</td><td>The model file to write</td></tr>
+<tr><td><code>chunker</code></td><td>None</td><td>The model file of a chunker for the same dictionary, which the model file written starts from</td></tr>
+<tr><td><code>dictionary</code></td><td><code>ipadic</code></td><td>The dictionary the model is for, as for the chunker</td></tr>
+<tr><td><code>features</code></td><td>Every group but <code>agree</code></td><td>The groups of features</td></tr>
+<tr><td><code>algorithm</code></td><td><code>dcd</code></td><td><code>dcd</code> (dual coordinate descent) or <code>pa</code> (passive-aggressive)</td></tr>
+<tr><td><code>cost</code></td><td>0.0015 for <code>dcd</code>, 0.001 for <code>pa</code></td><td>The most one decision adds to the weights, finite and above 0</td></tr>
+<tr><td><code>iterations</code></td><td>10</td><td>For <code>pa</code>: the passes, 1 or more</td></tr>
+<tr><td><code>averaged</code></td><td>false</td><td>For <code>pa</code>: average the weights</td></tr>
+<tr><td><code>pairs</code></td><td><code>hashed</code></td><td><code>hashed</code> (a table of a fixed size) or <code>exact</code> (a weight for every pair)</td></tr>
+<tr><td><code>min_support</code></td><td>1</td><td>With <code>exact</code>: the decisions a pair has to be in</td></tr>
+<tr><td><code>bits</code></td><td>22</td><td>With <code>hashed</code>: the bits of the table, 1 to 30</td></tr>
+<tr><td><code>min_count</code></td><td>1</td><td>The training decisions a feature has to be in to be used</td></tr>
+<tr><td><code>pair_threshold</code></td><td>0</td><td>With <code>exact</code>: a pair whose weight is closer to 0 is left out; finite and 0 or more</td></tr>
+<tr><td><code>quantization</code></td><td><code>i8</code></td><td><code>i8</code>, <code>i16</code> or <code>f32</code>: the weights in the file</td></tr>
+<tr><td><code>seed</code></td><td>1</td><td>For <code>dcd</code>: the seed of the order of the decisions</td></tr>
+</tbody></table>
+</div>
+<p>Each setting means what the option of the same name of the command means: see <a href="lindera-ruby/../lindera-dependency/chunking.html#training-a-model">Chunking</a> and <a href="lindera-ruby/../lindera-dependency/parsing.html#training-a-model">Parsing</a>.</p>
+<h3 id="errors-8"><a class="header" href="#errors-8">Errors</a></h3>
+<p>A name that is not accepted is an <code>ArgumentError</code> and a number outside its range a <code>RangeError</code>, raised before any file is read; the model file of a chunker for another dictionary or without a chunker is an <code>ArgumentError</code> too. A file that cannot be read or written, or training data that cannot be trained on, is a <code>RuntimeError</code>.</p>
+<h3 id="output-2"><a class="header" href="#output-2">Output</a></h3>
+<p>The summary the command prints goes to the standard error, and so does a line an iteration of the optimizer of the chunker.</p>
+<h3 id="what-stays-with-the-command-line-tool-2"><a class="header" href="#what-stays-with-the-command-line-tool-2">What Stays with the Command Line Tool</a></h3>
+<p>Making training data from a corpus (<code>convert</code>), measuring a model (<code>evaluate</code>), the folds of a cross-validation (<code>split</code>), the training instances of the parser (<code>instances</code>) and the conversion of a model of CaboCha (<code>convert-cabocha</code>) are in the <a href="lindera-ruby/../lindera-dependency/command_line.html">command line tool</a> only.</p>
 <div style="break-before: page; page-break-before: always;"></div><h1 id="lindera-php"><a class="header" href="#lindera-php">Lindera PHP</a></h1>
 <p>Lindera PHP provides PHP bindings for the Lindera morphological analysis engine, built with <a href="https://github.com/davidcole1340/ext-php-rs">ext-php-rs</a>. It brings Lindera's high-performance tokenization capabilities to the PHP ecosystem with support for PHP 8.1 and later.</p>
 <h2 id="features-6"><a class="header" href="#features-6">Features</a></h2>
@@ -14444,6 +14631,65 @@ foreach ($tokens as $token) {
     echo $token-&gt;surface . "\t" . implode(',', $token-&gt;details) . "\n";
 }
 </code></pre>
+<h2 id="training-a-dependency-model-3"><a class="header" href="#training-a-dependency-model-3">Training a Dependency Model</a></h2>
+<p><code>Lindera\Trainer::trainChunker</code> and <code>Lindera\Trainer::trainParser</code> train the chunker and the parser of a <a href="lindera-php/../lindera-dependency/model_file.html">dependency model</a>. They call the steps of <a href="lindera-php/../lindera-dependency/chunking.html#training-a-model"><code>lindera dependency train-chunker</code> and <code>train-parser</code></a>, so the same training data and settings give the same model file. The training data is a file in the lattice format, which <a href="lindera-php/../lindera-dependency/training_data.html"><code>lindera dependency convert</code></a> makes from a corpus. The settings are parameters, which can be named.</p>
+<pre><code class="language-php">&lt;?php
+
+// The chunker: a model file with the chunker alone.
+Lindera\Trainer::trainChunker('resources/dependency/training/train.lattice', '/tmp/chunker.bin');
+
+// The parser, added to the model file of the chunker.
+Lindera\Trainer::trainParser('resources/dependency/training/train.lattice', '/tmp/model.bin', chunker: '/tmp/chunker.bin');
+
+// The token filter japanese_dependency reads the model.
+$builder = new Lindera\TokenizerBuilder();
+$builder-&gt;setDictionary('/path/to/lindera-ipadic');
+$builder-&gt;appendTokenFilter('japanese_dependency', ['model' =&gt; '/tmp/model.bin']);
+$tokenizer = $builder-&gt;build();
+</code></pre>
+<p>The training of the chunker writes a model file with the chunker alone. The training of the parser adds the parser to the model file of a chunker when one is given (<code>chunker</code>), and writes a model file with the parser alone otherwise. The token filter <code>japanese_dependency</code> needs both.</p>
+<h3 id="settings-of-the-chunker-3"><a class="header" href="#settings-of-the-chunker-3">Settings of the Chunker</a></h3>
+<div class="table-wrapper"><table><thead><tr><th>Name</th><th>Default</th><th>Meaning</th></tr></thead><tbody>
+<tr><td><code>input</code></td><td>Required</td><td>The training data, in the lattice format</td></tr>
+<tr><td><code>output</code></td><td>Required</td><td>The model file to write</td></tr>
+<tr><td><code>dictionary</code></td><td><code>ipadic</code></td><td><code>ipadic</code>, <code>unidic</code>, <code>unidic-cwj</code> or <code>unidic-csj</code>: the dictionary the model is for, whose schema and defaults the training takes</td></tr>
+<tr><td><code>template</code></td><td>The one of the dictionary</td><td>A file with the template</td></tr>
+<tr><td><code>columns</code></td><td>Those of the dictionary</td><td>The columns the template reads, as <code>surface,pos,cform</code></td></tr>
+<tr><td><code>regularization</code></td><td><code>l1</code></td><td><code>l1</code> or <code>l2</code></td></tr>
+<tr><td><code>lambda</code></td><td>0.5 (0.25 with UniDic)</td><td>The regularization coefficient, finite and 0 or more</td></tr>
+<tr><td><code>max_iterations</code></td><td>1000</td><td>The largest number of iterations, 1 or more</td></tr>
+<tr><td><code>eta</code></td><td>0.00005</td><td>The tolerance of the convergence test, finite and 0 or more; 0 turns the test off</td></tr>
+<tr><td><code>threads</code></td><td>The number of CPUs</td><td>The number of threads, 1 or more; the model does not depend on it</td></tr>
+<tr><td><code>sentences_only</code></td><td>false</td><td>Train on the sentences alone, without the texts made from them</td></tr>
+</tbody></table>
+</div>
+<h3 id="settings-of-the-parser-3"><a class="header" href="#settings-of-the-parser-3">Settings of the Parser</a></h3>
+<div class="table-wrapper"><table><thead><tr><th>Name</th><th>Default</th><th>Meaning</th></tr></thead><tbody>
+<tr><td><code>input</code></td><td>Required</td><td>The training data, in the lattice format, with the head of every bunsetsu</td></tr>
+<tr><td><code>output</code></td><td>Required</td><td>The model file to write</td></tr>
+<tr><td><code>chunker</code></td><td>None</td><td>The model file of a chunker for the same dictionary, which the model file written starts from</td></tr>
+<tr><td><code>dictionary</code></td><td><code>ipadic</code></td><td>The dictionary the model is for, as for the chunker</td></tr>
+<tr><td><code>features</code></td><td>Every group but <code>agree</code></td><td>The groups of features</td></tr>
+<tr><td><code>algorithm</code></td><td><code>dcd</code></td><td><code>dcd</code> (dual coordinate descent) or <code>pa</code> (passive-aggressive)</td></tr>
+<tr><td><code>cost</code></td><td>0.0015 for <code>dcd</code>, 0.001 for <code>pa</code></td><td>The most one decision adds to the weights, finite and above 0</td></tr>
+<tr><td><code>iterations</code></td><td>10</td><td>For <code>pa</code>: the passes, 1 or more</td></tr>
+<tr><td><code>averaged</code></td><td>false</td><td>For <code>pa</code>: average the weights</td></tr>
+<tr><td><code>pairs</code></td><td><code>hashed</code></td><td><code>hashed</code> (a table of a fixed size) or <code>exact</code> (a weight for every pair)</td></tr>
+<tr><td><code>min_support</code></td><td>1</td><td>With <code>exact</code>: the decisions a pair has to be in</td></tr>
+<tr><td><code>bits</code></td><td>22</td><td>With <code>hashed</code>: the bits of the table, 1 to 30</td></tr>
+<tr><td><code>min_count</code></td><td>1</td><td>The training decisions a feature has to be in to be used</td></tr>
+<tr><td><code>pair_threshold</code></td><td>0</td><td>With <code>exact</code>: a pair whose weight is closer to 0 is left out; finite and 0 or more</td></tr>
+<tr><td><code>quantization</code></td><td><code>i8</code></td><td><code>i8</code>, <code>i16</code> or <code>f32</code>: the weights in the file</td></tr>
+<tr><td><code>seed</code></td><td>1</td><td>For <code>dcd</code>: the seed of the order of the decisions</td></tr>
+</tbody></table>
+</div>
+<p>Each setting means what the option of the same name of the command means: see <a href="lindera-php/../lindera-dependency/chunking.html#training-a-model">Chunking</a> and <a href="lindera-php/../lindera-dependency/parsing.html#training-a-model">Parsing</a>.</p>
+<h3 id="errors-9"><a class="header" href="#errors-9">Errors</a></h3>
+<p>Every error is a <code>ValueError</code>: a setting that is not accepted, thrown before any file is read, a file that cannot be read or written, the model file of a chunker for another dictionary or without a chunker, or training data that cannot be trained on.</p>
+<h3 id="output-3"><a class="header" href="#output-3">Output</a></h3>
+<p>The summary the command prints goes to the standard error, and so does a line an iteration of the optimizer of the chunker.</p>
+<h3 id="what-stays-with-the-command-line-tool-3"><a class="header" href="#what-stays-with-the-command-line-tool-3">What Stays with the Command Line Tool</a></h3>
+<p>Making training data from a corpus (<code>convert</code>), measuring a model (<code>evaluate</code>), the folds of a cross-validation (<code>split</code>), the training instances of the parser (<code>instances</code>) and the conversion of a model of CaboCha (<code>convert-cabocha</code>) are in the <a href="lindera-php/../lindera-dependency/command_line.html">command line tool</a> only.</p>
 <div style="break-before: page; page-break-before: always;"></div><h1 id="lindera-wasm"><a class="header" href="#lindera-wasm">Lindera WASM</a></h1>
 <p>Lindera WASM provides WebAssembly bindings for Lindera's morphological analysis engine, built with <a href="https://rustwasm.github.io/wasm-bindgen/">wasm-bindgen</a>. It enables Japanese, Korean, and Chinese text tokenization directly in web browsers, Node.js, and bundler environments.</p>
 <h2 id="distribution-formats"><a class="header" href="#distribution-formats">Distribution Formats</a></h2>
