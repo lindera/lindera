@@ -14515,7 +14515,11 @@ own scope so it cannot be mistaken for an official package:</p>
 <li><code>@your-scope/lindera-wasm-cjk</code></li>
 </ul>
 <p>To set the package name before publishing, edit the <code>name</code> field in the
-generated <code>pkg/package.json</code>. Note that a package with an embedded dictionary
+generated <code>pkg/package.json</code>. Add <code>snippets</code> to its <code>files</code> as well: the
+package needs the JavaScript that wasm-bindgen puts in <code>pkg/snippets/</code> (the
+function that makes the token objects), and the <code>files</code> that wasm-pack writes
+do not list that directory. Check with <code>npm pack --dry-run</code> that the tarball
+has it. Note that a package with an embedded dictionary
 redistributes that dictionary, so follow the dictionary's license terms
 (attribution and so on) as well.</p>
 <blockquote>
