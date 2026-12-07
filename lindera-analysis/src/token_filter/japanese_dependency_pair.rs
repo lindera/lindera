@@ -36,6 +36,34 @@
 //! twice gives it twice. The separators `>` and `/` are written as they
 //! are, also when a word holds one of them.
 //!
+//! # Compound nouns
+//!
+//! The head word of a compound noun is its last noun: 台風5号が gives 号, and
+//! 東西銀行 and 南北銀行 both give 銀行. The argument `compound`
+//! ([`PairCompound`]) makes the word of a bunsetsu its **compound**: the
+//! surfaces, joined, of the nouns in a row that hold its head word.
+//!
+//! | `compound` | The word is the compound | 東西銀行の新宿支店が開業した。 |
+//! | --- | --- | --- |
+//! | `none` (the default) | nowhere | `銀行>支店` and `支店>開業` |
+//! | `dependent` | in the dependent, left of `>` | `東西銀行>支店` and `新宿支店>開業` |
+//! | `both` | on both sides | `東西銀行>新宿支店` and `新宿支店>開業` |
+//!
+//! A noun is a token whose part of speech is 名詞, or 接尾辞,名詞的 in UniDic,
+//! and whose surface has a letter or a digit: IPADIC tags an unknown symbol
+//! as a noun. A bunsetsu where a verb follows the head word is a predicate
+//! and keeps its head word: 現行犯逮捕した gives 逮捕. A head word alone, and a
+//! head word that is no noun, give the base form as without the argument. A
+//! compound is made of surfaces and has no base form.
+//!
+//! The argument `compound_number` ([`PairCompoundNumber`]) says what becomes
+//! of the numbers a compound begins with. `keep` (the default) leaves them:
+//! 7議席. With `drop_leading`, a compound that begins with a number loses
+//! all up to its last number, and the counter right after that number: 議席,
+//! and 容疑者 for 3容疑者. What is then left without its head word gives the
+//! head word, as 35歳 gives 歳 and 2014年7月11日 gives 日. 台風5号 does not
+//! begin with a number and stays.
+//!
 //! # The tokens
 //!
 //! A pair token is the token of the head word of the dependent bunsetsu,
@@ -104,6 +132,32 @@ pub type JapaneseDependencyPairTokenFilterConfig = Value;
 /// in IPADIC and in the UniDic dictionaries.
 const PARTICLE: &str = "助詞";
 
+/// The part of speech, in its first level, of a noun. It is the same in
+/// IPADIC and in the UniDic dictionaries.
+const NOUN: &str = "名詞";
+
+/// The part of speech, in its first level, of a verb. It is the same in
+/// IPADIC and in the UniDic dictionaries.
+const VERB: &str = "動詞";
+
+/// The first two levels of the part of speech of a nominal suffix of the
+/// UniDic dictionaries (権 of 出場権). IPADIC has it among the nouns.
+const NOMINAL_SUFFIX: [&str; 2] = ["接尾辞", "名詞的"];
+
+/// The second level of the part of speech of a number: IPADIC, and the
+/// UniDic dictionaries.
+const NUMBERS: [&str; 2] = ["数", "数詞"];
+
+/// The second level of the part of speech of a suffix among the nouns of
+/// IPADIC.
+const SUFFIX: &str = "接尾";
+
+/// The third level of the part of speech of a counter: a suffix of IPADIC
+/// or of the UniDic dictionaries (歳), and a noun of the UniDic dictionaries
+/// that can count (号).
+const COUNTER: &str = "助数詞";
+const CAN_COUNT: &str = "助数詞可能";
+
 /// The form of the pairs a filter gives.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub enum PairForm {
@@ -140,6 +194,82 @@ impl FromStr for PairForm {
     }
 }
 
+/// Where the word of a pair is the compound noun of its bunsetsu.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum PairCompound {
+    /// Nowhere: the word is the head word, such as `銀行>支店` for
+    /// 東西銀行の新宿支店.
+    #[default]
+    None,
+    /// In the dependent, left of `>`: `東西銀行>支店`.
+    Dependent,
+    /// On both sides: `東西銀行>新宿支店`.
+    Both,
+}
+
+impl PairCompound {
+    /// Returns the name of the value in a configuration.
+    pub fn as_str(&self) -> &'static str {
+        match self {
+            PairCompound::None => "none",
+            PairCompound::Dependent => "dependent",
+            PairCompound::Both => "both",
+        }
+    }
+}
+
+impl FromStr for PairCompound {
+    type Err = LinderaError;
+
+    fn from_str(compound: &str) -> Result<Self, Self::Err> {
+        match compound {
+            "none" => Ok(PairCompound::None),
+            "dependent" => Ok(PairCompound::Dependent),
+            "both" => Ok(PairCompound::Both),
+            _ => Err(LinderaErrorKind::Args.with_error(anyhow::anyhow!(
+                "{JAPANESE_DEPENDENCY_PAIR_TOKEN_FILTER_NAME}: unknown compound {compound:?}; \
+                 it is \"none\", \"dependent\" or \"both\""
+            ))),
+        }
+    }
+}
+
+/// What becomes of the numbers a compound noun begins with.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum PairCompoundNumber {
+    /// They stay: 7議席.
+    #[default]
+    Keep,
+    /// A compound that begins with a number loses all up to its last
+    /// number, and the counter right after that number: 議席.
+    DropLeading,
+}
+
+impl PairCompoundNumber {
+    /// Returns the name of the value in a configuration.
+    pub fn as_str(&self) -> &'static str {
+        match self {
+            PairCompoundNumber::Keep => "keep",
+            PairCompoundNumber::DropLeading => "drop_leading",
+        }
+    }
+}
+
+impl FromStr for PairCompoundNumber {
+    type Err = LinderaError;
+
+    fn from_str(number: &str) -> Result<Self, Self::Err> {
+        match number {
+            "keep" => Ok(PairCompoundNumber::Keep),
+            "drop_leading" => Ok(PairCompoundNumber::DropLeading),
+            _ => Err(LinderaErrorKind::Args.with_error(anyhow::anyhow!(
+                "{JAPANESE_DEPENDENCY_PAIR_TOKEN_FILTER_NAME}: unknown compound_number \
+                 {number:?}; it is \"keep\" or \"drop_leading\""
+            ))),
+        }
+    }
+}
+
 /// Replace the tokens of a text with its dependency pairs.
 ///
 /// See the [module](self) for what a pair is, what a pair token holds, and
@@ -148,10 +278,14 @@ impl FromStr for PairForm {
 pub struct JapaneseDependencyPairTokenFilter {
     /// The form of the pairs.
     form: PairForm,
+    /// Where the word of a pair is a compound noun.
+    compound: PairCompound,
+    /// What becomes of the numbers a compound noun begins with.
+    compound_number: PairCompoundNumber,
 }
 
 impl JapaneseDependencyPairTokenFilter {
-    /// Makes the filter.
+    /// Makes the filter, whose words are head words.
     ///
     /// # Arguments
     ///
@@ -161,7 +295,39 @@ impl JapaneseDependencyPairTokenFilter {
     ///
     /// The filter.
     pub fn new(form: PairForm) -> Self {
-        Self { form }
+        Self {
+            form,
+            compound: PairCompound::default(),
+            compound_number: PairCompoundNumber::default(),
+        }
+    }
+
+    /// Sets where the word of a pair is a compound noun.
+    ///
+    /// # Arguments
+    ///
+    /// * `compound` - Nowhere, in the dependent, or on both sides.
+    ///
+    /// # Returns
+    ///
+    /// The filter.
+    pub fn with_compound(mut self, compound: PairCompound) -> Self {
+        self.compound = compound;
+        self
+    }
+
+    /// Sets what becomes of the numbers a compound noun begins with.
+    ///
+    /// # Arguments
+    ///
+    /// * `compound_number` - Whether they stay.
+    ///
+    /// # Returns
+    ///
+    /// The filter.
+    pub fn with_compound_number(mut self, compound_number: PairCompoundNumber) -> Self {
+        self.compound_number = compound_number;
+        self
     }
 
     /// Makes the filter from its configuration.
@@ -169,30 +335,127 @@ impl JapaneseDependencyPairTokenFilter {
     /// # Arguments
     ///
     /// * `config` - The arguments of the filter: `form`, which is `"word"`
-    ///   or `"word_particle"`, and `"word"` when it is not given.
+    ///   (when it is not given) or `"word_particle"`; `compound`, which is
+    ///   `"none"` (when it is not given), `"dependent"` or `"both"`; and
+    ///   `compound_number`, which is `"keep"` (when it is not given) or
+    ///   `"drop_leading"`.
     ///
     /// # Returns
     ///
-    /// The filter, or an error for a `form` that is not a string or not one
-    /// of the two names.
+    /// The filter, or an error for an argument that is not a string or not
+    /// one of its names.
     pub fn from_config(config: &JapaneseDependencyPairTokenFilterConfig) -> LinderaResult<Self> {
-        let form = match config.get("form") {
-            None => PairForm::default(),
-            Some(form) => {
-                let form = form.as_str().ok_or_else(|| {
-                    LinderaErrorKind::Deserialize.with_error(anyhow::anyhow!(
-                        "{JAPANESE_DEPENDENCY_PAIR_TOKEN_FILTER_NAME}: form is not a string"
-                    ))
-                })?;
-                PairForm::from_str(form)?
-            }
-        };
-        Ok(Self::new(form))
+        Ok(Self::new(argument(config, "form")?)
+            .with_compound(argument(config, "compound")?)
+            .with_compound_number(argument(config, "compound_number")?))
     }
 
     /// Returns the form of the pairs.
     pub fn form(&self) -> PairForm {
         self.form
+    }
+
+    /// Returns where the word of a pair is a compound noun.
+    pub fn compound(&self) -> PairCompound {
+        self.compound
+    }
+
+    /// Returns what becomes of the numbers a compound noun begins with.
+    pub fn compound_number(&self) -> PairCompoundNumber {
+        self.compound_number
+    }
+}
+
+/// Reads an argument of the filter that is one of a set of names.
+///
+/// # Arguments
+///
+/// * `config` - The arguments of the filter.
+/// * `name` - The name of the argument.
+///
+/// # Returns
+///
+/// The value of the argument, its default when it is not given, or an error
+/// for a value that is not a string or not one of the names.
+fn argument<T>(config: &JapaneseDependencyPairTokenFilterConfig, name: &str) -> LinderaResult<T>
+where
+    T: Default + FromStr<Err = LinderaError>,
+{
+    match config.get(name) {
+        None => Ok(T::default()),
+        Some(value) => {
+            let value = value.as_str().ok_or_else(|| {
+                LinderaErrorKind::Deserialize.with_error(anyhow::anyhow!(
+                    "{JAPANESE_DEPENDENCY_PAIR_TOKEN_FILTER_NAME}: {name} is not a string"
+                ))
+            })?;
+            T::from_str(value)
+        }
+    }
+}
+
+/// What a token is in a compound noun.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum Noun {
+    /// A number: 5, 2014.
+    Number,
+    /// A counter: 歳, 年, and in the UniDic dictionaries 号.
+    Counter,
+    /// Any other noun, and a nominal suffix.
+    Other,
+}
+
+/// Whether a level of the part of speech of a token is one of some names.
+///
+/// # Arguments
+///
+/// * `token` - The token. Its details are loaded when they are not yet.
+/// * `level` - The level of the part of speech, from 0.
+/// * `names` - The names.
+///
+/// # Returns
+///
+/// `true` when the token has that level and it is one of the names.
+fn is_tagged(token: &mut Token<'_>, level: usize, names: &[&str]) -> bool {
+    token
+        .get_detail(level)
+        .is_some_and(|tag| names.contains(&tag))
+}
+
+/// What a token is in a compound noun, when it can be part of one.
+///
+/// # Arguments
+///
+/// * `token` - The token. Its details are loaded when they are not yet.
+///
+/// # Returns
+///
+/// `None` for a token that is no noun and no nominal suffix, and for one
+/// whose surface has no letter and no digit: IPADIC tags an unknown symbol,
+/// a half-width bracket for one, as a noun.
+fn noun(token: &mut Token<'_>) -> Option<Noun> {
+    if !token.surface.chars().any(char::is_alphanumeric) {
+        return None;
+    }
+    if is_tagged(token, 0, &[NOUN]) {
+        if is_tagged(token, 1, &NUMBERS) {
+            Some(Noun::Number)
+        } else if (is_tagged(token, 1, &[SUFFIX]) && is_tagged(token, 2, &[COUNTER]))
+            || is_tagged(token, 2, &[CAN_COUNT])
+        {
+            Some(Noun::Counter)
+        } else {
+            Some(Noun::Other)
+        }
+    } else if is_tagged(token, 0, &NOMINAL_SUFFIX[..1]) && is_tagged(token, 1, &NOMINAL_SUFFIX[1..])
+    {
+        if is_tagged(token, 2, &[COUNTER]) {
+            Some(Noun::Counter)
+        } else {
+            Some(Noun::Other)
+        }
+    } else {
+        None
     }
 }
 
@@ -209,6 +472,68 @@ struct Bunsetsu {
     word: Option<(usize, String)>,
     /// The surface of its function word, when that is a particle.
     particle: Option<String>,
+    /// The nouns in a row that end at the last token read, when the head
+    /// word is not among them yet.
+    before: Vec<(String, Noun)>,
+    /// The nouns in a row that hold the head word: empty when the head word
+    /// is no noun.
+    nouns: Vec<(String, Noun)>,
+    /// The place of the head word among `nouns`.
+    head_at: usize,
+    /// Whether a token that is no noun came after the head word.
+    closed: bool,
+    /// Whether a verb follows the head word: the bunsetsu is a predicate.
+    verbal: bool,
+}
+
+impl Bunsetsu {
+    /// The compound noun of the bunsetsu.
+    ///
+    /// # Arguments
+    ///
+    /// * `number` - What becomes of the numbers it begins with.
+    ///
+    /// # Returns
+    ///
+    /// The surfaces, joined, of the nouns in a row that hold the head word;
+    /// `None` when the bunsetsu is a predicate, and when what is left is
+    /// the head word alone or does not hold it: the word is then the base
+    /// form of the head word.
+    fn compound(&self, number: PairCompoundNumber) -> Option<String> {
+        if self.verbal {
+            return None;
+        }
+        let mut start = 0;
+        if number == PairCompoundNumber::DropLeading
+            && self.nouns.first().is_some_and(|one| one.1 == Noun::Number)
+        {
+            // All up to the last number, and the counter right after it.
+            // Not each number with its counter: IPADIC tags 月 of 7月 as a
+            // common noun, which would leave 月11日 of 2014年7月11日.
+            let last = self
+                .nouns
+                .iter()
+                .rposition(|one| one.1 == Noun::Number)
+                .unwrap_or(0);
+            start = last + 1;
+            if self
+                .nouns
+                .get(start)
+                .is_some_and(|one| one.1 == Noun::Counter)
+            {
+                start += 1;
+            }
+        }
+        if start > self.head_at || self.nouns.len() - start < 2 {
+            return None;
+        }
+        Some(
+            self.nouns[start..]
+                .iter()
+                .map(|one| one.0.as_str())
+                .collect(),
+        )
+    }
 }
 
 impl TokenFilter for JapaneseDependencyPairTokenFilter {
@@ -231,6 +556,7 @@ impl TokenFilter for JapaneseDependencyPairTokenFilter {
         // The bunsetsu, by the number of their sentence and their number in
         // it: the order of the text.
         let mut bunsetsu: BTreeMap<(u32, u32), Bunsetsu> = BTreeMap::new();
+        let compounds = self.compound != PairCompound::None;
         for (index, token) in tokens.iter_mut().enumerate() {
             let Some(dependency) = token.dependency().cloned() else {
                 return Err(LinderaErrorKind::Args.with_error(anyhow::anyhow!(
@@ -247,12 +573,43 @@ impl TokenFilter for JapaneseDependencyPairTokenFilter {
                     head: dependency.head,
                     word: None,
                     particle: None,
+                    before: Vec::new(),
+                    nouns: Vec::new(),
+                    head_at: 0,
+                    closed: false,
+                    verbal: false,
                 });
             one.byte_end = token.byte_end;
+            // The nouns in a row around the head word, for a compound.
+            let part = if compounds { noun(token) } else { None };
+            if compounds {
+                match part {
+                    // After the head word, in its row.
+                    Some(part) if one.word.is_some() && !one.closed => {
+                        if !one.nouns.is_empty() {
+                            one.nouns.push((token.surface.to_string(), part));
+                        }
+                    }
+                    Some(part) => one.before.push((token.surface.to_string(), part)),
+                    None => {
+                        one.before.clear();
+                        if one.word.is_some() {
+                            one.closed = true;
+                            one.verbal |= is_tagged(token, 0, &[VERB]);
+                        }
+                    }
+                }
+            }
             match dependency.role {
                 BunsetsuRole::Head | BunsetsuRole::HeadAndFunction => {
                     let word = base_form(token).unwrap_or_else(|| token.surface.to_string());
                     one.word = Some((index, word));
+                    // The row of the head word: the nouns before it and
+                    // itself, or nothing when it is no noun.
+                    one.nouns = std::mem::take(&mut one.before);
+                    one.head_at = one.nouns.len().saturating_sub(1);
+                    one.closed = part.is_none();
+                    one.verbal = false;
                 }
                 BunsetsuRole::Function => {
                     if token.get_detail(0) == Some(PARTICLE) {
@@ -272,6 +629,16 @@ impl TokenFilter for JapaneseDependencyPairTokenFilter {
             let (Some((index, word)), Some((_, head_word))) = (&one.word, &head.word) else {
                 continue;
             };
+            let compound = match self.compound {
+                PairCompound::None => None,
+                PairCompound::Dependent | PairCompound::Both => one.compound(self.compound_number),
+            };
+            let word = compound.as_ref().unwrap_or(word);
+            let head_compound = match self.compound {
+                PairCompound::None | PairCompound::Dependent => None,
+                PairCompound::Both => head.compound(self.compound_number),
+            };
+            let head_word = head_compound.as_ref().unwrap_or(head_word);
             let surface = match (self.form, &one.particle) {
                 (PairForm::Word, _) => format!("{word}>{head_word}"),
                 (PairForm::WordParticle, Some(particle)) => {
@@ -352,6 +719,90 @@ mod form_tests {
             .unwrap_err()
             .to_string();
         assert!(error.contains("form is not a string"), "{error}");
+    }
+
+    #[test]
+    fn the_compound_and_its_numbers_are_read_from_their_names_and_no_other() {
+        let compounds = [
+            ("none", PairCompound::None),
+            ("dependent", PairCompound::Dependent),
+            ("both", PairCompound::Both),
+        ];
+        for (name, compound) in compounds {
+            assert_eq!(PairCompound::from_str(name).unwrap(), compound);
+            assert_eq!(compound.as_str(), name);
+        }
+        let error = PairCompound::from_str("left").unwrap_err().to_string();
+        assert!(error.contains("unknown compound \"left\""), "{error}");
+
+        let numbers = [
+            ("keep", PairCompoundNumber::Keep),
+            ("drop_leading", PairCompoundNumber::DropLeading),
+        ];
+        for (name, number) in numbers {
+            assert_eq!(PairCompoundNumber::from_str(name).unwrap(), number);
+            assert_eq!(number.as_str(), name);
+        }
+        let error = PairCompoundNumber::from_str("drop")
+            .unwrap_err()
+            .to_string();
+        assert!(
+            error.contains("unknown compound_number \"drop\""),
+            "{error}"
+        );
+    }
+
+    #[test]
+    fn a_configuration_without_a_compound_gives_head_words_and_keeps_the_numbers() {
+        for config in [json!({}), Value::Null, json!({ "form": "word_particle" })] {
+            let filter = JapaneseDependencyPairTokenFilter::from_config(&config).unwrap();
+            assert_eq!(filter.compound(), PairCompound::None);
+            assert_eq!(filter.compound_number(), PairCompoundNumber::Keep);
+        }
+        let filter = JapaneseDependencyPairTokenFilter::new(PairForm::Word);
+        assert_eq!(filter.compound(), PairCompound::None);
+        assert_eq!(filter.compound_number(), PairCompoundNumber::Keep);
+    }
+
+    #[test]
+    fn a_configuration_names_the_compound_and_its_numbers() {
+        let filter = JapaneseDependencyPairTokenFilter::from_config(
+            &json!({ "compound": "dependent", "compound_number": "drop_leading" }),
+        )
+        .unwrap();
+        assert_eq!(filter.form(), PairForm::Word);
+        assert_eq!(filter.compound(), PairCompound::Dependent);
+        assert_eq!(filter.compound_number(), PairCompoundNumber::DropLeading);
+
+        let filter = JapaneseDependencyPairTokenFilter::from_config(
+            &json!({ "form": "word_particle", "compound": "both" }),
+        )
+        .unwrap();
+        assert_eq!(filter.form(), PairForm::WordParticle);
+        assert_eq!(filter.compound(), PairCompound::Both);
+        assert_eq!(filter.compound_number(), PairCompoundNumber::Keep);
+    }
+
+    #[test]
+    fn a_compound_or_a_number_that_is_no_name_is_refused() {
+        let refused = [
+            (json!({ "compound": "left" }), "unknown compound \"left\""),
+            (json!({ "compound": true }), "compound is not a string"),
+            (
+                json!({ "compound_number": "drop" }),
+                "unknown compound_number \"drop\"",
+            ),
+            (
+                json!({ "compound_number": 1 }),
+                "compound_number is not a string",
+            ),
+        ];
+        for (config, message) in refused {
+            let error = JapaneseDependencyPairTokenFilter::from_config(&config)
+                .unwrap_err()
+                .to_string();
+            assert!(error.contains(message), "{config}: {error}");
+        }
     }
 }
 
@@ -677,6 +1128,419 @@ mod tests {
         assert!(tokens.is_empty());
     }
 
+    /// The pairs of a text with a filter.
+    fn pairs_of(
+        text: &str,
+        dependencies: &[(&str, u32, u32, Option<u32>, BunsetsuRole)],
+        filter: &JapaneseDependencyPairTokenFilter,
+    ) -> Vec<String> {
+        let tokenizer = tokenizer();
+        let mut tokens = analyzed(&tokenizer, text, dependencies);
+        filter.apply(&mut tokens).unwrap();
+        tokens
+            .iter()
+            .map(|token| token.surface.to_string())
+            .collect()
+    }
+
+    /// A filter with the three arguments.
+    fn filter(
+        form: PairForm,
+        compound: PairCompound,
+        number: PairCompoundNumber,
+    ) -> JapaneseDependencyPairTokenFilter {
+        JapaneseDependencyPairTokenFilter::new(form)
+            .with_compound(compound)
+            .with_compound_number(number)
+    }
+
+    /// 東西銀行の / 新宿支店が / 開業した。, each bunsetsu depending on the next.
+    const BRANCH: &str = "東西銀行の新宿支店が開業した。";
+    const BRANCH_DEPENDENCIES: [(&str, u32, u32, Option<u32>, BunsetsuRole); 10] = [
+        ("東西", 0, 0, Some(1), Other),
+        ("銀行", 0, 0, Some(1), Head),
+        ("の", 0, 0, Some(1), Function),
+        ("新宿", 0, 1, Some(2), Other),
+        ("支店", 0, 1, Some(2), Head),
+        ("が", 0, 1, Some(2), Function),
+        ("開業", 0, 2, None, Head),
+        ("し", 0, 2, None, Other),
+        ("た", 0, 2, None, Function),
+        ("。", 0, 2, None, Other),
+    ];
+
+    #[test]
+    fn a_compound_is_the_word_of_the_dependent_or_of_both_sides() {
+        use PairCompoundNumber::Keep;
+
+        let of =
+            |form, compound| pairs_of(BRANCH, &BRANCH_DEPENDENCIES, &filter(form, compound, Keep));
+        assert_eq!(
+            of(PairForm::Word, PairCompound::None),
+            pairs(BRANCH, &BRANCH_DEPENDENCIES, PairForm::Word)
+        );
+        assert_eq!(
+            of(PairForm::Word, PairCompound::None),
+            ["銀行>支店", "支店>開業"]
+        );
+        assert_eq!(
+            of(PairForm::Word, PairCompound::Dependent),
+            ["東西銀行>支店", "新宿支店>開業"]
+        );
+        assert_eq!(
+            of(PairForm::Word, PairCompound::Both),
+            ["東西銀行>新宿支店", "新宿支店>開業"]
+        );
+        assert_eq!(
+            of(PairForm::WordParticle, PairCompound::Dependent),
+            ["東西銀行/の>支店", "新宿支店/が>開業"]
+        );
+    }
+
+    #[test]
+    fn a_predicate_keeps_its_head_word() {
+        use PairCompoundNumber::Keep;
+
+        // 警察は / 男を / 現行犯逮捕した。: a verb follows the head word 逮捕.
+        let arrested = [
+            ("警察", 0, 0, Some(2), Head),
+            ("は", 0, 0, Some(2), Function),
+            ("男", 0, 1, Some(2), Head),
+            ("を", 0, 1, Some(2), Function),
+            ("現行", 0, 2, None, Other),
+            ("犯", 0, 2, None, Other),
+            ("逮捕", 0, 2, None, Head),
+            ("し", 0, 2, None, Other),
+            ("た", 0, 2, None, Function),
+            ("。", 0, 2, None, Other),
+        ];
+        for compound in [PairCompound::Dependent, PairCompound::Both] {
+            assert_eq!(
+                pairs_of(
+                    "警察は男を現行犯逮捕した。",
+                    &arrested,
+                    &filter(PairForm::Word, compound, Keep)
+                ),
+                ["警察>逮捕", "男>逮捕"],
+                "{compound:?}"
+            );
+        }
+
+        // 男を / 現行犯逮捕。: no verb follows it, and the head of a pair is a
+        // compound with `both` alone.
+        let arrest = [
+            ("男", 0, 0, Some(1), Head),
+            ("を", 0, 0, Some(1), Function),
+            ("現行", 0, 1, None, Other),
+            ("犯", 0, 1, None, Other),
+            ("逮捕", 0, 1, None, HeadAndFunction),
+            ("。", 0, 1, None, Other),
+        ];
+        let of = |compound| {
+            pairs_of(
+                "男を現行犯逮捕。",
+                &arrest,
+                &filter(PairForm::Word, compound, Keep),
+            )
+        };
+        assert_eq!(of(PairCompound::Dependent), ["男>逮捕"]);
+        assert_eq!(of(PairCompound::Both), ["男>現行犯逮捕"]);
+    }
+
+    #[test]
+    fn the_numbers_a_compound_begins_with_stay_or_go() {
+        use PairCompoundNumber::{DropLeading, Keep};
+
+        // Each text is one noun bunsetsu, then its predicate: the tokens of
+        // the first, with the place of its head word, its particle, and the
+        // pair with `keep` and with `drop_leading`.
+        let cases: [(&[&str], usize, &str, &str, &str); 7] = [
+            (&["7", "議席"], 1, "を", "7議席/を>獲得", "議席/を>獲得"),
+            (
+                &["3", "容疑", "者"],
+                2,
+                "を",
+                "3容疑者/を>獲得",
+                "容疑者/を>獲得",
+            ),
+            (&["35", "歳"], 1, "を", "35歳/を>獲得", "歳/を>獲得"),
+            // IPADIC tags this 月 as a common noun and 年 and 日 as counters.
+            (
+                &["2014", "年", "7", "月", "11", "日"],
+                5,
+                "に",
+                "2014年7月11日/に>獲得",
+                "日/に>獲得",
+            ),
+            (
+                &["台風", "5", "号"],
+                2,
+                "が",
+                "台風5号/が>獲得",
+                "台風5号/が>獲得",
+            ),
+            (&["議席"], 0, "を", "議席/を>獲得", "議席/を>獲得"),
+            // The counter 年 goes with the number, and 問題 is left alone.
+            (
+                &["2014", "年", "問題"],
+                2,
+                "を",
+                "2014年問題/を>獲得",
+                "問題/を>獲得",
+            ),
+        ];
+        let mut wrong = Vec::new();
+        for (nouns, head_at, particle, keep, drop) in cases {
+            let text = format!("{}{particle}獲得した。", nouns.concat());
+            let mut dependencies: Vec<(&str, u32, u32, Option<u32>, BunsetsuRole)> = nouns
+                .iter()
+                .enumerate()
+                .map(|(at, noun)| {
+                    (
+                        *noun,
+                        0,
+                        0,
+                        Some(1),
+                        if at == head_at { Head } else { Other },
+                    )
+                })
+                .collect();
+            dependencies.push((particle, 0, 0, Some(1), Function));
+            dependencies.extend([
+                ("獲得", 0, 1, None, Head),
+                ("し", 0, 1, None, Other),
+                ("た", 0, 1, None, Function),
+                ("。", 0, 1, None, Other),
+            ]);
+            for (number, expected) in [(Keep, keep), (DropLeading, drop)] {
+                let given = pairs_of(
+                    &text,
+                    &dependencies,
+                    &filter(PairForm::WordParticle, PairCompound::Dependent, number),
+                );
+                if given != [expected] {
+                    wrong.push(format!("{text} {number:?}: {given:?}"));
+                }
+            }
+            // Without a compound the numbers are no matter.
+            let none = pairs_of(
+                &text,
+                &dependencies,
+                &filter(PairForm::WordParticle, PairCompound::None, DropLeading),
+            );
+            let head = format!("{}/{particle}>獲得", nouns[head_at]);
+            if none != [head] {
+                wrong.push(format!("{text} none: {none:?}"));
+            }
+        }
+        assert!(wrong.is_empty(), "{wrong:#?}");
+    }
+
+    #[test]
+    fn a_symbol_ends_the_nouns_and_a_noun_after_the_head_word_is_one_of_them() {
+        use PairCompoundNumber::Keep;
+
+        // 台風7号(ヒーゴス)が / 発生した。: IPADIC tags the two half-width
+        // brackets, unknown words, as nouns.
+        let typhoon = [
+            ("台風", 0, 0, Some(1), Other),
+            ("7", 0, 0, Some(1), Other),
+            ("号", 0, 0, Some(1), Other),
+            ("(", 0, 0, Some(1), Other),
+            ("ヒーゴス", 0, 0, Some(1), Head),
+            (")", 0, 0, Some(1), Other),
+            ("が", 0, 0, Some(1), Function),
+            ("発生", 0, 1, None, Head),
+            ("し", 0, 1, None, Other),
+            ("た", 0, 1, None, Function),
+            ("。", 0, 1, None, Other),
+        ];
+        assert_eq!(
+            pairs_of(
+                "台風7号(ヒーゴス)が発生した。",
+                &typhoon,
+                &filter(PairForm::WordParticle, PairCompound::Dependent, Keep)
+            ),
+            ["ヒーゴス/が>発生"]
+        );
+
+        // 国際的な / 会議: the suffix 的 is no head word, and follows 国際.
+        let international = [
+            ("国際", 0, 0, Some(1), Head),
+            ("的", 0, 0, Some(1), Other),
+            ("な", 0, 0, Some(1), Function),
+            ("会議", 0, 1, None, HeadAndFunction),
+        ];
+        assert_eq!(
+            pairs_of(
+                "国際的な会議",
+                &international,
+                &filter(PairForm::Word, PairCompound::Dependent, Keep)
+            ),
+            ["国際的>会議"]
+        );
+    }
+
+    #[test]
+    fn a_compound_stays_in_its_bunsetsu() {
+        // 今日 / 台風が / 来た。: two nouns side by side, of two bunsetsu.
+        let today = [
+            ("今日", 0, 0, Some(2), HeadAndFunction),
+            ("台風", 0, 1, Some(2), Head),
+            ("が", 0, 1, Some(2), Function),
+            ("来", 0, 2, None, Head),
+            ("た", 0, 2, None, Function),
+            ("。", 0, 2, None, Other),
+        ];
+        assert_eq!(
+            pairs_of(
+                "今日台風が来た。",
+                &today,
+                &filter(PairForm::Word, PairCompound::Both, PairCompoundNumber::Keep)
+            ),
+            ["今日>来る", "台風>来る"]
+        );
+    }
+
+    #[test]
+    fn the_nouns_of_ipadic_and_of_unidic_are_told_apart() {
+        use lindera_dictionary::viterbi::LexType;
+        use lindera_segmenter::dictionary::WordId;
+
+        let dictionary = load_dictionary("embedded://ipadic").unwrap();
+        // A surface, the first three levels of its part of speech, and what
+        // it is in a compound: IPADIC first, then the UniDic dictionaries.
+        let cases: [(&str, [&str; 3], Option<Noun>); 14] = [
+            ("台風", ["名詞", "一般", "*"], Some(Noun::Other)),
+            ("5", ["名詞", "数", "*"], Some(Noun::Number)),
+            ("歳", ["名詞", "接尾", "助数詞"], Some(Noun::Counter)),
+            ("号", ["名詞", "接尾", "一般"], Some(Noun::Other)),
+            ("(", ["名詞", "サ変接続", "*"], None),
+            ("総", ["接頭詞", "名詞接続", "*"], None),
+            ("が", ["助詞", "格助詞", "一般"], None),
+            ("5", ["名詞", "数詞", "*"], Some(Noun::Number)),
+            (
+                "号",
+                ["名詞", "普通名詞", "助数詞可能"],
+                Some(Noun::Counter),
+            ),
+            ("権", ["接尾辞", "名詞的", "一般"], Some(Noun::Other)),
+            ("歳", ["接尾辞", "名詞的", "助数詞"], Some(Noun::Counter)),
+            ("的", ["接尾辞", "形状詞的", "*"], None),
+            ("総", ["接頭辞", "*", "*"], None),
+            ("（", ["補助記号", "括弧開", "*"], None),
+        ];
+        let wrong: Vec<String> = cases
+            .iter()
+            .filter_map(|(surface, tags, expected)| {
+                let mut token = Token::new(
+                    Cow::Borrowed(*surface),
+                    0,
+                    surface.len(),
+                    0,
+                    WordId::new(LexType::System, 0),
+                    &dictionary,
+                    None,
+                )
+                .with_details(tags.iter().map(|tag| Cow::Borrowed(*tag)).collect());
+                let given = noun(&mut token);
+                (given != *expected).then(|| format!("{surface} {tags:?}: {given:?}"))
+            })
+            .collect();
+        assert!(wrong.is_empty(), "{wrong:#?}");
+    }
+
+    #[test]
+    fn the_nouns_end_at_a_token_that_is_no_noun_after_the_head_word() {
+        // 山田太郎容疑者（35歳）を / 逮捕した。, with 者 written as the head
+        // word: the nouns in the brackets are after a symbol.
+        let suspect = [
+            ("山田", 0, 0, Some(1), Other),
+            ("太郎", 0, 0, Some(1), Other),
+            ("容疑", 0, 0, Some(1), Other),
+            ("者", 0, 0, Some(1), Head),
+            ("（", 0, 0, Some(1), Other),
+            ("35", 0, 0, Some(1), Other),
+            ("歳", 0, 0, Some(1), Other),
+            ("）", 0, 0, Some(1), Other),
+            ("を", 0, 0, Some(1), Function),
+            ("逮捕", 0, 1, None, Head),
+            ("し", 0, 1, None, Other),
+            ("た", 0, 1, None, Function),
+            ("。", 0, 1, None, Other),
+        ];
+        assert_eq!(
+            pairs_of(
+                "山田太郎容疑者（35歳）を逮捕した。",
+                &suspect,
+                &filter(
+                    PairForm::WordParticle,
+                    PairCompound::Dependent,
+                    PairCompoundNumber::Keep
+                )
+            ),
+            ["山田太郎容疑者/を>逮捕"]
+        );
+    }
+
+    /// A bunsetsu with these nouns, the head word at `head_at`.
+    fn bunsetsu(nouns: &[(&str, Noun)], head_at: usize, verbal: bool) -> Bunsetsu {
+        Bunsetsu {
+            byte_start: 0,
+            byte_end: 0,
+            head: None,
+            word: None,
+            particle: None,
+            before: Vec::new(),
+            nouns: nouns
+                .iter()
+                .map(|(surface, noun)| (surface.to_string(), *noun))
+                .collect(),
+            head_at,
+            closed: false,
+            verbal,
+        }
+    }
+
+    #[test]
+    fn a_compound_is_several_nouns_that_hold_the_head_word() {
+        use PairCompoundNumber::{DropLeading, Keep};
+
+        let two = [("新宿", Noun::Other), ("支店", Noun::Other)];
+        // (the nouns, the place of the head word, a predicate, the numbers,
+        // the compound)
+        let cases = [
+            (&two[..], 1, false, Keep, Some("新宿支店")),
+            // A predicate, and a bunsetsu whose head word is no noun.
+            (&two[..], 1, true, Keep, None),
+            (&[][..], 0, false, Keep, None),
+            // The head word alone is the word of today, its base form.
+            (&two[1..], 0, false, Keep, None),
+            // The head word went with the numbers: what follows it is no
+            // compound of this bunsetsu.
+            (
+                &[
+                    ("3", Noun::Number),
+                    ("的", Noun::Other),
+                    ("さ", Noun::Other),
+                ][..],
+                0,
+                false,
+                DropLeading,
+                None,
+            ),
+        ];
+        let wrong: Vec<String> = cases
+            .iter()
+            .filter_map(|(nouns, head_at, verbal, number, expected)| {
+                let given = bunsetsu(nouns, *head_at, *verbal).compound(*number);
+                (given.as_deref() != *expected)
+                    .then(|| format!("{nouns:?} {head_at} {verbal} {number:?}: {given:?}"))
+            })
+            .collect();
+        assert!(wrong.is_empty(), "{wrong:#?}");
+    }
+
     #[test]
     fn the_loader_knows_the_filter_by_its_name() {
         let filter = TokenFilterLoader::load_from_value(
@@ -771,6 +1635,41 @@ mod with_the_dependency_filter {
             ["彼/は>本", "本/を>読む", "今日/は>雨"]
         );
         assert_eq!(surfaces(&word_particle, ""), Vec::<String>::new());
+    }
+
+    #[test]
+    fn a_configuration_file_names_the_compound_and_its_numbers() {
+        // The test model makes a bunsetsu of each noun, so no text has a
+        // compound here. That the file is read shows in two ways: the two
+        // arguments are taken (彼は / 本を / 読んだ。 gives the pairs it
+        // gives without them), and a value that is no name is refused.
+        let compound = tokenizer(&format!(
+            "{}  - kind: \"japanese_dependency_pair\"\n    args:\n      form: \"word_particle\"\n      \
+             compound: \"dependent\"\n      compound_number: \"drop_leading\"\n",
+            dependency()
+        ));
+        assert_eq!(
+            surfaces(&compound, "彼は本を読んだ。"),
+            ["彼/は>本", "本/を>読む"]
+        );
+
+        let directory = tempfile::tempdir().unwrap();
+        let config = directory.path().join("lindera.yml");
+        fs::write(
+            &config,
+            format!(
+                "segmenter:\n  mode: \"normal\"\n  dictionary: \"embedded://ipadic\"\n\
+                 token_filters:\n{}  - kind: \"japanese_dependency_pair\"\n    args:\n      \
+                 compound: \"left\"\n",
+                dependency()
+            ),
+        )
+        .unwrap();
+        let error = match TokenizerBuilder::from_file(&config).and_then(|builder| builder.build()) {
+            Ok(_) => panic!("a compound that is no name was taken"),
+            Err(error) => error.to_string(),
+        };
+        assert!(error.contains("unknown compound \"left\""), "{error}");
     }
 
     #[test]
