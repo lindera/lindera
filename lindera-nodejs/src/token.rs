@@ -108,13 +108,13 @@ impl Token {
     /// A new Token instance.
     pub fn from_view(view: lindera_binding::TokenView) -> Self {
         Self {
-            surface: view.surface,
+            surface: view.surface().to_string(),
             byte_start: view.byte_start as u32,
             byte_end: view.byte_end as u32,
             position: view.position as u32,
             word_id: view.word_id,
             is_unknown: view.is_unknown,
-            details: view.details,
+            details: view.details().map(str::to_string).collect(),
             dependency: view.dependency.map(TokenDependency::from_view),
         }
     }

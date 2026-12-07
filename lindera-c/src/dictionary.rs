@@ -1107,7 +1107,13 @@ mod tests {
             let tokens = tokenizer.tokenize(text).map_err(|err| err.to_string())?;
             Ok(tokens
                 .into_iter()
-                .map(|token| format!("{}/{}", token.surface, token.details[0]))
+                .map(|token| {
+                    format!(
+                        "{}/{}",
+                        token.surface(),
+                        token.detail(0).unwrap_or_default()
+                    )
+                })
                 .collect())
         }
 

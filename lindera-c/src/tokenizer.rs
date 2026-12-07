@@ -1880,20 +1880,24 @@ mod tests {
                 };
                 let views = array
                     .iter()
-                    .map(|token| TokenView {
-                        surface: read(token.surface),
-                        byte_start: token.byte_start,
-                        byte_end: token.byte_end,
-                        position: token.position,
-                        // The C API does not give it.
-                        position_length: 1,
-                        word_id: token.word_id,
-                        is_unknown: token.flags & LINDERA_TOKEN_FLAG_UNKNOWN != 0,
-                        details: std::slice::from_raw_parts(token.details, token.details_len)
-                            .iter()
-                            .map(|detail| read(*detail))
-                            .collect(),
-                        dependency: None,
+                    .map(|token| {
+                        let details: Vec<String> =
+                            std::slice::from_raw_parts(token.details, token.details_len)
+                                .iter()
+                                .map(|detail| read(*detail))
+                                .collect();
+                        // The C API does not give the position length: the
+                        // view keeps its default, one position.
+                        let mut view = TokenView::from_strings(
+                            &read(token.surface),
+                            details.iter().map(String::as_str),
+                        );
+                        view.byte_start = token.byte_start;
+                        view.byte_end = token.byte_end;
+                        view.position = token.position;
+                        view.word_id = token.word_id;
+                        view.is_unknown = token.flags & LINDERA_TOKEN_FLAG_UNKNOWN != 0;
+                        view
                     })
                     .collect();
                 lindera_result_free(result);
@@ -1912,13 +1916,13 @@ mod tests {
         fn assert_same(given: &[TokenView], expected: &[TokenView], text: &str) {
             assert_eq!(given.len(), expected.len(), "{text}");
             for (given, expected) in given.iter().zip(expected) {
-                assert_eq!(given.surface, expected.surface, "{text}");
+                assert_eq!(given.surface(), expected.surface(), "{text}");
                 assert_eq!(given.byte_start, expected.byte_start, "{text}");
                 assert_eq!(given.byte_end, expected.byte_end, "{text}");
                 assert_eq!(given.position, expected.position, "{text}");
                 assert_eq!(given.word_id, expected.word_id, "{text}");
                 assert_eq!(given.is_unknown, expected.is_unknown, "{text}");
-                assert_eq!(given.details, expected.details, "{text}");
+                assert!(given.details().eq(expected.details()), "{text}");
             }
         }
 
@@ -1940,7 +1944,7 @@ mod tests {
             // The fields themselves, for one text, so that a mistake both
             // sides share would show.
             let tokens = tokenize(tokenizer, "関西国際空港限定トートバッグ");
-            let surfaces: Vec<&str> = tokens.iter().map(|token| token.surface.as_str()).collect();
+            let surfaces: Vec<&str> = tokens.iter().map(|token| token.surface()).collect();
             assert_eq!(surfaces, ["関西国際空港", "限定", "トートバッグ"]);
             assert_eq!(
                 tokens
@@ -1950,7 +1954,7 @@ mod tests {
                 [(0, 18, 0), (18, 24, 1), (24, 42, 2)]
             );
             assert_eq!(
-                tokens[0].details,
+                tokens[0].details().collect::<Vec<_>>(),
                 [
                     "名詞",
                     "固有名詞",
@@ -1968,7 +1972,7 @@ mod tests {
             // line of unk.def.
             assert!(tokens[2].is_unknown);
             assert_eq!(
-                tokens[2].details,
+                tokens[2].details().collect::<Vec<_>>(),
                 ["名詞", "一般", "*", "*", "*", "*", "*", "*", "*"]
             );
 
@@ -1987,7 +1991,7 @@ mod tests {
             let tokenizer = build(builder);
             let surfaces: Vec<String> = tokenize(tokenizer, "東京 都")
                 .into_iter()
-                .map(|token| token.surface)
+                .map(|token| token.surface().to_string())
                 .collect();
             assert_eq!(surfaces, ["東京", " ", "都"]);
             // SAFETY: the tokenizer is live and freed once.
@@ -2026,7 +2030,7 @@ mod tests {
             let tokenizer = build(builder);
             let surfaces: Vec<String> = tokenize(tokenizer, "ＬＩＮＤＥＲＡ")
                 .into_iter()
-                .map(|token| token.surface)
+                .map(|token| token.surface().to_string())
                 .collect();
             assert_eq!(surfaces, ["lindera"]);
             // SAFETY: the tokenizer is live and freed once.
@@ -2057,7 +2061,7 @@ mod tests {
             let surfaces = |configure: &dyn Fn(*mut LinderaTokenizerBuilder)| -> Vec<String> {
                 tokens_with(text, configure)
                     .into_iter()
-                    .map(|token| token.surface)
+                    .map(|token| token.surface().to_string())
                     .collect()
             };
             let set = |builder: *mut LinderaTokenizerBuilder, characters: &str| {
@@ -2106,10 +2110,11 @@ mod tests {
             let pos_of_ga = |configure: &dyn Fn(*mut LinderaTokenizerBuilder)| -> String {
                 tokens_with("Google が 新しい", configure)
                     .into_iter()
-                    .find(|token| token.surface == "が")
+                    .find(|token| token.surface() == "が")
                     .expect("no token with the surface が")
-                    .details[0]
-                    .clone()
+                    .detail(0)
+                    .unwrap_or_default()
+                    .to_string()
             };
             let set = |builder: *mut LinderaTokenizerBuilder, skip: bool| {
                 // SAFETY: the builder is live.
@@ -2176,7 +2181,7 @@ mod tests {
                 .tokenize(text)
                 .unwrap();
             assert_same(&given, &expected, text);
-            let surfaces: Vec<&str> = given.iter().map(|token| token.surface.as_str()).collect();
+            let surfaces: Vec<&str> = given.iter().map(|token| token.surface()).collect();
             assert_eq!(surfaces, ["Lindera", "形態素", "解析", "エンジン"]);
         }
 
@@ -2345,23 +2350,25 @@ mod tests {
                 };
                 array
                     .iter()
-                    .map(|token| TokenView {
-                        surface: read(token.surface),
-                        byte_start: token.byte_start,
-                        byte_end: token.byte_end,
-                        position: token.position,
-                        // The C API does not give it.
-                        position_length: 1,
-                        word_id: token.word_id,
-                        is_unknown: token.flags & LINDERA_TOKEN_FLAG_UNKNOWN != 0,
+                    .map(|token| {
                         // SAFETY: the token has `details_len` details.
-                        details: unsafe {
-                            std::slice::from_raw_parts(token.details, token.details_len)
-                        }
-                        .iter()
-                        .map(|detail| read(*detail))
-                        .collect(),
-                        dependency: None,
+                        let details: Vec<String> =
+                            unsafe { std::slice::from_raw_parts(token.details, token.details_len) }
+                                .iter()
+                                .map(|detail| read(*detail))
+                                .collect();
+                        // The C API does not give the position length: the
+                        // view keeps its default, one position.
+                        let mut view = TokenView::from_strings(
+                            &read(token.surface),
+                            details.iter().map(String::as_str),
+                        );
+                        view.byte_start = token.byte_start;
+                        view.byte_end = token.byte_end;
+                        view.position = token.position;
+                        view.word_id = token.word_id;
+                        view.is_unknown = token.flags & LINDERA_TOKEN_FLAG_UNKNOWN != 0;
+                        view
                     })
                     .collect()
             }
@@ -2398,7 +2405,7 @@ mod tests {
             fn positions(views: &[TokenView]) -> Vec<(String, usize, usize)> {
                 views
                     .iter()
-                    .map(|view| (view.surface.clone(), view.byte_start, view.byte_end))
+                    .map(|view| (view.surface().to_string(), view.byte_start, view.byte_end))
                     .collect()
             }
 
@@ -2406,7 +2413,7 @@ mod tests {
             fn surfaces(tokenizer: *const LinderaTokenizer, text: &str) -> Vec<String> {
                 tokenize(tokenizer, text)
                     .into_iter()
-                    .map(|token| token.surface)
+                    .map(|token| token.surface().to_string())
                     .collect()
             }
 
@@ -2953,8 +2960,8 @@ mod tests {
                     lindera_user_dictionary_free(user_dictionary);
                     lindera_dictionary_free(dictionary);
                     let tokens = tokenize(tokenizer, text);
-                    assert_eq!(tokens[0].surface, "東京スカイツリー");
-                    assert_eq!(tokens[0].details[0], "カスタム名詞");
+                    assert_eq!(tokens[0].surface(), "東京スカイツリー");
+                    assert_eq!(tokens[0].detail(0), Some("カスタム名詞"));
                     lindera_tokenizer_free(tokenizer);
 
                     // The builder takes the path of the file.
@@ -3006,7 +3013,7 @@ mod tests {
                     let tokenizer = build(builder);
                     let expected = tokenize(tokenizer, text);
                     // The setting of the builder shows in the tokens.
-                    assert_eq!(expected[0].surface, "東京スカイツリー");
+                    assert_eq!(expected[0].surface(), "東京スカイツリー");
 
                     let copy = copy_of(tokenizer);
                     assert_ne!(copy, tokenizer);

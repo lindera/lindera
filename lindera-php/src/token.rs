@@ -132,23 +132,9 @@ impl PhpTokenDependency {
 #[php(name = "Lindera\\Token")]
 #[derive(Clone)]
 pub struct PhpToken {
-    /// Surface form of the token.
-    pub surface: String,
-    /// Start byte position in the original text.
-    pub byte_start: usize,
-    /// End byte position in the original text.
-    pub byte_end: usize,
-    /// Position index of the token.
-    pub position: usize,
-    /// Word ID in the dictionary.
-    pub word_id: u32,
-    /// Whether this token is an unknown word (not found in the dictionary).
-    pub is_unknown: bool,
-    /// Morphological details of the token.
-    pub details: Vec<String>,
-    /// The bunsetsu of the token and its head, when the token filter
-    /// `japanese_dependency` ran.
-    pub dependency: Option<PhpTokenDependency>,
+    /// The view of the token: its surface and details in one string, and
+    /// its other fields. The getters make PHP values from it on every read.
+    view: lindera_binding::TokenView,
 }
 
 #[php_impl]
@@ -159,8 +145,8 @@ impl PhpToken {
     ///
     /// The surface string.
     #[php(getter, change_case = "snake_case")]
-    pub fn surface(&self) -> String {
-        self.surface.clone()
+    pub fn surface(&self) -> &str {
+        self.view.surface()
     }
 
     /// Returns the start byte position in the original text.
@@ -170,7 +156,7 @@ impl PhpToken {
     /// The byte start position.
     #[php(getter, change_case = "snake_case")]
     pub fn byte_start(&self) -> i64 {
-        self.byte_start as i64
+        self.view.byte_start as i64
     }
 
     /// Returns the end byte position in the original text.
@@ -180,7 +166,7 @@ impl PhpToken {
     /// The byte end position.
     #[php(getter, change_case = "snake_case")]
     pub fn byte_end(&self) -> i64 {
-        self.byte_end as i64
+        self.view.byte_end as i64
     }
 
     /// Returns the position index of the token.
@@ -190,7 +176,7 @@ impl PhpToken {
     /// The token position.
     #[php(getter, change_case = "snake_case")]
     pub fn position(&self) -> i64 {
-        self.position as i64
+        self.view.position as i64
     }
 
     /// Returns the word ID in the dictionary.
@@ -200,7 +186,7 @@ impl PhpToken {
     /// The word ID.
     #[php(getter, change_case = "snake_case")]
     pub fn word_id(&self) -> i64 {
-        self.word_id as i64
+        self.view.word_id as i64
     }
 
     /// Returns whether this token is an unknown word.
@@ -210,17 +196,17 @@ impl PhpToken {
     /// True if the token is unknown.
     #[php(getter, change_case = "snake_case")]
     pub fn is_unknown(&self) -> bool {
-        self.is_unknown
+        self.view.is_unknown
     }
 
     /// Returns the morphological details of the token.
     ///
     /// # Returns
     ///
-    /// A list of detail strings.
+    /// A new list of detail strings.
     #[php(getter, change_case = "snake_case")]
-    pub fn details(&self) -> Vec<String> {
-        self.details.clone()
+    pub fn details(&self) -> PhpResult<ZBox<ZendHashTable>> {
+        details_array(&self.view)
     }
 
     /// Returns the bunsetsu of the token and its head.
@@ -231,7 +217,10 @@ impl PhpToken {
     /// `japanese_dependency` ran.
     #[php(getter, change_case = "snake_case")]
     pub fn dependency(&self) -> Option<PhpTokenDependency> {
-        self.dependency.clone()
+        self.view
+            .dependency
+            .clone()
+            .map(PhpTokenDependency::from_view)
     }
 
     /// Returns the detail at the specified index.
@@ -244,9 +233,9 @@ impl PhpToken {
     ///
     /// The detail string, null if the token has no detail at `index`, or a
     /// `ValueError` for a negative index.
-    pub fn get_detail(&self, index: i64) -> PhpResult<Option<String>> {
+    pub fn get_detail(&self, index: i64) -> PhpResult<Option<&str>> {
         let index: usize = int_arg("index", index)?;
-        Ok(self.details.get(index).cloned())
+        Ok(self.view.detail(index))
     }
 
     /// Returns the token as an associative array.
@@ -260,22 +249,23 @@ impl PhpToken {
     /// An array with the keys `surface`, `byte_start`, `byte_end`,
     /// `position`, `word_id`, `is_unknown`, and `details`.
     pub fn to_array(&self) -> PhpResult<ZBox<ZendHashTable>> {
+        let view = &self.view;
         let mut arr = ZendHashTable::new();
-        arr.insert("surface", self.surface.as_str())
+        arr.insert("surface", view.surface())
             .map_err(|e| PhpException::from_message(e.to_string()))?;
-        arr.insert("byte_start", self.byte_start as i64)
+        arr.insert("byte_start", view.byte_start as i64)
             .map_err(|e| PhpException::from_message(e.to_string()))?;
-        arr.insert("byte_end", self.byte_end as i64)
+        arr.insert("byte_end", view.byte_end as i64)
             .map_err(|e| PhpException::from_message(e.to_string()))?;
-        arr.insert("position", self.position as i64)
+        arr.insert("position", view.position as i64)
             .map_err(|e| PhpException::from_message(e.to_string()))?;
-        arr.insert("word_id", self.word_id as i64)
+        arr.insert("word_id", view.word_id as i64)
             .map_err(|e| PhpException::from_message(e.to_string()))?;
-        arr.insert("is_unknown", self.is_unknown)
+        arr.insert("is_unknown", view.is_unknown)
             .map_err(|e| PhpException::from_message(e.to_string()))?;
-        arr.insert("details", self.details.clone())
+        arr.insert("details", details_array(view)?)
             .map_err(|e| PhpException::from_message(e.to_string()))?;
-        let dependency = match &self.dependency {
+        let dependency = match self.dependency() {
             Some(dependency) => Some(dependency.to_array()?),
             None => None,
         };
@@ -290,14 +280,15 @@ impl PhpToken {
     ///
     /// A string describing the token.
     pub fn __to_string(&self) -> String {
+        let view = &self.view;
         format!(
             "Token(surface='{}', start={}, end={}, position={}, word_id={}, is_unknown={})",
-            self.surface,
-            self.byte_start,
-            self.byte_end,
-            self.position,
-            self.word_id,
-            self.is_unknown
+            view.surface(),
+            view.byte_start,
+            view.byte_end,
+            view.position,
+            view.word_id,
+            view.is_unknown
         )
     }
 }
@@ -316,7 +307,8 @@ impl PhpToken {
         Self::from_view(lindera_binding::TokenView::from_token(token))
     }
 
-    /// Creates a PhpToken from a lindera-binding `TokenView`.
+    /// Creates a PhpToken from a lindera-binding `TokenView`, which it
+    /// keeps.
     ///
     /// # Arguments
     ///
@@ -326,15 +318,26 @@ impl PhpToken {
     ///
     /// A new PhpToken instance.
     pub fn from_view(view: lindera_binding::TokenView) -> Self {
-        Self {
-            surface: view.surface,
-            byte_start: view.byte_start,
-            byte_end: view.byte_end,
-            position: view.position,
-            word_id: view.word_id,
-            is_unknown: view.is_unknown,
-            details: view.details,
-            dependency: view.dependency.map(PhpTokenDependency::from_view),
-        }
+        Self { view }
     }
+}
+
+/// The details of a token as a new PHP list of strings.
+///
+/// # Arguments
+///
+/// * `view` - The view of the token.
+///
+/// # Returns
+///
+/// The list, or an exception if it cannot be built.
+fn details_array(view: &lindera_binding::TokenView) -> PhpResult<ZBox<ZendHashTable>> {
+    let capacity = u32::try_from(view.details_len()).unwrap_or(u32::MAX);
+    let mut details = ZendHashTable::with_capacity(capacity);
+    for detail in view.details() {
+        details
+            .push(detail)
+            .map_err(|e| PhpException::from_message(e.to_string()))?;
+    }
+    Ok(details)
 }

@@ -748,17 +748,12 @@ mod tests {
 
     /// A token with the given surface and details.
     fn view(surface: &str, start: usize, position: usize, details: &[&str]) -> TokenView {
-        TokenView {
-            surface: surface.to_string(),
-            byte_start: start,
-            byte_end: start + surface.len(),
-            position,
-            position_length: 1,
-            word_id: 100 + position as u32,
-            is_unknown: false,
-            details: details.iter().map(|detail| detail.to_string()).collect(),
-            dependency: None,
-        }
+        let mut view = TokenView::from_strings(surface, details.iter().copied());
+        view.byte_start = start;
+        view.byte_end = start + surface.len();
+        view.position = position;
+        view.word_id = 100 + position as u32;
+        view
     }
 
     /// Adds the tokens of views to a part, as one list.
@@ -781,11 +776,7 @@ mod tests {
                         role: role_of(dependency.role),
                     }),
             };
-            part.push_token(
-                &view.surface,
-                token,
-                view.details.iter().map(String::as_str),
-            );
+            part.push_token(view.surface(), token, view.details());
         }
     }
 
@@ -850,7 +841,7 @@ mod tests {
         let array = unsafe { std::slice::from_raw_parts(tokens.tokens, tokens.len) };
 
         for (token, view) in array.iter().zip(&views) {
-            assert_eq!(text(token.surface), view.surface);
+            assert_eq!(text(token.surface), view.surface());
             assert_eq!(token.byte_start, view.byte_start);
             assert_eq!(token.byte_end, view.byte_end);
             assert_eq!(token.position, view.position);
@@ -859,11 +850,11 @@ mod tests {
                 token.flags & LINDERA_TOKEN_FLAG_UNKNOWN != 0,
                 view.is_unknown
             );
-            assert_eq!(token.details_len, view.details.len());
+            assert_eq!(token.details_len, view.details_len());
             // SAFETY: the array has `details_len` strings.
             let details = unsafe { std::slice::from_raw_parts(token.details, token.details_len) };
             let details: Vec<&str> = details.iter().map(|detail| text(*detail)).collect();
-            assert_eq!(details, view.details);
+            assert_eq!(details, view.details().collect::<Vec<_>>());
             assert_eq!(token.dependency.is_null(), view.dependency.is_none());
         }
         assert_eq!(array[3].flags, LINDERA_TOKEN_FLAG_UNKNOWN);
@@ -888,7 +879,7 @@ mod tests {
         // the bytes of the strings.
         let total: usize = views
             .iter()
-            .map(|view| view.surface.len() + view.details.iter().map(String::len).sum::<usize>())
+            .map(|view| view.surface().len() + view.details().map(str::len).sum::<usize>())
             .sum();
         assert_eq!(tokens.arena.len, total);
         let begin = tokens.arena.ptr as usize;

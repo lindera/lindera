@@ -3,7 +3,7 @@
 //! This module wraps Lindera tokens for use in Ruby.
 
 use magnus::prelude::*;
-use magnus::{Error, Integer, RHash, Ruby, method};
+use magnus::{Error, Integer, RArray, RHash, RString, Ruby, method};
 
 use lindera::token::Token;
 
@@ -113,23 +113,9 @@ impl RbTokenDependency {
 
 #[magnus::wrap(class = "Lindera::Token", free_immediately, size)]
 pub struct RbToken {
-    /// Surface form of the token.
-    surface: String,
-    /// Start byte position in the original text.
-    byte_start: usize,
-    /// End byte position in the original text.
-    byte_end: usize,
-    /// Position index of the token.
-    position: usize,
-    /// Word ID in the dictionary.
-    word_id: u32,
-    /// Whether this token is an unknown word.
-    is_unknown: bool,
-    /// Morphological details of the token.
-    details: Vec<String>,
-    /// The bunsetsu of the token and its head, when the token filter
-    /// `japanese_dependency` ran.
-    dependency: Option<RbTokenDependency>,
+    /// The view of the token: its surface and details in one string, and
+    /// its other fields. The methods make Ruby values from it on every call.
+    view: lindera_binding::TokenView,
 }
 
 impl RbToken {
@@ -146,7 +132,8 @@ impl RbToken {
         Self::from_view(lindera_binding::TokenView::from_token(token))
     }
 
-    /// Creates a new `RbToken` from a lindera-binding `TokenView`.
+    /// Creates a new `RbToken` from a lindera-binding `TokenView`, which it
+    /// keeps.
     ///
     /// # Arguments
     ///
@@ -156,57 +143,70 @@ impl RbToken {
     ///
     /// A new `RbToken` instance.
     pub fn from_view(view: lindera_binding::TokenView) -> Self {
-        Self {
-            surface: view.surface,
-            byte_start: view.byte_start,
-            byte_end: view.byte_end,
-            position: view.position,
-            word_id: view.word_id,
-            is_unknown: view.is_unknown,
-            details: view.details,
-            dependency: view.dependency.map(RbTokenDependency::from_view),
-        }
+        Self { view }
     }
 
     /// Returns the surface form of the token.
-    fn surface(&self) -> String {
-        self.surface.clone()
+    ///
+    /// # Arguments
+    ///
+    /// * `ruby` - Ruby runtime handle (passed by magnus, not by the caller).
+    /// * `rb_self` - The token.
+    ///
+    /// # Returns
+    ///
+    /// A new String.
+    fn surface(ruby: &Ruby, rb_self: &Self) -> RString {
+        ruby.str_new(rb_self.view.surface())
     }
 
     /// Returns the start byte position.
     fn byte_start(&self) -> usize {
-        self.byte_start
+        self.view.byte_start
     }
 
     /// Returns the end byte position.
     fn byte_end(&self) -> usize {
-        self.byte_end
+        self.view.byte_end
     }
 
     /// Returns the position index.
     fn position(&self) -> usize {
-        self.position
+        self.view.position
     }
 
     /// Returns the word ID.
     fn word_id(&self) -> u32 {
-        self.word_id
+        self.view.word_id
     }
 
     /// Returns whether this token is an unknown word.
     fn is_unknown(&self) -> bool {
-        self.is_unknown
+        self.view.is_unknown
     }
 
     /// Returns the morphological details of the token.
-    fn details(&self) -> Vec<String> {
-        self.details.clone()
+    ///
+    /// # Arguments
+    ///
+    /// * `ruby` - Ruby runtime handle (passed by magnus, not by the caller).
+    /// * `rb_self` - The token.
+    ///
+    /// # Returns
+    ///
+    /// A new Array of new Strings, or a Magnus `Error` if it cannot be
+    /// built.
+    fn details(ruby: &Ruby, rb_self: &Self) -> Result<RArray, Error> {
+        details_array(ruby, &rb_self.view)
     }
 
     /// Returns the bunsetsu of the token and its head, or nil unless the
     /// token filter `japanese_dependency` ran.
     fn dependency(&self) -> Option<RbTokenDependency> {
-        self.dependency.clone()
+        self.view
+            .dependency
+            .clone()
+            .map(RbTokenDependency::from_view)
     }
 
     /// Returns the detail at the specified index.
@@ -222,9 +222,12 @@ impl RbToken {
     /// The detail string if found, nil if the index is past the last detail,
     /// or a `RangeError` for an index that is negative or larger than a
     /// `usize` holds.
-    fn get_detail(ruby: &Ruby, rb_self: &Self, index: Integer) -> Result<Option<String>, Error> {
+    fn get_detail(ruby: &Ruby, rb_self: &Self, index: Integer) -> Result<Option<RString>, Error> {
         let index: usize = integer_arg(ruby, "index", index)?;
-        Ok(rb_self.details.get(index).cloned())
+        Ok(rb_self
+            .view
+            .detail(index)
+            .map(|detail| ruby.str_new(detail)))
     }
 
     /// Returns the token as a plain Hash keyed by Symbols.
@@ -240,23 +243,19 @@ impl RbToken {
     /// `:dependency` (nil, or the Hash of `TokenDependency#to_h`), or a
     /// Magnus `Error` if the Hash cannot be built.
     fn to_hash(ruby: &Ruby, rb_self: &Self) -> Result<RHash, Error> {
-        let this = rb_self;
+        let view = &rb_self.view;
         let hash = ruby.hash_new();
-        hash.aset(ruby.to_symbol("surface"), this.surface.as_str())?;
-        hash.aset(ruby.to_symbol("byte_start"), this.byte_start)?;
-        hash.aset(ruby.to_symbol("byte_end"), this.byte_end)?;
-        hash.aset(ruby.to_symbol("position"), this.position)?;
-        hash.aset(ruby.to_symbol("word_id"), this.word_id)?;
-        hash.aset(ruby.to_symbol("is_unknown"), this.is_unknown)?;
-        let details = ruby.ary_new();
-        for detail in &this.details {
-            details.push(detail.as_str())?;
-        }
-        hash.aset(ruby.to_symbol("details"), details)?;
-        match &this.dependency {
+        hash.aset(ruby.to_symbol("surface"), view.surface())?;
+        hash.aset(ruby.to_symbol("byte_start"), view.byte_start)?;
+        hash.aset(ruby.to_symbol("byte_end"), view.byte_end)?;
+        hash.aset(ruby.to_symbol("position"), view.position)?;
+        hash.aset(ruby.to_symbol("word_id"), view.word_id)?;
+        hash.aset(ruby.to_symbol("is_unknown"), view.is_unknown)?;
+        hash.aset(ruby.to_symbol("details"), details_array(ruby, view)?)?;
+        match rb_self.dependency() {
             Some(dependency) => hash.aset(
                 ruby.to_symbol("dependency"),
-                RbTokenDependency::to_hash(ruby, dependency)?,
+                RbTokenDependency::to_hash(ruby, &dependency)?,
             )?,
             None => hash.aset(ruby.to_symbol("dependency"), ruby.qnil())?,
         }
@@ -264,22 +263,50 @@ impl RbToken {
     }
 
     /// Returns the string representation of the token.
-    fn to_s(&self) -> String {
-        self.surface.clone()
+    ///
+    /// # Arguments
+    ///
+    /// * `ruby` - Ruby runtime handle (passed by magnus, not by the caller).
+    /// * `rb_self` - The token.
+    ///
+    /// # Returns
+    ///
+    /// The surface, a new String.
+    fn to_s(ruby: &Ruby, rb_self: &Self) -> RString {
+        ruby.str_new(rb_self.view.surface())
     }
 
     /// Returns the inspect representation of the token.
     fn inspect(&self) -> String {
+        let view = &self.view;
         format!(
             "#<Lindera::Token surface='{}', start={}, end={}, position={}, word_id={}, unknown={}>",
-            self.surface,
-            self.byte_start,
-            self.byte_end,
-            self.position,
-            self.word_id,
-            self.is_unknown
+            view.surface(),
+            view.byte_start,
+            view.byte_end,
+            view.position,
+            view.word_id,
+            view.is_unknown
         )
     }
+}
+
+/// The details of a token as a new Array of new Strings.
+///
+/// # Arguments
+///
+/// * `ruby` - Ruby runtime handle.
+/// * `view` - The view of the token.
+///
+/// # Returns
+///
+/// The Array, or a Magnus `Error` if it cannot be built.
+fn details_array(ruby: &Ruby, view: &lindera_binding::TokenView) -> Result<RArray, Error> {
+    let details = ruby.ary_new_capa(view.details_len());
+    for detail in view.details() {
+        details.push(ruby.str_new(detail))?;
+    }
+    Ok(details)
 }
 
 /// Defines the Token class in the given Ruby module.

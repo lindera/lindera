@@ -31,7 +31,11 @@ use lindera_binding::TokenView;
 /// the last bunsetsu of a sentence), `role` and `score`.
 pub fn token_view_to_js(view: TokenView) -> JsValue {
     let js_obj = js_sys::Object::new();
-    let _ = js_sys::Reflect::set(&js_obj, &"surface".into(), &view.surface.into());
+    let _ = js_sys::Reflect::set(
+        &js_obj,
+        &"surface".into(),
+        &JsValue::from_str(view.surface()),
+    );
     let _ = js_sys::Reflect::set(
         &js_obj,
         &"byteStart".into(),
@@ -43,8 +47,8 @@ pub fn token_view_to_js(view: TokenView) -> JsValue {
     let _ = js_sys::Reflect::set(&js_obj, &"isUnknown".into(), &view.is_unknown.into());
 
     let js_details = js_sys::Array::new();
-    for detail in view.details {
-        js_details.push(&detail.into());
+    for detail in view.details() {
+        js_details.push(&JsValue::from_str(detail));
     }
     let _ = js_sys::Reflect::set(&js_obj, &"details".into(), &js_details.into());
 
