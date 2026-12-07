@@ -5,6 +5,9 @@ import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
@@ -130,6 +133,117 @@ class FormsTest {
       List<List<Token>> batch = tokenizer.tokenizeBatch(Arrays.asList(texts));
       assertEquals(1000, batch.size());
       assertTrue(batch.stream().allMatch(tokens -> tokens.size() == 4));
+    }
+  }
+
+  /** The bytes of text a batch needs before it starts a second thread. */
+  private static final int TWO_THREADS = 2 * 16 * 1024;
+
+  /** Every field of a token, its details and its dependency among them. */
+  private static List<Object> tokenFields(Token token) {
+    return List.of(
+        token.surface(),
+        token.start(),
+        token.end(),
+        token.byteStart(),
+        token.byteEnd(),
+        token.position(),
+        token.positionLength(),
+        token.wordId(),
+        token.isUnknown(),
+        token.details(),
+        token.dependency());
+  }
+
+  private static List<List<Object>> tokensFields(List<Token> tokens) {
+    return tokens.stream().map(FormsTest::tokenFields).toList();
+  }
+
+  private static List<Object> resultFields(NBestResult result) {
+    return List.of(tokensFields(result.tokens()), result.cost());
+  }
+
+  /** The first texts that make more than {@link #TWO_THREADS} bytes. */
+  private static List<String> enough(List<String> texts) {
+    List<String> part = new ArrayList<>();
+    int size = 0;
+    for (String text : texts) {
+      if (size > TWO_THREADS) {
+        break;
+      }
+      part.add(text);
+      size += text.getBytes(StandardCharsets.UTF_8).length;
+    }
+    assertTrue(size > TWO_THREADS, "too few texts");
+    return part;
+  }
+
+  /**
+   * The values of each text alike, or a failure that names the first text that differs: a message
+   * with all the values of a long document would not fit the heap.
+   */
+  private static <T> void assertEachText(
+      List<T> expected, List<T> actual, List<String> texts, String what) {
+    assertEquals(expected.size(), actual.size(), what);
+    for (int i = 0; i < expected.size(); i++) {
+      int index = i;
+      assertTrue(
+          expected.get(i).equals(actual.get(i)),
+          () -> what + " differ for text " + index + ": " + texts.get(index));
+    }
+  }
+
+  /** Each text of batches on threads, against a call for the text. */
+  private static void assertBatchesOnThreads(Tokenizer tokenizer, List<String> texts) {
+    List<List<List<Object>>> tokens =
+        texts.stream().map(text -> tokensFields(tokenizer.tokenize(text))).toList();
+    List<List<SurfaceToken>> surfaces = texts.stream().map(tokenizer::tokenizeSurfaces).toList();
+    List<String> some = enough(texts);
+    List<List<List<Object>>> nbest =
+        some.stream()
+            .map(text ->
+                tokenizer.tokenizeNBest(text, 3).stream().map(FormsTest::resultFields).toList())
+            .toList();
+    for (int threads : new int[] {0, 2, 8}) {
+      BatchOptions options = BatchOptions.builder().maxThreads(threads).build();
+      String on = " on " + threads + " threads";
+      assertEachText(
+          tokens,
+          tokenizer.tokenizeBatch(texts, options).stream().map(FormsTest::tokensFields).toList(),
+          texts,
+          "the tokens" + on);
+      assertEachText(
+          surfaces, tokenizer.tokenizeSurfacesBatch(texts, options), texts, "the surfaces" + on);
+      assertEachText(
+          nbest,
+          tokenizer.tokenizeNBestBatch(some, 3, NBestOptions.defaults(), options).stream()
+              .map(results -> results.stream().map(FormsTest::resultFields).toList())
+              .toList(),
+          some,
+          "the N best" + on);
+    }
+  }
+
+  @Test
+  void aBatchOnThreadsGivesWhatEachTextGives() throws IOException {
+    // 坊っちゃん (314 KB): enough for a batch to start threads.
+    List<String> lines = Files.readAllLines(TestSupport.repositoryFile("resources", "bocchan.txt"));
+    assertTrue(lines.contains(""));
+    try (Tokenizer tokenizer = TestSupport.ipadicTokenizer()) {
+      assertBatchesOnThreads(tokenizer, lines);
+    }
+    // Texts outside the BMP and with dependencies, many times over.
+    List<String> edges = new ArrayList<>();
+    for (int i = 0; i < 600; i++) {
+      edges.addAll(List.of("😀関西国際空港と𠮷野家", "", "彼は本を読んだ。本を読んだ。"));
+    }
+    String model = TestSupport.json(TestSupport.dependencyModel().toString());
+    try (TokenizerBuilder builder =
+            TestSupport.ipadicBuilder()
+                .appendTokenFilter("japanese_dependency", "{\"model\": " + model + "}");
+        Tokenizer tokenizer = builder.build()) {
+      assertTrue(tokenizer.tokenize(edges.get(2)).get(0).dependency().isPresent());
+      assertBatchesOnThreads(tokenizer, edges);
     }
   }
 

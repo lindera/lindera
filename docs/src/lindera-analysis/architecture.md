@@ -96,6 +96,7 @@ The closure runs on the thread that tokenized the text, right after it: the toke
 
 - `tokenize_batch(&mut self, texts, max_threads, f)` — tokenizes every text on up to `max_threads` threads, the calling thread included, and returns the results of `f` in the order of `texts`.
 - `tokenize_nbest_batch(&mut self, texts, n, unique, cost_threshold, max_threads, f)` — the same with `AnalysisWorker::tokenize_nbest`; `f` gets the `(tokens, cost)` pairs of one text.
+- `tokenize_batch_with_text(&mut self, texts, max_threads, f)`, `tokenize_nbest_batch_with_text(&mut self, texts, n, unique, cost_threshold, max_threads, f)` — the same, with `f` also given the text as it is in `texts`, before the character filters: the byte offsets of the tokens are in it. A binding that turns the tokens into offsets of its own string (the UTF-16 offsets of Java) needs the text on that thread.
 - `worker_count(&self)`, `truncate_workers(&mut self, max_workers)` — the number of workers the pool holds, and dropping the ones beyond `max_workers`.
 - `shrink_to(&mut self, text_len_hint)`, `reset(&mut self)` — as `AnalysisWorker`'s, for every worker.
 

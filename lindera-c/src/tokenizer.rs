@@ -932,7 +932,7 @@ pub unsafe extern "C" fn lindera_tokenizer_tokenize_batch(
                         tokenizer.inner.tokenize_batch_with(
                             &texts,
                             threads_arg(max_threads),
-                            TokensPart::from_tokens,
+                            |_, tokens| TokensPart::from_tokens(tokens),
                         )?,
                     ))
                 },
@@ -981,7 +981,7 @@ pub unsafe extern "C" fn lindera_tokenizer_tokenize_surfaces_batch(
                         tokenizer.inner.tokenize_batch_with(
                             &texts,
                             threads_arg(max_threads),
-                            SurfacesPart::from_tokens,
+                            |_, tokens| SurfacesPart::from_tokens(tokens),
                         )?,
                     ))
                 },
@@ -1039,7 +1039,7 @@ pub unsafe extern "C" fn lindera_tokenizer_tokenize_nbest_batch(
                             unique,
                             cost_threshold,
                             threads_arg(max_threads),
-                            NbestPart::from_results,
+                            |_, results| NbestPart::from_results(results),
                         )?,
                     ))
                 },

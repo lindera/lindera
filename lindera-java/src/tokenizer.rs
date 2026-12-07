@@ -305,8 +305,7 @@ pub(crate) fn tokenizer_tokenize<'local>(
     let text = utf8(env, &text, "text")?;
     // SAFETY: the Java library passes the address of a live tokenizer.
     let tokenizer = unsafe { borrow::<CoreTokenizer>(handle, "tokenizer") }?;
-    let bytes = Packer::tokens(&text, &tokenizer.tokenize(&text)?)?;
-    Ok(env.byte_array_from_slice(&bytes)?)
+    Ok(env.byte_array_from_slice(&tokens_of(tokenizer, &text)?)?)
 }
 
 /// A `byte[][]` of arrays of bytes.
@@ -324,31 +323,134 @@ fn byte_arrays<'local>(
     Ok(outer)
 }
 
-/// The N best results of a text as one array: the number of results, then
-/// each as its length and its bytes ([`Packer::nbest`]), which Java copies
-/// into an array each.
-fn nbest_array(
+/// The tokens of a text, packed ([`Packer::tokens`]) while the worker of
+/// the tokenizer has them.
+///
+/// # Arguments
+///
+/// * `tokenizer` - The tokenizer.
+/// * `text` - The text.
+///
+/// # Returns
+///
+/// The bytes Java reads.
+pub(crate) fn tokens_of(tokenizer: &CoreTokenizer, text: &str) -> NativeResult<Vec<u8>> {
+    tokenizer.tokenize_with(text, |tokens| Packer::tokens(text, tokens))?
+}
+
+/// The surfaces of the tokens of a text, packed ([`Packer::surfaces`]).
+///
+/// # Arguments
+///
+/// * `tokenizer` - The tokenizer.
+/// * `text` - The text.
+///
+/// # Returns
+///
+/// The bytes Java reads.
+pub(crate) fn surfaces_of(tokenizer: &CoreTokenizer, text: &str) -> NativeResult<Vec<u8>> {
+    tokenizer.tokenize_with(text, |tokens| Packer::surfaces(text, tokens))?
+}
+
+/// The N best tokenizations of a text, packed into one array
+/// ([`Packer::nbest`]).
+///
+/// # Arguments
+///
+/// * `tokenizer` - The tokenizer.
+/// * `text` - The text.
+/// * `n`, `unique`, `threshold` - As `CoreTokenizer::tokenize_nbest_with`
+///   takes them.
+///
+/// # Returns
+///
+/// The bytes Java reads.
+pub(crate) fn nbest_of(
+    tokenizer: &CoreTokenizer,
     text: &str,
-    results: &[(Vec<lindera_binding::TokenView>, i64)],
+    n: usize,
+    unique: bool,
+    threshold: Option<i64>,
 ) -> NativeResult<Vec<u8>> {
-    let arrays = Packer::nbest(text, results)?;
-    let mut bytes = Vec::with_capacity(4 + arrays.iter().map(|a| 4 + a.len()).sum::<usize>());
-    let count = i32::try_from(arrays.len())
-        .map_err(|_| NativeError::new(code::RUNTIME, "too many results for Java"))?;
-    bytes.extend_from_slice(&count.to_le_bytes());
-    for array in &arrays {
-        let length = i32::try_from(array.len())
-            .map_err(|_| NativeError::new(code::RUNTIME, "a result is too large for Java"))?;
-        bytes.extend_from_slice(&length.to_le_bytes());
-        bytes.extend_from_slice(array);
-    }
-    if bytes.len() > i32::MAX as usize {
-        return Err(NativeError::new(
-            code::RUNTIME,
-            "the results are too large for Java",
-        ));
-    }
-    Ok(bytes)
+    tokenizer.tokenize_nbest_with(text, n, unique, threshold, |results| {
+        Packer::nbest(text, results)
+    })?
+}
+
+/// The tokens of each text of a batch, packed on the thread that tokenized
+/// the text ([`Packer::tokens`]): the threads of the batch share the
+/// packing too. The arrays of Java are made on the calling thread.
+///
+/// # Arguments
+///
+/// * `tokenizer` - The tokenizer.
+/// * `texts` - The texts.
+/// * `threads` - The most threads, or `None` for as many as the system has.
+///
+/// # Returns
+///
+/// The bytes of each text, in the order of the texts, or the failure of
+/// the first text that fails.
+pub(crate) fn tokens_batch(
+    tokenizer: &CoreTokenizer,
+    texts: &[&str],
+    threads: Option<NonZeroUsize>,
+) -> NativeResult<Vec<Vec<u8>>> {
+    tokenizer
+        .tokenize_batch_with(texts, threads, Packer::tokens)?
+        .into_iter()
+        .collect()
+}
+
+/// The surfaces of each text of a batch, packed on the threads, as
+/// [`tokens_batch`] packs the tokens.
+///
+/// # Arguments
+///
+/// * `tokenizer` - The tokenizer.
+/// * `texts` - The texts.
+/// * `threads` - The most threads, or `None` for as many as the system has.
+///
+/// # Returns
+///
+/// The bytes of each text, in the order of the texts.
+pub(crate) fn surfaces_batch(
+    tokenizer: &CoreTokenizer,
+    texts: &[&str],
+    threads: Option<NonZeroUsize>,
+) -> NativeResult<Vec<Vec<u8>>> {
+    tokenizer
+        .tokenize_batch_with(texts, threads, Packer::surfaces)?
+        .into_iter()
+        .collect()
+}
+
+/// The N best tokenizations of each text of a batch, packed on the
+/// threads, as [`tokens_batch`] packs the tokens.
+///
+/// # Arguments
+///
+/// * `tokenizer` - The tokenizer.
+/// * `texts` - The texts.
+/// * `n`, `unique`, `threshold` - As `CoreTokenizer::tokenize_nbest_batch_with`
+///   takes them.
+/// * `threads` - The most threads, or `None` for as many as the system has.
+///
+/// # Returns
+///
+/// The bytes of each text, in the order of the texts.
+pub(crate) fn nbest_batch(
+    tokenizer: &CoreTokenizer,
+    texts: &[&str],
+    n: usize,
+    unique: bool,
+    threshold: Option<i64>,
+    threads: Option<NonZeroUsize>,
+) -> NativeResult<Vec<Vec<u8>>> {
+    tokenizer
+        .tokenize_nbest_batch_with(texts, n, unique, threshold, threads, Packer::nbest)?
+        .into_iter()
+        .collect()
 }
 
 /// The texts of a batch: Java passes their UTF-8 in one array, and where
@@ -430,12 +532,11 @@ pub(crate) fn tokenizer_tokenize_surfaces<'local>(
     let text = utf8(env, &text, "text")?;
     // SAFETY: the Java library passes the address of a live tokenizer.
     let tokenizer = unsafe { borrow::<CoreTokenizer>(handle, "tokenizer") }?;
-    let bytes = Packer::surfaces(&text, &tokenizer.tokenize_surfaces(&text)?)?;
-    Ok(env.byte_array_from_slice(&bytes)?)
+    Ok(env.byte_array_from_slice(&surfaces_of(tokenizer, &text)?)?)
 }
 
 /// `Native.tokenizerTokenizeNBest(long, byte[], int, boolean, boolean,
-/// long)`: the N best tokenizations of a text ([`nbest_array`]).
+/// long)`: the N best tokenizations of a text ([`Packer::nbest`]).
 #[allow(clippy::too_many_arguments)]
 pub(crate) fn tokenizer_tokenize_nbest<'local>(
     env: &mut Env<'local>,
@@ -451,8 +552,7 @@ pub(crate) fn tokenizer_tokenize_nbest<'local>(
     let (n, threshold) = nbest_args(n, has_threshold, threshold)?;
     // SAFETY: the Java library passes the address of a live tokenizer.
     let tokenizer = unsafe { borrow::<CoreTokenizer>(handle, "tokenizer") }?;
-    let results = tokenizer.tokenize_nbest(&text, n, unique, threshold)?;
-    Ok(env.byte_array_from_slice(&nbest_array(&text, &results)?)?)
+    Ok(env.byte_array_from_slice(&nbest_of(tokenizer, &text, n, unique, threshold)?)?)
 }
 
 /// `Native.tokenizerTokenizeBatch(long, byte[], int[], int)`: the tokens of
@@ -470,13 +570,7 @@ pub(crate) fn tokenizer_tokenize_batch<'local>(
     let threads = threads_arg(max_threads)?;
     // SAFETY: the Java library passes the address of a live tokenizer.
     let tokenizer = unsafe { borrow::<CoreTokenizer>(handle, "tokenizer") }?;
-    let results = tokenizer.tokenize_batch(&texts, threads)?;
-    let arrays = texts
-        .iter()
-        .zip(&results)
-        .map(|(text, views)| Packer::tokens(text, views))
-        .collect::<NativeResult<Vec<_>>>()?;
-    byte_arrays(env, &arrays)
+    byte_arrays(env, &tokens_batch(tokenizer, &texts, threads)?)
 }
 
 /// `Native.tokenizerTokenizeSurfacesBatch(long, byte[], int[], int)`.
@@ -493,13 +587,7 @@ pub(crate) fn tokenizer_tokenize_surfaces_batch<'local>(
     let threads = threads_arg(max_threads)?;
     // SAFETY: the Java library passes the address of a live tokenizer.
     let tokenizer = unsafe { borrow::<CoreTokenizer>(handle, "tokenizer") }?;
-    let results = tokenizer.tokenize_surfaces_batch(&texts, threads)?;
-    let arrays = texts
-        .iter()
-        .zip(&results)
-        .map(|(text, views)| Packer::surfaces(text, views))
-        .collect::<NativeResult<Vec<_>>>()?;
-    byte_arrays(env, &arrays)
+    byte_arrays(env, &surfaces_batch(tokenizer, &texts, threads)?)
 }
 
 /// `Native.tokenizerTokenizeNBestBatch(long, byte[], int[], int, boolean,
@@ -523,13 +611,10 @@ pub(crate) fn tokenizer_tokenize_nbest_batch<'local>(
     let threads = threads_arg(max_threads)?;
     // SAFETY: the Java library passes the address of a live tokenizer.
     let tokenizer = unsafe { borrow::<CoreTokenizer>(handle, "tokenizer") }?;
-    let results = tokenizer.tokenize_nbest_batch(&texts, n, unique, threshold, threads)?;
-    let arrays = texts
-        .iter()
-        .zip(&results)
-        .map(|(text, views)| nbest_array(text, views))
-        .collect::<NativeResult<Vec<_>>>()?;
-    byte_arrays(env, &arrays)
+    byte_arrays(
+        env,
+        &nbest_batch(tokenizer, &texts, n, unique, threshold, threads)?,
+    )
 }
 
 #[cfg(test)]
@@ -567,5 +652,184 @@ mod tests {
                 .message()
                 .starts_with("the space penalty is not valid JSON: ")
         );
+    }
+}
+
+/// The packing of the tokens of lindera against the packing of the views it
+/// replaced, and the batches on threads against the calls for one text.
+#[cfg(all(test, feature = "embed-ipadic", feature = "dependency"))]
+mod with_ipadic {
+    use std::num::NonZeroUsize;
+
+    use lindera_binding::{CoreTokenizer, CoreTokenizerBuilder};
+    use serde_json::json;
+
+    use super::{nbest_batch, nbest_of, surfaces_batch, surfaces_of, tokens_batch, tokens_of};
+    use crate::pack::tests::reference;
+
+    /// The bytes of text a batch needs before it starts a second thread.
+    const TWO_THREADS: usize = 2 * 16 * 1024;
+
+    /// IPADIC, with nothing else.
+    fn plain() -> CoreTokenizer {
+        let mut builder = CoreTokenizerBuilder::new().unwrap();
+        builder.set_dictionary("embedded://ipadic");
+        builder.build().unwrap()
+    }
+
+    /// IPADIC with filters that move the offsets (NFKC, a mapping), join
+    /// tokens (positions of more than one), and write dependencies.
+    fn pipeline() -> CoreTokenizer {
+        let model = concat!(
+            env!("CARGO_MANIFEST_DIR"),
+            "/../resources/dependency/test_model_ipadic.bin"
+        );
+        let mut builder = CoreTokenizerBuilder::new().unwrap();
+        builder
+            .set_dictionary("embedded://ipadic")
+            .append_character_filter("unicode_normalize", &json!({"kind": "nfkc"}))
+            .append_character_filter("mapping", &json!({"mapping": {"リンデラ": "Lindera"}}))
+            // The dependency filter goes first: it refuses tokens joined.
+            .append_token_filter("japanese_dependency", &json!({"model": model}))
+            .append_token_filter(
+                "japanese_compound_word",
+                &json!({"tags": ["名詞,数", "名詞,接尾,助数詞"], "new_tag": "複合語"}),
+            );
+        builder.build().unwrap()
+    }
+
+    /// The lines of 坊っちゃん (314 KB), empty ones among them.
+    fn bocchan() -> Vec<String> {
+        let path = concat!(env!("CARGO_MANIFEST_DIR"), "/../resources/bocchan.txt");
+        let lines: Vec<String> = std::fs::read_to_string(path)
+            .unwrap()
+            .lines()
+            .map(str::to_string)
+            .collect();
+        assert!(lines.concat().len() > 8 * TWO_THREADS);
+        assert!(lines.iter().any(String::is_empty));
+        lines
+    }
+
+    /// Texts whose offsets move inside characters, outside the BMP, with
+    /// tokens joined and dependencies, and an empty one.
+    const EDGES: [&str; 5] = [
+        "😀関西国際空港と𠮷野家",
+        "㌔メートルの道を10個の荷物と歩いた。",
+        "リンデラは形態素解析器です。",
+        "",
+        "彼は本を読んだ。本を読んだ。",
+    ];
+
+    /// The first texts that make more than `TWO_THREADS` bytes.
+    fn enough<'a>(texts: &[&'a str]) -> Vec<&'a str> {
+        let mut size = 0;
+        let part: Vec<&str> = texts
+            .iter()
+            .copied()
+            .take_while(|text| {
+                let before = size;
+                size += text.len();
+                before <= TWO_THREADS
+            })
+            .collect();
+        assert!(part.concat().len() > TWO_THREADS, "too few texts");
+        part
+    }
+
+    #[test]
+    fn the_tokens_are_packed_as_their_views_were() {
+        let lines = bocchan();
+        let pipeline = pipeline();
+        let views: Vec<_> = EDGES
+            .iter()
+            .flat_map(|text| pipeline.tokenize(text).unwrap())
+            .collect();
+        assert!(
+            views.iter().any(|view| view.position_length > 1),
+            "no token is joined"
+        );
+        assert!(
+            views.iter().any(|view| view.dependency.is_some()),
+            "no dependency"
+        );
+        assert!(views.iter().any(|view| view.is_unknown), "no unknown word");
+
+        let edges_and_lines = EDGES
+            .iter()
+            .copied()
+            .chain(lines.iter().take(200).map(String::as_str));
+        let cases: Vec<(CoreTokenizer, Vec<&str>)> = vec![
+            (plain(), lines.iter().map(String::as_str).collect()),
+            (pipeline, edges_and_lines.collect()),
+        ];
+        for (tokenizer, texts) in &cases {
+            for text in texts {
+                assert_eq!(
+                    tokens_of(tokenizer, text).unwrap(),
+                    reference::tokens(text, &tokenizer.tokenize(text).unwrap()),
+                    "{text}"
+                );
+                assert_eq!(
+                    surfaces_of(tokenizer, text).unwrap(),
+                    reference::surfaces(text, &tokenizer.tokenize_surfaces(text).unwrap()),
+                    "{text}"
+                );
+            }
+            for text in texts.iter().take(300) {
+                assert_eq!(
+                    nbest_of(tokenizer, text, 3, true, Some(5000)).unwrap(),
+                    reference::nbest(
+                        text,
+                        &tokenizer.tokenize_nbest(text, 3, true, Some(5000)).unwrap()
+                    ),
+                    "{text}"
+                );
+            }
+        }
+    }
+
+    #[test]
+    fn a_batch_packs_each_text_as_a_call_for_it() {
+        let lines = bocchan();
+        let edges: Vec<&str> = EDGES.iter().copied().cycle().take(1200).collect();
+        let cases: Vec<(CoreTokenizer, Vec<&str>)> = vec![
+            (plain(), lines.iter().map(String::as_str).collect()),
+            (pipeline(), enough(&edges)),
+        ];
+        for (tokenizer, texts) in &cases {
+            let tokens: Vec<Vec<u8>> = texts
+                .iter()
+                .map(|text| tokens_of(tokenizer, text).unwrap())
+                .collect();
+            let surfaces: Vec<Vec<u8>> = texts
+                .iter()
+                .map(|text| surfaces_of(tokenizer, text).unwrap())
+                .collect();
+            let some = enough(texts);
+            let nbest: Vec<Vec<u8>> = some
+                .iter()
+                .map(|text| nbest_of(tokenizer, text, 3, true, Some(5000)).unwrap())
+                .collect();
+            for threads in [
+                None,
+                NonZeroUsize::new(1),
+                NonZeroUsize::new(2),
+                NonZeroUsize::new(8),
+            ] {
+                assert!(
+                    tokens_batch(tokenizer, texts, threads).unwrap() == tokens,
+                    "the tokens on {threads:?}"
+                );
+                assert!(
+                    surfaces_batch(tokenizer, texts, threads).unwrap() == surfaces,
+                    "the surfaces on {threads:?}"
+                );
+                assert!(
+                    nbest_batch(tokenizer, &some, 3, true, Some(5000), threads).unwrap() == nbest,
+                    "the N best on {threads:?}"
+                );
+            }
+        }
     }
 }

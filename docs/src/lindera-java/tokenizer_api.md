@@ -93,6 +93,8 @@ try (Dictionary dictionary = Dictionary.load("/path/to/lindera-ipadic");
 
 `NBestOptions.builder()` sets `unique(true)`, for results that never share their segmentation, and `costThreshold(long)`, which leaves out a result that costs more than the best by more than it. `BatchOptions.builder().maxThreads(int)` sets the number of threads of the library a batch runs on; 0, the default, is as many as the system has processors. A batch runs on the first tokenizer of the library, which keeps those threads, so the batches of one tokenizer take turns.
 
+The threads of a batch tokenize the texts and pack the tokens of each text into the bytes the Java library reads. The tokens are then made into Java values one text after the other, on the thread that called, so a batch is not the fastest way to tokenize many texts. With 1,024 texts of 144 characters on 32 processors, reading the surface and the details of every token, `tokenizeBatch` took about 25 ms, 1,024 calls of `tokenize` on one thread about 40 ms, and one tokenizer that 16 threads called `tokenize` on about 5.4 ms. Threads that share one `Tokenizer` are the way for many texts.
+
 ### Token
 
 | Member | What it is |

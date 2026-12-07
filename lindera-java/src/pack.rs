@@ -19,8 +19,10 @@
 //!       i32 length and UTF-8
 //! ```
 //!
-//! A result of the N best of a text starts with its cost, an `i64`, before
-//! its tokens. The surfaces of a text (`tokenizeSurfaces`) are:
+//! The N best results of a text are one array: an `i32` count, then each
+//! result as an `i32` length and its bytes, which start with its cost, an
+//! `i64`, before its tokens. The surfaces of a text (`tokenizeSurfaces`)
+//! are:
 //!
 //! ```text
 //! i32 count
@@ -30,8 +32,7 @@
 //! A number that does not fit an `i32`, or an array of more than
 //! `i32::MAX` bytes, fails: Java cannot index it.
 
-use lindera_binding::TokenView;
-use lindera_binding::token::SurfaceView;
+use lindera::token::{BunsetsuRole, Token, TokenDependency};
 
 use crate::error::{NativeError, NativeResult, code};
 
@@ -138,12 +139,41 @@ fn int(value: usize, what: &str) -> NativeResult<i32> {
     })
 }
 
+/// The fields of a token that come before its surface in the format.
+#[derive(Clone, Copy, Debug)]
+pub(crate) struct TokenHead<'d> {
+    /// Where the token starts in its text, in bytes.
+    pub(crate) byte_start: usize,
+    /// Where the token ends in its text (exclusive), in bytes.
+    pub(crate) byte_end: usize,
+    /// The position of the token among the tokens.
+    pub(crate) position: usize,
+    /// The number of positions the token spans.
+    pub(crate) position_length: usize,
+    /// The ID of the word in the dictionary.
+    pub(crate) word_id: u32,
+    /// Whether the word is unknown to the dictionary.
+    pub(crate) unknown: bool,
+    /// The dependency the filter wrote, if any.
+    pub(crate) dependency: Option<&'d TokenDependency>,
+}
+
 /// The bytes of the tokens of a text.
+///
+/// It packs the tokens of lindera as they are, on the thread that tokenized
+/// them (the threads of a batch pack their texts): each string is copied
+/// once, into the bytes, and no token is turned into owned strings first.
 pub(crate) struct Packer {
     bytes: Vec<u8>,
 }
 
 impl Packer {
+    fn with_capacity(capacity: usize) -> Self {
+        Self {
+            bytes: Vec::with_capacity(capacity),
+        }
+    }
+
     fn put_i32(&mut self, value: i32) {
         self.bytes.extend_from_slice(&value.to_le_bytes());
     }
@@ -160,60 +190,186 @@ impl Packer {
         Ok(())
     }
 
+    /// Room for an `i32` that is known later, which [`Self::fill`] writes.
+    ///
+    /// # Returns
+    ///
+    /// Where the room is.
+    fn room(&mut self) -> usize {
+        let at = self.bytes.len();
+        self.put_i32(0);
+        at
+    }
+
+    /// Writes a number into the room made at `at`.
+    fn fill(&mut self, at: usize, value: usize, what: &str) -> NativeResult<()> {
+        let value = int(value, what)?;
+        self.bytes[at..at + 4].copy_from_slice(&value.to_le_bytes());
+        Ok(())
+    }
+
     /// The tokens of a text, with the UTF-16 offsets in that text.
-    pub(crate) fn tokens(text: &str, views: &[TokenView]) -> NativeResult<Vec<u8>> {
-        Self::tokens_at(&mut Utf16Offsets::new(text), views, None)
+    ///
+    /// It is a plain function, which a call for one text and the threads of
+    /// a batch share, so that the loop over the tokens is compiled once.
+    ///
+    /// # Arguments
+    ///
+    /// * `text` - The text, as it was tokenized.
+    /// * `tokens` - Its tokens.
+    ///
+    /// # Returns
+    ///
+    /// The bytes, or the failure of a number Java cannot hold.
+    #[inline(never)]
+    pub(crate) fn tokens(text: &str, tokens: Vec<Token<'_>>) -> NativeResult<Vec<u8>> {
+        let mut packer = Self::with_capacity(4 + tokens.len() * 96);
+        packer.token_list(&mut Utf16Offsets::new(text), tokens)?;
+        packer.finish()
     }
 
-    /// The N best results of a text, an array each, with the offsets of
-    /// one table of the text.
-    pub(crate) fn nbest(
-        text: &str,
-        results: &[(Vec<TokenView>, i64)],
-    ) -> NativeResult<Vec<Vec<u8>>> {
+    /// The N best results of a text as one array: the number of results,
+    /// then each as its length and its bytes, which start with its cost.
+    /// The results share one table of the offsets of the text.
+    ///
+    /// # Arguments
+    ///
+    /// * `text` - The text, as it was tokenized.
+    /// * `results` - The tokens and the cost of each result, best first.
+    ///
+    /// # Returns
+    ///
+    /// The bytes, or the failure of a number Java cannot hold.
+    #[inline(never)]
+    pub(crate) fn nbest(text: &str, results: Vec<(Vec<Token<'_>>, i64)>) -> NativeResult<Vec<u8>> {
+        let tokens: usize = results.iter().map(|(tokens, _)| tokens.len()).sum();
+        let mut packer = Self::with_capacity(4 + results.len() * 16 + tokens * 96);
         let mut offsets = Utf16Offsets::new(text);
-        results
-            .iter()
-            .map(|(views, cost)| Self::tokens_at(&mut offsets, views, Some(*cost)))
-            .collect()
-    }
-
-    /// The tokens of a text, with its offsets, after a cost for a result of
-    /// the N best.
-    fn tokens_at(
-        offsets: &mut Utf16Offsets<'_>,
-        views: &[TokenView],
-        cost: Option<i64>,
-    ) -> NativeResult<Vec<u8>> {
-        let mut packer = Packer {
-            bytes: Vec::with_capacity(16 + views.len() * 96),
-        };
-        if let Some(cost) = cost {
+        packer.put_usize(results.len(), "number of results")?;
+        for (tokens, cost) in results {
+            let length = packer.room();
             packer.bytes.extend_from_slice(&cost.to_le_bytes());
-        }
-        packer.put_usize(views.len(), "number of tokens")?;
-        for view in views {
-            packer.token(view, offsets)?;
+            packer.token_list(&mut offsets, tokens)?;
+            let written = packer.bytes.len() - length - 4;
+            packer.fill(length, written, "length of a result")?;
         }
         packer.finish()
     }
 
     /// The surfaces of the tokens of a text.
-    pub(crate) fn surfaces(text: &str, views: &[SurfaceView]) -> NativeResult<Vec<u8>> {
-        let mut packer = Packer {
-            bytes: Vec::with_capacity(8 + views.len() * 32),
-        };
+    ///
+    /// # Arguments
+    ///
+    /// * `text` - The text, as it was tokenized.
+    /// * `tokens` - Its tokens, whose details are not read.
+    ///
+    /// # Returns
+    ///
+    /// The bytes, or the failure of a number Java cannot hold.
+    #[inline(never)]
+    pub(crate) fn surfaces(text: &str, tokens: Vec<Token<'_>>) -> NativeResult<Vec<u8>> {
+        let mut packer = Self::with_capacity(4 + tokens.len() * 32);
         let mut offsets = Utf16Offsets::new(text);
-        packer.put_usize(views.len(), "number of tokens")?;
-        for view in views {
-            let (start, end) = offsets.range(view.byte_start, view.byte_end);
-            packer.put_usize(start, "offset")?;
-            packer.put_usize(end, "offset")?;
-            packer.put_usize(view.byte_start, "byte offset")?;
-            packer.put_usize(view.byte_end, "byte offset")?;
-            packer.put_text(&view.surface, "surface length")?;
+        packer.put_usize(tokens.len(), "number of tokens")?;
+        for token in &tokens {
+            packer.surface(
+                &mut offsets,
+                &token.surface,
+                token.byte_start,
+                token.byte_end,
+            )?;
         }
         packer.finish()
+    }
+
+    /// The number of tokens, then each token.
+    fn token_list(
+        &mut self,
+        offsets: &mut Utf16Offsets<'_>,
+        tokens: Vec<Token<'_>>,
+    ) -> NativeResult<()> {
+        self.put_usize(tokens.len(), "number of tokens")?;
+        for mut token in tokens {
+            let head = TokenHead {
+                byte_start: token.byte_start,
+                byte_end: token.byte_end,
+                position: token.position,
+                position_length: token.position_length,
+                word_id: token.word_id.id(),
+                unknown: token.word_id.is_unknown(),
+                dependency: token.dependency(),
+            };
+            self.head(&head, &token.surface, offsets)?;
+            // The details are read after the surface is written: reading
+            // them borrows the token mutably.
+            self.details(token.details_iter())?;
+        }
+        Ok(())
+    }
+
+    /// A surface with its offsets, as the surfaces of a text have it.
+    fn surface(
+        &mut self,
+        offsets: &mut Utf16Offsets<'_>,
+        surface: &str,
+        byte_start: usize,
+        byte_end: usize,
+    ) -> NativeResult<()> {
+        let (start, end) = offsets.range(byte_start, byte_end);
+        self.put_usize(start, "offset")?;
+        self.put_usize(end, "offset")?;
+        self.put_usize(byte_start, "byte offset")?;
+        self.put_usize(byte_end, "byte offset")?;
+        self.put_text(surface, "surface length")
+    }
+
+    /// A token up to and including its surface.
+    fn head(
+        &mut self,
+        head: &TokenHead<'_>,
+        surface: &str,
+        offsets: &mut Utf16Offsets<'_>,
+    ) -> NativeResult<()> {
+        let (start, end) = offsets.range(head.byte_start, head.byte_end);
+        self.put_usize(start, "offset")?;
+        self.put_usize(end, "offset")?;
+        self.put_usize(head.byte_start, "byte offset")?;
+        self.put_usize(head.byte_end, "byte offset")?;
+        self.put_usize(head.position, "position")?;
+        self.put_usize(head.position_length, "position length")?;
+        self.put_i32(head.word_id as i32);
+        let mut flags = 0;
+        if head.unknown {
+            flags |= UNKNOWN;
+        }
+        if head.dependency.is_some() {
+            flags |= DEPENDENCY;
+        }
+        self.bytes.push(flags);
+        if let Some(dependency) = head.dependency {
+            self.put_i32(dependency.sentence as i32);
+            self.put_i32(dependency.bunsetsu as i32);
+            self.put_i32(dependency.head.map_or(-1, |head| head as i32));
+            self.bytes.push(role_code(dependency.role));
+            self.bytes
+                .extend_from_slice(&dependency.score.to_le_bytes());
+        }
+        self.put_text(surface, "surface length")
+    }
+
+    /// The details of a token: their number and the length of their bytes,
+    /// which are known once they are written, then each detail.
+    fn details<'s>(&mut self, details: impl Iterator<Item = &'s str>) -> NativeResult<()> {
+        let count = self.room();
+        let length = self.room();
+        let mut number = 0;
+        for detail in details {
+            self.put_text(detail, "detail length")?;
+            number += 1;
+        }
+        self.fill(count, number, "number of details")?;
+        let written = self.bytes.len() - length - 4;
+        self.fill(length, written, "length of the details")
     }
 
     /// The bytes, unless Java cannot hold them.
@@ -229,58 +385,22 @@ impl Packer {
         }
         Ok(self.bytes)
     }
-
-    fn token(&mut self, view: &TokenView, offsets: &mut Utf16Offsets<'_>) -> NativeResult<()> {
-        let (start, end) = offsets.range(view.byte_start, view.byte_end);
-        self.put_usize(start, "offset")?;
-        self.put_usize(end, "offset")?;
-        self.put_usize(view.byte_start, "byte offset")?;
-        self.put_usize(view.byte_end, "byte offset")?;
-        self.put_usize(view.position, "position")?;
-        self.put_usize(view.position_length, "position length")?;
-        self.put_i32(view.word_id as i32);
-        let mut flags = 0;
-        if view.is_unknown {
-            flags |= UNKNOWN;
-        }
-        if view.dependency.is_some() {
-            flags |= DEPENDENCY;
-        }
-        self.bytes.push(flags);
-        if let Some(dependency) = &view.dependency {
-            self.put_i32(dependency.sentence as i32);
-            self.put_i32(dependency.bunsetsu as i32);
-            self.put_i32(dependency.head.map_or(-1, |head| head as i32));
-            self.bytes.push(role_code(dependency.role()));
-            self.bytes
-                .extend_from_slice(&dependency.score.to_le_bytes());
-        }
-        self.put_text(&view.surface, "surface length")?;
-        self.put_usize(view.details.len(), "number of details")?;
-        let length: usize = view.details.iter().map(|detail| 4 + detail.len()).sum();
-        self.put_usize(length, "length of the details")?;
-        for detail in &view.details {
-            self.put_text(detail, "detail length")?;
-        }
-        Ok(())
-    }
 }
 
 /// The code of a role of a token in its bunsetsu: the ordinal of
 /// `dev.lindera.BunsetsuRole`.
-fn role_code(role: &str) -> u8 {
+fn role_code(role: BunsetsuRole) -> u8 {
     match role {
-        "head" => 0,
-        "function" => 1,
-        "head_function" => 2,
-        _ => 3,
+        BunsetsuRole::Head => 0,
+        BunsetsuRole::Function => 1,
+        BunsetsuRole::HeadAndFunction => 2,
+        BunsetsuRole::Other => 3,
     }
 }
 
 #[cfg(test)]
-mod tests {
-    use lindera::token::BunsetsuRole;
-    use lindera_binding::DependencyView;
+pub(crate) mod tests {
+    use lindera::token::{BunsetsuRole, TokenDependency};
 
     use super::*;
 
@@ -351,18 +471,30 @@ mod tests {
         assert_eq!(offsets.range(6, 3), (2, 2));
     }
 
-    fn view(surface: &str, byte_start: usize, details: &[&str]) -> TokenView {
-        TokenView {
-            surface: surface.to_string(),
+    /// The fields of a token of the tests, before its surface.
+    fn head(byte_start: usize, surface: &str) -> TokenHead<'static> {
+        TokenHead {
             byte_start,
             byte_end: byte_start + surface.len(),
             position: 7,
             position_length: 2,
             word_id: u32::MAX - 1,
-            is_unknown: true,
-            details: details.iter().map(|detail| detail.to_string()).collect(),
+            unknown: true,
             dependency: None,
         }
+    }
+
+    /// Packs tokens as [`Packer::tokens`] does, through the same steps,
+    /// without a dictionary.
+    fn pack(text: &str, tokens: &[(&str, TokenHead<'_>, &[&str])]) -> Vec<u8> {
+        let mut packer = Packer::with_capacity(0);
+        let mut offsets = Utf16Offsets::new(text);
+        packer.put_usize(tokens.len(), "number of tokens").unwrap();
+        for (surface, head, details) in tokens {
+            packer.head(head, surface, &mut offsets).unwrap();
+            packer.details(details.iter().copied()).unwrap();
+        }
+        packer.finish().unwrap()
     }
 
     /// Reads the format the way the Java library does.
@@ -375,6 +507,11 @@ mod tests {
         fn i32(&mut self) -> i32 {
             let value = i32::from_le_bytes(self.bytes[self.at..self.at + 4].try_into().unwrap());
             self.at += 4;
+            value
+        }
+        fn i64(&mut self) -> i64 {
+            let value = i64::from_le_bytes(self.bytes[self.at..self.at + 8].try_into().unwrap());
+            self.at += 8;
             value
         }
         fn u8(&mut self) -> u8 {
@@ -396,16 +533,22 @@ mod tests {
     #[test]
     fn the_tokens_of_a_text_in_the_format() {
         let text = "𠮷野家";
-        let mut second = view("野家", 4, &[]);
-        second.is_unknown = false;
-        second.dependency = Some(DependencyView {
+        let dependency = TokenDependency {
             sentence: 1,
             bunsetsu: 2,
             head: None,
             role: BunsetsuRole::HeadAndFunction,
             score: 0.25,
-        });
-        let bytes = Packer::tokens(text, &[view("𠮷", 0, &["名詞", "*"]), second]).unwrap();
+        };
+        let second = TokenHead {
+            unknown: false,
+            dependency: Some(&dependency),
+            ..head(4, "野家")
+        };
+        let bytes = pack(
+            text,
+            &[("𠮷", head(0, "𠮷"), &["名詞", "*"]), ("野家", second, &[])],
+        );
         let mut reader = Reader {
             bytes: &bytes,
             at: 0,
@@ -439,25 +582,18 @@ mod tests {
             BunsetsuRole::HeadAndFunction,
             BunsetsuRole::Other,
         ];
-        let codes: Vec<u8> = roles.iter().map(|role| role_code(role.as_str())).collect();
+        let codes: Vec<u8> = roles.into_iter().map(role_code).collect();
         assert_eq!(codes, vec![0, 1, 2, 3]);
     }
 
     #[test]
     fn the_surfaces_of_a_text_in_the_format() {
-        let views = [
-            SurfaceView {
-                surface: "𠮷".into(),
-                byte_start: 0,
-                byte_end: 4,
-            },
-            SurfaceView {
-                surface: "野".into(),
-                byte_start: 4,
-                byte_end: 7,
-            },
-        ];
-        let bytes = Packer::surfaces("𠮷野", &views).unwrap();
+        let mut packer = Packer::with_capacity(0);
+        let mut offsets = Utf16Offsets::new("𠮷野");
+        packer.put_usize(2, "number of tokens").unwrap();
+        packer.surface(&mut offsets, "𠮷", 0, 4).unwrap();
+        packer.surface(&mut offsets, "野", 4, 7).unwrap();
+        let bytes = packer.finish().unwrap();
         let mut reader = Reader {
             bytes: &bytes,
             at: 0,
@@ -473,23 +609,141 @@ mod tests {
     }
 
     #[test]
-    fn each_result_of_the_n_best_starts_with_its_cost() {
-        let results = vec![(vec![view("𠮷", 0, &[])], 7_000_000_000), (vec![], -3)];
-        let arrays = Packer::nbest("𠮷", &results).unwrap();
-        assert_eq!(arrays.len(), 2);
-        assert_eq!(arrays[0][..8], 7_000_000_000i64.to_le_bytes());
-        assert_eq!(arrays[0][8..12], 1i32.to_le_bytes());
+    fn the_n_best_results_have_their_count_their_lengths_and_their_costs() {
+        // Results without tokens need no dictionary: the frame alone.
+        let bytes =
+            Packer::nbest("𠮷", vec![(Vec::new(), 7_000_000_000), (Vec::new(), -3)]).unwrap();
+        let mut reader = Reader {
+            bytes: &bytes,
+            at: 0,
+        };
+        assert_eq!(reader.i32(), 2);
+        assert_eq!(reader.i32(), 8 + 4);
+        assert_eq!(reader.i64(), 7_000_000_000);
+        assert_eq!(reader.i32(), 0);
+        assert_eq!(reader.i32(), 8 + 4);
+        assert_eq!(reader.i64(), -3);
+        assert_eq!(reader.i32(), 0);
+        assert_eq!(reader.at, bytes.len());
         assert_eq!(
-            arrays[1],
-            [(-3i64).to_le_bytes().as_slice(), &0i32.to_le_bytes()].concat()
+            Packer::nbest("", Vec::new()).unwrap(),
+            0i32.to_le_bytes().to_vec()
         );
     }
 
     #[test]
     fn no_tokens() {
         assert_eq!(
-            Packer::tokens("", &[]).unwrap(),
+            Packer::tokens("", Vec::new()).unwrap(),
             0i32.to_le_bytes().to_vec()
         );
+        assert_eq!(
+            Packer::surfaces("", Vec::new()).unwrap(),
+            0i32.to_le_bytes().to_vec()
+        );
+    }
+
+    /// The packing of the views of lindera-binding, as the layer packed
+    /// them before it packed the tokens: the reference the tests with a
+    /// dictionary compare the bytes with.
+    #[cfg(all(feature = "embed-ipadic", feature = "dependency"))]
+    pub(crate) mod reference {
+        use lindera_binding::TokenView;
+        use lindera_binding::token::SurfaceView;
+
+        use super::super::Utf16Offsets;
+
+        fn i32(bytes: &mut Vec<u8>, value: usize) {
+            bytes.extend_from_slice(&i32::try_from(value).unwrap().to_le_bytes());
+        }
+
+        fn put_text(bytes: &mut Vec<u8>, text: &str) {
+            i32(bytes, text.len());
+            bytes.extend_from_slice(text.as_bytes());
+        }
+
+        fn role(role: &str) -> u8 {
+            match role {
+                "head" => 0,
+                "function" => 1,
+                "head_function" => 2,
+                _ => 3,
+            }
+        }
+
+        fn token_list(bytes: &mut Vec<u8>, offsets: &mut Utf16Offsets<'_>, views: &[TokenView]) {
+            i32(bytes, views.len());
+            for view in views {
+                let (start, end) = offsets.range(view.byte_start, view.byte_end);
+                for value in [
+                    start,
+                    end,
+                    view.byte_start,
+                    view.byte_end,
+                    view.position,
+                    view.position_length,
+                ] {
+                    i32(bytes, value);
+                }
+                bytes.extend_from_slice(&(view.word_id as i32).to_le_bytes());
+                bytes.push(
+                    u8::from(view.is_unknown) | if view.dependency.is_some() { 2 } else { 0 },
+                );
+                if let Some(dependency) = &view.dependency {
+                    bytes.extend_from_slice(&(dependency.sentence as i32).to_le_bytes());
+                    bytes.extend_from_slice(&(dependency.bunsetsu as i32).to_le_bytes());
+                    bytes.extend_from_slice(
+                        &dependency.head.map_or(-1, |head| head as i32).to_le_bytes(),
+                    );
+                    bytes.push(role(dependency.role()));
+                    bytes.extend_from_slice(&dependency.score.to_le_bytes());
+                }
+                put_text(bytes, &view.surface);
+                i32(bytes, view.details.len());
+                i32(
+                    bytes,
+                    view.details.iter().map(|detail| 4 + detail.len()).sum(),
+                );
+                for detail in &view.details {
+                    put_text(bytes, detail);
+                }
+            }
+        }
+
+        /// The bytes of the tokens of a text.
+        pub(crate) fn tokens(text: &str, views: &[TokenView]) -> Vec<u8> {
+            let mut bytes = Vec::new();
+            token_list(&mut bytes, &mut Utf16Offsets::new(text), views);
+            bytes
+        }
+
+        /// The bytes of the N best results of a text.
+        pub(crate) fn nbest(text: &str, results: &[(Vec<TokenView>, i64)]) -> Vec<u8> {
+            let mut offsets = Utf16Offsets::new(text);
+            let mut bytes = Vec::new();
+            i32(&mut bytes, results.len());
+            for (views, cost) in results {
+                let mut result = cost.to_le_bytes().to_vec();
+                token_list(&mut result, &mut offsets, views);
+                i32(&mut bytes, result.len());
+                bytes.extend_from_slice(&result);
+            }
+            bytes
+        }
+
+        /// The bytes of the surfaces of a text.
+        pub(crate) fn surfaces(text: &str, views: &[SurfaceView]) -> Vec<u8> {
+            let mut offsets = Utf16Offsets::new(text);
+            let mut bytes = Vec::new();
+            i32(&mut bytes, views.len());
+            for view in views {
+                let (start, end) = offsets.range(view.byte_start, view.byte_end);
+                for value in [start, end, view.byte_start, view.byte_end] {
+                    i32(&mut bytes, value);
+                }
+                put_text(&mut bytes, &view.surface);
+            }
+            bytes
+        }
     }
 }

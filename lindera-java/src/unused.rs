@@ -8,7 +8,7 @@ use std::fs;
 use std::path::Path;
 
 /// The functions the layer does not call, by their file, and why.
-const UNUSED: [(&str, &str, &str); 27] = [
+const UNUSED: [(&str, &str, &str); 29] = [
     (
         "argument.rs",
         "argument_too_deep_message",
@@ -74,7 +74,7 @@ const UNUSED: [(&str, &str, &str); 27] = [
     (
         "token.rs",
         "from_dependency",
-        "CoreTokenizer makes the views of the tokens",
+        "the layer packs the tokens of lindera, and makes no views",
     ),
     ("token.rs", "from_token", "as from_dependency"),
     (
@@ -104,16 +104,14 @@ const UNUSED: [(&str, &str, &str); 27] = [
     ),
     (
         "tokenizer.rs",
-        "tokenize_with",
-        "the layer packs the views of the tokens; packing the tokens themselves, on the threads of a batch, as the C API does, is Issue 1581",
+        "tokenize",
+        "the layer packs the tokens of lindera into the bytes Java reads, with the methods that hand them to a function, on the threads of a batch; the views are for bindings that make a value of each field",
     ),
-    ("tokenizer.rs", "tokenize_nbest_with", "as tokenize_with"),
-    ("tokenizer.rs", "tokenize_batch_with", "as tokenize_with"),
-    (
-        "tokenizer.rs",
-        "tokenize_nbest_batch_with",
-        "as tokenize_with",
-    ),
+    ("tokenizer.rs", "tokenize_surfaces", "as tokenize"),
+    ("tokenizer.rs", "tokenize_nbest", "as tokenize"),
+    ("tokenizer.rs", "tokenize_batch", "as tokenize"),
+    ("tokenizer.rs", "tokenize_surfaces_batch", "as tokenize"),
+    ("tokenizer.rs", "tokenize_nbest_batch", "as tokenize"),
     (
         "trainer.rs",
         "max_iter",
