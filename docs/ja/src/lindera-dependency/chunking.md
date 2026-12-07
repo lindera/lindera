@@ -108,7 +108,7 @@ bytes: 309775
 | `--threads` | CPU の数 | スレッドの数 |
 | `--sentences-only` | 無効 | 文だけで学習する。[文から作るテキスト](#文で終わらないテキスト)を足さない |
 
-Rust からは、`lindera_dependency::training::train_chunker_file`（feature `train`）が同じ手順で学習します。設定は `ChunkerFileOptions` に入れ、その既定はコマンドの既定と同じです。コマンドもこの関数を呼ぶので、同じ設定なら同じバイト列になります。戻り値は、コマンドが表示する要約です。
+Rust からは、`lindera_dependency::training::train_chunker_file`（feature `train`）が同じ手順で学習します。設定は `ChunkerFileOptions` に入れ、その既定はコマンドの既定と同じです。コマンドもこの関数を呼ぶので、同じ設定なら同じバイト列になります。戻り値は、コマンドが表示する要約です。Python・Node.js・Ruby・PHP のバインディングも、この関数で学習します。各バインディングの学習のページ（たとえば [Python](../lindera-python/training.md#係り受けのモデルの学習)）を見てください。
 
 `chunk` は、モデルでファイルの形態素を区切り直します。[`evaluate`](./evaluation.md) で正解と比べるためのものです。
 

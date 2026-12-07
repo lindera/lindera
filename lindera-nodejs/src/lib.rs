@@ -41,6 +41,8 @@ pub mod util;
 pub mod test_hooks;
 
 #[cfg(feature = "train")]
+pub mod dependency_trainer;
+#[cfg(feature = "train")]
 pub mod trainer;
 
 /// Returns the version of the lindera-nodejs package.

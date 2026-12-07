@@ -72,6 +72,29 @@ class ArgumentTypesTest extends TestCase
                 'Trainer::train($elastic_net_l1_ratio)' => static fn(mixed $v) => Lindera\Trainer::train($missing, $missing, $missing, $missing, $missing, $missing, $missing, elastic_net_l1_ratio: $v),
                 'Trainer::train($eta)' => static fn(mixed $v) => Lindera\Trainer::train($missing, $missing, $missing, $missing, $missing, $missing, $missing, eta: $v),
                 'Trainer::export($metadata)' => static fn(mixed $v) => Lindera\Trainer::export($missing, $missing, $v),
+                'Trainer::trainChunker($dictionary)' => static fn(mixed $v) => Lindera\Trainer::trainChunker($missing, $missing, dictionary: $v),
+                'Trainer::trainChunker($template)' => static fn(mixed $v) => Lindera\Trainer::trainChunker($missing, $missing, template: $v),
+                'Trainer::trainChunker($columns)' => static fn(mixed $v) => Lindera\Trainer::trainChunker($missing, $missing, columns: $v),
+                'Trainer::trainChunker($regularization)' => static fn(mixed $v) => Lindera\Trainer::trainChunker($missing, $missing, regularization: $v),
+                'Trainer::trainChunker($lambda)' => static fn(mixed $v) => Lindera\Trainer::trainChunker($missing, $missing, lambda: $v),
+                'Trainer::trainChunker($max_iterations)' => static fn(mixed $v) => Lindera\Trainer::trainChunker($missing, $missing, max_iterations: $v),
+                'Trainer::trainChunker($eta)' => static fn(mixed $v) => Lindera\Trainer::trainChunker($missing, $missing, eta: $v),
+                'Trainer::trainChunker($threads)' => static fn(mixed $v) => Lindera\Trainer::trainChunker($missing, $missing, threads: $v),
+                'Trainer::trainChunker($sentences_only)' => static fn(mixed $v) => Lindera\Trainer::trainChunker($missing, $missing, sentences_only: $v),
+                'Trainer::trainParser($chunker)' => static fn(mixed $v) => Lindera\Trainer::trainParser($missing, $missing, chunker: $v),
+                'Trainer::trainParser($dictionary)' => static fn(mixed $v) => Lindera\Trainer::trainParser($missing, $missing, dictionary: $v),
+                'Trainer::trainParser($features)' => static fn(mixed $v) => Lindera\Trainer::trainParser($missing, $missing, features: $v),
+                'Trainer::trainParser($algorithm)' => static fn(mixed $v) => Lindera\Trainer::trainParser($missing, $missing, algorithm: $v),
+                'Trainer::trainParser($cost)' => static fn(mixed $v) => Lindera\Trainer::trainParser($missing, $missing, cost: $v),
+                'Trainer::trainParser($iterations)' => static fn(mixed $v) => Lindera\Trainer::trainParser($missing, $missing, iterations: $v),
+                'Trainer::trainParser($averaged)' => static fn(mixed $v) => Lindera\Trainer::trainParser($missing, $missing, averaged: $v),
+                'Trainer::trainParser($pairs)' => static fn(mixed $v) => Lindera\Trainer::trainParser($missing, $missing, pairs: $v),
+                'Trainer::trainParser($min_support)' => static fn(mixed $v) => Lindera\Trainer::trainParser($missing, $missing, min_support: $v),
+                'Trainer::trainParser($bits)' => static fn(mixed $v) => Lindera\Trainer::trainParser($missing, $missing, bits: $v),
+                'Trainer::trainParser($min_count)' => static fn(mixed $v) => Lindera\Trainer::trainParser($missing, $missing, min_count: $v),
+                'Trainer::trainParser($pair_threshold)' => static fn(mixed $v) => Lindera\Trainer::trainParser($missing, $missing, pair_threshold: $v),
+                'Trainer::trainParser($quantization)' => static fn(mixed $v) => Lindera\Trainer::trainParser($missing, $missing, quantization: $v),
+                'Trainer::trainParser($seed)' => static fn(mixed $v) => Lindera\Trainer::trainParser($missing, $missing, seed: $v),
             ];
         }
         return $calls;
@@ -190,8 +213,12 @@ class ArgumentTypesTest extends TestCase
                 $call(null);
             } catch (\ValueError $e) {
                 // Trainer, build and buildUser take their arguments, then
-                // reject the missing files.
-                if (!str_contains($e->getMessage(), 'does not exist')) {
+                // reject the missing files: "does not exist", or "cannot
+                // open" from the training of a dependency model (#1544).
+                if (
+                    !str_contains($e->getMessage(), 'does not exist')
+                    && !str_contains($e->getMessage(), 'cannot open')
+                ) {
                     $failures[] = "{$key} <- null: ValueError: " . $e->getMessage();
                 }
             } catch (\Throwable $e) {

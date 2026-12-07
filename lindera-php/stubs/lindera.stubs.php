@@ -309,6 +309,10 @@ class Trainer
     public static function export(string $model, string $output, ?string $metadata = null): void {}
 
     public static function train(string $seed, string $corpus, string $char_def, string $unk_def, string $feature_def, string $rewrite_def, string $output, ?float $lambda = null, ?int $max_iter = null, ?int $max_threads = null, ?string $regularization = null, ?float $elastic_net_l1_ratio = null, ?float $eta = null): void {}
+
+    public static function trainChunker(string $input, string $output, ?string $dictionary = null, ?string $template = null, ?string $columns = null, ?string $regularization = null, ?float $lambda = null, ?int $max_iterations = null, ?float $eta = null, ?int $threads = null, ?bool $sentences_only = null): void {}
+
+    public static function trainParser(string $input, string $output, ?string $chunker = null, ?string $dictionary = null, ?string $features = null, ?string $algorithm = null, ?float $cost = null, ?int $iterations = null, ?bool $averaged = null, ?string $pairs = null, ?int $min_support = null, ?int $bits = null, ?int $min_count = null, ?float $pair_threshold = null, ?string $quantization = null, ?int $seed = null): void {}
 }
 
 class UserDictionary implements \Stringable

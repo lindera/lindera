@@ -994,6 +994,64 @@ export interface TokenDependency {
  */
 export declare function train(options: TrainOptions): void
 
+/**
+ * Trains the chunker of a dependency model on a file of training data and
+ * writes a model file with it, as `lindera dependency train-chunker` does,
+ * printing the summary to the standard error.
+ *
+ * # Arguments
+ *
+ * * `options` - The files and the settings.
+ *
+ * # Returns
+ *
+ * Nothing, or an `InvalidArg` error for a setting that is not accepted
+ * (before any file is read), or a `GenericFailure` error for a file that
+ * cannot be read or written or training data that cannot be trained on.
+ */
+export declare function trainChunker(options: TrainChunkerOptions): void
+
+/** Options for training the chunker of a dependency model. */
+export interface TrainChunkerOptions {
+  /** Training data in the lattice format, with the bunsetsu. */
+  input: string
+  /** The model file to write. */
+  output: string
+  /**
+   * The dictionary the model is for: `"ipadic"` (default), `"unidic"`,
+   * `"unidic-cwj"` or `"unidic-csj"`.
+   */
+  dictionary?: string
+  /** A file with the template (default: the one of the dictionary). */
+  template?: string
+  /**
+   * The columns the template reads, as `"surface,pos,cform"` (default:
+   * those of the dictionary).
+   */
+  columns?: string
+  /** `"l1"` (default) or `"l2"`. */
+  regularization?: string
+  /**
+   * The regularization coefficient, finite and >= 0 (default: the one of
+   * the dictionary).
+   */
+  lambda?: number
+  /**
+   * The largest number of iterations, an integer of 1 or more (default:
+   * 1000).
+   */
+  maxIterations?: number
+  /** The tolerance of the convergence test, finite and >= 0. */
+  eta?: number
+  /** The number of threads, an integer of 1 or more (default: the CPUs). */
+  threads?: number
+  /**
+   * Train on the sentences alone, without the texts made from them
+   * (default: `false`).
+   */
+  sentencesOnly?: boolean
+}
+
 /** Options for training a CRF model. */
 export interface TrainOptions {
   /** Path to the seed lexicon file (CSV format). */
@@ -1044,6 +1102,75 @@ export interface TrainOptions {
    * test.
    */
   eta?: number
+}
+
+/**
+ * Trains the parser of a dependency model on a file of training data and
+ * writes a model file with it, as `lindera dependency train-parser` does:
+ * the parser is added to the model file of the chunker when one is given.
+ * Prints the summary to the standard error.
+ *
+ * # Arguments
+ *
+ * * `options` - The files and the settings.
+ *
+ * # Returns
+ *
+ * Nothing, or an `InvalidArg` error for a setting that is not accepted
+ * (before any file is read) or a model file of a chunker for another
+ * dictionary or without a chunker, or a `GenericFailure` error for a file
+ * that cannot be read or written or training data that cannot be trained
+ * on.
+ */
+export declare function trainParser(options: TrainParserOptions): void
+
+/** Options for training the parser of a dependency model. */
+export interface TrainParserOptions {
+  /** Training data in the lattice format, with the head of every bunsetsu. */
+  input: string
+  /** The model file to write. */
+  output: string
+  /**
+   * The model file of a chunker for the same dictionary, which the model
+   * file written starts from (default: a model file with the parser
+   * alone).
+   */
+  chunker?: string
+  /**
+   * The dictionary the model is for: `"ipadic"` (default), `"unidic"`,
+   * `"unidic-cwj"` or `"unidic-csj"`.
+   */
+  dictionary?: string
+  /** The groups of features (default: every group but `agree`). */
+  features?: string
+  /**
+   * `"dcd"` (dual coordinate descent, default) or `"pa"`
+   * (passive-aggressive).
+   */
+  algorithm?: string
+  /** The cost, finite and > 0 (default: the one of the algorithm). */
+  cost?: number
+  /** The passes of `"pa"`, an integer of 1 or more (default: 10). */
+  iterations?: number
+  /** Whether `"pa"` averages its weights (default: `false`). */
+  averaged?: boolean
+  /** `"hashed"` (default) or `"exact"`. */
+  pairs?: string
+  /** With `"exact"`, the decisions a pair has to be in (default: 1). */
+  minSupport?: number
+  /** With `"hashed"`, the bits of the table, 1 to 30 (default: 22). */
+  bits?: number
+  /** The times a feature has to be seen (default: 1). */
+  minCount?: number
+  /**
+   * With `"exact"`, how close to 0 the weight of a pair is left out,
+   * finite and >= 0 (default: 0).
+   */
+  pairThreshold?: number
+  /** `"i8"` (default), `"i16"` or `"f32"`. */
+  quantization?: string
+  /** With `"dcd"`, the seed of the order of the decisions (default: 1). */
+  seed?: number
 }
 
 /** Returns the version of the lindera-nodejs package. */
