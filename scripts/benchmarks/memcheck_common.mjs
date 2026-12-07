@@ -96,8 +96,17 @@ export function mb(bytes) {
 ///   first-half growth. Accumulation holds this near 1.0 or above; a fixed
 ///   binding drops it to roughly 0.
 /// @param {number} options.ceilingBytes - Absolute total-growth safety net.
+/// @param {string} [options.cause] - What a growth that keeps going means,
+///   for the failure line; the deferred-finalizer accumulation of #922 by
+///   default.
 /// @returns {boolean} Whether the check passed.
-export function reportVerdict({ label, growth, tolerance, ceilingBytes }) {
+export function reportVerdict({
+  label,
+  growth,
+  tolerance,
+  ceilingBytes,
+  cause = "This is the deferred-finalizer accumulation pattern from #922.",
+}) {
   const { first, second, total } = growth;
   console.log(`${label}\tfirst-half\t${mb(first)}`);
   console.log(`${label}\tsecond-half\t${mb(second)}`);
@@ -116,7 +125,7 @@ export function reportVerdict({ label, growth, tolerance, ceilingBytes }) {
       failures.push(
         `RSS keeps growing: second half grew ${mb(second)} against ` +
           `${mb(first)} in the first (ratio ${ratio.toFixed(3)} > ${tolerance}). ` +
-          `This is the deferred-finalizer accumulation pattern from #922.`,
+          cause,
       );
     }
   } else {

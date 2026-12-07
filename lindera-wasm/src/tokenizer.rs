@@ -12,7 +12,7 @@ use crate::argument::{integer_arg, optional_i64_from_bigint, optional_integer_ar
 use crate::dictionary::{JsDictionary, JsUserDictionary, user_dictionary_from_js};
 use crate::json::json_from_js;
 use crate::mode::{JsMode, mode_from_js};
-use crate::token::token_view_to_js;
+use crate::token::tokens_to_js;
 
 /// Converts a JS value into a JSON value.
 ///
@@ -614,14 +614,16 @@ impl Tokenizer {
     ///
     /// Tokens are returned as plain JS objects with camelCase fields, so
     /// they carry no Rust-side allocation for the caller to release and
-    /// serialize without conversion.
-    pub fn tokenize(&self, input_text: &str) -> Result<Vec<JsValue>, JsValue> {
+    /// serialize without conversion. They are made in JS, with one call for
+    /// all the tokens of the text.
+    #[wasm_bindgen(unchecked_return_type = "any[]")]
+    pub fn tokenize(&self, input_text: &str) -> Result<JsValue, JsValue> {
         let views = self
             .inner
             .tokenize(input_text)
             .map_err(|e| JsValue::from_str(&e.to_string()))?;
 
-        Ok(views.into_iter().map(token_view_to_js).collect())
+        Ok(tokens_to_js(&views))
     }
 
     /// Tokenizes the input text and returns only the token surfaces.
@@ -671,11 +673,7 @@ impl Tokenizer {
         let outer = js_sys::Array::new();
         for (views, cost) in results {
             let entry = js_sys::Object::new();
-            let inner = js_sys::Array::new();
-            for view in views {
-                inner.push(&token_view_to_js(view));
-            }
-            js_sys::Reflect::set(&entry, &"tokens".into(), &inner).unwrap();
+            js_sys::Reflect::set(&entry, &"tokens".into(), &tokens_to_js(&views)).unwrap();
             js_sys::Reflect::set(&entry, &"cost".into(), &JsValue::from(cost as f64)).unwrap();
             outer.push(&entry);
         }
@@ -736,7 +734,7 @@ impl Tokenizer {
 
         let outer = js_sys::Array::new();
         for views in batch {
-            outer.push(&tokens_to_js(views));
+            outer.push(&tokens_to_js(&views));
         }
         Ok(outer.into())
     }
@@ -865,23 +863,6 @@ impl Tokenizer {
     }
 }
 
-/// Makes the token objects of one text into an array.
-///
-/// # Arguments
-///
-/// * `views` - The tokens of the text.
-///
-/// # Returns
-///
-/// The array of plain token objects.
-fn tokens_to_js(views: Vec<TokenView>) -> js_sys::Array {
-    let tokens = js_sys::Array::new();
-    for view in views {
-        tokens.push(&token_view_to_js(view));
-    }
-    tokens
-}
-
 /// Makes the N-best results of one text into an array of `{ tokens, cost }`
 /// objects, as `tokenizeNbest` returns them.
 ///
@@ -896,7 +877,7 @@ fn nbest_to_js(results: Vec<(Vec<TokenView>, i64)>) -> Result<js_sys::Array, JsV
     let outer = js_sys::Array::new();
     for (views, cost) in results {
         let entry = js_sys::Object::new();
-        js_sys::Reflect::set(&entry, &"tokens".into(), &tokens_to_js(views))?;
+        js_sys::Reflect::set(&entry, &"tokens".into(), &tokens_to_js(&views))?;
         js_sys::Reflect::set(&entry, &"cost".into(), &JsValue::from(cost as f64))?;
         outer.push(&entry);
     }
@@ -928,6 +909,26 @@ mod tests {
 
     #[cfg(target_arch = "wasm32")]
     use crate::mode::JsMode;
+
+    /// `tokenize` with its array as a `Vec`, as the tests read it.
+    #[cfg(target_arch = "wasm32")]
+    pub(super) trait TokenizeVec {
+        fn tokenize_vec(
+            &self,
+            text: &str,
+        ) -> Result<Vec<wasm_bindgen::JsValue>, wasm_bindgen::JsValue>;
+    }
+
+    #[cfg(target_arch = "wasm32")]
+    impl TokenizeVec for crate::Tokenizer {
+        fn tokenize_vec(
+            &self,
+            text: &str,
+        ) -> Result<Vec<wasm_bindgen::JsValue>, wasm_bindgen::JsValue> {
+            self.tokenize(text)
+                .map(|tokens| js_sys::Array::from(&tokens).to_vec())
+        }
+    }
 
     /// Reads a string field from a plain-object token (#930: tokens are
     /// plain JS objects with camelCase keys, not class instances).
@@ -978,7 +979,9 @@ mod tests {
 
         let tokenizer = builder.build().unwrap();
 
-        let tokens = tokenizer.tokenize("関西国際空港限定トートバッグ").unwrap();
+        let tokens = tokenizer
+            .tokenize_vec("関西国際空港限定トートバッグ")
+            .unwrap();
 
         assert_eq!(tokens.len(), 3);
         assert_eq!(token_str(&tokens[0], "surface"), "関西国際空港");
@@ -1000,7 +1003,7 @@ mod tests {
 
         let text = "関西国際空港限定トートバッグ";
         let expected: Vec<String> = tokenizer
-            .tokenize(text)
+            .tokenize_vec(text)
             .unwrap()
             .iter()
             .map(|t| token_str(t, "surface"))
@@ -1028,7 +1031,7 @@ mod tests {
 
         let tokenizer = builder.build().unwrap();
 
-        let tokens = tokenizer.tokenize("すもももももももものうち").unwrap();
+        let tokens = tokenizer.tokenize_vec("すもももももももものうち").unwrap();
 
         assert_eq!(tokens.len(), 7);
         assert_eq!(token_str(&tokens[0], "surface"), "すもも");
@@ -1087,7 +1090,7 @@ mod tests {
 
         let tokenizer = builder.build().unwrap();
 
-        let tokens = tokenizer.tokenize("関西国際空港").unwrap();
+        let tokens = tokenizer.tokenize_vec("関西国際空港").unwrap();
 
         assert_eq!(tokens.len(), 1);
 
@@ -1115,7 +1118,7 @@ mod tests {
 
         let tokenizer = builder.build().unwrap();
 
-        let tokens = tokenizer.tokenize("東京").unwrap();
+        let tokens = tokenizer.tokenize_vec("東京").unwrap();
 
         assert!(!tokens.is_empty());
 
@@ -1142,7 +1145,7 @@ mod tests {
 
         let tokenizer = builder.build().unwrap();
 
-        let tokens = tokenizer.tokenize("東京").unwrap();
+        let tokens = tokenizer.tokenize_vec("東京").unwrap();
         let token = &tokens[0];
 
         // A plain object, not a wasm-bindgen class instance: its prototype
@@ -1178,7 +1181,7 @@ mod tests {
 
         let tokenizer = builder.build().unwrap();
 
-        let tokens = tokenizer.tokenize("関西国際空港").unwrap();
+        let tokens = tokenizer.tokenize_vec("関西国際空港").unwrap();
 
         assert!(!tokens.is_empty());
 
@@ -1203,7 +1206,7 @@ mod tests {
 
         let surfaces = |tokenizer: &Tokenizer| -> Vec<String> {
             tokenizer
-                .tokenize("関西国際空港限定トートバッグ")
+                .tokenize_vec("関西国際空港限定トートバッグ")
                 .unwrap()
                 .iter()
                 .map(|t| token_str(t, "surface"))
@@ -1284,7 +1287,7 @@ mod tests {
             )
         };
         for mode in [None, Some(JsValue::NULL), Some(JsValue::UNDEFINED)] {
-            let tokens = build(mode).unwrap().tokenize("関西国際空港").unwrap();
+            let tokens = build(mode).unwrap().tokenize_vec("関西国際空港").unwrap();
             assert_eq!(tokens.len(), 1);
         }
         for value in [
@@ -1308,7 +1311,7 @@ mod tests {
 
         let tokenizer = builder.build().unwrap();
 
-        let tokens = tokenizer.tokenize("").unwrap();
+        let tokens = tokenizer.tokenize_vec("").unwrap();
 
         assert!(tokens.is_empty());
     }
@@ -1384,7 +1387,7 @@ mod tests {
         let dict = load_dictionary("embedded://ipadic").unwrap();
         let tokenizer = Tokenizer::new(&dict, Some(JsMode::normal().into()), None, None).unwrap();
 
-        let tokens = tokenizer.tokenize("東京タワー").unwrap();
+        let tokens = tokenizer.tokenize_vec("東京タワー").unwrap();
 
         assert!(!tokens.is_empty());
         assert_eq!(token_str(&tokens[0], "surface"), "東京");
@@ -1403,7 +1406,7 @@ mod tests {
         builder.set_dictionary_instance(&dict);
 
         let tokenizer = builder.build().unwrap();
-        let tokens = tokenizer.tokenize("東京タワー").unwrap();
+        let tokens = tokenizer.tokenize_vec("東京タワー").unwrap();
 
         assert!(!tokens.is_empty());
         assert_eq!(token_str(&tokens[0], "surface"), "東京");
@@ -1422,7 +1425,7 @@ mod tests {
         builder.set_dictionary_instance(&dict);
 
         let tokenizer = builder.build().unwrap();
-        let tokens = tokenizer.tokenize("関西国際空港").unwrap();
+        let tokens = tokenizer.tokenize_vec("関西国際空港").unwrap();
 
         assert!(!tokens.is_empty());
         let reconstructed: String = tokens.iter().map(|t| token_str(t, "surface")).collect();
@@ -1441,7 +1444,7 @@ mod tests {
         builder.set_dictionary_instance(&dict);
 
         let tokenizer = builder.build().unwrap();
-        let tokens = tokenizer.tokenize("すもも").unwrap();
+        let tokens = tokenizer.tokenize_vec("すもも").unwrap();
 
         assert!(!tokens.is_empty());
     }
@@ -1637,7 +1640,7 @@ mod tests {
     #[cfg(target_arch = "wasm32")]
     fn surfaces_and_pos(tokenizer: &crate::Tokenizer, text: &str) -> Vec<(String, String)> {
         tokenizer
-            .tokenize(text)
+            .tokenize_vec(text)
             .unwrap()
             .iter()
             .map(|t| (token_str(t, "surface"), token_details(t)[0].clone()))
@@ -2392,7 +2395,7 @@ mod tests {
                 .iter()
                 .map(|text| {
                     tokenizer
-                        .tokenize(text)
+                        .tokenize_vec(text)
                         .unwrap()
                         .into_iter()
                         .collect::<js_sys::Array>()
@@ -2493,6 +2496,7 @@ mod dependency_tests {
     use wasm_bindgen::JsValue;
     use wasm_bindgen_test::wasm_bindgen_test;
 
+    use super::tests::TokenizeVec;
     use crate::TokenizerBuilder;
 
     const MODEL: &[u8] = include_bytes!("../../resources/dependency/test_model_ipadic.bin");
@@ -2538,7 +2542,7 @@ mod dependency_tests {
             .unwrap()
             .build()
             .unwrap();
-        let tokens = tokenizer.tokenize(TEXT).unwrap();
+        let tokens = tokenizer.tokenize_vec(TEXT).unwrap();
         let expected = [
             ("彼", 0.0, Some(1.0), "head", 1.0),
             ("は", 0.0, Some(1.0), "function", 1.0),
@@ -2579,7 +2583,9 @@ mod dependency_tests {
         assert_eq!(get(&last, "sentence").as_f64(), Some(0.0));
 
         // A second sentence is numbered 1, and its bunsetsu from 0.
-        let tokens = tokenizer.tokenize("彼は本を読んだ。本を読んだ。").unwrap();
+        let tokens = tokenizer
+            .tokenize_vec("彼は本を読んだ。本を読んだ。")
+            .unwrap();
         let second = get(&tokens[7], "dependency");
         assert_eq!(get(&second, "sentence").as_f64(), Some(1.0));
         assert_eq!(get(&second, "bunsetsu").as_f64(), Some(0.0));
@@ -2587,7 +2593,7 @@ mod dependency_tests {
 
     #[wasm_bindgen_test]
     fn a_token_without_the_filter_has_no_such_property() {
-        let tokens = builder().build().unwrap().tokenize(TEXT).unwrap();
+        let tokens = builder().build().unwrap().tokenize_vec(TEXT).unwrap();
         for token in &tokens {
             assert!(get(token, "dependency").is_undefined());
             assert_eq!(keys(token).len(), 7);
@@ -2606,7 +2612,7 @@ mod dependency_tests {
             .unwrap()
             .build()
             .unwrap()
-            .tokenize(TEXT)
+            .tokenize_vec(TEXT)
             .unwrap();
         assert_eq!(tokens.len(), 6);
         assert_eq!(written(&tokens[1]).0, "本");
@@ -2618,7 +2624,7 @@ mod dependency_tests {
             .unwrap()
             .build()
             .unwrap()
-            .tokenize(TEXT)
+            .tokenize_vec(TEXT)
             .unwrap_err();
         assert!(error.as_string().unwrap().contains("removed or joined"));
     }
@@ -2671,7 +2677,7 @@ mod dependency_tests {
         assert!(format!("{:?}", built.err().unwrap()).contains("embed-dependency-ipadic"));
         #[cfg(feature = "embed-dependency-ipadic")]
         assert_eq!(
-            written(&built.unwrap().tokenize(TEXT).unwrap()[0]).3,
+            written(&built.unwrap().tokenize_vec(TEXT).unwrap()[0]).3,
             "head"
         );
     }
@@ -2683,8 +2689,160 @@ mod dependency_tests {
             .unwrap()
             .build()
             .unwrap()
-            .tokenize(TEXT)
+            .tokenize_vec(TEXT)
             .unwrap();
         assert_eq!(written(&tokens[0]).3, "head");
+    }
+}
+
+/// The objects of the four methods that make tokens, against the objects as
+/// lindera-wasm made them before #1586, one property and one string at a
+/// time (`token::reference`).
+#[cfg(all(test, target_arch = "wasm32"))]
+mod reference_tests {
+    use wasm_bindgen::JsValue;
+    use wasm_bindgen_test::wasm_bindgen_test;
+
+    use crate::token::reference;
+    use crate::{Tokenizer, TokenizerBuilder};
+
+    const BOCCHAN: &str = include_str!("../../resources/bocchan.txt");
+
+    /// Texts at the edges: U+0000 in a surface, characters outside the BMP,
+    /// an empty text, surfaces of 12 and of 13 UTF-16 units (the bound of a
+    /// long string), and full-width text.
+    const EDGES: [&str; 6] = [
+        "😀関西国際空港と𠮷野家",
+        "a\u{0}b 東京",
+        "",
+        "ヌヌヌヌヌヌヌヌヌヌヌヌ。",
+        "ヌヌヌヌヌヌヌヌヌヌヌヌヌ。",
+        "ＡＢＣ　ｄｅｆ　１２３",
+    ];
+
+    fn ipadic() -> TokenizerBuilder {
+        let builder = TokenizerBuilder::new().unwrap();
+        builder.set_dictionary("embedded://ipadic");
+        builder
+    }
+
+    fn json(value: &JsValue) -> String {
+        js_sys::JSON::stringify(value).unwrap().as_string().unwrap()
+    }
+
+    /// The reference objects of the tokens of a text.
+    fn tokens(tokenizer: &Tokenizer, text: &str) -> JsValue {
+        reference::tokens_to_js(&tokenizer.inner.tokenize(text).unwrap())
+    }
+
+    /// The reference objects of the three best results of a text.
+    fn nbest(tokenizer: &Tokenizer, text: &str) -> JsValue {
+        let outer = js_sys::Array::new();
+        for (views, cost) in tokenizer
+            .inner
+            .tokenize_nbest(text, 3, false, None)
+            .unwrap()
+        {
+            let entry = js_sys::Object::new();
+            js_sys::Reflect::set(&entry, &"tokens".into(), &reference::tokens_to_js(&views))
+                .unwrap();
+            js_sys::Reflect::set(&entry, &"cost".into(), &JsValue::from(cost as f64)).unwrap();
+            outer.push(&entry);
+        }
+        outer.into()
+    }
+
+    /// `tokenize`, `tokenizeBatch`, `tokenizeNbest` and `tokenizeNbestBatch`
+    /// give the reference objects for `texts` (the N best for `some`).
+    fn assert_like_the_reference(tokenizer: &Tokenizer, texts: &[String], some: &[String]) {
+        for text in texts {
+            assert_eq!(
+                json(&tokenizer.tokenize(text).unwrap()),
+                json(&tokens(tokenizer, text)),
+                "tokenize: {text}"
+            );
+        }
+        let batch = js_sys::Array::from(&tokenizer.tokenize_batch(texts.to_vec(), None).unwrap());
+        assert_eq!(batch.length() as usize, texts.len());
+        for (index, text) in texts.iter().enumerate() {
+            assert_eq!(
+                json(&batch.get(index as u32)),
+                json(&tokens(tokenizer, text)),
+                "tokenizeBatch: {text}"
+            );
+        }
+        for text in some {
+            assert_eq!(
+                json(&tokenizer.tokenize_nbest(text, 3.0, None, None).unwrap()),
+                json(&nbest(tokenizer, text)),
+                "tokenizeNbest: {text}"
+            );
+        }
+        let batch = js_sys::Array::from(
+            &tokenizer
+                .tokenize_nbest_batch(some.to_vec(), 3.0, None, None, None)
+                .unwrap(),
+        );
+        assert_eq!(batch.length() as usize, some.len());
+        for (index, text) in some.iter().enumerate() {
+            assert_eq!(
+                json(&batch.get(index as u32)),
+                json(&nbest(tokenizer, text)),
+                "tokenizeNbestBatch: {text}"
+            );
+        }
+    }
+
+    #[wasm_bindgen_test]
+    fn the_objects_are_those_of_the_reference() {
+        let tokenizer = ipadic().build().unwrap();
+        // The bound of a long string is crossed: surfaces of 12 and of 13
+        // UTF-16 units, among the edges.
+        let lengths: Vec<usize> = EDGES
+            .iter()
+            .flat_map(|text| tokenizer.inner.tokenize(text).unwrap())
+            .map(|view| view.surface().encode_utf16().count())
+            .collect();
+        assert!(
+            lengths.contains(&12) && lengths.contains(&13),
+            "{lengths:?}"
+        );
+
+        let texts: Vec<String> = BOCCHAN.lines().chain(EDGES).map(str::to_string).collect();
+        let some: Vec<String> = texts
+            .iter()
+            .take(100)
+            .chain(texts.iter().rev().take(EDGES.len()))
+            .cloned()
+            .collect();
+        assert_like_the_reference(&tokenizer, &texts, &some);
+    }
+
+    #[cfg(feature = "dependency")]
+    #[wasm_bindgen_test]
+    fn the_dependencies_are_those_of_the_reference() {
+        const MODEL: &[u8] = include_bytes!("../../resources/dependency/test_model_ipadic.bin");
+        let tokenizer = ipadic()
+            .append_dependency_filter(MODEL)
+            .unwrap()
+            .build()
+            .unwrap();
+        let texts: Vec<String> = [
+            "彼は本を読んだ。本を読んだ。",
+            "ヌヌヌヌヌヌヌヌヌヌヌヌヌを読んだ。",
+        ]
+        .into_iter()
+        .chain(EDGES)
+        .chain(BOCCHAN.lines().take(50))
+        .map(str::to_string)
+        .collect();
+        let views = tokenizer.inner.tokenize(&texts[0]).unwrap();
+        assert!(views.iter().any(|view| view.dependency.is_some()));
+        assert!(
+            views
+                .iter()
+                .any(|view| view.dependency.as_ref().is_some_and(|d| d.head.is_none()))
+        );
+        assert_like_the_reference(&tokenizer, &texts, &texts);
     }
 }
