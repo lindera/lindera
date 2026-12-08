@@ -691,9 +691,16 @@ mod with_ipadic {
             .append_character_filter("mapping", &json!({"mapping": {"リンデラ": "Lindera"}}))
             // The dependency filter goes first: it refuses tokens joined.
             .append_token_filter("japanese_dependency", &json!({"model": model}))
+            // After the analysis the filter joins tokens of one bunsetsu only.
+            // The test model makes a bunsetsu of every noun, so a number and
+            // its counter are not joined here; a verb and its auxiliary
+            // (歩い / た, 読ん / だ) are of one bunsetsu, and are.
             .append_token_filter(
                 "japanese_compound_word",
-                &json!({"tags": ["名詞,数", "名詞,接尾,助数詞"], "new_tag": "複合語"}),
+                &json!({
+                    "tags": ["名詞,数", "名詞,接尾,助数詞", "動詞,自立", "助動詞"],
+                    "new_tag": "複合語"
+                }),
             );
         builder.build().unwrap()
     }
