@@ -180,7 +180,7 @@
 <p>Lindera Go は、Lindera 形態素解析エンジンの Go バインディングです。モジュール <code>github.com/lindera/lindera/lindera-go/v7</code> のパッケージ <code>lindera</code> が、Lindera の C の API（<a href="./lindera-c.html">Lindera C</a>）を cgo で呼び出します。</p>
 <blockquote>
 <p>[!NOTE]
-このバインディングは、呼び出す C の API（<a href="./lindera-c.html">Lindera C</a>）と同じく実験的です。C の API のすべてを持ち、トークナイズ、辞書のメタデータとスキーマの読み書き、辞書のビルド、コーパスからの辞書の学習ができます。</p>
+このバインディングは、呼び出す C の API（<a href="./lindera-c.html">Lindera C</a>）と同じく実験的です。C の API のすべてを持ち、トークナイズ、辞書のメタデータとスキーマの読み書き、辞書のビルド、コーパスからの辞書の学習、係り受けのモデルの学習ができます。</p>
 </blockquote>
 <h2 id="特徴"><a class="header" href="#特徴">特徴</a></h2>
 <ul>
@@ -189,7 +189,7 @@
 <li><strong>N-best と一括のトークナイズ</strong>: テキストの上位 N 個のトークナイズと、複数のテキストを 1 回の呼び出しでライブラリのスレッドに任せるトークナイズ</li>
 <li><strong>テキスト処理パイプライン</strong>: 文字フィルタとトークンフィルタを組み合わせる。引数は Go の値で渡す</li>
 <li><strong>辞書管理</strong>: 辞書とユーザー辞書をソースファイルからビルドし、辞書のメタデータとスキーマを読む</li>
-<li><strong>学習</strong>: アノテーション付きコーパスから辞書を学習する。設定は <code>lindera dictionary train</code> と同じ</li>
+<li><strong>学習</strong>: アノテーション付きコーパスから辞書を学習する。設定は <code>lindera dictionary train</code> と同じ。係り受けのモデルの区切りと解析器も学習する</li>
 <li><strong>係り受け解析</strong>: トークンフィルタ <code>japanese_dependency</code> が、各トークンの文節と係り先を書き込む</li>
 <li><strong>Go の値としてのトークン</strong>: トークナイズの結果は構造体のスライスで返り、解放するものがない</li>
 <li><strong>goroutine での並列処理</strong>: 複数の goroutine が、1 つのトークナイザーで同時にトークナイズできる</li>
@@ -241,7 +241,7 @@ if errors.As(err, &amp;e) {
 <li><a href="./lindera-go/tokenizer_api.html">トークナイザー API</a> -- 辞書、モード、ビルダー、トークナイザー、トークン</li>
 <li><a href="./lindera-go/dictionary_management.html">辞書管理</a> -- 辞書のビルド、メタデータ、スキーマ</li>
 <li><a href="./lindera-go/text_processing_pipeline.html">テキスト処理パイプライン</a> -- 文字フィルタとトークンフィルタ</li>
-<li><a href="./lindera-go/training.html">学習</a> -- コーパスからの辞書の学習</li>
+<li><a href="./lindera-go/training.html">学習</a> -- コーパスからの辞書の学習と、係り受けのモデルの学習</li>
 </ul>
 
                     </main>

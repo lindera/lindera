@@ -185,7 +185,7 @@
 </ol>
 <p>エラーの返し方は、<a href="../lindera-go.html#%E3%82%A8%E3%83%A9%E3%83%BC">Lindera Go</a> にあります。</p>
 <h2 id="feature-の-train"><a class="header" href="#feature-の-train">feature の train</a></h2>
-<p>学習には、ライブラリの feature の <code>train</code> が要ります。この feature は、デフォルトのビルド（Lindera C の <a href="../lindera-c/installation.html#feature-%E3%83%95%E3%83%A9%E3%82%B0">Feature フラグ</a>を参照）にも、リリースのアーカイブにも入っています。この feature なしでビルドしたライブラリも、同じ関数を持ちます。その場合、<code>Train</code> と <code>ExportModel</code> は種類が <code>KindRuntime</code> のエラーで失敗します。プログラムは、<code>lindera.HasFeature("train")</code> でどちらのライブラリかを調べられます。</p>
+<p>学習には、ライブラリの feature の <code>train</code> が要ります。この feature は、デフォルトのビルド（Lindera C の <a href="../lindera-c/installation.html#feature-%E3%83%95%E3%83%A9%E3%82%B0">Feature フラグ</a>を参照）にも、リリースのアーカイブにも入っています。この feature なしでビルドしたライブラリも、同じ関数を持ちます。その場合、<code>Train</code>・<code>ExportModel</code>・<code>TrainChunker</code>・<code>TrainParser</code> は種類が <code>KindRuntime</code> のエラーで失敗します。プログラムは、<code>lindera.HasFeature("train")</code> でどちらのライブラリかを調べられます。</p>
 <h2 id="モデルの学習"><a class="header" href="#モデルの学習">モデルの学習</a></h2>
 <p><code>Train(files TrainFiles, opts ...TrainOption) error</code> は、ファイルからモデルを学習し、出力ファイルに書き出します。呼び出しは、学習が終わると戻ります。</p>
 <p><code>TrainFiles</code> は、学習が読む 6 つのファイルと、書き出す 1 つのファイルのパスの構造体です。どれも必要です。</p>
@@ -203,7 +203,7 @@
 <div class="table-wrapper"><table><thead><tr><th>オプション</th><th>デフォルト</th><th>内容</th></tr></thead><tbody>
 <tr><td><code>WithLambda(lambda float64)</code></td><td>1.0</td><td>正則化係数。有限で 0 以上。0 は、どの種類でも正則化なし。L2 では MeCab の <code>-c C</code> が <code>1 / C</code> にあたるので、1.0 は MeCab の <code>-c 1.0</code></td></tr>
 <tr><td><code>WithMaxIter(n int)</code></td><td>100</td><td>最大の反復回数。1 以上。目的関数が収束すれば、それより前に止まる（<code>WithEta</code> を参照）</td></tr>
-<tr><td><code>WithMaxThreads(n int)</code></td><td>0</td><td>最大のスレッド数。0 は、マシンの CPU の数。トークナイザーの一括の処理のオプションと同じもの</td></tr>
+<tr><td><code>WithMaxThreads(n int)</code></td><td>0</td><td>最大のスレッド数。0 は、マシンの CPU の数。トークナイザーの一括の処理と <code>TrainChunker</code> のオプションと同じもの</td></tr>
 <tr><td><code>WithRegularization(regularization Regularization)</code></td><td><code>RegularizationL2</code></td><td>正則化の種類。<code>RegularizationL1</code>、<code>RegularizationL2</code>、<code>RegularizationElasticNet</code> のどれか</td></tr>
 <tr><td><code>WithElasticNetL1Ratio(ratio float64)</code></td><td>0.5</td><td>Elastic Net の正則化の L1 の比。0 から 1。0 は L2 だけ、1 は L1 だけ。<code>RegularizationElasticNet</code> のときだけ使う</td></tr>
 <tr><td><code>WithEta(eta float64)</code></td><td>5e-5</td><td>収束判定の許容誤差。有限で 0 以上。目的関数の相対的な変化が 3 回続けてこれを下回ると、最大の反復回数より前に止まる。0 は判定なし</td></tr>
@@ -293,6 +293,107 @@ fmt.Println("EOS")
 EOS
 </code></pre>
 <p>このコードは、パッケージの Example（<code>lindera-go/example_test.go</code> の <code>ExampleTrain</code>）です。<code>go test</code> がディレクトリ <code>lindera-go</code> でこれを実行し、出力を照合します。</p>
+<h2 id="係り受けのモデルの学習"><a class="header" href="#係り受けのモデルの学習">係り受けのモデルの学習</a></h2>
+<p><code>TrainChunker</code> と <code>TrainParser</code> は、<a href="../lindera-dependency/model_file.html">係り受けのモデル</a>の区切りと解析器を、<code>lindera dependency train-chunker</code> と <code>train-parser</code> と同じように学習します。<a href="../lindera-c/training.html#%E4%BF%82%E3%82%8A%E5%8F%97%E3%81%91%E3%81%AE%E3%83%A2%E3%83%87%E3%83%AB%E3%81%AE%E5%AD%A6%E7%BF%92">C の API</a> を通してコマンドと同じ手順を呼ぶので、同じ学習データとオプションなら同じモデルファイルになります。学習データはラティス形式のファイルで、<a href="../lindera-dependency/training_data.html"><code>lindera dependency convert</code></a> がコーパスから作ります。学習は 2 段で進みます。</p>
+<ol>
+<li><code>TrainChunker(input, output string, opts ...ChunkerOption) error</code> が区切りを学習し、区切りだけのモデルファイルを書きます。</li>
+<li><code>TrainParser(input, output string, opts ...ParserOption) error</code> が解析器を学習し、<code>WithChunker</code> を渡すと区切りのモデルファイルに足します。渡さなければ、解析器だけのモデルファイルを書きます。</li>
+</ol>
+<p>トークンフィルター <code>japanese_dependency</code> には両方が要ります。呼び出しは学習が終わってから戻ります。</p>
+<p>区切りの学習のオプションです。</p>
+<div class="table-wrapper"><table><thead><tr><th>オプション</th><th>既定</th><th>意味</th></tr></thead><tbody>
+<tr><td><code>WithDependencyDictionary(name string)</code></td><td><code>"ipadic"</code></td><td><code>"ipadic"</code>・<code>"unidic"</code>・<code>"unidic-cwj"</code>・<code>"unidic-csj"</code> のどれかで、小文字。モデルが対象とする辞書で、学習はそのスキーマと既定の値を使う。<code>TrainParser</code> のオプションでもある</td></tr>
+<tr><td><code>WithTemplate(path string)</code></td><td>辞書のもの</td><td>素性のテンプレートのファイル。CRF++ の形式</td></tr>
+<tr><td><code>WithColumns(columns string)</code></td><td>辞書のもの</td><td>テンプレートが読む列。<code>"surface,pos,cform"</code> の形</td></tr>
+<tr><td><code>WithRegularization(regularization Regularization)</code></td><td><code>RegularizationL1</code></td><td><code>RegularizationL1</code> か <code>RegularizationL2</code></td></tr>
+<tr><td><code>WithLambda(lambda float64)</code></td><td>0.5、UniDic の 3 つは 0.25</td><td>正則化の係数。0 以上の有限の数</td></tr>
+<tr><td><code>WithMaxIter(n int)</code></td><td>1000</td><td>反復の上限。1 以上</td></tr>
+<tr><td><code>WithEta(eta float64)</code></td><td>5e-5</td><td>収束判定の許容値。0 以上の有限の数。0 で判定を止める</td></tr>
+<tr><td><code>WithMaxThreads(n int)</code></td><td>0</td><td>スレッドの数。0 は、マシンの CPU の数。モデルはこれに依らない</td></tr>
+<tr><td><code>WithSentencesOnly()</code></td><td>なし</td><td>文だけで学習し、文から作るテキストを足さない</td></tr>
+</tbody></table>
+</div>
+<p><code>WithRegularization</code>・<code>WithLambda</code>・<code>WithMaxIter</code>・<code>WithEta</code>・<code>WithMaxThreads</code> は <code>Train</code> のオプションでもあり、既定の値はそれぞれの学習のものです。</p>
+<p>解析器の学習のオプションです。</p>
+<div class="table-wrapper"><table><thead><tr><th>オプション</th><th>既定</th><th>意味</th></tr></thead><tbody>
+<tr><td><code>WithChunker(path string)</code></td><td>なし</td><td>同じ辞書の区切りのモデルファイル。書き出すモデルファイルはこれを元にする</td></tr>
+<tr><td><code>WithFeatures(groups string)</code></td><td><code>agree</code> を除くすべての組</td><td>素性の組。<code>distance</code>・<code>source</code>・<code>target</code>・<code>left</code>・<code>right</code>・<code>children</code>・<code>gap</code>・<code>after</code>・<code>agree</code> をコンマで区切る</td></tr>
+<tr><td><code>WithAlgorithm(algorithm Algorithm)</code></td><td><code>AlgorithmDCD</code></td><td><code>AlgorithmDCD</code>（双対座標降下法。CaboCha の学習）か <code>AlgorithmPA</code>（passive-aggressive。J.DepP の学習）</td></tr>
+<tr><td><code>WithCost(cost float64)</code></td><td><code>AlgorithmDCD</code> は 0.0015、<code>AlgorithmPA</code> は 0.001</td><td>1 つの学習の判定が重みに足す量の上限。0 より大きい有限の数</td></tr>
+<tr><td><code>WithIterations(n int)</code></td><td>10</td><td><code>AlgorithmPA</code> のとき、学習の判定を回る回数。1 以上</td></tr>
+<tr><td><code>WithAveraged()</code></td><td>なし</td><td><code>AlgorithmPA</code> のとき、判定ごとの重みを平均する</td></tr>
+<tr><td><code>WithPairs(pairs Pairs)</code></td><td><code>PairsHashed</code></td><td><code>PairsHashed</code>（ペアが共有する決まった大きさの表）か <code>PairsExact</code>（ペアごとに重み）</td></tr>
+<tr><td><code>WithMinSupport(n int)</code></td><td>1</td><td><code>PairsExact</code> のとき、ペアが重みを持つのに現れるべき学習の判定の数</td></tr>
+<tr><td><code>WithBits(bits int)</code></td><td>22</td><td><code>PairsHashed</code> のとき、表は 2^bits 個の重みを持つ。1〜30</td></tr>
+<tr><td><code>WithMinCount(n int)</code></td><td>1</td><td>素性を使うのに要る、その素性を含む学習の判定の数</td></tr>
+<tr><td><code>WithPairThreshold(threshold float64)</code></td><td>0</td><td><code>PairsExact</code> のとき、重みがこれより 0 に近いペアを外す。0 以上の有限の数</td></tr>
+<tr><td><code>WithQuantization(quantization Quantization)</code></td><td><code>QuantizationI8</code></td><td>ファイルの中の重み。<code>QuantizationF32</code> はそのまま、<code>QuantizationI16</code> と <code>QuantizationI8</code> は整数と倍率</td></tr>
+<tr><td><code>WithSeed(seed uint64)</code></td><td>1</td><td><code>AlgorithmDCD</code> のとき、判定を回る順の種</td></tr>
+</tbody></table>
+</div>
+<p>各オプションの意味は、コマンドの同じ名前のオプションと同じです。<a href="../lindera-dependency/chunking.html#%E3%83%A2%E3%83%87%E3%83%AB%E3%82%92%E5%AD%A6%E7%BF%92%E3%81%99%E3%82%8B">区切り</a>と<a href="../lindera-dependency/parsing.html#%E3%83%A2%E3%83%87%E3%83%AB%E3%82%92%E5%AD%A6%E7%BF%92%E3%81%99%E3%82%8B">係り受けの解析</a>を見てください。<code>Algorithm</code>・<code>Pairs</code>・<code>Quantization</code> の値は、コマンドが受ける名前（<code>"dcd"</code>・<code>"hashed"</code>・<code>"i8"</code> など）です。</p>
+<div class="table-wrapper"><table><thead><tr><th>失敗の原因</th><th>エラーの種類</th></tr></thead><tbody>
+<tr><td>パスが空（<code>output is not set</code>）、オプションが範囲の外（<code>bits must be an integer from 1 to 30, got 31</code>）、テンプレートを解析できない、区切りのモデルファイルが別の辞書のもの・区切りを持たない</td><td><code>KindInvalidArgument</code></td></tr>
+<tr><td>ファイルを開けない・読めない・書けない（<code>cannot open /path/to/train.lattice: No such file or directory (os error 2)</code>）</td><td><code>KindIO</code></td></tr>
+<tr><td>学習データで学習できない。ライブラリが feature の <code>train</code> なしでビルドされている</td><td><code>KindRuntime</code></td></tr>
+</tbody></table>
+</div>
+<p>ライブラリは、コマンドが表示する要約をプロセスの標準エラーに書きます。区切りの学習では、最適化の反復ごとの行も書きます。</p>
+<p>次のプログラムは、区切りと解析器を 1 つのモデルファイルに学習し、トークンフィルター <code>japanese_dependency</code> とそのモデルでテキストをトークンに分けます。</p>
+<pre><code class="language-go">// The repository has the training data of the tests of the bindings,
+// with the features of IPADIC.
+training := filepath.Join("..", "resources", "dependency", "training", "train.lattice")
+output, err := os.MkdirTemp("", "lindera")
+if err != nil {
+	log.Fatal(err)
+}
+defer os.RemoveAll(output)
+
+// The training of the chunker writes a model file with the chunker
+// alone, and the training of the parser adds the parser to it. The
+// trainings write their summaries to the standard error of the process.
+chunker := filepath.Join(output, "chunker.bin")
+if err := lindera.TrainChunker(training, chunker, lindera.WithMaxThreads(1)); err != nil {
+	log.Fatal(err)
+}
+model := filepath.Join(output, "model.bin")
+if err := lindera.TrainParser(training, model, lindera.WithChunker(chunker)); err != nil {
+	log.Fatal(err)
+}
+
+tokenizer, err := lindera.NewTokenizerBuilder().
+	SetDictionary("embedded://ipadic").
+	AppendTokenFilter("japanese_dependency", map[string]string{"model": model}).
+	Build()
+if err != nil {
+	log.Fatal(err)
+}
+defer tokenizer.Close()
+tokens, err := tokenizer.Tokenize("彼は本を読んだ。")
+if err != nil {
+	log.Fatal(err)
+}
+// Each token: its surface, the number of its bunsetsu, the number of
+// the bunsetsu that one depends on (- for the last), and its role.
+for _, token := range tokens {
+	head := "-"
+	if token.Dependency.Head != lindera.NoHead {
+		head = fmt.Sprint(token.Dependency.Head)
+	}
+	fmt.Printf("%s\t%d\t%s\t%s\n", token.Surface, token.Dependency.Bunsetsu, head, token.Dependency.Role)
+}
+</code></pre>
+<p>バインディングのテストの学習データ <code>resources/dependency/training/train.lattice</code> では、各トークンの文節、係り先（最後の文節は <code>-</code>）、役割を表示します。</p>
+<pre><code class="language-text">彼	0	2	head
+は	0	2	function
+本	1	2	head
+を	1	2	function
+読ん	2	-	head
+だ	2	-	function
+。	2	-	other
+</code></pre>
+<p>このコードは、パッケージの Example（<code>lindera-go/example_test.go</code> の <code>ExampleTrainParser</code>）です。<code>go test</code> がディレクトリ <code>lindera-go</code> でこれを実行し、出力を照合します。</p>
+<p>コーパスから学習データを作る <code>convert</code>、モデルを測る <code>evaluate</code>、交差検証のために分ける <code>split</code>、解析器の学習事例を書き出す <code>instances</code>、CaboCha のモデルを変換する <code>convert-cabocha</code> は、<a href="../lindera-dependency/command_line.html">コマンドラインツール</a>だけにあります。</p>
 
                     </main>
 

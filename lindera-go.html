@@ -180,7 +180,7 @@
 <p>Lindera Go is the Go binding of the Lindera morphological analysis engine: the module <code>github.com/lindera/lindera/lindera-go/v7</code>, whose package <code>lindera</code> calls the C API of Lindera (<a href="./lindera-c.html">Lindera C</a>) through cgo.</p>
 <blockquote>
 <p>[!NOTE]
-The binding is experimental, as the C API it calls is (<a href="./lindera-c.html">Lindera C</a>). It has the whole of that API: it tokenizes, reads and writes the metadata and the schema of a dictionary, builds dictionaries, and trains a dictionary from a corpus.</p>
+The binding is experimental, as the C API it calls is (<a href="./lindera-c.html">Lindera C</a>). It has the whole of that API: it tokenizes, reads and writes the metadata and the schema of a dictionary, builds dictionaries, trains a dictionary from a corpus, and trains dependency models.</p>
 </blockquote>
 <h2 id="features"><a class="header" href="#features">Features</a></h2>
 <ul>
@@ -189,7 +189,7 @@ The binding is experimental, as the C API it calls is (<a href="./lindera-c.html
 <li><strong>N-best results and batches</strong>: The N best tokenizations of a text, and several texts in one call, on threads of the library</li>
 <li><strong>Text processing pipeline</strong>: Compose character filters and token filters, with their arguments as Go values</li>
 <li><strong>Dictionary management</strong>: Build a dictionary and a user dictionary from their source files, and read the metadata and the schema of a dictionary</li>
-<li><strong>Training</strong>: Train a dictionary from an annotated corpus, with the settings of <code>lindera dictionary train</code></li>
+<li><strong>Training</strong>: Train a dictionary from an annotated corpus, with the settings of <code>lindera dictionary train</code>, and the chunker and the parser of a dependency model</li>
 <li><strong>Dependency analysis</strong>: The token filter <code>japanese_dependency</code> writes the bunsetsu of each token and what it depends on</li>
 <li><strong>Tokens as Go values</strong>: A tokenization returns a slice of structs, with nothing to free</li>
 <li><strong>Goroutines in parallel</strong>: Goroutines tokenize with one tokenizer at the same time</li>
@@ -241,7 +241,7 @@ if errors.As(err, &amp;e) {
 <li><a href="./lindera-go/tokenizer_api.html">Tokenizer API</a> -- The dictionary, the mode, the builder, the tokenizer and the tokens</li>
 <li><a href="./lindera-go/dictionary_management.html">Dictionary Management</a> -- Building dictionaries, the metadata and the schema</li>
 <li><a href="./lindera-go/text_processing_pipeline.html">Text Processing Pipeline</a> -- Character filters and token filters</li>
-<li><a href="./lindera-go/training.html">Training</a> -- Training a dictionary from a corpus</li>
+<li><a href="./lindera-go/training.html">Training</a> -- Training a dictionary from a corpus, and a dependency model</li>
 </ul>
 
                     </main>

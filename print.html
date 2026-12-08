@@ -8044,7 +8044,7 @@ EOS
 <p>Lindera Go is the Go binding of the Lindera morphological analysis engine: the module <code>github.com/lindera/lindera/lindera-go/v7</code>, whose package <code>lindera</code> calls the C API of Lindera (<a href="./lindera-c.html">Lindera C</a>) through cgo.</p>
 <blockquote>
 <p>[!NOTE]
-The binding is experimental, as the C API it calls is (<a href="./lindera-c.html">Lindera C</a>). It has the whole of that API: it tokenizes, reads and writes the metadata and the schema of a dictionary, builds dictionaries, and trains a dictionary from a corpus.</p>
+The binding is experimental, as the C API it calls is (<a href="./lindera-c.html">Lindera C</a>). It has the whole of that API: it tokenizes, reads and writes the metadata and the schema of a dictionary, builds dictionaries, trains a dictionary from a corpus, and trains dependency models.</p>
 </blockquote>
 <h2 id="features-1"><a class="header" href="#features-1">Features</a></h2>
 <ul>
@@ -8053,7 +8053,7 @@ The binding is experimental, as the C API it calls is (<a href="./lindera-c.html
 <li><strong>N-best results and batches</strong>: The N best tokenizations of a text, and several texts in one call, on threads of the library</li>
 <li><strong>Text processing pipeline</strong>: Compose character filters and token filters, with their arguments as Go values</li>
 <li><strong>Dictionary management</strong>: Build a dictionary and a user dictionary from their source files, and read the metadata and the schema of a dictionary</li>
-<li><strong>Training</strong>: Train a dictionary from an annotated corpus, with the settings of <code>lindera dictionary train</code></li>
+<li><strong>Training</strong>: Train a dictionary from an annotated corpus, with the settings of <code>lindera dictionary train</code>, and the chunker and the parser of a dependency model</li>
 <li><strong>Dependency analysis</strong>: The token filter <code>japanese_dependency</code> writes the bunsetsu of each token and what it depends on</li>
 <li><strong>Tokens as Go values</strong>: A tokenization returns a slice of structs, with nothing to free</li>
 <li><strong>Goroutines in parallel</strong>: Goroutines tokenize with one tokenizer at the same time</li>
@@ -8105,7 +8105,7 @@ if errors.As(err, &amp;e) {
 <li><a href="./lindera-go/tokenizer_api.html">Tokenizer API</a> -- The dictionary, the mode, the builder, the tokenizer and the tokens</li>
 <li><a href="./lindera-go/dictionary_management.html">Dictionary Management</a> -- Building dictionaries, the metadata and the schema</li>
 <li><a href="./lindera-go/text_processing_pipeline.html">Text Processing Pipeline</a> -- Character filters and token filters</li>
-<li><a href="./lindera-go/training.html">Training</a> -- Training a dictionary from a corpus</li>
+<li><a href="./lindera-go/training.html">Training</a> -- Training a dictionary from a corpus, and a dependency model</li>
 </ul>
 <div style="break-before: page; page-break-before: always;"></div><h1 id="installation-4"><a class="header" href="#installation-4">Installation</a></h1>
 <p>Lindera Go is a Go module and the library of <a href="lindera-go/../lindera-c.html">Lindera C</a>, which the module calls through cgo. <code>go get</code> fetches the module; the library is installed apart, from the archive of a release (<a href="lindera-go/installation.html#the-library">The library</a>), and the go command is told where it is (<a href="lindera-go/installation.html#building-a-program">Building a program</a>).</p>
@@ -8948,7 +8948,7 @@ EOS
 </ol>
 <p>How an error is returned is in <a href="lindera-go/../lindera-go.html#errors">Lindera Go</a>.</p>
 <h2 id="the-feature-train-1"><a class="header" href="#the-feature-train-1">The feature train</a></h2>
-<p>The training needs the feature <code>train</code> of the library, which is in the default build (see the <a href="lindera-go/../lindera-c/installation.html#feature-flags">Feature Flags</a> of Lindera C) and in the archives of a release. A library that was built without it has the same functions: <code>Train</code> and <code>ExportModel</code> fail with an error of the kind <code>KindRuntime</code>, and <code>lindera.HasFeature("train")</code> tells a program which library it has.</p>
+<p>The training needs the feature <code>train</code> of the library, which is in the default build (see the <a href="lindera-go/../lindera-c/installation.html#feature-flags">Feature Flags</a> of Lindera C) and in the archives of a release. A library that was built without it has the same functions: <code>Train</code>, <code>ExportModel</code>, <code>TrainChunker</code> and <code>TrainParser</code> fail with an error of the kind <code>KindRuntime</code>, and <code>lindera.HasFeature("train")</code> tells a program which library it has.</p>
 <h2 id="training-a-model-3"><a class="header" href="#training-a-model-3">Training a model</a></h2>
 <p><code>Train(files TrainFiles, opts ...TrainOption) error</code> trains a model from the files and writes it to the output file. The call returns when the training is over.</p>
 <p><code>TrainFiles</code> is a struct of the paths of the six files a training reads and of the one it writes. Every one is needed:</p>
@@ -8966,7 +8966,7 @@ EOS
 <div class="table-wrapper"><table><thead><tr><th>Option</th><th>Default</th><th>What it is</th></tr></thead><tbody>
 <tr><td><code>WithLambda(lambda float64)</code></td><td>1.0</td><td>The regularization coefficient: finite and 0 or more. 0 disables regularization for every type. With L2, MeCab's <code>-c C</code> is <code>1 / C</code>, so 1.0 is MeCab's <code>-c 1.0</code></td></tr>
 <tr><td><code>WithMaxIter(n int)</code></td><td>100</td><td>The maximum number of iterations: 1 or more. Training stops earlier once the objective converges (see <code>WithEta</code>)</td></tr>
-<tr><td><code>WithMaxThreads(n int)</code></td><td>0</td><td>The maximum number of threads. 0 is as many as the machine has CPUs. It is the option of the batches of a tokenizer too</td></tr>
+<tr><td><code>WithMaxThreads(n int)</code></td><td>0</td><td>The maximum number of threads. 0 is as many as the machine has CPUs. It is the option of the batches of a tokenizer and of <code>TrainChunker</code> too</td></tr>
 <tr><td><code>WithRegularization(regularization Regularization)</code></td><td><code>RegularizationL2</code></td><td>The regularization type: <code>RegularizationL1</code>, <code>RegularizationL2</code> or <code>RegularizationElasticNet</code></td></tr>
 <tr><td><code>WithElasticNetL1Ratio(ratio float64)</code></td><td>0.5</td><td>The L1 ratio of Elastic Net regularization: between 0 and 1. 0 uses only L2, 1 uses only L1. Used only with <code>RegularizationElasticNet</code></td></tr>
 <tr><td><code>WithEta(eta float64)</code></td><td>5e-5</td><td>The tolerance of the convergence test: finite and 0 or more. Training stops before the maximum number of iterations once the relative change of the objective stays below it for 3 iterations in a row. 0 disables the test</td></tr>
@@ -9056,6 +9056,107 @@ fmt.Println("EOS")
 EOS
 </code></pre>
 <p>The code is an example of the package (<code>ExampleTrain</code> in <code>lindera-go/example_test.go</code>), which <code>go test</code> runs from the directory <code>lindera-go</code> and whose output it compares.</p>
+<h2 id="training-a-dependency-model-1"><a class="header" href="#training-a-dependency-model-1">Training a dependency model</a></h2>
+<p><code>TrainChunker</code> and <code>TrainParser</code> train the chunker and the parser of a <a href="lindera-go/../lindera-dependency/model_file.html">dependency model</a>, as <code>lindera dependency train-chunker</code> and <code>train-parser</code> do. They call the same steps as the command, through the <a href="lindera-go/../lindera-c/training.html#training-a-dependency-model">C API</a>, so the same training data and options give the same model file. The training data is a file in the lattice format, which <a href="lindera-go/../lindera-dependency/training_data.html"><code>lindera dependency convert</code></a> makes from a corpus. A training goes in two steps:</p>
+<ol>
+<li><code>TrainChunker(input, output string, opts ...ChunkerOption) error</code> trains a chunker and writes a model file with the chunker alone.</li>
+<li><code>TrainParser(input, output string, opts ...ParserOption) error</code> trains a parser and, with <code>WithChunker</code>, adds it to the model file of the chunker; without it, the model file has the parser alone.</li>
+</ol>
+<p>The token filter <code>japanese_dependency</code> needs both. The calls return when the training is over.</p>
+<p>The options of the training of a chunker:</p>
+<div class="table-wrapper"><table><thead><tr><th>Option</th><th>Default</th><th>What it is</th></tr></thead><tbody>
+<tr><td><code>WithDependencyDictionary(name string)</code></td><td><code>"ipadic"</code></td><td><code>"ipadic"</code>, <code>"unidic"</code>, <code>"unidic-cwj"</code> or <code>"unidic-csj"</code>, in lower case: the dictionary the model is for, whose schema and defaults the training takes. An option of <code>TrainParser</code> too</td></tr>
+<tr><td><code>WithTemplate(path string)</code></td><td>The one of the dictionary</td><td>A file with the template of the features, in the format of CRF++</td></tr>
+<tr><td><code>WithColumns(columns string)</code></td><td>Those of the dictionary</td><td>The columns the template reads, as <code>"surface,pos,cform"</code></td></tr>
+<tr><td><code>WithRegularization(regularization Regularization)</code></td><td><code>RegularizationL1</code></td><td><code>RegularizationL1</code> or <code>RegularizationL2</code></td></tr>
+<tr><td><code>WithLambda(lambda float64)</code></td><td>0.5, and 0.25 with the three UniDic dictionaries</td><td>The regularization coefficient: finite and 0 or more</td></tr>
+<tr><td><code>WithMaxIter(n int)</code></td><td>1000</td><td>The largest number of iterations: 1 or more</td></tr>
+<tr><td><code>WithEta(eta float64)</code></td><td>5e-5</td><td>The tolerance of the convergence test: finite and 0 or more. 0 turns the test off</td></tr>
+<tr><td><code>WithMaxThreads(n int)</code></td><td>0</td><td>The number of threads. 0 is as many as the machine has CPUs. The model does not depend on it</td></tr>
+<tr><td><code>WithSentencesOnly()</code></td><td>Off</td><td>Train on the sentences alone, without the texts made from them</td></tr>
+</tbody></table>
+</div>
+<p><code>WithRegularization</code>, <code>WithLambda</code>, <code>WithMaxIter</code>, <code>WithEta</code> and <code>WithMaxThreads</code> are the options of <code>Train</code> too, with the defaults of each training.</p>
+<p>The options of the training of a parser:</p>
+<div class="table-wrapper"><table><thead><tr><th>Option</th><th>Default</th><th>What it is</th></tr></thead><tbody>
+<tr><td><code>WithChunker(path string)</code></td><td>None</td><td>The model file of a chunker for the same dictionary, which the model file written starts from</td></tr>
+<tr><td><code>WithFeatures(groups string)</code></td><td>Every group but <code>agree</code></td><td>The groups of features, separated by commas: <code>distance</code>, <code>source</code>, <code>target</code>, <code>left</code>, <code>right</code>, <code>children</code>, <code>gap</code>, <code>after</code> and <code>agree</code></td></tr>
+<tr><td><code>WithAlgorithm(algorithm Algorithm)</code></td><td><code>AlgorithmDCD</code></td><td><code>AlgorithmDCD</code> (dual coordinate descent, as CaboCha trains) or <code>AlgorithmPA</code> (passive-aggressive, as J.DepP trains)</td></tr>
+<tr><td><code>WithCost(cost float64)</code></td><td>0.0015 for <code>AlgorithmDCD</code>, 0.001 for <code>AlgorithmPA</code></td><td>The most one training decision adds to the weights: finite and above 0</td></tr>
+<tr><td><code>WithIterations(n int)</code></td><td>10</td><td>For <code>AlgorithmPA</code>: the passes over the training decisions, 1 or more</td></tr>
+<tr><td><code>WithAveraged()</code></td><td>Off</td><td>For <code>AlgorithmPA</code>: average the weights after every decision</td></tr>
+<tr><td><code>WithPairs(pairs Pairs)</code></td><td><code>PairsHashed</code></td><td><code>PairsHashed</code> (a table of a fixed size the pairs share) or <code>PairsExact</code> (a weight for every pair)</td></tr>
+<tr><td><code>WithMinSupport(n int)</code></td><td>1</td><td>For <code>PairsExact</code>: the training decisions a pair has to be in to get a weight</td></tr>
+<tr><td><code>WithBits(bits int)</code></td><td>22</td><td>For <code>PairsHashed</code>: the table has 2^bits weights, 1 to 30</td></tr>
+<tr><td><code>WithMinCount(n int)</code></td><td>1</td><td>The training decisions a feature has to be in to be used</td></tr>
+<tr><td><code>WithPairThreshold(threshold float64)</code></td><td>0</td><td>For <code>PairsExact</code>: a pair whose weight is closer to 0 is left out; finite and 0 or more</td></tr>
+<tr><td><code>WithQuantization(quantization Quantization)</code></td><td><code>QuantizationI8</code></td><td>The weights in the file: <code>QuantizationF32</code> as they are, <code>QuantizationI16</code> or <code>QuantizationI8</code> as whole numbers times a scale</td></tr>
+<tr><td><code>WithSeed(seed uint64)</code></td><td>1</td><td>For <code>AlgorithmDCD</code>: the seed of the order of the decisions</td></tr>
+</tbody></table>
+</div>
+<p>Each option means what the option of the same name of the command means: see <a href="lindera-go/../lindera-dependency/chunking.html#training-a-model">Chunking</a> and <a href="lindera-go/../lindera-dependency/parsing.html#training-a-model">Parsing</a>. An <code>Algorithm</code>, a <code>Pairs</code> and a <code>Quantization</code> are the names the command takes (<code>"dcd"</code>, <code>"hashed"</code>, <code>"i8"</code> and so on).</p>
+<div class="table-wrapper"><table><thead><tr><th>What fails</th><th>Kind of the error</th></tr></thead><tbody>
+<tr><td>A path is empty (<code>output is not set</code>), an option is out of its range (<code>bits must be an integer from 1 to 30, got 31</code>), the template cannot be parsed, or the model file of the chunker is for another dictionary or has no chunker</td><td><code>KindInvalidArgument</code></td></tr>
+<tr><td>A file cannot be opened, read or written (<code>cannot open /path/to/train.lattice: No such file or directory (os error 2)</code>)</td><td><code>KindIO</code></td></tr>
+<tr><td>The training data cannot be trained on, or the library was built without the feature <code>train</code></td><td><code>KindRuntime</code></td></tr>
+</tbody></table>
+</div>
+<p>The library writes the summary the command prints to the standard error of the process, and for the training of a chunker a line for each iteration of its optimizer too.</p>
+<p>The program below trains the chunker and the parser into one model file, and tokenizes a text with the token filter <code>japanese_dependency</code> and the model:</p>
+<pre><code class="language-go">// The repository has the training data of the tests of the bindings,
+// with the features of IPADIC.
+training := filepath.Join("..", "resources", "dependency", "training", "train.lattice")
+output, err := os.MkdirTemp("", "lindera")
+if err != nil {
+	log.Fatal(err)
+}
+defer os.RemoveAll(output)
+
+// The training of the chunker writes a model file with the chunker
+// alone, and the training of the parser adds the parser to it. The
+// trainings write their summaries to the standard error of the process.
+chunker := filepath.Join(output, "chunker.bin")
+if err := lindera.TrainChunker(training, chunker, lindera.WithMaxThreads(1)); err != nil {
+	log.Fatal(err)
+}
+model := filepath.Join(output, "model.bin")
+if err := lindera.TrainParser(training, model, lindera.WithChunker(chunker)); err != nil {
+	log.Fatal(err)
+}
+
+tokenizer, err := lindera.NewTokenizerBuilder().
+	SetDictionary("embedded://ipadic").
+	AppendTokenFilter("japanese_dependency", map[string]string{"model": model}).
+	Build()
+if err != nil {
+	log.Fatal(err)
+}
+defer tokenizer.Close()
+tokens, err := tokenizer.Tokenize("彼は本を読んだ。")
+if err != nil {
+	log.Fatal(err)
+}
+// Each token: its surface, the number of its bunsetsu, the number of
+// the bunsetsu that one depends on (- for the last), and its role.
+for _, token := range tokens {
+	head := "-"
+	if token.Dependency.Head != lindera.NoHead {
+		head = fmt.Sprint(token.Dependency.Head)
+	}
+	fmt.Printf("%s\t%d\t%s\t%s\n", token.Surface, token.Dependency.Bunsetsu, head, token.Dependency.Role)
+}
+</code></pre>
+<p>On the training data of the tests of the bindings, <code>resources/dependency/training/train.lattice</code>, it prints the bunsetsu of each token, its head (<code>-</code> for the last bunsetsu) and its role:</p>
+<pre><code class="language-text">彼	0	2	head
+は	0	2	function
+本	1	2	head
+を	1	2	function
+読ん	2	-	head
+だ	2	-	function
+。	2	-	other
+</code></pre>
+<p>The code is an example of the package (<code>ExampleTrainParser</code> in <code>lindera-go/example_test.go</code>), which <code>go test</code> runs from the directory <code>lindera-go</code> and whose output it compares.</p>
+<p>Making training data from a corpus (<code>convert</code>), measuring a model (<code>evaluate</code>), the folds of a cross-validation (<code>split</code>), the training instances of the parser (<code>instances</code>) and the conversion of a model of CaboCha (<code>convert-cabocha</code>) are in the <a href="lindera-go/../lindera-dependency/command_line.html">command line tool</a> only.</p>
 <div style="break-before: page; page-break-before: always;"></div><h1 id="lindera-net"><a class="header" href="#lindera-net">Lindera .NET</a></h1>
 <p>Lindera .NET is the .NET binding of the Lindera morphological analysis engine: the package <code>Lindera</code> on nuget.org, which calls the C API of Lindera (<a href="./lindera-c.html">Lindera C</a>) through source-generated P/Invoke. C#, F# and the other .NET languages use it.</p>
 <blockquote>
@@ -11550,7 +11651,7 @@ tokens = tokenizer.tokenize("形態素解析のテスト")
 for token in tokens:
     print(f"{token.surface}\t{','.join(token.details)}")
 </code></pre>
-<h2 id="training-a-dependency-model-1"><a class="header" href="#training-a-dependency-model-1">Training a Dependency Model</a></h2>
+<h2 id="training-a-dependency-model-2"><a class="header" href="#training-a-dependency-model-2">Training a Dependency Model</a></h2>
 <p><code>lindera.train_chunker</code> and <code>lindera.train_parser</code> train the chunker and the parser of a <a href="lindera-python/../lindera-dependency/model_file.html">dependency model</a>. They call the steps of <a href="lindera-python/../lindera-dependency/chunking.html#training-a-model"><code>lindera dependency train-chunker</code> and <code>train-parser</code></a>, so the same training data and settings give the same model file. The training data is a file in the lattice format, which <a href="lindera-python/../lindera-dependency/training_data.html"><code>lindera dependency convert</code></a> makes from a corpus. The settings are keyword arguments.</p>
 <pre><code class="language-python">import lindera
 
@@ -12648,7 +12749,7 @@ for (const token of tokens) {
   console.log(`${token.surface}\t${token.details.join(",")}`);
 }
 </code></pre>
-<h2 id="training-a-dependency-model-2"><a class="header" href="#training-a-dependency-model-2">Training a Dependency Model</a></h2>
+<h2 id="training-a-dependency-model-3"><a class="header" href="#training-a-dependency-model-3">Training a Dependency Model</a></h2>
 <p><code>trainChunker</code> and <code>trainParser</code> train the chunker and the parser of a <a href="lindera-nodejs/../lindera-dependency/model_file.html">dependency model</a>. They call the steps of <a href="lindera-nodejs/../lindera-dependency/chunking.html#training-a-model"><code>lindera dependency train-chunker</code> and <code>train-parser</code></a>, so the same training data and settings give the same model file. The training data is a file in the lattice format, which <a href="lindera-nodejs/../lindera-dependency/training_data.html"><code>lindera dependency convert</code></a> makes from a corpus. The settings are the fields of an options object.</p>
 <pre><code class="language-javascript">const lindera = require("lindera");
 
@@ -13746,7 +13847,7 @@ tokens.each do |token|
   puts "#{token.surface}\t#{token.details.join(',')}"
 end
 </code></pre>
-<h2 id="training-a-dependency-model-3"><a class="header" href="#training-a-dependency-model-3">Training a Dependency Model</a></h2>
+<h2 id="training-a-dependency-model-4"><a class="header" href="#training-a-dependency-model-4">Training a Dependency Model</a></h2>
 <p><code>Lindera.train_chunker</code> and <code>Lindera.train_parser</code> train the chunker and the parser of a <a href="lindera-ruby/../lindera-dependency/model_file.html">dependency model</a>. They call the steps of <a href="lindera-ruby/../lindera-dependency/chunking.html#training-a-model"><code>lindera dependency train-chunker</code> and <code>train-parser</code></a>, so the same training data and settings give the same model file. The training data is a file in the lattice format, which <a href="lindera-ruby/../lindera-dependency/training_data.html"><code>lindera dependency convert</code></a> makes from a corpus. The settings are the input and the output, then keywords.</p>
 <pre><code class="language-ruby">require 'lindera'
 
@@ -14981,7 +15082,7 @@ foreach ($tokens as $token) {
     echo $token-&gt;surface . "\t" . implode(',', $token-&gt;details) . "\n";
 }
 </code></pre>
-<h2 id="training-a-dependency-model-4"><a class="header" href="#training-a-dependency-model-4">Training a Dependency Model</a></h2>
+<h2 id="training-a-dependency-model-5"><a class="header" href="#training-a-dependency-model-5">Training a Dependency Model</a></h2>
 <p><code>Lindera\Trainer::trainChunker</code> and <code>Lindera\Trainer::trainParser</code> train the chunker and the parser of a <a href="lindera-php/../lindera-dependency/model_file.html">dependency model</a>. They call the steps of <a href="lindera-php/../lindera-dependency/chunking.html#training-a-model"><code>lindera dependency train-chunker</code> and <code>train-parser</code></a>, so the same training data and settings give the same model file. The training data is a file in the lattice format, which <a href="lindera-php/../lindera-dependency/training_data.html"><code>lindera dependency convert</code></a> makes from a corpus. The settings are parameters, which can be named.</p>
 <pre><code class="language-php">&lt;?php
 
