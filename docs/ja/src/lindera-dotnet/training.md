@@ -10,7 +10,7 @@
 
 ## feature の train
 
-学習には、ライブラリの feature の `train` が要ります。この feature は、デフォルトのビルド（Lindera C の [Feature フラグ](../lindera-c/installation.md#feature-フラグ)を参照）にも、リリースのアーカイブにも入っています。この feature なしでビルドしたライブラリも、同じ関数を持ちます。その場合、`Train` と `ExportModel` は種類が `Runtime` の `LinderaException` を投げます。プログラムは、`LinderaLibrary.HasFeature("train")` でどちらのライブラリかを調べられます。
+学習には、ライブラリの feature の `train` が要ります。この feature は、デフォルトのビルド（Lindera C の [Feature フラグ](../lindera-c/installation.md#feature-フラグ)を参照）にも、リリースのアーカイブにも入っています。この feature なしでビルドしたライブラリも、同じ関数を持ちます。その場合、`Train`・`ExportModel`・`TrainChunker`・`TrainParser` は種類が `Runtime` の `LinderaException` を投げます。プログラムは、`LinderaLibrary.HasFeature("train")` でどちらのライブラリかを調べられます。
 
 ## モデルの学習
 
@@ -114,3 +114,99 @@ Console.WriteLine("EOS");
 。    記号,句点,*,*,*,*,。,。,。
 EOS
 ```
+
+## 係り受けのモデルの学習
+
+`Trainer.TrainChunker` と `Trainer.TrainParser` は、[係り受けのモデル](../lindera-dependency/model_file.md)の区切りと解析器を、`lindera dependency train-chunker` と `train-parser` と同じように学習します。[C の API](../lindera-c/training.md#係り受けのモデルの学習) を通してコマンドと同じ手順を呼ぶので、同じ学習データと設定なら同じモデルファイルになります。学習データはラティス形式のファイルで、[`lindera dependency convert`](../lindera-dependency/training_data.md) がコーパスから作ります。学習は 2 段で進みます。
+
+1. `Trainer.TrainChunker(string input, string output, ChunkerTrainOptions? options = null)` が区切りを学習し、区切りだけのモデルファイルを書きます。
+2. `Trainer.TrainParser(string input, string output, ParserTrainOptions? options = null)` が解析器を学習し、`Chunker` を設定すると区切りのモデルファイルに足します。設定しなければ、解析器だけのモデルファイルを書きます。
+
+トークンフィルター `japanese_dependency` には両方が要ります。呼び出しは学習が終わってから戻ります。設定しないプロパティは、コマンドの既定の値になります。
+
+`ChunkerTrainOptions` です。
+
+| プロパティ | 既定 | 意味 |
+| --- | --- | --- |
+| `Dictionary` | `ipadic` | `ipadic`・`unidic`・`unidic-cwj`・`unidic-csj` のどれかで、小文字。モデルが対象とする辞書で、学習はそのスキーマと既定の値を使う |
+| `Template` | 辞書のもの | 素性のテンプレートのファイル。CRF++ の形式 |
+| `Columns` | 辞書のもの | テンプレートが読む列。`surface,pos,cform` の形 |
+| `Regularization` | `Regularization.L1` | `Regularization.L1` か `Regularization.L2` |
+| `Lambda` | 0.5、UniDic の 3 つは 0.25 | 正則化の係数。0 以上の有限の数 |
+| `MaxIterations` | 1000 | 反復の上限。1 以上 |
+| `Eta` | 5e-5 | 収束判定の許容値。0 以上の有限の数。0 で判定を止める |
+| `MaxThreads` | 0 | スレッドの数。0 は、マシンの CPU の数。モデルはこれに依らない |
+| `SentencesOnly` | `false` | 文だけで学習し、文から作るテキストを足さない |
+
+`ParserTrainOptions` です。
+
+| プロパティ | 既定 | 意味 |
+| --- | --- | --- |
+| `Chunker` | なし | 同じ辞書の区切りのモデルファイル。書き出すモデルファイルはこれを元にする |
+| `Dictionary` | `ipadic` | モデルが対象とする辞書。区切りと同じ |
+| `Features` | `agree` を除くすべての組 | 素性の組。`distance`・`source`・`target`・`left`・`right`・`children`・`gap`・`after`・`agree` をコンマで区切る |
+| `Algorithm` | `ParserAlgorithm.DualCoordinateDescent` | `ParserAlgorithm.DualCoordinateDescent`（CaboCha の学習）か `ParserAlgorithm.PassiveAggressive`（J.DepP の学習） |
+| `Cost` | `DualCoordinateDescent` は 0.0015、`PassiveAggressive` は 0.001 | 1 つの学習の判定が重みに足す量の上限。0 より大きい有限の数 |
+| `Iterations` | 10 | `PassiveAggressive` のとき、学習の判定を回る回数。1 以上 |
+| `Averaged` | `false` | `PassiveAggressive` のとき、判定ごとの重みを平均する |
+| `Pairs` | `ParserPairs.Hashed` | `ParserPairs.Hashed`（ペアが共有する決まった大きさの表）か `ParserPairs.Exact`（ペアごとに重み） |
+| `MinSupport` | 1 | `Exact` のとき、ペアが重みを持つのに現れるべき学習の判定の数 |
+| `Bits` | 22 | `Hashed` のとき、表は 2^bits 個の重みを持つ。1〜30 |
+| `MinCount` | 1 | 素性を使うのに要る、その素性を含む学習の判定の数 |
+| `PairThreshold` | 0 | `Exact` のとき、重みがこれより 0 に近いペアを外す。0 以上の有限の数 |
+| `Quantization` | `ParserQuantization.I8` | ファイルの中の重み。`F32` はそのまま、`I16` と `I8` は整数と倍率 |
+| `Seed` | 1 | `DualCoordinateDescent` のとき、判定を回る順の種 |
+
+各設定の意味は、コマンドの同じ名前のオプションと同じです。[区切り](../lindera-dependency/chunking.md#モデルを学習する)と[係り受けの解析](../lindera-dependency/parsing.md#モデルを学習する)を見てください。
+
+| 失敗の原因 | 例外 |
+| --- | --- |
+| `input` か `output` が null | `ArgumentNullException` |
+| 負の数、列挙型のどの値でもない値 | `ArgumentOutOfRangeException` |
+| パスが空（`output is not set`）、設定が範囲の外（`bits must be an integer from 1 to 30, got 31`）、テンプレートを解析できない、区切りのモデルファイルが別の辞書のもの・区切りを持たない | 種類が `InvalidArgument` の `LinderaException` |
+| ファイルを開けない・読めない・書けない（`cannot open /path/to/train.lattice: No such file or directory (os error 2)`） | 種類が `IO` の `LinderaException` |
+| 学習データで学習できない。ライブラリが feature の `train` なしでビルドされている | 種類が `Runtime` の `LinderaException` |
+
+ライブラリは、コマンドが表示する要約をプロセスの標準エラーに書きます。区切りの学習では、最適化の反復ごとの行も書きます。
+
+次の例は、区切りと解析器を 1 つのモデルファイルに学習し、トークンフィルター `japanese_dependency` とそのモデルでテキストをトークンに分けます。`training` はバインディングのテストの学習データ `resources/dependency/training/train.lattice`、`output` はディレクトリです。
+
+```csharp
+// The training of the chunker writes a model file with the
+// chunker alone, and the training of the parser adds the
+// parser to it. The trainings write their summaries to the
+// standard error of the process.
+string chunker = Path.Combine(output, "chunker.bin");
+Trainer.TrainChunker(training, chunker, new ChunkerTrainOptions { MaxThreads = 1 });
+string model = Path.Combine(output, "model.bin");
+Trainer.TrainParser(training, model, new ParserTrainOptions { Chunker = chunker });
+
+using TokenizerBuilder builder = new TokenizerBuilder()
+    .SetDictionary("embedded://ipadic")
+    .AppendTokenFilter("japanese_dependency", $$"""{"model": {{System.Text.Json.JsonSerializer.Serialize(model)}}}""");
+using Tokenizer tokenizer = builder.Build();
+// Each token: its surface, the number of its bunsetsu, the
+// number of the bunsetsu that one depends on (- for the
+// last), and its role.
+foreach (Token token in tokenizer.Tokenize("彼は本を読んだ。"))
+{
+    Dependency dependency = token.Dependency!.Value;
+    Console.WriteLine($"{token.Surface}\t{dependency.Bunsetsu}\t{(dependency.Head is int head ? $"{head}" : "-")}\t{LinderaNames.Of(dependency.Role)}");
+}
+```
+
+各トークンの文節、係り先（最後の文節は `-`）、役割を表示します。
+
+```text
+彼	0	2	head
+は	0	2	function
+本	1	2	head
+を	1	2	function
+読ん	2	-	head
+だ	2	-	function
+。	2	-	other
+```
+
+バインディングのテストがこのコードを実行し、表示を照合します（`lindera-dotnet/tests/Lindera.Tests/DocsExamplesTests.cs` の `From_training_data_to_the_dependencies_of_a_text`）。
+
+コーパスから学習データを作る `convert`、モデルを測る `evaluate`、交差検証のために分ける `split`、解析器の学習事例を書き出す `instances`、CaboCha のモデルを変換する `convert-cabocha` は、[コマンドラインツール](../lindera-dependency/command_line.md)だけにあります。

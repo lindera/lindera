@@ -7,16 +7,19 @@ namespace Lindera;
 /// <c>lindera dictionary train</c> and <c>lindera dictionary export</c> do:
 /// <see cref="Train"/> writes a model, <see cref="ExportModel"/> writes the
 /// source files of a dictionary from it, and
-/// <see cref="DictionaryBuilder.Build"/> builds the dictionary.
+/// <see cref="DictionaryBuilder.Build"/> builds the dictionary. Trains the
+/// chunker and the parser of a dependency model too, as
+/// <c>lindera dependency train-chunker</c> and <c>train-parser</c> do:
+/// <see cref="TrainChunker"/> and <see cref="TrainParser"/>.
 /// </summary>
 /// <remarks>
 /// The library needs the feature <c>train</c>
-/// (<see cref="LinderaLibrary.HasFeature"/>); without it, both methods throw
+/// (<see cref="LinderaLibrary.HasFeature"/>); without it, every method throws
 /// <see cref="LinderaException"/> of the kind
 /// <see cref="LinderaErrorKind.Runtime"/>. The library writes the progress to
 /// the standard output and the standard error of the process.
 /// </remarks>
-public static class Trainer
+public static partial class Trainer
 {
     /// <summary>
     /// Trains a model (a CRF) from a seed lexicon and an annotated corpus, and

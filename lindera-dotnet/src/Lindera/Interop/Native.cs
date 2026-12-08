@@ -270,6 +270,107 @@ internal static unsafe partial class Native
     [LibraryImport(Library)]
     internal static partial uint lindera_trainer_export(byte* model, nuint modelLen, byte* outputDir, nuint outputDirLen, byte* metadata, nuint metadataLen, out nint error);
 
+    // ── Training a dependency model ──────────────────────────────────────
+
+    [LibraryImport(Library)]
+    internal static partial ChunkerTrainerConfigHandle lindera_chunker_trainer_config_new();
+
+    [LibraryImport(Library)]
+    internal static partial void lindera_chunker_trainer_config_free(nint config);
+
+    [LibraryImport(Library)]
+    internal static partial uint lindera_chunker_trainer_config_set_input(ChunkerTrainerConfigHandle config, byte* path, nuint pathLen, out nint error);
+
+    [LibraryImport(Library)]
+    internal static partial uint lindera_chunker_trainer_config_set_output(ChunkerTrainerConfigHandle config, byte* path, nuint pathLen, out nint error);
+
+    [LibraryImport(Library)]
+    internal static partial uint lindera_chunker_trainer_config_set_template(ChunkerTrainerConfigHandle config, byte* path, nuint pathLen, out nint error);
+
+    [LibraryImport(Library)]
+    internal static partial uint lindera_chunker_trainer_config_set_dictionary(ChunkerTrainerConfigHandle config, byte* name, nuint nameLen, out nint error);
+
+    [LibraryImport(Library)]
+    internal static partial uint lindera_chunker_trainer_config_set_columns(ChunkerTrainerConfigHandle config, byte* columns, nuint columnsLen, out nint error);
+
+    [LibraryImport(Library)]
+    internal static partial uint lindera_chunker_trainer_config_set_regularization(ChunkerTrainerConfigHandle config, byte* name, nuint nameLen, out nint error);
+
+    [LibraryImport(Library)]
+    internal static partial uint lindera_chunker_trainer_config_set_lambda(ChunkerTrainerConfigHandle config, double lambda, out nint error);
+
+    [LibraryImport(Library)]
+    internal static partial uint lindera_chunker_trainer_config_set_max_iterations(ChunkerTrainerConfigHandle config, ulong maxIterations, out nint error);
+
+    [LibraryImport(Library)]
+    internal static partial uint lindera_chunker_trainer_config_set_eta(ChunkerTrainerConfigHandle config, double eta, out nint error);
+
+    [LibraryImport(Library)]
+    internal static partial uint lindera_chunker_trainer_config_set_threads(ChunkerTrainerConfigHandle config, nuint threads, out nint error);
+
+    [LibraryImport(Library)]
+    internal static partial uint lindera_chunker_trainer_config_set_sentences_only(ChunkerTrainerConfigHandle config, byte sentencesOnly, out nint error);
+
+    [LibraryImport(Library)]
+    internal static partial uint lindera_chunker_trainer_train(ChunkerTrainerConfigHandle config, out nint error);
+
+    [LibraryImport(Library)]
+    internal static partial ParserTrainerConfigHandle lindera_parser_trainer_config_new();
+
+    [LibraryImport(Library)]
+    internal static partial void lindera_parser_trainer_config_free(nint config);
+
+    [LibraryImport(Library)]
+    internal static partial uint lindera_parser_trainer_config_set_input(ParserTrainerConfigHandle config, byte* path, nuint pathLen, out nint error);
+
+    [LibraryImport(Library)]
+    internal static partial uint lindera_parser_trainer_config_set_output(ParserTrainerConfigHandle config, byte* path, nuint pathLen, out nint error);
+
+    [LibraryImport(Library)]
+    internal static partial uint lindera_parser_trainer_config_set_chunker(ParserTrainerConfigHandle config, byte* path, nuint pathLen, out nint error);
+
+    [LibraryImport(Library)]
+    internal static partial uint lindera_parser_trainer_config_set_dictionary(ParserTrainerConfigHandle config, byte* name, nuint nameLen, out nint error);
+
+    [LibraryImport(Library)]
+    internal static partial uint lindera_parser_trainer_config_set_features(ParserTrainerConfigHandle config, byte* features, nuint featuresLen, out nint error);
+
+    [LibraryImport(Library)]
+    internal static partial uint lindera_parser_trainer_config_set_algorithm(ParserTrainerConfigHandle config, byte* name, nuint nameLen, out nint error);
+
+    [LibraryImport(Library)]
+    internal static partial uint lindera_parser_trainer_config_set_cost(ParserTrainerConfigHandle config, double cost, out nint error);
+
+    [LibraryImport(Library)]
+    internal static partial uint lindera_parser_trainer_config_set_iterations(ParserTrainerConfigHandle config, uint iterations, out nint error);
+
+    [LibraryImport(Library)]
+    internal static partial uint lindera_parser_trainer_config_set_averaged(ParserTrainerConfigHandle config, byte averaged, out nint error);
+
+    [LibraryImport(Library)]
+    internal static partial uint lindera_parser_trainer_config_set_pairs(ParserTrainerConfigHandle config, byte* name, nuint nameLen, out nint error);
+
+    [LibraryImport(Library)]
+    internal static partial uint lindera_parser_trainer_config_set_min_support(ParserTrainerConfigHandle config, uint minSupport, out nint error);
+
+    [LibraryImport(Library)]
+    internal static partial uint lindera_parser_trainer_config_set_bits(ParserTrainerConfigHandle config, uint bits, out nint error);
+
+    [LibraryImport(Library)]
+    internal static partial uint lindera_parser_trainer_config_set_min_count(ParserTrainerConfigHandle config, uint minCount, out nint error);
+
+    [LibraryImport(Library)]
+    internal static partial uint lindera_parser_trainer_config_set_pair_threshold(ParserTrainerConfigHandle config, double pairThreshold, out nint error);
+
+    [LibraryImport(Library)]
+    internal static partial uint lindera_parser_trainer_config_set_quantization(ParserTrainerConfigHandle config, byte* name, nuint nameLen, out nint error);
+
+    [LibraryImport(Library)]
+    internal static partial uint lindera_parser_trainer_config_set_seed(ParserTrainerConfigHandle config, ulong seed, out nint error);
+
+    [LibraryImport(Library)]
+    internal static partial uint lindera_parser_trainer_train(ParserTrainerConfigHandle config, out nint error);
+
     // ── Modes and penalties ──────────────────────────────────────────────
 
     [LibraryImport(Library)]
