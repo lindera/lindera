@@ -149,7 +149,8 @@ mod tests {
         }
     }
 
-    /// The instances of a sentence, with every group of features.
+    /// The instances of a sentence, with the feature set of CaboCha: every
+    /// group but `after` and `agree`.
     fn all(sentence: &Sentence<LatticeMorpheme>) -> Result<Vec<Instance>> {
         instances(&Schema::ipadic(), &FeatureSet::cabocha(), sentence)
     }

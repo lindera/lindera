@@ -263,7 +263,7 @@ for instance in parser::instances(&Schema::ipadic(), &set, sentence)? {
 lindera dependency instances --input train.lattice --output train.instances
 ```
 
-1 行が 1 件の事例です。`+1` か `-1` の後に、素性の文字列がタブ区切りで続きます。文ごとに空行が 1 つ入るので、ファイルを文の境目で分割できます。`--features` は素性の集合を受け取り、既定は全部の群です。
+1 行が 1 件の事例です。`+1` か `-1` の後に、素性の文字列がタブ区切りで続きます。文ごとに空行が 1 つ入るので、ファイルを文の境目で分割できます。`--features` は素性の集合を受け取り、既定は `agree` を除く全部の群です。
 
 報告は標準エラーに出ます。UD Japanese-GSD の train では、次のとおりです。
 
