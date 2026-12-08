@@ -677,8 +677,8 @@ Warning: `lindera build` is deprecated and will be removed in v8.0.0; use `linde
 ```text
 Skipped /home/user/.local/share/lindera/dictionaries/6.2.0: not a dictionary (no metadata.json) and not a model (no model.json)
 NAME    VERSION  STATUS  DICT
-ipadic  7.3.0    ok      embedded://ipadic
-ipadic  7.3.0    ok      /home/user/.local/share/lindera/dictionaries/ipadic
+ipadic  7.4.0    ok      embedded://ipadic
+ipadic  7.4.0    ok      /home/user/.local/share/lindera/dictionaries/ipadic
 ```
 
 標準出力の表は 1 行につき 1 辞書です。埋め込みの辞書を先に、続けて辞書ディレクトリのサブディレクトリを名前順に並べます。
@@ -714,7 +714,7 @@ CLI と同じバージョンの学習済み辞書アーカイブを [GitHub リ�
 ```
 
 ```text
-Downloading https://github.com/lindera/lindera/releases/download/v7.3.0/lindera-ipadic-7.3.0.zip
+Downloading https://github.com/lindera/lindera/releases/download/v7.4.0/lindera-ipadic-7.4.0.zip
 Downloaded dictionary 'ipadic'
 /home/user/.local/share/lindera/dictionaries/ipadic
 ```
@@ -1277,7 +1277,7 @@ Error: LinderaError { kind: NotFound, source: model archive not found: https://g
 
 ```text
 DICTIONARY  VERSION  STATUS  MODEL
-ipadic      7.3.0    ok      /home/user/.local/share/lindera/dictionaries/dependency-ipadic/dependency.model
+ipadic      7.4.0    ok      /home/user/.local/share/lindera/dictionaries/dependency-ipadic/dependency.model
 ```
 
 - `DICTIONARY` は、そのモデルが対応する辞書です。`lindera dependency download` に渡す名前です。

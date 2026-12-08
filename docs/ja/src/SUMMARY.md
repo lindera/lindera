@@ -198,6 +198,7 @@
 - [v7.0 から v7.1 への移行](./migration_v7_0_to_v7_1.md)
 - [v7.1 から v7.2 への移行](./migration_v7_1_to_v7_2.md)
 - [v7.2 から v7.3 への移行](./migration_v7_2_to_v7_3.md)
+- [v7.3 から v7.4 への移行](./migration_v7_3_to_v7_4.md)
 
 ---
 

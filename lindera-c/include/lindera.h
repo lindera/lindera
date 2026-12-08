@@ -56,7 +56,7 @@
 /**
  * The minor version of Lindera this header belongs to.
  */
-#define LINDERA_VERSION_MINOR 3
+#define LINDERA_VERSION_MINOR 4
 
 /**
  * The patch version of Lindera this header belongs to.
