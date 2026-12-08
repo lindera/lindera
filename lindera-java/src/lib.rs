@@ -15,6 +15,7 @@
 //! The native methods take texts as UTF-8 (`byte[]`), which Java encodes,
 //! and give their failures and panics to Java as `LinderaException`.
 
+mod dependency_trainer;
 mod dictionary;
 mod error;
 mod handle;
@@ -37,6 +38,13 @@ use jni::objects::JClass;
 use jni::sys::{JNI_OK, JNI_VERSION_1_8, JavaVM, jint};
 use jni::{Env, EnvUnowned, NativeMethod, jni_sig, jni_str, native_method};
 
+use crate::dependency_trainer::{
+    chunker_config_free, chunker_config_new, chunker_config_set_max_iterations,
+    chunker_config_set_number, chunker_config_set_sentences_only, chunker_config_set_text,
+    chunker_config_set_threads, chunker_train, parser_config_free, parser_config_new,
+    parser_config_set_averaged, parser_config_set_count, parser_config_set_number,
+    parser_config_set_seed, parser_config_set_text, parser_train,
+};
 use crate::dictionary::{
     dictionary_build, dictionary_encoding, dictionary_free, dictionary_load, dictionary_metadata,
     dictionary_name, user_dictionary_build, user_dictionary_build_for, user_dictionary_free,
@@ -372,6 +380,70 @@ pub(crate) const NATIVES: &[NativeMethod] = &[
     },
     native_method! {
         static fn trainer_export(model: jbyte[], output_dir: jbyte[], metadata: jbyte[]),
+        error_policy = ThrowLinderaException,
+    },
+    native_method! {
+        static fn chunker_config_new() -> jlong,
+        error_policy = ThrowLinderaException,
+    },
+    native_method! {
+        static fn chunker_config_free(handle: jlong),
+        error_policy = ThrowLinderaException,
+    },
+    native_method! {
+        static fn chunker_config_set_text(handle: jlong, field: jint, text: jbyte[]),
+        error_policy = ThrowLinderaException,
+    },
+    native_method! {
+        static fn chunker_config_set_number(handle: jlong, field: jint, value: jdouble),
+        error_policy = ThrowLinderaException,
+    },
+    native_method! {
+        static fn chunker_config_set_max_iterations(handle: jlong, max_iterations: jlong),
+        error_policy = ThrowLinderaException,
+    },
+    native_method! {
+        static fn chunker_config_set_threads(handle: jlong, threads: jint),
+        error_policy = ThrowLinderaException,
+    },
+    native_method! {
+        static fn chunker_config_set_sentences_only(handle: jlong, sentences_only: jboolean),
+        error_policy = ThrowLinderaException,
+    },
+    native_method! {
+        static fn chunker_train(handle: jlong),
+        error_policy = ThrowLinderaException,
+    },
+    native_method! {
+        static fn parser_config_new() -> jlong,
+        error_policy = ThrowLinderaException,
+    },
+    native_method! {
+        static fn parser_config_free(handle: jlong),
+        error_policy = ThrowLinderaException,
+    },
+    native_method! {
+        static fn parser_config_set_text(handle: jlong, field: jint, text: jbyte[]),
+        error_policy = ThrowLinderaException,
+    },
+    native_method! {
+        static fn parser_config_set_number(handle: jlong, field: jint, value: jdouble),
+        error_policy = ThrowLinderaException,
+    },
+    native_method! {
+        static fn parser_config_set_count(handle: jlong, field: jint, value: jlong),
+        error_policy = ThrowLinderaException,
+    },
+    native_method! {
+        static fn parser_config_set_seed(handle: jlong, seed: jlong),
+        error_policy = ThrowLinderaException,
+    },
+    native_method! {
+        static fn parser_config_set_averaged(handle: jlong, averaged: jboolean),
+        error_policy = ThrowLinderaException,
+    },
+    native_method! {
+        static fn parser_train(handle: jlong),
         error_policy = ThrowLinderaException,
     },
 ];
