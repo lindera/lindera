@@ -10,9 +10,29 @@ cargo経由でバイナリをインストールできます：
 
 ## GitHub Releasesからダウンロード
 
-または、以下のリリースページからビルド済みバイナリをダウンロードすることもできます：
+または、[GitHub Releases](https://github.com/lindera/lindera/releases) ページからビルド済みバイナリをダウンロードすることもできます。各リリースには、辞書、係り受けのモデル、バインディングのアーカイブと並んで、プラットフォームごとにコマンドの zip アーカイブが 1 つずつあり、名前は `lindera-<target>-<version>.zip` です：
 
-- [https://github.com/lindera/lindera/releases](https://github.com/lindera/lindera/releases)
+| プラットフォーム | アーカイブ |
+| --- | --- |
+| macOS（Apple silicon） | `lindera-aarch64-apple-darwin-<version>.zip` |
+| macOS（Intel） | `lindera-x86_64-apple-darwin-<version>.zip` |
+| Linux x86_64（glibc） | `lindera-x86_64-unknown-linux-gnu-<version>.zip` |
+| Linux arm64（glibc） | `lindera-aarch64-unknown-linux-gnu-<version>.zip` |
+| Linux x86_64（musl） | `lindera-x86_64-unknown-linux-musl-<version>.zip` |
+| Linux arm64（musl） | `lindera-aarch64-unknown-linux-musl-<version>.zip` |
+| Windows x86_64 | `lindera-x86_64-pc-windows-msvc-<version>.zip` |
+| Windows arm64 | `lindera-aarch64-pc-windows-msvc-<version>.zip` |
+
+glibc 版には glibc 2.34 以降が必要です（例: Ubuntu 22.04、Debian 12、RHEL 9）。musl 版は静的リンクなので、Alpine や古いディストリビューションでも動きます。
+
+アーカイブには `lindera`（Windows では `lindera.exe`）の 1 ファイルだけが入っています。`PATH` の通ったディレクトリに置いてください。例えば Linux x86_64 では：
+
+```shell
+% curl -LO https://github.com/lindera/lindera/releases/download/v<version>/lindera-x86_64-unknown-linux-gnu-<version>.zip
+% unzip lindera-x86_64-unknown-linux-gnu-<version>.zip
+% ./lindera --version
+lindera <version>
+```
 
 ## 辞書の入手
 

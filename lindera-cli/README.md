@@ -21,6 +21,8 @@ Alternatively, you can download a binary from the following release page:
 
 - [https://github.com/lindera/lindera/releases](https://github.com/lindera/lindera/releases)
 
+The archive of the command is `lindera-<target>-<version>.zip`, e.g. `lindera-x86_64-unknown-linux-gnu-<version>.zip` for Linux x86_64 and `lindera-aarch64-apple-darwin-<version>.zip` for macOS on Apple silicon. See [Installation](https://lindera.github.io/lindera/lindera-cli/installation.html) for every platform.
+
 ## Dictionary
 
 The easiest way to obtain a dictionary is the `dictionary download` command, which installs the pre-built dictionary matching the CLI version in the dictionaries directory (`LINDERA_DICTIONARIES_DIR`, by default `~/.local/share/lindera/dictionaries` on Linux) and prints its path, which `--dict` takes:
