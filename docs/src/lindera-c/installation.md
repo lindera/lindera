@@ -124,7 +124,7 @@ A library built with an `embed-*` feature holds the dictionary, and a program na
 
 | Feature | Description | Default |
 | --- | --- | --- |
-| `train` | The [training](./training.md) of a dictionary. Without it the functions are there and fail with `LINDERA_STATUS_RUNTIME` | Enabled |
+| `train` | The [training](./training.md) of a dictionary and of a dependency model. Without it the functions are there and fail with `LINDERA_STATUS_RUNTIME` | Enabled |
 | `dependency` | The token filter `japanese_dependency` (bunsetsu dependency analysis) | Enabled |
 | `embed-ipadic` | Embed the Japanese dictionary (IPADIC) | Disabled |
 | `embed-ipadic-neologd` | Embed the Japanese dictionary (IPADIC NEologd) | Disabled |

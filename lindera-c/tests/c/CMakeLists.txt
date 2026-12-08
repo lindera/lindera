@@ -48,6 +48,13 @@ if(NOT EXISTS "${LINDERA_TEST_TRAINING}/corpus.txt")
     message(FATAL_ERROR "${LINDERA_TEST_TRAINING}/corpus.txt does not exist.")
 endif()
 
+# The training data of the tests of the training of a dependency model.
+get_filename_component(LINDERA_TEST_DEPENDENCY_TRAINING
+    "${CMAKE_CURRENT_SOURCE_DIR}/../../../resources/dependency/training/train.lattice" ABSOLUTE)
+if(NOT EXISTS "${LINDERA_TEST_DEPENDENCY_TRAINING}")
+    message(FATAL_ERROR "${LINDERA_TEST_DEPENDENCY_TRAINING} does not exist.")
+endif()
+
 # test_threads.c starts threads (pthread, or the threads of Windows).
 find_package(Threads REQUIRED)
 
@@ -102,6 +109,7 @@ function(lindera_add_test name)
             "LINDERA_TEST_FIXTURE=\"${LINDERA_TEST_FIXTURE}\""
             "LINDERA_TEST_KO_DIC_METADATA=\"${LINDERA_TEST_KO_DIC_METADATA}\""
             "LINDERA_TEST_TRAINING=\"${LINDERA_TEST_TRAINING}\""
+            "LINDERA_TEST_DEPENDENCY_TRAINING=\"${LINDERA_TEST_DEPENDENCY_TRAINING}\""
             "LINDERA_TEST_OUTPUT=\"${output}\"")
         add_test(NAME "${variant}.${name}" COMMAND ${LINDERA_TEST_LAUNCHER} $<TARGET_FILE:${target}>)
         if(WIN32 AND variant STREQUAL "shared")
@@ -125,6 +133,7 @@ lindera_add_test(metadata)
 lindera_add_test(build)
 lindera_add_test(training)
 lindera_add_test(dependency)
+lindera_add_test(dependency_training)
 lindera_add_test(threads)
 
 # ── The example ─────────────────────────────────────────────────────────────
@@ -204,6 +213,33 @@ else()
 endif()
 if(LINDERA_SANITIZE)
     set_tests_properties(example.train_dictionary PROPERTIES
+        ENVIRONMENT "ASAN_OPTIONS=detect_leaks=1;UBSAN_OPTIONS=halt_on_error=1")
+endif()
+
+# lindera-c/examples/train_dependency.c is the program of the section of the
+# page on training on a dependency model: it trains the chunker and the
+# parser on resources/dependency/training/train.lattice and tokenizes with the
+# token filter japanese_dependency and the model, with the embedded IPADIC.
+# Its exit code and what it prints are two tests, as for the other examples.
+add_executable(example_train_dependency ../../examples/train_dependency.c)
+target_link_libraries(example_train_dependency PRIVATE lindera_shared)
+set(example_output "${CMAKE_CURRENT_BINARY_DIR}/output/example_train_dependency")
+file(MAKE_DIRECTORY "${example_output}/checked" "${example_output}/printed")
+add_test(NAME example.train_dependency
+    COMMAND ${LINDERA_TEST_LAUNCHER} $<TARGET_FILE:example_train_dependency>
+        "${LINDERA_TEST_DEPENDENCY_TRAINING}" embedded://ipadic "${example_output}/checked")
+if(WIN32)
+    set_tests_properties(example.train_dependency PROPERTIES
+        ENVIRONMENT_MODIFICATION "PATH=path_list_prepend:${LINDERA_PREFIX}/bin")
+else()
+    add_test(NAME example.train_dependency.output
+        COMMAND example_train_dependency
+            "${LINDERA_TEST_DEPENDENCY_TRAINING}" embedded://ipadic "${example_output}/printed")
+    set_tests_properties(example.train_dependency.output PROPERTIES PASS_REGULAR_EXPRESSION
+        "彼\t0\t2\thead\nは\t0\t2\tfunction\n本\t1\t2\thead\nを\t1\t2\tfunction\n読ん\t2\t-\thead\nだ\t2\t-\tfunction\n。\t2\t-\tother\nEOS\n")
+endif()
+if(LINDERA_SANITIZE)
+    set_tests_properties(example.train_dependency PROPERTIES
         ENVIRONMENT "ASAN_OPTIONS=detect_leaks=1;UBSAN_OPTIONS=halt_on_error=1")
 endif()
 

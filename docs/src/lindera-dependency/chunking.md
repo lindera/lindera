@@ -108,7 +108,7 @@ The output is a [model file](./model_file.md) for the dictionary `ipadic`, with 
 | `--threads` | The number of CPUs | The number of threads |
 | `--sentences-only` | Off | Train on the sentences alone, without the [texts made from them](#texts-that-do-not-end-as-a-sentence) |
 
-In Rust, `lindera_dependency::training::train_chunker_file` (behind the `train` feature) runs the same steps, with the settings in `ChunkerFileOptions`, whose default is the default of the command. The command calls it, so the same settings give the same bytes; it returns the summary the command prints. The Python, Node.js, Ruby and PHP bindings train through it too: see the training page of each, as [Python's](../lindera-python/training.md#training-a-dependency-model).
+In Rust, `lindera_dependency::training::train_chunker_file` (behind the `train` feature) runs the same steps, with the settings in `ChunkerFileOptions`, whose default is the default of the command. The command calls it, so the same settings give the same bytes; it returns the summary the command prints. The Python, Node.js, Ruby and PHP bindings and the C API train through it too: see the training page of each, as [Python's](../lindera-python/training.md#training-a-dependency-model) and [the C API's](../lindera-c/training.md#training-a-dependency-model).
 
 `chunk` segments the morphemes of a file again with a model, for [`evaluate`](./evaluation.md) to compare with the answer:
 

@@ -344,9 +344,9 @@ fn the_header_declares_the_exported_functions() {
 /// and in Japanese: `examples/tokenize.c` in the quick start,
 /// `examples/build_dictionary.c` in the page on dictionaries,
 /// `examples/pipeline.c` in the page on the text processing pipeline, and
-/// `examples/train_dictionary.c` in the page on training. The C tests
-/// compile and run the examples, so a page that quotes one shows a program
-/// that works.
+/// `examples/train_dictionary.c` and `examples/train_dependency.c` in the
+/// page on training. The C tests compile and run the examples, so a page
+/// that quotes one shows a program that works.
 #[test]
 fn the_examples_are_quoted_in_the_documentation() {
     let root = Path::new(env!("CARGO_MANIFEST_DIR"));
@@ -362,6 +362,7 @@ fn the_examples_are_quoted_in_the_documentation() {
             "lindera-c/text_processing_pipeline.md",
         ),
         ("examples/train_dictionary.c", "lindera-c/training.md"),
+        ("examples/train_dependency.c", "lindera-c/training.md"),
     ] {
         let program = fs::read_to_string(root.join(example))
             .unwrap_or_else(|err| panic!("cannot read {example}: {err}"))

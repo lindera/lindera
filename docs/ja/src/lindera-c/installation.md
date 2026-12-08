@@ -124,7 +124,7 @@ unzip lindera-ipadic-<version>.zip -d /path/to
 
 | Feature | 説明 | デフォルト |
 | --- | --- | --- |
-| `train` | 辞書の[学習](./training.md)。無効のときも関数はあり、`LINDERA_STATUS_RUNTIME` で失敗する | 有効 |
+| `train` | 辞書と係り受けのモデルの[学習](./training.md)。無効のときも関数はあり、`LINDERA_STATUS_RUNTIME` で失敗する | 有効 |
 | `dependency` | トークンフィルタ `japanese_dependency`（文節の係り受け解析） | 有効 |
 | `embed-ipadic` | 日本語辞書（IPADIC）を埋め込む | 無効 |
 | `embed-ipadic-neologd` | 日本語辞書（IPADIC NEologd）を埋め込む | 無効 |

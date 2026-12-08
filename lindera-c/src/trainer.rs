@@ -61,7 +61,7 @@ unsafe fn config_mut<'a>(
 ///
 /// `path` is null with a `path_len` of 0, or points to `path_len` readable
 /// bytes.
-unsafe fn file_arg(path: *const u8, path_len: usize) -> CoreResult<Option<PathBuf>> {
+pub(crate) unsafe fn file_arg(path: *const u8, path_len: usize) -> CoreResult<Option<PathBuf>> {
     // SAFETY: by the contract of this function.
     let path = unsafe { text_arg("path", path, path_len) }?;
     Ok((!path.is_empty()).then(|| PathBuf::from(path)))
