@@ -185,7 +185,7 @@
 </ol>
 <p>例外の投げ方は、<a href="../lindera-dotnet.html#%E3%82%A8%E3%83%A9%E3%83%BC">Lindera .NET</a> にあります。</p>
 <h2 id="feature-の-train"><a class="header" href="#feature-の-train">feature の train</a></h2>
-<p>学習には、ライブラリの feature の <code>train</code> が要ります。この feature は、デフォルトのビルド（Lindera C の <a href="../lindera-c/installation.html#feature-%E3%83%95%E3%83%A9%E3%82%B0">Feature フラグ</a>を参照）にも、リリースのアーカイブにも入っています。この feature なしでビルドしたライブラリも、同じ関数を持ちます。その場合、<code>Train</code> と <code>ExportModel</code> は種類が <code>Runtime</code> の <code>LinderaException</code> を投げます。プログラムは、<code>LinderaLibrary.HasFeature("train")</code> でどちらのライブラリかを調べられます。</p>
+<p>学習には、ライブラリの feature の <code>train</code> が要ります。この feature は、デフォルトのビルド（Lindera C の <a href="../lindera-c/installation.html#feature-%E3%83%95%E3%83%A9%E3%82%B0">Feature フラグ</a>を参照）にも、リリースのアーカイブにも入っています。この feature なしでビルドしたライブラリも、同じ関数を持ちます。その場合、<code>Train</code>・<code>ExportModel</code>・<code>TrainChunker</code>・<code>TrainParser</code> は種類が <code>Runtime</code> の <code>LinderaException</code> を投げます。プログラムは、<code>LinderaLibrary.HasFeature("train")</code> でどちらのライブラリかを調べられます。</p>
 <h2 id="モデルの学習"><a class="header" href="#モデルの学習">モデルの学習</a></h2>
 <p><code>Trainer.Train(TrainFiles files, TrainOptions? options = null)</code> は、ファイルからモデルを学習し、出力ファイルに書き出します。呼び出しは、学習が終わると戻ります。</p>
 <p><code>TrainFiles</code> は、学習が読む 6 つのファイルと、書き出す 1 つのファイルのパスを、<code>required</code> のプロパティで持ちます。どれも必要です。</p>
@@ -270,6 +270,88 @@ Console.WriteLine("EOS");
 。    記号,句点,*,*,*,*,。,。,。
 EOS
 </code></pre>
+<h2 id="係り受けのモデルの学習"><a class="header" href="#係り受けのモデルの学習">係り受けのモデルの学習</a></h2>
+<p><code>Trainer.TrainChunker</code> と <code>Trainer.TrainParser</code> は、<a href="../lindera-dependency/model_file.html">係り受けのモデル</a>の区切りと解析器を、<code>lindera dependency train-chunker</code> と <code>train-parser</code> と同じように学習します。<a href="../lindera-c/training.html#%E4%BF%82%E3%82%8A%E5%8F%97%E3%81%91%E3%81%AE%E3%83%A2%E3%83%87%E3%83%AB%E3%81%AE%E5%AD%A6%E7%BF%92">C の API</a> を通してコマンドと同じ手順を呼ぶので、同じ学習データと設定なら同じモデルファイルになります。学習データはラティス形式のファイルで、<a href="../lindera-dependency/training_data.html"><code>lindera dependency convert</code></a> がコーパスから作ります。学習は 2 段で進みます。</p>
+<ol>
+<li><code>Trainer.TrainChunker(string input, string output, ChunkerTrainOptions? options = null)</code> が区切りを学習し、区切りだけのモデルファイルを書きます。</li>
+<li><code>Trainer.TrainParser(string input, string output, ParserTrainOptions? options = null)</code> が解析器を学習し、<code>Chunker</code> を設定すると区切りのモデルファイルに足します。設定しなければ、解析器だけのモデルファイルを書きます。</li>
+</ol>
+<p>トークンフィルター <code>japanese_dependency</code> には両方が要ります。呼び出しは学習が終わってから戻ります。設定しないプロパティは、コマンドの既定の値になります。</p>
+<p><code>ChunkerTrainOptions</code> です。</p>
+<div class="table-wrapper"><table><thead><tr><th>プロパティ</th><th>既定</th><th>意味</th></tr></thead><tbody>
+<tr><td><code>Dictionary</code></td><td><code>ipadic</code></td><td><code>ipadic</code>・<code>unidic</code>・<code>unidic-cwj</code>・<code>unidic-csj</code> のどれかで、小文字。モデルが対象とする辞書で、学習はそのスキーマと既定の値を使う</td></tr>
+<tr><td><code>Template</code></td><td>辞書のもの</td><td>素性のテンプレートのファイル。CRF++ の形式</td></tr>
+<tr><td><code>Columns</code></td><td>辞書のもの</td><td>テンプレートが読む列。<code>surface,pos,cform</code> の形</td></tr>
+<tr><td><code>Regularization</code></td><td><code>Regularization.L1</code></td><td><code>Regularization.L1</code> か <code>Regularization.L2</code></td></tr>
+<tr><td><code>Lambda</code></td><td>0.5、UniDic の 3 つは 0.25</td><td>正則化の係数。0 以上の有限の数</td></tr>
+<tr><td><code>MaxIterations</code></td><td>1000</td><td>反復の上限。1 以上</td></tr>
+<tr><td><code>Eta</code></td><td>5e-5</td><td>収束判定の許容値。0 以上の有限の数。0 で判定を止める</td></tr>
+<tr><td><code>MaxThreads</code></td><td>0</td><td>スレッドの数。0 は、マシンの CPU の数。モデルはこれに依らない</td></tr>
+<tr><td><code>SentencesOnly</code></td><td><code>false</code></td><td>文だけで学習し、文から作るテキストを足さない</td></tr>
+</tbody></table>
+</div>
+<p><code>ParserTrainOptions</code> です。</p>
+<div class="table-wrapper"><table><thead><tr><th>プロパティ</th><th>既定</th><th>意味</th></tr></thead><tbody>
+<tr><td><code>Chunker</code></td><td>なし</td><td>同じ辞書の区切りのモデルファイル。書き出すモデルファイルはこれを元にする</td></tr>
+<tr><td><code>Dictionary</code></td><td><code>ipadic</code></td><td>モデルが対象とする辞書。区切りと同じ</td></tr>
+<tr><td><code>Features</code></td><td><code>agree</code> を除くすべての組</td><td>素性の組。<code>distance</code>・<code>source</code>・<code>target</code>・<code>left</code>・<code>right</code>・<code>children</code>・<code>gap</code>・<code>after</code>・<code>agree</code> をコンマで区切る</td></tr>
+<tr><td><code>Algorithm</code></td><td><code>ParserAlgorithm.DualCoordinateDescent</code></td><td><code>ParserAlgorithm.DualCoordinateDescent</code>（CaboCha の学習）か <code>ParserAlgorithm.PassiveAggressive</code>（J.DepP の学習）</td></tr>
+<tr><td><code>Cost</code></td><td><code>DualCoordinateDescent</code> は 0.0015、<code>PassiveAggressive</code> は 0.001</td><td>1 つの学習の判定が重みに足す量の上限。0 より大きい有限の数</td></tr>
+<tr><td><code>Iterations</code></td><td>10</td><td><code>PassiveAggressive</code> のとき、学習の判定を回る回数。1 以上</td></tr>
+<tr><td><code>Averaged</code></td><td><code>false</code></td><td><code>PassiveAggressive</code> のとき、判定ごとの重みを平均する</td></tr>
+<tr><td><code>Pairs</code></td><td><code>ParserPairs.Hashed</code></td><td><code>ParserPairs.Hashed</code>（ペアが共有する決まった大きさの表）か <code>ParserPairs.Exact</code>（ペアごとに重み）</td></tr>
+<tr><td><code>MinSupport</code></td><td>1</td><td><code>Exact</code> のとき、ペアが重みを持つのに現れるべき学習の判定の数</td></tr>
+<tr><td><code>Bits</code></td><td>22</td><td><code>Hashed</code> のとき、表は 2^bits 個の重みを持つ。1〜30</td></tr>
+<tr><td><code>MinCount</code></td><td>1</td><td>素性を使うのに要る、その素性を含む学習の判定の数</td></tr>
+<tr><td><code>PairThreshold</code></td><td>0</td><td><code>Exact</code> のとき、重みがこれより 0 に近いペアを外す。0 以上の有限の数</td></tr>
+<tr><td><code>Quantization</code></td><td><code>ParserQuantization.I8</code></td><td>ファイルの中の重み。<code>F32</code> はそのまま、<code>I16</code> と <code>I8</code> は整数と倍率</td></tr>
+<tr><td><code>Seed</code></td><td>1</td><td><code>DualCoordinateDescent</code> のとき、判定を回る順の種</td></tr>
+</tbody></table>
+</div>
+<p>各設定の意味は、コマンドの同じ名前のオプションと同じです。<a href="../lindera-dependency/chunking.html#%E3%83%A2%E3%83%87%E3%83%AB%E3%82%92%E5%AD%A6%E7%BF%92%E3%81%99%E3%82%8B">区切り</a>と<a href="../lindera-dependency/parsing.html#%E3%83%A2%E3%83%87%E3%83%AB%E3%82%92%E5%AD%A6%E7%BF%92%E3%81%99%E3%82%8B">係り受けの解析</a>を見てください。</p>
+<div class="table-wrapper"><table><thead><tr><th>失敗の原因</th><th>例外</th></tr></thead><tbody>
+<tr><td><code>input</code> か <code>output</code> が null</td><td><code>ArgumentNullException</code></td></tr>
+<tr><td>負の数、列挙型のどの値でもない値</td><td><code>ArgumentOutOfRangeException</code></td></tr>
+<tr><td>パスが空（<code>output is not set</code>）、設定が範囲の外（<code>bits must be an integer from 1 to 30, got 31</code>）、テンプレートを解析できない、区切りのモデルファイルが別の辞書のもの・区切りを持たない</td><td>種類が <code>InvalidArgument</code> の <code>LinderaException</code></td></tr>
+<tr><td>ファイルを開けない・読めない・書けない（<code>cannot open /path/to/train.lattice: No such file or directory (os error 2)</code>）</td><td>種類が <code>IO</code> の <code>LinderaException</code></td></tr>
+<tr><td>学習データで学習できない。ライブラリが feature の <code>train</code> なしでビルドされている</td><td>種類が <code>Runtime</code> の <code>LinderaException</code></td></tr>
+</tbody></table>
+</div>
+<p>ライブラリは、コマンドが表示する要約をプロセスの標準エラーに書きます。区切りの学習では、最適化の反復ごとの行も書きます。</p>
+<p>次の例は、区切りと解析器を 1 つのモデルファイルに学習し、トークンフィルター <code>japanese_dependency</code> とそのモデルでテキストをトークンに分けます。<code>training</code> はバインディングのテストの学習データ <code>resources/dependency/training/train.lattice</code>、<code>output</code> はディレクトリです。</p>
+<pre><code class="language-csharp">// The training of the chunker writes a model file with the
+// chunker alone, and the training of the parser adds the
+// parser to it. The trainings write their summaries to the
+// standard error of the process.
+string chunker = Path.Combine(output, "chunker.bin");
+Trainer.TrainChunker(training, chunker, new ChunkerTrainOptions { MaxThreads = 1 });
+string model = Path.Combine(output, "model.bin");
+Trainer.TrainParser(training, model, new ParserTrainOptions { Chunker = chunker });
+
+using TokenizerBuilder builder = new TokenizerBuilder()
+    .SetDictionary("embedded://ipadic")
+    .AppendTokenFilter("japanese_dependency", $$"""{"model": {{System.Text.Json.JsonSerializer.Serialize(model)}}}""");
+using Tokenizer tokenizer = builder.Build();
+// Each token: its surface, the number of its bunsetsu, the
+// number of the bunsetsu that one depends on (- for the
+// last), and its role.
+foreach (Token token in tokenizer.Tokenize("彼は本を読んだ。"))
+{
+    Dependency dependency = token.Dependency!.Value;
+    Console.WriteLine($"{token.Surface}\t{dependency.Bunsetsu}\t{(dependency.Head is int head ? $"{head}" : "-")}\t{LinderaNames.Of(dependency.Role)}");
+}
+</code></pre>
+<p>各トークンの文節、係り先（最後の文節は <code>-</code>）、役割を表示します。</p>
+<pre><code class="language-text">彼	0	2	head
+は	0	2	function
+本	1	2	head
+を	1	2	function
+読ん	2	-	head
+だ	2	-	function
+。	2	-	other
+</code></pre>
+<p>バインディングのテストがこのコードを実行し、表示を照合します（<code>lindera-dotnet/tests/Lindera.Tests/DocsExamplesTests.cs</code> の <code>From_training_data_to_the_dependencies_of_a_text</code>）。</p>
+<p>コーパスから学習データを作る <code>convert</code>、モデルを測る <code>evaluate</code>、交差検証のために分ける <code>split</code>、解析器の学習事例を書き出す <code>instances</code>、CaboCha のモデルを変換する <code>convert-cabocha</code> は、<a href="../lindera-dependency/command_line.html">コマンドラインツール</a>だけにあります。</p>
 
                     </main>
 

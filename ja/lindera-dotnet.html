@@ -180,7 +180,7 @@
 <p>Lindera .NET は、Lindera 形態素解析エンジンの .NET バインディングです。nuget.org のパッケージ <code>Lindera</code> が、Lindera の C の API（<a href="./lindera-c.html">Lindera C</a>）をソース生成の P/Invoke で呼び出します。C#、F# などの .NET の言語から使えます。</p>
 <blockquote>
 <p>[!NOTE]
-このバインディングは、呼び出す C の API（<a href="./lindera-c.html">Lindera C</a>）と同じく実験的です。C の API のすべてを持ち、トークナイズ、辞書のメタデータとスキーマの読み書き、辞書のビルド、コーパスからの辞書の学習ができます。トークナイズは、ビルダーか読み込んだ辞書から、モード、ユーザー辞書、文字フィルタ、トークンフィルタを使ってでき、表層だけ、上位 N 個、複数のテキストを 1 回の呼び出しで、という形もあります。</p>
+このバインディングは、呼び出す C の API（<a href="./lindera-c.html">Lindera C</a>）と同じく実験的です。C の API のすべてを持ち、トークナイズ、辞書のメタデータとスキーマの読み書き、辞書のビルド、コーパスからの辞書の学習、係り受けのモデルの学習ができます。トークナイズは、ビルダーか読み込んだ辞書から、モード、ユーザー辞書、文字フィルタ、トークンフィルタを使ってでき、表層だけ、上位 N 個、複数のテキストを 1 回の呼び出しで、という形もあります。</p>
 </blockquote>
 <h2 id="特徴"><a class="header" href="#特徴">特徴</a></h2>
 <ul>
@@ -188,7 +188,7 @@
 <li><strong>モードとユーザー辞書</strong>: normal モードと、ペナルティ付きの decompose モード。辞書の語に、プログラムが語を足せる</li>
 <li><strong>N-best と一括のトークナイズ</strong>: テキストの上位 N 個のトークナイズと、複数のテキストを 1 回の呼び出しでライブラリのスレッドに任せるトークナイズ</li>
 <li><strong>辞書管理</strong>: 辞書とユーザー辞書をソースファイルからビルドし、辞書のメタデータとスキーマを読む</li>
-<li><strong>学習</strong>: アノテーション付きコーパスから辞書を学習する。設定は <code>lindera dictionary train</code> と同じ</li>
+<li><strong>学習</strong>: アノテーション付きコーパスから辞書を学習する。設定は <code>lindera dictionary train</code> と同じ。係り受けのモデルの区切りと解析器も学習する</li>
 <li><strong>テキスト処理パイプライン</strong>: 文字フィルタとトークンフィルタを組み合わせる。引数は JSON で渡す</li>
 <li><strong>係り受け解析</strong>: トークンフィルタ <code>japanese_dependency</code> が、各トークンの文節と係り先を書き込む</li>
 <li><strong>.NET の値としてのトークン</strong>: トークナイズの結果はオブジェクトのリストで返り、破棄するものがない。位置は .NET の文字列の添字で引ける</li>
@@ -243,7 +243,7 @@ catch (LinderaException e) when (e.Kind == LinderaErrorKind.IO)
 <li><a href="./lindera-dotnet/tokenizer_api.html">トークナイザー API</a> -- 辞書、モード、ビルダー、トークナイザー、トークン</li>
 <li><a href="./lindera-dotnet/dictionary_management.html">辞書管理</a> -- 辞書のビルド、メタデータ、スキーマ</li>
 <li><a href="./lindera-dotnet/text_processing_pipeline.html">テキスト処理パイプライン</a> -- 文字フィルタとトークンフィルタ</li>
-<li><a href="./lindera-dotnet/training.html">学習</a> -- コーパスからの辞書の学習</li>
+<li><a href="./lindera-dotnet/training.html">学習</a> -- コーパスからの辞書の学習と、係り受けのモデルの学習</li>
 </ul>
 
                     </main>
