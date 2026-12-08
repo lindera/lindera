@@ -264,6 +264,7 @@
 <h3 id="japanese_compound_word"><a class="header" href="#japanese_compound_word">japanese_compound_word</a></h3>
 <p>Merges consecutive tokens whose part-of-speech tag matches one of <code>tags</code> into a single compound token.</p>
 <p>The merged token's details carry <code>new_tag</code> at the part-of-speech position resolved from the dictionary schema; any leading non-part-of-speech field (SudachiDict's <code>display_surface</code>) and every remaining field are set to <code>*</code>.</p>
+<p>After <code>japanese_dependency</code>, a run of tokens to merge also ends at the end of a bunsetsu, and the merged token has the roles of the tokens it joined: 10 and 個, of which 個 is the head word of 10個の, become 10個, the head word. Up to Lindera 7.3.0 a merged token kept the role of its first token, which lost the dependency pair of its bunsetsu, and could span two bunsetsu. For a compound noun in a dependency pair, use the argument <code>compound</code> of <code>japanese_dependency_pair</code> rather than this filter.</p>
 <p><strong>Parameters:</strong></p>
 <div class="table-wrapper"><table><thead><tr><th>Argument</th><th>Type</th><th>Required</th><th>Description</th></tr></thead><tbody>
 <tr><td><code>tags</code></td><td>array&lt;string&gt;</td><td>Yes</td><td>Part-of-speech tags (up to 4 comma-separated levels) that mark tokens eligible for merging</td></tr>

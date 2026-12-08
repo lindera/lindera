@@ -264,6 +264,7 @@
 <h3 id="japanese_compound_word"><a class="header" href="#japanese_compound_word">japanese_compound_word</a></h3>
 <p>品詞タグが<code>tags</code>のいずれかに一致する連続したトークンを、1つの複合語トークンに結合します。</p>
 <p>結合後のトークンの詳細には、辞書スキーマから解決した品詞の位置に <code>new_tag</code> が入ります。それより前の品詞以外のフィールド（SudachiDict の <code>display_surface</code>）と残りのフィールドはすべて <code>*</code> になります。</p>
+<p><code>japanese_dependency</code> の後に置くと、結合するトークンの並びは文節の終わりでも切れ、結合後のトークンは、結合したトークンの役割を引き継ぎます。10 と 個（個 が 10個の の主辞）は、主辞の 10個 になります。Lindera 7.3.0 までは、結合後のトークンが先頭のトークンの役割のままで、その文節の係り受けペアが失われ、2 つの文節にまたがることもありました。係り受けペアに複合名詞を入れるには、このフィルタではなく、<code>japanese_dependency_pair</code> の引数 <code>compound</code> を使います。</p>
 <p><strong>パラメータ:</strong></p>
 <div class="table-wrapper"><table><thead><tr><th>パラメータ</th><th>型</th><th>必須</th><th>説明</th></tr></thead><tbody>
 <tr><td><code>tags</code></td><td>array&lt;string&gt;</td><td>はい</td><td>結合対象となるトークンを示す品詞タグ（カンマ区切りで最大4階層）</td></tr>
