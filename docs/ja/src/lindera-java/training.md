@@ -10,7 +10,7 @@
 
 ## feature train
 
-学習には、ネイティブライブラリの feature `train` が要ります。jar のライブラリは持っています。それなしでビルドしたライブラリも同じメソッドを持ちますが、`train` と `exportModel` は種類 `RUNTIME` の `LinderaException` を投げます。`Lindera.hasFeature("train")` で、どちらのライブラリかが分かります。
+学習には、ネイティブライブラリの feature `train` が要ります。jar のライブラリは持っています。それなしでビルドしたライブラリも同じメソッドを持ちますが、`train`・`exportModel`・`trainChunker`・`trainParser` は種類 `RUNTIME` の `LinderaException` を投げます。`Lindera.hasFeature("train")` で、どちらのライブラリかが分かります。
 
 ## モデルの学習
 
@@ -111,3 +111,105 @@ try (TokenizerBuilder builder = new TokenizerBuilder().setDictionary(dictionary.
 。    記号,句点,*,*,*,*,。,。,。
 EOS
 ```
+
+## 係り受けのモデルの学習
+
+`Trainer.trainChunker` と `Trainer.trainParser` は、[係り受けのモデル](../lindera-dependency/model_file.md)の区切りと解析器を、`lindera dependency train-chunker` と `train-parser` と同じように学習します。`lindera-binding` を通してコマンドと同じ手順を呼ぶので、同じ学習データと設定なら同じモデルファイルになります。学習データはラティス形式のファイルで、[`lindera dependency convert`](../lindera-dependency/training_data.md) がコーパスから作ります。学習は 2 段で進みます。
+
+1. `Trainer.trainChunker(Path input, Path output, ChunkerTrainOptions options)` が区切りを学習し、区切りだけのモデルファイルを書きます。
+2. `Trainer.trainParser(Path input, Path output, ParserTrainOptions options)` が解析器を学習し、`chunker` を設定すると区切りのモデルファイルに足します。設定しなければ、解析器だけのモデルファイルを書きます。
+
+トークンフィルター `japanese_dependency` には両方が要ります。呼び出しは学習が終わってから戻ります。どちらのメソッドにも設定を受けない形があり、コマンドの既定の値で学習します。設定は `ChunkerTrainOptions.builder()` と `ParserTrainOptions.builder()` で作り、設定しないものは既定の値になります。
+
+`ChunkerTrainOptions.Builder` の設定です。
+
+| メソッド | 既定 | 意味 |
+| --- | --- | --- |
+| `dictionary(String)` | `ipadic` | `ipadic`・`unidic`・`unidic-cwj`・`unidic-csj` のどれかで、小文字。モデルが対象とする辞書で、学習はそのスキーマと既定の値を使う |
+| `template(Path)` | 辞書のもの | 素性のテンプレートのファイル。CRF++ の形式 |
+| `columns(String)` | 辞書のもの | テンプレートが読む列。`surface,pos,cform` の形 |
+| `regularization(Regularization)` | `Regularization.L1` | `Regularization.L1` か `Regularization.L2` |
+| `lambda(double)` | 0.5、UniDic の 3 つは 0.25 | 正則化の係数。0 以上の有限の数 |
+| `maxIterations(long)` | 1000 | 反復の上限。1 以上 |
+| `eta(double)` | 0.00005 | 収束判定の許容値。0 以上の有限の数。0 で判定を止める |
+| `maxThreads(int)` | 0 | スレッドの数。0 は、システムのプロセッサーの数。モデルはこれに依らない |
+| `sentencesOnly(boolean)` | `false` | 文だけで学習し、文から作るテキストを足さない |
+
+`ParserTrainOptions.Builder` の設定です。
+
+| メソッド | 既定 | 意味 |
+| --- | --- | --- |
+| `chunker(Path)` | なし | 同じ辞書の区切りのモデルファイル。書き出すモデルファイルはこれを元にする |
+| `dictionary(String)` | `ipadic` | モデルが対象とする辞書。区切りと同じ |
+| `features(String)` | `agree` を除くすべての組 | 素性の組。`distance`・`source`・`target`・`left`・`right`・`children`・`gap`・`after`・`agree` をコンマで区切る |
+| `algorithm(ParserAlgorithm)` | `DUAL_COORDINATE_DESCENT` | `DUAL_COORDINATE_DESCENT`（CaboCha の学習）か `PASSIVE_AGGRESSIVE`（J.DepP の学習） |
+| `cost(double)` | `DUAL_COORDINATE_DESCENT` は 0.0015、`PASSIVE_AGGRESSIVE` は 0.001 | 1 つの学習の判定が重みに足す量の上限。0 より大きい有限の数 |
+| `iterations(int)` | 10 | `PASSIVE_AGGRESSIVE` のとき、学習の判定を回る回数。1 以上 |
+| `averaged(boolean)` | `false` | `PASSIVE_AGGRESSIVE` のとき、判定ごとの重みを平均する |
+| `pairs(ParserPairs)` | `HASHED` | `HASHED`（ペアが共有する決まった大きさの表）か `EXACT`（ペアごとに重み） |
+| `minSupport(int)` | 1 | `EXACT` のとき、ペアが重みを持つのに現れるべき学習の判定の数 |
+| `bits(int)` | 22 | `HASHED` のとき、表は 2^bits 個の重みを持つ。1〜30 |
+| `minCount(int)` | 1 | 素性を使うのに要る、その素性を含む学習の判定の数 |
+| `pairThreshold(double)` | 0 | `EXACT` のとき、重みがこれより 0 に近いペアを外す。0 以上の有限の数 |
+| `quantization(ParserQuantization)` | `I8` | ファイルの中の重み。`F32` はそのまま、`I16` と `I8` は整数と倍率 |
+| `seed(long)` | 1 | `DUAL_COORDINATE_DESCENT` のとき、判定を回る順の種 |
+
+各設定の意味は、コマンドの同じ名前のオプションと同じです。[区切り](../lindera-dependency/chunking.md#モデルを学習する)と[係り受けの解析](../lindera-dependency/parsing.md#モデルを学習する)を見てください。
+
+| 失敗の原因 | 例外 |
+| --- | --- |
+| パスか設定が null | `NullPointerException` |
+| ビルダーに設定した数・スレッドの数・種が負 | `IllegalArgumentException` |
+| 設定が範囲の外（`bits must be an integer from 1 to 30, got 31`）、テンプレートを解析できない、区切りのモデルファイルが別の辞書のもの・区切りを持たない | 種類 `INVALID_ARGUMENT` の `LinderaException` |
+| ファイルを開けない・読めない・書けない（`cannot open /path/to/train.lattice: No such file or directory (os error 2)`） | 種類 `IO` の `LinderaException` |
+| 学習データで学習できない。ライブラリが feature の `train` なしでビルドされている | 種類 `RUNTIME` の `LinderaException` |
+
+ライブラリは、コマンドが表示する要約を標準エラーに書きます。区切りの学習では、最適化の反復ごとの行も書きます。
+
+次の例は、区切りと解析器を 1 つのモデルファイルに学習し、トークンフィルター `japanese_dependency` とそのモデルでテキストをトークンに分けます。`training` はバインディングのテストの学習データ `resources/dependency/training/train.lattice`、`output` はディレクトリ、`json` は文字列を JSON で書く関数です。
+
+```java
+// The training of the chunker writes a model file with the chunker alone, and the training
+// of the parser adds the parser to it. The trainings write their summaries to the standard
+// error.
+Path chunker = output.resolve("chunker.bin");
+Trainer.trainChunker(training, chunker, ChunkerTrainOptions.builder().maxThreads(1).build());
+Path model = output.resolve("model.bin");
+Trainer.trainParser(training, model, ParserTrainOptions.builder().chunker(chunker).build());
+
+try (TokenizerBuilder builder =
+        new TokenizerBuilder()
+            .setDictionary("embedded://ipadic")
+            .appendTokenFilter("japanese_dependency", "{\"model\": " + json(model.toString()) + "}");
+    Tokenizer tokenizer = builder.build()) {
+  // Each token: its surface, the number of its bunsetsu, the number of the bunsetsu that one
+  // depends on (- for the last), and its role.
+  for (Token token : tokenizer.tokenize("彼は本を読んだ。")) {
+    Dependency dependency = token.dependency().orElseThrow();
+    OptionalInt head = dependency.head();
+    System.out.println(
+        String.join(
+            "\t",
+            token.surface(),
+            Integer.toString(dependency.bunsetsu()),
+            head.isPresent() ? Integer.toString(head.getAsInt()) : "-",
+            dependency.role().toString()));
+  }
+}
+```
+
+各トークンの文節、係り先（最後の文節は `-`）、役割を表示します。
+
+```text
+彼	0	2	HEAD
+は	0	2	FUNCTION
+本	1	2	HEAD
+を	1	2	FUNCTION
+読ん	2	-	HEAD
+だ	2	-	FUNCTION
+。	2	-	OTHER
+```
+
+バインディングのテストが同じ手順を実行し、この表示を照合します（`lindera-java/src/test/java/dev/lindera/DependencyTrainerTest.java` の `fromTrainingDataToTheDependenciesOfAText`）。
+
+コーパスから学習データを作る `convert`、モデルを測る `evaluate`、交差検証のために分ける `split`、解析器の学習事例を書き出す `instances`、CaboCha のモデルを変換する `convert-cabocha` は、[コマンドラインツール](../lindera-dependency/command_line.md)だけにあります。

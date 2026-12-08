@@ -3,7 +3,7 @@
 Lindera Java は、Lindera 形態素解析エンジンの Java バインディングです。Maven Central のアーティファクト `dev.lindera:lindera` のパッケージ `dev.lindera` が、自前のネイティブライブラリを通して JNI で Lindera を呼び出します。Java、Kotlin などの JVM の言語から使えます。
 
 > [!NOTE]
-> このバインディングは実験的です。C の API と同じことができます。トークナイズ（ビルダーか読み込んだ辞書から、モード、ユーザー辞書、文字フィルター、トークンフィルターを使って。表層だけ、上位 N 個、複数のテキストを 1 回の呼び出しで、という形もあります）、辞書のメタデータとスキーマの読み書き、辞書のビルド、コーパスからの辞書の学習です。jar は、7.3.0 の次のリリースから Maven Central にあります。
+> このバインディングは実験的です。C の API と同じことができます。トークナイズ（ビルダーか読み込んだ辞書から、モード、ユーザー辞書、文字フィルター、トークンフィルターを使って。表層だけ、上位 N 個、複数のテキストを 1 回の呼び出しで、という形もあります）、辞書のメタデータとスキーマの読み書き、辞書のビルド、コーパスからの辞書の学習、係り受けのモデルの学習です。jar は、7.3.0 の次のリリースから Maven Central にあります。
 
 ## jar とネイティブライブラリ
 
@@ -83,4 +83,4 @@ System.out.println(Lindera.hasFeature("train"));
 - [トークナイザー API](./lindera-java/tokenizer_api.md) -- 辞書、モード、ビルダー、トークナイザー、トークン
 - [辞書管理](./lindera-java/dictionary_management.md) -- 辞書のビルド、メタデータ、スキーマ
 - [テキスト処理パイプライン](./lindera-java/text_processing_pipeline.md) -- 文字フィルターとトークンフィルター
-- [学習](./lindera-java/training.md) -- コーパスからの辞書の学習
+- [学習](./lindera-java/training.md) -- コーパスからの辞書の学習と、係り受けのモデルの学習

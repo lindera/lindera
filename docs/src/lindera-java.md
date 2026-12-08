@@ -3,7 +3,7 @@
 Lindera Java is the Java binding of the Lindera morphological analysis engine: the artifact `dev.lindera:lindera` on Maven Central, whose package `dev.lindera` calls Lindera through a native library of its own, with JNI. Java, Kotlin and the other languages of the JVM use it.
 
 > [!NOTE]
-> The binding is experimental. It has what the C API has: it tokenizes (with a builder or from a dictionary that is loaded, with modes, user dictionaries, character filters and token filters, and as the surfaces alone, the N best tokenizations, or several texts in one call), reads and writes the metadata and the schema of a dictionary, builds dictionaries, and trains a dictionary from a corpus. The jar is on Maven Central from the release after 7.3.0.
+> The binding is experimental. It has what the C API has: it tokenizes (with a builder or from a dictionary that is loaded, with modes, user dictionaries, character filters and token filters, and as the surfaces alone, the N best tokenizations, or several texts in one call), reads and writes the metadata and the schema of a dictionary, builds dictionaries, trains a dictionary from a corpus, and trains dependency models. The jar is on Maven Central from the release after 7.3.0.
 
 ## The jar and the native library
 
@@ -83,4 +83,4 @@ The package is `@NullMarked` ([JSpecify](https://jspecify.dev/)): a type is non-
 - [Tokenizer API](./lindera-java/tokenizer_api.md) -- The dictionary, the mode, the builder, the tokenizer and the tokens
 - [Dictionary Management](./lindera-java/dictionary_management.md) -- Building dictionaries, the metadata and the schema
 - [Text Processing Pipeline](./lindera-java/text_processing_pipeline.md) -- Character filters and token filters
-- [Training](./lindera-java/training.md) -- Training a dictionary from a corpus
+- [Training](./lindera-java/training.md) -- Training a dictionary from a corpus, and a dependency model

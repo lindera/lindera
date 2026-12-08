@@ -183,6 +183,55 @@ final class Native {
   /** Exports a model as the source files of a dictionary; the metadata file is empty for none. */
   static native void trainerExport(byte[] model, byte[] outputDir, byte[] metadata);
 
+  /** A configuration of the training of a chunker, with the defaults. */
+  static native long chunkerConfigNew();
+
+  static native void chunkerConfigFree(long handle);
+
+  /**
+   * A text of the training of a chunker: 0 the input, 1 the output, 2 the template, 3 the
+   * dictionary, 4 the columns, 5 the regularization.
+   */
+  static native void chunkerConfigSetText(long handle, int field, byte[] text);
+
+  /** A number of the training of a chunker: 0 the lambda, 1 the eta. */
+  static native void chunkerConfigSetNumber(long handle, int field, double value);
+
+  static native void chunkerConfigSetMaxIterations(long handle, long maxIterations);
+
+  /** The number of threads; 0 for the default. */
+  static native void chunkerConfigSetThreads(long handle, int threads);
+
+  static native void chunkerConfigSetSentencesOnly(long handle, boolean sentencesOnly);
+
+  static native void chunkerTrain(long handle);
+
+  /** A configuration of the training of a parser, with the defaults. */
+  static native long parserConfigNew();
+
+  static native void parserConfigFree(long handle);
+
+  /**
+   * A text of the training of a parser: 0 the input, 1 the output, 2 the chunker, 3 the dictionary,
+   * 4 the features, 5 the algorithm, 6 the pairs, 7 the quantization.
+   */
+  static native void parserConfigSetText(long handle, int field, byte[] text);
+
+  /** A number of the training of a parser: 0 the cost, 1 the threshold of the pairs. */
+  static native void parserConfigSetNumber(long handle, int field, double value);
+
+  /**
+   * A count of the training of a parser: 0 the passes, 1 the support of a pair, 2 the bits of the
+   * table, 3 the count of a feature.
+   */
+  static native void parserConfigSetCount(long handle, int field, long value);
+
+  static native void parserConfigSetSeed(long handle, long seed);
+
+  static native void parserConfigSetAveraged(long handle, boolean averaged);
+
+  static native void parserTrain(long handle);
+
   /** The mode of a name, as five numbers ({@link Mode#ints}). */
   static native int[] modeParse(byte[] name);
 
