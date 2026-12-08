@@ -1541,6 +1541,50 @@ mod tests {
         assert!(wrong.is_empty(), "{wrong:#?}");
     }
 
+    /// 10個の / 荷物を / 運んだ。, each bunsetsu depending on the next.
+    const PARCELS: &str = "10個の荷物を運んだ。";
+    const PARCELS_DEPENDENCIES: [(&str, u32, u32, Option<u32>, BunsetsuRole); 8] = [
+        ("10", 0, 0, Some(1), Other),
+        ("個", 0, 0, Some(1), Head),
+        ("の", 0, 0, Some(1), Function),
+        ("荷物", 0, 1, Some(2), Head),
+        ("を", 0, 1, Some(2), Function),
+        ("運ん", 0, 2, None, Head),
+        ("だ", 0, 2, None, Function),
+        ("。", 0, 2, None, Other),
+    ];
+
+    #[test]
+    fn a_token_merged_after_the_analysis_is_the_word_of_its_pair() {
+        use crate::token_filter::japanese_compound_word::JapaneseCompoundWordTokenFilter;
+
+        assert_eq!(
+            pairs(PARCELS, &PARCELS_DEPENDENCIES, PairForm::WordParticle),
+            ["個/の>荷物", "荷物/を>運ぶ"]
+        );
+
+        // `japanese_compound_word` between the analysis and this filter joins
+        // 10 and 個, and the token it makes is the head word of its
+        // bunsetsu: the pair is not lost.
+        let tokenizer = tokenizer();
+        let mut tokens = analyzed(&tokenizer, PARCELS, &PARCELS_DEPENDENCIES);
+        let tags = ["名詞,数", "名詞,接尾,助数詞"]
+            .map(String::from)
+            .into_iter()
+            .collect();
+        JapaneseCompoundWordTokenFilter::new(tags, Some("名詞,数".to_string()))
+            .apply(&mut tokens)
+            .unwrap();
+        assert_eq!(
+            surfaces(&tokens),
+            ["10個", "の", "荷物", "を", "運ん", "だ", "。"]
+        );
+        JapaneseDependencyPairTokenFilter::new(PairForm::WordParticle)
+            .apply(&mut tokens)
+            .unwrap();
+        assert_eq!(surfaces(&tokens), ["10個/の>荷物", "荷物/を>運ぶ"]);
+    }
+
     #[test]
     fn the_loader_knows_the_filter_by_its_name() {
         let filter = TokenFilterLoader::load_from_value(

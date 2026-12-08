@@ -214,6 +214,8 @@ japanese_dependency: token 1 ("赤い") is at position 2 with a length of 1: an 
 
 This is seen from the positions of the tokens. What is not seen, and gives a wrong analysis without an error: a surface or a feature that an earlier filter rewrote (`japanese_base_form`, `lowercase`), and tokens removed from the end of the text. A character filter changes the text before the dictionary reads it, which the model was not trained on either.
 
+A filter that joins tokens goes after this one. `japanese_compound_word` there joins tokens of one bunsetsu only, and the token it makes has the roles of the tokens it joined: 10個 of 10個の荷物を運んだ。 is the head word, and `japanese_dependency_pair` after it gives `10個/の>荷物`. Where the chunker cuts a number from its counter, the two are not joined.
+
 ## Dependency pairs
 
 The token filter `japanese_dependency_pair`, from 7.2.0 on, turns what `japanese_dependency` wrote into terms for a search engine. It goes after `japanese_dependency`, and replaces the tokens of a text with one token for each bunsetsu that depends on another: a **dependency pair**, the head word of the bunsetsu with the head word of the bunsetsu it depends on. [In search: dependency pairs](./reading_the_result.md#in-search-dependency-pairs) says what the pairs are for.

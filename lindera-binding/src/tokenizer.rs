@@ -2165,9 +2165,16 @@ mod tests {
             let mut filtered = builder();
             filtered
                 .append_token_filter("japanese_dependency", &json!({ "model": MODEL_FILE }))
+                // After the analysis the filter joins tokens of one bunsetsu
+                // only. The test model makes a bunsetsu of every noun, so a
+                // number and its counter are not joined here; a verb and its
+                // auxiliary (読ん / だ) are of one bunsetsu, and are.
                 .append_token_filter(
                     "japanese_compound_word",
-                    &json!({"tags": ["名詞,数", "名詞,接尾,助数詞"], "new_tag": "複合語"}),
+                    &json!({
+                        "tags": ["名詞,数", "名詞,接尾,助数詞", "動詞,自立", "助動詞"],
+                        "new_tag": "複合語"
+                    }),
                 );
             let filtered = filtered.build().expect("tokenizer");
 
