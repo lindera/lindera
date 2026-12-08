@@ -6,7 +6,7 @@ Lindera のリリースは、公式の 10 個の辞書（IPADIC、IPADIC NEologd
 
 ## 公開するもの
 
-リリース `v<バージョン>` には、辞書ごとに 1 つのアーカイブ `lindera-<名前>-<バージョン>.zip` があります。たとえば `v7.3.0` の `lindera-ipadic-7.3.0.zip` です。アーカイブには `lindera-<名前>` という名前のディレクトリが 1 つあり、辞書クレートが埋め込む 9 つのファイル（`char_def.bin`、`matrix.mtx`、`dict.trie`、`dict.valsidx`、`dict.vals`、`dict.wordsidx`、`dict.words`、`unk.bin`、`metadata.json`）と、クレートの `NOTICE.txt` が入っています。`metadata.json` の `lindera_version` は、そのリリースのバージョンです。`lindera dictionary download` は、入っている辞書の `lindera_version` が CLI のバージョンと同じときだけ最新とみなします。
+リリース `v<バージョン>` には、辞書ごとに 1 つのアーカイブ `lindera-<名前>-<バージョン>.zip` があります。たとえば `v7.4.0` の `lindera-ipadic-7.4.0.zip` です。アーカイブには `lindera-<名前>` という名前のディレクトリが 1 つあり、辞書クレートが埋め込む 9 つのファイル（`char_def.bin`、`matrix.mtx`、`dict.trie`、`dict.valsidx`、`dict.vals`、`dict.wordsidx`、`dict.words`、`unk.bin`、`metadata.json`）と、クレートの `NOTICE.txt` が入っています。`metadata.json` の `lindera_version` は、そのリリースのバージョンです。`lindera dictionary download` は、入っている辞書の `lindera_version` が CLI のバージョンと同じときだけ最新とみなします。
 
 アーカイブは、タグで `release.yml` の `build-dictionary` のジョブがビルドします。crates.io に公開した辞書クレートがアーカイブを固定しているので、リリースのアーカイブは置き換えも削除もしません。
 
@@ -19,7 +19,7 @@ crates.io に公開した辞書クレートには、`metadata.json` の隣に `p
   "key": "lindera-ipadic",
   "format_version": 3,
   "base_url": "https://github.com/lindera/lindera/releases/download",
-  "path": "v7.3.0/lindera-ipadic-7.3.0.zip",
+  "path": "v7.4.0/lindera-ipadic-7.4.0.zip",
   "sha256": "<アーカイブの SHA-256>"
 }
 ```

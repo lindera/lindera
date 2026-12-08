@@ -8,7 +8,7 @@ import "runtime"
 // ModuleVersion is the version of this module, which is the version of
 // Lindera it belongs to. The C library the package is built with has this
 // version, or a later one of the same major version.
-const ModuleVersion = "7.3.0"
+const ModuleVersion = "7.4.0"
 
 // Version returns the version of the library the program runs with, as
 // "<major>.<minor>.<patch>".

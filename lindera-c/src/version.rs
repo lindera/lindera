@@ -7,7 +7,7 @@ use crate::string::text_arg;
 /// The major version of Lindera this header belongs to.
 pub const LINDERA_VERSION_MAJOR: u32 = 7;
 /// The minor version of Lindera this header belongs to.
-pub const LINDERA_VERSION_MINOR: u32 = 3;
+pub const LINDERA_VERSION_MINOR: u32 = 4;
 /// The patch version of Lindera this header belongs to.
 pub const LINDERA_VERSION_PATCH: u32 = 0;
 /// The version of the binary interface this header describes. A library

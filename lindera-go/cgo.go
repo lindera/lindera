@@ -9,7 +9,7 @@ package lindera
 // scripts/bump-up-version.sh writes. The functions the package calls are
 // those of the C API of this version.
 #define LINDERA_GO_VERSION_MAJOR 7
-#define LINDERA_GO_VERSION_MINOR 3
+#define LINDERA_GO_VERSION_MINOR 4
 #define LINDERA_GO_VERSION_PATCH 0
 
 #if LINDERA_ABI_VERSION != 1
