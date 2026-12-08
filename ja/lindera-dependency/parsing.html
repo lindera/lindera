@@ -396,7 +396,7 @@ for instance in parser::instances(&amp;Schema::ipadic(), &amp;set, sentence)? {
 <p><code>train</code> feature を付けると、<code>lindera dependency instances</code> が、ラティス形式のファイルの学習事例を、IPADIC のスキーマで書き出します。<code>--dictionary-name</code> で辞書を指定すると、その辞書のスキーマを使います。</p>
 <pre><code class="language-shell">lindera dependency instances --input train.lattice --output train.instances
 </code></pre>
-<p>1 行が 1 件の事例です。<code>+1</code> か <code>-1</code> の後に、素性の文字列がタブ区切りで続きます。文ごとに空行が 1 つ入るので、ファイルを文の境目で分割できます。<code>--features</code> は素性の集合を受け取り、既定は全部の群です。</p>
+<p>1 行が 1 件の事例です。<code>+1</code> か <code>-1</code> の後に、素性の文字列がタブ区切りで続きます。文ごとに空行が 1 つ入るので、ファイルを文の境目で分割できます。<code>--features</code> は素性の集合を受け取り、既定は <code>agree</code> を除く全部の群です。</p>
 <p>報告は標準エラーに出ます。UD Japanese-GSD の train では、次のとおりです。</p>
 <pre><code class="language-text">train.lattice
 features: distance,source,target,left,right,children,gap,after

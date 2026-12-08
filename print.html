@@ -3745,7 +3745,7 @@ for instance in parser::instances(&amp;Schema::ipadic(), &amp;set, sentence)? {
 <p>With the <code>train</code> feature, <code>lindera dependency instances</code> writes the instances of a file in the lattice format, with the schema of IPADIC, or of the dictionary that <code>--dictionary-name</code> names:</p>
 <pre><code class="language-shell">lindera dependency instances --input train.lattice --output train.instances
 </code></pre>
-<p>Each line is one instance: <code>+1</code> or <code>-1</code>, then the feature strings, separated by tabs. An empty line ends each sentence, so that a file can be cut into folds between sentences. <code>--features</code> takes a feature set; the default is every group.</p>
+<p>Each line is one instance: <code>+1</code> or <code>-1</code>, then the feature strings, separated by tabs. An empty line ends each sentence, so that a file can be cut into folds between sentences. <code>--features</code> takes a feature set; the default is every group but <code>agree</code>.</p>
 <p>The report goes to the standard error. For the train file of UD Japanese-GSD:</p>
 <pre><code class="language-text">train.lattice
 features: distance,source,target,left,right,children,gap,after
