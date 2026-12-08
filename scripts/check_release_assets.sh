@@ -22,16 +22,15 @@
 #   - lindera-<target>-<version>.zip for each target of the CLI
 #   - lindera-c-<target>-<version>.zip, the C library, for each of the same
 #     targets but the musl ones
-#   - six wheels, lindera-<version>-*.whl
-#   - the sdist, lindera-<version>.tar.gz
 #   - thirty PIE binaries, php_lindera-v<version>_php*.zip (the tag as PIE looks
 #     it up; php_lindera-v<version>-dev_php*.zip on a dry run)
-#   - the gem, lindera-<version>.gem
+#
+# The wheels, the sdist and the gem are no assets: PyPI and RubyGems have
+# them (#1609). Any file this script does not expect fails the check.
 #
 # Prints one line per kind. The lists and counts follow the matrices of
-# build-dictionary, build-dependency-model, build, build-lindera-c,
-# build-python-wheels and build-php-binaries in release.yml: update them
-# together.
+# build-dictionary, build-dependency-model, build, build-lindera-c and
+# build-php-binaries in release.yml: update them together.
 
 set -euo pipefail
 
@@ -56,7 +55,6 @@ dictionaries="ipadic ipadic-neologd unidic unidic-cwj unidic-csj sudachidict jum
 # The dictionaries lindera-dependency has a model for.
 models="ipadic unidic unidic-cwj unidic-csj"
 targets="x86_64-unknown-linux-gnu aarch64-unknown-linux-gnu x86_64-unknown-linux-musl aarch64-unknown-linux-musl aarch64-apple-darwin x86_64-apple-darwin x86_64-pc-windows-msvc aarch64-pc-windows-msvc"
-wheels=6
 pie_binaries=30
 
 failed=0
@@ -126,10 +124,7 @@ for target in $targets; do
 done
 check_files "C library archives" "${names[@]}"
 
-check_count "wheels" "lindera-$version-*.whl" "$wheels"
-check_files "sdist" "lindera-$version.tar.gz"
 check_count "PIE binaries" "php_lindera-v${version}*_php*.zip" "$pie_binaries"
-check_files "gem" "lindera-$version.gem"
 
 # Anything else would be uploaded to the release with the assets.
 total=$(find "$dir" -mindepth 1 -maxdepth 1 | wc -l | tr -d ' ')

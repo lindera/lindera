@@ -46,7 +46,7 @@ crates.io に公開した辞書クレートには、`metadata.json` の隣に `p
 2. 必要なら、`main` で `release.yml` を手動で実行します（`workflow_dispatch`）。この dry run は、リリースの全テストと全ビルドを実行し、成果物を集めて、欠けがないことを確かめます（`scripts/check_release_assets.sh`）。何も公開しません。Maven Central の secrets があれば、`lindera-java` の jar を Central Portal に上げ、検証を待って取り消します（下を参照）。
 3. リリースのタグ（`v<バージョン>`）を打ちます。`release.yml` は次の順に進めます。どの手順も、前の手順が通ってから始まります（[#1413](https://github.com/lindera/lindera/issues/1413)）。
    1. テストを実行し、すべての成果物をビルドします。辞書（上のとおりソースから）、`lindera-dependency` のモデル、CLI のバイナリ、C のライブラリのアーカイブ（それぞれで `lindera-go` の Go のプログラムと `lindera-dotnet` の .NET のプログラムをビルドして実行します）、`lindera-java` の JNI のライブラリ（同じジョブでビルドし、それぞれ専用の jar から動かします）、6 つのアーカイブのライブラリを持つ `lindera-dotnet` のパッケージ、6 つの JNI のライブラリを持つ `lindera-java` の jar、wheel と sdist、gem、PIE のバイナリ、WASM のパッケージ、Node.js のバイナリです。
-   2. リリースを下書きで作り、成果物を上げます。
+   2. リリースを下書きで作り、辞書、モデル、CLI、C のライブラリのアーカイブと、PIE のバイナリ（PIE はリリースから取ります）を上げます。wheel、sdist、gem は PyPI と RubyGems にだけ上げます。
    3. リリースを公開します。辞書のアーカイブに公開の URL が付きます。続けて、以下の手順とは別に、Go のモジュールのタグ（`lindera-go/v<バージョン>`。下を参照）を打ち、モジュールの proxy にそのバージョンを尋ね、proxy のモジュールと、リリースの C のライブラリのアーカイブと IPADIC の辞書で、Go のプログラムをビルドします。また、パッケージ `Lindera` を nuget.org に公開し、そこから動かします。jar `dev.lindera:lindera` を Maven Central に上げ、そこから動かします（下を参照）。
    4. アーカイブをもう一度ダウンロードし、各辞書クレートの `prebuilt.json` に、そのアーカイブの SHA-256 を書きます（`scripts/write_dictionary_pins.sh`）。`lindera-dependency` の `prebuilt.json` には、モデルのアーカイブの SHA-256 を書きます（`scripts/write_dependency_model_pin.sh`）。
    5. `lindera-ipadic` を `embed-ipadic` 付きで、`lindera-dependency` を 4 つの `embed-model-<辞書>` 付きでビルドし、固定したアーカイブのダウンロードと照合が通ることを確かめます。固定が働かないクレートを公開しないためです。

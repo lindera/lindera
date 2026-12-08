@@ -1857,30 +1857,17 @@ jobs:
           merge-multiple: true
           path: release-assets
 
-      - name: Download the wheels
-        uses: actions/download-artifact@v8
-        with:
-          pattern: wheels-*
-          merge-multiple: true
-          path: release-assets
-
-      - name: Download the sdist
-        uses: actions/download-artifact@v8
-        with:
-          name: sdist-lindera-python
-          path: release-assets
-
+      # PIE downloads a prebuilt binary from the assets of the release
+      # (`pre-packaged-binary` in composer.json). The wheels, the sdist and
+      # the gem are no assets: publish-pypi, publish-rubygems and
+      # test-ruby-gem take them from the artifacts of the run, and users from
+      # PyPI and RubyGems (#1609). Their builds are still needed above, so
+      # that nothing is uploaded or published before they pass.
       - name: Download the PIE binaries
         uses: actions/download-artifact@v8
         with:
           pattern: pie-*
           merge-multiple: true
-          path: release-assets
-
-      - name: Download the gem
-        uses: actions/download-artifact@v8
-        with:
-          name: gem-lindera
           path: release-assets
 
       - name: Get version
