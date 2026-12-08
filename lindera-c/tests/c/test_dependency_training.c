@@ -29,7 +29,7 @@ static int failed_with(LinderaError *error, const char *expected) {
 static unsigned char *read_file(const char *path, size_t *len) {
     FILE *file = fopen(path, "rb");
     unsigned char *bytes = NULL;
-    long size;
+    long size = 0;
 
     if (file == NULL) {
         return NULL;
