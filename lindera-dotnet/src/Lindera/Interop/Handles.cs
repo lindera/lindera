@@ -136,6 +136,34 @@ internal sealed class TrainerConfigHandle : SafeHandle
     }
 }
 
+/// <summary>A <c>LinderaChunkerTrainerConfig</c>, which <see cref="Trainer.TrainChunker"/> makes for a call and disposes after it.</summary>
+internal sealed class ChunkerTrainerConfigHandle : SafeHandle
+{
+    public ChunkerTrainerConfigHandle() : base(IntPtr.Zero, ownsHandle: true) { }
+
+    public override bool IsInvalid => handle == IntPtr.Zero;
+
+    protected override bool ReleaseHandle()
+    {
+        Native.lindera_chunker_trainer_config_free(handle);
+        return true;
+    }
+}
+
+/// <summary>A <c>LinderaParserTrainerConfig</c>, which <see cref="Trainer.TrainParser"/> makes for a call and disposes after it.</summary>
+internal sealed class ParserTrainerConfigHandle : SafeHandle
+{
+    public ParserTrainerConfigHandle() : base(IntPtr.Zero, ownsHandle: true) { }
+
+    public override bool IsInvalid => handle == IntPtr.Zero;
+
+    protected override bool ReleaseHandle()
+    {
+        Native.lindera_parser_trainer_config_free(handle);
+        return true;
+    }
+}
+
 /// <summary>What the handles share.</summary>
 internal static class Handles
 {

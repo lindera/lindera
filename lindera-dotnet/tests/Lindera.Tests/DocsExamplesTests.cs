@@ -451,4 +451,58 @@ public class DocsExamplesTests
             temp.Delete(recursive: true);
         }
     }
+
+    [Fact]
+    public void From_training_data_to_the_dependencies_of_a_text()
+    {
+        TrainerTests.NeedsTraining();
+        // The training data of the tests of the bindings, with the features
+        // of IPADIC.
+        string training = TestSupport.RepositoryFile("resources", "dependency", "training", "train.lattice");
+        DirectoryInfo temp = Directory.CreateTempSubdirectory("lindera-dotnet-");
+        string output = temp.FullName;
+        try
+        {
+            string printed = Printed(() =>
+            {
+                // The training of the chunker writes a model file with the
+                // chunker alone, and the training of the parser adds the
+                // parser to it. The trainings write their summaries to the
+                // standard error of the process.
+                string chunker = Path.Combine(output, "chunker.bin");
+                Trainer.TrainChunker(training, chunker, new ChunkerTrainOptions { MaxThreads = 1 });
+                string model = Path.Combine(output, "model.bin");
+                Trainer.TrainParser(training, model, new ParserTrainOptions { Chunker = chunker });
+
+                using TokenizerBuilder builder = new TokenizerBuilder()
+                    .SetDictionary("embedded://ipadic")
+                    .AppendTokenFilter("japanese_dependency", $$"""{"model": {{System.Text.Json.JsonSerializer.Serialize(model)}}}""");
+                using Tokenizer tokenizer = builder.Build();
+                // Each token: its surface, the number of its bunsetsu, the
+                // number of the bunsetsu that one depends on (- for the
+                // last), and its role.
+                foreach (Token token in tokenizer.Tokenize("彼は本を読んだ。"))
+                {
+                    Dependency dependency = token.Dependency!.Value;
+                    Console.WriteLine($"{token.Surface}\t{dependency.Bunsetsu}\t{(dependency.Head is int head ? $"{head}" : "-")}\t{LinderaNames.Of(dependency.Role)}");
+                }
+            });
+            Assert.Equal(
+                """
+                彼	0	2	head
+                は	0	2	function
+                本	1	2	head
+                を	1	2	function
+                読ん	2	-	head
+                だ	2	-	function
+                。	2	-	other
+
+                """.ReplaceLineEndings("\n"),
+                printed);
+        }
+        finally
+        {
+            temp.Delete(recursive: true);
+        }
+    }
 }

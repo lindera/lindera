@@ -10,7 +10,7 @@ How an error is thrown is in [Lindera .NET](../lindera-dotnet.md#errors).
 
 ## The feature train
 
-The training needs the feature `train` of the library, which is in the default build (see the [Feature Flags](../lindera-c/installation.md#feature-flags) of Lindera C) and in the archives of a release. A library that was built without it has the same functions: `Train` and `ExportModel` throw `LinderaException` of the kind `Runtime`, and `LinderaLibrary.HasFeature("train")` tells a program which library it has.
+The training needs the feature `train` of the library, which is in the default build (see the [Feature Flags](../lindera-c/installation.md#feature-flags) of Lindera C) and in the archives of a release. A library that was built without it has the same functions: `Train`, `ExportModel`, `TrainChunker` and `TrainParser` throw `LinderaException` of the kind `Runtime`, and `LinderaLibrary.HasFeature("train")` tells a program which library it has.
 
 ## Training a model
 
@@ -114,3 +114,99 @@ The training and the export write their progress first, in lines that vary with 
 。    記号,句点,*,*,*,*,。,。,。
 EOS
 ```
+
+## Training a dependency model
+
+`Trainer.TrainChunker` and `Trainer.TrainParser` train the chunker and the parser of a [dependency model](../lindera-dependency/model_file.md), as `lindera dependency train-chunker` and `train-parser` do. They call the same steps as the command, through the [C API](../lindera-c/training.md#training-a-dependency-model), so the same training data and settings give the same model file. The training data is a file in the lattice format, which [`lindera dependency convert`](../lindera-dependency/training_data.md) makes from a corpus. A training goes in two steps:
+
+1. `Trainer.TrainChunker(string input, string output, ChunkerTrainOptions? options = null)` trains a chunker and writes a model file with the chunker alone.
+2. `Trainer.TrainParser(string input, string output, ParserTrainOptions? options = null)` trains a parser and, with `Chunker`, adds it to the model file of the chunker; without it, the model file has the parser alone.
+
+The token filter `japanese_dependency` needs both. The calls return when the training is over. A property of the options that is not set leaves the default of the command.
+
+`ChunkerTrainOptions`:
+
+| Property | Default | What it is |
+| --- | --- | --- |
+| `Dictionary` | `ipadic` | `ipadic`, `unidic`, `unidic-cwj` or `unidic-csj`, in lower case: the dictionary the model is for, whose schema and defaults the training takes |
+| `Template` | The one of the dictionary | A file with the template of the features, in the format of CRF++ |
+| `Columns` | Those of the dictionary | The columns the template reads, as `surface,pos,cform` |
+| `Regularization` | `Regularization.L1` | `Regularization.L1` or `Regularization.L2` |
+| `Lambda` | 0.5, and 0.25 with the three UniDic dictionaries | The regularization coefficient: finite and 0 or more |
+| `MaxIterations` | 1000 | The largest number of iterations: 1 or more |
+| `Eta` | 5e-5 | The tolerance of the convergence test: finite and 0 or more. 0 turns the test off |
+| `MaxThreads` | 0 | The number of threads. 0 is as many as the machine has CPUs. The model does not depend on it |
+| `SentencesOnly` | `false` | Train on the sentences alone, without the texts made from them |
+
+`ParserTrainOptions`:
+
+| Property | Default | What it is |
+| --- | --- | --- |
+| `Chunker` | None | The model file of a chunker for the same dictionary, which the model file written starts from |
+| `Dictionary` | `ipadic` | The dictionary the model is for, as for the chunker |
+| `Features` | Every group but `agree` | The groups of features, separated by commas: `distance`, `source`, `target`, `left`, `right`, `children`, `gap`, `after` and `agree` |
+| `Algorithm` | `ParserAlgorithm.DualCoordinateDescent` | `ParserAlgorithm.DualCoordinateDescent` (as CaboCha trains) or `ParserAlgorithm.PassiveAggressive` (as J.DepP trains) |
+| `Cost` | 0.0015 for `DualCoordinateDescent`, 0.001 for `PassiveAggressive` | The most one training decision adds to the weights: finite and above 0 |
+| `Iterations` | 10 | For `PassiveAggressive`: the passes over the training decisions, 1 or more |
+| `Averaged` | `false` | For `PassiveAggressive`: average the weights after every decision |
+| `Pairs` | `ParserPairs.Hashed` | `ParserPairs.Hashed` (a table of a fixed size the pairs share) or `ParserPairs.Exact` (a weight for every pair) |
+| `MinSupport` | 1 | For `Exact`: the training decisions a pair has to be in to get a weight |
+| `Bits` | 22 | For `Hashed`: the table has 2^bits weights, 1 to 30 |
+| `MinCount` | 1 | The training decisions a feature has to be in to be used |
+| `PairThreshold` | 0 | For `Exact`: a pair whose weight is closer to 0 is left out; finite and 0 or more |
+| `Quantization` | `ParserQuantization.I8` | The weights in the file: `F32` as they are, `I16` or `I8` as whole numbers times a scale |
+| `Seed` | 1 | For `DualCoordinateDescent`: the seed of the order of the decisions |
+
+Each setting means what the option of the same name of the command means: see [Chunking](../lindera-dependency/chunking.md#training-a-model) and [Parsing](../lindera-dependency/parsing.md#training-a-model).
+
+| What fails | Exception |
+| --- | --- |
+| `input` or `output` is null | `ArgumentNullException` |
+| A negative count or number of threads, or a value that is no value of its enumeration | `ArgumentOutOfRangeException` |
+| A path is empty (`output is not set`), a setting is out of its range (`bits must be an integer from 1 to 30, got 31`), the template cannot be parsed, or the model file of the chunker is for another dictionary or has no chunker | `LinderaException` of the kind `InvalidArgument` |
+| A file cannot be opened, read or written (`cannot open /path/to/train.lattice: No such file or directory (os error 2)`) | `LinderaException` of the kind `IO` |
+| The training data cannot be trained on, or the library was built without the feature `train` | `LinderaException` of the kind `Runtime` |
+
+The library writes the summary the command prints to the standard error of the process, and for the training of a chunker a line for each iteration of its optimizer too.
+
+The example below trains the chunker and the parser into one model file, and tokenizes a text with the token filter `japanese_dependency` and the model. `training` is the training data of the tests of the bindings, `resources/dependency/training/train.lattice`, and `output` a directory:
+
+```csharp
+// The training of the chunker writes a model file with the
+// chunker alone, and the training of the parser adds the
+// parser to it. The trainings write their summaries to the
+// standard error of the process.
+string chunker = Path.Combine(output, "chunker.bin");
+Trainer.TrainChunker(training, chunker, new ChunkerTrainOptions { MaxThreads = 1 });
+string model = Path.Combine(output, "model.bin");
+Trainer.TrainParser(training, model, new ParserTrainOptions { Chunker = chunker });
+
+using TokenizerBuilder builder = new TokenizerBuilder()
+    .SetDictionary("embedded://ipadic")
+    .AppendTokenFilter("japanese_dependency", $$"""{"model": {{System.Text.Json.JsonSerializer.Serialize(model)}}}""");
+using Tokenizer tokenizer = builder.Build();
+// Each token: its surface, the number of its bunsetsu, the
+// number of the bunsetsu that one depends on (- for the
+// last), and its role.
+foreach (Token token in tokenizer.Tokenize("彼は本を読んだ。"))
+{
+    Dependency dependency = token.Dependency!.Value;
+    Console.WriteLine($"{token.Surface}\t{dependency.Bunsetsu}\t{(dependency.Head is int head ? $"{head}" : "-")}\t{LinderaNames.Of(dependency.Role)}");
+}
+```
+
+It prints the bunsetsu of each token, its head (`-` for the last bunsetsu) and its role:
+
+```text
+彼	0	2	head
+は	0	2	function
+本	1	2	head
+を	1	2	function
+読ん	2	-	head
+だ	2	-	function
+。	2	-	other
+```
+
+The tests of the binding run this code and compare what it prints (`From_training_data_to_the_dependencies_of_a_text` in `lindera-dotnet/tests/Lindera.Tests/DocsExamplesTests.cs`).
+
+Making training data from a corpus (`convert`), measuring a model (`evaluate`), the folds of a cross-validation (`split`), the training instances of the parser (`instances`) and the conversion of a model of CaboCha (`convert-cabocha`) are in the [command line tool](../lindera-dependency/command_line.md) only.
