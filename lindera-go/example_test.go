@@ -618,3 +618,60 @@ func ExampleSchema() {
 	// 3 cost cost true
 	// true lindera: validation: CSV row has 3 fields but schema requires 6 fields
 }
+
+// Trains the chunker and the parser of a dependency model on training data
+// in the lattice format, into one model file, and parses a text with the
+// token filter japanese_dependency and the model: what `lindera dependency
+// train-chunker` and `train-parser` do.
+func ExampleTrainParser() {
+	// The repository has the training data of the tests of the bindings,
+	// with the features of IPADIC.
+	training := filepath.Join("..", "resources", "dependency", "training", "train.lattice")
+	output, err := os.MkdirTemp("", "lindera")
+	if err != nil {
+		log.Fatal(err)
+	}
+	defer os.RemoveAll(output)
+
+	// The training of the chunker writes a model file with the chunker
+	// alone, and the training of the parser adds the parser to it. The
+	// trainings write their summaries to the standard error of the process.
+	chunker := filepath.Join(output, "chunker.bin")
+	if err := lindera.TrainChunker(training, chunker, lindera.WithMaxThreads(1)); err != nil {
+		log.Fatal(err)
+	}
+	model := filepath.Join(output, "model.bin")
+	if err := lindera.TrainParser(training, model, lindera.WithChunker(chunker)); err != nil {
+		log.Fatal(err)
+	}
+
+	tokenizer, err := lindera.NewTokenizerBuilder().
+		SetDictionary("embedded://ipadic").
+		AppendTokenFilter("japanese_dependency", map[string]string{"model": model}).
+		Build()
+	if err != nil {
+		log.Fatal(err)
+	}
+	defer tokenizer.Close()
+	tokens, err := tokenizer.Tokenize("彼は本を読んだ。")
+	if err != nil {
+		log.Fatal(err)
+	}
+	// Each token: its surface, the number of its bunsetsu, the number of
+	// the bunsetsu that one depends on (- for the last), and its role.
+	for _, token := range tokens {
+		head := "-"
+		if token.Dependency.Head != lindera.NoHead {
+			head = fmt.Sprint(token.Dependency.Head)
+		}
+		fmt.Printf("%s\t%d\t%s\t%s\n", token.Surface, token.Dependency.Bunsetsu, head, token.Dependency.Role)
+	}
+	// Output:
+	// 彼	0	2	head
+	// は	0	2	function
+	// 本	1	2	head
+	// を	1	2	function
+	// 読ん	2	-	head
+	// だ	2	-	function
+	// 。	2	-	other
+}

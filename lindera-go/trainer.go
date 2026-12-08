@@ -70,41 +70,69 @@ func setting(set func(config *C.LinderaTrainerConfig, cerr **C.LinderaError) C.L
 }
 
 // WithLambda sets the regularization coefficient: a finite number, 0 or
-// more. The default is 1.0. 0 disables regularization for every type. With
-// L2, MeCab's -c C is 1 / C, so 1.0 is MeCab's -c 1.0.
-func WithLambda(lambda float64) TrainOption {
-	return setting(func(config *C.LinderaTrainerConfig, cerr **C.LinderaError) C.LinderaStatus {
-		return C.lindera_trainer_config_set_lambda(config, C.double(lambda), cerr)
-	})
+// more. 0 disables regularization. For [Train], the default is 1.0, and
+// with L2, MeCab's -c C is 1 / C, so 1.0 is MeCab's -c 1.0. For
+// [TrainChunker], the default is the one of the dictionary: 0.5 for
+// IPADIC, 0.25 for the three UniDic dictionaries.
+func WithLambda(lambda float64) TrainingOption {
+	return trainingOption{
+		train: setting(func(config *C.LinderaTrainerConfig, cerr **C.LinderaError) C.LinderaStatus {
+			return C.lindera_trainer_config_set_lambda(config, C.double(lambda), cerr)
+		}).applyTrain,
+		chunker: chunkerSetting(func(config *C.LinderaChunkerTrainerConfig, cerr **C.LinderaError) C.LinderaStatus {
+			return C.lindera_chunker_trainer_config_set_lambda(config, C.double(lambda), cerr)
+		}).applyChunker,
+	}
 }
 
 // WithMaxIter sets the maximum number of iterations: 1 or more. The default
-// is 100. Training stops earlier once the objective converges ([WithEta]).
-func WithMaxIter(n int) TrainOption {
-	return trainOption(func(o *trainOptions) {
-		if n < 0 {
-			if o.err == nil {
-				o.err = invalidArgument("the maximum number of iterations is negative", nil)
+// is 100 for [Train] and 1000 for [TrainChunker]. Training stops earlier
+// once the objective converges ([WithEta]).
+func WithMaxIter(n int) TrainingOption {
+	return trainingOption{
+		train: func(o *trainOptions) {
+			if n < 0 {
+				if o.err == nil {
+					o.err = invalidArgument("the maximum number of iterations is negative", nil)
+				}
+				return
 			}
-			return
-		}
-		o.set = append(o.set, func(config *C.LinderaTrainerConfig, cerr **C.LinderaError) C.LinderaStatus {
-			return C.lindera_trainer_config_set_max_iter(config, C.uint64_t(n), cerr)
-		})
-	})
+			o.set = append(o.set, func(config *C.LinderaTrainerConfig, cerr **C.LinderaError) C.LinderaStatus {
+				return C.lindera_trainer_config_set_max_iter(config, C.uint64_t(n), cerr)
+			})
+		},
+		chunker: func(o *chunkerOptions) {
+			if n < 0 {
+				o.fail(invalidArgument("the maximum number of iterations is negative", nil))
+				return
+			}
+			o.set = append(o.set, func(config *C.LinderaChunkerTrainerConfig, cerr **C.LinderaError) C.LinderaStatus {
+				return C.lindera_chunker_trainer_config_set_max_iterations(config, C.uint64_t(n), cerr)
+			})
+		},
+	}
 }
 
 // WithRegularization sets the type of regularization. The default is
-// [RegularizationL2]. The library also takes the names "elastic_net" and
-// "elastic-net", in any case; another name fails the training with an error
-// of the kind [KindInvalidArgument].
-func WithRegularization(regularization Regularization) TrainOption {
-	return setting(func(config *C.LinderaTrainerConfig, cerr **C.LinderaError) C.LinderaStatus {
-		name := string(regularization)
-		p, n := textArg(name)
-		defer runtime.KeepAlive(name)
-		return C.lindera_trainer_config_set_regularization(config, p, n, cerr)
-	})
+// [RegularizationL2] for [Train] and [RegularizationL1] for
+// [TrainChunker], which takes no [RegularizationElasticNet]. The library
+// takes the names in any case, and for [Train] the names "elastic_net" and
+// "elastic-net" too; another name fails the training with an error of the
+// kind [KindInvalidArgument].
+func WithRegularization(regularization Regularization) TrainingOption {
+	name := string(regularization)
+	return trainingOption{
+		train: setting(func(config *C.LinderaTrainerConfig, cerr **C.LinderaError) C.LinderaStatus {
+			p, n := textArg(name)
+			defer runtime.KeepAlive(name)
+			return C.lindera_trainer_config_set_regularization(config, p, n, cerr)
+		}).applyTrain,
+		chunker: chunkerSetting(func(config *C.LinderaChunkerTrainerConfig, cerr **C.LinderaError) C.LinderaStatus {
+			p, n := textArg(name)
+			defer runtime.KeepAlive(name)
+			return C.lindera_chunker_trainer_config_set_regularization(config, p, n, cerr)
+		}).applyChunker,
+	}
 }
 
 // WithElasticNetL1Ratio sets the L1 ratio of Elastic Net regularization: a
@@ -117,13 +145,19 @@ func WithElasticNetL1Ratio(ratio float64) TrainOption {
 }
 
 // WithEta sets the tolerance of the convergence test: a finite number, 0 or
-// more. The default is 5e-5. Training stops before the maximum number of
-// iterations once the relative change of the objective stays below it for 3
-// iterations in a row. 0 disables the test.
-func WithEta(eta float64) TrainOption {
-	return setting(func(config *C.LinderaTrainerConfig, cerr **C.LinderaError) C.LinderaStatus {
-		return C.lindera_trainer_config_set_eta(config, C.double(eta), cerr)
-	})
+// more. The default is 5e-5, for [Train] and for [TrainChunker]. Training
+// stops before the maximum number of iterations once the relative change of
+// the objective stays below it for 3 iterations in a row. 0 disables the
+// test.
+func WithEta(eta float64) TrainingOption {
+	return trainingOption{
+		train: setting(func(config *C.LinderaTrainerConfig, cerr **C.LinderaError) C.LinderaStatus {
+			return C.lindera_trainer_config_set_eta(config, C.double(eta), cerr)
+		}).applyTrain,
+		chunker: chunkerSetting(func(config *C.LinderaChunkerTrainerConfig, cerr **C.LinderaError) C.LinderaStatus {
+			return C.lindera_chunker_trainer_config_set_eta(config, C.double(eta), cerr)
+		}).applyChunker,
+	}
 }
 
 // Train trains a model (a CRF) from a seed lexicon and an annotated corpus,

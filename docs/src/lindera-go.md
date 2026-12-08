@@ -3,7 +3,7 @@
 Lindera Go is the Go binding of the Lindera morphological analysis engine: the module `github.com/lindera/lindera/lindera-go/v7`, whose package `lindera` calls the C API of Lindera ([Lindera C](./lindera-c.md)) through cgo.
 
 > [!NOTE]
-> The binding is experimental, as the C API it calls is ([Lindera C](./lindera-c.md)). It has the whole of that API: it tokenizes, reads and writes the metadata and the schema of a dictionary, builds dictionaries, and trains a dictionary from a corpus.
+> The binding is experimental, as the C API it calls is ([Lindera C](./lindera-c.md)). It has the whole of that API: it tokenizes, reads and writes the metadata and the schema of a dictionary, builds dictionaries, trains a dictionary from a corpus, and trains dependency models.
 
 ## Features
 
@@ -12,7 +12,7 @@ Lindera Go is the Go binding of the Lindera morphological analysis engine: the m
 - **N-best results and batches**: The N best tokenizations of a text, and several texts in one call, on threads of the library
 - **Text processing pipeline**: Compose character filters and token filters, with their arguments as Go values
 - **Dictionary management**: Build a dictionary and a user dictionary from their source files, and read the metadata and the schema of a dictionary
-- **Training**: Train a dictionary from an annotated corpus, with the settings of `lindera dictionary train`
+- **Training**: Train a dictionary from an annotated corpus, with the settings of `lindera dictionary train`, and the chunker and the parser of a dependency model
 - **Dependency analysis**: The token filter `japanese_dependency` writes the bunsetsu of each token and what it depends on
 - **Tokens as Go values**: A tokenization returns a slice of structs, with nothing to free
 - **Goroutines in parallel**: Goroutines tokenize with one tokenizer at the same time
@@ -86,4 +86,4 @@ Goroutines may use one `Dictionary`, one `UserDictionary` and one `Schema` at th
 - [Tokenizer API](./lindera-go/tokenizer_api.md) -- The dictionary, the mode, the builder, the tokenizer and the tokens
 - [Dictionary Management](./lindera-go/dictionary_management.md) -- Building dictionaries, the metadata and the schema
 - [Text Processing Pipeline](./lindera-go/text_processing_pipeline.md) -- Character filters and token filters
-- [Training](./lindera-go/training.md) -- Training a dictionary from a corpus
+- [Training](./lindera-go/training.md) -- Training a dictionary from a corpus, and a dependency model

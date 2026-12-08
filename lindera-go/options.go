@@ -73,10 +73,12 @@ type BatchOption interface {
 }
 
 // ThreadsOption is the option [WithMaxThreads] gives: an option of every
-// function that runs on several threads, the batches and [Train].
+// function that runs on several threads, the batches, [Train] and
+// [TrainChunker].
 type ThreadsOption interface {
 	BatchOption
 	TrainOption
+	ChunkerOption
 }
 
 // nbestOptions are what the options of an N-best tokenization set. The zero
@@ -132,6 +134,16 @@ type threadsOption int
 
 func (n threadsOption) applyBatch(o *batchOptions)           { o.maxThreads = int(n) }
 func (n threadsOption) applyNBestBatch(o *nbestBatchOptions) { o.batch.maxThreads = int(n) }
+
+func (n threadsOption) applyChunker(o *chunkerOptions) {
+	if n < 0 {
+		o.fail(invalidArgument("the number of threads is negative", nil))
+		return
+	}
+	o.set = append(o.set, func(config *C.LinderaChunkerTrainerConfig, cerr **C.LinderaError) C.LinderaStatus {
+		return C.lindera_chunker_trainer_config_set_threads(config, C.size_t(n), cerr)
+	})
+}
 
 func (n threadsOption) applyTrain(o *trainOptions) {
 	if n < 0 {
