@@ -303,7 +303,8 @@ mod tests {
         }
     }
 
-    /// A parser for IPADIC with every group of features.
+    /// A parser for IPADIC with the feature set of CaboCha: every group but
+    /// `after` and `agree`.
     fn parser<C: Classifier>(classifier: C) -> Parser<C> {
         Parser::new(Schema::ipadic(), FeatureSet::cabocha(), classifier)
     }

@@ -363,7 +363,7 @@ pub struct CoreParserTrainerConfig {
     pub chunker: Option<PathBuf>,
     /// The dictionary.
     dictionary: String,
-    /// The feature groups, or `None` for every group.
+    /// The feature groups, or `None` for every group but `agree`.
     features: Option<String>,
     /// Whether the algorithm is passive-aggressive (else dual coordinate
     /// descent).
@@ -448,7 +448,7 @@ impl CoreParserTrainerConfig {
     /// # Arguments
     ///
     /// * `features` - The groups, as `lindera dependency train-parser
-    ///   --features` takes them, or `None` for every group.
+    ///   --features` takes them, or `None` for every group but `agree`.
     ///
     /// # Returns
     ///

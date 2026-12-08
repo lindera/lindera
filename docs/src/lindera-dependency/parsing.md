@@ -263,7 +263,7 @@ With the `train` feature, `lindera dependency instances` writes the instances of
 lindera dependency instances --input train.lattice --output train.instances
 ```
 
-Each line is one instance: `+1` or `-1`, then the feature strings, separated by tabs. An empty line ends each sentence, so that a file can be cut into folds between sentences. `--features` takes a feature set; the default is every group.
+Each line is one instance: `+1` or `-1`, then the feature strings, separated by tabs. An empty line ends each sentence, so that a file can be cut into folds between sentences. `--features` takes a feature set; the default is every group but `agree`.
 
 The report goes to the standard error. For the train file of UD Japanese-GSD:
 

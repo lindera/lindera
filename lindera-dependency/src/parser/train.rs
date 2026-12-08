@@ -109,9 +109,9 @@ pub struct TrainOptions {
 }
 
 impl Default for TrainOptions {
-    /// The schema of IPADIC, every group of features, and the algorithm and
-    /// the table of the pairs that were chosen by cross-validation on UD
-    /// Japanese-GSD.
+    /// The schema of IPADIC, every group of features but `agree`, and the
+    /// algorithm and the table of the pairs that were chosen by
+    /// cross-validation on UD Japanese-GSD.
     fn default() -> Self {
         Self {
             schema: Schema::ipadic(),
