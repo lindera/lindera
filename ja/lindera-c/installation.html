@@ -254,7 +254,7 @@ unzip lindera-ipadic-&lt;version&gt;.zip -d /path/to
 <p><code>embed-*</code> の feature 付きでビルドしたライブラリは辞書を内蔵し、プログラムは <code>embedded://&lt;name&gt;</code>（たとえば <code>embedded://ipadic</code>）で指定します。ライブラリは辞書の分だけ大きくなります。</p>
 <h2 id="feature-フラグ"><a class="header" href="#feature-フラグ">Feature フラグ</a></h2>
 <div class="table-wrapper"><table><thead><tr><th>Feature</th><th>説明</th><th>デフォルト</th></tr></thead><tbody>
-<tr><td><code>train</code></td><td>辞書の<a href="./training.html">学習</a>。無効のときも関数はあり、<code>LINDERA_STATUS_RUNTIME</code> で失敗する</td><td>有効</td></tr>
+<tr><td><code>train</code></td><td>辞書と係り受けのモデルの<a href="./training.html">学習</a>。無効のときも関数はあり、<code>LINDERA_STATUS_RUNTIME</code> で失敗する</td><td>有効</td></tr>
 <tr><td><code>dependency</code></td><td>トークンフィルタ <code>japanese_dependency</code>（文節の係り受け解析）</td><td>有効</td></tr>
 <tr><td><code>embed-ipadic</code></td><td>日本語辞書（IPADIC）を埋め込む</td><td>無効</td></tr>
 <tr><td><code>embed-ipadic-neologd</code></td><td>日本語辞書（IPADIC NEologd）を埋め込む</td><td>無効</td></tr>

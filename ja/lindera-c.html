@@ -180,7 +180,7 @@
 <p>Lindera C は、Lindera 形態素解析エンジンの C の API です。クレート <code>lindera-c</code> からビルドするヘッダー（<code>lindera.h</code>）とライブラリからなります。C と C++ のプログラムから直接使えるほか、Go（cgo）や C#（P/Invoke）のように C を呼び出せる言語からも使えます。</p>
 <blockquote>
 <p>[!NOTE]
-この API は実験的です。Lindera のマイナーバージョンで変わることがあり、変わるときは <code>LINDERA_ABI_VERSION</code> も変わります（<a href="#%E3%83%90%E3%83%BC%E3%82%B8%E3%83%A7%E3%83%B3">バージョン</a>を参照）。できるのは、トークナイズ、辞書のメタデータとスキーマの読み書き、辞書のビルド、コーパスからの辞書の学習です。トークナイズは、1 つのテキストでも、1 回の呼び出しで複数のテキストでも、最良の結果だけでも N-best でも行え、モード、ユーザー辞書、文字フィルタとトークンフィルタを使えます。</p>
+この API は実験的です。Lindera のマイナーバージョンで変わることがあり、変わるときは <code>LINDERA_ABI_VERSION</code> も変わります（<a href="#%E3%83%90%E3%83%BC%E3%82%B8%E3%83%A7%E3%83%B3">バージョン</a>を参照）。できるのは、トークナイズ、辞書のメタデータとスキーマの読み書き、辞書のビルド、コーパスからの辞書の学習、係り受けのモデルの学習です。トークナイズは、1 つのテキストでも、1 回の呼び出しで複数のテキストでも、最良の結果だけでも N-best でも行え、モード、ユーザー辞書、文字フィルタとトークンフィルタを使えます。</p>
 </blockquote>
 <h2 id="特徴"><a class="header" href="#特徴">特徴</a></h2>
 <ul>
@@ -191,7 +191,7 @@
 <li><strong>ユーザー辞書</strong>: CSV ファイルの語で辞書を拡張</li>
 <li><strong>一括のトークナイズ</strong>: 複数のテキストを 1 回の呼び出しで、複数のスレッドでトークナイズ</li>
 <li><strong>辞書のビルド</strong>: 辞書とユーザー辞書をソースファイルからビルド。辞書のメタデータとスキーマも扱える</li>
-<li><strong>学習</strong>: アノテーション付きコーパスからモデルを学習し、モデルから辞書のソースファイルを書き出す</li>
+<li><strong>学習</strong>: アノテーション付きコーパスからモデルを学習し、モデルから辞書のソースファイルを書き出す。係り受けのモデルの区切りと解析器を学習する</li>
 <li><strong>係り受け解析</strong>: トークンフィルタ <code>japanese_dependency</code> が、各トークンの文節と係り先を書き込む</li>
 <li><strong>1 つのテキストに 1 回の呼び出し</strong>: トークナイズの結果は構造体の配列で返り、プログラムはライブラリを呼び直さずに読める</li>
 <li><strong>共有ライブラリと静的ライブラリ</strong>、および pkg-config のファイル</li>
@@ -207,7 +207,7 @@
 <h2 id="api-の規則"><a class="header" href="#api-の規則">API の規則</a></h2>
 <p>すべての関数が同じ規則に従います。同じ規則が <code>lindera.h</code> の冒頭にも書かれています。</p>
 <h3 id="オブジェクト"><a class="header" href="#オブジェクト">オブジェクト</a></h3>
-<p>オブジェクト（辞書、ユーザー辞書、メタデータ、スキーマ、フィールドの定義、モード、ペナルティ、ビルダー、トークナイザー、結果、学習の設定、エラー）は、中身を公開しない構造体で、ポインターを通して扱います。オブジェクトへのポインターを返す関数と、<code>out</code> の引数を通してポインターを書き込む関数は、オブジェクトを作ります。作られたオブジェクトは、呼び出し側が <code>lindera_&lt;type&gt;_free</code> で解放します。<code>lindera_dictionary_load</code> や <code>lindera_tokenizer_builder_build</code> のほか、<code>lindera_mode_penalty</code> や <code>lindera_dictionary_metadata</code> のようにコピーを返す関数も、オブジェクトを作ります。<code>NULL</code> の解放は何もしません。それ以外の関数が引数の所有権を取ることはありません。プログラムが作ったオブジェクトは、プログラムが 1 回だけ解放します。</p>
+<p>オブジェクト（辞書、ユーザー辞書、メタデータ、スキーマ、フィールドの定義、モード、ペナルティ、ビルダー、トークナイザー、結果、学習の設定、区切りと解析器の学習の設定、エラー）は、中身を公開しない構造体で、ポインターを通して扱います。オブジェクトへのポインターを返す関数と、<code>out</code> の引数を通してポインターを書き込む関数は、オブジェクトを作ります。作られたオブジェクトは、呼び出し側が <code>lindera_&lt;type&gt;_free</code> で解放します。<code>lindera_dictionary_load</code> や <code>lindera_tokenizer_builder_build</code> のほか、<code>lindera_mode_penalty</code> や <code>lindera_dictionary_metadata</code> のようにコピーを返す関数も、オブジェクトを作ります。<code>NULL</code> の解放は何もしません。それ以外の関数が引数の所有権を取ることはありません。プログラムが作ったオブジェクトは、プログラムが 1 回だけ解放します。</p>
 <h3 id="エラー"><a class="header" href="#エラー">エラー</a></h3>
 <p>失敗しうる関数は <code>LinderaStatus</code> を返し、最後の引数に <code>LinderaError **error</code> を取ります。</p>
 <div class="table-wrapper"><table><thead><tr><th>状態</th><th>値</th><th>意味</th></tr></thead><tbody>
@@ -259,7 +259,7 @@ if (status != LINDERA_STATUS_OK) {
 <li><a href="./lindera-c/tokenizer_api.html">トークナイザー API</a> -- 辞書、ビルダー、トークナイザー、トークン</li>
 <li><a href="./lindera-c/dictionary_management.html">辞書管理</a> -- 辞書のビルド、メタデータ、スキーマ</li>
 <li><a href="./lindera-c/text_processing_pipeline.html">テキスト処理パイプライン</a> -- 文字フィルタとトークンフィルタ</li>
-<li><a href="./lindera-c/training.html">学習</a> -- モデルの学習と、モデルからの辞書の書き出し</li>
+<li><a href="./lindera-c/training.html">学習</a> -- モデルの学習と、モデルからの辞書の書き出し、係り受けのモデルの学習</li>
 </ul>
 
                     </main>

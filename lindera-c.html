@@ -180,7 +180,7 @@
 <p>Lindera C is a C API for the Lindera morphological analysis engine: a header (<code>lindera.h</code>) and a library, built from the crate <code>lindera-c</code>. C and C++ programs use it directly, and so do the languages that call C, such as Go (cgo) and C# (P/Invoke).</p>
 <blockquote>
 <p>[!NOTE]
-The API is experimental. It can change in a minor version of Lindera; <code>LINDERA_ABI_VERSION</code> changes when it does (see <a href="#versions">Versions</a>). It tokenizes (one text or several in one call, the best tokenization or the N best, with a mode, a user dictionary, and character and token filters), reads the metadata and the schema of a dictionary, builds dictionaries, and trains them from a corpus.</p>
+The API is experimental. It can change in a minor version of Lindera; <code>LINDERA_ABI_VERSION</code> changes when it does (see <a href="#versions">Versions</a>). It tokenizes (one text or several in one call, the best tokenization or the N best, with a mode, a user dictionary, and character and token filters), reads the metadata and the schema of a dictionary, builds dictionaries, trains them from a corpus, and trains dependency models.</p>
 </blockquote>
 <h2 id="features"><a class="header" href="#features">Features</a></h2>
 <ul>
@@ -191,7 +191,7 @@ The API is experimental. It can change in a minor version of Lindera; <code>LIND
 <li><strong>User dictionaries</strong>: Extend a dictionary with the words of a CSV file</li>
 <li><strong>Batches</strong>: Tokenize several texts in one call, on several threads</li>
 <li><strong>Dictionary building</strong>: Build a dictionary and a user dictionary from their source files, with the metadata and the schema of a dictionary</li>
-<li><strong>Training</strong>: Train a model from an annotated corpus, and export the source files of a dictionary from it</li>
+<li><strong>Training</strong>: Train a model from an annotated corpus, and export the source files of a dictionary from it; train the chunker and the parser of a dependency model</li>
 <li><strong>Dependency analysis</strong>: The token filter <code>japanese_dependency</code> writes the bunsetsu of each token and what it depends on</li>
 <li><strong>One call per text</strong>: A tokenization returns arrays of structs that a program reads without calling the library again</li>
 <li><strong>Shared and static libraries</strong>, with a pkg-config file</li>
@@ -207,7 +207,7 @@ The API is experimental. It can change in a minor version of Lindera; <code>LIND
 <h2 id="the-rules-of-the-api"><a class="header" href="#the-rules-of-the-api">The rules of the API</a></h2>
 <p>Every function follows the same rules, which the top of <code>lindera.h</code> repeats.</p>
 <h3 id="objects"><a class="header" href="#objects">Objects</a></h3>
-<p>An object (a dictionary, a user dictionary, a metadata, a schema, the definition of a field, a mode, a penalty, a builder, a tokenizer, a result, the settings of a training, an error) is an opaque struct behind a pointer. A function that returns such a pointer, or stores one through its <code>out</code> argument, makes an object, which the caller frees with <code>lindera_&lt;type&gt;_free</code>: <code>lindera_dictionary_load</code> and <code>lindera_tokenizer_builder_build</code> make one, and so does a function that gives a copy, such as <code>lindera_mode_penalty</code> or <code>lindera_dictionary_metadata</code>. Freeing <code>NULL</code> does nothing. No other function takes the ownership of an argument: what a program made, it frees, once.</p>
+<p>An object (a dictionary, a user dictionary, a metadata, a schema, the definition of a field, a mode, a penalty, a builder, a tokenizer, a result, the settings of a training, those of the training of a chunker or of a parser, an error) is an opaque struct behind a pointer. A function that returns such a pointer, or stores one through its <code>out</code> argument, makes an object, which the caller frees with <code>lindera_&lt;type&gt;_free</code>: <code>lindera_dictionary_load</code> and <code>lindera_tokenizer_builder_build</code> make one, and so does a function that gives a copy, such as <code>lindera_mode_penalty</code> or <code>lindera_dictionary_metadata</code>. Freeing <code>NULL</code> does nothing. No other function takes the ownership of an argument: what a program made, it frees, once.</p>
 <h3 id="errors"><a class="header" href="#errors">Errors</a></h3>
 <p>A function that can fail returns a <code>LinderaStatus</code> and takes <code>LinderaError **error</code> as its last argument.</p>
 <div class="table-wrapper"><table><thead><tr><th>Status</th><th>Value</th><th>Meaning</th></tr></thead><tbody>
@@ -259,7 +259,7 @@ if (status != LINDERA_STATUS_OK) {
 <li><a href="./lindera-c/tokenizer_api.html">Tokenizer API</a> -- The dictionary, the builder, the tokenizer and the tokens</li>
 <li><a href="./lindera-c/dictionary_management.html">Dictionary Management</a> -- Building dictionaries, the metadata and the schema</li>
 <li><a href="./lindera-c/text_processing_pipeline.html">Text Processing Pipeline</a> -- Character filters and token filters</li>
-<li><a href="./lindera-c/training.html">Training</a> -- Training a model and exporting a dictionary from it</li>
+<li><a href="./lindera-c/training.html">Training</a> -- Training a model and exporting a dictionary from it, and training a dependency model</li>
 </ul>
 
                     </main>

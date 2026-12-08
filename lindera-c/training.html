@@ -474,6 +474,354 @@ Files created:
 。    記号,句点,*,*,*,*,。,。,。
 EOS
 </code></pre>
+<h2 id="training-a-dependency-model"><a class="header" href="#training-a-dependency-model">Training a dependency model</a></h2>
+<p>The functions that train the chunker and the parser of a <a href="../lindera-dependency/model_file.html">dependency model</a>, as <code>lindera dependency train-chunker</code> and <code>train-parser</code> do. They call the same steps as the command, so the same training data and settings give the same model file. The training data is a file in the lattice format, which <a href="../lindera-dependency/training_data.html"><code>lindera dependency convert</code></a> makes from a corpus. A training goes in two steps:</p>
+<ol>
+<li><code>lindera_chunker_trainer_train</code> trains a chunker and writes a model file with the chunker alone.</li>
+<li><code>lindera_parser_trainer_train</code> trains a parser and adds it to the model file of the chunker, or writes a model file with the parser alone when no chunker is set.</li>
+</ol>
+<p>The token filter <code>japanese_dependency</code> needs both. The trainings need the feature <code>train</code>: in a library without it, the two trainings and the setters of the columns and of the feature groups fail with <code>LINDERA_STATUS_RUNTIME</code>.</p>
+<h3 id="linderachunkertrainerconfig"><a class="header" href="#linderachunkertrainerconfig">LinderaChunkerTrainerConfig</a></h3>
+<p>The settings of the training of a chunker. <code>lindera_chunker_trainer_config_new</code> makes them with the defaults of <code>train-chunker</code>, and the caller frees them with <code>lindera_chunker_trainer_config_free</code>.</p>
+<pre><code class="language-c">LinderaChunkerTrainerConfig *lindera_chunker_trainer_config_new(void);
+void lindera_chunker_trainer_config_free(LinderaChunkerTrainerConfig *config);
+
+LinderaStatus lindera_chunker_trainer_config_set_input(LinderaChunkerTrainerConfig *config,
+                                                       const uint8_t *path, size_t path_len,
+                                                       LinderaError **error);
+LinderaStatus lindera_chunker_trainer_config_set_output(LinderaChunkerTrainerConfig *config,
+                                                        const uint8_t *path, size_t path_len,
+                                                        LinderaError **error);
+LinderaStatus lindera_chunker_trainer_config_set_template(LinderaChunkerTrainerConfig *config,
+                                                          const uint8_t *path, size_t path_len,
+                                                          LinderaError **error);
+LinderaStatus lindera_chunker_trainer_config_set_dictionary(LinderaChunkerTrainerConfig *config,
+                                                            const uint8_t *name, size_t name_len,
+                                                            LinderaError **error);
+LinderaStatus lindera_chunker_trainer_config_set_columns(LinderaChunkerTrainerConfig *config,
+                                                         const uint8_t *columns,
+                                                         size_t columns_len, LinderaError **error);
+LinderaStatus lindera_chunker_trainer_config_set_regularization(LinderaChunkerTrainerConfig *config,
+                                                                const uint8_t *name,
+                                                                size_t name_len,
+                                                                LinderaError **error);
+LinderaStatus lindera_chunker_trainer_config_set_lambda(LinderaChunkerTrainerConfig *config,
+                                                        double lambda, LinderaError **error);
+LinderaStatus lindera_chunker_trainer_config_reset_lambda(LinderaChunkerTrainerConfig *config,
+                                                          LinderaError **error);
+LinderaStatus lindera_chunker_trainer_config_set_max_iterations(LinderaChunkerTrainerConfig *config,
+                                                                uint64_t max_iterations,
+                                                                LinderaError **error);
+LinderaStatus lindera_chunker_trainer_config_set_eta(LinderaChunkerTrainerConfig *config, double eta,
+                                                     LinderaError **error);
+LinderaStatus lindera_chunker_trainer_config_set_threads(LinderaChunkerTrainerConfig *config,
+                                                         size_t threads, LinderaError **error);
+LinderaStatus lindera_chunker_trainer_config_set_sentences_only(LinderaChunkerTrainerConfig *config,
+                                                                bool sentences_only,
+                                                                LinderaError **error);
+</code></pre>
+<div class="table-wrapper"><table><thead><tr><th>Setting</th><th>Default</th><th>What it is</th></tr></thead><tbody>
+<tr><td><code>input</code></td><td>None</td><td>The training data, in the lattice format, with the bunsetsu of every sentence</td></tr>
+<tr><td><code>output</code></td><td>None</td><td>The model file the training writes</td></tr>
+<tr><td><code>template</code></td><td>The one of the dictionary</td><td>A file with the template of the features, in the format of CRF++</td></tr>
+<tr><td><code>dictionary</code></td><td><code>ipadic</code></td><td><code>ipadic</code>, <code>unidic</code>, <code>unidic-cwj</code> or <code>unidic-csj</code>, in lower case: the dictionary the model is for, whose schema and defaults the training takes</td></tr>
+<tr><td><code>columns</code></td><td>Those of the dictionary</td><td>The columns the template reads, as <code>surface,pos,cform</code></td></tr>
+<tr><td><code>regularization</code></td><td><code>l1</code></td><td><code>l1</code> or <code>l2</code>, in any case</td></tr>
+<tr><td><code>lambda</code></td><td>0.5, and 0.25 with the three UniDic dictionaries</td><td>The regularization coefficient: finite and 0 or more</td></tr>
+<tr><td><code>max_iterations</code></td><td>1000</td><td>The largest number of iterations: 1 or more</td></tr>
+<tr><td><code>eta</code></td><td>0.00005</td><td>The tolerance of the convergence test: finite and 0 or more. 0 turns the test off</td></tr>
+<tr><td><code>threads</code></td><td>0</td><td>The number of threads. 0 is as many as the machine has CPUs. The model does not depend on it</td></tr>
+<tr><td><code>sentences_only</code></td><td><code>false</code></td><td>Train on the sentences alone, without the texts made from them</td></tr>
+</tbody></table>
+</div>
+<h3 id="linderaparsertrainerconfig"><a class="header" href="#linderaparsertrainerconfig">LinderaParserTrainerConfig</a></h3>
+<p>The settings of the training of a parser. <code>lindera_parser_trainer_config_new</code> makes them with the defaults of <code>train-parser</code>, and the caller frees them with <code>lindera_parser_trainer_config_free</code>.</p>
+<pre><code class="language-c">LinderaParserTrainerConfig *lindera_parser_trainer_config_new(void);
+void lindera_parser_trainer_config_free(LinderaParserTrainerConfig *config);
+
+LinderaStatus lindera_parser_trainer_config_set_input(LinderaParserTrainerConfig *config,
+                                                      const uint8_t *path, size_t path_len,
+                                                      LinderaError **error);
+LinderaStatus lindera_parser_trainer_config_set_output(LinderaParserTrainerConfig *config,
+                                                       const uint8_t *path, size_t path_len,
+                                                       LinderaError **error);
+LinderaStatus lindera_parser_trainer_config_set_chunker(LinderaParserTrainerConfig *config,
+                                                        const uint8_t *path, size_t path_len,
+                                                        LinderaError **error);
+LinderaStatus lindera_parser_trainer_config_set_dictionary(LinderaParserTrainerConfig *config,
+                                                           const uint8_t *name, size_t name_len,
+                                                           LinderaError **error);
+LinderaStatus lindera_parser_trainer_config_set_features(LinderaParserTrainerConfig *config,
+                                                         const uint8_t *features,
+                                                         size_t features_len, LinderaError **error);
+LinderaStatus lindera_parser_trainer_config_set_algorithm(LinderaParserTrainerConfig *config,
+                                                          const uint8_t *name, size_t name_len,
+                                                          LinderaError **error);
+LinderaStatus lindera_parser_trainer_config_set_cost(LinderaParserTrainerConfig *config, double cost,
+                                                     LinderaError **error);
+LinderaStatus lindera_parser_trainer_config_reset_cost(LinderaParserTrainerConfig *config,
+                                                       LinderaError **error);
+LinderaStatus lindera_parser_trainer_config_set_iterations(LinderaParserTrainerConfig *config,
+                                                           uint32_t iterations, LinderaError **error);
+LinderaStatus lindera_parser_trainer_config_set_averaged(LinderaParserTrainerConfig *config,
+                                                         bool averaged, LinderaError **error);
+LinderaStatus lindera_parser_trainer_config_set_pairs(LinderaParserTrainerConfig *config,
+                                                      const uint8_t *name, size_t name_len,
+                                                      LinderaError **error);
+LinderaStatus lindera_parser_trainer_config_set_min_support(LinderaParserTrainerConfig *config,
+                                                            uint32_t min_support, LinderaError **error);
+LinderaStatus lindera_parser_trainer_config_set_bits(LinderaParserTrainerConfig *config, uint32_t bits,
+                                                     LinderaError **error);
+LinderaStatus lindera_parser_trainer_config_set_min_count(LinderaParserTrainerConfig *config,
+                                                          uint32_t min_count, LinderaError **error);
+LinderaStatus lindera_parser_trainer_config_set_pair_threshold(LinderaParserTrainerConfig *config,
+                                                               double pair_threshold,
+                                                               LinderaError **error);
+LinderaStatus lindera_parser_trainer_config_set_quantization(LinderaParserTrainerConfig *config,
+                                                             const uint8_t *name, size_t name_len,
+                                                             LinderaError **error);
+LinderaStatus lindera_parser_trainer_config_set_seed(LinderaParserTrainerConfig *config, uint64_t seed,
+                                                     LinderaError **error);
+</code></pre>
+<div class="table-wrapper"><table><thead><tr><th>Setting</th><th>Default</th><th>What it is</th></tr></thead><tbody>
+<tr><td><code>input</code></td><td>None</td><td>The training data, in the lattice format, with the head of every bunsetsu</td></tr>
+<tr><td><code>output</code></td><td>None</td><td>The model file the training writes</td></tr>
+<tr><td><code>chunker</code></td><td>None</td><td>The model file of a chunker for the same dictionary, which the model file written starts from</td></tr>
+<tr><td><code>dictionary</code></td><td><code>ipadic</code></td><td>The dictionary the model is for, as for the chunker</td></tr>
+<tr><td><code>features</code></td><td>Every group but <code>agree</code></td><td>The groups of features, separated by commas: <code>distance</code>, <code>source</code>, <code>target</code>, <code>left</code>, <code>right</code>, <code>children</code>, <code>gap</code>, <code>after</code> and <code>agree</code></td></tr>
+<tr><td><code>algorithm</code></td><td><code>dcd</code></td><td><code>dcd</code> (dual coordinate descent, as CaboCha trains) or <code>pa</code> (passive-aggressive, as J.DepP trains), in any case</td></tr>
+<tr><td><code>cost</code></td><td>0.0015 for <code>dcd</code>, 0.001 for <code>pa</code></td><td>The most one training decision adds to the weights: finite and above 0</td></tr>
+<tr><td><code>iterations</code></td><td>10</td><td>For <code>pa</code>: the passes over the training decisions, 1 or more</td></tr>
+<tr><td><code>averaged</code></td><td><code>false</code></td><td>For <code>pa</code>: average the weights after every decision</td></tr>
+<tr><td><code>pairs</code></td><td><code>hashed</code></td><td><code>hashed</code> (a table of a fixed size the pairs share) or <code>exact</code> (a weight for every pair), in any case</td></tr>
+<tr><td><code>min_support</code></td><td>1</td><td>For <code>exact</code>: the training decisions a pair has to be in to get a weight</td></tr>
+<tr><td><code>bits</code></td><td>22</td><td>For <code>hashed</code>: the table has 2^bits weights, 1 to 30</td></tr>
+<tr><td><code>min_count</code></td><td>1</td><td>The training decisions a feature has to be in to be used</td></tr>
+<tr><td><code>pair_threshold</code></td><td>0</td><td>For <code>exact</code>: a pair whose weight is closer to 0 is left out; finite and 0 or more</td></tr>
+<tr><td><code>quantization</code></td><td><code>i8</code></td><td>The weights in the file: <code>f32</code> as they are, <code>i16</code> or <code>i8</code> as whole numbers times a scale, in any case</td></tr>
+<tr><td><code>seed</code></td><td>1</td><td>For <code>dcd</code>: the seed of the order of the decisions</td></tr>
+</tbody></table>
+</div>
+<p>Each setting means what the option of the same name of the command means: see <a href="../lindera-dependency/chunking.html#training-a-model">Chunking</a> and <a href="../lindera-dependency/parsing.html#training-a-model">Parsing</a>.</p>
+<p>The empty text (<code>NULL, 0</code>) takes a file out of the settings, and gives back the default columns and feature groups. <code>lindera_chunker_trainer_config_reset_lambda</code> and <code>lindera_parser_trainer_config_reset_cost</code> give back the defaults that depend on the dictionary and on the algorithm. A value outside its range, and a name that is not taken, fail with <code>LINDERA_STATUS_INVALID_ARGUMENT</code> when they are set, and change nothing. The message names the setting (<code>bits must be an integer from 1 to 30, got 31</code>).</p>
+<h3 id="the-trainings"><a class="header" href="#the-trainings">The trainings</a></h3>
+<pre><code class="language-c">LinderaStatus lindera_chunker_trainer_train(const LinderaChunkerTrainerConfig *config,
+                                            LinderaError **error);
+LinderaStatus lindera_parser_trainer_train(const LinderaParserTrainerConfig *config,
+                                           LinderaError **error);
+</code></pre>
+<p>Each trains on the training data of its settings and writes their output file. The call returns when the training is over.</p>
+<div class="table-wrapper"><table><thead><tr><th>What fails</th><th>Status</th></tr></thead><tbody>
+<tr><td><code>config</code> is <code>NULL</code>, its input or output is not set (<code>output is not set</code>), the template cannot be parsed, or the model file of the chunker is for another dictionary or has no chunker</td><td><code>LINDERA_STATUS_INVALID_ARGUMENT</code></td></tr>
+<tr><td>A file cannot be opened, read or written (<code>cannot open /path/to/train.lattice: No such file or directory (os error 2)</code>)</td><td><code>LINDERA_STATUS_IO</code></td></tr>
+<tr><td>The training data cannot be trained on, and in a library without the feature <code>train</code></td><td><code>LINDERA_STATUS_RUNTIME</code></td></tr>
+</tbody></table>
+</div>
+<p>The trainings write the summary the command prints to the standard error, and the training of the chunker a line for each iteration of its optimizer too.</p>
+<h3 id="from-training-data-to-the-dependencies-of-a-text"><a class="header" href="#from-training-data-to-the-dependencies-of-a-text">From training data to the dependencies of a text</a></h3>
+<p>The program below is <code>lindera-c/examples/train_dependency.c</code>. It trains the chunker and the parser into one model file, and tokenizes a text with the token filter <code>japanese_dependency</code> and the model:</p>
+<pre><code class="language-c">/* Trains the chunker and the parser of a dependency model on training data
+ * in the lattice format, into one model file, and parses a text with it:
+ * what `lindera dependency train-chunker` and `train-parser` do, and the
+ * token filter japanese_dependency.
+ *
+ *     train_dependency &lt;training data&gt; &lt;dictionary&gt; &lt;output directory&gt; [&lt;text&gt;]
+ *
+ * &lt;training data&gt; is in the lattice format, with the features of IPADIC
+ * (resources/dependency/training/train.lattice). &lt;dictionary&gt; is the IPADIC
+ * the text is tokenized with: a directory, or embedded://ipadic. The model
+ * of the chunker (chunker.bin) and the model with both (model.bin) are
+ * written under &lt;output directory&gt;. &lt;text&gt; is UTF-8.
+ */
+
+#include &lt;stdio.h&gt;
+#include &lt;string.h&gt;
+
+#include "lindera.h"
+
+/* The longest path this program builds. */
+#define PATH_SIZE 4096
+
+/* Prints what failed with the message of the error, frees the error, and
+ * returns the exit code of a failure. */
+static int fail(const char *what, LinderaStatus status, LinderaError *error) {
+    LinderaStr message = lindera_error_message(error);
+
+    fprintf(stderr, "%s: %s: %.*s\n", what, lindera_status_name(status), (int)message.len,
+            (const char *)message.ptr);
+    lindera_error_free(error);
+    return 1;
+}
+
+/* Writes `&lt;dir&gt;/&lt;name&gt;` to `path`, which has PATH_SIZE bytes, and returns
+ * its length. A path that does not fit is the empty text, which the library
+ * refuses where it needs a file. */
+static size_t join(char *path, const char *dir, const char *name) {
+    int length = snprintf(path, PATH_SIZE, "%s/%s", dir, name);
+
+    if (length &lt; 0 || length &gt;= PATH_SIZE) {
+        path[0] = '\0';
+        return 0;
+    }
+    return (size_t)length;
+}
+
+/* Trains a chunker on `training` and writes it to `chunker`. */
+static LinderaStatus train_chunker(const char *training, const char *chunker, LinderaError **error) {
+    LinderaChunkerTrainerConfig *config = lindera_chunker_trainer_config_new();
+    LinderaStatus status;
+
+    status = lindera_chunker_trainer_config_set_input(config, (const uint8_t *)training, strlen(training), error);
+    if (status == LINDERA_STATUS_OK) {
+        status = lindera_chunker_trainer_config_set_output(config, (const uint8_t *)chunker, strlen(chunker), error);
+    }
+    /* The other settings have the defaults of the command: those of the
+     * dictionary IPADIC, and at most 1000 iterations, which is set here to
+     * show how. */
+    if (status == LINDERA_STATUS_OK) {
+        status = lindera_chunker_trainer_config_set_max_iterations(config, 1000, error);
+    }
+    if (status == LINDERA_STATUS_OK) {
+        status = lindera_chunker_trainer_train(config, error);
+    }
+    lindera_chunker_trainer_config_free(config);
+    return status;
+}
+
+/* Trains a parser on `training` and writes it, with the chunker of the
+ * model file `chunker`, to `model`. */
+static LinderaStatus train_parser(const char *training, const char *chunker, const char *model,
+                                  LinderaError **error) {
+    LinderaParserTrainerConfig *config = lindera_parser_trainer_config_new();
+    LinderaStatus status;
+
+    status = lindera_parser_trainer_config_set_input(config, (const uint8_t *)training, strlen(training), error);
+    if (status == LINDERA_STATUS_OK) {
+        status = lindera_parser_trainer_config_set_chunker(config, (const uint8_t *)chunker, strlen(chunker), error);
+    }
+    if (status == LINDERA_STATUS_OK) {
+        status = lindera_parser_trainer_config_set_output(config, (const uint8_t *)model, strlen(model), error);
+    }
+    /* Dual coordinate descent, as CaboCha trains, is the default; the
+     * algorithm is set here to show how. */
+    if (status == LINDERA_STATUS_OK) {
+        status = lindera_parser_trainer_config_set_algorithm(config, (const uint8_t *)"dcd", 3, error);
+    }
+    if (status == LINDERA_STATUS_OK) {
+        status = lindera_parser_trainer_train(config, error);
+    }
+    lindera_parser_trainer_config_free(config);
+    return status;
+}
+
+int main(int argc, char **argv) {
+    const char *text = argc &gt; 4 ? argv[4] : "彼は本を読んだ。";
+    const char *training;
+    const char *dictionary;
+    const char *output;
+    char chunker[PATH_SIZE];
+    char model[PATH_SIZE];
+    char args[PATH_SIZE + 16];
+    int args_len;
+    LinderaTokenizerBuilder *builder = NULL;
+    LinderaTokenizer *tokenizer = NULL;
+    LinderaResult *result = NULL;
+    LinderaTokens tokens;
+    LinderaError *error = NULL;
+    LinderaStatus status;
+    size_t i;
+
+    if (argc &lt; 4) {
+        fprintf(stderr, "usage: train_dependency &lt;training data&gt; &lt;dictionary&gt; &lt;output directory&gt; [&lt;text&gt;]\n");
+        return 2;
+    }
+    training = argv[1];
+    dictionary = argv[2];
+    output = argv[3];
+    /* A library can be built without the training. */
+    if (!lindera_has_feature((const uint8_t *)"train", 5)) {
+        fprintf(stderr, "this library was built without the feature train\n");
+        return 1;
+    }
+    join(chunker, output, "chunker.bin");
+    join(model, output, "model.bin");
+
+    /* 1. Train the chunker, into a model file of its own. */
+    status = train_chunker(training, chunker, &amp;error);
+    if (status != LINDERA_STATUS_OK) {
+        return fail("training the chunker", status, error);
+    }
+
+    /* 2. Train the parser, into a model file with the chunker. */
+    status = train_parser(training, chunker, model, &amp;error);
+    if (status != LINDERA_STATUS_OK) {
+        return fail("training the parser", status, error);
+    }
+
+    /* 3. Tokenize with the token filter japanese_dependency and the model.
+     *    (A path with a quote or a backslash would need escaping in JSON.) */
+    args_len = snprintf(args, sizeof(args), "{\"model\":\"%s\"}", model);
+    if (args_len &lt; 0 || (size_t)args_len &gt;= sizeof(args)) {
+        fprintf(stderr, "the path of the model is too long\n");
+        return 1;
+    }
+    status = lindera_tokenizer_builder_new(&amp;builder, &amp;error);
+    if (status != LINDERA_STATUS_OK) {
+        return fail("lindera_tokenizer_builder_new", status, error);
+    }
+    status = lindera_tokenizer_builder_set_dictionary(builder, (const uint8_t *)dictionary, strlen(dictionary),
+                                                      &amp;error);
+    if (status == LINDERA_STATUS_OK) {
+        status = lindera_tokenizer_builder_append_token_filter(builder, (const uint8_t *)"japanese_dependency", 19,
+                                                               (const uint8_t *)args, (size_t)args_len, &amp;error);
+    }
+    if (status == LINDERA_STATUS_OK) {
+        status = lindera_tokenizer_builder_build(builder, &amp;tokenizer, &amp;error);
+    }
+    lindera_tokenizer_builder_free(builder);
+    if (status != LINDERA_STATUS_OK) {
+        return fail("building the tokenizer", status, error);
+    }
+    status = lindera_tokenizer_tokenize(tokenizer, (const uint8_t *)text, strlen(text), &amp;result, &amp;tokens, &amp;error);
+    if (status != LINDERA_STATUS_OK) {
+        lindera_tokenizer_free(tokenizer);
+        return fail("lindera_tokenizer_tokenize", status, error);
+    }
+    /* Each token: its surface, the number of its bunsetsu, the number of
+     * the bunsetsu that one depends on (- for the last), and its role. */
+    for (i = 0; i &lt; tokens.len; i++) {
+        const LinderaToken *token = &amp;tokens.tokens[i];
+        const LinderaTokenDependency *dependency = token-&gt;dependency;
+
+        printf("%.*s", (int)token-&gt;surface.len, (const char *)token-&gt;surface.ptr);
+        if (dependency == NULL) {
+            printf("\n");
+        } else if (dependency-&gt;head == LINDERA_NO_HEAD) {
+            printf("\t%u\t-\t%s\n", (unsigned)dependency-&gt;bunsetsu, lindera_bunsetsu_role_name(dependency-&gt;role));
+        } else {
+            printf("\t%u\t%u\t%s\n", (unsigned)dependency-&gt;bunsetsu, (unsigned)dependency-&gt;head,
+                   lindera_bunsetsu_role_name(dependency-&gt;role));
+        }
+    }
+    printf("EOS\n");
+
+    lindera_result_free(result);
+    lindera_tokenizer_free(tokenizer);
+    return 0;
+}
+</code></pre>
+<p>On the training data of the tests of the bindings, <code>resources/dependency/training/train.lattice</code>, with <code>embedded://ipadic</code>, it prints the bunsetsu of each token, its head (<code>-</code> for the last bunsetsu) and its role:</p>
+<pre><code class="language-text">彼	0	2	head
+は	0	2	function
+本	1	2	head
+を	1	2	function
+読ん	2	-	head
+だ	2	-	function
+。	2	-	other
+EOS
+</code></pre>
+<h3 id="what-stays-with-the-command-line-tool"><a class="header" href="#what-stays-with-the-command-line-tool">What stays with the command line tool</a></h3>
+<p>Making training data from a corpus (<code>convert</code>), measuring a model (<code>evaluate</code>), the folds of a cross-validation (<code>split</code>), the training instances of the parser (<code>instances</code>) and the conversion of a model of CaboCha (<code>convert-cabocha</code>) are in the <a href="../lindera-dependency/command_line.html">command line tool</a> only.</p>
 
                     </main>
 

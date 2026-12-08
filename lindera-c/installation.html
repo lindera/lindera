@@ -254,7 +254,7 @@ unzip lindera-ipadic-&lt;version&gt;.zip -d /path/to
 <p>A library built with an <code>embed-*</code> feature holds the dictionary, and a program names it as <code>embedded://&lt;name&gt;</code>, for example <code>embedded://ipadic</code>. The library grows by the size of the dictionary.</p>
 <h2 id="feature-flags"><a class="header" href="#feature-flags">Feature Flags</a></h2>
 <div class="table-wrapper"><table><thead><tr><th>Feature</th><th>Description</th><th>Default</th></tr></thead><tbody>
-<tr><td><code>train</code></td><td>The <a href="./training.html">training</a> of a dictionary. Without it the functions are there and fail with <code>LINDERA_STATUS_RUNTIME</code></td><td>Enabled</td></tr>
+<tr><td><code>train</code></td><td>The <a href="./training.html">training</a> of a dictionary and of a dependency model. Without it the functions are there and fail with <code>LINDERA_STATUS_RUNTIME</code></td><td>Enabled</td></tr>
 <tr><td><code>dependency</code></td><td>The token filter <code>japanese_dependency</code> (bunsetsu dependency analysis)</td><td>Enabled</td></tr>
 <tr><td><code>embed-ipadic</code></td><td>Embed the Japanese dictionary (IPADIC)</td><td>Disabled</td></tr>
 <tr><td><code>embed-ipadic-neologd</code></td><td>Embed the Japanese dictionary (IPADIC NEologd)</td><td>Disabled</td></tr>
