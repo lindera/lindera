@@ -5108,10 +5108,25 @@ paired sentences: both 887, first only 4, second only 12, neither 6121, McNemar 
 <pre><code class="language-shell">% cargo install lindera-cli
 </code></pre>
 <h2 id="github-releasesからダウンロード"><a class="header" href="#github-releasesからダウンロード">GitHub Releasesからダウンロード</a></h2>
-<p>または、以下のリリースページからビルド済みバイナリをダウンロードすることもできます：</p>
-<ul>
-<li><a href="https://github.com/lindera/lindera/releases">https://github.com/lindera/lindera/releases</a></li>
-</ul>
+<p>または、<a href="https://github.com/lindera/lindera/releases">GitHub Releases</a> ページからビルド済みバイナリをダウンロードすることもできます。各リリースには、辞書、係り受けのモデル、バインディングのアーカイブと並んで、プラットフォームごとにコマンドの zip アーカイブが 1 つずつあり、名前は <code>lindera-&lt;target&gt;-&lt;version&gt;.zip</code> です：</p>
+<div class="table-wrapper"><table><thead><tr><th>プラットフォーム</th><th>アーカイブ</th></tr></thead><tbody>
+<tr><td>macOS（Apple silicon）</td><td><code>lindera-aarch64-apple-darwin-&lt;version&gt;.zip</code></td></tr>
+<tr><td>macOS（Intel）</td><td><code>lindera-x86_64-apple-darwin-&lt;version&gt;.zip</code></td></tr>
+<tr><td>Linux x86_64（glibc）</td><td><code>lindera-x86_64-unknown-linux-gnu-&lt;version&gt;.zip</code></td></tr>
+<tr><td>Linux arm64（glibc）</td><td><code>lindera-aarch64-unknown-linux-gnu-&lt;version&gt;.zip</code></td></tr>
+<tr><td>Linux x86_64（musl）</td><td><code>lindera-x86_64-unknown-linux-musl-&lt;version&gt;.zip</code></td></tr>
+<tr><td>Linux arm64（musl）</td><td><code>lindera-aarch64-unknown-linux-musl-&lt;version&gt;.zip</code></td></tr>
+<tr><td>Windows x86_64</td><td><code>lindera-x86_64-pc-windows-msvc-&lt;version&gt;.zip</code></td></tr>
+<tr><td>Windows arm64</td><td><code>lindera-aarch64-pc-windows-msvc-&lt;version&gt;.zip</code></td></tr>
+</tbody></table>
+</div>
+<p>glibc 版には glibc 2.34 以降が必要です（例: Ubuntu 22.04、Debian 12、RHEL 9）。musl 版は静的リンクなので、Alpine や古いディストリビューションでも動きます。</p>
+<p>アーカイブには <code>lindera</code>（Windows では <code>lindera.exe</code>）の 1 ファイルだけが入っています。<code>PATH</code> の通ったディレクトリに置いてください。例えば Linux x86_64 では：</p>
+<pre><code class="language-shell">% curl -LO https://github.com/lindera/lindera/releases/download/v&lt;version&gt;/lindera-x86_64-unknown-linux-gnu-&lt;version&gt;.zip
+% unzip lindera-x86_64-unknown-linux-gnu-&lt;version&gt;.zip
+% ./lindera --version
+lindera &lt;version&gt;
+</code></pre>
 <h2 id="辞書の入手"><a class="header" href="#辞書の入手">辞書の入手</a></h2>
 <p>Lindera はバイナリに辞書を同梱していません。最も簡単な入手方法は <code>dictionary download</code> コマンドで、CLI と同じバージョンのビルド済み辞書を取得して辞書ディレクトリ（Linux では <code>~/.local/share/lindera/dictionaries/ipadic</code>）にインストールし、<code>--dict</code> に渡すパスを表示します：</p>
 <pre><code class="language-shell">% DICT_DIR=$(lindera dictionary download ipadic)

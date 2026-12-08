@@ -182,10 +182,25 @@
 <pre><code class="language-shell">% cargo install lindera-cli
 </code></pre>
 <h2 id="download-from-github-releases"><a class="header" href="#download-from-github-releases">Download from GitHub Releases</a></h2>
-<p>Alternatively, you can download a pre-built binary from the release page:</p>
-<ul>
-<li><a href="https://github.com/lindera/lindera/releases">https://github.com/lindera/lindera/releases</a></li>
-</ul>
+<p>Alternatively, you can download a pre-built binary from the <a href="https://github.com/lindera/lindera/releases">GitHub Releases</a> page. Next to the archives of the dictionaries, the dependency models and the bindings, each release has one zip archive of the command for each platform, named <code>lindera-&lt;target&gt;-&lt;version&gt;.zip</code>:</p>
+<div class="table-wrapper"><table><thead><tr><th>Platform</th><th>Archive</th></tr></thead><tbody>
+<tr><td>macOS on Apple silicon</td><td><code>lindera-aarch64-apple-darwin-&lt;version&gt;.zip</code></td></tr>
+<tr><td>macOS on Intel</td><td><code>lindera-x86_64-apple-darwin-&lt;version&gt;.zip</code></td></tr>
+<tr><td>Linux x86_64 (glibc)</td><td><code>lindera-x86_64-unknown-linux-gnu-&lt;version&gt;.zip</code></td></tr>
+<tr><td>Linux arm64 (glibc)</td><td><code>lindera-aarch64-unknown-linux-gnu-&lt;version&gt;.zip</code></td></tr>
+<tr><td>Linux x86_64 (musl)</td><td><code>lindera-x86_64-unknown-linux-musl-&lt;version&gt;.zip</code></td></tr>
+<tr><td>Linux arm64 (musl)</td><td><code>lindera-aarch64-unknown-linux-musl-&lt;version&gt;.zip</code></td></tr>
+<tr><td>Windows x86_64</td><td><code>lindera-x86_64-pc-windows-msvc-&lt;version&gt;.zip</code></td></tr>
+<tr><td>Windows arm64</td><td><code>lindera-aarch64-pc-windows-msvc-&lt;version&gt;.zip</code></td></tr>
+</tbody></table>
+</div>
+<p>The glibc builds need glibc 2.34 or newer (e.g. Ubuntu 22.04, Debian 12, RHEL 9). The musl builds are statically linked, so they also run on Alpine and on older distributions.</p>
+<p>The archive holds the one file <code>lindera</code> (<code>lindera.exe</code> on Windows); put it in a directory on your <code>PATH</code>. For example, on Linux x86_64:</p>
+<pre><code class="language-shell">% curl -LO https://github.com/lindera/lindera/releases/download/v&lt;version&gt;/lindera-x86_64-unknown-linux-gnu-&lt;version&gt;.zip
+% unzip lindera-x86_64-unknown-linux-gnu-&lt;version&gt;.zip
+% ./lindera --version
+lindera &lt;version&gt;
+</code></pre>
 <h2 id="obtaining-dictionaries"><a class="header" href="#obtaining-dictionaries">Obtaining Dictionaries</a></h2>
 <p>Lindera does not bundle dictionaries with the binary. The easiest way to obtain one is the <code>dictionary download</code> command, which fetches the pre-built dictionary matching the CLI version, installs it in the dictionaries directory (<code>~/.local/share/lindera/dictionaries/ipadic</code> on Linux) and prints its path, which <code>--dict</code> takes:</p>
 <pre><code class="language-shell">% DICT_DIR=$(lindera dictionary download ipadic)
