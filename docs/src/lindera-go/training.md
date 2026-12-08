@@ -10,7 +10,7 @@ How an error is returned is in [Lindera Go](../lindera-go.md#errors).
 
 ## The feature train
 
-The training needs the feature `train` of the library, which is in the default build (see the [Feature Flags](../lindera-c/installation.md#feature-flags) of Lindera C) and in the archives of a release. A library that was built without it has the same functions: `Train` and `ExportModel` fail with an error of the kind `KindRuntime`, and `lindera.HasFeature("train")` tells a program which library it has.
+The training needs the feature `train` of the library, which is in the default build (see the [Feature Flags](../lindera-c/installation.md#feature-flags) of Lindera C) and in the archives of a release. A library that was built without it has the same functions: `Train`, `ExportModel`, `TrainChunker` and `TrainParser` fail with an error of the kind `KindRuntime`, and `lindera.HasFeature("train")` tells a program which library it has.
 
 ## Training a model
 
@@ -34,7 +34,7 @@ The other settings are options, and have defaults:
 | --- | --- | --- |
 | `WithLambda(lambda float64)` | 1.0 | The regularization coefficient: finite and 0 or more. 0 disables regularization for every type. With L2, MeCab's `-c C` is `1 / C`, so 1.0 is MeCab's `-c 1.0` |
 | `WithMaxIter(n int)` | 100 | The maximum number of iterations: 1 or more. Training stops earlier once the objective converges (see `WithEta`) |
-| `WithMaxThreads(n int)` | 0 | The maximum number of threads. 0 is as many as the machine has CPUs. It is the option of the batches of a tokenizer too |
+| `WithMaxThreads(n int)` | 0 | The maximum number of threads. 0 is as many as the machine has CPUs. It is the option of the batches of a tokenizer and of `TrainChunker` too |
 | `WithRegularization(regularization Regularization)` | `RegularizationL2` | The regularization type: `RegularizationL1`, `RegularizationL2` or `RegularizationElasticNet` |
 | `WithElasticNetL1Ratio(ratio float64)` | 0.5 | The L1 ratio of Elastic Net regularization: between 0 and 1. 0 uses only L2, 1 uses only L1. Used only with `RegularizationElasticNet` |
 | `WithEta(eta float64)` | 5e-5 | The tolerance of the convergence test: finite and 0 or more. Training stops before the maximum number of iterations once the relative change of the objective stays below it for 3 iterations in a row. 0 disables the test |
@@ -138,3 +138,119 @@ EOS
 ```
 
 The code is an example of the package (`ExampleTrain` in `lindera-go/example_test.go`), which `go test` runs from the directory `lindera-go` and whose output it compares.
+
+## Training a dependency model
+
+`TrainChunker` and `TrainParser` train the chunker and the parser of a [dependency model](../lindera-dependency/model_file.md), as `lindera dependency train-chunker` and `train-parser` do. They call the same steps as the command, through the [C API](../lindera-c/training.md#training-a-dependency-model), so the same training data and options give the same model file. The training data is a file in the lattice format, which [`lindera dependency convert`](../lindera-dependency/training_data.md) makes from a corpus. A training goes in two steps:
+
+1. `TrainChunker(input, output string, opts ...ChunkerOption) error` trains a chunker and writes a model file with the chunker alone.
+2. `TrainParser(input, output string, opts ...ParserOption) error` trains a parser and, with `WithChunker`, adds it to the model file of the chunker; without it, the model file has the parser alone.
+
+The token filter `japanese_dependency` needs both. The calls return when the training is over.
+
+The options of the training of a chunker:
+
+| Option | Default | What it is |
+| --- | --- | --- |
+| `WithDependencyDictionary(name string)` | `"ipadic"` | `"ipadic"`, `"unidic"`, `"unidic-cwj"` or `"unidic-csj"`, in lower case: the dictionary the model is for, whose schema and defaults the training takes. An option of `TrainParser` too |
+| `WithTemplate(path string)` | The one of the dictionary | A file with the template of the features, in the format of CRF++ |
+| `WithColumns(columns string)` | Those of the dictionary | The columns the template reads, as `"surface,pos,cform"` |
+| `WithRegularization(regularization Regularization)` | `RegularizationL1` | `RegularizationL1` or `RegularizationL2` |
+| `WithLambda(lambda float64)` | 0.5, and 0.25 with the three UniDic dictionaries | The regularization coefficient: finite and 0 or more |
+| `WithMaxIter(n int)` | 1000 | The largest number of iterations: 1 or more |
+| `WithEta(eta float64)` | 5e-5 | The tolerance of the convergence test: finite and 0 or more. 0 turns the test off |
+| `WithMaxThreads(n int)` | 0 | The number of threads. 0 is as many as the machine has CPUs. The model does not depend on it |
+| `WithSentencesOnly()` | Off | Train on the sentences alone, without the texts made from them |
+
+`WithRegularization`, `WithLambda`, `WithMaxIter`, `WithEta` and `WithMaxThreads` are the options of `Train` too, with the defaults of each training.
+
+The options of the training of a parser:
+
+| Option | Default | What it is |
+| --- | --- | --- |
+| `WithChunker(path string)` | None | The model file of a chunker for the same dictionary, which the model file written starts from |
+| `WithFeatures(groups string)` | Every group but `agree` | The groups of features, separated by commas: `distance`, `source`, `target`, `left`, `right`, `children`, `gap`, `after` and `agree` |
+| `WithAlgorithm(algorithm Algorithm)` | `AlgorithmDCD` | `AlgorithmDCD` (dual coordinate descent, as CaboCha trains) or `AlgorithmPA` (passive-aggressive, as J.DepP trains) |
+| `WithCost(cost float64)` | 0.0015 for `AlgorithmDCD`, 0.001 for `AlgorithmPA` | The most one training decision adds to the weights: finite and above 0 |
+| `WithIterations(n int)` | 10 | For `AlgorithmPA`: the passes over the training decisions, 1 or more |
+| `WithAveraged()` | Off | For `AlgorithmPA`: average the weights after every decision |
+| `WithPairs(pairs Pairs)` | `PairsHashed` | `PairsHashed` (a table of a fixed size the pairs share) or `PairsExact` (a weight for every pair) |
+| `WithMinSupport(n int)` | 1 | For `PairsExact`: the training decisions a pair has to be in to get a weight |
+| `WithBits(bits int)` | 22 | For `PairsHashed`: the table has 2^bits weights, 1 to 30 |
+| `WithMinCount(n int)` | 1 | The training decisions a feature has to be in to be used |
+| `WithPairThreshold(threshold float64)` | 0 | For `PairsExact`: a pair whose weight is closer to 0 is left out; finite and 0 or more |
+| `WithQuantization(quantization Quantization)` | `QuantizationI8` | The weights in the file: `QuantizationF32` as they are, `QuantizationI16` or `QuantizationI8` as whole numbers times a scale |
+| `WithSeed(seed uint64)` | 1 | For `AlgorithmDCD`: the seed of the order of the decisions |
+
+Each option means what the option of the same name of the command means: see [Chunking](../lindera-dependency/chunking.md#training-a-model) and [Parsing](../lindera-dependency/parsing.md#training-a-model). An `Algorithm`, a `Pairs` and a `Quantization` are the names the command takes (`"dcd"`, `"hashed"`, `"i8"` and so on).
+
+| What fails | Kind of the error |
+| --- | --- |
+| A path is empty (`output is not set`), an option is out of its range (`bits must be an integer from 1 to 30, got 31`), the template cannot be parsed, or the model file of the chunker is for another dictionary or has no chunker | `KindInvalidArgument` |
+| A file cannot be opened, read or written (`cannot open /path/to/train.lattice: No such file or directory (os error 2)`) | `KindIO` |
+| The training data cannot be trained on, or the library was built without the feature `train` | `KindRuntime` |
+
+The library writes the summary the command prints to the standard error of the process, and for the training of a chunker a line for each iteration of its optimizer too.
+
+The program below trains the chunker and the parser into one model file, and tokenizes a text with the token filter `japanese_dependency` and the model:
+
+```go
+// The repository has the training data of the tests of the bindings,
+// with the features of IPADIC.
+training := filepath.Join("..", "resources", "dependency", "training", "train.lattice")
+output, err := os.MkdirTemp("", "lindera")
+if err != nil {
+	log.Fatal(err)
+}
+defer os.RemoveAll(output)
+
+// The training of the chunker writes a model file with the chunker
+// alone, and the training of the parser adds the parser to it. The
+// trainings write their summaries to the standard error of the process.
+chunker := filepath.Join(output, "chunker.bin")
+if err := lindera.TrainChunker(training, chunker, lindera.WithMaxThreads(1)); err != nil {
+	log.Fatal(err)
+}
+model := filepath.Join(output, "model.bin")
+if err := lindera.TrainParser(training, model, lindera.WithChunker(chunker)); err != nil {
+	log.Fatal(err)
+}
+
+tokenizer, err := lindera.NewTokenizerBuilder().
+	SetDictionary("embedded://ipadic").
+	AppendTokenFilter("japanese_dependency", map[string]string{"model": model}).
+	Build()
+if err != nil {
+	log.Fatal(err)
+}
+defer tokenizer.Close()
+tokens, err := tokenizer.Tokenize("彼は本を読んだ。")
+if err != nil {
+	log.Fatal(err)
+}
+// Each token: its surface, the number of its bunsetsu, the number of
+// the bunsetsu that one depends on (- for the last), and its role.
+for _, token := range tokens {
+	head := "-"
+	if token.Dependency.Head != lindera.NoHead {
+		head = fmt.Sprint(token.Dependency.Head)
+	}
+	fmt.Printf("%s\t%d\t%s\t%s\n", token.Surface, token.Dependency.Bunsetsu, head, token.Dependency.Role)
+}
+```
+
+On the training data of the tests of the bindings, `resources/dependency/training/train.lattice`, it prints the bunsetsu of each token, its head (`-` for the last bunsetsu) and its role:
+
+```text
+彼	0	2	head
+は	0	2	function
+本	1	2	head
+を	1	2	function
+読ん	2	-	head
+だ	2	-	function
+。	2	-	other
+```
+
+The code is an example of the package (`ExampleTrainParser` in `lindera-go/example_test.go`), which `go test` runs from the directory `lindera-go` and whose output it compares.
+
+Making training data from a corpus (`convert`), measuring a model (`evaluate`), the folds of a cross-validation (`split`), the training instances of the parser (`instances`) and the conversion of a model of CaboCha (`convert-cabocha`) are in the [command line tool](../lindera-dependency/command_line.md) only.
