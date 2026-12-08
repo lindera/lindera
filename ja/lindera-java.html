@@ -180,7 +180,7 @@
 <p>Lindera Java は、Lindera 形態素解析エンジンの Java バインディングです。Maven Central のアーティファクト <code>dev.lindera:lindera</code> のパッケージ <code>dev.lindera</code> が、自前のネイティブライブラリを通して JNI で Lindera を呼び出します。Java、Kotlin などの JVM の言語から使えます。</p>
 <blockquote>
 <p>[!NOTE]
-このバインディングは実験的です。C の API と同じことができます。トークナイズ（ビルダーか読み込んだ辞書から、モード、ユーザー辞書、文字フィルター、トークンフィルターを使って。表層だけ、上位 N 個、複数のテキストを 1 回の呼び出しで、という形もあります）、辞書のメタデータとスキーマの読み書き、辞書のビルド、コーパスからの辞書の学習です。jar は、7.3.0 の次のリリースから Maven Central にあります。</p>
+このバインディングは実験的です。C の API と同じことができます。トークナイズ（ビルダーか読み込んだ辞書から、モード、ユーザー辞書、文字フィルター、トークンフィルターを使って。表層だけ、上位 N 個、複数のテキストを 1 回の呼び出しで、という形もあります）、辞書のメタデータとスキーマの読み書き、辞書のビルド、コーパスからの辞書の学習、係り受けのモデルの学習です。jar は、7.3.0 の次のリリースから Maven Central にあります。</p>
 </blockquote>
 <h2 id="jar-とネイティブライブラリ"><a class="header" href="#jar-とネイティブライブラリ">jar とネイティブライブラリ</a></h2>
 <p>jar は、バインディングのネイティブライブラリをプラットフォームごとに <code>dev/lindera/native/&lt;os&gt;-&lt;arch&gt;/</code> に持ち、プログラムが初めて Lindera を使うときに、動いているマシンのものを読み込みます（<a href="./lindera-java/installation.html">インストール</a>）。ネイティブライブラリは、リポジトリのクレート <code>lindera-java</code> からビルドします。ほかのバインディングと同じ Rust のコードの上の JNI の層で、C の API は通りません。</p>
@@ -232,7 +232,7 @@ System.out.println(Lindera.hasFeature("train"));
 <li><a href="./lindera-java/tokenizer_api.html">トークナイザー API</a> -- 辞書、モード、ビルダー、トークナイザー、トークン</li>
 <li><a href="./lindera-java/dictionary_management.html">辞書管理</a> -- 辞書のビルド、メタデータ、スキーマ</li>
 <li><a href="./lindera-java/text_processing_pipeline.html">テキスト処理パイプライン</a> -- 文字フィルターとトークンフィルター</li>
-<li><a href="./lindera-java/training.html">学習</a> -- コーパスからの辞書の学習</li>
+<li><a href="./lindera-java/training.html">学習</a> -- コーパスからの辞書の学習と、係り受けのモデルの学習</li>
 </ul>
 
                     </main>

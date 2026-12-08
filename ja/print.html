@@ -10003,7 +10003,7 @@ foreach (Token token in tokenizer.Tokenize("彼は本を読んだ。"))
 <p>Lindera Java は、Lindera 形態素解析エンジンの Java バインディングです。Maven Central のアーティファクト <code>dev.lindera:lindera</code> のパッケージ <code>dev.lindera</code> が、自前のネイティブライブラリを通して JNI で Lindera を呼び出します。Java、Kotlin などの JVM の言語から使えます。</p>
 <blockquote>
 <p>[!NOTE]
-このバインディングは実験的です。C の API と同じことができます。トークナイズ（ビルダーか読み込んだ辞書から、モード、ユーザー辞書、文字フィルター、トークンフィルターを使って。表層だけ、上位 N 個、複数のテキストを 1 回の呼び出しで、という形もあります）、辞書のメタデータとスキーマの読み書き、辞書のビルド、コーパスからの辞書の学習です。jar は、7.3.0 の次のリリースから Maven Central にあります。</p>
+このバインディングは実験的です。C の API と同じことができます。トークナイズ（ビルダーか読み込んだ辞書から、モード、ユーザー辞書、文字フィルター、トークンフィルターを使って。表層だけ、上位 N 個、複数のテキストを 1 回の呼び出しで、という形もあります）、辞書のメタデータとスキーマの読み書き、辞書のビルド、コーパスからの辞書の学習、係り受けのモデルの学習です。jar は、7.3.0 の次のリリースから Maven Central にあります。</p>
 </blockquote>
 <h2 id="jar-とネイティブライブラリ"><a class="header" href="#jar-とネイティブライブラリ">jar とネイティブライブラリ</a></h2>
 <p>jar は、バインディングのネイティブライブラリをプラットフォームごとに <code>dev/lindera/native/&lt;os&gt;-&lt;arch&gt;/</code> に持ち、プログラムが初めて Lindera を使うときに、動いているマシンのものを読み込みます（<a href="./lindera-java/installation.html">インストール</a>）。ネイティブライブラリは、リポジトリのクレート <code>lindera-java</code> からビルドします。ほかのバインディングと同じ Rust のコードの上の JNI の層で、C の API は通りません。</p>
@@ -10055,7 +10055,7 @@ System.out.println(Lindera.hasFeature("train"));
 <li><a href="./lindera-java/tokenizer_api.html">トークナイザー API</a> -- 辞書、モード、ビルダー、トークナイザー、トークン</li>
 <li><a href="./lindera-java/dictionary_management.html">辞書管理</a> -- 辞書のビルド、メタデータ、スキーマ</li>
 <li><a href="./lindera-java/text_processing_pipeline.html">テキスト処理パイプライン</a> -- 文字フィルターとトークンフィルター</li>
-<li><a href="./lindera-java/training.html">学習</a> -- コーパスからの辞書の学習</li>
+<li><a href="./lindera-java/training.html">学習</a> -- コーパスからの辞書の学習と、係り受けのモデルの学習</li>
 </ul>
 <div style="break-before: page; page-break-before: always;"></div><h1 id="インストール-6"><a class="header" href="#インストール-6">インストール</a></h1>
 <p>Lindera Java は jar <code>dev.lindera:lindera</code> で、バインディングのネイティブライブラリをプラットフォームごとに持ちます。プログラムは jar を足すだけで使えます。</p>
@@ -10617,7 +10617,7 @@ EOS
 </ol>
 <p>エラーの投げ方は <a href="lindera-java/../lindera-java.html#%E3%82%A8%E3%83%A9%E3%83%BC">Lindera Java</a> にあります。</p>
 <h2 id="feature-train"><a class="header" href="#feature-train">feature train</a></h2>
-<p>学習には、ネイティブライブラリの feature <code>train</code> が要ります。jar のライブラリは持っています。それなしでビルドしたライブラリも同じメソッドを持ちますが、<code>train</code> と <code>exportModel</code> は種類 <code>RUNTIME</code> の <code>LinderaException</code> を投げます。<code>Lindera.hasFeature("train")</code> で、どちらのライブラリかが分かります。</p>
+<p>学習には、ネイティブライブラリの feature <code>train</code> が要ります。jar のライブラリは持っています。それなしでビルドしたライブラリも同じメソッドを持ちますが、<code>train</code>・<code>exportModel</code>・<code>trainChunker</code>・<code>trainParser</code> は種類 <code>RUNTIME</code> の <code>LinderaException</code> を投げます。<code>Lindera.hasFeature("train")</code> で、どちらのライブラリかが分かります。</p>
 <h2 id="モデルの学習-3"><a class="header" href="#モデルの学習-3">モデルの学習</a></h2>
 <p><code>Trainer.train(TrainFiles files)</code> と <code>Trainer.train(TrainFiles files, TrainOptions options)</code> は、ファイルからモデルを学習し、出力のファイルに書きます。学習が終わると戻ります。</p>
 <p><code>TrainFiles</code> は、学習が読む 6 つのファイルと、書く 1 つのファイルのパスのレコードです。</p>
@@ -10700,6 +10700,94 @@ try (TokenizerBuilder builder = new TokenizerBuilder().setDictionary(dictionary.
 。    記号,句点,*,*,*,*,。,。,。
 EOS
 </code></pre>
+<h2 id="係り受けのモデルの学習-3"><a class="header" href="#係り受けのモデルの学習-3">係り受けのモデルの学習</a></h2>
+<p><code>Trainer.trainChunker</code> と <code>Trainer.trainParser</code> は、<a href="lindera-java/../lindera-dependency/model_file.html">係り受けのモデル</a>の区切りと解析器を、<code>lindera dependency train-chunker</code> と <code>train-parser</code> と同じように学習します。<code>lindera-binding</code> を通してコマンドと同じ手順を呼ぶので、同じ学習データと設定なら同じモデルファイルになります。学習データはラティス形式のファイルで、<a href="lindera-java/../lindera-dependency/training_data.html"><code>lindera dependency convert</code></a> がコーパスから作ります。学習は 2 段で進みます。</p>
+<ol>
+<li><code>Trainer.trainChunker(Path input, Path output, ChunkerTrainOptions options)</code> が区切りを学習し、区切りだけのモデルファイルを書きます。</li>
+<li><code>Trainer.trainParser(Path input, Path output, ParserTrainOptions options)</code> が解析器を学習し、<code>chunker</code> を設定すると区切りのモデルファイルに足します。設定しなければ、解析器だけのモデルファイルを書きます。</li>
+</ol>
+<p>トークンフィルター <code>japanese_dependency</code> には両方が要ります。呼び出しは学習が終わってから戻ります。どちらのメソッドにも設定を受けない形があり、コマンドの既定の値で学習します。設定は <code>ChunkerTrainOptions.builder()</code> と <code>ParserTrainOptions.builder()</code> で作り、設定しないものは既定の値になります。</p>
+<p><code>ChunkerTrainOptions.Builder</code> の設定です。</p>
+<div class="table-wrapper"><table><thead><tr><th>メソッド</th><th>既定</th><th>意味</th></tr></thead><tbody>
+<tr><td><code>dictionary(String)</code></td><td><code>ipadic</code></td><td><code>ipadic</code>・<code>unidic</code>・<code>unidic-cwj</code>・<code>unidic-csj</code> のどれかで、小文字。モデルが対象とする辞書で、学習はそのスキーマと既定の値を使う</td></tr>
+<tr><td><code>template(Path)</code></td><td>辞書のもの</td><td>素性のテンプレートのファイル。CRF++ の形式</td></tr>
+<tr><td><code>columns(String)</code></td><td>辞書のもの</td><td>テンプレートが読む列。<code>surface,pos,cform</code> の形</td></tr>
+<tr><td><code>regularization(Regularization)</code></td><td><code>Regularization.L1</code></td><td><code>Regularization.L1</code> か <code>Regularization.L2</code></td></tr>
+<tr><td><code>lambda(double)</code></td><td>0.5、UniDic の 3 つは 0.25</td><td>正則化の係数。0 以上の有限の数</td></tr>
+<tr><td><code>maxIterations(long)</code></td><td>1000</td><td>反復の上限。1 以上</td></tr>
+<tr><td><code>eta(double)</code></td><td>0.00005</td><td>収束判定の許容値。0 以上の有限の数。0 で判定を止める</td></tr>
+<tr><td><code>maxThreads(int)</code></td><td>0</td><td>スレッドの数。0 は、システムのプロセッサーの数。モデルはこれに依らない</td></tr>
+<tr><td><code>sentencesOnly(boolean)</code></td><td><code>false</code></td><td>文だけで学習し、文から作るテキストを足さない</td></tr>
+</tbody></table>
+</div>
+<p><code>ParserTrainOptions.Builder</code> の設定です。</p>
+<div class="table-wrapper"><table><thead><tr><th>メソッド</th><th>既定</th><th>意味</th></tr></thead><tbody>
+<tr><td><code>chunker(Path)</code></td><td>なし</td><td>同じ辞書の区切りのモデルファイル。書き出すモデルファイルはこれを元にする</td></tr>
+<tr><td><code>dictionary(String)</code></td><td><code>ipadic</code></td><td>モデルが対象とする辞書。区切りと同じ</td></tr>
+<tr><td><code>features(String)</code></td><td><code>agree</code> を除くすべての組</td><td>素性の組。<code>distance</code>・<code>source</code>・<code>target</code>・<code>left</code>・<code>right</code>・<code>children</code>・<code>gap</code>・<code>after</code>・<code>agree</code> をコンマで区切る</td></tr>
+<tr><td><code>algorithm(ParserAlgorithm)</code></td><td><code>DUAL_COORDINATE_DESCENT</code></td><td><code>DUAL_COORDINATE_DESCENT</code>（CaboCha の学習）か <code>PASSIVE_AGGRESSIVE</code>（J.DepP の学習）</td></tr>
+<tr><td><code>cost(double)</code></td><td><code>DUAL_COORDINATE_DESCENT</code> は 0.0015、<code>PASSIVE_AGGRESSIVE</code> は 0.001</td><td>1 つの学習の判定が重みに足す量の上限。0 より大きい有限の数</td></tr>
+<tr><td><code>iterations(int)</code></td><td>10</td><td><code>PASSIVE_AGGRESSIVE</code> のとき、学習の判定を回る回数。1 以上</td></tr>
+<tr><td><code>averaged(boolean)</code></td><td><code>false</code></td><td><code>PASSIVE_AGGRESSIVE</code> のとき、判定ごとの重みを平均する</td></tr>
+<tr><td><code>pairs(ParserPairs)</code></td><td><code>HASHED</code></td><td><code>HASHED</code>（ペアが共有する決まった大きさの表）か <code>EXACT</code>（ペアごとに重み）</td></tr>
+<tr><td><code>minSupport(int)</code></td><td>1</td><td><code>EXACT</code> のとき、ペアが重みを持つのに現れるべき学習の判定の数</td></tr>
+<tr><td><code>bits(int)</code></td><td>22</td><td><code>HASHED</code> のとき、表は 2^bits 個の重みを持つ。1〜30</td></tr>
+<tr><td><code>minCount(int)</code></td><td>1</td><td>素性を使うのに要る、その素性を含む学習の判定の数</td></tr>
+<tr><td><code>pairThreshold(double)</code></td><td>0</td><td><code>EXACT</code> のとき、重みがこれより 0 に近いペアを外す。0 以上の有限の数</td></tr>
+<tr><td><code>quantization(ParserQuantization)</code></td><td><code>I8</code></td><td>ファイルの中の重み。<code>F32</code> はそのまま、<code>I16</code> と <code>I8</code> は整数と倍率</td></tr>
+<tr><td><code>seed(long)</code></td><td>1</td><td><code>DUAL_COORDINATE_DESCENT</code> のとき、判定を回る順の種</td></tr>
+</tbody></table>
+</div>
+<p>各設定の意味は、コマンドの同じ名前のオプションと同じです。<a href="lindera-java/../lindera-dependency/chunking.html#%E3%83%A2%E3%83%87%E3%83%AB%E3%82%92%E5%AD%A6%E7%BF%92%E3%81%99%E3%82%8B">区切り</a>と<a href="lindera-java/../lindera-dependency/parsing.html#%E3%83%A2%E3%83%87%E3%83%AB%E3%82%92%E5%AD%A6%E7%BF%92%E3%81%99%E3%82%8B">係り受けの解析</a>を見てください。</p>
+<div class="table-wrapper"><table><thead><tr><th>失敗の原因</th><th>例外</th></tr></thead><tbody>
+<tr><td>パスか設定が null</td><td><code>NullPointerException</code></td></tr>
+<tr><td>ビルダーに設定した数・スレッドの数・種が負</td><td><code>IllegalArgumentException</code></td></tr>
+<tr><td>設定が範囲の外（<code>bits must be an integer from 1 to 30, got 31</code>）、テンプレートを解析できない、区切りのモデルファイルが別の辞書のもの・区切りを持たない</td><td>種類 <code>INVALID_ARGUMENT</code> の <code>LinderaException</code></td></tr>
+<tr><td>ファイルを開けない・読めない・書けない（<code>cannot open /path/to/train.lattice: No such file or directory (os error 2)</code>）</td><td>種類 <code>IO</code> の <code>LinderaException</code></td></tr>
+<tr><td>学習データで学習できない。ライブラリが feature の <code>train</code> なしでビルドされている</td><td>種類 <code>RUNTIME</code> の <code>LinderaException</code></td></tr>
+</tbody></table>
+</div>
+<p>ライブラリは、コマンドが表示する要約を標準エラーに書きます。区切りの学習では、最適化の反復ごとの行も書きます。</p>
+<p>次の例は、区切りと解析器を 1 つのモデルファイルに学習し、トークンフィルター <code>japanese_dependency</code> とそのモデルでテキストをトークンに分けます。<code>training</code> はバインディングのテストの学習データ <code>resources/dependency/training/train.lattice</code>、<code>output</code> はディレクトリ、<code>json</code> は文字列を JSON で書く関数です。</p>
+<pre><code class="language-java">// The training of the chunker writes a model file with the chunker alone, and the training
+// of the parser adds the parser to it. The trainings write their summaries to the standard
+// error.
+Path chunker = output.resolve("chunker.bin");
+Trainer.trainChunker(training, chunker, ChunkerTrainOptions.builder().maxThreads(1).build());
+Path model = output.resolve("model.bin");
+Trainer.trainParser(training, model, ParserTrainOptions.builder().chunker(chunker).build());
+
+try (TokenizerBuilder builder =
+        new TokenizerBuilder()
+            .setDictionary("embedded://ipadic")
+            .appendTokenFilter("japanese_dependency", "{\"model\": " + json(model.toString()) + "}");
+    Tokenizer tokenizer = builder.build()) {
+  // Each token: its surface, the number of its bunsetsu, the number of the bunsetsu that one
+  // depends on (- for the last), and its role.
+  for (Token token : tokenizer.tokenize("彼は本を読んだ。")) {
+    Dependency dependency = token.dependency().orElseThrow();
+    OptionalInt head = dependency.head();
+    System.out.println(
+        String.join(
+            "\t",
+            token.surface(),
+            Integer.toString(dependency.bunsetsu()),
+            head.isPresent() ? Integer.toString(head.getAsInt()) : "-",
+            dependency.role().toString()));
+  }
+}
+</code></pre>
+<p>各トークンの文節、係り先（最後の文節は <code>-</code>）、役割を表示します。</p>
+<pre><code class="language-text">彼	0	2	HEAD
+は	0	2	FUNCTION
+本	1	2	HEAD
+を	1	2	FUNCTION
+読ん	2	-	HEAD
+だ	2	-	FUNCTION
+。	2	-	OTHER
+</code></pre>
+<p>バインディングのテストが同じ手順を実行し、この表示を照合します（<code>lindera-java/src/test/java/dev/lindera/DependencyTrainerTest.java</code> の <code>fromTrainingDataToTheDependenciesOfAText</code>）。</p>
+<p>コーパスから学習データを作る <code>convert</code>、モデルを測る <code>evaluate</code>、交差検証のために分ける <code>split</code>、解析器の学習事例を書き出す <code>instances</code>、CaboCha のモデルを変換する <code>convert-cabocha</code> は、<a href="lindera-java/../lindera-dependency/command_line.html">コマンドラインツール</a>だけにあります。</p>
 <div style="break-before: page; page-break-before: always;"></div><h1 id="lindera-python"><a class="header" href="#lindera-python">Lindera Python</a></h1>
 <p>Lindera Python は、<a href="https://pyo3.rs/">PyO3</a> を使用して構築された Lindera 形態素解析エンジンの Python バインディングです。Python 3.10 以降をサポートし、Lindera の高性能なトークナイズ機能を Python エコシステムに提供します。</p>
 <h2 id="特徴-3"><a class="header" href="#特徴-3">特徴</a></h2>
@@ -11723,7 +11811,7 @@ tokens = tokenizer.tokenize("形態素解析のテスト")
 for token in tokens:
     print(f"{token.surface}\t{','.join(token.details)}")
 </code></pre>
-<h2 id="係り受けのモデルの学習-3"><a class="header" href="#係り受けのモデルの学習-3">係り受けのモデルの学習</a></h2>
+<h2 id="係り受けのモデルの学習-4"><a class="header" href="#係り受けのモデルの学習-4">係り受けのモデルの学習</a></h2>
 <p><code>lindera.train_chunker</code> と <code>lindera.train_parser</code> は、<a href="lindera-python/../lindera-dependency/model_file.html">係り受けのモデル</a>の区切りと解析器を学習します。<a href="lindera-python/../lindera-dependency/chunking.html#%E3%83%A2%E3%83%87%E3%83%AB%E3%82%92%E5%AD%A6%E7%BF%92%E3%81%99%E3%82%8B"><code>lindera dependency train-chunker</code> と <code>train-parser</code></a> と同じ手順を呼ぶので、同じ学習データと設定なら同じモデルファイルになります。学習データはラティス形式のファイルで、<a href="lindera-python/../lindera-dependency/training_data.html"><code>lindera dependency convert</code></a> がコーパスから作ります。設定はキーワード引数で渡します。</p>
 <pre><code class="language-python">import lindera
 
@@ -12813,7 +12901,7 @@ for (const token of tokens) {
   console.log(`${token.surface}\t${token.details.join(",")}`);
 }
 </code></pre>
-<h2 id="係り受けのモデルの学習-4"><a class="header" href="#係り受けのモデルの学習-4">係り受けのモデルの学習</a></h2>
+<h2 id="係り受けのモデルの学習-5"><a class="header" href="#係り受けのモデルの学習-5">係り受けのモデルの学習</a></h2>
 <p><code>trainChunker</code> と <code>trainParser</code> は、<a href="lindera-nodejs/../lindera-dependency/model_file.html">係り受けのモデル</a>の区切りと解析器を学習します。<a href="lindera-nodejs/../lindera-dependency/chunking.html#%E3%83%A2%E3%83%87%E3%83%AB%E3%82%92%E5%AD%A6%E7%BF%92%E3%81%99%E3%82%8B"><code>lindera dependency train-chunker</code> と <code>train-parser</code></a> と同じ手順を呼ぶので、同じ学習データと設定なら同じモデルファイルになります。学習データはラティス形式のファイルで、<a href="lindera-nodejs/../lindera-dependency/training_data.html"><code>lindera dependency convert</code></a> がコーパスから作ります。設定はoptions のオブジェクトの欄で渡します。</p>
 <pre><code class="language-javascript">const lindera = require("lindera");
 
@@ -13894,7 +13982,7 @@ tokens.each do |token|
   puts "#{token.surface}\t#{token.details.join(',')}"
 end
 </code></pre>
-<h2 id="係り受けのモデルの学習-5"><a class="header" href="#係り受けのモデルの学習-5">係り受けのモデルの学習</a></h2>
+<h2 id="係り受けのモデルの学習-6"><a class="header" href="#係り受けのモデルの学習-6">係り受けのモデルの学習</a></h2>
 <p><code>Lindera.train_chunker</code> と <code>Lindera.train_parser</code> は、<a href="lindera-ruby/../lindera-dependency/model_file.html">係り受けのモデル</a>の区切りと解析器を学習します。<a href="lindera-ruby/../lindera-dependency/chunking.html#%E3%83%A2%E3%83%87%E3%83%AB%E3%82%92%E5%AD%A6%E7%BF%92%E3%81%99%E3%82%8B"><code>lindera dependency train-chunker</code> と <code>train-parser</code></a> と同じ手順を呼ぶので、同じ学習データと設定なら同じモデルファイルになります。学習データはラティス形式のファイルで、<a href="lindera-ruby/../lindera-dependency/training_data.html"><code>lindera dependency convert</code></a> がコーパスから作ります。設定は入力と出力の後のキーワードで渡します。</p>
 <pre><code class="language-ruby">require 'lindera'
 
@@ -15071,7 +15159,7 @@ foreach ($tokens as $token) {
     echo $token-&gt;surface . "\t" . implode(',', $token-&gt;details) . "\n";
 }
 </code></pre>
-<h2 id="係り受けのモデルの学習-6"><a class="header" href="#係り受けのモデルの学習-6">係り受けのモデルの学習</a></h2>
+<h2 id="係り受けのモデルの学習-7"><a class="header" href="#係り受けのモデルの学習-7">係り受けのモデルの学習</a></h2>
 <p><code>Lindera\Trainer::trainChunker</code> と <code>Lindera\Trainer::trainParser</code> は、<a href="lindera-php/../lindera-dependency/model_file.html">係り受けのモデル</a>の区切りと解析器を学習します。<a href="lindera-php/../lindera-dependency/chunking.html#%E3%83%A2%E3%83%87%E3%83%AB%E3%82%92%E5%AD%A6%E7%BF%92%E3%81%99%E3%82%8B"><code>lindera dependency train-chunker</code> と <code>train-parser</code></a> と同じ手順を呼ぶので、同じ学習データと設定なら同じモデルファイルになります。学習データはラティス形式のファイルで、<a href="lindera-php/../lindera-dependency/training_data.html"><code>lindera dependency convert</code></a> がコーパスから作ります。設定は名前で渡せる引数で渡します。</p>
 <pre><code class="language-php">&lt;?php
 
