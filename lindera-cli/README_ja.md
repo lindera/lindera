@@ -21,6 +21,8 @@ cargo を使用してバイナリをインストールできます:
 
 - [https://github.com/lindera/lindera/releases](https://github.com/lindera/lindera/releases)
 
+コマンドのアーカイブは `lindera-<target>-<version>.zip` です（例: Linux x86_64 なら `lindera-x86_64-unknown-linux-gnu-<version>.zip`、Apple silicon の macOS なら `lindera-aarch64-apple-darwin-<version>.zip`）。すべてのプラットフォームは[インストール](https://lindera.github.io/lindera/ja/lindera-cli/installation.html)を参照してください。
+
 ## 辞書
 
 ビルド済み辞書は [GitHub Releases](https://github.com/lindera/lindera/releases) から入手できます。

@@ -10,9 +10,29 @@ You can install the binary via cargo:
 
 ## Download from GitHub Releases
 
-Alternatively, you can download a pre-built binary from the release page:
+Alternatively, you can download a pre-built binary from the [GitHub Releases](https://github.com/lindera/lindera/releases) page. Next to the archives of the dictionaries, the dependency models and the bindings, each release has one zip archive of the command for each platform, named `lindera-<target>-<version>.zip`:
 
-- [https://github.com/lindera/lindera/releases](https://github.com/lindera/lindera/releases)
+| Platform | Archive |
+| --- | --- |
+| macOS on Apple silicon | `lindera-aarch64-apple-darwin-<version>.zip` |
+| macOS on Intel | `lindera-x86_64-apple-darwin-<version>.zip` |
+| Linux x86_64 (glibc) | `lindera-x86_64-unknown-linux-gnu-<version>.zip` |
+| Linux arm64 (glibc) | `lindera-aarch64-unknown-linux-gnu-<version>.zip` |
+| Linux x86_64 (musl) | `lindera-x86_64-unknown-linux-musl-<version>.zip` |
+| Linux arm64 (musl) | `lindera-aarch64-unknown-linux-musl-<version>.zip` |
+| Windows x86_64 | `lindera-x86_64-pc-windows-msvc-<version>.zip` |
+| Windows arm64 | `lindera-aarch64-pc-windows-msvc-<version>.zip` |
+
+The glibc builds need glibc 2.34 or newer (e.g. Ubuntu 22.04, Debian 12, RHEL 9). The musl builds are statically linked, so they also run on Alpine and on older distributions.
+
+The archive holds the one file `lindera` (`lindera.exe` on Windows); put it in a directory on your `PATH`. For example, on Linux x86_64:
+
+```shell
+% curl -LO https://github.com/lindera/lindera/releases/download/v<version>/lindera-x86_64-unknown-linux-gnu-<version>.zip
+% unzip lindera-x86_64-unknown-linux-gnu-<version>.zip
+% ./lindera --version
+lindera <version>
+```
 
 ## Obtaining Dictionaries
 
