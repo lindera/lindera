@@ -11,11 +11,46 @@ import (
 	"testing"
 )
 
-// notUsed is what the package does not use of the C API, for good, with the
-// reason.
+// notUsed is what the package does not use of the C API, with the reason:
+// for good, or until a later pull request uses it.
 var notUsed = map[string]string{
-	"lindera_error_status":         "the status of a failure is what the function returned",
-	"lindera_field_definition_new": "a FieldDefinition is a Go struct, and no function of the library takes a definition",
+	"lindera_error_status":                              "the status of a failure is what the function returned",
+	"lindera_field_definition_new":                      "a FieldDefinition is a Go struct, and no function of the library takes a definition",
+	"lindera_chunker_trainer_config_free":               "the package does not train a dependency model yet: the pull request of #1544 for Go adds it",
+	"lindera_chunker_trainer_config_new":                "as lindera_chunker_trainer_config_free",
+	"lindera_chunker_trainer_config_reset_lambda":       "as lindera_chunker_trainer_config_free",
+	"lindera_chunker_trainer_config_set_columns":        "as lindera_chunker_trainer_config_free",
+	"lindera_chunker_trainer_config_set_dictionary":     "as lindera_chunker_trainer_config_free",
+	"lindera_chunker_trainer_config_set_eta":            "as lindera_chunker_trainer_config_free",
+	"lindera_chunker_trainer_config_set_input":          "as lindera_chunker_trainer_config_free",
+	"lindera_chunker_trainer_config_set_lambda":         "as lindera_chunker_trainer_config_free",
+	"lindera_chunker_trainer_config_set_max_iterations": "as lindera_chunker_trainer_config_free",
+	"lindera_chunker_trainer_config_set_output":         "as lindera_chunker_trainer_config_free",
+	"lindera_chunker_trainer_config_set_regularization": "as lindera_chunker_trainer_config_free",
+	"lindera_chunker_trainer_config_set_sentences_only": "as lindera_chunker_trainer_config_free",
+	"lindera_chunker_trainer_config_set_template":       "as lindera_chunker_trainer_config_free",
+	"lindera_chunker_trainer_config_set_threads":        "as lindera_chunker_trainer_config_free",
+	"lindera_chunker_trainer_train":                     "as lindera_chunker_trainer_config_free",
+	"lindera_parser_trainer_config_free":                "as lindera_chunker_trainer_config_free",
+	"lindera_parser_trainer_config_new":                 "as lindera_chunker_trainer_config_free",
+	"lindera_parser_trainer_config_reset_cost":          "as lindera_chunker_trainer_config_free",
+	"lindera_parser_trainer_config_set_algorithm":       "as lindera_chunker_trainer_config_free",
+	"lindera_parser_trainer_config_set_averaged":        "as lindera_chunker_trainer_config_free",
+	"lindera_parser_trainer_config_set_bits":            "as lindera_chunker_trainer_config_free",
+	"lindera_parser_trainer_config_set_chunker":         "as lindera_chunker_trainer_config_free",
+	"lindera_parser_trainer_config_set_cost":            "as lindera_chunker_trainer_config_free",
+	"lindera_parser_trainer_config_set_dictionary":      "as lindera_chunker_trainer_config_free",
+	"lindera_parser_trainer_config_set_features":        "as lindera_chunker_trainer_config_free",
+	"lindera_parser_trainer_config_set_input":           "as lindera_chunker_trainer_config_free",
+	"lindera_parser_trainer_config_set_iterations":      "as lindera_chunker_trainer_config_free",
+	"lindera_parser_trainer_config_set_min_count":       "as lindera_chunker_trainer_config_free",
+	"lindera_parser_trainer_config_set_min_support":     "as lindera_chunker_trainer_config_free",
+	"lindera_parser_trainer_config_set_output":          "as lindera_chunker_trainer_config_free",
+	"lindera_parser_trainer_config_set_pair_threshold":  "as lindera_chunker_trainer_config_free",
+	"lindera_parser_trainer_config_set_pairs":           "as lindera_chunker_trainer_config_free",
+	"lindera_parser_trainer_config_set_quantization":    "as lindera_chunker_trainer_config_free",
+	"lindera_parser_trainer_config_set_seed":            "as lindera_chunker_trainer_config_free",
+	"lindera_parser_trainer_train":                      "as lindera_chunker_trainer_config_free",
 }
 
 // usedOfC are the names the sources of the package take from C (C.<name>),

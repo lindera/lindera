@@ -72,6 +72,13 @@
 #define LINDERA_ABI_VERSION 1
 
 /**
+ * The settings of the training of the chunker of a dependency model.
+ * `lindera_chunker_trainer_config_new` makes one with the default values
+ * and `lindera_chunker_trainer_config_free` frees it.
+ */
+typedef struct LinderaChunkerTrainerConfig LinderaChunkerTrainerConfig;
+
+/**
  * A dictionary that is loaded. `lindera_dictionary_load` gives one and
  * `lindera_dictionary_free` frees it.
  */
@@ -110,6 +117,13 @@ typedef struct LinderaMetadata LinderaMetadata;
  * `lindera_mode_from_str` make one and `lindera_mode_free` frees it.
  */
 typedef struct LinderaMode LinderaMode;
+
+/**
+ * The settings of the training of the parser of a dependency model.
+ * `lindera_parser_trainer_config_new` makes one with the default values
+ * and `lindera_parser_trainer_config_free` frees it.
+ */
+typedef struct LinderaParserTrainerConfig LinderaParserTrainerConfig;
 
 /**
  * The penalty of decompose mode: what a long word costs, which makes the
@@ -558,6 +572,559 @@ typedef struct LinderaNbestBatch {
 #ifdef __cplusplus
 extern "C" {
 #endif // __cplusplus
+
+/**
+ * Makes the settings of the training of a chunker, with the default values
+ * of `lindera dependency train-chunker`: the dictionary `ipadic`, its
+ * columns, template and coefficient, L1 regularization, at most 1000
+ * iterations, a convergence tolerance of 0.00005, as many threads as the
+ * machine has CPUs, and the texts made from the sentences. The input and
+ * the output have no default. Null when the library panics.
+ */
+struct LinderaChunkerTrainerConfig *lindera_chunker_trainer_config_new(void);
+
+/**
+ * Frees the settings of the training of a chunker. Null does nothing.
+ *
+ * # Safety
+ *
+ * `config` is null or settings a function of this library gave, which were
+ * not freed before.
+ */
+void lindera_chunker_trainer_config_free(struct LinderaChunkerTrainerConfig *config);
+
+/**
+ * Sets the training data: a file in the lattice format, with the bunsetsu
+ * of every sentence. `path` is `path_len` bytes of UTF-8; the empty text
+ * takes the file out of the settings.
+ *
+ * # Safety
+ *
+ * `config` is null or settings that were not freed. `path` is null with a
+ * `path_len` of 0, or points to `path_len` readable bytes. `error` is null
+ * or a pointer the function may write a pointer through.
+ */
+LinderaStatus lindera_chunker_trainer_config_set_input(struct LinderaChunkerTrainerConfig *config,
+                                                       const uint8_t *path,
+                                                       size_t path_len,
+                                                       struct LinderaError **error);
+
+/**
+ * Sets the model file the training writes. `path` is `path_len` bytes of
+ * UTF-8; the empty text takes the file out of the settings.
+ *
+ * # Safety
+ *
+ * `config` is null or settings that were not freed. `path` is null with a
+ * `path_len` of 0, or points to `path_len` readable bytes. `error` is null
+ * or a pointer the function may write a pointer through.
+ */
+LinderaStatus lindera_chunker_trainer_config_set_output(struct LinderaChunkerTrainerConfig *config,
+                                                        const uint8_t *path,
+                                                        size_t path_len,
+                                                        struct LinderaError **error);
+
+/**
+ * Sets a file with the template of the features, in the format of CRF++.
+ * `path` is `path_len` bytes of UTF-8; the empty text takes the file out of
+ * the settings, so that the template of the dictionary applies.
+ *
+ * # Safety
+ *
+ * `config` is null or settings that were not freed. `path` is null with a
+ * `path_len` of 0, or points to `path_len` readable bytes. `error` is null
+ * or a pointer the function may write a pointer through.
+ */
+LinderaStatus lindera_chunker_trainer_config_set_template(struct LinderaChunkerTrainerConfig *config,
+                                                          const uint8_t *path,
+                                                          size_t path_len,
+                                                          struct LinderaError **error);
+
+/**
+ * Sets the dictionary the model is for, whose schema and defaults the
+ * training takes: `ipadic` (the default), `unidic`, `unidic-cwj` or
+ * `unidic-csj`, in lower case. `name` is `name_len` bytes of UTF-8.
+ *
+ * Fails with `LINDERA_STATUS_INVALID_ARGUMENT`, and changes nothing, for
+ * any other name.
+ *
+ * # Safety
+ *
+ * `config` is null or settings that were not freed. `name` is null with a
+ * `name_len` of 0, or points to `name_len` readable bytes. `error` is null
+ * or a pointer the function may write a pointer through.
+ */
+LinderaStatus lindera_chunker_trainer_config_set_dictionary(struct LinderaChunkerTrainerConfig *config,
+                                                            const uint8_t *name,
+                                                            size_t name_len,
+                                                            struct LinderaError **error);
+
+/**
+ * Sets the columns the template reads, as `surface,pos,cform`: `surface`,
+ * `pos`, `ctype`, `cform` and `base`. `columns` is `columns_len` bytes of
+ * UTF-8; the empty text restores the columns of the dictionary.
+ *
+ * Fails with `LINDERA_STATUS_INVALID_ARGUMENT`, and changes nothing, for
+ * columns that cannot be read, and with `LINDERA_STATUS_RUNTIME` in a
+ * library that was built without the feature `train`.
+ *
+ * # Safety
+ *
+ * `config` is null or settings that were not freed. `columns` is null with
+ * a `columns_len` of 0, or points to `columns_len` readable bytes. `error`
+ * is null or a pointer the function may write a pointer through.
+ */
+LinderaStatus lindera_chunker_trainer_config_set_columns(struct LinderaChunkerTrainerConfig *config,
+                                                         const uint8_t *columns,
+                                                         size_t columns_len,
+                                                         struct LinderaError **error);
+
+/**
+ * Sets the regularization by its name: `l1` (the default) or `l2`, in any
+ * ASCII case. `name` is `name_len` bytes of UTF-8.
+ *
+ * Fails with `LINDERA_STATUS_INVALID_ARGUMENT`, and changes nothing, for
+ * any other name.
+ *
+ * # Safety
+ *
+ * `config` is null or settings that were not freed. `name` is null with a
+ * `name_len` of 0, or points to `name_len` readable bytes. `error` is null
+ * or a pointer the function may write a pointer through.
+ */
+LinderaStatus lindera_chunker_trainer_config_set_regularization(struct LinderaChunkerTrainerConfig *config,
+                                                                const uint8_t *name,
+                                                                size_t name_len,
+                                                                struct LinderaError **error);
+
+/**
+ * Sets the regularization coefficient: a finite number, 0 or more. Without
+ * it, the coefficient is the one of the dictionary: 0.5 for IPADIC, 0.25
+ * for the three UniDic dictionaries;
+ * `lindera_chunker_trainer_config_reset_lambda` restores that.
+ *
+ * Fails with `LINDERA_STATUS_INVALID_ARGUMENT`, and changes nothing, for a
+ * value outside the range.
+ *
+ * # Safety
+ *
+ * `config` is null or settings that were not freed. `error` is null or a
+ * pointer the function may write a pointer through.
+ */
+LinderaStatus lindera_chunker_trainer_config_set_lambda(struct LinderaChunkerTrainerConfig *config,
+                                                        double lambda,
+                                                        struct LinderaError **error);
+
+/**
+ * Removes the setting of `lindera_chunker_trainer_config_set_lambda`, so
+ * that the coefficient of the dictionary applies.
+ *
+ * # Safety
+ *
+ * `config` is null or settings that were not freed. `error` is null or a
+ * pointer the function may write a pointer through.
+ */
+LinderaStatus lindera_chunker_trainer_config_reset_lambda(struct LinderaChunkerTrainerConfig *config,
+                                                          struct LinderaError **error);
+
+/**
+ * Sets the largest number of iterations: 1 or more (1000 by default).
+ *
+ * Fails with `LINDERA_STATUS_INVALID_ARGUMENT`, and changes nothing, for 0.
+ *
+ * # Safety
+ *
+ * `config` is null or settings that were not freed. `error` is null or a
+ * pointer the function may write a pointer through.
+ */
+LinderaStatus lindera_chunker_trainer_config_set_max_iterations(struct LinderaChunkerTrainerConfig *config,
+                                                                uint64_t max_iterations,
+                                                                struct LinderaError **error);
+
+/**
+ * Sets the tolerance of the convergence test: a finite number, 0 or more
+ * (0.00005 by default). The training stops before the largest number of
+ * iterations once the relative change of the objective stays below it for
+ * 3 iterations in a row. Zero turns the test off.
+ *
+ * Fails with `LINDERA_STATUS_INVALID_ARGUMENT`, and changes nothing, for a
+ * value outside the range.
+ *
+ * # Safety
+ *
+ * `config` is null or settings that were not freed. `error` is null or a
+ * pointer the function may write a pointer through.
+ */
+LinderaStatus lindera_chunker_trainer_config_set_eta(struct LinderaChunkerTrainerConfig *config,
+                                                     double eta,
+                                                     struct LinderaError **error);
+
+/**
+ * Sets the number of threads. 0, the default, is as many as the machine
+ * has CPUs. The model does not depend on it.
+ *
+ * # Safety
+ *
+ * `config` is null or settings that were not freed. `error` is null or a
+ * pointer the function may write a pointer through.
+ */
+LinderaStatus lindera_chunker_trainer_config_set_threads(struct LinderaChunkerTrainerConfig *config,
+                                                         size_t threads,
+                                                         struct LinderaError **error);
+
+/**
+ * Sets whether the training reads the sentences alone (`true`), without
+ * the texts that do not end as a sentence, which it makes from them by
+ * default (`false`).
+ *
+ * # Safety
+ *
+ * `config` is null or settings that were not freed. `error` is null or a
+ * pointer the function may write a pointer through.
+ */
+LinderaStatus lindera_chunker_trainer_config_set_sentences_only(struct LinderaChunkerTrainerConfig *config,
+                                                                bool sentences_only,
+                                                                struct LinderaError **error);
+
+/**
+ * Trains a chunker on the training data of the settings and writes a model
+ * file with it, as `lindera dependency train-chunker` does. The call
+ * returns when the training is over, and writes a line an iteration of the
+ * optimizer and the summary of the command to the standard error.
+ *
+ * Fails with `LINDERA_STATUS_INVALID_ARGUMENT` when `config` is null, its
+ * input or its output is not set, or its template cannot be parsed; with
+ * `LINDERA_STATUS_IO` when a file cannot be opened, read or written; and
+ * with `LINDERA_STATUS_RUNTIME` when the training data cannot be trained
+ * on, and in a library that was built without the feature `train`.
+ *
+ * # Safety
+ *
+ * `config` is null or settings that were not freed. `error` is null or a
+ * pointer the function may write a pointer through.
+ */
+LinderaStatus lindera_chunker_trainer_train(const struct LinderaChunkerTrainerConfig *config,
+                                            struct LinderaError **error);
+
+/**
+ * Makes the settings of the training of a parser, with the default values
+ * of `lindera dependency train-parser`: the dictionary `ipadic`, every
+ * group of features but `agree`, dual coordinate descent with its cost
+ * (0.0015), a hashed table of 2^22 weights, features seen once or more,
+ * weights of 1 byte (`i8`) and the seed 1. The input, the output and the
+ * model file of a chunker have no default. Null when the library panics.
+ */
+struct LinderaParserTrainerConfig *lindera_parser_trainer_config_new(void);
+
+/**
+ * Frees the settings of the training of a parser. Null does nothing.
+ *
+ * # Safety
+ *
+ * `config` is null or settings a function of this library gave, which were
+ * not freed before.
+ */
+void lindera_parser_trainer_config_free(struct LinderaParserTrainerConfig *config);
+
+/**
+ * Sets the training data: a file in the lattice format, with the bunsetsu
+ * of every sentence and the head of every bunsetsu. `path` is `path_len`
+ * bytes of UTF-8; the empty text takes the file out of the settings.
+ *
+ * # Safety
+ *
+ * `config` is null or settings that were not freed. `path` is null with a
+ * `path_len` of 0, or points to `path_len` readable bytes. `error` is null
+ * or a pointer the function may write a pointer through.
+ */
+LinderaStatus lindera_parser_trainer_config_set_input(struct LinderaParserTrainerConfig *config,
+                                                      const uint8_t *path,
+                                                      size_t path_len,
+                                                      struct LinderaError **error);
+
+/**
+ * Sets the model file the training writes. `path` is `path_len` bytes of
+ * UTF-8; the empty text takes the file out of the settings.
+ *
+ * # Safety
+ *
+ * `config` is null or settings that were not freed. `path` is null with a
+ * `path_len` of 0, or points to `path_len` readable bytes. `error` is null
+ * or a pointer the function may write a pointer through.
+ */
+LinderaStatus lindera_parser_trainer_config_set_output(struct LinderaParserTrainerConfig *config,
+                                                       const uint8_t *path,
+                                                       size_t path_len,
+                                                       struct LinderaError **error);
+
+/**
+ * Sets the model file of a chunker for the same dictionary, which the
+ * model file the training writes starts from: the training adds the parser
+ * to it. `path` is `path_len` bytes of UTF-8; the empty text takes the file
+ * out of the settings, so that the training writes a model file with the
+ * parser alone.
+ *
+ * # Safety
+ *
+ * `config` is null or settings that were not freed. `path` is null with a
+ * `path_len` of 0, or points to `path_len` readable bytes. `error` is null
+ * or a pointer the function may write a pointer through.
+ */
+LinderaStatus lindera_parser_trainer_config_set_chunker(struct LinderaParserTrainerConfig *config,
+                                                        const uint8_t *path,
+                                                        size_t path_len,
+                                                        struct LinderaError **error);
+
+/**
+ * Sets the dictionary the model is for, whose schema the training takes:
+ * `ipadic` (the default), `unidic`, `unidic-cwj` or `unidic-csj`, in lower
+ * case. `name` is `name_len` bytes of UTF-8.
+ *
+ * Fails with `LINDERA_STATUS_INVALID_ARGUMENT`, and changes nothing, for
+ * any other name.
+ *
+ * # Safety
+ *
+ * `config` is null or settings that were not freed. `name` is null with a
+ * `name_len` of 0, or points to `name_len` readable bytes. `error` is null
+ * or a pointer the function may write a pointer through.
+ */
+LinderaStatus lindera_parser_trainer_config_set_dictionary(struct LinderaParserTrainerConfig *config,
+                                                           const uint8_t *name,
+                                                           size_t name_len,
+                                                           struct LinderaError **error);
+
+/**
+ * Sets the groups of features, as `lindera dependency train-parser
+ * --features` takes them: names among `distance`, `source`, `target`,
+ * `left`, `right`, `children`, `gap`, `after` and `agree`, separated by
+ * commas. `features` is `features_len` bytes of UTF-8; the empty text
+ * restores the default, every group but `agree`.
+ *
+ * Fails with `LINDERA_STATUS_INVALID_ARGUMENT`, and changes nothing, for
+ * groups that cannot be read, and with `LINDERA_STATUS_RUNTIME` in a
+ * library that was built without the feature `train`.
+ *
+ * # Safety
+ *
+ * `config` is null or settings that were not freed. `features` is null
+ * with a `features_len` of 0, or points to `features_len` readable bytes.
+ * `error` is null or a pointer the function may write a pointer through.
+ */
+LinderaStatus lindera_parser_trainer_config_set_features(struct LinderaParserTrainerConfig *config,
+                                                         const uint8_t *features,
+                                                         size_t features_len,
+                                                         struct LinderaError **error);
+
+/**
+ * Sets the algorithm by its name, in any ASCII case: `dcd` (dual
+ * coordinate descent on a support vector machine, as CaboCha trains; the
+ * default) or `pa` (passive-aggressive, as J.DepP trains). `name` is
+ * `name_len` bytes of UTF-8.
+ *
+ * Fails with `LINDERA_STATUS_INVALID_ARGUMENT`, and changes nothing, for
+ * any other name.
+ *
+ * # Safety
+ *
+ * `config` is null or settings that were not freed. `name` is null with a
+ * `name_len` of 0, or points to `name_len` readable bytes. `error` is null
+ * or a pointer the function may write a pointer through.
+ */
+LinderaStatus lindera_parser_trainer_config_set_algorithm(struct LinderaParserTrainerConfig *config,
+                                                          const uint8_t *name,
+                                                          size_t name_len,
+                                                          struct LinderaError **error);
+
+/**
+ * Sets the cost: the most one training decision adds to the weights, a
+ * finite number above 0. Without it, the cost is the one of the
+ * algorithm: 0.0015 for `dcd`, 0.001 for `pa`;
+ * `lindera_parser_trainer_config_reset_cost` restores that.
+ *
+ * Fails with `LINDERA_STATUS_INVALID_ARGUMENT`, and changes nothing, for a
+ * value outside the range.
+ *
+ * # Safety
+ *
+ * `config` is null or settings that were not freed. `error` is null or a
+ * pointer the function may write a pointer through.
+ */
+LinderaStatus lindera_parser_trainer_config_set_cost(struct LinderaParserTrainerConfig *config,
+                                                     double cost,
+                                                     struct LinderaError **error);
+
+/**
+ * Removes the setting of `lindera_parser_trainer_config_set_cost`, so that
+ * the cost of the algorithm applies.
+ *
+ * # Safety
+ *
+ * `config` is null or settings that were not freed. `error` is null or a
+ * pointer the function may write a pointer through.
+ */
+LinderaStatus lindera_parser_trainer_config_reset_cost(struct LinderaParserTrainerConfig *config,
+                                                       struct LinderaError **error);
+
+/**
+ * Sets the passes over the training decisions of `pa`: 1 or more (10 by
+ * default).
+ *
+ * Fails with `LINDERA_STATUS_INVALID_ARGUMENT`, and changes nothing, for 0.
+ *
+ * # Safety
+ *
+ * `config` is null or settings that were not freed. `error` is null or a
+ * pointer the function may write a pointer through.
+ */
+LinderaStatus lindera_parser_trainer_config_set_iterations(struct LinderaParserTrainerConfig *config,
+                                                           uint32_t iterations,
+                                                           struct LinderaError **error);
+
+/**
+ * Sets whether `pa` averages the weights after every decision (`false` by
+ * default).
+ *
+ * # Safety
+ *
+ * `config` is null or settings that were not freed. `error` is null or a
+ * pointer the function may write a pointer through.
+ */
+LinderaStatus lindera_parser_trainer_config_set_averaged(struct LinderaParserTrainerConfig *config,
+                                                         bool averaged,
+                                                         struct LinderaError **error);
+
+/**
+ * Sets the table of the pairs of features by its name, in any ASCII case:
+ * `hashed` (a table of a fixed size the pairs share; the default) or
+ * `exact` (a weight for every pair). `name` is `name_len` bytes of UTF-8.
+ *
+ * Fails with `LINDERA_STATUS_INVALID_ARGUMENT`, and changes nothing, for
+ * any other name.
+ *
+ * # Safety
+ *
+ * `config` is null or settings that were not freed. `name` is null with a
+ * `name_len` of 0, or points to `name_len` readable bytes. `error` is null
+ * or a pointer the function may write a pointer through.
+ */
+LinderaStatus lindera_parser_trainer_config_set_pairs(struct LinderaParserTrainerConfig *config,
+                                                      const uint8_t *name,
+                                                      size_t name_len,
+                                                      struct LinderaError **error);
+
+/**
+ * Sets, for `exact`, the training decisions a pair has to be in to get a
+ * weight (1 by default).
+ *
+ * # Safety
+ *
+ * `config` is null or settings that were not freed. `error` is null or a
+ * pointer the function may write a pointer through.
+ */
+LinderaStatus lindera_parser_trainer_config_set_min_support(struct LinderaParserTrainerConfig *config,
+                                                            uint32_t min_support,
+                                                            struct LinderaError **error);
+
+/**
+ * Sets, for `hashed`, the bits of the table, which has 2^bits weights: 1
+ * to 30 (22 by default).
+ *
+ * Fails with `LINDERA_STATUS_INVALID_ARGUMENT`, and changes nothing, for a
+ * value outside the range.
+ *
+ * # Safety
+ *
+ * `config` is null or settings that were not freed. `error` is null or a
+ * pointer the function may write a pointer through.
+ */
+LinderaStatus lindera_parser_trainer_config_set_bits(struct LinderaParserTrainerConfig *config,
+                                                     uint32_t bits,
+                                                     struct LinderaError **error);
+
+/**
+ * Sets the training decisions a feature has to be in to be used (1 by
+ * default).
+ *
+ * # Safety
+ *
+ * `config` is null or settings that were not freed. `error` is null or a
+ * pointer the function may write a pointer through.
+ */
+LinderaStatus lindera_parser_trainer_config_set_min_count(struct LinderaParserTrainerConfig *config,
+                                                          uint32_t min_count,
+                                                          struct LinderaError **error);
+
+/**
+ * Sets, for `exact`, the threshold under which a pair is left out: a pair
+ * whose weight is closer to 0 is. A finite number, 0 or more (0 by
+ * default).
+ *
+ * Fails with `LINDERA_STATUS_INVALID_ARGUMENT`, and changes nothing, for a
+ * value outside the range.
+ *
+ * # Safety
+ *
+ * `config` is null or settings that were not freed. `error` is null or a
+ * pointer the function may write a pointer through.
+ */
+LinderaStatus lindera_parser_trainer_config_set_pair_threshold(struct LinderaParserTrainerConfig *config,
+                                                               double pair_threshold,
+                                                               struct LinderaError **error);
+
+/**
+ * Sets the weights in the file by their name, in any ASCII case: `f32` as
+ * they are, or `i16` or `i8` (the default) as whole numbers times a scale.
+ * `name` is `name_len` bytes of UTF-8.
+ *
+ * Fails with `LINDERA_STATUS_INVALID_ARGUMENT`, and changes nothing, for
+ * any other name.
+ *
+ * # Safety
+ *
+ * `config` is null or settings that were not freed. `name` is null with a
+ * `name_len` of 0, or points to `name_len` readable bytes. `error` is null
+ * or a pointer the function may write a pointer through.
+ */
+LinderaStatus lindera_parser_trainer_config_set_quantization(struct LinderaParserTrainerConfig *config,
+                                                             const uint8_t *name,
+                                                             size_t name_len,
+                                                             struct LinderaError **error);
+
+/**
+ * Sets, for `dcd`, the seed of the order of the training decisions (1 by
+ * default).
+ *
+ * # Safety
+ *
+ * `config` is null or settings that were not freed. `error` is null or a
+ * pointer the function may write a pointer through.
+ */
+LinderaStatus lindera_parser_trainer_config_set_seed(struct LinderaParserTrainerConfig *config,
+                                                     uint64_t seed,
+                                                     struct LinderaError **error);
+
+/**
+ * Trains a parser on the training data of the settings and writes a model
+ * file with it, as `lindera dependency train-parser` does: the parser is
+ * added to the model file of the chunker when one is set. The call returns
+ * when the training is over, and writes the summary of the command to the
+ * standard error.
+ *
+ * Fails with `LINDERA_STATUS_INVALID_ARGUMENT` when `config` is null, its
+ * input or its output is not set, or the model file of the chunker is for
+ * another dictionary or has no chunker; with `LINDERA_STATUS_IO` when a
+ * file cannot be opened, read or written; and with
+ * `LINDERA_STATUS_RUNTIME` when the training data cannot be trained on, and
+ * in a library that was built without the feature `train`.
+ *
+ * # Safety
+ *
+ * `config` is null or settings that were not freed. `error` is null or a
+ * pointer the function may write a pointer through.
+ */
+LinderaStatus lindera_parser_trainer_train(const struct LinderaParserTrainerConfig *config,
+                                           struct LinderaError **error);
 
 /**
  * Loads a dictionary, and stores it in `out`.

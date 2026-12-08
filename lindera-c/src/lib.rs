@@ -52,6 +52,7 @@ compile_error!(
 #[macro_use]
 mod guard;
 
+pub mod dependency_trainer;
 pub mod dictionary;
 pub mod error;
 pub mod metadata;
