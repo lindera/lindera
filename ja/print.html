@@ -22533,12 +22533,12 @@ model.write_dictionary(&amp;mut lex_out, &amp;mut conn_out, &amp;mut unk_out, &a
 <ol>
 <li>テストを実行し、すべての成果物をビルドします。辞書（上のとおりソースから）、<code>lindera-dependency</code> のモデル、CLI のバイナリ、C のライブラリのアーカイブ（それぞれで <code>lindera-go</code> の Go のプログラムと <code>lindera-dotnet</code> の .NET のプログラムをビルドして実行します）、<code>lindera-java</code> の JNI のライブラリ（同じジョブでビルドし、それぞれ専用の jar から動かします）、6 つのアーカイブのライブラリを持つ <code>lindera-dotnet</code> のパッケージ、6 つの JNI のライブラリを持つ <code>lindera-java</code> の jar、wheel と sdist、gem、PIE のバイナリ、WASM のパッケージ、Node.js のバイナリです。</li>
 <li>リリースを下書きで作り、辞書、モデル、CLI、C のライブラリのアーカイブと、PIE のバイナリ（PIE はリリースから取ります）を上げます。wheel、sdist、gem は PyPI と RubyGems にだけ上げます。</li>
-<li>リリースを公開します。辞書のアーカイブに公開の URL が付きます。続けて、以下の手順とは別に、Go のモジュールのタグ（<code>lindera-go/v&lt;バージョン&gt;</code>。下を参照）を打ち、モジュールの proxy にそのバージョンを尋ね、proxy のモジュールと、リリースの C のライブラリのアーカイブと IPADIC の辞書で、Go のプログラムをビルドします。また、パッケージ <code>Lindera</code> を nuget.org に公開し、そこから動かします。jar <code>dev.lindera:lindera</code> を Maven Central に上げ、そこから動かします（下を参照）。</li>
+<li>リリースを公開します。辞書のアーカイブに公開の URL が付きます。</li>
 <li>アーカイブをもう一度ダウンロードし、各辞書クレートの <code>prebuilt.json</code> に、そのアーカイブの SHA-256 を書きます（<code>scripts/write_dictionary_pins.sh</code>）。<code>lindera-dependency</code> の <code>prebuilt.json</code> には、モデルのアーカイブの SHA-256 を書きます（<code>scripts/write_dependency_model_pin.sh</code>）。</li>
 <li><code>lindera-ipadic</code> を <code>embed-ipadic</code> 付きで、<code>lindera-dependency</code> を 4 つの <code>embed-model-&lt;辞書&gt;</code> 付きでビルドし、固定したアーカイブのダウンロードと照合が通ることを確かめます。固定が働かないクレートを公開しないためです。</li>
 <li>クレートを公開します。<code>prebuilt.json</code> は commit しないので、辞書クレートと <code>lindera-dependency</code> は <code>cargo publish --allow-dirty</code> で公開します。</li>
 <li>gem をインストールして、トークナイズを試します。gem は、公開したばかりのクレートでコンパイルされます。</li>
-<li>PyPI、npm、RubyGems に公開します。</li>
+<li>PyPI、npm、RubyGems に公開します。パッケージ <code>Lindera</code> を nuget.org に公開し、そこから動かします。jar <code>dev.lindera:lindera</code> を Maven Central に上げ、そこから動かします。Go のモジュールのタグ（<code>lindera-go/v&lt;バージョン&gt;</code>）を打ち、モジュールの proxy にそのバージョンを尋ね、proxy のモジュールと、リリースの C のライブラリのアーカイブと IPADIC の辞書で、Go のプログラムをビルドします（下を参照。<a href="https://github.com/lindera/lindera/issues/1615">#1615</a>）。</li>
 </ol>
 </li>
 </ol>
@@ -22546,7 +22546,7 @@ model.write_dictionary(&amp;mut lex_out, &amp;mut conn_out, &amp;mut unk_out, &a
 <h3 id="go-のモジュール"><a class="header" href="#go-のモジュール">Go のモジュール</a></h3>
 <p>Go のモジュール <code>github.com/lindera/lindera/lindera-go/v&lt;major&gt;</code> のバージョンは Lindera のバージョンで、そのバージョンはタグ <code>lindera-go/v&lt;バージョン&gt;</code> です（<a href="https://github.com/lindera/lindera/issues/1540">#1540</a>）。モジュールの proxy とチェックサムのデータベースは、一度返したバージョンを持ち続けるので、このタグには次の決まりがあります。</p>
 <ul>
-<li>タグは、リリースが公開された後に、<code>release.yml</code> のジョブ <code>publish-lindera-go</code> が、リリースの commit に打ちます（<code>scripts/tag_lindera_go.sh</code>）。<code>make tag</code> が打つのは <code>v&lt;バージョン&gt;</code> だけです。モジュールのタグは手で打たず、テストやビルドがまだ失敗しうるリリースの前にも打ちません。</li>
+<li>タグは、上の最後の手順で PyPI、npm、RubyGems と一緒に、<code>release.yml</code> のジョブ <code>publish-lindera-go</code> が、リリースの commit に打ちます（<code>scripts/tag_lindera_go.sh</code>）。<code>make tag</code> が打つのは <code>v&lt;バージョン&gt;</code> だけです。モジュールのタグは手で打たず、テストやビルドがまだ失敗しうるリリースの前にも打ちません。</li>
 <li>モジュールのタグは、動かすことも消すこともしません。スクリプトは、タグがすでにリリースの commit にあれば何もしないので、ジョブは実行し直せます。タグが別の commit にあれば失敗します。</li>
 <li>問題のあるバージョンは、後のバージョンの <code>go.mod</code> の <code>retract</code> の指示で取り下げます。go コマンドは、そのバージョンを使う人にそれを示します。</li>
 <li><code>lindera-go</code> だけの修正も、Lindera のパッチバージョンとしてリリースします。モジュールに独自のバージョンはありません。</li>
@@ -22557,7 +22557,7 @@ model.write_dictionary(&amp;mut lex_out, &amp;mut conn_out, &amp;mut unk_out, &a
 <p>nuget.org の .NET のパッケージ <code>Lindera</code> のバージョンは Lindera のバージョンで、パッケージは、リリースの 6 つのアーカイブの C の API のライブラリを、<code>runtimes/&lt;rid&gt;/native/</code> に持ちます（<a href="https://github.com/lindera/lindera/issues/1541">#1541</a>）。</p>
 <ul>
 <li><code>release.yml</code> のジョブ <code>package-lindera-dotnet</code> が、アーカイブからパッケージを作り（<code>scripts/pack_lindera_dotnet.sh</code>）、6 つのライブラリがあることを確かめ、専用のプロジェクトからリリースの IPADIC の辞書で動かします。その前に、アーカイブの各ジョブが、プログラムを動かせる 5 つのターゲットで、自分のライブラリだけのパッケージを動かしています。</li>
-<li>ジョブ <code>publish-nuget</code> が、リリースが公開された後に、nuget.org がそのジョブのためだけに出す鍵で、パッケージを公開します（Trusted Publishing）。secrets に鍵は置きません。続けて、nuget.org にそのバージョンを 1 分おきに 15 分のあいだ尋ね、nuget.org のパッケージを専用のプロジェクトから動かします。nuget.org がすでに持つバージョンは飛ばすので、ジョブは実行し直せます。15 分のうちに nuget.org がそのバージョンを返さなければ、警告を出してプログラムの確認を飛ばします。パッケージはもう公開されているからです。</li>
+<li>ジョブ <code>publish-nuget</code> が、上の最後の手順で PyPI、npm、RubyGems と一緒に、nuget.org がそのジョブのためだけに出す鍵で、パッケージを公開します（Trusted Publishing）。secrets に鍵は置きません。続けて、nuget.org にそのバージョンを 1 分おきに 15 分のあいだ尋ね、nuget.org のパッケージを専用のプロジェクトから動かします。nuget.org がすでに持つバージョンは飛ばすので、ジョブは実行し直せます。15 分のうちに nuget.org がそのバージョンを返さなければ、警告を出してプログラムの確認を飛ばします。パッケージはもう公開されているからです。</li>
 <li>nuget.org のバージョンは消せず、unlist（検索から隠すが、番号を指定すれば取得できる）か deprecate しかできません。問題のあるバージョンは、直したバージョンを添えて deprecate し、Lindera のパッチバージョンで直します。パッケージに独自のバージョンはありません。</li>
 </ul>
 <p>最初の公開の前に、パッケージの持ち主が、nuget.org と GitHub で次のことを一度だけ行います。</p>
@@ -22573,7 +22573,7 @@ model.write_dictionary(&amp;mut lex_out, &amp;mut conn_out, &amp;mut unk_out, &a
 <ul>
 <li>C のライブラリのアーカイブの各ジョブが、そのターゲットの JNI のライブラリをビルドします（<code>scripts/build_lindera_java_library.sh</code>。Linux では glibc 2.34 以降で動くことを確かめます）。プログラムを動かせる 5 つのターゲットでは、そのライブラリだけの jar を、Java と Kotlin の専用のプロジェクトから動かします。</li>
 <li>ジョブ <code>package-lindera-java</code> が、6 つのライブラリからリリースを作ります（<code>scripts/pack_lindera_java.sh</code>）。jar、そのソースと Javadoc の jar、POM を、Maven のリポジトリの形に並べます。jar に 6 つのライブラリがあることを確かめ、専用のプロジェクトからリリースの IPADIC の辞書で動かします。</li>
-<li>ジョブ <code>publish-maven-central</code> が、リリースが公開された後に、それらのファイルに署名して Central Portal に上げます（<code>scripts/publish_lindera_java.sh</code>）。何もビルドし直しません。Central Portal がデプロイ（署名、チェックサム、POM）を検証して公開します。続けて、Maven Central にそのバージョンを 1 分おきに 30 分のあいだ尋ね、Maven Central の jar を専用のプロジェクトから動かします。Maven Central がすでに持つバージョンは飛ばすので、ジョブは実行し直せます。</li>
+<li>ジョブ <code>publish-maven-central</code> が、上の最後の手順で PyPI、npm、RubyGems と一緒に、それらのファイルに署名して Central Portal に上げます（<code>scripts/publish_lindera_java.sh</code>）。何もビルドし直しません。Central Portal がデプロイ（署名、チェックサム、POM）を検証して公開します。続けて、Maven Central にそのバージョンを 1 分おきに 30 分のあいだ尋ね、Maven Central の jar を専用のプロジェクトから動かします。Maven Central がすでに持つバージョンは飛ばすので、ジョブは実行し直せます。</li>
 <li>Maven Central のバージョンは消すことも変えることもできません。問題のあるバージョンは、Lindera のパッチバージョンで直します。jar に独自のバージョンはありません。</li>
 <li><code>release.yml</code> の dry run（<code>workflow_dispatch</code>）はジョブ <code>try-maven-central</code> を実行します。リリースを、公開を待つデプロイ（<code>USER_MANAGED</code>）として上げ、検証を待って取り消すので、タグの前に署名と上げ方を確かめられます。secrets がなければ、そう知らせて何もしません。</li>
 </ul>
