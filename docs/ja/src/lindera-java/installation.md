@@ -9,7 +9,7 @@ Lindera Java は jar `dev.lindera:lindera` で、バインディングのネイ�
 
 ## jar の追加
 
-7.3.0 の次のリリースから、jar は Lindera のリリースごとの版で Maven Central にあります。Maven では次のように書きます。
+7.4.0 から、jar は Lindera のリリースごとの版で Maven Central にあります。Maven では次のように書きます。
 
 ```xml
 <dependency>

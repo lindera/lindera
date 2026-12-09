@@ -78,7 +78,7 @@ Token filters transform or remove tokens after tokenization. The last column is 
 
 ## Complete Pipeline Example
 
-The program below is `lindera-c/examples/pipeline.c`. It combines two character filters and three token filters into a single pipeline:
+The program below is `lindera-c/examples/pipeline.c` in the repository. It combines two character filters and three token filters into a single pipeline. Save it as `pipeline.c`:
 
 ```c
 /* Tokenizes a text through a pipeline: character filters change the text,
@@ -207,7 +207,7 @@ Compile it against an installed library (see [Installation](./installation.md)) 
 
 ```bash
 export PKG_CONFIG_PATH="$PWD/dist/lib/pkgconfig"
-cc -o pipeline lindera-c/examples/pipeline.c $(pkg-config --cflags --libs lindera)
+cc -o pipeline pipeline.c $(pkg-config --cflags --libs lindera)
 LD_LIBRARY_PATH="$PWD/dist/lib" ./pipeline /path/to/lindera-ipadic
 ```
 

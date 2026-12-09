@@ -4,7 +4,7 @@ Lindera C は、ヘッダー、ライブラリ、pkg-config のファイルか�
 
 ## ビルド済みのアーカイブ
 
-7.3.0 の次のリリースから、各[リリース](https://github.com/lindera/lindera/releases)に、次のターゲットごとのライブラリのアーカイブ `lindera-c-<target>-<version>.zip` があります。
+7.4.0 から、各[リリース](https://github.com/lindera/lindera/releases)に、次のターゲットごとのライブラリのアーカイブ `lindera-c-<target>-<version>.zip` があります。
 
 | ターゲット | システム |
 | --- | --- |
@@ -69,11 +69,11 @@ cargo cinstall --release -p lindera-c --features embed-ipadic --target-dir targe
 
 ```bash
 export PKG_CONFIG_PATH="$PWD/dist/lib/pkgconfig"
-cc -o tokenize lindera-c/examples/tokenize.c $(pkg-config --cflags --libs lindera)
+cc -o tokenize tokenize.c $(pkg-config --cflags --libs lindera)
 LD_LIBRARY_PATH="$PWD/dist/lib" ./tokenize /path/to/lindera-ipadic
 ```
 
-`lindera-c/examples/tokenize.c` は、[クイックスタート](./quickstart.md)のプログラムです。最後の行は、共有ライブラリの場所をローダーに伝えます。`dist/` は、ローダーが探すディレクトリではないためです。
+`tokenize.c` は、[クイックスタート](./quickstart.md)のプログラムを、その名前で保存したファイルです。リポジトリでは `lindera-c/examples/tokenize.c` です。最後の行は、共有ライブラリの場所をローダーに伝えます。`dist/` は、ローダーが探すディレクトリではないためです。
 
 ### 静的ライブラリのリンク
 
@@ -87,14 +87,14 @@ LD_LIBRARY_PATH="$PWD/dist/lib" ./tokenize /path/to/lindera-ipadic
 
 ```bash
 scripts/write_lindera_static_pc.sh "$PWD/dist"
-cc -o tokenize lindera-c/examples/tokenize.c $(pkg-config --cflags --libs lindera-static)
+cc -o tokenize tokenize.c $(pkg-config --cflags --libs lindera-static)
 ./tokenize /path/to/lindera-ipadic
 ```
 
 このファイルを使わないときは、ライブラリのファイルを直接指定します：
 
 ```bash
-cc -o tokenize lindera-c/examples/tokenize.c $(pkg-config --cflags lindera) \
+cc -o tokenize tokenize.c $(pkg-config --cflags lindera) \
     "$PWD/dist/lib/liblindera.a" -lgcc_s -lutil -lrt -lpthread -lm -ldl -lc
 ```
 

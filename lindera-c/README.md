@@ -26,7 +26,7 @@ The API is experimental: it can change in a minor version of Lindera. `LINDERA_A
 
 ## Pre-built archives
 
-From the release after 7.3.0, each [release](https://github.com/lindera/lindera/releases) has the header, the libraries and the pkg-config file for each system in an archive, `lindera-c-<target>-<version>.zip`. [Installation](https://lindera.github.io/lindera/lindera-c/installation.html) lists the targets and says how to use an archive.
+From 7.4.0, each [release](https://github.com/lindera/lindera/releases) has the header, the libraries and the pkg-config file for each system in an archive, `lindera-c-<target>-<version>.zip`. [Installation](https://lindera.github.io/lindera/lindera-c/installation.html) lists the targets and says how to use an archive.
 
 ## Requirements
 
@@ -56,11 +56,11 @@ A library built with a Cargo feature such as `--features embed-ipadic` holds the
 
 ## Usage
 
-[`examples/tokenize.c`](examples/tokenize.c) builds a tokenizer, tokenizes a text and prints the tokens:
+[`lindera-c/examples/tokenize.c`](https://github.com/lindera/lindera/blob/main/lindera-c/examples/tokenize.c), the program of the [Quick Start](https://lindera.github.io/lindera/lindera-c/quickstart.html), builds a tokenizer, tokenizes a text and prints the tokens. With the program saved as `tokenize.c`:
 
 ```bash
 export PKG_CONFIG_PATH="$PWD/dist/lib/pkgconfig"
-cc -o tokenize lindera-c/examples/tokenize.c $(pkg-config --cflags --libs lindera)
+cc -o tokenize tokenize.c $(pkg-config --cflags --libs lindera)
 LD_LIBRARY_PATH="$PWD/dist/lib" ./tokenize /path/to/lindera-ipadic
 ```
 

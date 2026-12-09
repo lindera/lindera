@@ -11,7 +11,7 @@ Lindera Go is a Go module and the library of [Lindera C](../lindera-c.md), which
 
 ## The library
 
-From the release after 7.3.0, each [release](https://github.com/lindera/lindera/releases) has an archive of the library for each system, `lindera-c-<target>-<version>.zip` (see [Pre-built archives](../lindera-c/installation.md#pre-built-archives) for the targets). The module of a version goes with the archive of that version.
+From 7.4.0, each [release](https://github.com/lindera/lindera/releases) has an archive of the library for each system, `lindera-c-<target>-<version>.zip` (see [Pre-built archives](../lindera-c/installation.md#pre-built-archives) for the targets). The module of a version goes with the archive of that version.
 
 ```bash
 # Example: the library for Linux on x86_64
@@ -30,7 +30,7 @@ scripts/write_lindera_static_pc.sh "$PWD/dist"
 
 ## The module
 
-From the release after 7.3.0, the module has a version for each release of Lindera:
+From 7.4.0, the module has a version for each release of Lindera:
 
 ```bash
 go get github.com/lindera/lindera/lindera-go/v7@v<version>

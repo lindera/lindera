@@ -9,7 +9,7 @@ Lindera .NET is the package `Lindera`, which has the library of [Lindera C](../l
 
 ## Adding the package
 
-From the release after 7.3.0, the package has a version for each release of Lindera:
+From 7.4.0, the package has a version for each release of Lindera:
 
 ```bash
 dotnet add package Lindera

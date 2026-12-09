@@ -9,7 +9,7 @@ Lindera Java is the jar `dev.lindera:lindera`, which has the native library of t
 
 ## Adding the jar
 
-From the release after 7.3.0, the jar has a version for each release of Lindera, on Maven Central. With Maven:
+From 7.4.0, the jar has a version for each release of Lindera, on Maven Central. With Maven:
 
 ```xml
 <dependency>

@@ -9,7 +9,7 @@ Lindera .NET はパッケージ `Lindera` で、[Lindera C](../lindera-c.md) の
 
 ## パッケージの追加
 
-7.3.0 の次のリリースから、Lindera のリリースごとにパッケージの版があります：
+7.4.0 から、Lindera のリリースごとにパッケージの版があります：
 
 ```bash
 dotnet add package Lindera

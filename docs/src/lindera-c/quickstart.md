@@ -4,7 +4,7 @@ This guide shows how to tokenize text from a C program with Lindera C.
 
 ## Basic Tokenization
 
-The program below is `lindera-c/examples/tokenize.c`. It builds a tokenizer through a builder, tokenizes a text, and prints each token with its details:
+The program below is `lindera-c/examples/tokenize.c` in the repository. It builds a tokenizer through a builder, tokenizes a text, and prints each token with its details. Save it as `tokenize.c`:
 
 ```c
 /* Tokenizes a text and prints each token with its details, one per line, as
@@ -98,7 +98,7 @@ Compile it against an installed library (see [Installation](./installation.md)) 
 
 ```bash
 export PKG_CONFIG_PATH="$PWD/dist/lib/pkgconfig"
-cc -o tokenize lindera-c/examples/tokenize.c $(pkg-config --cflags --libs lindera)
+cc -o tokenize tokenize.c $(pkg-config --cflags --libs lindera)
 LD_LIBRARY_PATH="$PWD/dist/lib" ./tokenize /path/to/lindera-ipadic
 ```
 
