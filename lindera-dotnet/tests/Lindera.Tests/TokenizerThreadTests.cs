@@ -77,12 +77,18 @@ public class TokenizerThreadTests
     {
         // What is checked is a call made while the first one is still in the
         // library, which keeps its handle alive: the tokenizer must refuse
-        // it by a check of its own. A run where the first call was done
-        // before the second checks nothing, so it is tried again.
+        // it by a check of its own. An attempt checks nothing, and is tried
+        // again, when the first call was done before the second, or when it
+        // had not borrowed a handle yet: it encodes its text before it
+        // borrows one, and a busy machine can dispose the tokenizer first,
+        // so that the call throws as any call after Dispose does.
         CancellationToken cancel = TestContext.Current.CancellationToken;
         string text = string.Concat(Enumerable.Repeat(LongText, 20));
+        const int Attempts = 5;
         int checkedWhileRunning = 0;
-        for (int attempt = 0; attempt < 5 && checkedWhileRunning == 0; attempt++)
+        int doneBefore = 0;
+        int disposedBefore = 0;
+        for (int attempt = 0; attempt < Attempts && checkedWhileRunning == 0; attempt++)
         {
             Tokenizer tokenizer = TestSupport.IpadicTokenizer();
             int expected = tokenizer.Tokenize(text).Count;
@@ -97,13 +103,30 @@ public class TokenizerThreadTests
             tokenizer.Dispose();
 
             Assert.Throws<ObjectDisposedException>(() => tokenizer.Tokenize("東京"));
-            if (!running.IsCompleted)
+            bool wasRunning = !running.IsCompleted;
+            int count;
+            try
+            {
+                count = await running;
+            }
+            catch (ObjectDisposedException)
+            {
+                disposedBefore++;
+                continue;
+            }
+            Assert.Equal(expected, count);
+            if (wasRunning)
             {
                 checkedWhileRunning++;
             }
-            Assert.Equal(expected, await running);
+            else
+            {
+                doneBefore++;
+            }
         }
-        Assert.True(checkedWhileRunning > 0, "the first call was done before the second one in every attempt");
+        Assert.True(
+            checkedWhileRunning > 0,
+            $"no attempt disposed the tokenizer while the first call was in the library: of {Attempts}, the first call was done before the dispose in {doneBefore}, and threw ObjectDisposedException in {disposedBefore}");
     }
 
     [Fact]
