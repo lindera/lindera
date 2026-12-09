@@ -23,7 +23,7 @@ The binding is experimental, as the C API it calls is.
 
 ## Install
 
-From the release after 7.3.0, the package has a version for each release of Lindera:
+From 7.4.0, the package has a version for each release of Lindera:
 
 ```bash
 dotnet add package Lindera

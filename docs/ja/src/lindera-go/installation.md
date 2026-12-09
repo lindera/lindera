@@ -11,7 +11,7 @@ Lindera Go は、Go のモジュールと、モジュールが cgo で呼び出�
 
 ## ライブラリ
 
-7.3.0 の次のリリースから、各[リリース](https://github.com/lindera/lindera/releases)に、システムごとのライブラリのアーカイブ `lindera-c-<target>-<version>.zip` があります（ターゲットは[ビルド済みのアーカイブ](../lindera-c/installation.md#ビルド済みのアーカイブ)を参照）。あるバージョンのモジュールは、同じバージョンのアーカイブと組み合わせて使います。
+7.4.0 から、各[リリース](https://github.com/lindera/lindera/releases)に、システムごとのライブラリのアーカイブ `lindera-c-<target>-<version>.zip` があります（ターゲットは[ビルド済みのアーカイブ](../lindera-c/installation.md#ビルド済みのアーカイブ)を参照）。あるバージョンのモジュールは、同じバージョンのアーカイブと組み合わせて使います。
 
 ```bash
 # 例: x86_64 の Linux 向けのライブラリ
@@ -30,7 +30,7 @@ scripts/write_lindera_static_pc.sh "$PWD/dist"
 
 ## モジュール
 
-7.3.0 の次のリリースから、モジュールには Lindera のリリースごとのバージョンがあります：
+7.4.0 から、モジュールには Lindera のリリースごとのバージョンがあります：
 
 ```bash
 go get github.com/lindera/lindera/lindera-go/v7@v<version>

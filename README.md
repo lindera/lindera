@@ -39,7 +39,7 @@ For more details, see the [lindera-c](lindera-c/) directory.
 
 ## Go Bindings
 
-Lindera also provides Go bindings: a Go module over the C API, which it calls through cgo. It is experimental, and the module has a version for each release from the release after 7.3.0:
+Lindera also provides Go bindings: a Go module over the C API, which it calls through cgo. It is experimental, and the module has a version for each release from 7.4.0:
 
 ```bash
 go get github.com/lindera/lindera/lindera-go/v7
@@ -49,7 +49,7 @@ For more details, see the [lindera-go](lindera-go/) directory.
 
 ## .NET Bindings
 
-Lindera also provides .NET bindings: the NuGet package `Lindera`, over the C API, with the native library for Linux, macOS and Windows on x64 and arm64. It is experimental, needs .NET 10 or later, and has a version for each release from the release after 7.3.0:
+Lindera also provides .NET bindings: the NuGet package `Lindera`, over the C API, with the native library for Linux, macOS and Windows on x64 and arm64. It is experimental, needs .NET 10 or later, and has a version for each release from 7.4.0:
 
 ```bash
 dotnet add package Lindera
@@ -59,7 +59,7 @@ For more details, see the [lindera-dotnet](lindera-dotnet/) directory.
 
 ## Java Bindings
 
-Lindera also provides Java bindings, for Java, Kotlin and the other languages of the JVM: the jar `dev.lindera:lindera`, through JNI, with the native library for Linux, macOS and Windows on x86_64 and arm64. It is experimental, needs Java 21 or later, and has a version for each release on Maven Central from the release after 7.3.0:
+Lindera also provides Java bindings, for Java, Kotlin and the other languages of the JVM: the jar `dev.lindera:lindera`, through JNI, with the native library for Linux, macOS and Windows on x86_64 and arm64. It is experimental, needs Java 21 or later, and has a version for each release on Maven Central from 7.4.0:
 
 ```xml
 <dependency>

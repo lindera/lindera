@@ -74,7 +74,7 @@ JSON のオブジェクトでない引数は、その場で `LINDERA_STATUS_INVA
 
 ## パイプラインの完全な例
 
-次のプログラムは `lindera-c/examples/pipeline.c` です。2 つの文字フィルタと 3 つのトークンフィルタを、1 つのパイプラインに組み合わせています：
+次のプログラムは、リポジトリの `lindera-c/examples/pipeline.c` です。2 つの文字フィルタと 3 つのトークンフィルタを、1 つのパイプラインに組み合わせています。`pipeline.c` という名前で保存します：
 
 ```c
 /* Tokenizes a text through a pipeline: character filters change the text,
@@ -203,7 +203,7 @@ int main(int argc, char **argv) {
 
 ```bash
 export PKG_CONFIG_PATH="$PWD/dist/lib/pkgconfig"
-cc -o pipeline lindera-c/examples/pipeline.c $(pkg-config --cflags --libs lindera)
+cc -o pipeline pipeline.c $(pkg-config --cflags --libs lindera)
 LD_LIBRARY_PATH="$PWD/dist/lib" ./pipeline /path/to/lindera-ipadic
 ```
 

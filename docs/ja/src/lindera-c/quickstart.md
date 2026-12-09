@@ -4,7 +4,7 @@
 
 ## 基本的なトークナイズ
 
-次のプログラムは `lindera-c/examples/tokenize.c` です。ビルダーでトークナイザーを作り、テキストをトークナイズして、各トークンを詳細情報と一緒に表示します：
+次のプログラムは、リポジトリの `lindera-c/examples/tokenize.c` です。ビルダーでトークナイザーを作り、テキストをトークナイズして、各トークンを詳細情報と一緒に表示します。`tokenize.c` という名前で保存します：
 
 ```c
 /* Tokenizes a text and prints each token with its details, one per line, as
@@ -98,7 +98,7 @@ int main(int argc, char **argv) {
 
 ```bash
 export PKG_CONFIG_PATH="$PWD/dist/lib/pkgconfig"
-cc -o tokenize lindera-c/examples/tokenize.c $(pkg-config --cflags --libs lindera)
+cc -o tokenize tokenize.c $(pkg-config --cflags --libs lindera)
 LD_LIBRARY_PATH="$PWD/dist/lib" ./tokenize /path/to/lindera-ipadic
 ```
 

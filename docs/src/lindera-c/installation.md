@@ -4,7 +4,7 @@ Lindera C is a header, a library and a pkg-config file. A release has them in an
 
 ## Pre-built archives
 
-From the release after 7.3.0, each [release](https://github.com/lindera/lindera/releases) has an archive of the library for each of these targets, `lindera-c-<target>-<version>.zip`:
+From 7.4.0, each [release](https://github.com/lindera/lindera/releases) has an archive of the library for each of these targets, `lindera-c-<target>-<version>.zip`:
 
 | Target | System |
 | --- | --- |
@@ -69,11 +69,11 @@ With pkg-config, which reads `lindera.pc`:
 
 ```bash
 export PKG_CONFIG_PATH="$PWD/dist/lib/pkgconfig"
-cc -o tokenize lindera-c/examples/tokenize.c $(pkg-config --cflags --libs lindera)
+cc -o tokenize tokenize.c $(pkg-config --cflags --libs lindera)
 LD_LIBRARY_PATH="$PWD/dist/lib" ./tokenize /path/to/lindera-ipadic
 ```
 
-`lindera-c/examples/tokenize.c` is the program of the [Quick Start](./quickstart.md). The last line tells the loader where the shared library is, as `dist/` is not a directory it searches.
+`tokenize.c` is the program of the [Quick Start](./quickstart.md), saved in a file of that name; in the repository, it is `lindera-c/examples/tokenize.c`. The last line tells the loader where the shared library is, as `dist/` is not a directory it searches.
 
 ### Linking the static library
 
@@ -87,14 +87,14 @@ With `lindera.pc`, a linker takes the shared library when the two are in the sam
 
 ```bash
 scripts/write_lindera_static_pc.sh "$PWD/dist"
-cc -o tokenize lindera-c/examples/tokenize.c $(pkg-config --cflags --libs lindera-static)
+cc -o tokenize tokenize.c $(pkg-config --cflags --libs lindera-static)
 ./tokenize /path/to/lindera-ipadic
 ```
 
 Without the file, name the library:
 
 ```bash
-cc -o tokenize lindera-c/examples/tokenize.c $(pkg-config --cflags lindera) \
+cc -o tokenize tokenize.c $(pkg-config --cflags lindera) \
     "$PWD/dist/lib/liblindera.a" -lgcc_s -lutil -lrt -lpthread -lm -ldl -lc
 ```
 

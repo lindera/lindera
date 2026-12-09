@@ -26,7 +26,7 @@ The binding is experimental, as the C API it calls is. It has the whole of that 
 
 ## Install
 
-From the release after 7.3.0, each [release](https://github.com/lindera/lindera/releases) has the library for each system in an archive, `lindera-c-<target>-<version>.zip`, and the module has a version for each release:
+From 7.4.0, each [release](https://github.com/lindera/lindera/releases) has the library for each system in an archive, `lindera-c-<target>-<version>.zip`, and the module has a version for each release:
 
 ```bash
 go get github.com/lindera/lindera/lindera-go/v7
