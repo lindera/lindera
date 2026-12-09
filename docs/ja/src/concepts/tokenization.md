@@ -58,8 +58,9 @@ echo "関西国際空港限定トートバッグ" | lindera tokenize --dict embe
 > feature 付きでビルドする必要があります（例:
 > `cargo install lindera-cli --features=embed-ipadic`）。デフォルトビルドの
 > `lindera-cli` はどの `embed-*` feature も有効化していないため、
-> `embed-*` feature なしで `--dict embedded://ipadic` を指定すると
-> `Invalid dictionary scheme: embedded` エラーになります。
+> `embed-*` feature なしで `--dict embedded://ipadic` を指定すると、埋め込む
+> feature と、そのビルドが埋め込んでいる辞書を挙げたエラーになります
+> （`embedded://ipadic: this build does not embed ipadic, which the feature embed-ipadic embeds, and this build embeds no dictionary; load a built dictionary from its directory instead, such as one of a release`）。
 
 ## N-Bestトークナイズ
 
