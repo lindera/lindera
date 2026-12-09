@@ -22,6 +22,17 @@ Every command writes its results to standard output and the warnings of the Lind
 
 The `RUST_LOG` environment variable selects the messages, for example `RUST_LOG=error` for errors only, and `RUST_LOG_STYLE=never` turns their colors off; see [RUST_LOG](../getting_started/environment_variables.md#rust_log).
 
+## Errors
+
+A command that fails writes the error to standard error and ends with exit code 1. The first line is `Error: LinderaError { kind: <kind>, source: <message> }`, with the kind of the error and its message, which holds the messages of the errors under it. For example, for a dictionary path that does not exist:
+
+```shell
+% echo 東京 | lindera tokenize --dict /no/such/dictionary
+Error: LinderaError { kind: Parse, source: failed to build tokenizer: LinderaError(kind=Io, source=Dictionary path does not exist: /no/such/dictionary) }
+```
+
+Under `Caused by:` come the causes that the message does not hold, such as an error of the system under a message of Lindera, numbered when there are several. A cause that the message holds already is not written again.
+
 ## When standard output has no reader
 
 When the program that reads the standard output of a command exits first, as `head` does once it has the lines it wants, the command ends quietly, with exit code 0 and no message:

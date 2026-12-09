@@ -405,10 +405,9 @@ pub fn tokenize(args: TokenizeArgs) -> LinderaResult<()> {
         builder.set_segmenter_use_mmap(true);
     }
 
-    // Tokenizer
-    let mut tokenizer = builder
-        .build()
-        .map_err(|err| LinderaErrorKind::Args.with_error(err))?;
+    // Tokenizer. The error of the builder is passed on as it is: wrapping it
+    // in one of the command added a level that said nothing (#1621).
+    let mut tokenizer = builder.build()?;
 
     // output format
     let output_format = Format::from_str(args.output.as_str())?;

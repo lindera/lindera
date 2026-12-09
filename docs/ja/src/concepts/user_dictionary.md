@@ -43,14 +43,14 @@ CSV のユーザー辞書をシステム辞書と一緒にビルドするとき�
 
 ```text
 $ echo 東京スカイツリーへ行く | lindera tokenize -d embedded://ipadic -u userdic.csv
-Error: LinderaError { kind: Args, source: LinderaError(kind=Parse, source=failed to build tokenizer: LinderaError(kind=Content, source=user dictionary line 2 (surface: '東京スカイツリー'): left context id 60000 is out of range for the connection matrix (matrix.def size 1316 1316; left context ids must be below 1316)))
+Error: LinderaError { kind: Parse, source: failed to build tokenizer: LinderaError(kind=Content, source=user dictionary line 2 (surface: '東京スカイツリー'): left context id 60000 is out of range for the connection matrix (matrix.def size 1316 1316; left context ids must be below 1316)) }
 ```
 
 それ以外のユーザー辞書は、システム辞書なしでビルドされます。`--system-dict` を指定せずに `lindera dictionary build --user` で書き出した `.bin`、バインディングのビルド関数でメタデータだけを使って書き出した `.bin`（Python・Ruby の `build_user_dictionary`、Node.js の `buildUserDictionary`、PHP の `Lindera\Dictionary::buildUser`）、メタデータだけで読み込んだユーザー辞書（Rust API・Python・Ruby の `load_user_dictionary`、Node.js の `loadUserDictionary`、PHP の `Lindera\Dictionary::loadUser`、WebAssembly の `loadUserDictionaryFromBytes`）です。この場合、文脈 ID は 2 つの辞書を組み合わせるときに確認します。`Segmenter::try_new`、設定からの構築、`lindera tokenize --user-dict`、各言語バインディングの `Tokenizer` のコンストラクタとビルダーは、行列の範囲外にある最初の見出し語についてエラーを返します。エラーは、見出し語をその単語 ID（表層形の順に並べた行を 0 から数えた番号）と詳細フィールドで示します。上の `userdic.csv` からビルドした `.bin` では次のようになります。
 
 ```text
 $ echo 東京スカイツリーへ行く | lindera tokenize -d embedded://ipadic -u user_dict/userdic.bin
-Error: LinderaError { kind: Args, source: LinderaError(kind=Parse, source=failed to build tokenizer: LinderaError(kind=Content, source=user dictionary entry 1 (名詞,固有名詞,一般,*,*,*,東京スカイツリー,トウキョウスカイツリー,トウキョウスカイツリー): left context id 60000 is out of range for the connection matrix (matrix.def size 1316 1316; left context ids must be below 1316)))
+Error: LinderaError { kind: Parse, source: failed to build tokenizer: LinderaError(kind=Content, source=user dictionary entry 1 (名詞,固有名詞,一般,*,*,*,東京スカイツリー,トウキョウスカイツリー,トウキョウスカイツリー): left context id 60000 is out of range for the connection matrix (matrix.def size 1316 1316; left context ids must be below 1316)) }
 ```
 
 `Segmenter::new` はこの ID を確認しません。範囲外の見出し語があると、その見出し語が入力に一致したときに解析中にパニックします。v7.0.0 より前は、どの経路もこの動作でした。簡易形式の見出し語も確認します。簡易形式の見出し語には、ビルドに使う `metadata.json` の文脈 ID（`default_left_context_id` と `default_right_context_id`。同梱のどの辞書でも 0）が使われます。

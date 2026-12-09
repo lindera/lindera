@@ -10,7 +10,7 @@ use std::process::ExitCode;
 
 use clap::{Parser, Subcommand};
 
-use lindera_cli::{get_version, init_logger};
+use lindera_cli::{error_report, get_version, init_logger};
 
 mod commands;
 mod dictionary_registry;
@@ -75,8 +75,8 @@ enum Commands {
 ///
 /// A subcommand whose standard output has no reader any more, as when it is
 /// piped into `head`, ends quietly with exit code 0 (#1316). Any other error
-/// is written to stderr as Rust writes the error returned from `main`, and
-/// the exit code is 1.
+/// is written to stderr as [`error_report`] writes it, each message once
+/// (#1621), and the exit code is 1.
 ///
 /// # Returns
 ///
@@ -107,7 +107,7 @@ fn main() -> ExitCode {
         Err(err) => {
             // A failure to write the error is ignored, as Rust's default for
             // `main` does.
-            let _ = writeln!(io::stderr(), "Error: {err:?}");
+            let _ = io::stderr().write_all(error_report(&err).as_bytes());
             ExitCode::FAILURE
         }
     }

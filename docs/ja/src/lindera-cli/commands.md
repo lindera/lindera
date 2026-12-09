@@ -22,6 +22,17 @@ Lindera CLI は3つのメインコマンドを提供します：
 
 環境変数 `RUST_LOG` で出すメッセージを選べ（たとえば `RUST_LOG=error` ならエラーだけ）、`RUST_LOG_STYLE=never` で色を消せます。[RUST_LOG](../getting_started/environment_variables.md#rust_log) を参照してください。
 
+## エラー
+
+失敗したコマンドは、エラーを標準エラー出力に書き、終了コード 1 で終わります。1 行目は `Error: LinderaError { kind: <種類>, source: <メッセージ> }` で、エラーの種類と、その下のエラーのメッセージも含むメッセージです。たとえば、辞書のパスが存在しないときは次のとおりです：
+
+```shell
+% echo 東京 | lindera tokenize --dict /no/such/dictionary
+Error: LinderaError { kind: Parse, source: failed to build tokenizer: LinderaError(kind=Io, source=Dictionary path does not exist: /no/such/dictionary) }
+```
+
+`Caused by:` の下には、メッセージに含まれない原因（Lindera のメッセージの下のシステムのエラーなど）を書き、複数あれば番号を付けます。メッセージにすでに含まれる原因は、もう一度は書きません。
+
 ## 標準出力に読み手がいないとき
 
 コマンドの標準出力を読むプログラムが先に終わると（`head` は欲しい行を読むと終わります）、コマンドは終了コード 0 で、メッセージを出さずに終わります。
