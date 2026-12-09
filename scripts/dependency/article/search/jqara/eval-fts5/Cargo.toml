@@ -1,0 +1,36 @@
+[package]
+name = "proximity-eval"
+version = "0.1.0"
+edition = "2024"
+description = "Measures the ways to rank with the dependency pairs of the example of lindera-sqlite on JQaRA, with FTS5."
+license = "MIT"
+publish = false
+
+# A project of its own, out of the workspace of Lindera. It makes the pairs and the queries of
+# the words with the code of the examples of lindera-sqlite, in the library of the package in
+# examples/rust, at the commit the article measured with, and loads the extension that
+# setup_search.sh builds, which LINDERA_SQLITE_LIB_DIR names the directory of. Lindera is pinned to
+# the version of the article (the examples ask for "7.3.0", which accepts it).
+[workspace]
+
+[dependencies]
+lindera = "=7.4.0"
+lindera-sqlite-examples = { git = "https://github.com/lindera/lindera-sqlite", rev = "7ae60f698fbfc742af37dbdbd850b3862b574c72", features = [
+    "embed-ipadic",
+    "embed-dependency-ipadic",
+] }
+parquet = { version = "60.2.0", default-features = false, features = [
+    "lz4",
+    "snap",
+    "zstd",
+] }
+rusqlite = { version = "0.43.0", features = ["bundled", "load_extension"] }
+
+[profile.release]
+debug = false
+
+[profile.dev.build-override]
+opt-level = 3
+
+[profile.release.build-override]
+opt-level = 3

@@ -10,9 +10,9 @@ third-party packages and models; so they have a directory and a README of
 their own.
 
 The article ran them with Lindera 7.4.0. Its outputs are the same as those of
-7.3.0 (the dictionary and the model are the same bytes); the speeds were taken
-with 7.3.0 on a quiet machine, and `speed/speed_ab.sh` showed 7.4.0 within 2 %
-of them, as CaboCha and J.DepP, which do not change, were.
+7.3.0 (the dictionary and the model are the same bytes). Its speeds are the
+medians of `speed/speed_tries.sh` with 7.4.0 (2026-12-10, three tries of each
+part, every one with the CPUs 1 % busy before and after it).
 
 ## What they need
 
@@ -124,16 +124,79 @@ environment of the command, as the best of 3 runs.
 
 | Script | What it gives |
 | --- | --- |
-| `speed/speed_all.sh` | Every speed and time of the article in one quiet run: the reading of the model and the sentences per second of `model_speed` for the two tables of the pairs, the command (`speed_tokenize_vs_parse.py`), the comparison with CaboCha and J.DepP (`speed_baselines.py`), the times of the training and of `--eta 1e-7`, and the embedding model (`speed_embedding.py`) |
-| `speed/speed_ab.sh`, `speed/train_ab.sh`, `speed/summarize_ab.py` | Two versions side by side, in short tries kept only when the machine was quiet before and after: how 7.4.0 was checked against the speeds taken with 7.3.0 |
+| `speed/speed_tries.sh`, `speed/summarize_tries.py` | Every speed and time of the article, each part in short tries kept only when the CPUs were less than 2 % busy before and less than 3 % after, and the medians of the tries: the reading of the model and the sentences per second of `model_speed` for the two tables of the pairs, the command (`speed_tokenize_vs_parse.py`), the comparison with CaboCha and J.DepP (`speed_baselines.py`), the times of the training and of `--eta 1e-7`, the embedding model (`speed_embedding.py`) and GiNZA (`../accuracy/ginza_compare.py`) |
+| `speed/speed_all.sh` | The same in one run after the machine is quiet; on a machine other work runs on, the next job cuts such a run, and a gate of 5 % busy lowered the speeds of one core by up to a quarter |
+| `speed/speed_ab.sh`, `speed/train_ab.sh`, `speed/summarize_ab.py` | Two versions side by side in short quiet tries: how 7.4.0 was checked against 7.3.0 (within 2 %, as CaboCha and J.DepP, which do not change) |
 
 ```shell
 A=scripts/dependency/article
-bash $A/speed/speed_all.sh 7.4.0 scripts/dependency/data 60 <python with sentence-transformers>
+bash $A/speed/speed_tries.sh 7.4.0 scripts/dependency/data $A/data/out/speed-tries \
+    <python with sentence-transformers> <directory of the GiNZA venvs>
+python3 -I -B $A/speed/summarize_tries.py $A/data/out/speed-tries
 ```
+
+## Search
+
+The chapter on search also needs lindera-sqlite and lindera-tantivy, at the
+commits the article measured with (7ae60f6 and c6e2436), and JQaRA; for the
+searches in SQLite, a Python whose `sqlite3` loads extensions (the Python of
+the system on Ubuntu does; the article used CPython 3.14.4). `setup_search.sh`
+fetches lindera-sqlite into `data/lindera-sqlite/`, builds its extension
+against Lindera 7.4.0 into `data/target-sqlite/`, and fetches JQaRA into
+`data/jqara/`; `wikinews/fetch_wikinews.py` fetches the 1,704 articles of
+Wikinews into `data/wikinews/` (about two hours, one request a second). It
+takes the current text of each article: fetched again on 2026-12-10, the
+1,800 files were the same bytes as those of 2026-12-05.
+
+```shell
+A=scripts/dependency/article
+bash $A/search/setup_search.sh 7.4.0
+python3 -I -B $A/search/wikinews/fetch_wikinews.py $A/data/wikinews
+```
+
+| Script | What it gives |
+| --- | --- |
+| `search/examples.sh` | The dependency pairs of the sentences of the chapter, without and with the particle, and the bunsetsu of the active and the passive sentence |
+| `search/fts5_queries.py` | The documents that the OR, AND and phrase searches of the chapter find in FTS5 |
+| `search/diagnostic/run_diagnostic.sh` | What the article added to the diagnostic of lindera-sqlite (its `examples/python/direction`, which gives the 300 groups and `score.py`): AND search (`and.py`), phrase search (`phrase.py`), the matches without a parser (`proximity.py`), the overlap of character n-grams (`ngram.py`), the passive voice put back (`passive.py`), e5 with `query:` on both sides (`score_e5_symmetric.py`), the long sentences (`long_build.py`, `long_overall.py`) and two clauses side by side (`plain_build.py`) |
+| `search/jqara/run_jqara.sh` | The table of JQaRA: the keyword search with the dependency pairs, the number of words, and the proximity, with FTS5 (`eval-fts5/`) and with Tantivy (`eval-tantivy/`), two Rust programs that are copies of the `eval/` of lindera-sqlite and of lindera-tantivy with these ways added, each a workspace of its own |
+| `search/wikinews/run_wikinews.sh` | The comparison on the news articles: the queries made from their sentences (`compound_queries.py`), the searches with the points 1, 2 and 4 times as large (`compound_search.py`), the ways with the index of the articles alone (`near_search.py`), their sign tests (`paired.py`) and the example of the article (`near_examples.py`), the weights in one SQL statement (`weight_in_sql.py`), the pairs with `compound` (`relations.py`), the search by the title (`title_search.py`), the vocabulary of the index (`relation_lookup.py`) and its size (`index_size.py`) |
+| `search/wikinews/tally.py` | The counts of a blind reading of a sheet of `compound_search.py`, with its key (`judged/` holds the answers the article counts) |
+
+```shell
+A=scripts/dependency/article
+P=$A/data/venv-7.4.0/bin/python
+R=$A/data/release-7.4.0
+bash $A/search/examples.sh $R $A/data/out/search
+LINDERA_CONFIG_FILE=$A/data/lindera-sqlite/resources/lindera.yml \
+    /usr/bin/python3 -I -B $A/search/fts5_queries.py $A/data/target-sqlite/release/liblindera_sqlite.so
+bash $A/search/diagnostic/run_diagnostic.sh $P $R $A/data/out/diagnostic <python with sentence-transformers>
+bash $A/search/jqara/run_jqara.sh $A/data/out/jqara
+bash $A/search/wikinews/run_wikinews.sh $P $R $A/data/wikinews $A/data/out/wikinews
+python3 -I -B $A/search/wikinews/tally.py $A/data/out/wikinews/x1/sheet_compound_sent3.txt.key \
+    $A/search/wikinews/judged/compound_sent3.txt
+```
+
+The scores of the models in the diagnostic need the environment of its README
+(sentence-transformers, PyTorch for the CPU) and the models in the cache of
+Hugging Face; `score.py` pins their revisions.
 
 ## The data and their licenses
 
-Nothing that the scripts read or write is committed. UD Japanese-GSD is under
+Nothing that the scripts read or write is committed, but three small files
+that the numbers need, all in `search/wikinews/`:
+
+- `titles/`: the titles of the 300 articles of each category of the Japanese
+  Wikinews, chosen at random (seed 1205) among the members of the category on
+  2026-12-05;
+- `left_out.txt`: the 144 queries, made from sentences of the articles, that
+  a reading left out because they do not read as a sentence or say something
+  else than the sentence;
+- `judged/`: the answers of the two blind readings of the sheets of
+  `compound_search.py` (a line for each query of the sheet: its number and
+  `x`, `y`, `b` for both or `n` for neither).
+
+The titles and the queries are made from the Japanese Wikinews
+(<https://ja.wikinews.org/>), under CC BY 4.0. UD Japanese-GSD is under
 CC BY-SA 4.0 and UD Japanese-PUD under CC BY-SA 3.0 (see the README of
-`scripts/dependency/`).
+`scripts/dependency/`). JQaRA is fetched from Hugging Face and not kept here.
