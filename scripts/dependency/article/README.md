@@ -181,20 +181,41 @@ The scores of the models in the diagnostic need the environment of its README
 (sentence-transformers, PyTorch for the CPU) and the models in the cache of
 Hugging Face; `score.py` pins their revisions.
 
+## Text mining
+
+The chapter on text mining counts, in the articles of Wikinews of the chapter
+on search (`data/wikinews/`, fetched by `search/wikinews/fetch_wikinews.py`),
+the pairs of a noun phrase marked が or を and the verb it depends on, and
+checks them against the answers of GSD test and PUD (the lattice files of
+`../convert_corpora.sh`).
+
+| Script | What it gives |
+| --- | --- |
+| `text_mining/run_text_mining.sh` | Every number of the chapter: the text of each category (`make_lines.py`) with the count of its characters and of 容疑, the pairs of the program of the article (`count_pairs.py`, laid out by ruff), the sentences and the relations (`who_did_what.py`), the pairs frequent in one category (`category_pairs.py`), the pairs of the parser and of the nearest later verb (`pair_methods.py`, `methods_summary.py`), their accuracy against the answers with the sign test (`pair_accuracy.py`), the 30 relations read by hand (`sample_relations.py`, with the answers in `judged/sample30.txt`), and the six sentences the program counts badly |
+
+```shell
+A=scripts/dependency/article
+bash $A/text_mining/run_text_mining.sh $A/data/venv-7.4.0/bin/python $A/data/release-7.4.0 \
+    scripts/dependency/data $A/data/wikinews $A/data/out/text_mining
+```
+
 ## The data and their licenses
 
-Nothing that the scripts read or write is committed, but three small files
-that the numbers need, all in `search/wikinews/`:
+Nothing that the scripts read or write is committed, but four small files
+that the numbers need, three in `search/wikinews/` and one in `text_mining/`:
 
-- `titles/`: the titles of the 300 articles of each category of the Japanese
-  Wikinews, chosen at random (seed 1205) among the members of the category on
-  2026-12-05;
-- `left_out.txt`: the 144 queries, made from sentences of the articles, that
-  a reading left out because they do not read as a sentence or say something
-  else than the sentence;
-- `judged/`: the answers of the two blind readings of the sheets of
-  `compound_search.py` (a line for each query of the sheet: its number and
-  `x`, `y`, `b` for both or `n` for neither).
+- `search/wikinews/titles/`: the titles of the 300 articles of each category
+  of the Japanese Wikinews, chosen at random (seed 1205) among the members of
+  the category on 2026-12-05;
+- `search/wikinews/left_out.txt`: the 144 queries, made from sentences of the
+  articles, that a reading left out because they do not read as a sentence or
+  say something else than the sentence;
+- `search/wikinews/judged/`: the answers of the two blind readings of the
+  sheets of `compound_search.py` (a line for each query of the sheet: its
+  number and `x`, `y`, `b` for both or `n` for neither);
+- `text_mining/judged/sample30.txt`: the answers of the reading of the 30
+  relations of `sample_relations.py` (a line for each: its number and `right`
+  or `wrong`, whether the relation depends on the bunsetsu it should).
 
 The titles and the queries are made from the Japanese Wikinews
 (<https://ja.wikinews.org/>), under CC BY 4.0. UD Japanese-GSD is under
