@@ -47,12 +47,12 @@ crates.io に公開した辞書クレートには、`metadata.json` の隣に `p
 3. リリースのタグ（`v<バージョン>`）を打ちます。`release.yml` は次の順に進めます。どの手順も、前の手順が通ってから始まります（[#1413](https://github.com/lindera/lindera/issues/1413)）。
    1. テストを実行し、すべての成果物をビルドします。辞書（上のとおりソースから）、`lindera-dependency` のモデル、CLI のバイナリ、C のライブラリのアーカイブ（それぞれで `lindera-go` の Go のプログラムと `lindera-dotnet` の .NET のプログラムをビルドして実行します）、`lindera-java` の JNI のライブラリ（同じジョブでビルドし、それぞれ専用の jar から動かします）、6 つのアーカイブのライブラリを持つ `lindera-dotnet` のパッケージ、6 つの JNI のライブラリを持つ `lindera-java` の jar、wheel と sdist、gem、PIE のバイナリ、WASM のパッケージ、Node.js のバイナリです。
    2. リリースを下書きで作り、辞書、モデル、CLI、C のライブラリのアーカイブと、PIE のバイナリ（PIE はリリースから取ります）を上げます。wheel、sdist、gem は PyPI と RubyGems にだけ上げます。
-   3. リリースを公開します。辞書のアーカイブに公開の URL が付きます。続けて、以下の手順とは別に、Go のモジュールのタグ（`lindera-go/v<バージョン>`。下を参照）を打ち、モジュールの proxy にそのバージョンを尋ね、proxy のモジュールと、リリースの C のライブラリのアーカイブと IPADIC の辞書で、Go のプログラムをビルドします。また、パッケージ `Lindera` を nuget.org に公開し、そこから動かします。jar `dev.lindera:lindera` を Maven Central に上げ、そこから動かします（下を参照）。
+   3. リリースを公開します。辞書のアーカイブに公開の URL が付きます。
    4. アーカイブをもう一度ダウンロードし、各辞書クレートの `prebuilt.json` に、そのアーカイブの SHA-256 を書きます（`scripts/write_dictionary_pins.sh`）。`lindera-dependency` の `prebuilt.json` には、モデルのアーカイブの SHA-256 を書きます（`scripts/write_dependency_model_pin.sh`）。
    5. `lindera-ipadic` を `embed-ipadic` 付きで、`lindera-dependency` を 4 つの `embed-model-<辞書>` 付きでビルドし、固定したアーカイブのダウンロードと照合が通ることを確かめます。固定が働かないクレートを公開しないためです。
    6. クレートを公開します。`prebuilt.json` は commit しないので、辞書クレートと `lindera-dependency` は `cargo publish --allow-dirty` で公開します。
    7. gem をインストールして、トークナイズを試します。gem は、公開したばかりのクレートでコンパイルされます。
-   8. PyPI、npm、RubyGems に公開します。
+   8. PyPI、npm、RubyGems に公開します。パッケージ `Lindera` を nuget.org に公開し、そこから動かします。jar `dev.lindera:lindera` を Maven Central に上げ、そこから動かします。Go のモジュールのタグ（`lindera-go/v<バージョン>`）を打ち、モジュールの proxy にそのバージョンを尋ね、proxy のモジュールと、リリースの C のライブラリのアーカイブと IPADIC の辞書で、Go のプログラムをビルドします（下を参照。[#1615](https://github.com/lindera/lindera/issues/1615)）。
 
 失敗したジョブは、実行し直せます。レジストリにすでにあるバージョンは飛ばし、公開済みのリリースの成果物は置き換えません。
 
@@ -60,7 +60,7 @@ crates.io に公開した辞書クレートには、`metadata.json` の隣に `p
 
 Go のモジュール `github.com/lindera/lindera/lindera-go/v<major>` のバージョンは Lindera のバージョンで、そのバージョンはタグ `lindera-go/v<バージョン>` です（[#1540](https://github.com/lindera/lindera/issues/1540)）。モジュールの proxy とチェックサムのデータベースは、一度返したバージョンを持ち続けるので、このタグには次の決まりがあります。
 
-- タグは、リリースが公開された後に、`release.yml` のジョブ `publish-lindera-go` が、リリースの commit に打ちます（`scripts/tag_lindera_go.sh`）。`make tag` が打つのは `v<バージョン>` だけです。モジュールのタグは手で打たず、テストやビルドがまだ失敗しうるリリースの前にも打ちません。
+- タグは、上の最後の手順で PyPI、npm、RubyGems と一緒に、`release.yml` のジョブ `publish-lindera-go` が、リリースの commit に打ちます（`scripts/tag_lindera_go.sh`）。`make tag` が打つのは `v<バージョン>` だけです。モジュールのタグは手で打たず、テストやビルドがまだ失敗しうるリリースの前にも打ちません。
 - モジュールのタグは、動かすことも消すこともしません。スクリプトは、タグがすでにリリースの commit にあれば何もしないので、ジョブは実行し直せます。タグが別の commit にあれば失敗します。
 - 問題のあるバージョンは、後のバージョンの `go.mod` の `retract` の指示で取り下げます。go コマンドは、そのバージョンを使う人にそれを示します。
 - `lindera-go` だけの修正も、Lindera のパッチバージョンとしてリリースします。モジュールに独自のバージョンはありません。
@@ -73,7 +73,7 @@ Go のモジュール `github.com/lindera/lindera/lindera-go/v<major>` のバー
 nuget.org の .NET のパッケージ `Lindera` のバージョンは Lindera のバージョンで、パッケージは、リリースの 6 つのアーカイブの C の API のライブラリを、`runtimes/<rid>/native/` に持ちます（[#1541](https://github.com/lindera/lindera/issues/1541)）。
 
 - `release.yml` のジョブ `package-lindera-dotnet` が、アーカイブからパッケージを作り（`scripts/pack_lindera_dotnet.sh`）、6 つのライブラリがあることを確かめ、専用のプロジェクトからリリースの IPADIC の辞書で動かします。その前に、アーカイブの各ジョブが、プログラムを動かせる 5 つのターゲットで、自分のライブラリだけのパッケージを動かしています。
-- ジョブ `publish-nuget` が、リリースが公開された後に、nuget.org がそのジョブのためだけに出す鍵で、パッケージを公開します（Trusted Publishing）。secrets に鍵は置きません。続けて、nuget.org にそのバージョンを 1 分おきに 15 分のあいだ尋ね、nuget.org のパッケージを専用のプロジェクトから動かします。nuget.org がすでに持つバージョンは飛ばすので、ジョブは実行し直せます。15 分のうちに nuget.org がそのバージョンを返さなければ、警告を出してプログラムの確認を飛ばします。パッケージはもう公開されているからです。
+- ジョブ `publish-nuget` が、上の最後の手順で PyPI、npm、RubyGems と一緒に、nuget.org がそのジョブのためだけに出す鍵で、パッケージを公開します（Trusted Publishing）。secrets に鍵は置きません。続けて、nuget.org にそのバージョンを 1 分おきに 15 分のあいだ尋ね、nuget.org のパッケージを専用のプロジェクトから動かします。nuget.org がすでに持つバージョンは飛ばすので、ジョブは実行し直せます。15 分のうちに nuget.org がそのバージョンを返さなければ、警告を出してプログラムの確認を飛ばします。パッケージはもう公開されているからです。
 - nuget.org のバージョンは消せず、unlist（検索から隠すが、番号を指定すれば取得できる）か deprecate しかできません。問題のあるバージョンは、直したバージョンを添えて deprecate し、Lindera のパッチバージョンで直します。パッケージに独自のバージョンはありません。
 
 最初の公開の前に、パッケージの持ち主が、nuget.org と GitHub で次のことを一度だけ行います。
@@ -91,7 +91,7 @@ Maven Central の jar `dev.lindera:lindera` のバージョンは Lindera のバ
 
 - C のライブラリのアーカイブの各ジョブが、そのターゲットの JNI のライブラリをビルドします（`scripts/build_lindera_java_library.sh`。Linux では glibc 2.34 以降で動くことを確かめます）。プログラムを動かせる 5 つのターゲットでは、そのライブラリだけの jar を、Java と Kotlin の専用のプロジェクトから動かします。
 - ジョブ `package-lindera-java` が、6 つのライブラリからリリースを作ります（`scripts/pack_lindera_java.sh`）。jar、そのソースと Javadoc の jar、POM を、Maven のリポジトリの形に並べます。jar に 6 つのライブラリがあることを確かめ、専用のプロジェクトからリリースの IPADIC の辞書で動かします。
-- ジョブ `publish-maven-central` が、リリースが公開された後に、それらのファイルに署名して Central Portal に上げます（`scripts/publish_lindera_java.sh`）。何もビルドし直しません。Central Portal がデプロイ（署名、チェックサム、POM）を検証して公開します。続けて、Maven Central にそのバージョンを 1 分おきに 30 分のあいだ尋ね、Maven Central の jar を専用のプロジェクトから動かします。Maven Central がすでに持つバージョンは飛ばすので、ジョブは実行し直せます。
+- ジョブ `publish-maven-central` が、上の最後の手順で PyPI、npm、RubyGems と一緒に、それらのファイルに署名して Central Portal に上げます（`scripts/publish_lindera_java.sh`）。何もビルドし直しません。Central Portal がデプロイ（署名、チェックサム、POM）を検証して公開します。続けて、Maven Central にそのバージョンを 1 分おきに 30 分のあいだ尋ね、Maven Central の jar を専用のプロジェクトから動かします。Maven Central がすでに持つバージョンは飛ばすので、ジョブは実行し直せます。
 - Maven Central のバージョンは消すことも変えることもできません。問題のあるバージョンは、Lindera のパッチバージョンで直します。jar に独自のバージョンはありません。
 - `release.yml` の dry run（`workflow_dispatch`）はジョブ `try-maven-central` を実行します。リリースを、公開を待つデプロイ（`USER_MANAGED`）として上げ、検証を待って取り消すので、タグの前に署名と上げ方を確かめられます。secrets がなければ、そう知らせて何もしません。
 
