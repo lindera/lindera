@@ -179,7 +179,7 @@
                         <h1 id="クイックスタート"><a class="header" href="#クイックスタート">クイックスタート</a></h1>
 <p>このガイドでは、Lindera C を使用して C のプログラムからテキストをトークナイズする方法を紹介します。</p>
 <h2 id="基本的なトークナイズ"><a class="header" href="#基本的なトークナイズ">基本的なトークナイズ</a></h2>
-<p>次のプログラムは <code>lindera-c/examples/tokenize.c</code> です。ビルダーでトークナイザーを作り、テキストをトークナイズして、各トークンを詳細情報と一緒に表示します：</p>
+<p>次のプログラムは、リポジトリの <code>lindera-c/examples/tokenize.c</code> です。ビルダーでトークナイザーを作り、テキストをトークナイズして、各トークンを詳細情報と一緒に表示します。<code>tokenize.c</code> という名前で保存します：</p>
 <pre><code class="language-c">/* Tokenizes a text and prints each token with its details, one per line, as
  * `lindera tokenize` does.
  *
@@ -268,7 +268,7 @@ int main(int argc, char **argv) {
 </code></pre>
 <p>インストールしたライブラリ（<a href="./installation.html">インストール</a>を参照）に対してコンパイルし、辞書のパスを渡して実行します：</p>
 <pre><code class="language-bash">export PKG_CONFIG_PATH="$PWD/dist/lib/pkgconfig"
-cc -o tokenize lindera-c/examples/tokenize.c $(pkg-config --cflags --libs lindera)
+cc -o tokenize tokenize.c $(pkg-config --cflags --libs lindera)
 LD_LIBRARY_PATH="$PWD/dist/lib" ./tokenize /path/to/lindera-ipadic
 </code></pre>
 <blockquote>

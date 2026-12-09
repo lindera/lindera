@@ -3994,14 +3994,14 @@ cargo build --release -p lindera-cli --features embed-ipadic,embed-dependency-ip
 <p>1 つのスクリプトが、コーパスとリポジトリのソースからファイルを作ります。</p>
 <pre><code class="language-shell">scripts/dependency/build_model.sh
 </code></pre>
-<p>スクリプトは、UD Japanese-GSD を固定の commit で取り、<code>lindera</code> コマンドを、名指しした toolchain と <code>Cargo.lock</code> の依存でビルドします。続けて、train のファイルを変換し、区切りと解析器を学習して、<code>scripts/dependency/data/model</code> に、アーカイブのディレクトリとアーカイブを書きます。ビルドの後は 15 秒ほどで終わります。最後に、Lindera の commit を表示し、続けて、ほかに使ったものと作ったものを表示します。v7.3.0 のリリースでは、次のとおりでした。</p>
+<p>スクリプトは、UD Japanese-GSD を固定の commit で取り、<code>lindera</code> コマンドを、名指しした toolchain と <code>Cargo.lock</code> の依存でビルドします。続けて、train のファイルを変換し、区切りと解析器を学習して、<code>scripts/dependency/data/model</code> に、アーカイブのディレクトリとアーカイブを書きます。ビルドの後は 15 秒ほどで終わります。最後に、Lindera の commit を表示し、続けて、ほかに使ったものと作ったものを表示します。v7.4.0 のリリースでは、次のとおりでした。</p>
 <pre><code class="language-text">corpus: UD Japanese-GSD c662dc96ed5ee5ac0fc8b5e44261557e431f50e6
 toolchain: rustc 1.100.1 (20ddd0171 2026-11-25)
 platform: x86_64-unknown-linux-gnu, glibc 2.43
 training data: 5075c95f2518b6af791e6a9ea2bd5f9f63eeaa5b316f3801d8068d71436e5064  train.lattice
 chunker: fc9ab7e0ca83c7cf3f34bed44476a672a53e3b37b755d85c25ae047e6fa6235a  chunker.model
 model: 53ff5be09de7bd3051751fbaaebd4cc9334936ed9ac053979b8f175263019e55  lindera-dependency-ipadic/dependency.model (6304266 bytes)
-archive: afc1a5fe6e2d159ac378659d762b36c2a1270bcca5f6b8cf1fcd661f188be341  lindera-dependency-ipadic-7.3.0.zip
+archive: 39bbcc273827e2186c215b432ee9c291620c19064872ecb9c0adfe12561fe1e1  lindera-dependency-ipadic-7.4.0.zip
 </code></pre>
 <p><code>--check &lt;sha256&gt;</code> を付けると、作ったファイルの SHA-256 が違うときに、スクリプトが失敗します。未コミットの変更がある作業ツリーでは、スクリプトは動きません。表示する commit が、ファイルの元になったソースと一致するようにするためです。</p>
 <p>ソース、コーパス、toolchain、プラットフォームが同じなら、同じバイト列になります。学習は、時刻にも、スレッドの数にも、ハッシュ表の順序にも依存しません。別のプラットフォームで同じバイト列になるかは、分かっていません。区切りの学習は、プラットフォームの数学ライブラリの <code>exp</code> と <code>ln_1p</code> を呼び、その最後の 1 ビットはライブラリによって違うことがあります。ファイルの表示（<code>NOTICE.txt</code>）に、作ったプラットフォームを書いてあります。リリースのモデルは、リリースのランナーが作るので、ほかの端末で作ったものとバイト列が違うことがあります。そのアーカイブの SHA-256 は、公開したクレートの <code>prebuilt.json</code> にあります。リリースは、作ったモデルを dev・test・PUD で測り、数がこのドキュメントの値と違えば止まります（<a href="lindera-dependency/../development/dictionary_release.html#lindera-dependency-%E3%81%AE%E3%83%A2%E3%83%87%E3%83%AB">辞書のリリース</a>）。</p>
@@ -6386,7 +6386,7 @@ if (status != LINDERA_STATUS_OK) {
 <div style="break-before: page; page-break-before: always;"></div><h1 id="インストール-3"><a class="header" href="#インストール-3">インストール</a></h1>
 <p>Lindera C は、ヘッダー、ライブラリ、pkg-config のファイルからなります。リリースには、これらをシステムごとにまとめたアーカイブがあります（<a href="lindera-c/installation.html#%E3%83%93%E3%83%AB%E3%83%89%E6%B8%88%E3%81%BF%E3%81%AE%E3%82%A2%E3%83%BC%E3%82%AB%E3%82%A4%E3%83%96">ビルド済みのアーカイブ</a>）。ソースからは、<a href="https://github.com/lu-zero/cargo-c">cargo-c</a> がクレート <code>lindera-c</code> をビルドし、C のプログラムが期待する名前でインストールします（<a href="lindera-c/installation.html#%E3%83%93%E3%83%AB%E3%83%89%E3%81%A8%E3%82%A4%E3%83%B3%E3%82%B9%E3%83%88%E3%83%BC%E3%83%AB">ビルドとインストール</a>）。</p>
 <h2 id="ビルド済みのアーカイブ"><a class="header" href="#ビルド済みのアーカイブ">ビルド済みのアーカイブ</a></h2>
-<p>7.3.0 の次のリリースから、各<a href="https://github.com/lindera/lindera/releases">リリース</a>に、次のターゲットごとのライブラリのアーカイブ <code>lindera-c-&lt;target&gt;-&lt;version&gt;.zip</code> があります。</p>
+<p>7.4.0 から、各<a href="https://github.com/lindera/lindera/releases">リリース</a>に、次のターゲットごとのライブラリのアーカイブ <code>lindera-c-&lt;target&gt;-&lt;version&gt;.zip</code> があります。</p>
 <div class="table-wrapper"><table><thead><tr><th>ターゲット</th><th>システム</th></tr></thead><tbody>
 <tr><td><code>x86_64-unknown-linux-gnu</code>、<code>aarch64-unknown-linux-gnu</code></td><td>Linux（glibc）</td></tr>
 <tr><td><code>aarch64-apple-darwin</code>、<code>x86_64-apple-darwin</code></td><td>macOS</td></tr>
@@ -6430,21 +6430,21 @@ dist/lib/pkgconfig/lindera.pc
 <h2 id="プログラムのコンパイル"><a class="header" href="#プログラムのコンパイル">プログラムのコンパイル</a></h2>
 <p><code>lindera.pc</code> を読む pkg-config を使います：</p>
 <pre><code class="language-bash">export PKG_CONFIG_PATH="$PWD/dist/lib/pkgconfig"
-cc -o tokenize lindera-c/examples/tokenize.c $(pkg-config --cflags --libs lindera)
+cc -o tokenize tokenize.c $(pkg-config --cflags --libs lindera)
 LD_LIBRARY_PATH="$PWD/dist/lib" ./tokenize /path/to/lindera-ipadic
 </code></pre>
-<p><code>lindera-c/examples/tokenize.c</code> は、<a href="lindera-c/./quickstart.html">クイックスタート</a>のプログラムです。最後の行は、共有ライブラリの場所をローダーに伝えます。<code>dist/</code> は、ローダーが探すディレクトリではないためです。</p>
+<p><code>tokenize.c</code> は、<a href="lindera-c/./quickstart.html">クイックスタート</a>のプログラムを、その名前で保存したファイルです。リポジトリでは <code>lindera-c/examples/tokenize.c</code> です。最後の行は、共有ライブラリの場所をローダーに伝えます。<code>dist/</code> は、ローダーが探すディレクトリではないためです。</p>
 <h3 id="静的ライブラリのリンク"><a class="header" href="#静的ライブラリのリンク">静的ライブラリのリンク</a></h3>
 <p><code>liblindera.a</code> をリンクするプログラムは、Rust の標準ライブラリが必要とするライブラリもリンクします。<code>pkg-config --libs --static lindera</code> が、<code>lindera.pc</code> の <code>Libs.private</code> からその一覧を出力します。Linux では次のとおりです：</p>
 <pre><code class="language-text">-L&lt;prefix&gt;/lib -llindera -lgcc_s -lutil -lrt -lpthread -lm -ldl -lc
 </code></pre>
 <p><code>lindera.pc</code> では、2 つのライブラリが同じディレクトリにあると（<code>cargo cinstall</code> の後はそうなります）、リンカーは共有ライブラリを選びます。<code>lindera-static.pc</code> は、静的ライブラリをパスで指定し、上の一覧を添えます。リリースの Linux と macOS 向けのアーカイブには、このファイルが入っています。ソースからは、スクリプトが <code>lindera.pc</code> の隣に書き出します：</p>
 <pre><code class="language-bash">scripts/write_lindera_static_pc.sh "$PWD/dist"
-cc -o tokenize lindera-c/examples/tokenize.c $(pkg-config --cflags --libs lindera-static)
+cc -o tokenize tokenize.c $(pkg-config --cflags --libs lindera-static)
 ./tokenize /path/to/lindera-ipadic
 </code></pre>
 <p>このファイルを使わないときは、ライブラリのファイルを直接指定します：</p>
-<pre><code class="language-bash">cc -o tokenize lindera-c/examples/tokenize.c $(pkg-config --cflags lindera) \
+<pre><code class="language-bash">cc -o tokenize tokenize.c $(pkg-config --cflags lindera) \
     "$PWD/dist/lib/liblindera.a" -lgcc_s -lutil -lrt -lpthread -lm -ldl -lc
 </code></pre>
 <p>どちらの方法で作ったプログラムも、<code>liblindera.so</code> なしで動きます。</p>
@@ -6495,7 +6495,7 @@ make lint-lindera-c          # clippy
 <div style="break-before: page; page-break-before: always;"></div><h1 id="クイックスタート-2"><a class="header" href="#クイックスタート-2">クイックスタート</a></h1>
 <p>このガイドでは、Lindera C を使用して C のプログラムからテキストをトークナイズする方法を紹介します。</p>
 <h2 id="基本的なトークナイズ"><a class="header" href="#基本的なトークナイズ">基本的なトークナイズ</a></h2>
-<p>次のプログラムは <code>lindera-c/examples/tokenize.c</code> です。ビルダーでトークナイザーを作り、テキストをトークナイズして、各トークンを詳細情報と一緒に表示します：</p>
+<p>次のプログラムは、リポジトリの <code>lindera-c/examples/tokenize.c</code> です。ビルダーでトークナイザーを作り、テキストをトークナイズして、各トークンを詳細情報と一緒に表示します。<code>tokenize.c</code> という名前で保存します：</p>
 <pre><code class="language-c">/* Tokenizes a text and prints each token with its details, one per line, as
  * `lindera tokenize` does.
  *
@@ -6584,7 +6584,7 @@ int main(int argc, char **argv) {
 </code></pre>
 <p>インストールしたライブラリ（<a href="lindera-c/./installation.html">インストール</a>を参照）に対してコンパイルし、辞書のパスを渡して実行します：</p>
 <pre><code class="language-bash">export PKG_CONFIG_PATH="$PWD/dist/lib/pkgconfig"
-cc -o tokenize lindera-c/examples/tokenize.c $(pkg-config --cflags --libs lindera)
+cc -o tokenize tokenize.c $(pkg-config --cflags --libs lindera)
 LD_LIBRARY_PATH="$PWD/dist/lib" ./tokenize /path/to/lindera-ipadic
 </code></pre>
 <blockquote>
@@ -7266,7 +7266,7 @@ IPADIC の助詞トークンは必ず <code>助詞,係助詞</code> のように
 一方、助動詞はサブカテゴリを持たないため（<code>助動詞,*,*,*</code>）、<code>助動詞</code> 単独で一致します。</p>
 </blockquote>
 <h2 id="パイプラインの完全な例"><a class="header" href="#パイプラインの完全な例">パイプラインの完全な例</a></h2>
-<p>次のプログラムは <code>lindera-c/examples/pipeline.c</code> です。2 つの文字フィルタと 3 つのトークンフィルタを、1 つのパイプラインに組み合わせています：</p>
+<p>次のプログラムは、リポジトリの <code>lindera-c/examples/pipeline.c</code> です。2 つの文字フィルタと 3 つのトークンフィルタを、1 つのパイプラインに組み合わせています。<code>pipeline.c</code> という名前で保存します：</p>
 <pre><code class="language-c">/* Tokenizes a text through a pipeline: character filters change the text,
  * the tokenizer splits it, and token filters change or remove the tokens.
  *
@@ -7390,7 +7390,7 @@ int main(int argc, char **argv) {
 </code></pre>
 <p>インストールしたライブラリ（<a href="lindera-c/./installation.html">インストール</a>を参照）を使ってコンパイルし、辞書のパスを指定して実行します：</p>
 <pre><code class="language-bash">export PKG_CONFIG_PATH="$PWD/dist/lib/pkgconfig"
-cc -o pipeline lindera-c/examples/pipeline.c $(pkg-config --cflags --libs lindera)
+cc -o pipeline pipeline.c $(pkg-config --cflags --libs lindera)
 LD_LIBRARY_PATH="$PWD/dist/lib" ./pipeline /path/to/lindera-ipadic
 </code></pre>
 <p>期待される出力：</p>
@@ -8132,7 +8132,7 @@ if errors.As(err, &amp;e) {
 <li><strong>Lindera C のライブラリ</strong>（モジュールと同じバージョン）</li>
 </ul>
 <h2 id="ライブラリ"><a class="header" href="#ライブラリ">ライブラリ</a></h2>
-<p>7.3.0 の次のリリースから、各<a href="https://github.com/lindera/lindera/releases">リリース</a>に、システムごとのライブラリのアーカイブ <code>lindera-c-&lt;target&gt;-&lt;version&gt;.zip</code> があります（ターゲットは<a href="lindera-go/../lindera-c/installation.html#%E3%83%93%E3%83%AB%E3%83%89%E6%B8%88%E3%81%BF%E3%81%AE%E3%82%A2%E3%83%BC%E3%82%AB%E3%82%A4%E3%83%96">ビルド済みのアーカイブ</a>を参照）。あるバージョンのモジュールは、同じバージョンのアーカイブと組み合わせて使います。</p>
+<p>7.4.0 から、各<a href="https://github.com/lindera/lindera/releases">リリース</a>に、システムごとのライブラリのアーカイブ <code>lindera-c-&lt;target&gt;-&lt;version&gt;.zip</code> があります（ターゲットは<a href="lindera-go/../lindera-c/installation.html#%E3%83%93%E3%83%AB%E3%83%89%E6%B8%88%E3%81%BF%E3%81%AE%E3%82%A2%E3%83%BC%E3%82%AB%E3%82%A4%E3%83%96">ビルド済みのアーカイブ</a>を参照）。あるバージョンのモジュールは、同じバージョンのアーカイブと組み合わせて使います。</p>
 <pre><code class="language-bash"># 例: x86_64 の Linux 向けのライブラリ
 curl -LO https://github.com/lindera/lindera/releases/download/v&lt;version&gt;/lindera-c-x86_64-unknown-linux-gnu-&lt;version&gt;.zip
 unzip lindera-c-x86_64-unknown-linux-gnu-&lt;version&gt;.zip
@@ -8143,7 +8143,7 @@ unzip lindera-c-x86_64-unknown-linux-gnu-&lt;version&gt;.zip
 scripts/write_lindera_static_pc.sh "$PWD/dist"
 </code></pre>
 <h2 id="モジュール"><a class="header" href="#モジュール">モジュール</a></h2>
-<p>7.3.0 の次のリリースから、モジュールには Lindera のリリースごとのバージョンがあります：</p>
+<p>7.4.0 から、モジュールには Lindera のリリースごとのバージョンがあります：</p>
 <pre><code class="language-bash">go get github.com/lindera/lindera/lindera-go/v7@v&lt;version&gt;
 </code></pre>
 <p>プログラムは、モジュールをそのパスで import し、パッケージ <code>lindera</code> を使います：</p>
@@ -9245,7 +9245,7 @@ catch (LinderaException e) when (e.Kind == LinderaErrorKind.IO)
 <li><strong>対応するプラットフォーム</strong>（下の表）</li>
 </ul>
 <h2 id="パッケージの追加"><a class="header" href="#パッケージの追加">パッケージの追加</a></h2>
-<p>7.3.0 の次のリリースから、Lindera のリリースごとにパッケージの版があります：</p>
+<p>7.4.0 から、Lindera のリリースごとにパッケージの版があります：</p>
 <pre><code class="language-bash">dotnet add package Lindera
 </code></pre>
 <p>パッケージの版は Lindera の版で、パッケージはその版のライブラリを持ちます。</p>
@@ -10018,7 +10018,7 @@ foreach (Token token in tokenizer.Tokenize("彼は本を読んだ。"))
 <p>Lindera Java は、Lindera 形態素解析エンジンの Java バインディングです。Maven Central のアーティファクト <code>dev.lindera:lindera</code> のパッケージ <code>dev.lindera</code> が、自前のネイティブライブラリを通して JNI で Lindera を呼び出します。Java、Kotlin などの JVM の言語から使えます。</p>
 <blockquote>
 <p>[!NOTE]
-このバインディングは実験的です。C の API と同じことができます。トークナイズ（ビルダーか読み込んだ辞書から、モード、ユーザー辞書、文字フィルター、トークンフィルターを使って。表層だけ、上位 N 個、複数のテキストを 1 回の呼び出しで、という形もあります）、辞書のメタデータとスキーマの読み書き、辞書のビルド、コーパスからの辞書の学習、係り受けのモデルの学習です。jar は、7.3.0 の次のリリースから Maven Central にあります。</p>
+このバインディングは実験的です。C の API と同じことができます。トークナイズ（ビルダーか読み込んだ辞書から、モード、ユーザー辞書、文字フィルター、トークンフィルターを使って。表層だけ、上位 N 個、複数のテキストを 1 回の呼び出しで、という形もあります）、辞書のメタデータとスキーマの読み書き、辞書のビルド、コーパスからの辞書の学習、係り受けのモデルの学習です。jar は、7.4.0 から Maven Central にあります。</p>
 </blockquote>
 <h2 id="jar-とネイティブライブラリ"><a class="header" href="#jar-とネイティブライブラリ">jar とネイティブライブラリ</a></h2>
 <p>jar は、バインディングのネイティブライブラリをプラットフォームごとに <code>dev/lindera/native/&lt;os&gt;-&lt;arch&gt;/</code> に持ち、プログラムが初めて Lindera を使うときに、動いているマシンのものを読み込みます（<a href="./lindera-java/installation.html">インストール</a>）。ネイティブライブラリは、リポジトリのクレート <code>lindera-java</code> からビルドします。ほかのバインディングと同じ Rust のコードの上の JNI の層で、C の API は通りません。</p>
@@ -10080,7 +10080,7 @@ System.out.println(Lindera.hasFeature("train"));
 <li><strong>対応するプラットフォーム</strong>（下記）</li>
 </ul>
 <h2 id="jar-の追加"><a class="header" href="#jar-の追加">jar の追加</a></h2>
-<p>7.3.0 の次のリリースから、jar は Lindera のリリースごとの版で Maven Central にあります。Maven では次のように書きます。</p>
+<p>7.4.0 から、jar は Lindera のリリースごとの版で Maven Central にあります。Maven では次のように書きます。</p>
 <pre><code class="language-xml">&lt;dependency&gt;
   &lt;groupId&gt;dev.lindera&lt;/groupId&gt;
   &lt;artifactId&gt;lindera&lt;/artifactId&gt;

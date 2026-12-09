@@ -186,7 +186,7 @@
 <li><strong>The library of Lindera C</strong>, of the version of the module</li>
 </ul>
 <h2 id="the-library"><a class="header" href="#the-library">The library</a></h2>
-<p>From the release after 7.3.0, each <a href="https://github.com/lindera/lindera/releases">release</a> has an archive of the library for each system, <code>lindera-c-&lt;target&gt;-&lt;version&gt;.zip</code> (see <a href="../lindera-c/installation.html#pre-built-archives">Pre-built archives</a> for the targets). The module of a version goes with the archive of that version.</p>
+<p>From 7.4.0, each <a href="https://github.com/lindera/lindera/releases">release</a> has an archive of the library for each system, <code>lindera-c-&lt;target&gt;-&lt;version&gt;.zip</code> (see <a href="../lindera-c/installation.html#pre-built-archives">Pre-built archives</a> for the targets). The module of a version goes with the archive of that version.</p>
 <pre><code class="language-bash"># Example: the library for Linux on x86_64
 curl -LO https://github.com/lindera/lindera/releases/download/v&lt;version&gt;/lindera-c-x86_64-unknown-linux-gnu-&lt;version&gt;.zip
 unzip lindera-c-x86_64-unknown-linux-gnu-&lt;version&gt;.zip
@@ -197,7 +197,7 @@ unzip lindera-c-x86_64-unknown-linux-gnu-&lt;version&gt;.zip
 scripts/write_lindera_static_pc.sh "$PWD/dist"
 </code></pre>
 <h2 id="the-module"><a class="header" href="#the-module">The module</a></h2>
-<p>From the release after 7.3.0, the module has a version for each release of Lindera:</p>
+<p>From 7.4.0, the module has a version for each release of Lindera:</p>
 <pre><code class="language-bash">go get github.com/lindera/lindera/lindera-go/v7@v&lt;version&gt;
 </code></pre>
 <p>A program imports it by its path, and uses the package <code>lindera</code>:</p>

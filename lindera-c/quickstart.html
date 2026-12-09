@@ -179,7 +179,7 @@
                         <h1 id="quick-start"><a class="header" href="#quick-start">Quick Start</a></h1>
 <p>This guide shows how to tokenize text from a C program with Lindera C.</p>
 <h2 id="basic-tokenization"><a class="header" href="#basic-tokenization">Basic Tokenization</a></h2>
-<p>The program below is <code>lindera-c/examples/tokenize.c</code>. It builds a tokenizer through a builder, tokenizes a text, and prints each token with its details:</p>
+<p>The program below is <code>lindera-c/examples/tokenize.c</code> in the repository. It builds a tokenizer through a builder, tokenizes a text, and prints each token with its details. Save it as <code>tokenize.c</code>:</p>
 <pre><code class="language-c">/* Tokenizes a text and prints each token with its details, one per line, as
  * `lindera tokenize` does.
  *
@@ -268,7 +268,7 @@ int main(int argc, char **argv) {
 </code></pre>
 <p>Compile it against an installed library (see <a href="./installation.html">Installation</a>) and run it with the path of a dictionary:</p>
 <pre><code class="language-bash">export PKG_CONFIG_PATH="$PWD/dist/lib/pkgconfig"
-cc -o tokenize lindera-c/examples/tokenize.c $(pkg-config --cflags --libs lindera)
+cc -o tokenize tokenize.c $(pkg-config --cflags --libs lindera)
 LD_LIBRARY_PATH="$PWD/dist/lib" ./tokenize /path/to/lindera-ipadic
 </code></pre>
 <blockquote>

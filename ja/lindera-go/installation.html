@@ -186,7 +186,7 @@
 <li><strong>Lindera C のライブラリ</strong>（モジュールと同じバージョン）</li>
 </ul>
 <h2 id="ライブラリ"><a class="header" href="#ライブラリ">ライブラリ</a></h2>
-<p>7.3.0 の次のリリースから、各<a href="https://github.com/lindera/lindera/releases">リリース</a>に、システムごとのライブラリのアーカイブ <code>lindera-c-&lt;target&gt;-&lt;version&gt;.zip</code> があります（ターゲットは<a href="../lindera-c/installation.html#%E3%83%93%E3%83%AB%E3%83%89%E6%B8%88%E3%81%BF%E3%81%AE%E3%82%A2%E3%83%BC%E3%82%AB%E3%82%A4%E3%83%96">ビルド済みのアーカイブ</a>を参照）。あるバージョンのモジュールは、同じバージョンのアーカイブと組み合わせて使います。</p>
+<p>7.4.0 から、各<a href="https://github.com/lindera/lindera/releases">リリース</a>に、システムごとのライブラリのアーカイブ <code>lindera-c-&lt;target&gt;-&lt;version&gt;.zip</code> があります（ターゲットは<a href="../lindera-c/installation.html#%E3%83%93%E3%83%AB%E3%83%89%E6%B8%88%E3%81%BF%E3%81%AE%E3%82%A2%E3%83%BC%E3%82%AB%E3%82%A4%E3%83%96">ビルド済みのアーカイブ</a>を参照）。あるバージョンのモジュールは、同じバージョンのアーカイブと組み合わせて使います。</p>
 <pre><code class="language-bash"># 例: x86_64 の Linux 向けのライブラリ
 curl -LO https://github.com/lindera/lindera/releases/download/v&lt;version&gt;/lindera-c-x86_64-unknown-linux-gnu-&lt;version&gt;.zip
 unzip lindera-c-x86_64-unknown-linux-gnu-&lt;version&gt;.zip
@@ -197,7 +197,7 @@ unzip lindera-c-x86_64-unknown-linux-gnu-&lt;version&gt;.zip
 scripts/write_lindera_static_pc.sh "$PWD/dist"
 </code></pre>
 <h2 id="モジュール"><a class="header" href="#モジュール">モジュール</a></h2>
-<p>7.3.0 の次のリリースから、モジュールには Lindera のリリースごとのバージョンがあります：</p>
+<p>7.4.0 から、モジュールには Lindera のリリースごとのバージョンがあります：</p>
 <pre><code class="language-bash">go get github.com/lindera/lindera/lindera-go/v7@v&lt;version&gt;
 </code></pre>
 <p>プログラムは、モジュールをそのパスで import し、パッケージ <code>lindera</code> を使います：</p>

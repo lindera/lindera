@@ -3990,14 +3990,14 @@ cargo build --release -p lindera-cli --features embed-ipadic,embed-dependency-ip
 <p>One script builds the file from the corpus and the sources of the repository:</p>
 <pre><code class="language-shell">scripts/dependency/build_model.sh
 </code></pre>
-<p>It gets UD Japanese-GSD at its fixed commit, builds the <code>lindera</code> command with a named toolchain and the dependencies of <code>Cargo.lock</code>, converts the train file, trains the chunker and the parser, and writes the directory of the archive and the archive to <code>scripts/dependency/data/model</code>. It takes about 15 seconds after the build. At its end it names the commit of Lindera, and then says what else it used and what it made. In the release of v7.3.0:</p>
+<p>It gets UD Japanese-GSD at its fixed commit, builds the <code>lindera</code> command with a named toolchain and the dependencies of <code>Cargo.lock</code>, converts the train file, trains the chunker and the parser, and writes the directory of the archive and the archive to <code>scripts/dependency/data/model</code>. It takes about 15 seconds after the build. At its end it names the commit of Lindera, and then says what else it used and what it made. In the release of v7.4.0:</p>
 <pre><code class="language-text">corpus: UD Japanese-GSD c662dc96ed5ee5ac0fc8b5e44261557e431f50e6
 toolchain: rustc 1.100.1 (20ddd0171 2026-11-25)
 platform: x86_64-unknown-linux-gnu, glibc 2.43
 training data: 5075c95f2518b6af791e6a9ea2bd5f9f63eeaa5b316f3801d8068d71436e5064  train.lattice
 chunker: fc9ab7e0ca83c7cf3f34bed44476a672a53e3b37b755d85c25ae047e6fa6235a  chunker.model
 model: 53ff5be09de7bd3051751fbaaebd4cc9334936ed9ac053979b8f175263019e55  lindera-dependency-ipadic/dependency.model (6304266 bytes)
-archive: afc1a5fe6e2d159ac378659d762b36c2a1270bcca5f6b8cf1fcd661f188be341  lindera-dependency-ipadic-7.3.0.zip
+archive: 39bbcc273827e2186c215b432ee9c291620c19064872ecb9c0adfe12561fe1e1  lindera-dependency-ipadic-7.4.0.zip
 </code></pre>
 <p><code>--check &lt;sha256&gt;</code> makes the script fail when the file it built has another SHA-256. The script refuses a tree with uncommitted changes, so that the commit it names is what the file was built from.</p>
 <p>The same sources, corpus, toolchain and platform give the same bytes: nothing in the training depends on the time, on the number of threads or on the order of a hash table. Whether another platform gives the same bytes is not known. The training of the chunker calls <code>exp</code> and <code>ln_1p</code> of the mathematics library of the platform, and their last bit can differ from one library to another. The notice of a file (<code>NOTICE.txt</code>) names the platform it was built on. The model of a release is built by the runner of the release, so its bytes can differ from those of another machine; the SHA-256 of its archive is in the <code>prebuilt.json</code> of the published crate. The release measures the model it built on dev, test and PUD, and stops when a count is not the one of this documentation (<a href="lindera-dependency/../development/dictionary_release.html#the-model-of-lindera-dependency">Dictionary Release</a>).</p>
@@ -6382,7 +6382,7 @@ if (status != LINDERA_STATUS_OK) {
 <div style="break-before: page; page-break-before: always;"></div><h1 id="installation-3"><a class="header" href="#installation-3">Installation</a></h1>
 <p>Lindera C is a header, a library and a pkg-config file. A release has them in an archive for each system (<a href="lindera-c/installation.html#pre-built-archives">Pre-built archives</a>). From the sources, <a href="https://github.com/lu-zero/cargo-c">cargo-c</a> builds the crate <code>lindera-c</code> and installs them under the names a C program expects (<a href="lindera-c/installation.html#build-and-install">Build and install</a>).</p>
 <h2 id="pre-built-archives"><a class="header" href="#pre-built-archives">Pre-built archives</a></h2>
-<p>From the release after 7.3.0, each <a href="https://github.com/lindera/lindera/releases">release</a> has an archive of the library for each of these targets, <code>lindera-c-&lt;target&gt;-&lt;version&gt;.zip</code>:</p>
+<p>From 7.4.0, each <a href="https://github.com/lindera/lindera/releases">release</a> has an archive of the library for each of these targets, <code>lindera-c-&lt;target&gt;-&lt;version&gt;.zip</code>:</p>
 <div class="table-wrapper"><table><thead><tr><th>Target</th><th>System</th></tr></thead><tbody>
 <tr><td><code>x86_64-unknown-linux-gnu</code>, <code>aarch64-unknown-linux-gnu</code></td><td>Linux (glibc)</td></tr>
 <tr><td><code>aarch64-apple-darwin</code>, <code>x86_64-apple-darwin</code></td><td>macOS</td></tr>
@@ -6426,21 +6426,21 @@ dist/lib/pkgconfig/lindera.pc
 <h2 id="compiling-a-program"><a class="header" href="#compiling-a-program">Compiling a program</a></h2>
 <p>With pkg-config, which reads <code>lindera.pc</code>:</p>
 <pre><code class="language-bash">export PKG_CONFIG_PATH="$PWD/dist/lib/pkgconfig"
-cc -o tokenize lindera-c/examples/tokenize.c $(pkg-config --cflags --libs lindera)
+cc -o tokenize tokenize.c $(pkg-config --cflags --libs lindera)
 LD_LIBRARY_PATH="$PWD/dist/lib" ./tokenize /path/to/lindera-ipadic
 </code></pre>
-<p><code>lindera-c/examples/tokenize.c</code> is the program of the <a href="lindera-c/./quickstart.html">Quick Start</a>. The last line tells the loader where the shared library is, as <code>dist/</code> is not a directory it searches.</p>
+<p><code>tokenize.c</code> is the program of the <a href="lindera-c/./quickstart.html">Quick Start</a>, saved in a file of that name; in the repository, it is <code>lindera-c/examples/tokenize.c</code>. The last line tells the loader where the shared library is, as <code>dist/</code> is not a directory it searches.</p>
 <h3 id="linking-the-static-library"><a class="header" href="#linking-the-static-library">Linking the static library</a></h3>
 <p>A program that links <code>liblindera.a</code> also links what the Rust standard library needs. <code>pkg-config --libs --static lindera</code> prints the list, from the <code>Libs.private</code> of <code>lindera.pc</code>; on Linux:</p>
 <pre><code class="language-text">-L&lt;prefix&gt;/lib -llindera -lgcc_s -lutil -lrt -lpthread -lm -ldl -lc
 </code></pre>
 <p>With <code>lindera.pc</code>, a linker takes the shared library when the two are in the same directory, as they are after <code>cargo cinstall</code>. <code>lindera-static.pc</code> names the static library by its path, with that list. The archives of a release for Linux and macOS have it; from the sources, a script writes it beside <code>lindera.pc</code>:</p>
 <pre><code class="language-bash">scripts/write_lindera_static_pc.sh "$PWD/dist"
-cc -o tokenize lindera-c/examples/tokenize.c $(pkg-config --cflags --libs lindera-static)
+cc -o tokenize tokenize.c $(pkg-config --cflags --libs lindera-static)
 ./tokenize /path/to/lindera-ipadic
 </code></pre>
 <p>Without the file, name the library:</p>
-<pre><code class="language-bash">cc -o tokenize lindera-c/examples/tokenize.c $(pkg-config --cflags lindera) \
+<pre><code class="language-bash">cc -o tokenize tokenize.c $(pkg-config --cflags lindera) \
     "$PWD/dist/lib/liblindera.a" -lgcc_s -lutil -lrt -lpthread -lm -ldl -lc
 </code></pre>
 <p>Either way, the program runs without <code>liblindera.so</code>.</p>
@@ -6491,7 +6491,7 @@ make lint-lindera-c          # clippy
 <div style="break-before: page; page-break-before: always;"></div><h1 id="quick-start-2"><a class="header" href="#quick-start-2">Quick Start</a></h1>
 <p>This guide shows how to tokenize text from a C program with Lindera C.</p>
 <h2 id="basic-tokenization"><a class="header" href="#basic-tokenization">Basic Tokenization</a></h2>
-<p>The program below is <code>lindera-c/examples/tokenize.c</code>. It builds a tokenizer through a builder, tokenizes a text, and prints each token with its details:</p>
+<p>The program below is <code>lindera-c/examples/tokenize.c</code> in the repository. It builds a tokenizer through a builder, tokenizes a text, and prints each token with its details. Save it as <code>tokenize.c</code>:</p>
 <pre><code class="language-c">/* Tokenizes a text and prints each token with its details, one per line, as
  * `lindera tokenize` does.
  *
@@ -6580,7 +6580,7 @@ int main(int argc, char **argv) {
 </code></pre>
 <p>Compile it against an installed library (see <a href="lindera-c/./installation.html">Installation</a>) and run it with the path of a dictionary:</p>
 <pre><code class="language-bash">export PKG_CONFIG_PATH="$PWD/dist/lib/pkgconfig"
-cc -o tokenize lindera-c/examples/tokenize.c $(pkg-config --cflags --libs lindera)
+cc -o tokenize tokenize.c $(pkg-config --cflags --libs lindera)
 LD_LIBRARY_PATH="$PWD/dist/lib" ./tokenize /path/to/lindera-ipadic
 </code></pre>
 <blockquote>
@@ -7266,7 +7266,7 @@ always carry a subcategory such as <code>助詞,係助詞</code> — while a bar
 auxiliary verbs have no subcategory (<code>助動詞,*,*,*</code>).</p>
 </blockquote>
 <h2 id="complete-pipeline-example"><a class="header" href="#complete-pipeline-example">Complete Pipeline Example</a></h2>
-<p>The program below is <code>lindera-c/examples/pipeline.c</code>. It combines two character filters and three token filters into a single pipeline:</p>
+<p>The program below is <code>lindera-c/examples/pipeline.c</code> in the repository. It combines two character filters and three token filters into a single pipeline. Save it as <code>pipeline.c</code>:</p>
 <pre><code class="language-c">/* Tokenizes a text through a pipeline: character filters change the text,
  * the tokenizer splits it, and token filters change or remove the tokens.
  *
@@ -7390,7 +7390,7 @@ int main(int argc, char **argv) {
 </code></pre>
 <p>Compile it against an installed library (see <a href="lindera-c/./installation.html">Installation</a>) and run it with the path of a dictionary:</p>
 <pre><code class="language-bash">export PKG_CONFIG_PATH="$PWD/dist/lib/pkgconfig"
-cc -o pipeline lindera-c/examples/pipeline.c $(pkg-config --cflags --libs lindera)
+cc -o pipeline pipeline.c $(pkg-config --cflags --libs lindera)
 LD_LIBRARY_PATH="$PWD/dist/lib" ./pipeline /path/to/lindera-ipadic
 </code></pre>
 <p>Expected output:</p>
@@ -8132,7 +8132,7 @@ if errors.As(err, &amp;e) {
 <li><strong>The library of Lindera C</strong>, of the version of the module</li>
 </ul>
 <h2 id="the-library"><a class="header" href="#the-library">The library</a></h2>
-<p>From the release after 7.3.0, each <a href="https://github.com/lindera/lindera/releases">release</a> has an archive of the library for each system, <code>lindera-c-&lt;target&gt;-&lt;version&gt;.zip</code> (see <a href="lindera-go/../lindera-c/installation.html#pre-built-archives">Pre-built archives</a> for the targets). The module of a version goes with the archive of that version.</p>
+<p>From 7.4.0, each <a href="https://github.com/lindera/lindera/releases">release</a> has an archive of the library for each system, <code>lindera-c-&lt;target&gt;-&lt;version&gt;.zip</code> (see <a href="lindera-go/../lindera-c/installation.html#pre-built-archives">Pre-built archives</a> for the targets). The module of a version goes with the archive of that version.</p>
 <pre><code class="language-bash"># Example: the library for Linux on x86_64
 curl -LO https://github.com/lindera/lindera/releases/download/v&lt;version&gt;/lindera-c-x86_64-unknown-linux-gnu-&lt;version&gt;.zip
 unzip lindera-c-x86_64-unknown-linux-gnu-&lt;version&gt;.zip
@@ -8143,7 +8143,7 @@ unzip lindera-c-x86_64-unknown-linux-gnu-&lt;version&gt;.zip
 scripts/write_lindera_static_pc.sh "$PWD/dist"
 </code></pre>
 <h2 id="the-module"><a class="header" href="#the-module">The module</a></h2>
-<p>From the release after 7.3.0, the module has a version for each release of Lindera:</p>
+<p>From 7.4.0, the module has a version for each release of Lindera:</p>
 <pre><code class="language-bash">go get github.com/lindera/lindera/lindera-go/v7@v&lt;version&gt;
 </code></pre>
 <p>A program imports it by its path, and uses the package <code>lindera</code>:</p>
@@ -9249,7 +9249,7 @@ catch (LinderaException e) when (e.Kind == LinderaErrorKind.IO)
 <li><strong>A supported platform</strong> (below)</li>
 </ul>
 <h2 id="adding-the-package"><a class="header" href="#adding-the-package">Adding the package</a></h2>
-<p>From the release after 7.3.0, the package has a version for each release of Lindera:</p>
+<p>From 7.4.0, the package has a version for each release of Lindera:</p>
 <pre><code class="language-bash">dotnet add package Lindera
 </code></pre>
 <p>The version of the package is the version of Lindera, and the package has the library of that version.</p>
@@ -10023,7 +10023,7 @@ foreach (Token token in tokenizer.Tokenize("彼は本を読んだ。"))
 <p>Lindera Java is the Java binding of the Lindera morphological analysis engine: the artifact <code>dev.lindera:lindera</code> on Maven Central, whose package <code>dev.lindera</code> calls Lindera through a native library of its own, with JNI. Java, Kotlin and the other languages of the JVM use it.</p>
 <blockquote>
 <p>[!NOTE]
-The binding is experimental. It has what the C API has: it tokenizes (with a builder or from a dictionary that is loaded, with modes, user dictionaries, character filters and token filters, and as the surfaces alone, the N best tokenizations, or several texts in one call), reads and writes the metadata and the schema of a dictionary, builds dictionaries, trains a dictionary from a corpus, and trains dependency models. The jar is on Maven Central from the release after 7.3.0.</p>
+The binding is experimental. It has what the C API has: it tokenizes (with a builder or from a dictionary that is loaded, with modes, user dictionaries, character filters and token filters, and as the surfaces alone, the N best tokenizations, or several texts in one call), reads and writes the metadata and the schema of a dictionary, builds dictionaries, trains a dictionary from a corpus, and trains dependency models. The jar is on Maven Central from 7.4.0.</p>
 </blockquote>
 <h2 id="the-jar-and-the-native-library"><a class="header" href="#the-jar-and-the-native-library">The jar and the native library</a></h2>
 <p>The jar has the native library of the binding for each platform, in <code>dev/lindera/native/&lt;os&gt;-&lt;arch&gt;/</code>, and loads the one of the machine the program runs on when the program first uses Lindera (<a href="./lindera-java/installation.html">Installation</a>). The native library is built from the crate <code>lindera-java</code> of the repository, a JNI layer over the same Rust code as the other bindings; it does not go through the C API.</p>
@@ -10085,7 +10085,7 @@ System.out.println(Lindera.hasFeature("train"));
 <li><strong>A supported platform</strong> (below)</li>
 </ul>
 <h2 id="adding-the-jar"><a class="header" href="#adding-the-jar">Adding the jar</a></h2>
-<p>From the release after 7.3.0, the jar has a version for each release of Lindera, on Maven Central. With Maven:</p>
+<p>From 7.4.0, the jar has a version for each release of Lindera, on Maven Central. With Maven:</p>
 <pre><code class="language-xml">&lt;dependency&gt;
   &lt;groupId&gt;dev.lindera&lt;/groupId&gt;
   &lt;artifactId&gt;lindera&lt;/artifactId&gt;
