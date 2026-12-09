@@ -42,3 +42,8 @@ docs/ja/book/
 /scripts/dependency/data/
 /scripts/dependency/head_variants/Cargo.lock
 /scripts/dependency/model_speed/Cargo.lock
+# The same for the scripts of the article: the releases, the venvs, the
+# fetched data and the outputs, and the locks of its Rust programs.
+/scripts/dependency/article/data/
+/scripts/dependency/article/training/verify_training/Cargo.lock
+/scripts/dependency/article/search/jqara/*/Cargo.lock

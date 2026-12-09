@@ -1,0 +1,13 @@
+[package]
+name = "verify-training"
+version = "0.0.0"
+edition = "2021"
+publish = false
+description = "Dumps what the trainings of lindera-dependency learn, for an independent check of the formulas of the article"
+
+# The released crate, and not the sources of a checkout: the check is of the
+# code that trained the released model.
+[dependencies]
+lindera-dependency = { version = "=7.4.0", features = ["train"] }
+
+[workspace]

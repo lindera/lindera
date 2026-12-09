@@ -7,6 +7,10 @@ README of the crate, and the script that builds the model that is
 released. They are not part of the build and CI does not run them: they
 need corpora this repository does not hold.
 
+The scripts behind the numbers of the article on dependency parsing, which
+need more than the standard library of Python, are in
+[`article/`](article/README.md).
+
 ## What they need
 
 - **The corpora**, which `fetch_corpora.sh` gets at the commits the numbers
