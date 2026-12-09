@@ -955,11 +955,11 @@ let results = tokenizer.tokenize_nbest_with_lattice(text, &amp;mut lattice, 3, f
 </ul>
 <p>たとえば、1 行目が IPADIC の行列の範囲内にあり、2 行目の左文脈 ID が 60000 の <code>userdic.csv</code> では次のようになります。</p>
 <pre><code class="language-text">$ echo 東京スカイツリーへ行く | lindera tokenize -d embedded://ipadic -u userdic.csv
-Error: LinderaError { kind: Args, source: LinderaError(kind=Parse, source=failed to build tokenizer: LinderaError(kind=Content, source=user dictionary line 2 (surface: '東京スカイツリー'): left context id 60000 is out of range for the connection matrix (matrix.def size 1316 1316; left context ids must be below 1316)))
+Error: LinderaError { kind: Parse, source: failed to build tokenizer: LinderaError(kind=Content, source=user dictionary line 2 (surface: '東京スカイツリー'): left context id 60000 is out of range for the connection matrix (matrix.def size 1316 1316; left context ids must be below 1316)) }
 </code></pre>
 <p>それ以外のユーザー辞書は、システム辞書なしでビルドされます。<code>--system-dict</code> を指定せずに <code>lindera dictionary build --user</code> で書き出した <code>.bin</code>、バインディングのビルド関数でメタデータだけを使って書き出した <code>.bin</code>（Python・Ruby の <code>build_user_dictionary</code>、Node.js の <code>buildUserDictionary</code>、PHP の <code>Lindera\Dictionary::buildUser</code>）、メタデータだけで読み込んだユーザー辞書（Rust API・Python・Ruby の <code>load_user_dictionary</code>、Node.js の <code>loadUserDictionary</code>、PHP の <code>Lindera\Dictionary::loadUser</code>、WebAssembly の <code>loadUserDictionaryFromBytes</code>）です。この場合、文脈 ID は 2 つの辞書を組み合わせるときに確認します。<code>Segmenter::try_new</code>、設定からの構築、<code>lindera tokenize --user-dict</code>、各言語バインディングの <code>Tokenizer</code> のコンストラクタとビルダーは、行列の範囲外にある最初の見出し語についてエラーを返します。エラーは、見出し語をその単語 ID（表層形の順に並べた行を 0 から数えた番号）と詳細フィールドで示します。上の <code>userdic.csv</code> からビルドした <code>.bin</code> では次のようになります。</p>
 <pre><code class="language-text">$ echo 東京スカイツリーへ行く | lindera tokenize -d embedded://ipadic -u user_dict/userdic.bin
-Error: LinderaError { kind: Args, source: LinderaError(kind=Parse, source=failed to build tokenizer: LinderaError(kind=Content, source=user dictionary entry 1 (名詞,固有名詞,一般,*,*,*,東京スカイツリー,トウキョウスカイツリー,トウキョウスカイツリー): left context id 60000 is out of range for the connection matrix (matrix.def size 1316 1316; left context ids must be below 1316)))
+Error: LinderaError { kind: Parse, source: failed to build tokenizer: LinderaError(kind=Content, source=user dictionary entry 1 (名詞,固有名詞,一般,*,*,*,東京スカイツリー,トウキョウスカイツリー,トウキョウスカイツリー): left context id 60000 is out of range for the connection matrix (matrix.def size 1316 1316; left context ids must be below 1316)) }
 </code></pre>
 <p><code>Segmenter::new</code> はこの ID を確認しません。範囲外の見出し語があると、その見出し語が入力に一致したときに解析中にパニックします。v7.0.0 より前は、どの経路もこの動作でした。簡易形式の見出し語も確認します。簡易形式の見出し語には、ビルドに使う <code>metadata.json</code> の文脈 ID（<code>default_left_context_id</code> と <code>default_right_context_id</code>。同梱のどの辞書でも 0）が使われます。</p>
 <h2 id="rust-apiの例-1"><a class="header" href="#rust-apiの例-1">Rust APIの例</a></h2>
@@ -5212,6 +5212,12 @@ lindera &lt;version&gt;
 [WARN  lindera_segmenter::segmenter] no sentence delimiter (\n, \t, 。, 、) found within 32768 bytes from offset 0; forcing a sentence boundary to bound lattice size (see https://github.com/lindera/lindera/issues/871)
 </code></pre>
 <p>環境変数 <code>RUST_LOG</code> で出すメッセージを選べ（たとえば <code>RUST_LOG=error</code> ならエラーだけ）、<code>RUST_LOG_STYLE=never</code> で色を消せます。<a href="lindera-cli/../getting_started/environment_variables.html#rust_log">RUST_LOG</a> を参照してください。</p>
+<h2 id="エラー"><a class="header" href="#エラー">エラー</a></h2>
+<p>失敗したコマンドは、エラーを標準エラー出力に書き、終了コード 1 で終わります。1 行目は <code>Error: LinderaError { kind: &lt;種類&gt;, source: &lt;メッセージ&gt; }</code> で、エラーの種類と、その下のエラーのメッセージも含むメッセージです。たとえば、辞書のパスが存在しないときは次のとおりです：</p>
+<pre><code class="language-shell">% echo 東京 | lindera tokenize --dict /no/such/dictionary
+Error: LinderaError { kind: Parse, source: failed to build tokenizer: LinderaError(kind=Io, source=Dictionary path does not exist: /no/such/dictionary) }
+</code></pre>
+<p><code>Caused by:</code> の下には、メッセージに含まれない原因（Lindera のメッセージの下のシステムのエラーなど）を書き、複数あれば番号を付けます。メッセージにすでに含まれる原因は、もう一度は書きません。</p>
 <h2 id="標準出力に読み手がいないとき"><a class="header" href="#標準出力に読み手がいないとき">標準出力に読み手がいないとき</a></h2>
 <p>コマンドの標準出力を読むプログラムが先に終わると（<code>head</code> は欲しい行を読むと終わります）、コマンドは終了コード 0 で、メッセージを出さずに終わります。</p>
 <ul>
@@ -6331,7 +6337,7 @@ EOS
 <p>すべての関数が同じ規則に従います。同じ規則が <code>lindera.h</code> の冒頭にも書かれています。</p>
 <h3 id="オブジェクト"><a class="header" href="#オブジェクト">オブジェクト</a></h3>
 <p>オブジェクト（辞書、ユーザー辞書、メタデータ、スキーマ、フィールドの定義、モード、ペナルティ、ビルダー、トークナイザー、結果、学習の設定、区切りと解析器の学習の設定、エラー）は、中身を公開しない構造体で、ポインターを通して扱います。オブジェクトへのポインターを返す関数と、<code>out</code> の引数を通してポインターを書き込む関数は、オブジェクトを作ります。作られたオブジェクトは、呼び出し側が <code>lindera_&lt;type&gt;_free</code> で解放します。<code>lindera_dictionary_load</code> や <code>lindera_tokenizer_builder_build</code> のほか、<code>lindera_mode_penalty</code> や <code>lindera_dictionary_metadata</code> のようにコピーを返す関数も、オブジェクトを作ります。<code>NULL</code> の解放は何もしません。それ以外の関数が引数の所有権を取ることはありません。プログラムが作ったオブジェクトは、プログラムが 1 回だけ解放します。</p>
-<h3 id="エラー"><a class="header" href="#エラー">エラー</a></h3>
+<h3 id="エラー-1"><a class="header" href="#エラー-1">エラー</a></h3>
 <p>失敗しうる関数は <code>LinderaStatus</code> を返し、最後の引数に <code>LinderaError **error</code> を取ります。</p>
 <div class="table-wrapper"><table><thead><tr><th>状態</th><th>値</th><th>意味</th></tr></thead><tbody>
 <tr><td><code>LINDERA_STATUS_OK</code></td><td>0</td><td>呼び出しが成功した</td></tr>
@@ -6655,7 +6661,7 @@ bool lindera_has_feature(const uint8_t *name, size_t name_len);
 <tr><td><code>lindera_has_feature</code></td><td>ライブラリがその feature 付きでビルドされたか。<code>"train"</code>、<code>"dependency"</code>、<code>"embed-&lt;dictionary&gt;"</code>、<code>"embed-dependency-&lt;dictionary&gt;"</code>。feature でない名前には <code>false</code></td></tr>
 </tbody></table>
 </div>
-<h2 id="エラー-1"><a class="header" href="#エラー-1">エラー</a></h2>
+<h2 id="エラー-2"><a class="header" href="#エラー-2">エラー</a></h2>
 <pre><code class="language-c">void lindera_error_free(LinderaError *error);
 LinderaStatus lindera_error_status(const LinderaError *error);
 LinderaStr lindera_error_message(const LinderaError *error);
@@ -8082,7 +8088,7 @@ EOS
 <p><code>Dictionary</code>、<code>UserDictionary</code>、<code>Tokenizer</code>、<code>TokenizerBuilder</code> はライブラリのメモリを持ち、<code>Close</code> で解放します。どこからも参照されなくなったものは、ガベージコレクターが見つけたときに解放されますが、数多く作るプログラムは、使い終えたものを閉じます。<code>Close</code> の後の呼び出しは <code>ErrClosed</code> で失敗し、2 回目の <code>Close</code> は何もしません。</p>
 <p><code>Metadata</code> と <code>Schema</code> が持つメモリは小さく、<code>Close</code> はありません。どこからも参照されなくなったときに解放されます。</p>
 <p>結果のトークンは Go の値です。トークンの文字列は、結果のバイト列の 1 つのコピーの一部なので、文字列を 1 つ持ち続けると、そのテキストのバイト列が残ります。<code>strings.Clone</code> で、単独の文字列にできます。</p>
-<h3 id="エラー-2"><a class="header" href="#エラー-2">エラー</a></h3>
+<h3 id="エラー-3"><a class="header" href="#エラー-3">エラー</a></h3>
 <p>ライブラリの失敗は <code>*Error</code> で、失敗の種類（<code>Kind</code>）とメッセージ（<code>Message</code>）を持ちます。種類ごとに、<code>errors.Is</code> で見分けるためのエラーがあります。</p>
 <div class="table-wrapper"><table><thead><tr><th>種類</th><th>エラー</th><th>意味</th></tr></thead><tbody>
 <tr><td><code>KindInvalidArgument</code></td><td><code>ErrInvalidArgument</code></td><td>引数が正しくない</td></tr>
@@ -9198,7 +9204,7 @@ for _, token := range tokens {
 <p>結果のトークンは .NET の値です。ライブラリの結果は <code>Tokenize</code> が戻る前に解放されます。トークンの詳細（<code>Details</code>）は、最初に読まれたときに文字列になります。それまでのあいだ、トークンはそのテキストのトークンのバイト列を持ちます。このバイト列は、1 回の呼び出しのトークンで共有します。</p>
 <h3 id="位置-1"><a class="header" href="#位置-1">位置</a></h3>
 <p>トークンの <code>Start</code> と <code>End</code> は .NET の文字列の添字（UTF-16 のコード単位）で、<code>ByteStart</code> と <code>ByteEnd</code> は、ライブラリが返す UTF-8 での位置です。<code>text[token.Start..token.End]</code> は、トークナイズしたテキストの中でのトークンの範囲です。フィルタが表層を書き換えない限り（小文字化、正規化、読みなど）、表層と一致します。文字フィルタが範囲を置き換えると、位置が文字の途中を指すことがあります。そのときは、始まりをその文字の先頭に、終わりをその文字の末尾に動かします。</p>
-<h3 id="エラー-3"><a class="header" href="#エラー-3">エラー</a></h3>
+<h3 id="エラー-4"><a class="header" href="#エラー-4">エラー</a></h3>
 <p>ライブラリの失敗は <code>LinderaException</code> で、失敗の種類（<code>Kind</code>）とライブラリのメッセージ（<code>Message</code>）を持ちます：</p>
 <div class="table-wrapper"><table><thead><tr><th>種類</th><th>意味</th></tr></thead><tbody>
 <tr><td><code>InvalidArgument</code></td><td>引数が正しくない</td></tr>
@@ -10047,7 +10053,7 @@ foreach (Token token in tokenizer.Tokenize("彼は本を読んだ。"))
 System.out.println(Lindera.version());
 System.out.println(Lindera.hasFeature("train"));
 </code></pre>
-<h3 id="エラー-4"><a class="header" href="#エラー-4">エラー</a></h3>
+<h3 id="エラー-5"><a class="header" href="#エラー-5">エラー</a></h3>
 <p>ライブラリの失敗は <code>LinderaException</code> になります。非検査例外で、失敗の種類（<code>kind()</code>）とライブラリの文言（<code>getMessage()</code>）を持ちます。</p>
 <div class="table-wrapper"><table><thead><tr><th>種類</th><th>意味</th></tr></thead><tbody>
 <tr><td><code>INVALID_ARGUMENT</code></td><td>引数が正しくない</td></tr>
@@ -11886,7 +11892,7 @@ tokenizer = (
 </tbody></table>
 </div>
 <p>各設定の意味は、コマンドの同じ名前のオプションと同じです。<a href="lindera-python/../lindera-dependency/chunking.html#%E3%83%A2%E3%83%87%E3%83%AB%E3%82%92%E5%AD%A6%E7%BF%92%E3%81%99%E3%82%8B">区切り</a>と<a href="lindera-python/../lindera-dependency/parsing.html#%E3%83%A2%E3%83%87%E3%83%AB%E3%82%92%E5%AD%A6%E7%BF%92%E3%81%99%E3%82%8B">係り受けの解析</a>を見てください。</p>
-<h3 id="エラー-5"><a class="header" href="#エラー-5">エラー</a></h3>
+<h3 id="エラー-6"><a class="header" href="#エラー-6">エラー</a></h3>
 <p>エラーはすべて <code>ValueError</code> です。受け付けない設定（ファイルを読む前に出す）、読めない・書けないファイル、別の辞書の・区切りの無い区切りのモデルファイル、学習できない学習データのどれでも同じです。</p>
 <h3 id="出力-1"><a class="header" href="#出力-1">出力</a></h3>
 <p>コマンドが表示する要約を、標準エラーに書きます。区切りの学習では、最適化の反復ごとの行も標準エラーに書きます。</p>
@@ -11913,7 +11919,7 @@ tokenizer = (
 <li><a href="./lindera-nodejs/text_processing_pipeline.html">テキスト処理パイプライン</a> -- 文字フィルタとトークンフィルタ</li>
 <li><a href="./lindera-nodejs/training.html">学習</a> -- カスタム CRF モデルの学習と辞書のエクスポート</li>
 </ul>
-<h2 id="エラー-6"><a class="header" href="#エラー-6">エラー</a></h2>
+<h2 id="エラー-7"><a class="header" href="#エラー-7">エラー</a></h2>
 <p>失敗した関数・メソッドは <code>Error</code> を投げます。<code>message</code> は何が起きたかを示し、<code>code</code> は失敗の種類を表します。</p>
 <div class="table-wrapper"><table><thead><tr><th><code>code</code></th><th>失敗</th><th>例</th></tr></thead><tbody>
 <tr><td><code>StringExpected</code> や <code>ArrayExpected</code> など、期待した型</td><td>型の違う引数</td><td><code>loadDictionary(123)</code>、<code>new Schema("a")</code></td></tr>
@@ -12974,7 +12980,7 @@ const tokenizer = new lindera.TokenizerBuilder()
 </tbody></table>
 </div>
 <p>各設定の意味は、コマンドの同じ名前のオプションと同じです。<a href="lindera-nodejs/../lindera-dependency/chunking.html#%E3%83%A2%E3%83%87%E3%83%AB%E3%82%92%E5%AD%A6%E7%BF%92%E3%81%99%E3%82%8B">区切り</a>と<a href="lindera-nodejs/../lindera-dependency/parsing.html#%E3%83%A2%E3%83%87%E3%83%AB%E3%82%92%E5%AD%A6%E7%BF%92%E3%81%99%E3%82%8B">係り受けの解析</a>を見てください。</p>
-<h3 id="エラー-7"><a class="header" href="#エラー-7">エラー</a></h3>
+<h3 id="エラー-8"><a class="header" href="#エラー-8">エラー</a></h3>
 <p>受け付けない設定は <code>InvalidArg</code> のエラーで、ファイルを読む前に出します。別の辞書の・区切りの無い区切りのモデルファイルも同じです。読めない・書けないファイルと、学習できない学習データは <code>GenericFailure</code> のエラーです。</p>
 <h3 id="出力-2"><a class="header" href="#出力-2">出力</a></h3>
 <p>コマンドが表示する要約を、標準エラーに書きます。区切りの学習では、最適化の反復ごとの行も標準エラーに書きます。</p>
@@ -14051,7 +14057,7 @@ tokenizer = builder.build
 </tbody></table>
 </div>
 <p>各設定の意味は、コマンドの同じ名前のオプションと同じです。<a href="lindera-ruby/../lindera-dependency/chunking.html#%E3%83%A2%E3%83%87%E3%83%AB%E3%82%92%E5%AD%A6%E7%BF%92%E3%81%99%E3%82%8B">区切り</a>と<a href="lindera-ruby/../lindera-dependency/parsing.html#%E3%83%A2%E3%83%87%E3%83%AB%E3%82%92%E5%AD%A6%E7%BF%92%E3%81%99%E3%82%8B">係り受けの解析</a>を見てください。</p>
-<h3 id="エラー-8"><a class="header" href="#エラー-8">エラー</a></h3>
+<h3 id="エラー-9"><a class="header" href="#エラー-9">エラー</a></h3>
 <p>受け付けない名前は <code>ArgumentError</code>、範囲の外の数は <code>RangeError</code> で、ファイルを読む前に出します。別の辞書の・区切りの無い区切りのモデルファイルも <code>ArgumentError</code> です。読めない・書けないファイルと、学習できない学習データは <code>RuntimeError</code> です。</p>
 <h3 id="出力-3"><a class="header" href="#出力-3">出力</a></h3>
 <p>コマンドが表示する要約を、標準エラーに書きます。区切りの学習では、最適化の反復ごとの行も標準エラーに書きます。</p>
@@ -15228,7 +15234,7 @@ $tokenizer = $builder-&gt;build();
 </tbody></table>
 </div>
 <p>各設定の意味は、コマンドの同じ名前のオプションと同じです。<a href="lindera-php/../lindera-dependency/chunking.html#%E3%83%A2%E3%83%87%E3%83%AB%E3%82%92%E5%AD%A6%E7%BF%92%E3%81%99%E3%82%8B">区切り</a>と<a href="lindera-php/../lindera-dependency/parsing.html#%E3%83%A2%E3%83%87%E3%83%AB%E3%82%92%E5%AD%A6%E7%BF%92%E3%81%99%E3%82%8B">係り受けの解析</a>を見てください。</p>
-<h3 id="エラー-9"><a class="header" href="#エラー-9">エラー</a></h3>
+<h3 id="エラー-10"><a class="header" href="#エラー-10">エラー</a></h3>
 <p>エラーはすべて <code>ValueError</code> です。受け付けない設定（ファイルを読む前に出す）、読めない・書けないファイル、別の辞書の・区切りの無い区切りのモデルファイル、学習できない学習データのどれでも同じです。</p>
 <h3 id="出力-4"><a class="header" href="#出力-4">出力</a></h3>
 <p>コマンドが表示する要約を、標準エラーに書きます。区切りの学習では、最適化の反復ごとの行も標準エラーに書きます。</p>

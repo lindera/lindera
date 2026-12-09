@@ -197,6 +197,12 @@
 [WARN  lindera_segmenter::segmenter] no sentence delimiter (\n, \t, 。, 、) found within 32768 bytes from offset 0; forcing a sentence boundary to bound lattice size (see https://github.com/lindera/lindera/issues/871)
 </code></pre>
 <p>環境変数 <code>RUST_LOG</code> で出すメッセージを選べ（たとえば <code>RUST_LOG=error</code> ならエラーだけ）、<code>RUST_LOG_STYLE=never</code> で色を消せます。<a href="../getting_started/environment_variables.html#rust_log">RUST_LOG</a> を参照してください。</p>
+<h2 id="エラー"><a class="header" href="#エラー">エラー</a></h2>
+<p>失敗したコマンドは、エラーを標準エラー出力に書き、終了コード 1 で終わります。1 行目は <code>Error: LinderaError { kind: &lt;種類&gt;, source: &lt;メッセージ&gt; }</code> で、エラーの種類と、その下のエラーのメッセージも含むメッセージです。たとえば、辞書のパスが存在しないときは次のとおりです：</p>
+<pre><code class="language-shell">% echo 東京 | lindera tokenize --dict /no/such/dictionary
+Error: LinderaError { kind: Parse, source: failed to build tokenizer: LinderaError(kind=Io, source=Dictionary path does not exist: /no/such/dictionary) }
+</code></pre>
+<p><code>Caused by:</code> の下には、メッセージに含まれない原因（Lindera のメッセージの下のシステムのエラーなど）を書き、複数あれば番号を付けます。メッセージにすでに含まれる原因は、もう一度は書きません。</p>
 <h2 id="標準出力に読み手がいないとき"><a class="header" href="#標準出力に読み手がいないとき">標準出力に読み手がいないとき</a></h2>
 <p>コマンドの標準出力を読むプログラムが先に終わると（<code>head</code> は欲しい行を読むと終わります）、コマンドは終了コード 0 で、メッセージを出さずに終わります。</p>
 <ul>

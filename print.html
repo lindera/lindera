@@ -958,11 +958,11 @@ let results = tokenizer.tokenize_nbest_with_lattice(text, &amp;mut lattice, 3, f
 </ul>
 <p>For example, with a <code>userdic.csv</code> whose first row lies inside IPADIC's matrix and whose second row has the left context ID 60000:</p>
 <pre><code class="language-text">$ echo 東京スカイツリーへ行く | lindera tokenize -d embedded://ipadic -u userdic.csv
-Error: LinderaError { kind: Args, source: LinderaError(kind=Parse, source=failed to build tokenizer: LinderaError(kind=Content, source=user dictionary line 2 (surface: '東京スカイツリー'): left context id 60000 is out of range for the connection matrix (matrix.def size 1316 1316; left context ids must be below 1316)))
+Error: LinderaError { kind: Parse, source: failed to build tokenizer: LinderaError(kind=Content, source=user dictionary line 2 (surface: '東京スカイツリー'): left context id 60000 is out of range for the connection matrix (matrix.def size 1316 1316; left context ids must be below 1316)) }
 </code></pre>
 <p>Otherwise the user dictionary is built without the system dictionary: a <code>.bin</code> that <code>lindera dictionary build --user</code> wrote without <code>--system-dict</code> or that a builder of the bindings wrote with metadata only (<code>build_user_dictionary</code> in Python and Ruby, <code>buildUserDictionary</code> in Node.js, <code>Lindera\Dictionary::buildUser</code> in PHP), or a user dictionary loaded with metadata only (<code>load_user_dictionary</code> in the Rust API, Python and Ruby, <code>loadUserDictionary</code> in Node.js, <code>Lindera\Dictionary::loadUser</code> in PHP, <code>loadUserDictionaryFromBytes</code> in WebAssembly). Its IDs are checked when the two dictionaries are combined: <code>Segmenter::try_new</code>, the configuration path, <code>lindera tokenize --user-dict</code>, and the <code>Tokenizer</code> constructors and builders of the language bindings return an error for the first entry outside the matrix. The error names the entry by its word id, which counts the rows from 0 in the order of their surfaces, and by its detail fields. The <code>.bin</code> built from the <code>userdic.csv</code> above gives:</p>
 <pre><code class="language-text">$ echo 東京スカイツリーへ行く | lindera tokenize -d embedded://ipadic -u user_dict/userdic.bin
-Error: LinderaError { kind: Args, source: LinderaError(kind=Parse, source=failed to build tokenizer: LinderaError(kind=Content, source=user dictionary entry 1 (名詞,固有名詞,一般,*,*,*,東京スカイツリー,トウキョウスカイツリー,トウキョウスカイツリー): left context id 60000 is out of range for the connection matrix (matrix.def size 1316 1316; left context ids must be below 1316)))
+Error: LinderaError { kind: Parse, source: failed to build tokenizer: LinderaError(kind=Content, source=user dictionary entry 1 (名詞,固有名詞,一般,*,*,*,東京スカイツリー,トウキョウスカイツリー,トウキョウスカイツリー): left context id 60000 is out of range for the connection matrix (matrix.def size 1316 1316; left context ids must be below 1316)) }
 </code></pre>
 <p><code>Segmenter::new</code> does not check the IDs: an entry outside the matrix then makes segmentation panic when the entry matches the input. Before v7.0.0, every path behaved this way. Simple entries are checked too; they get the context IDs that the <code>metadata.json</code> they are built with sets (<code>default_left_context_id</code> and <code>default_right_context_id</code>, 0 in every bundled dictionary).</p>
 <h2 id="rust-api-example-1"><a class="header" href="#rust-api-example-1">Rust API example</a></h2>
@@ -5208,6 +5208,12 @@ After building with an <code>embed-*</code> feature flag, use the <code>embedded
 [WARN  lindera_segmenter::segmenter] no sentence delimiter (\n, \t, 。, 、) found within 32768 bytes from offset 0; forcing a sentence boundary to bound lattice size (see https://github.com/lindera/lindera/issues/871)
 </code></pre>
 <p>The <code>RUST_LOG</code> environment variable selects the messages, for example <code>RUST_LOG=error</code> for errors only, and <code>RUST_LOG_STYLE=never</code> turns their colors off; see <a href="lindera-cli/../getting_started/environment_variables.html#rust_log">RUST_LOG</a>.</p>
+<h2 id="errors"><a class="header" href="#errors">Errors</a></h2>
+<p>A command that fails writes the error to standard error and ends with exit code 1. The first line is <code>Error: LinderaError { kind: &lt;kind&gt;, source: &lt;message&gt; }</code>, with the kind of the error and its message, which holds the messages of the errors under it. For example, for a dictionary path that does not exist:</p>
+<pre><code class="language-shell">% echo 東京 | lindera tokenize --dict /no/such/dictionary
+Error: LinderaError { kind: Parse, source: failed to build tokenizer: LinderaError(kind=Io, source=Dictionary path does not exist: /no/such/dictionary) }
+</code></pre>
+<p>Under <code>Caused by:</code> come the causes that the message does not hold, such as an error of the system under a message of Lindera, numbered when there are several. A cause that the message holds already is not written again.</p>
 <h2 id="when-standard-output-has-no-reader"><a class="header" href="#when-standard-output-has-no-reader">When standard output has no reader</a></h2>
 <p>When the program that reads the standard output of a command exits first, as <code>head</code> does once it has the lines it wants, the command ends quietly, with exit code 0 and no message:</p>
 <ul>
@@ -6327,7 +6333,7 @@ The API is experimental. It can change in a minor version of Lindera; <code>LIND
 <p>Every function follows the same rules, which the top of <code>lindera.h</code> repeats.</p>
 <h3 id="objects"><a class="header" href="#objects">Objects</a></h3>
 <p>An object (a dictionary, a user dictionary, a metadata, a schema, the definition of a field, a mode, a penalty, a builder, a tokenizer, a result, the settings of a training, those of the training of a chunker or of a parser, an error) is an opaque struct behind a pointer. A function that returns such a pointer, or stores one through its <code>out</code> argument, makes an object, which the caller frees with <code>lindera_&lt;type&gt;_free</code>: <code>lindera_dictionary_load</code> and <code>lindera_tokenizer_builder_build</code> make one, and so does a function that gives a copy, such as <code>lindera_mode_penalty</code> or <code>lindera_dictionary_metadata</code>. Freeing <code>NULL</code> does nothing. No other function takes the ownership of an argument: what a program made, it frees, once.</p>
-<h3 id="errors"><a class="header" href="#errors">Errors</a></h3>
+<h3 id="errors-1"><a class="header" href="#errors-1">Errors</a></h3>
 <p>A function that can fail returns a <code>LinderaStatus</code> and takes <code>LinderaError **error</code> as its last argument.</p>
 <div class="table-wrapper"><table><thead><tr><th>Status</th><th>Value</th><th>Meaning</th></tr></thead><tbody>
 <tr><td><code>LINDERA_STATUS_OK</code></td><td>0</td><td>The call succeeded</td></tr>
@@ -6651,7 +6657,7 @@ bool lindera_has_feature(const uint8_t *name, size_t name_len);
 <tr><td><code>lindera_has_feature</code></td><td>Whether the library was built with a feature: <code>"train"</code>, <code>"dependency"</code>, <code>"embed-&lt;dictionary&gt;"</code> or <code>"embed-dependency-&lt;dictionary&gt;"</code>. <code>false</code> for a name that is no feature</td></tr>
 </tbody></table>
 </div>
-<h2 id="errors-1"><a class="header" href="#errors-1">Errors</a></h2>
+<h2 id="errors-2"><a class="header" href="#errors-2">Errors</a></h2>
 <pre><code class="language-c">void lindera_error_free(LinderaError *error);
 LinderaStatus lindera_error_status(const LinderaError *error);
 LinderaStr lindera_error_message(const LinderaError *error);
@@ -8082,7 +8088,7 @@ The binding is experimental, as the C API it calls is (<a href="./lindera-c.html
 <p>A <code>Dictionary</code>, a <code>UserDictionary</code>, a <code>Tokenizer</code> and a <code>TokenizerBuilder</code> hold memory of the library, which <code>Close</code> frees. One that is no longer reachable is freed when the garbage collector finds it, but a program that makes many of them closes them. A call on an object after its <code>Close</code> fails with <code>ErrClosed</code>, and a second <code>Close</code> does nothing.</p>
 <p>A <code>Metadata</code> and a <code>Schema</code> hold little, and have no <code>Close</code>: they are freed when they are no longer reachable.</p>
 <p>The tokens of a result are Go values. Their strings are parts of one copy of the bytes of the result, so a string that is kept keeps the bytes of its text alive; <code>strings.Clone</code> makes a string that stands alone.</p>
-<h3 id="errors-2"><a class="header" href="#errors-2">Errors</a></h3>
+<h3 id="errors-3"><a class="header" href="#errors-3">Errors</a></h3>
 <p>A failure of the library is an <code>*Error</code>, with the kind of the failure (<code>Kind</code>) and a message (<code>Message</code>). Each kind has an error that <code>errors.Is</code> tells it by:</p>
 <div class="table-wrapper"><table><thead><tr><th>Kind</th><th>Error</th><th>Meaning</th></tr></thead><tbody>
 <tr><td><code>KindInvalidArgument</code></td><td><code>ErrInvalidArgument</code></td><td>An argument is not valid</td></tr>
@@ -9202,7 +9208,7 @@ The binding is experimental, as the C API it calls is (<a href="./lindera-c.html
 <p>The tokens of a result are .NET values: the result of the library is freed before <code>Tokenize</code> returns. The details of a token (<code>Details</code>) are made strings when they are first read; until then the token keeps the bytes of the tokens of its text, which the tokens of one call share.</p>
 <h3 id="offsets"><a class="header" href="#offsets">Offsets</a></h3>
 <p><code>Start</code> and <code>End</code> of a token are indexes of the .NET string (UTF-16 code units), and <code>ByteStart</code> and <code>ByteEnd</code> the offsets in its UTF-8, as the library gives them. <code>text[token.Start..token.End]</code> is the range of the token in the text that was tokenized, which is its surface unless a filter rewrote the surface (lowercase, normalization, readings). A character filter that replaced a range can make an offset fall inside a character: the start is then moved to the start of that character, and the end to its end.</p>
-<h3 id="errors-3"><a class="header" href="#errors-3">Errors</a></h3>
+<h3 id="errors-4"><a class="header" href="#errors-4">Errors</a></h3>
 <p>A failure of the library is a <code>LinderaException</code>, with the kind of the failure (<code>Kind</code>) and the message of the library (<code>Message</code>):</p>
 <div class="table-wrapper"><table><thead><tr><th>Kind</th><th>Meaning</th></tr></thead><tbody>
 <tr><td><code>InvalidArgument</code></td><td>An argument is not valid</td></tr>
@@ -10052,7 +10058,7 @@ The binding is experimental. It has what the C API has: it tokenizes (with a bui
 System.out.println(Lindera.version());
 System.out.println(Lindera.hasFeature("train"));
 </code></pre>
-<h3 id="errors-4"><a class="header" href="#errors-4">Errors</a></h3>
+<h3 id="errors-5"><a class="header" href="#errors-5">Errors</a></h3>
 <p>A failure of the library is a <code>LinderaException</code>, an unchecked exception with the kind of the failure (<code>kind()</code>) and the message of the library (<code>getMessage()</code>):</p>
 <div class="table-wrapper"><table><thead><tr><th>Kind</th><th>Meaning</th></tr></thead><tbody>
 <tr><td><code>INVALID_ARGUMENT</code></td><td>An argument is not valid</td></tr>
@@ -11896,7 +11902,7 @@ tokenizer = (
 </tbody></table>
 </div>
 <p>Each setting means what the option of the same name of the command means: see <a href="lindera-python/../lindera-dependency/chunking.html#training-a-model">Chunking</a> and <a href="lindera-python/../lindera-dependency/parsing.html#training-a-model">Parsing</a>.</p>
-<h3 id="errors-5"><a class="header" href="#errors-5">Errors</a></h3>
+<h3 id="errors-6"><a class="header" href="#errors-6">Errors</a></h3>
 <p>Every error is a <code>ValueError</code>: a setting that is not accepted, raised before any file is read, a file that cannot be read or written, the model file of a chunker for another dictionary or without a chunker, or training data that cannot be trained on.</p>
 <h3 id="output"><a class="header" href="#output">Output</a></h3>
 <p>The summary the command prints goes to the standard error, and so does a line an iteration of the optimizer of the chunker.</p>
@@ -11923,7 +11929,7 @@ tokenizer = (
 <li><a href="./lindera-nodejs/text_processing_pipeline.html">Text Processing Pipeline</a> -- Character filters and token filters</li>
 <li><a href="./lindera-nodejs/training.html">Training</a> -- Training custom CRF models and exporting dictionaries</li>
 </ul>
-<h2 id="errors-6"><a class="header" href="#errors-6">Errors</a></h2>
+<h2 id="errors-7"><a class="header" href="#errors-7">Errors</a></h2>
 <p>A function or method that fails throws an <code>Error</code>. Its <code>message</code> says what went wrong, and its <code>code</code> tells the kind of failure:</p>
 <div class="table-wrapper"><table><thead><tr><th><code>code</code></th><th>Failure</th><th>Example</th></tr></thead><tbody>
 <tr><td>The type expected, such as <code>StringExpected</code> or <code>ArrayExpected</code></td><td>An argument of another type</td><td><code>loadDictionary(123)</code>, <code>new Schema("a")</code></td></tr>
@@ -12992,7 +12998,7 @@ const tokenizer = new lindera.TokenizerBuilder()
 </tbody></table>
 </div>
 <p>Each setting means what the option of the same name of the command means: see <a href="lindera-nodejs/../lindera-dependency/chunking.html#training-a-model">Chunking</a> and <a href="lindera-nodejs/../lindera-dependency/parsing.html#training-a-model">Parsing</a>.</p>
-<h3 id="errors-7"><a class="header" href="#errors-7">Errors</a></h3>
+<h3 id="errors-8"><a class="header" href="#errors-8">Errors</a></h3>
 <p>A setting that is not accepted is an <code>InvalidArg</code> error, raised before any file is read, and so is the model file of a chunker for another dictionary or without a chunker. A file that cannot be read or written, or training data that cannot be trained on, is a <code>GenericFailure</code> error.</p>
 <h3 id="output-1"><a class="header" href="#output-1">Output</a></h3>
 <p>The summary the command prints goes to the standard error, and so does a line an iteration of the optimizer of the chunker.</p>
@@ -14086,7 +14092,7 @@ tokenizer = builder.build
 </tbody></table>
 </div>
 <p>Each setting means what the option of the same name of the command means: see <a href="lindera-ruby/../lindera-dependency/chunking.html#training-a-model">Chunking</a> and <a href="lindera-ruby/../lindera-dependency/parsing.html#training-a-model">Parsing</a>.</p>
-<h3 id="errors-8"><a class="header" href="#errors-8">Errors</a></h3>
+<h3 id="errors-9"><a class="header" href="#errors-9">Errors</a></h3>
 <p>A name that is not accepted is an <code>ArgumentError</code> and a number outside its range a <code>RangeError</code>, raised before any file is read; the model file of a chunker for another dictionary or without a chunker is an <code>ArgumentError</code> too. A file that cannot be read or written, or training data that cannot be trained on, is a <code>RuntimeError</code>.</p>
 <h3 id="output-2"><a class="header" href="#output-2">Output</a></h3>
 <p>The summary the command prints goes to the standard error, and so does a line an iteration of the optimizer of the chunker.</p>
@@ -15321,7 +15327,7 @@ $tokenizer = $builder-&gt;build();
 </tbody></table>
 </div>
 <p>Each setting means what the option of the same name of the command means: see <a href="lindera-php/../lindera-dependency/chunking.html#training-a-model">Chunking</a> and <a href="lindera-php/../lindera-dependency/parsing.html#training-a-model">Parsing</a>.</p>
-<h3 id="errors-9"><a class="header" href="#errors-9">Errors</a></h3>
+<h3 id="errors-10"><a class="header" href="#errors-10">Errors</a></h3>
 <p>Every error is a <code>ValueError</code>: a setting that is not accepted, thrown before any file is read, a file that cannot be read or written, the model file of a chunker for another dictionary or without a chunker, or training data that cannot be trained on.</p>
 <h3 id="output-3"><a class="header" href="#output-3">Output</a></h3>
 <p>The summary the command prints goes to the standard error, and so does a line an iteration of the optimizer of the chunker.</p>

@@ -197,6 +197,12 @@
 [WARN  lindera_segmenter::segmenter] no sentence delimiter (\n, \t, 。, 、) found within 32768 bytes from offset 0; forcing a sentence boundary to bound lattice size (see https://github.com/lindera/lindera/issues/871)
 </code></pre>
 <p>The <code>RUST_LOG</code> environment variable selects the messages, for example <code>RUST_LOG=error</code> for errors only, and <code>RUST_LOG_STYLE=never</code> turns their colors off; see <a href="../getting_started/environment_variables.html#rust_log">RUST_LOG</a>.</p>
+<h2 id="errors"><a class="header" href="#errors">Errors</a></h2>
+<p>A command that fails writes the error to standard error and ends with exit code 1. The first line is <code>Error: LinderaError { kind: &lt;kind&gt;, source: &lt;message&gt; }</code>, with the kind of the error and its message, which holds the messages of the errors under it. For example, for a dictionary path that does not exist:</p>
+<pre><code class="language-shell">% echo 東京 | lindera tokenize --dict /no/such/dictionary
+Error: LinderaError { kind: Parse, source: failed to build tokenizer: LinderaError(kind=Io, source=Dictionary path does not exist: /no/such/dictionary) }
+</code></pre>
+<p>Under <code>Caused by:</code> come the causes that the message does not hold, such as an error of the system under a message of Lindera, numbered when there are several. A cause that the message holds already is not written again.</p>
 <h2 id="when-standard-output-has-no-reader"><a class="header" href="#when-standard-output-has-no-reader">When standard output has no reader</a></h2>
 <p>When the program that reads the standard output of a command exits first, as <code>head</code> does once it has the lines it wants, the command ends quietly, with exit code 0 and no message:</p>
 <ul>
