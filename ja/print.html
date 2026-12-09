@@ -857,8 +857,9 @@ echo "関西国際空港限定トートバッグ" | lindera tokenize --dict embe
 feature 付きでビルドする必要があります（例:
 <code>cargo install lindera-cli --features=embed-ipadic</code>）。デフォルトビルドの
 <code>lindera-cli</code> はどの <code>embed-*</code> feature も有効化していないため、
-<code>embed-*</code> feature なしで <code>--dict embedded://ipadic</code> を指定すると
-<code>Invalid dictionary scheme: embedded</code> エラーになります。</p>
+<code>embed-*</code> feature なしで <code>--dict embedded://ipadic</code> を指定すると、埋め込む
+feature と、そのビルドが埋め込んでいる辞書を挙げたエラーになります
+（<code>embedded://ipadic: this build does not embed ipadic, which the feature embed-ipadic embeds, and this build embeds no dictionary; load a built dictionary from its directory instead, such as one of a release</code>）。</p>
 </blockquote>
 <h2 id="n-bestトークナイズ"><a class="header" href="#n-bestトークナイズ">N-Bestトークナイズ</a></h2>
 <p>N-Bestトークナイズは、総パスコスト順（低コスト = より良い分割）に上位N件のトークナイズ候補を列挙します。最良の結果が曖昧な場合や、入力テキストの代替解釈を探索したい場合に有用です。</p>

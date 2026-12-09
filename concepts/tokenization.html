@@ -217,8 +217,9 @@ The <code>embedded://</code> scheme requires <code>lindera-cli</code> to be buil
 corresponding <code>embed-*</code> feature (e.g.
 <code>cargo install lindera-cli --features=embed-ipadic</code>). A default build of
 <code>lindera-cli</code> does not enable any <code>embed-*</code> feature, and passing
-<code>--dict embedded://ipadic</code> without it fails with
-<code>Invalid dictionary scheme: embedded</code>.</p>
+<code>--dict embedded://ipadic</code> without it fails with an error that names the
+feature and the dictionaries the build embeds:
+<code>embedded://ipadic: this build does not embed ipadic, which the feature embed-ipadic embeds, and this build embeds no dictionary; load a built dictionary from its directory instead, such as one of a release</code>.</p>
 </blockquote>
 <h2 id="n-best-tokenization"><a class="header" href="#n-best-tokenization">N-Best tokenization</a></h2>
 <p>N-Best tokenization enumerates the top N tokenization candidates ordered by total path cost (lower cost = better segmentation). This is useful when the best result is ambiguous, or when you want to explore alternative interpretations of the input text.</p>
