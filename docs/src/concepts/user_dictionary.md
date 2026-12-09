@@ -43,14 +43,14 @@ For example, with a `userdic.csv` whose first row lies inside IPADIC's matrix an
 
 ```text
 $ echo 東京スカイツリーへ行く | lindera tokenize -d embedded://ipadic -u userdic.csv
-Error: LinderaError { kind: Args, source: LinderaError(kind=Parse, source=failed to build tokenizer: LinderaError(kind=Content, source=user dictionary line 2 (surface: '東京スカイツリー'): left context id 60000 is out of range for the connection matrix (matrix.def size 1316 1316; left context ids must be below 1316)))
+Error: LinderaError { kind: Parse, source: failed to build tokenizer: LinderaError(kind=Content, source=user dictionary line 2 (surface: '東京スカイツリー'): left context id 60000 is out of range for the connection matrix (matrix.def size 1316 1316; left context ids must be below 1316)) }
 ```
 
 Otherwise the user dictionary is built without the system dictionary: a `.bin` that `lindera dictionary build --user` wrote without `--system-dict` or that a builder of the bindings wrote with metadata only (`build_user_dictionary` in Python and Ruby, `buildUserDictionary` in Node.js, `Lindera\Dictionary::buildUser` in PHP), or a user dictionary loaded with metadata only (`load_user_dictionary` in the Rust API, Python and Ruby, `loadUserDictionary` in Node.js, `Lindera\Dictionary::loadUser` in PHP, `loadUserDictionaryFromBytes` in WebAssembly). Its IDs are checked when the two dictionaries are combined: `Segmenter::try_new`, the configuration path, `lindera tokenize --user-dict`, and the `Tokenizer` constructors and builders of the language bindings return an error for the first entry outside the matrix. The error names the entry by its word id, which counts the rows from 0 in the order of their surfaces, and by its detail fields. The `.bin` built from the `userdic.csv` above gives:
 
 ```text
 $ echo 東京スカイツリーへ行く | lindera tokenize -d embedded://ipadic -u user_dict/userdic.bin
-Error: LinderaError { kind: Args, source: LinderaError(kind=Parse, source=failed to build tokenizer: LinderaError(kind=Content, source=user dictionary entry 1 (名詞,固有名詞,一般,*,*,*,東京スカイツリー,トウキョウスカイツリー,トウキョウスカイツリー): left context id 60000 is out of range for the connection matrix (matrix.def size 1316 1316; left context ids must be below 1316)))
+Error: LinderaError { kind: Parse, source: failed to build tokenizer: LinderaError(kind=Content, source=user dictionary entry 1 (名詞,固有名詞,一般,*,*,*,東京スカイツリー,トウキョウスカイツリー,トウキョウスカイツリー): left context id 60000 is out of range for the connection matrix (matrix.def size 1316 1316; left context ids must be below 1316)) }
 ```
 
 `Segmenter::new` does not check the IDs: an entry outside the matrix then makes segmentation panic when the entry matches the input. Before v7.0.0, every path behaved this way. Simple entries are checked too; they get the context IDs that the `metadata.json` they are built with sets (`default_left_context_id` and `default_right_context_id`, 0 in every bundled dictionary).

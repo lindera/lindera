@@ -642,6 +642,35 @@ fn tokenize_rejects_a_dictionary_name() {
     );
 }
 
+/// An error of the tokenizer is written once, with the kind the library
+/// gives it, and the command exits with 1: the command does not wrap it in
+/// one of its own, whose `Caused by:` wrote the message again (#1621).
+/// `embedded://nosuch` fails whatever the build embeds.
+#[test]
+fn an_error_of_the_tokenizer_is_written_once() {
+    let output = lindera()
+        .args(["tokenize", "--dict", "embedded://nosuch"])
+        .write_stdin("東京\n")
+        .output()
+        .unwrap();
+    assert_eq!(output.status.code(), Some(1));
+    let stderr = String::from_utf8(output.stderr).unwrap();
+    assert!(
+        stderr.starts_with(
+            "Error: LinderaError { kind: Parse, source: failed to build tokenizer: \
+             LinderaError(kind=Dictionary, source=embedded://nosuch: no dictionary is named nosuch;"
+        ),
+        "got: {stderr}"
+    );
+    assert_eq!(
+        stderr.matches("no dictionary is named nosuch").count(),
+        1,
+        "got: {stderr}"
+    );
+    assert!(!stderr.contains("Caused by"), "got: {stderr}");
+    assert!(stderr.ends_with(") }\n"), "got: {stderr}");
+}
+
 /// `--system-dict` takes what `--dict` takes, so a dictionary name fails in
 /// the same way, before the user dictionary is built (#1303).
 #[test]
