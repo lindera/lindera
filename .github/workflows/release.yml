@@ -959,7 +959,8 @@ jobs:
   # fail it; macOS installs into an empty GEM_HOME. Both use a current Ruby and
   # the latest stable Rust, so the documented minimums (Ruby 3.1, Rust 1.89)
   # are not tested. It is the one test that cannot run before a publish job;
-  # PyPI, npm and RubyGems are published only after every leg passes (#1413).
+  # PyPI, npm, RubyGems, nuget.org, Maven Central and the tag of the Go module
+  # are published only after every leg passes (#1413, #1615).
   test-ruby-gem:
     name: Test Ruby gem install (${{ matrix.platform.name }})
     needs: [build-ruby-gem, publish-crates]
@@ -1933,13 +1934,14 @@ jobs:
   publish-lindera-go:
     name: Publish the Go module
     # The tag of the Go module lindera-go, lindera-go/v<version>, on the
-    # commit of the release, once the release is public: the module is used
-    # with the archives of the C library on the release page. The module
-    # proxy keeps a version once it has served it, so the tag is made here,
-    # after everything else of the release has passed, and never moved
+    # commit of the release. The module is used with the archives of the C
+    # library on the release page, which is public by then. The module proxy
+    # keeps a version once it has served it, so the tag is made with the
+    # packages of the other registries, once the crates are published and
+    # the gem installs from them (test-ruby-gem, #1615), and never moved
     # (scripts/tag_lindera_go.sh). The tag does not start this workflow,
     # which runs on the tags v*.*.* alone.
-    needs: [publish-release]
+    needs: [test-ruby-gem]
     runs-on: ubuntu-latest
     timeout-minutes: 30
     if: ${{ startsWith(github.ref, 'refs/tags/') }}
@@ -2020,13 +2022,15 @@ jobs:
 
   publish-nuget:
     name: Publish to nuget.org
-    # The package of package-lindera-dotnet, once the release is public: the
-    # package has the libraries of the archives of the release, and nuget.org
-    # keeps a version once it has it (a version can be unlisted, not
-    # deleted). The key is a temporary one that nuget.org gives through
-    # Trusted Publishing, for the profile in the repository variable
-    # NUGET_USER: no key is stored in the secrets.
-    needs: [publish-release]
+    # The package of package-lindera-dotnet, which has the libraries of the
+    # archives of the release. nuget.org keeps a version once it has it (a
+    # version can be unlisted, not deleted), so the package is pushed with
+    # the packages of the other registries, once the crates are published
+    # and the gem installs from them (test-ruby-gem, #1615). The key is a
+    # temporary one that nuget.org gives through Trusted Publishing, for the
+    # profile in the repository variable NUGET_USER: no key is stored in the
+    # secrets.
+    needs: [test-ruby-gem]
     runs-on: ubuntu-latest
     timeout-minutes: 45
     if: ${{ startsWith(github.ref, 'refs/tags/') }}
@@ -2138,12 +2142,14 @@ jobs:
 
   publish-maven-central:
     name: Publish to Maven Central
-    # The release of package-lindera-java, once the release is public: the
-    # jar has the libraries of the release, and Maven Central keeps a version
-    # once it has it (it cannot be removed). The files are signed and
-    # uploaded as they were checked (scripts/publish_lindera_java.sh), with
-    # the user token of the Central Portal and the key in the secrets.
-    needs: [publish-release]
+    # The release of package-lindera-java, whose jar has the libraries of the
+    # release. Maven Central keeps a version once it has it (it cannot be
+    # removed), so the jar is published with the packages of the other
+    # registries, once the crates are published and the gem installs from
+    # them (test-ruby-gem, #1615). The files are signed and uploaded as they
+    # were checked (scripts/publish_lindera_java.sh), with the user token of
+    # the Central Portal and the key in the secrets.
+    needs: [test-ruby-gem]
     runs-on: ubuntu-latest
     timeout-minutes: 75
     if: ${{ startsWith(github.ref, 'refs/tags/') }}
