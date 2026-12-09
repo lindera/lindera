@@ -82,6 +82,75 @@ pub use lindera_dictionary::viterbi::{Lattice, WordId};
 pub type DictionaryConfig = Value;
 pub type UserDictionaryConfig = Value;
 
+/// A dictionary that a feature `embed-<name>` embeds, and whether this build
+/// has it.
+#[derive(Debug, Clone, Copy)]
+struct EmbeddableDictionary {
+    /// The name in `embedded://<name>`, as the crate of the dictionary gives
+    /// it (`DICTIONARY_NAME`).
+    name: &'static str,
+    /// The feature that embeds it.
+    feature: &'static str,
+    /// Whether this build has the feature.
+    embedded: bool,
+}
+
+/// The dictionaries a build can embed, in the order of [`DictionaryKind`].
+/// The names are known without the features, which a build without them
+/// needs to say what `embedded://<name>` asks for (#1618).
+const EMBEDDABLE_DICTIONARIES: [EmbeddableDictionary; 10] = [
+    EmbeddableDictionary {
+        name: "ipadic",
+        feature: "embed-ipadic",
+        embedded: cfg!(feature = "embed-ipadic"),
+    },
+    EmbeddableDictionary {
+        name: "ipadic-neologd",
+        feature: "embed-ipadic-neologd",
+        embedded: cfg!(feature = "embed-ipadic-neologd"),
+    },
+    EmbeddableDictionary {
+        name: "unidic",
+        feature: "embed-unidic",
+        embedded: cfg!(feature = "embed-unidic"),
+    },
+    EmbeddableDictionary {
+        name: "unidic-cwj",
+        feature: "embed-unidic-cwj",
+        embedded: cfg!(feature = "embed-unidic-cwj"),
+    },
+    EmbeddableDictionary {
+        name: "unidic-csj",
+        feature: "embed-unidic-csj",
+        embedded: cfg!(feature = "embed-unidic-csj"),
+    },
+    EmbeddableDictionary {
+        name: "sudachidict",
+        feature: "embed-sudachidict",
+        embedded: cfg!(feature = "embed-sudachidict"),
+    },
+    EmbeddableDictionary {
+        name: "jumandic",
+        feature: "embed-jumandic",
+        embedded: cfg!(feature = "embed-jumandic"),
+    },
+    EmbeddableDictionary {
+        name: "ko-dic",
+        feature: "embed-ko-dic",
+        embedded: cfg!(feature = "embed-ko-dic"),
+    },
+    EmbeddableDictionary {
+        name: "cc-cedict",
+        feature: "embed-cc-cedict",
+        embedded: cfg!(feature = "embed-cc-cedict"),
+    },
+    EmbeddableDictionary {
+        name: "jieba",
+        feature: "embed-jieba",
+        embedded: cfg!(feature = "embed-jieba"),
+    },
+];
+
 #[derive(Debug, Clone, EnumIter, Deserialize, Serialize, PartialEq, Eq)]
 pub enum DictionaryScheme {
     #[cfg(any(
@@ -141,10 +210,69 @@ impl FromStr for DictionaryScheme {
             ))]
             "embedded" => Ok(DictionaryScheme::Embedded),
             "file" => Ok(DictionaryScheme::File),
-            _ => Err(LinderaErrorKind::Dictionary
-                .with_error(anyhow::anyhow!("Invalid dictionary scheme: {input}"))),
+            _ => Err(LinderaErrorKind::Dictionary.with_error(anyhow::anyhow!(
+                "Invalid dictionary scheme: {input}; a dictionary is embedded://<name>, file://<path> or a path"
+            ))),
         }
     }
+}
+
+/// The scheme of a dictionary URI. `embedded` in a build without an
+/// embedded dictionary fails as the dictionary it names does
+/// ([`embedded_dictionary_error`]), not as a scheme that does not exist.
+fn dictionary_scheme(uri: &Url) -> LinderaResult<DictionaryScheme> {
+    DictionaryScheme::from_str(uri.scheme()).map_err(|err| {
+        if uri.scheme() == "embedded" {
+            embedded_dictionary_error(uri.host_str().unwrap_or(""))
+        } else {
+            err
+        }
+    })
+}
+
+/// The error of `embedded://<name>` when this build cannot load it: the
+/// build does not embed the dictionary, and the error names the feature that
+/// embeds it, or no dictionary has the name, and the error lists those that
+/// do. Either way it says which dictionaries the build embeds. The kind is
+/// [`LinderaErrorKind::Dictionary`], as for a dictionary that cannot be
+/// loaded.
+fn embedded_dictionary_error(name: &str) -> LinderaError {
+    let embedded: Vec<&str> = EMBEDDABLE_DICTIONARIES
+        .iter()
+        .filter(|dictionary| dictionary.embedded)
+        .map(|dictionary| dictionary.name)
+        .collect();
+    let this_build = if embedded.is_empty() {
+        "this build embeds no dictionary".to_string()
+    } else {
+        format!("this build embeds {}", embedded.join(", "))
+    };
+    let message = match EMBEDDABLE_DICTIONARIES
+        .iter()
+        .find(|dictionary| dictionary.name == name)
+    {
+        Some(dictionary) => format!(
+            "embedded://{name}: this build does not embed {name}, which the feature {} embeds, and {this_build}; load a built dictionary from its directory instead, such as one of a release",
+            dictionary.feature
+        ),
+        None => format!(
+            "embedded://{name}: no dictionary is named {name}; the dictionaries a build can embed are {}, and {this_build}",
+            EMBEDDABLE_DICTIONARIES
+                .iter()
+                .map(|dictionary| dictionary.name)
+                .collect::<Vec<_>>()
+                .join(", ")
+        ),
+    };
+    LinderaErrorKind::Dictionary.with_error(anyhow::anyhow!(message))
+}
+
+/// The error of `embedded://` for a user dictionary, which is never
+/// embedded, whatever the build embeds.
+fn embedded_user_dictionary_error(uri: &Url) -> LinderaError {
+    LinderaErrorKind::Dictionary.with_error(anyhow::anyhow!(
+        "{uri}: a user dictionary is not embedded; give the path of its CSV file or of the user dictionary built from it"
+    ))
 }
 
 #[derive(Debug, Clone, EnumIter, Deserialize, Serialize, PartialEq, Eq)]
@@ -289,8 +417,7 @@ impl FromStr for DictionaryKind {
         if input == JIEBA_DICTIONARY_NAME {
             return Ok(DictionaryKind::Jieba);
         }
-        Err(LinderaErrorKind::Dictionary
-            .with_error(anyhow::anyhow!("Invalid dictionary kind: {input}")))
+        Err(embedded_dictionary_error(input))
     }
 }
 
@@ -421,10 +548,7 @@ pub fn load_dictionary_with_options(uri: &str, use_mmap: bool) -> LinderaResult<
         match Url::parse(uri) {
             Ok(parsed_uri) => {
                 // Parse the URI and return the appropriate dictionary
-                let scheme = DictionaryScheme::from_str(parsed_uri.scheme()).map_err(|err| {
-                    LinderaErrorKind::Dictionary
-                        .with_error(anyhow::anyhow!("Invalid dictionary scheme: {err}"))
-                })?;
+                let scheme = dictionary_scheme(&parsed_uri)?;
 
                 match scheme {
                     #[cfg(any(
@@ -440,8 +564,7 @@ pub fn load_dictionary_with_options(uri: &str, use_mmap: bool) -> LinderaResult<
                         feature = "embed-jieba",
                     ))]
                     DictionaryScheme::Embedded => {
-                        let kind = DictionaryKind::from_str(parsed_uri.host_str().unwrap_or(""))
-                            .map_err(|err| LinderaErrorKind::Dictionary.with_error(err))?;
+                        let kind = DictionaryKind::from_str(parsed_uri.host_str().unwrap_or(""))?;
 
                         // Load the embedded dictionary
                         load_embedded_dictionary(kind)
@@ -600,11 +723,12 @@ fn load_user_dictionary_with(
     let path = if uri.contains("://") {
         match Url::parse(uri) {
             Ok(parsed_uri) => {
-                // Parse the URI and return the appropriate dictionary
-                let scheme = DictionaryScheme::from_str(parsed_uri.scheme()).map_err(|err| {
-                    LinderaErrorKind::Dictionary
-                        .with_error(anyhow::anyhow!("Invalid dictionary scheme: {err}"))
-                })?;
+                // A user dictionary is never embedded, so `embedded://` fails
+                // the same way in every build.
+                if parsed_uri.scheme() == "embedded" {
+                    return Err(embedded_user_dictionary_error(&parsed_uri));
+                }
+                let scheme = DictionaryScheme::from_str(parsed_uri.scheme())?;
 
                 match scheme {
                     DictionaryScheme::File => {
@@ -640,10 +764,8 @@ fn load_user_dictionary_with(
                         feature = "embed-cc-cedict",
                         feature = "embed-jieba",
                     ))]
-                    _ => {
-                        // Unsupported dictionary scheme
-                        return Err(LinderaErrorKind::Dictionary
-                            .with_error(anyhow::anyhow!("Unsupported dictionary scheme")));
+                    DictionaryScheme::Embedded => {
+                        return Err(embedded_user_dictionary_error(&parsed_uri));
                     }
                 }
             }
@@ -677,6 +799,157 @@ fn load_user_dictionary_with(
 
 #[cfg(test)]
 mod tests {
+    /// The errors of a URI whose dictionary this build cannot load: an
+    /// embedded dictionary the build does not have, a name that is no
+    /// dictionary, a scheme that is unknown, and an embedded user dictionary
+    /// (#1618). Each runs with and without an `embed-*` feature.
+    mod uri_errors {
+        use crate::dictionary::{
+            EMBEDDABLE_DICTIONARIES, Metadata, load_dictionary, load_user_dictionary,
+        };
+        use crate::error::LinderaErrorKind;
+
+        fn dictionary_error(uri: &str) -> (LinderaErrorKind, String) {
+            match load_dictionary(uri) {
+                Ok(_) => panic!("{uri} was loaded"),
+                Err(err) => (err.kind(), err.to_string()),
+            }
+        }
+
+        fn user_dictionary_error(uri: &str) -> (LinderaErrorKind, String) {
+            match load_user_dictionary(uri, &Metadata::default()) {
+                Ok(_) => panic!("{uri} was loaded"),
+                Err(err) => (err.kind(), err.to_string()),
+            }
+        }
+
+        /// The dictionaries this build embeds, as the error lists them.
+        fn embedded_here() -> String {
+            let names: Vec<&str> = EMBEDDABLE_DICTIONARIES
+                .iter()
+                .filter(|dictionary| dictionary.embedded)
+                .map(|dictionary| dictionary.name)
+                .collect();
+            if names.is_empty() {
+                "embeds no dictionary".to_string()
+            } else {
+                format!("embeds {}", names.join(", "))
+            }
+        }
+
+        /// A dictionary the build does not embed: the error names it, the
+        /// feature that embeds it, the dictionaries of the build, and the
+        /// other way to load one, once.
+        #[test]
+        fn an_embedded_dictionary_the_build_does_not_have_names_its_feature() {
+            let Some(missing) = EMBEDDABLE_DICTIONARIES
+                .iter()
+                .find(|dictionary| !dictionary.embedded)
+            else {
+                return; // a build with every dictionary embedded
+            };
+            let uri = format!("embedded://{}", missing.name);
+            let (kind, message) = dictionary_error(&uri);
+            assert_eq!(kind, LinderaErrorKind::Dictionary, "{message}");
+            assert!(
+                message.contains(&format!("does not embed {}", missing.name)),
+                "{message}"
+            );
+            assert!(message.contains(missing.feature), "{message}");
+            assert!(message.contains(&embedded_here()), "{message}");
+            assert!(message.contains("from its directory"), "{message}");
+            assert_eq!(message.matches(&uri).count(), 1, "{message}");
+            assert!(!message.contains("Invalid dictionary scheme"), "{message}");
+        }
+
+        /// A name that is no dictionary: the error lists the ones that a
+        /// build can embed.
+        #[test]
+        fn a_name_that_is_no_dictionary_lists_the_dictionaries() {
+            let (kind, message) = dictionary_error("embedded://nosuch");
+            assert_eq!(kind, LinderaErrorKind::Dictionary, "{message}");
+            assert!(
+                message.contains("no dictionary is named nosuch"),
+                "{message}"
+            );
+            for dictionary in EMBEDDABLE_DICTIONARIES {
+                assert!(message.contains(dictionary.name), "{message}");
+            }
+            assert!(message.contains(&embedded_here()), "{message}");
+        }
+
+        /// An unknown scheme fails as one, once, with the forms a dictionary
+        /// can be given in.
+        #[test]
+        fn an_unknown_scheme_fails_once() {
+            let (kind, message) = dictionary_error("nosuch://ipadic");
+            assert_eq!(kind, LinderaErrorKind::Dictionary, "{message}");
+            assert_eq!(
+                message.matches("Invalid dictionary scheme: nosuch").count(),
+                1,
+                "{message}"
+            );
+            assert!(message.contains("embedded://<name>"), "{message}");
+        }
+
+        /// A user dictionary is never embedded, whatever the build embeds.
+        #[test]
+        fn an_embedded_user_dictionary_fails_in_every_build() {
+            let (kind, message) = user_dictionary_error("embedded://ipadic");
+            assert_eq!(kind, LinderaErrorKind::Dictionary, "{message}");
+            assert!(
+                message.contains("a user dictionary is not embedded"),
+                "{message}"
+            );
+            assert!(!message.contains("Invalid dictionary scheme"), "{message}");
+        }
+
+        /// Each row of the table is the name the crate of the dictionary
+        /// gives, when its feature is on, and the rows that say embedded are
+        /// the dictionaries `DictionaryKind` knows.
+        #[test]
+        fn the_table_follows_the_dictionary_crates() {
+            let embedded: Vec<&str> = EMBEDDABLE_DICTIONARIES
+                .iter()
+                .filter(|dictionary| dictionary.embedded)
+                .map(|dictionary| dictionary.name)
+                .collect();
+            let kinds: Vec<String> = crate::dictionary::DictionaryKind::contained_variants()
+                .iter()
+                .map(|kind| kind.as_str().to_string())
+                .collect();
+            assert_eq!(embedded, kinds);
+            for dictionary in EMBEDDABLE_DICTIONARIES {
+                assert_eq!(
+                    dictionary.feature,
+                    format!("embed-{}", dictionary.name),
+                    "{}",
+                    dictionary.name
+                );
+            }
+            #[cfg(feature = "embed-ipadic")]
+            assert!(embedded.contains(&lindera_ipadic::DICTIONARY_NAME));
+            #[cfg(feature = "embed-ipadic-neologd")]
+            assert!(embedded.contains(&lindera_ipadic_neologd::DICTIONARY_NAME));
+            #[cfg(feature = "embed-unidic")]
+            assert!(embedded.contains(&lindera_unidic::DICTIONARY_NAME));
+            #[cfg(feature = "embed-unidic-cwj")]
+            assert!(embedded.contains(&lindera_unidic_cwj::DICTIONARY_NAME));
+            #[cfg(feature = "embed-unidic-csj")]
+            assert!(embedded.contains(&lindera_unidic_csj::DICTIONARY_NAME));
+            #[cfg(feature = "embed-sudachidict")]
+            assert!(embedded.contains(&lindera_sudachidict::DICTIONARY_NAME));
+            #[cfg(feature = "embed-jumandic")]
+            assert!(embedded.contains(&lindera_jumandic::DICTIONARY_NAME));
+            #[cfg(feature = "embed-ko-dic")]
+            assert!(embedded.contains(&lindera_ko_dic::DICTIONARY_NAME));
+            #[cfg(feature = "embed-cc-cedict")]
+            assert!(embedded.contains(&lindera_cc_cedict::DICTIONARY_NAME));
+            #[cfg(feature = "embed-jieba")]
+            assert!(embedded.contains(&lindera_jieba::DICTIONARY_NAME));
+        }
+    }
+
     #[cfg(feature = "embed-ipadic")]
     mod ipadic {
         use std::borrow::Cow;
