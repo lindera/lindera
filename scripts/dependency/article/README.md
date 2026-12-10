@@ -191,7 +191,7 @@ checks them against the answers of GSD test and PUD (the lattice files of
 
 | Script | What it gives |
 | --- | --- |
-| `text_mining/run_text_mining.sh` | Every number of the chapter: the text of each category (`make_lines.py`) with the count of its characters and of 容疑, the pairs of the program of the article (`count_pairs.py`, laid out by ruff), the sentences and the relations (`who_did_what.py`), the pairs frequent in one category (`category_pairs.py`), the pairs of the parser and of the nearest later verb (`pair_methods.py`, `methods_summary.py`), their accuracy against the answers with the sign test (`pair_accuracy.py`), the 30 relations read by hand (`sample_relations.py`, with the answers in `judged/sample30.txt`), and the six sentences the program counts badly |
+| `text_mining/run_text_mining.sh` | Every number of the chapter: the text of each category (`make_lines.py`) with the count of its characters and of 容疑, the pairs of the program of the article (`count_pairs.py`, laid out by ruff), the sentences and the relations (`who_did_what.py`), the pairs frequent in one category (`category_pairs.py`), the pairs of the parser and of the nearest later verb (`pair_methods.py`, `methods_summary.py`), their accuracy against the answers with the sign test (`pair_accuracy.py`), the 30 relations that Claude judged (`sample_relations.py`, with its answers in `judged/sample30.txt`), and the six sentences the program counts badly |
 
 ```shell
 A=scripts/dependency/article
@@ -210,12 +210,15 @@ that the numbers need, three in `search/wikinews/` and one in `text_mining/`:
 - `search/wikinews/left_out.txt`: the 144 queries, made from sentences of the
   articles, that a reading left out because they do not read as a sentence or
   say something else than the sentence;
-- `search/wikinews/judged/`: the answers of the two blind readings of the
+- `search/wikinews/judged/`: Claude's answers in the two blind readings of the
   sheets of `compound_search.py` (a line for each query of the sheet: its
   number and `x`, `y`, `b` for both or `n` for neither);
-- `text_mining/judged/sample30.txt`: the answers of the reading of the 30
-  relations of `sample_relations.py` (a line for each: its number and `right`
-  or `wrong`, whether the relation depends on the bunsetsu it should).
+- `text_mining/judged/sample30.txt`: Claude's answers on the 30 relations of
+  `sample_relations.py` (a line for each: its number and `right` or `wrong`,
+  whether the relation depends on the bunsetsu it should).
+
+Claude, not the author of the article, made these judgments, as the article
+says.
 
 The titles and the queries are made from the Japanese Wikinews
 (<https://ja.wikinews.org/>), under CC BY 4.0. UD Japanese-GSD is under
