@@ -191,7 +191,7 @@ checks them against the answers of GSD test and PUD (the lattice files of
 
 | Script | What it gives |
 | --- | --- |
-| `text_mining/run_text_mining.sh` | Every number of the chapter: the text of each category (`make_lines.py`) with the count of its characters and of 容疑, the pairs of the program of the article (`count_pairs.py`, laid out by ruff), the sentences and the relations (`who_did_what.py`), the pairs frequent in one category (`category_pairs.py`), the pairs of the parser and of the nearest later verb (`pair_methods.py`, `methods_summary.py`), their accuracy against the answers with the sign test (`pair_accuracy.py`), the 30 relations that Claude judged (`sample_relations.py`, with its answers in `judged/sample30.txt`), and the six sentences the program counts badly |
+| `text_mining/run_text_mining.sh` | Every number of the chapter: the text of each category (`make_lines.py`) with the count of its characters and of 容疑, the pairs of the program of the article (`count_pairs.py`, laid out by ruff) with the count of those whose verb is passive, the sentences, the relations, who did what for three verbs and the triples (`who_did_what.py`), the pairs frequent in one category (`category_pairs.py`), the pairs of the parser and of the nearest later verb (`pair_methods.py`, `methods_summary.py`), their accuracy against the answers with the sign test (`pair_accuracy.py`), the 30 relations that Claude judged (`sample_relations.py`, with its answers in `judged/sample30.txt`), and the six sentences the program counts badly |
 
 ```shell
 A=scripts/dependency/article

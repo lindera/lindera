@@ -5,9 +5,11 @@
 #   chapter: the articles without the ones in two categories, the characters
 #   (not the line breaks), the times 容疑 is in the articles on incidents
 # - count/: the pairs of the program of the article (count_pairs.py) for each
-#   category
-# - relations/: who_did_what.py for each category (the sentences, and the
-#   relations that category_pairs.py counts into category_pairs.out)
+#   category, and the count of the pairs and of those whose verb is passive
+# - relations/: who_did_what.py for each category (the sentences; who did what
+#   for each verb of WORDS, the table of the article for 逮捕 in the articles
+#   on incidents and for 呼びかける and 発令 in those on weather; the triples;
+#   and the relations that category_pairs.py counts into category_pairs.out)
 # - methods/: the pairs of the parser and of the nearest later verb
 #   (pair_methods.py), which methods_summary.py counts into methods_summary.out
 # - pair_accuracy.out: the pairs against the answers of GSD test and PUD
@@ -33,6 +35,7 @@ dict=$release/dictionaries/ipadic
 model=$release/dictionaries/dependency-ipadic/dependency.model
 mkdir -p "$out/count" "$out/relations" "$out/methods"
 step() { echo "$1 rc=$2"; }
+WORDS="逮捕 呼びかける 発令"
 
 "$python" -I -B "$here/make_lines.py" "$articles" "$out/lines"
 step make_lines $?
@@ -46,11 +49,13 @@ for file in "$out"/lines/*.txt; do
     step "count_pairs $name" $?
     "$python" -I -B "$here/pair_methods.py" "$dict" "$model" < "$file" > "$out/methods/$name.tsv"
     step "pair_methods $name" $?
-    "$python" -I -B "$here/who_did_what.py" "$dict" "$model" "$out/relations/$name" "$articles/$name"/*.txt \
-        < /dev/null > "$out/relations/$name.out"
+    echo "$WORDS" | "$python" -I -B "$here/who_did_what.py" "$dict" "$model" "$out/relations/$name" \
+        "$articles/$name"/*.txt > "$out/relations/$name.out"
     step "who_did_what $name" $?
 done
 echo "sentences: $(head -q -n 1 "$out"/relations/*.out | sed -E 's/.*sentences ([0-9]+);.*/\1/' | paste -sd+ - | bc)"
+echo "pairs: $(cat "$out"/count/*.txt | awk '{ n += $1 } END { print n }')," \
+    "of them with a passive verb: $(grep -h '(される)$' "$out"/count/*.txt | awk '{ n += $1 } END { print n }')"
 
 "$python" -I -B "$here/category_pairs.py" "$out/relations" 5 0.7 > "$out/category_pairs.out"
 step category_pairs $?
