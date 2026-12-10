@@ -532,7 +532,7 @@ LINDERA_BUILD_DICTIONARY_CACHE_DIR = "/path/to/cache"
 <li>The crate has no <code>prebuilt.json</code>, as when it is built from this repository (a checkout or a git dependency) rather than from crates.io.</li>
 </ul>
 <p>In the first three cases, the build script says why in a warning, such as:</p>
-<pre><code class="language-text">warning: lindera-ipadic@7.4.0: building the ipadic dictionary from source, because LINDERA_BUILD_DICTIONARY_FROM_SOURCE is set
+<pre><code class="language-text">warning: lindera-ipadic@7.4.1: building the ipadic dictionary from source, because LINDERA_BUILD_DICTIONARY_FROM_SOURCE is set
 </code></pre>
 <p>Cargo shows these warnings for a dictionary crate built from a path, such as a checkout of this repository; for one from crates.io, it shows them only when the build fails or runs with <code>cargo build -vv</code>. Changing the variable, or <code>prebuilt.json</code>, reruns the build script. Builds with <code>DOCS_RS</code> set build neither: they use dummy dictionaries (see <code>DOCS_RS</code> below).</p>
 <pre><code class="language-shell">LINDERA_BUILD_DICTIONARY_FROM_SOURCE=1 cargo build --features=embed-ipadic
@@ -545,7 +545,7 @@ LINDERA_BUILD_DICTIONARY_CACHE_DIR = "/path/to/cache"
 </tbody></table>
 </div>
 <p>For IPADIC, with the variables set to <code>https://mirror.example/lindera-releases</code> and <code>https://mirror.example/lindera-dev</code>, the build downloads one of these:</p>
-<pre><code class="language-text">https://mirror.example/lindera-releases/v7.4.0/lindera-ipadic-7.4.0.zip
+<pre><code class="language-text">https://mirror.example/lindera-releases/v7.4.1/lindera-ipadic-7.4.1.zip
 https://mirror.example/lindera-dev/mecab-ipadic-2.7.0-20250920.tar.gz
 </code></pre>
 <p>A mirror thus keeps the files at the paths they have on the original host: an Artifactory remote repository that proxies <code>https://github.com/lindera/lindera/releases/download</code> serves the published dictionaries, and one that proxies <code>https://lindera.dev</code> serves the source archives. The source archives of UniDic, UniDic CWJ, UniDic CSJ, ko-dic and the JUMAN dictionary do not come from lindera.dev: a mirror that builds them from source serves NINJAL's <code>unidic-mecab-2.1.2_src.zip</code>, <code>unidic-cwj-202512_full.zip</code> and <code>unidic-csj-202512_full.zip</code>, Bitbucket's <code>mecab-ko-dic-2.1.1-20180720.tar.gz</code>, and GitHub's archive of the repository of MeCab as <code>mecab-61b90ba6e669dc2d7d533d4a80d206f3b31d52b1.tar.gz</code> (GitHub serves it as <code>61b90ba6e669dc2d7d533d4a80d206f3b31d52b1.tar.gz</code>), at the same base, under those file names. lindera.dev has a <code>mecab-ko-dic-2.1.1-20180720.tar.gz</code> too, the one v6 builds from: it holds the same release repacked but fails the SHA-256 check, so the mirror serves Bitbucket's in its place. A build downloads the published dictionary by default and the source archive only when it builds from source (see <a href="getting_started/environment_variables.html#lindera_build_dictionary_from_source"><code>LINDERA_BUILD_DICTIONARY_FROM_SOURCE</code></a>), which can also happen without <code>LINDERA_BUILD_DICTIONARY_FROM_SOURCE</code>; a build that must not reach the original hosts sets both variables.</p>
@@ -570,7 +570,7 @@ cargo build --features=embed-unidic
 </code></pre>
 <p>Only the build scripts read it: <code>lindera dictionary build</code> takes the histogram from its <code>--context-id-freq</code> option, and the functions of the bindings that build a dictionary take it as an optional argument, <code>context_id_freq</code> (<code>contextIdFreq</code> in Node.js). Changing the variable, or the file it names, reruns the build script, and the cache of <code>LINDERA_BUILD_DICTIONARY_CACHE_DIR</code> compares the histogram's contents. With the variable set, the build script builds the dictionary from source rather than downloading the published one (see <a href="getting_started/environment_variables.html#lindera_build_dictionary_from_source"><code>LINDERA_BUILD_DICTIONARY_FROM_SOURCE</code></a>).</p>
 <p><code>LINDERA_CTX_FREQ_FILE</code>, the name of this variable up to v6, still works until v8.0.0, with a deprecation warning:</p>
-<pre><code class="language-text">warning: lindera-ko-dic@7.4.0: LINDERA_CTX_FREQ_FILE is deprecated and will be removed in v8.0.0; set LINDERA_BUILD_CONTEXT_ID_FREQ_FILE instead
+<pre><code class="language-text">warning: lindera-ko-dic@7.4.1: LINDERA_CTX_FREQ_FILE is deprecated and will be removed in v8.0.0; set LINDERA_BUILD_CONTEXT_ID_FREQ_FILE instead
 </code></pre>
 <p>When both are set, <code>LINDERA_BUILD_CONTEXT_ID_FREQ_FILE</code> is used, and the warning says that <code>LINDERA_CTX_FREQ_FILE</code> is ignored. Cargo shows these warnings for a dictionary crate built from a path, such as a checkout of this repository; for one from crates.io, it shows them only when the build fails or runs with <code>cargo build -vv</code>.</p>
 <h3 id="lindera_build_dependency_model_ipadic_file"><a class="header" href="#lindera_build_dependency_model_ipadic_file">LINDERA_BUILD_DEPENDENCY_MODEL_IPADIC_FILE</a></h3>
@@ -5741,8 +5741,8 @@ Error: LinderaError { kind: Args, source: token filter `length:{min}`: the argum
 </code></pre>
 <pre><code class="language-text">Skipped /home/user/.local/share/lindera/dictionaries/6.2.0: not a dictionary (no metadata.json) and not a model (no model.json)
 NAME    VERSION  STATUS  DICT
-ipadic  7.4.0    ok      embedded://ipadic
-ipadic  7.4.0    ok      /home/user/.local/share/lindera/dictionaries/ipadic
+ipadic  7.4.1    ok      embedded://ipadic
+ipadic  7.4.1    ok      /home/user/.local/share/lindera/dictionaries/ipadic
 </code></pre>
 <p>The table, on stdout, has one dictionary per line: the embedded dictionaries first, then the subdirectories of the dictionaries directory, by name.</p>
 <ul>
@@ -5766,7 +5766,7 @@ ipadic  7.4.0    ok      /home/user/.local/share/lindera/dictionaries/ipadic
 <h4 id="download-usage"><a class="header" href="#download-usage">Download usage</a></h4>
 <pre><code class="language-shell">% lindera dictionary download ipadic
 </code></pre>
-<pre><code class="language-text">Downloading https://github.com/lindera/lindera/releases/download/v7.4.0/lindera-ipadic-7.4.0.zip
+<pre><code class="language-text">Downloading https://github.com/lindera/lindera/releases/download/v7.4.1/lindera-ipadic-7.4.1.zip
 Downloaded dictionary 'ipadic'
 /home/user/.local/share/lindera/dictionaries/ipadic
 </code></pre>
@@ -6181,7 +6181,7 @@ echo "彼は赤い花を見た。" | lindera dependency parse --model "$MODEL" -
 <pre><code class="language-shell">% lindera dependency list
 </code></pre>
 <pre><code class="language-text">DICTIONARY  VERSION  STATUS  MODEL
-ipadic      7.4.0    ok      /home/user/.local/share/lindera/dictionaries/dependency-ipadic/dependency.model
+ipadic      7.4.1    ok      /home/user/.local/share/lindera/dictionaries/dependency-ipadic/dependency.model
 </code></pre>
 <ul>
 <li>
@@ -15936,7 +15936,7 @@ const dict = loadDictionary("embedded://ipadic");
 </ul>
 <pre><code class="language-javascript">import { version } from 'lindera-wasm';
 
-console.log(version()); // e.g., "7.4.0"
+console.log(version()); // e.g., "7.4.1"
 </code></pre>
 <h2 id="utility-classes"><a class="header" href="#utility-classes">Utility Classes</a></h2>
 <h3 id="mode-5"><a class="header" href="#mode-5">Mode</a></h3>
@@ -22979,7 +22979,7 @@ model.write_dictionary(&amp;mut lex_out, &amp;mut conn_out, &amp;mut unk_out, &a
 <p>A Lindera release builds the ten official dictionaries (IPADIC, IPADIC NEologd, UniDic, UniDic CWJ, UniDic CSJ, SudachiDict, the JUMAN dictionary, ko-dic, CC-CEDICT and Jieba) from source and puts them on the page of its version, next to the binaries (<a href="https://github.com/lindera/lindera/issues/1362">#1362</a>). <code>lindera dictionary download</code> installs these archives, and an <code>embed-*</code> build of a dictionary crate from crates.io embeds its archive instead of building the dictionary from source (<a href="https://github.com/lindera/lindera/issues/1336">#1336</a>). This page describes what is published, how a build gets its dictionary, and the steps of a release.</p>
 <p>Only these ten dictionaries are published and embedded. A dictionary that a user builds is not embedded: it is built with <code>lindera dictionary build</code> and loaded from its directory at runtime.</p>
 <h2 id="what-is-published"><a class="header" href="#what-is-published">What is published</a></h2>
-<p>The release <code>v&lt;version&gt;</code> holds one archive per dictionary, <code>lindera-&lt;name&gt;-&lt;version&gt;.zip</code>, for example <code>lindera-ipadic-7.4.0.zip</code> in <code>v7.4.0</code>. The archive holds one directory named <code>lindera-&lt;name&gt;</code>, with the nine files that the dictionary crate embeds (<code>char_def.bin</code>, <code>matrix.mtx</code>, <code>dict.trie</code>, <code>dict.valsidx</code>, <code>dict.vals</code>, <code>dict.wordsidx</code>, <code>dict.words</code>, <code>unk.bin</code> and <code>metadata.json</code>) and the crate's <code>NOTICE.txt</code>. Its <code>metadata.json</code> names the release's version as <code>lindera_version</code>: <code>lindera dictionary download</code> takes an installed dictionary for current only when that equals the version of the CLI.</p>
+<p>The release <code>v&lt;version&gt;</code> holds one archive per dictionary, <code>lindera-&lt;name&gt;-&lt;version&gt;.zip</code>, for example <code>lindera-ipadic-7.4.1.zip</code> in <code>v7.4.1</code>. The archive holds one directory named <code>lindera-&lt;name&gt;</code>, with the nine files that the dictionary crate embeds (<code>char_def.bin</code>, <code>matrix.mtx</code>, <code>dict.trie</code>, <code>dict.valsidx</code>, <code>dict.vals</code>, <code>dict.wordsidx</code>, <code>dict.words</code>, <code>unk.bin</code> and <code>metadata.json</code>) and the crate's <code>NOTICE.txt</code>. Its <code>metadata.json</code> names the release's version as <code>lindera_version</code>: <code>lindera dictionary download</code> takes an installed dictionary for current only when that equals the version of the CLI.</p>
 <p>The <code>build-dictionary</code> job of <code>release.yml</code> builds the archives on the tag. The dictionary crates published on crates.io pin them, so a release's archives are never replaced or deleted.</p>
 <h2 id="how-a-build-gets-its-dictionary"><a class="header" href="#how-a-build-gets-its-dictionary">How a build gets its dictionary</a></h2>
 <p>A dictionary crate published on crates.io has a <code>prebuilt.json</code> next to its <code>metadata.json</code>, which the release writes just before it publishes the crate:</p>
@@ -22987,7 +22987,7 @@ model.write_dictionary(&amp;mut lex_out, &amp;mut conn_out, &amp;mut unk_out, &a
   "key": "lindera-ipadic",
   "format_version": 3,
   "base_url": "https://github.com/lindera/lindera/releases/download",
-  "path": "v7.4.0/lindera-ipadic-7.4.0.zip",
+  "path": "v7.4.1/lindera-ipadic-7.4.1.zip",
   "sha256": "&lt;SHA-256 of the archive&gt;"
 }
 </code></pre>
