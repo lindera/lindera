@@ -1676,6 +1676,54 @@ jobs:
           gpg --batch --import <<< "$MAVEN_GPG_PRIVATE_KEY"
           scripts/publish_lindera_java.sh "$RUNNER_TEMP/repository" "$VERSION" USER_MANAGED drop
 
+  # A try of the release workflow (workflow_dispatch) logs in to nuget.org as
+  # publish-nuget does, with Trusted Publishing, so that the policy on
+  # nuget.org and the repository variable NUGET_USER are checked before a tag
+  # (#1632). It pushes nothing: a version on nuget.org cannot be deleted. The
+  # key that the login gives is masked by NuGet/login and lasts a short while;
+  # only a push would show that it may push the package Lindera. Without
+  # NUGET_USER, the job says so and does nothing.
+  try-nuget-login:
+    name: Try the login to nuget.org
+    if: ${{ github.event_name == 'workflow_dispatch' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    # The OIDC token of the run, which the login exchanges for the key. The
+    # job checks out nothing.
+    permissions:
+      id-token: write
+    steps:
+      - name: Look for the user
+        id: user
+        env:
+          NUGET_USER: ${{ vars.NUGET_USER }}
+        run: |
+          if [ -z "$NUGET_USER" ]; then
+            echo "::notice::The variable NUGET_USER is not set: the login to nuget.org is not tried."
+            echo "set=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "set=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Log in to nuget.org
+        id: login
+        if: ${{ steps.user.outputs.set == 'true' }}
+        uses: NuGet/login@v1
+        with:
+          user: ${{ vars.NUGET_USER }}
+
+      - name: Check the key
+        if: ${{ steps.user.outputs.set == 'true' }}
+        env:
+          NUGET_API_KEY: ${{ steps.login.outputs.NUGET_API_KEY }}
+          NUGET_USER: ${{ vars.NUGET_USER }}
+        run: |
+          if [ -z "$NUGET_API_KEY" ]; then
+            echo "::error::nuget.org gave no key for ${NUGET_USER}."
+            exit 1
+          fi
+          echo "nuget.org gave a key for ${NUGET_USER}; nothing is pushed."
+
   build-dependency-model:
     name: Build the dependency model (${{ matrix.dictionary }})
     needs: [test-lindera-dependency, build-dictionary]
