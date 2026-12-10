@@ -11,7 +11,7 @@
     <GenerateDocumentationFile>true</GenerateDocumentationFile>
 
     <!-- The version of Lindera: scripts/bump-up-version.sh writes it. -->
-    <Version>7.4.0</Version>
+    <Version>7.4.1</Version>
 
     <PackageId>Lindera</PackageId>
     <Authors>Minoru Osuka</Authors>

@@ -6,7 +6,7 @@ Only these ten dictionaries are published and embedded. A dictionary that a user
 
 ## What is published
 
-The release `v<version>` holds one archive per dictionary, `lindera-<name>-<version>.zip`, for example `lindera-ipadic-7.4.0.zip` in `v7.4.0`. The archive holds one directory named `lindera-<name>`, with the nine files that the dictionary crate embeds (`char_def.bin`, `matrix.mtx`, `dict.trie`, `dict.valsidx`, `dict.vals`, `dict.wordsidx`, `dict.words`, `unk.bin` and `metadata.json`) and the crate's `NOTICE.txt`. Its `metadata.json` names the release's version as `lindera_version`: `lindera dictionary download` takes an installed dictionary for current only when that equals the version of the CLI.
+The release `v<version>` holds one archive per dictionary, `lindera-<name>-<version>.zip`, for example `lindera-ipadic-7.4.1.zip` in `v7.4.1`. The archive holds one directory named `lindera-<name>`, with the nine files that the dictionary crate embeds (`char_def.bin`, `matrix.mtx`, `dict.trie`, `dict.valsidx`, `dict.vals`, `dict.wordsidx`, `dict.words`, `unk.bin` and `metadata.json`) and the crate's `NOTICE.txt`. Its `metadata.json` names the release's version as `lindera_version`: `lindera dictionary download` takes an installed dictionary for current only when that equals the version of the CLI.
 
 The `build-dictionary` job of `release.yml` builds the archives on the tag. The dictionary crates published on crates.io pin them, so a release's archives are never replaced or deleted.
 
@@ -19,7 +19,7 @@ A dictionary crate published on crates.io has a `prebuilt.json` next to its `met
   "key": "lindera-ipadic",
   "format_version": 3,
   "base_url": "https://github.com/lindera/lindera/releases/download",
-  "path": "v7.4.0/lindera-ipadic-7.4.0.zip",
+  "path": "v7.4.1/lindera-ipadic-7.4.1.zip",
   "sha256": "<SHA-256 of the archive>"
 }
 ```
