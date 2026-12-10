@@ -88,7 +88,7 @@ A panic inside the library does not leave it: the function returns `LINDERA_STAT
 | Name | What it is |
 | --- | --- |
 | `LINDERA_VERSION_MAJOR`, `_MINOR`, `_PATCH` | The version of Lindera the header belongs to |
-| `lindera_version()` | The version of the library, as text (`"7.3.0"`) |
+| `lindera_version()` | The version of the library, as text (for example `"1.2.3"`) |
 | `lindera_version_number()` | The same as a number: `major * 10000 + minor * 100 + patch` |
 | `LINDERA_ABI_VERSION` | The version of the binary interface the header describes |
 | `lindera_abi_version()` | The version of the binary interface of the library |

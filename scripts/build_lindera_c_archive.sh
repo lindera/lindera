@@ -13,7 +13,7 @@
 #   scripts/build_lindera_c_archive.sh <target> <version> <output dir>
 #
 # Example:
-#   scripts/build_lindera_c_archive.sh x86_64-unknown-linux-gnu 7.3.0 dist
+#   scripts/build_lindera_c_archive.sh x86_64-unknown-linux-gnu 1.2.3 dist
 #
 # Writes <output dir>/lindera-c-<target>-<version>.zip, which holds one
 # directory of that name:

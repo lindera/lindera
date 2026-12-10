@@ -7,7 +7,7 @@
 #   scripts/tag_lindera_go.sh <version> <commit> [<remote>]
 #
 # Example:
-#   scripts/tag_lindera_go.sh 7.4.0 "$GITHUB_SHA"
+#   scripts/tag_lindera_go.sh 1.2.3 "$GITHUB_SHA"
 #
 # The go command finds the versions of a module in a subdirectory by the
 # tags <subdirectory>/v<version>, and the module proxy keeps a version once

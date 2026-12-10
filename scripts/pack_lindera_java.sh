@@ -9,7 +9,7 @@
 #   scripts/pack_lindera_java.sh <native dir> <version> <output dir>
 #
 # Example:
-#   scripts/pack_lindera_java.sh target/java-native 7.4.0 target/java-release
+#   scripts/pack_lindera_java.sh target/java-native 1.2.3 target/java-release
 #
 # <native dir> holds the libraries of the platforms, <os>-<arch>/<library>,
 # as scripts/build_lindera_java_library.sh writes them. Every platform of the

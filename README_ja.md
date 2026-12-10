@@ -33,7 +33,7 @@ cargo cinstall --release -p lindera-c --target-dir target/capi --prefix "$PWD/di
 
 ## Go バインディング
 
-Lindera は Go バインディングも提供しています。C の API を cgo で呼び出す Go のモジュールです。実験的なバインディングで、7.3.0 の次のリリースから、リリースごとのバージョンがあります:
+Lindera は Go バインディングも提供しています。C の API を cgo で呼び出す Go のモジュールです。実験的なバインディングで、7.4.0 から、リリースごとのバージョンがあります:
 
 ```bash
 go get github.com/lindera/lindera/lindera-go/v7
@@ -43,7 +43,7 @@ go get github.com/lindera/lindera/lindera-go/v7
 
 ## .NET バインディング
 
-Lindera は .NET バインディングも提供しています。C の API の上の NuGet のパッケージ `Lindera` で、Linux・macOS・Windows の x64 と arm64 のネイティブライブラリを持ちます。実験的なバインディングで、.NET 10 以降が必要です。7.3.0 の次のリリースから、リリースごとのバージョンがあります:
+Lindera は .NET バインディングも提供しています。C の API の上の NuGet のパッケージ `Lindera` で、Linux・macOS・Windows の x64 と arm64 のネイティブライブラリを持ちます。実験的なバインディングで、.NET 10 以降が必要です。7.4.0 から、リリースごとのバージョンがあります:
 
 ```bash
 dotnet add package Lindera
@@ -53,7 +53,7 @@ dotnet add package Lindera
 
 ## Java バインディング
 
-Lindera は Java バインディングも提供しています。Java、Kotlin などの JVM の言語から使う jar `dev.lindera:lindera` で、JNI を通して呼び出し、Linux・macOS・Windows の x86_64 と arm64 のネイティブライブラリを持ちます。実験的なバインディングで、Java 21 以降が必要です。7.3.0 の次のリリースから、リリースごとのバージョンが Maven Central にあります:
+Lindera は Java バインディングも提供しています。Java、Kotlin などの JVM の言語から使う jar `dev.lindera:lindera` で、JNI を通して呼び出し、Linux・macOS・Windows の x86_64 と arm64 のネイティブライブラリを持ちます。実験的なバインディングで、Java 21 以降が必要です。7.4.0 から、リリースごとのバージョンが Maven Central にあります:
 
 ```xml
 <dependency>

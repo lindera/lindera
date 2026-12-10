@@ -1375,7 +1375,7 @@ jobs:
       - name: Set up cbindgen and cargo-c
         uses: ./.github/actions/setup-lindera-c-tools
 
-      # The bare version (7.3.0), as in the names of the other assets.
+      # The bare version (1.2.3 for v1.2.3), as in the names of the other assets.
       - name: Get version
         id: get_version
         run: |
@@ -1951,7 +1951,7 @@ jobs:
       - name: Run checkout
         uses: actions/checkout@v7
 
-      # The version of the tag of the release, without its v (7.4.0), which
+      # The version of the tag of the release, without its v (1.2.3 for v1.2.3), which
       # the script compares with the version of the module.
       - name: Get version
         id: get_version
@@ -2049,7 +2049,7 @@ jobs:
         with:
           dotnet-version: 10.0.x
 
-      # The version of the tag of the release, without its v (7.4.0).
+      # The version of the tag of the release, without its v (1.2.3 for v1.2.3).
       - name: Get version
         id: get_version
         run: echo "version=${GITHUB_REF_NAME#v}" >> "$GITHUB_OUTPUT"
@@ -2167,7 +2167,7 @@ jobs:
           distribution: temurin
           java-version: '21'
 
-      # The version of the tag of the release, without its v (7.4.0).
+      # The version of the tag of the release, without its v (1.2.3 for v1.2.3).
       - name: Get version
         id: get_version
         run: echo "version=${GITHUB_REF_NAME#v}" >> "$GITHUB_OUTPUT"

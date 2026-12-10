@@ -88,7 +88,7 @@ if (status != LINDERA_STATUS_OK) {
 | 名前 | 内容 |
 | --- | --- |
 | `LINDERA_VERSION_MAJOR`、`_MINOR`、`_PATCH` | ヘッダーが属する Lindera のバージョン |
-| `lindera_version()` | ライブラリのバージョンのテキスト（`"7.3.0"`） |
+| `lindera_version()` | ライブラリのバージョンのテキスト（たとえば `"1.2.3"`） |
 | `lindera_version_number()` | 同じバージョンの数値。`major * 10000 + minor * 100 + patch` |
 | `LINDERA_ABI_VERSION` | ヘッダーが記述するバイナリインターフェースのバージョン |
 | `lindera_abi_version()` | ライブラリのバイナリインターフェースのバージョン |

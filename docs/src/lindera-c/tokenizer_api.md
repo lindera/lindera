@@ -15,8 +15,8 @@ bool lindera_has_feature(const uint8_t *name, size_t name_len);
 
 | Function | Returns |
 | --- | --- |
-| `lindera_version` | The version of Lindera, as static text that ends with a NUL (`"7.3.0"`) |
-| `lindera_version_number` | `major * 10000 + minor * 100 + patch` (70300 for 7.3.0) |
+| `lindera_version` | The version of Lindera, as static text that ends with a NUL (for example `"1.2.3"`) |
+| `lindera_version_number` | `major * 10000 + minor * 100 + patch` (10203 for 1.2.3) |
 | `lindera_abi_version` | The version of the binary interface of the library, to compare with `LINDERA_ABI_VERSION` |
 | `lindera_has_feature` | Whether the library was built with a feature: `"train"`, `"dependency"`, `"embed-<dictionary>"` or `"embed-dependency-<dictionary>"`. `false` for a name that is no feature |
 
