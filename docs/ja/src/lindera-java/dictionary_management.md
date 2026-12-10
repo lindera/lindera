@@ -39,8 +39,8 @@ try (Dictionary dictionary = Dictionary.load(output.toString());
 
 ```text
 connection_id_mapping UTF-8 13
-東京    名詞,固有名詞,地域,一般,*,*,東京,トウキョウ,トウキョウ
-都    名詞,一般,*,*,*,*,*,*,*
+東京	名詞,固有名詞,地域,一般,*,*,東京,トウキョウ,トウキョウ
+都	名詞,一般,*,*,*,*,*,*,*
 EOS
 ```
 
