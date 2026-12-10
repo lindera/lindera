@@ -186,8 +186,8 @@ uint32_t lindera_abi_version(void);
 bool lindera_has_feature(const uint8_t *name, size_t name_len);
 </code></pre>
 <div class="table-wrapper"><table><thead><tr><th>Function</th><th>Returns</th></tr></thead><tbody>
-<tr><td><code>lindera_version</code></td><td>The version of Lindera, as static text that ends with a NUL (<code>"7.3.0"</code>)</td></tr>
-<tr><td><code>lindera_version_number</code></td><td><code>major * 10000 + minor * 100 + patch</code> (70300 for 7.3.0)</td></tr>
+<tr><td><code>lindera_version</code></td><td>The version of Lindera, as static text that ends with a NUL (for example <code>"1.2.3"</code>)</td></tr>
+<tr><td><code>lindera_version_number</code></td><td><code>major * 10000 + minor * 100 + patch</code> (10203 for 1.2.3)</td></tr>
 <tr><td><code>lindera_abi_version</code></td><td>The version of the binary interface of the library, to compare with <code>LINDERA_ABI_VERSION</code></td></tr>
 <tr><td><code>lindera_has_feature</code></td><td>Whether the library was built with a feature: <code>"train"</code>, <code>"dependency"</code>, <code>"embed-&lt;dictionary&gt;"</code> or <code>"embed-dependency-&lt;dictionary&gt;"</code>. <code>false</code> for a name that is no feature</td></tr>
 </tbody></table>

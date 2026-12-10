@@ -186,8 +186,8 @@ uint32_t lindera_abi_version(void);
 bool lindera_has_feature(const uint8_t *name, size_t name_len);
 </code></pre>
 <div class="table-wrapper"><table><thead><tr><th>関数</th><th>戻り値</th></tr></thead><tbody>
-<tr><td><code>lindera_version</code></td><td>Lindera のバージョン。NUL で終わる静的なテキスト（<code>"7.3.0"</code>）</td></tr>
-<tr><td><code>lindera_version_number</code></td><td><code>major * 10000 + minor * 100 + patch</code>（7.3.0 なら 70300）</td></tr>
+<tr><td><code>lindera_version</code></td><td>Lindera のバージョン。NUL で終わる静的なテキスト（たとえば <code>"1.2.3"</code>）</td></tr>
+<tr><td><code>lindera_version_number</code></td><td><code>major * 10000 + minor * 100 + patch</code>（1.2.3 なら 10203）</td></tr>
 <tr><td><code>lindera_abi_version</code></td><td>ライブラリのバイナリインターフェースのバージョン。<code>LINDERA_ABI_VERSION</code> と比べる</td></tr>
 <tr><td><code>lindera_has_feature</code></td><td>ライブラリがその feature 付きでビルドされたか。<code>"train"</code>、<code>"dependency"</code>、<code>"embed-&lt;dictionary&gt;"</code>、<code>"embed-dependency-&lt;dictionary&gt;"</code>。feature でない名前には <code>false</code></td></tr>
 </tbody></table>
