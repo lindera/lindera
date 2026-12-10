@@ -1567,7 +1567,7 @@ dependencies = [
 
 [[package]]
 name = "lindera"
-version = "7.4.0"
+version = "7.4.1"
 dependencies = [
  "anyhow",
  "criterion",
@@ -1580,7 +1580,7 @@ dependencies = [
 
 [[package]]
 name = "lindera-analysis"
-version = "7.4.0"
+version = "7.4.1"
 dependencies = [
  "anyhow",
  "criterion",
@@ -1604,7 +1604,7 @@ dependencies = [
 
 [[package]]
 name = "lindera-binding"
-version = "7.4.0"
+version = "7.4.1"
 dependencies = [
  "criterion",
  "lindera",
@@ -1616,7 +1616,7 @@ dependencies = [
 
 [[package]]
 name = "lindera-c"
-version = "7.4.0"
+version = "7.4.1"
 dependencies = [
  "lindera",
  "lindera-binding",
@@ -1627,14 +1627,14 @@ dependencies = [
 
 [[package]]
 name = "lindera-cc-cedict"
-version = "7.4.0"
+version = "7.4.1"
 dependencies = [
  "lindera-dictionary",
 ]
 
 [[package]]
 name = "lindera-cli"
-version = "7.4.0"
+version = "7.4.1"
 dependencies = [
  "anyhow",
  "assert_cmd",
@@ -1655,7 +1655,7 @@ dependencies = [
 
 [[package]]
 name = "lindera-crf"
-version = "7.4.0"
+version = "7.4.1"
 dependencies = [
  "argmin",
  "argmin-math",
@@ -1665,7 +1665,7 @@ dependencies = [
 
 [[package]]
 name = "lindera-dependency"
-version = "7.4.0"
+version = "7.4.1"
 dependencies = [
  "lindera-crf",
  "lindera-dictionary",
@@ -1674,7 +1674,7 @@ dependencies = [
 
 [[package]]
 name = "lindera-dictionary"
-version = "7.4.0"
+version = "7.4.1"
 dependencies = [
  "anyhow",
  "byteorder",
@@ -1708,21 +1708,21 @@ dependencies = [
 
 [[package]]
 name = "lindera-ipadic"
-version = "7.4.0"
+version = "7.4.1"
 dependencies = [
  "lindera-dictionary",
 ]
 
 [[package]]
 name = "lindera-ipadic-neologd"
-version = "7.4.0"
+version = "7.4.1"
 dependencies = [
  "lindera-dictionary",
 ]
 
 [[package]]
 name = "lindera-java"
-version = "7.4.0"
+version = "7.4.1"
 dependencies = [
  "jni",
  "lindera",
@@ -1732,28 +1732,28 @@ dependencies = [
 
 [[package]]
 name = "lindera-jieba"
-version = "7.4.0"
+version = "7.4.1"
 dependencies = [
  "lindera-dictionary",
 ]
 
 [[package]]
 name = "lindera-jumandic"
-version = "7.4.0"
+version = "7.4.1"
 dependencies = [
  "lindera-dictionary",
 ]
 
 [[package]]
 name = "lindera-ko-dic"
-version = "7.4.0"
+version = "7.4.1"
 dependencies = [
  "lindera-dictionary",
 ]
 
 [[package]]
 name = "lindera-nodejs"
-version = "7.4.0"
+version = "7.4.1"
 dependencies = [
  "hashbrown 0.17.2",
  "lindera",
@@ -1770,7 +1770,7 @@ dependencies = [
 
 [[package]]
 name = "lindera-php"
-version = "7.4.0"
+version = "7.4.1"
 dependencies = [
  "ext-php-rs",
  "lindera",
@@ -1782,7 +1782,7 @@ dependencies = [
 
 [[package]]
 name = "lindera-python"
-version = "7.4.0"
+version = "7.4.1"
 dependencies = [
  "lindera",
  "lindera-binding",
@@ -1794,7 +1794,7 @@ dependencies = [
 
 [[package]]
 name = "lindera-ruby"
-version = "7.4.0"
+version = "7.4.1"
 dependencies = [
  "lindera",
  "lindera-binding",
@@ -1806,7 +1806,7 @@ dependencies = [
 
 [[package]]
 name = "lindera-segmenter"
-version = "7.4.0"
+version = "7.4.1"
 dependencies = [
  "anyhow",
  "lindera-cc-cedict",
@@ -1833,14 +1833,14 @@ dependencies = [
 
 [[package]]
 name = "lindera-sudachidict"
-version = "7.4.0"
+version = "7.4.1"
 dependencies = [
  "lindera-dictionary",
 ]
 
 [[package]]
 name = "lindera-trainer"
-version = "7.4.0"
+version = "7.4.1"
 dependencies = [
  "anyhow",
  "csv",
@@ -1857,28 +1857,28 @@ dependencies = [
 
 [[package]]
 name = "lindera-unidic"
-version = "7.4.0"
+version = "7.4.1"
 dependencies = [
  "lindera-dictionary",
 ]
 
 [[package]]
 name = "lindera-unidic-csj"
-version = "7.4.0"
+version = "7.4.1"
 dependencies = [
  "lindera-dictionary",
 ]
 
 [[package]]
 name = "lindera-unidic-cwj"
-version = "7.4.0"
+version = "7.4.1"
 dependencies = [
  "lindera-dictionary",
 ]
 
 [[package]]
 name = "lindera-wasm"
-version = "7.4.0"
+version = "7.4.1"
 dependencies = [
  "js-sys",
  "lindera",

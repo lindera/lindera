@@ -61,7 +61,7 @@
 /**
  * The patch version of Lindera this header belongs to.
  */
-#define LINDERA_VERSION_PATCH 0
+#define LINDERA_VERSION_PATCH 1
 
 /**
  * The version of the binary interface this header describes. A library
