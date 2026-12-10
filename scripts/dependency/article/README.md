@@ -1,8 +1,9 @@
 # Measurement scripts of the article on dependency parsing
 
 The scripts that give the numbers and the outputs of the article in Japanese
-「Lindera による日本語係り受け解析と、検索・テキストマイニングへの応用」
-(dependency parsing with Lindera, and its use in search and text mining).
+「Lindera による日本語係り受け解析と、全文検索・テキストマイニングへの応用」
+(dependency parsing with Lindera, and its use in full-text search and text
+mining).
 Like the scripts of `scripts/dependency/`, they are not part of the build, CI
 does not run them (it lints them), and they need data this repository does not
 hold. Unlike them, they also need the Python package `lindera` and, for some,
