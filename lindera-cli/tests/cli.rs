@@ -2487,8 +2487,7 @@ mod with_ipadic {
     // The three examples of "N-Best tokenization" in
     // docs/src/lindera-cli/commands.md and docs/ja/src/lindera-cli/commands.md
     // (#1113), run with the same flags. When one of these outputs changes,
-    // update both pages too; they align the details with spaces where the
-    // CLI writes a tab.
+    // update both pages too, with the tab the CLI writes (#1626).
 
     #[test]
     fn tokenize_nbest_documented_example() {

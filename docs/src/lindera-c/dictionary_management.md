@@ -147,8 +147,8 @@ Expected output:
 
 ```text
 connection_id_mapping: surface left_context_id right_context_id cost part_of_speech part_of_speech_subcategory_1 part_of_speech_subcategory_2 part_of_speech_subcategory_3 conjugation_type conjugation_form base_form reading pronunciation
-東京    名詞,固有名詞,地域,一般,*,*,東京,トウキョウ,トウキョウ
-都    名詞,一般,*,*,*,*,*,*,*
+東京	名詞,固有名詞,地域,一般,*,*,東京,トウキョウ,トウキョウ
+都	名詞,一般,*,*,*,*,*,*,*
 EOS
 ```
 

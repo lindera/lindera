@@ -52,6 +52,21 @@ jobs:
           fi
           [ "$status" -eq 1 ]
 
+      # The docs show the output of a tokenizer as the programs print it: the
+      # surface, a tab, then the details, so that a reader can compare the two
+      # (#1626). The pattern is a surface without spaces or commas, two or more
+      # spaces, then details with a comma, which matches no other line of the
+      # Markdown files. `git grep` exits as in the step above.
+      - name: Check the outputs of the tokenizers in the docs
+        run: |
+          status=0
+          git grep -nE '^[^[:space:],]+ {2,}[^[:space:]]*,' -- '*.md' || status=$?
+          if [ "$status" -eq 0 ]; then
+            echo "::error::Separate the surface and the details of an output with a tab, as the programs print them, not with spaces (#1626)."
+            exit 1
+          fi
+          [ "$status" -eq 1 ]
+
   detect-changes:
     name: Detect Changes
     runs-on: ubuntu-latest

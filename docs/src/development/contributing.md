@@ -97,6 +97,7 @@ Examples:
 ## Documentation
 
 - If your change affects user-facing documentation, update the relevant files in `docs/src/`.
+- Show the output of a tokenizer as the program writes it: the surface, a tab, then the details. CI fails on an output line of a Markdown file that separates them with spaces.
 - After editing Markdown files, verify there are no lint errors:
 
     ```bash
