@@ -10,7 +10,7 @@
 #
 # Examples:
 #   scripts/check_lindera_dotnet_package.sh \
-#     target/capi/dist/lindera-c-x86_64-unknown-linux-gnu-7.3.0.zip \
+#     target/capi/dist/lindera-c-x86_64-unknown-linux-gnu-1.2.3.zip \
 #     x86_64-unknown-linux-gnu \
 #     target/capi/archive-check/build/output/shared/built
 #   scripts/check_lindera_dotnet_package.sh target/capi/stage-dotnet x86_64-unknown-linux-gnu embedded://ipadic

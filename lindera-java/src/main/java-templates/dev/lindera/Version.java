@@ -6,7 +6,7 @@ package dev.lindera;
  * version is another.
  */
 final class Version {
-  /** The version, such as {@code 7.3.0}. */
+  /** The version, such as {@code 1.2.3}. */
   static final String VERSION = "${project.version}";
 
   private Version() {}

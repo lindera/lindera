@@ -15,8 +15,8 @@ bool lindera_has_feature(const uint8_t *name, size_t name_len);
 
 | 関数 | 戻り値 |
 | --- | --- |
-| `lindera_version` | Lindera のバージョン。NUL で終わる静的なテキスト（`"7.3.0"`） |
-| `lindera_version_number` | `major * 10000 + minor * 100 + patch`（7.3.0 なら 70300） |
+| `lindera_version` | Lindera のバージョン。NUL で終わる静的なテキスト（たとえば `"1.2.3"`） |
+| `lindera_version_number` | `major * 10000 + minor * 100 + patch`（1.2.3 なら 10203） |
 | `lindera_abi_version` | ライブラリのバイナリインターフェースのバージョン。`LINDERA_ABI_VERSION` と比べる |
 | `lindera_has_feature` | ライブラリがその feature 付きでビルドされたか。`"train"`、`"dependency"`、`"embed-<dictionary>"`、`"embed-dependency-<dictionary>"`。feature でない名前には `false` |
 

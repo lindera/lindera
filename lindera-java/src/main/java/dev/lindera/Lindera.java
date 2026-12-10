@@ -7,7 +7,7 @@ public final class Lindera {
   private Lindera() {}
 
   /**
-   * The version of the native library the program runs with, such as {@code 7.3.0}. It is the
+   * The version of the native library the program runs with, such as {@code 1.2.3}. It is the
    * version of the Java library: the native library of another version does not load.
    *
    * @return the version

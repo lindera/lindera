@@ -9,7 +9,7 @@
 #   scripts/pack_lindera_dotnet.sh <archives> <version> <output>
 #
 # Example:
-#   scripts/pack_lindera_dotnet.sh dist 7.4.0 target/dotnet-release
+#   scripts/pack_lindera_dotnet.sh dist 1.2.3 target/dotnet-release
 #
 # <archives> is a directory with the six archives of a release,
 # lindera-c-<target>-<version>.zip. <version> is the version of Lindera,

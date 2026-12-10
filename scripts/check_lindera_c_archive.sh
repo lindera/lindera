@@ -13,7 +13,7 @@
 #   scripts/check_lindera_c_archive.sh <archive> <target> <run|link>
 #
 # Example:
-#   scripts/check_lindera_c_archive.sh dist/lindera-c-x86_64-unknown-linux-gnu-7.3.0.zip x86_64-unknown-linux-gnu run
+#   scripts/check_lindera_c_archive.sh dist/lindera-c-x86_64-unknown-linux-gnu-1.2.3.zip x86_64-unknown-linux-gnu run
 #
 # `run` builds the examples and runs them. `link` builds them and does not
 # run them: for a target this machine cannot run (aarch64-pc-windows-msvc on

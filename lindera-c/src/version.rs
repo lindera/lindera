@@ -85,7 +85,7 @@ const FEATURES: [(&str, bool); 17] = [
 ];
 
 /// The version of Lindera, as text that ends with a NUL (for example
-/// `"7.3.0"`). The text is static.
+/// `"1.2.3"`). The text is static.
 #[unsafe(no_mangle)]
 pub extern "C" fn lindera_version() -> *const c_char {
     guard_or!(std::ptr::null(), {
@@ -94,7 +94,7 @@ pub extern "C" fn lindera_version() -> *const c_char {
 }
 
 /// The version of Lindera as one number: `major * 10000 + minor * 100 +
-/// patch` (70300 for 7.3.0), which is
+/// patch` (10203 for 1.2.3), which is
 /// `LINDERA_VERSION_MAJOR * 10000 + LINDERA_VERSION_MINOR * 100 +
 /// LINDERA_VERSION_PATCH` of the header the library was built with.
 #[unsafe(no_mangle)]

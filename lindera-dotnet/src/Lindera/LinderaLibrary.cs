@@ -12,7 +12,7 @@ public static class LinderaLibrary
     /// </summary>
     private static readonly Lazy<string?> Incompatibility = new(FindIncompatibility);
 
-    /// <summary>The version of the library, such as <c>7.3.0</c>.</summary>
+    /// <summary>The version of the library, such as <c>1.2.3</c>.</summary>
     public static string Version
     {
         get
