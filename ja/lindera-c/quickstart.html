@@ -275,18 +275,18 @@ LD_LIBRARY_PATH="$PWD/dist/lib" ./tokenize /path/to/lindera-ipadic
 <p><strong>注意:</strong> ビルド済み辞書を <a href="https://github.com/lindera/lindera/releases">GitHub Releases</a> からダウンロードし、展開したディレクトリのパスを指定してください。<code>--features embed-ipadic</code> でビルドしたライブラリなら辞書は要りません。そのとき、プログラムはデフォルトの <code>embedded://ipadic</code> を使います。</p>
 </blockquote>
 <p>期待される出力：</p>
-<pre><code class="language-text">関西国際空港    名詞,固有名詞,組織,*,*,*,関西国際空港,カンサイコクサイクウコウ,カンサイコクサイクーコー
-限定    名詞,サ変接続,*,*,*,*,限定,ゲンテイ,ゲンテイ
-トートバッグ    名詞,一般,*,*,*,*,*,*,*
+<pre><code class="language-text">関西国際空港	名詞,固有名詞,組織,*,*,*,関西国際空港,カンサイコクサイクウコウ,カンサイコクサイクーコー
+限定	名詞,サ変接続,*,*,*,*,限定,ゲンテイ,ゲンテイ
+トートバッグ	名詞,一般,*,*,*,*,*,*,*
 EOS
 </code></pre>
 <p>2 つ目の引数はテキストです：</p>
 <pre><code class="language-bash">LD_LIBRARY_PATH="$PWD/dist/lib" ./tokenize /path/to/lindera-ipadic 東京都に住む
 </code></pre>
-<pre><code class="language-text">東京    名詞,固有名詞,地域,一般,*,*,東京,トウキョウ,トーキョー
-都      名詞,接尾,地域,*,*,*,都,ト,ト
-に      助詞,格助詞,一般,*,*,*,に,ニ,ニ
-住む    動詞,自立,*,*,五段・マ行,基本形,住む,スム,スム
+<pre><code class="language-text">東京	名詞,固有名詞,地域,一般,*,*,東京,トウキョウ,トーキョー
+都	名詞,接尾,地域,*,*,*,都,ト,ト
+に	助詞,格助詞,一般,*,*,*,に,ニ,ニ
+住む	動詞,自立,*,*,五段・マ行,基本形,住む,スム,スム
 EOS
 </code></pre>
 <h2 id="プログラムがしていること"><a class="header" href="#プログラムがしていること">プログラムがしていること</a></h2>

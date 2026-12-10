@@ -282,14 +282,14 @@ for _, token := range tokens {
 fmt.Println("EOS")
 </code></pre>
 <p>The training and the export write their progress first, in lines that vary with the machine. What the program prints is the tokens:</p>
-<pre><code class="language-text">これ    名詞,代名詞,一般,*,*,*,これ,コレ,コレ
-は    助詞,係助詞,*,*,*,*,は,ハ,ワ
-外国    名詞,一般,*,*,*,*,外国,ガイコク,ガイコク
-人    名詞,接尾,一般,*,*,*,人,ジン,ジン
-参政    名詞,サ変接続,*,*,*,*,参政,サンセイ,サンセイ
-権    名詞,接尾,一般,*,*,*,権,ケン,ケン
-です    助動詞,*,*,*,特殊・デス,基本形,です,デス,デス
-。    記号,句点,*,*,*,*,。,。,。
+<pre><code class="language-text">これ	名詞,代名詞,一般,*,*,*,これ,コレ,コレ
+は	助詞,係助詞,*,*,*,*,は,ハ,ワ
+外国	名詞,一般,*,*,*,*,外国,ガイコク,ガイコク
+人	名詞,接尾,一般,*,*,*,人,ジン,ジン
+参政	名詞,サ変接続,*,*,*,*,参政,サンセイ,サンセイ
+権	名詞,接尾,一般,*,*,*,権,ケン,ケン
+です	助動詞,*,*,*,特殊・デス,基本形,です,デス,デス
+。	記号,句点,*,*,*,*,。,。,。
 EOS
 </code></pre>
 <p>The code is an example of the package (<code>ExampleTrain</code> in <code>lindera-go/example_test.go</code>), which <code>go test</code> runs from the directory <code>lindera-go</code> and whose output it compares.</p>

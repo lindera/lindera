@@ -908,13 +908,13 @@ fn main() -&gt; LinderaResult&lt;()&gt; {
 }</code></pre></pre>
 <p>Output:</p>
 <pre><code class="language-text">--- NBEST 1 (cost=21245) ---
-すもも  名詞,一般,*,*,*,*,すもも,スモモ,スモモ
-も      助詞,係助詞,*,*,*,*,も,モ,モ
-もも    名詞,一般,*,*,*,*,もも,モモ,モモ
-も      助詞,係助詞,*,*,*,*,も,モ,モ
-もも    名詞,一般,*,*,*,*,もも,モモ,モモ
-の      助詞,連体化,*,*,*,*,の,ノ,ノ
-うち    名詞,非自立,副詞可能,*,*,*,うち,ウチ,ウチ
+すもも	名詞,一般,*,*,*,*,すもも,スモモ,スモモ
+も	助詞,係助詞,*,*,*,*,も,モ,モ
+もも	名詞,一般,*,*,*,*,もも,モモ,モモ
+も	助詞,係助詞,*,*,*,*,も,モ,モ
+もも	名詞,一般,*,*,*,*,もも,モモ,モモ
+の	助詞,連体化,*,*,*,*,の,ノ,ノ
+うち	名詞,非自立,副詞可能,*,*,*,うち,ウチ,ウチ
 --- NBEST 2 (cost=24541) ---
 ...
 </code></pre>
@@ -5335,81 +5335,81 @@ lindera tokenize \
 <pre><code class="language-shell">% echo "日本語の形態素解析を行うことができます。" | lindera tokenize \
   --dict /tmp/lindera-ipadic-2.7.0-20250920
 </code></pre>
-<pre><code class="language-text">日本語  名詞,一般,*,*,*,*,日本語,ニホンゴ,ニホンゴ
-の      助詞,連体化,*,*,*,*,の,ノ,ノ
-形態素  名詞,一般,*,*,*,*,形態素,ケイタイソ,ケイタイソ
-解析    名詞,サ変接続,*,*,*,*,解析,カイセキ,カイセキ
-を      助詞,格助詞,一般,*,*,*,を,ヲ,ヲ
-行う    動詞,自立,*,*,五段・ワ行促音便,基本形,行う,オコナウ,オコナウ
-こと    名詞,非自立,一般,*,*,*,こと,コト,コト
-が      助詞,格助詞,一般,*,*,*,が,ガ,ガ
-でき    動詞,自立,*,*,一段,連用形,できる,デキ,デキ
-ます    助動詞,*,*,*,特殊・マス,基本形,ます,マス,マス
-。      記号,句点,*,*,*,*,。,。,。
+<pre><code class="language-text">日本語	名詞,一般,*,*,*,*,日本語,ニホンゴ,ニホンゴ
+の	助詞,連体化,*,*,*,*,の,ノ,ノ
+形態素	名詞,一般,*,*,*,*,形態素,ケイタイソ,ケイタイソ
+解析	名詞,サ変接続,*,*,*,*,解析,カイセキ,カイセキ
+を	助詞,格助詞,一般,*,*,*,を,ヲ,ヲ
+行う	動詞,自立,*,*,五段・ワ行促音便,基本形,行う,オコナウ,オコナウ
+こと	名詞,非自立,一般,*,*,*,こと,コト,コト
+が	助詞,格助詞,一般,*,*,*,が,ガ,ガ
+でき	動詞,自立,*,*,一段,連用形,できる,デキ,デキ
+ます	助動詞,*,*,*,特殊・マス,基本形,ます,マス,マス
+。	記号,句点,*,*,*,*,。,。,。
 EOS
 </code></pre>
 <h4 id="tokenize-with-external-ipadic-neologd-japanese-dictionary"><a class="header" href="#tokenize-with-external-ipadic-neologd-japanese-dictionary">Tokenize with external IPADIC Neologd (Japanese dictionary)</a></h4>
 <pre><code class="language-shell">% echo "日本語の形態素解析を行うことができます。" | lindera tokenize \
   --dict /tmp/lindera-ipadic-neologd-0.0.7-20200820
 </code></pre>
-<pre><code class="language-text">日本語  名詞,一般,*,*,*,*,日本語,ニホンゴ,ニホンゴ
-の      助詞,連体化,*,*,*,*,の,ノ,ノ
-形態素解析      名詞,固有名詞,一般,*,*,*,形態素解析,ケイタイソカイセキ,ケイタイソカイセキ
-を      助詞,格助詞,一般,*,*,*,を,ヲ,ヲ
-行う    動詞,自立,*,*,五段・ワ行促音便,基本形,行う,オコナウ,オコナウ
-こと    名詞,非自立,一般,*,*,*,こと,コト,コト
-が      助詞,格助詞,一般,*,*,*,が,ガ,ガ
-でき    動詞,自立,*,*,一段,連用形,できる,デキ,デキ
-ます    助動詞,*,*,*,特殊・マス,基本形,ます,マス,マス
-。      記号,句点,*,*,*,*,。,。,。
+<pre><code class="language-text">日本語	名詞,一般,*,*,*,*,日本語,ニホンゴ,ニホンゴ
+の	助詞,連体化,*,*,*,*,の,ノ,ノ
+形態素解析	名詞,固有名詞,一般,*,*,*,形態素解析,ケイタイソカイセキ,ケイタイソカイセキ
+を	助詞,格助詞,一般,*,*,*,を,ヲ,ヲ
+行う	動詞,自立,*,*,五段・ワ行促音便,基本形,行う,オコナウ,オコナウ
+こと	名詞,非自立,一般,*,*,*,こと,コト,コト
+が	助詞,格助詞,一般,*,*,*,が,ガ,ガ
+でき	動詞,自立,*,*,一段,連用形,できる,デキ,デキ
+ます	助動詞,*,*,*,特殊・マス,基本形,ます,マス,マス
+。	記号,句点,*,*,*,*,。,。,。
 EOS
 </code></pre>
 <h4 id="tokenize-with-external-unidic-japanese-dictionary"><a class="header" href="#tokenize-with-external-unidic-japanese-dictionary">Tokenize with external UniDic (Japanese dictionary)</a></h4>
 <pre><code class="language-shell">% echo "日本語の形態素解析を行うことができます。" | lindera tokenize \
   --dict /tmp/lindera-unidic-2.1.2
 </code></pre>
-<pre><code class="language-text">日本    名詞,固有名詞,地名,国,*,*,ニッポン,日本,日本,ニッポン,日本,ニッポン,固,*,*,*,*
-語      名詞,普通名詞,一般,*,*,*,ゴ,語,語,ゴ,語,ゴ,漢,*,*,*,*
-の      助詞,格助詞,*,*,*,*,ノ,の,の,ノ,の,ノ,和,*,*,*,*
-形態    名詞,普通名詞,一般,*,*,*,ケイタイ,形態,形態,ケータイ,形態,ケータイ,漢,*,*,*,*
-素      接尾辞,名詞的,一般,*,*,*,ソ,素,素,ソ,素,ソ,漢,*,*,*,*
-解析    名詞,普通名詞,サ変可能,*,*,*,カイセキ,解析,解析,カイセキ,解析,カイセキ,漢,*,*,*,*
-を      助詞,格助詞,*,*,*,*,ヲ,を,を,オ,を,オ,和,*,*,*,*
-行う    動詞,一般,*,*,五段-ワア行,連体形-一般,オコナウ,行う,行う,オコナウ,行う,オコナウ,和,*,*,*,*
-こと    名詞,普通名詞,一般,*,*,*,コト,事,こと,コト,こと,コト,和,コ濁,基本形,*,*
-が      助詞,格助詞,*,*,*,*,ガ,が,が,ガ,が,ガ,和,*,*,*,*
-でき    動詞,非自立可能,*,*,上一段-カ行,連用形-一般,デキル,出来る,でき,デキ,できる,デキル,和,*,*,*,*
-ます    助動詞,*,*,*,助動詞-マス,終止形-一般,マス,ます,ます,マス,ます,マス,和,*,*,*,*
-。      補助記号,句点,*,*,*,*,,。,。,,。,,記号,*,*,*,*
+<pre><code class="language-text">日本	名詞,固有名詞,地名,国,*,*,ニッポン,日本,日本,ニッポン,日本,ニッポン,固,*,*,*,*
+語	名詞,普通名詞,一般,*,*,*,ゴ,語,語,ゴ,語,ゴ,漢,*,*,*,*
+の	助詞,格助詞,*,*,*,*,ノ,の,の,ノ,の,ノ,和,*,*,*,*
+形態	名詞,普通名詞,一般,*,*,*,ケイタイ,形態,形態,ケータイ,形態,ケータイ,漢,*,*,*,*
+素	接尾辞,名詞的,一般,*,*,*,ソ,素,素,ソ,素,ソ,漢,*,*,*,*
+解析	名詞,普通名詞,サ変可能,*,*,*,カイセキ,解析,解析,カイセキ,解析,カイセキ,漢,*,*,*,*
+を	助詞,格助詞,*,*,*,*,ヲ,を,を,オ,を,オ,和,*,*,*,*
+行う	動詞,一般,*,*,五段-ワア行,連体形-一般,オコナウ,行う,行う,オコナウ,行う,オコナウ,和,*,*,*,*
+こと	名詞,普通名詞,一般,*,*,*,コト,事,こと,コト,こと,コト,和,コ濁,基本形,*,*
+が	助詞,格助詞,*,*,*,*,ガ,が,が,ガ,が,ガ,和,*,*,*,*
+でき	動詞,非自立可能,*,*,上一段-カ行,連用形-一般,デキル,出来る,でき,デキ,できる,デキル,和,*,*,*,*
+ます	助動詞,*,*,*,助動詞-マス,終止形-一般,マス,ます,ます,マス,ます,マス,和,*,*,*,*
+。	補助記号,句点,*,*,*,*,,。,。,,。,,記号,*,*,*,*
 EOS
 </code></pre>
 <h4 id="tokenize-with-external-ko-dic-korean-dictionary"><a class="header" href="#tokenize-with-external-ko-dic-korean-dictionary">Tokenize with external ko-dic (Korean dictionary)</a></h4>
 <pre><code class="language-shell">% echo "한국어의형태해석을실시할수있습니다." | lindera tokenize \
   --dict /tmp/lindera-ko-dic-2.1.1-20180720
 </code></pre>
-<pre><code class="language-text">한국어  NNG,*,F,한국어,Compound,*,*,한국/NNG/*+어/NNG/*
-의      JKG,*,F,의,*,*,*,*
-형태    NNG,*,F,형태,*,*,*,*
-해석    NNG,행위,T,해석,*,*,*,*
-을      JKO,*,T,을,*,*,*,*
-실시    NNG,행위,F,실시,*,*,*,*
-할      XSV+ETM,*,T,할,Inflect,XSV,ETM,하/XSV/*+ᆯ/ETM/*
-수      NNB,*,F,수,*,*,*,*
-있      VV,*,T,있,*,*,*,*
-습니다  EF,*,F,습니다,*,*,*,*
-.       SF,*,*,*,*,*,*,*
+<pre><code class="language-text">한국어	NNG,*,F,한국어,Compound,*,*,한국/NNG/*+어/NNG/*
+의	JKG,*,F,의,*,*,*,*
+형태	NNG,*,F,형태,*,*,*,*
+해석	NNG,행위,T,해석,*,*,*,*
+을	JKO,*,T,을,*,*,*,*
+실시	NNG,행위,F,실시,*,*,*,*
+할	XSV+ETM,*,T,할,Inflect,XSV,ETM,하/XSV/*+ᆯ/ETM/*
+수	NNB,*,F,수,*,*,*,*
+있	VV,*,T,있,*,*,*,*
+습니다	EF,*,F,습니다,*,*,*,*
+.	SF,*,*,*,*,*,*,*
 EOS
 </code></pre>
 <h4 id="tokenize-with-external-cc-cedict-chinese-dictionary"><a class="header" href="#tokenize-with-external-cc-cedict-chinese-dictionary">Tokenize with external CC-CEDICT (Chinese dictionary)</a></h4>
 <pre><code class="language-shell">% echo "可以进行中文形态学分析。" | lindera tokenize \
   --dict /tmp/lindera-cc-cedict-0.1.0-20261021
 </code></pre>
-<pre><code class="language-text">可以    *,*,*,*,ke3 yi3,可以,可以,can/may/possible/able to/not bad/pretty good/
-进行    *,*,*,*,jin4 xing2,進行,进行,to advance/to conduct/underway/in progress/to do/to carry out/to carry on/to execute/
-中文    *,*,*,*,Zhong1 wen2,中文,中文,Chinese language/
-形态学  *,*,*,*,xing2 tai4 xue2,形態學,形态学,morphology (in biology or linguistics)/
-分析    *,*,*,*,fen1 xi1,分析,分析,to analyze/analysis/CL:個|个[ge4]/
-。      *,*,*,*,*,*,*,*
+<pre><code class="language-text">可以	*,*,*,*,ke3 yi3,可以,可以,can/may/possible/able to/not bad/pretty good/
+进行	*,*,*,*,jin4 xing2,進行,进行,to advance/to conduct/underway/in progress/to do/to carry out/to carry on/to execute/
+中文	*,*,*,*,Zhong1 wen2,中文,中文,Chinese language/
+形态学	*,*,*,*,xing2 tai4 xue2,形態學,形态学,morphology (in biology or linguistics)/
+分析	*,*,*,*,fen1 xi1,分析,分析,to analyze/analysis/CL:個|个[ge4]/
+。	*,*,*,*,*,*,*,*
 EOS
 </code></pre>
 <h4 id="tokenize-with-external-jieba-chinese-dictionary"><a class="header" href="#tokenize-with-external-jieba-chinese-dictionary">Tokenize with external Jieba (Chinese dictionary)</a></h4>
@@ -5422,17 +5422,17 @@ EOS
 <pre><code class="language-shell">% echo "日本語の形態素解析を行うことができます。" | lindera tokenize \
   --dict embedded://ipadic
 </code></pre>
-<pre><code class="language-text">日本語  名詞,一般,*,*,*,*,日本語,ニホンゴ,ニホンゴ
-の      助詞,連体化,*,*,*,*,の,ノ,ノ
-形態素  名詞,一般,*,*,*,*,形態素,ケイタイソ,ケイタイソ
-解析    名詞,サ変接続,*,*,*,*,解析,カイセキ,カイセキ
-を      助詞,格助詞,一般,*,*,*,を,ヲ,ヲ
-行う    動詞,自立,*,*,五段・ワ行促音便,基本形,行う,オコナウ,オコナウ
-こと    名詞,非自立,一般,*,*,*,こと,コト,コト
-が      助詞,格助詞,一般,*,*,*,が,ガ,ガ
-でき    動詞,自立,*,*,一段,連用形,できる,デキ,デキ
-ます    助動詞,*,*,*,特殊・マス,基本形,ます,マス,マス
-。      記号,句点,*,*,*,*,。,。,。
+<pre><code class="language-text">日本語	名詞,一般,*,*,*,*,日本語,ニホンゴ,ニホンゴ
+の	助詞,連体化,*,*,*,*,の,ノ,ノ
+形態素	名詞,一般,*,*,*,*,形態素,ケイタイソ,ケイタイソ
+解析	名詞,サ変接続,*,*,*,*,解析,カイセキ,カイセキ
+を	助詞,格助詞,一般,*,*,*,を,ヲ,ヲ
+行う	動詞,自立,*,*,五段・ワ行促音便,基本形,行う,オコナウ,オコナウ
+こと	名詞,非自立,一般,*,*,*,こと,コト,コト
+が	助詞,格助詞,一般,*,*,*,が,ガ,ガ
+でき	動詞,自立,*,*,一段,連用形,できる,デキ,デキ
+ます	助動詞,*,*,*,特殊・マス,基本形,ます,マス,マス
+。	記号,句点,*,*,*,*,。,。,。
 EOS
 </code></pre>
 <p>NOTE: To include IPADIC dictionary in the binary, you must build with the <code>--features=embed-ipadic</code> option.</p>
@@ -5440,19 +5440,19 @@ EOS
 <pre><code class="language-shell">% echo "日本語の形態素解析を行うことができます。" | lindera tokenize \
   --dict embedded://unidic
 </code></pre>
-<pre><code class="language-text">日本    名詞,固有名詞,地名,国,*,*,ニッポン,日本,日本,ニッポン,日本,ニッポン,固,*,*,*,*
-語      名詞,普通名詞,一般,*,*,*,ゴ,語,語,ゴ,語,ゴ,漢,*,*,*,*
-の      助詞,格助詞,*,*,*,*,ノ,の,の,ノ,の,ノ,和,*,*,*,*
-形態    名詞,普通名詞,一般,*,*,*,ケイタイ,形態,形態,ケータイ,形態,ケータイ,漢,*,*,*,*
-素      接尾辞,名詞的,一般,*,*,*,ソ,素,素,ソ,素,ソ,漢,*,*,*,*
-解析    名詞,普通名詞,サ変可能,*,*,*,カイセキ,解析,解析,カイセキ,解析,カイセキ,漢,*,*,*,*
-を      助詞,格助詞,*,*,*,*,ヲ,を,を,オ,を,オ,和,*,*,*,*
-行う    動詞,一般,*,*,五段-ワア行,連体形-一般,オコナウ,行う,行う,オコナウ,行う,オコナウ,和,*,*,*,*
-こと    名詞,普通名詞,一般,*,*,*,コト,事,こと,コト,こと,コト,和,コ濁,基本形,*,*
-が      助詞,格助詞,*,*,*,*,ガ,が,が,ガ,が,ガ,和,*,*,*,*
-でき    動詞,非自立可能,*,*,上一段-カ行,連用形-一般,デキル,出来る,でき,デキ,できる,デキル,和,*,*,*,*
-ます    助動詞,*,*,*,助動詞-マス,終止形-一般,マス,ます,ます,マス,ます,マス,和,*,*,*,*
-。      補助記号,句点,*,*,*,*,,。,。,,。,,記号,*,*,*,*
+<pre><code class="language-text">日本	名詞,固有名詞,地名,国,*,*,ニッポン,日本,日本,ニッポン,日本,ニッポン,固,*,*,*,*
+語	名詞,普通名詞,一般,*,*,*,ゴ,語,語,ゴ,語,ゴ,漢,*,*,*,*
+の	助詞,格助詞,*,*,*,*,ノ,の,の,ノ,の,ノ,和,*,*,*,*
+形態	名詞,普通名詞,一般,*,*,*,ケイタイ,形態,形態,ケータイ,形態,ケータイ,漢,*,*,*,*
+素	接尾辞,名詞的,一般,*,*,*,ソ,素,素,ソ,素,ソ,漢,*,*,*,*
+解析	名詞,普通名詞,サ変可能,*,*,*,カイセキ,解析,解析,カイセキ,解析,カイセキ,漢,*,*,*,*
+を	助詞,格助詞,*,*,*,*,ヲ,を,を,オ,を,オ,和,*,*,*,*
+行う	動詞,一般,*,*,五段-ワア行,連体形-一般,オコナウ,行う,行う,オコナウ,行う,オコナウ,和,*,*,*,*
+こと	名詞,普通名詞,一般,*,*,*,コト,事,こと,コト,こと,コト,和,コ濁,基本形,*,*
+が	助詞,格助詞,*,*,*,*,ガ,が,が,ガ,が,ガ,和,*,*,*,*
+でき	動詞,非自立可能,*,*,上一段-カ行,連用形-一般,デキル,出来る,でき,デキ,できる,デキル,和,*,*,*,*
+ます	助動詞,*,*,*,助動詞-マス,終止形-一般,マス,ます,ます,マス,ます,マス,和,*,*,*,*
+。	補助記号,句点,*,*,*,*,,。,。,,。,,記号,*,*,*,*
 EOS
 </code></pre>
 <p>NOTE: To include UniDic dictionary in the binary, you must build with the <code>--features=embed-unidic</code> option.</p>
@@ -5460,16 +5460,16 @@ EOS
 <pre><code class="language-shell">% echo "日本語の形態素解析を行うことができます。" | lindera tokenize \
   --dict embedded://ipadic-neologd
 </code></pre>
-<pre><code class="language-text">日本語  名詞,一般,*,*,*,*,日本語,ニホンゴ,ニホンゴ
-の      助詞,連体化,*,*,*,*,の,ノ,ノ
-形態素解析      名詞,固有名詞,一般,*,*,*,形態素解析,ケイタイソカイセキ,ケイタイソカイセキ
-を      助詞,格助詞,一般,*,*,*,を,ヲ,ヲ
-行う    動詞,自立,*,*,五段・ワ行促音便,基本形,行う,オコナウ,オコナウ
-こと    名詞,非自立,一般,*,*,*,こと,コト,コト
-が      助詞,格助詞,一般,*,*,*,が,ガ,ガ
-でき    動詞,自立,*,*,一段,連用形,できる,デキ,デキ
-ます    助動詞,*,*,*,特殊・マス,基本形,ます,マス,マス
-。      記号,句点,*,*,*,*,。,。,。
+<pre><code class="language-text">日本語	名詞,一般,*,*,*,*,日本語,ニホンゴ,ニホンゴ
+の	助詞,連体化,*,*,*,*,の,ノ,ノ
+形態素解析	名詞,固有名詞,一般,*,*,*,形態素解析,ケイタイソカイセキ,ケイタイソカイセキ
+を	助詞,格助詞,一般,*,*,*,を,ヲ,ヲ
+行う	動詞,自立,*,*,五段・ワ行促音便,基本形,行う,オコナウ,オコナウ
+こと	名詞,非自立,一般,*,*,*,こと,コト,コト
+が	助詞,格助詞,一般,*,*,*,が,ガ,ガ
+でき	動詞,自立,*,*,一段,連用形,できる,デキ,デキ
+ます	助動詞,*,*,*,特殊・マス,基本形,ます,マス,マス
+。	記号,句点,*,*,*,*,。,。,。
 EOS
 </code></pre>
 <p>NOTE: To include UniDic dictionary in the binary, you must build with the <code>--features=embed-ipadic-neologd</code> option.</p>
@@ -5477,17 +5477,17 @@ EOS
 <pre><code class="language-shell">% echo "한국어의형태해석을실시할수있습니다." | lindera tokenize \
   --dict embedded://ko-dic
 </code></pre>
-<pre><code class="language-text">한국어  NNG,*,F,한국어,Compound,*,*,한국/NNG/*+어/NNG/*
-의      JKG,*,F,의,*,*,*,*
-형태    NNG,*,F,형태,*,*,*,*
-해석    NNG,행위,T,해석,*,*,*,*
-을      JKO,*,T,을,*,*,*,*
-실시    NNG,행위,F,실시,*,*,*,*
-할      XSV+ETM,*,T,할,Inflect,XSV,ETM,하/XSV/*+ᆯ/ETM/*
-수      NNB,*,F,수,*,*,*,*
-있      VV,*,T,있,*,*,*,*
-습니다  EF,*,F,습니다,*,*,*,*
-.       SF,*,*,*,*,*,*,*
+<pre><code class="language-text">한국어	NNG,*,F,한국어,Compound,*,*,한국/NNG/*+어/NNG/*
+의	JKG,*,F,의,*,*,*,*
+형태	NNG,*,F,형태,*,*,*,*
+해석	NNG,행위,T,해석,*,*,*,*
+을	JKO,*,T,을,*,*,*,*
+실시	NNG,행위,F,실시,*,*,*,*
+할	XSV+ETM,*,T,할,Inflect,XSV,ETM,하/XSV/*+ᆯ/ETM/*
+수	NNB,*,F,수,*,*,*,*
+있	VV,*,T,있,*,*,*,*
+습니다	EF,*,F,습니다,*,*,*,*
+.	SF,*,*,*,*,*,*,*
 EOS
 </code></pre>
 <p>NOTE: To include ko-dic dictionary in the binary, you must build with the <code>--features=embed-ko-dic</code> option.</p>
@@ -5495,12 +5495,12 @@ EOS
 <pre><code class="language-shell">% echo "可以进行中文形态学分析。" | lindera tokenize \
   --dict embedded://cc-cedict
 </code></pre>
-<pre><code class="language-text">可以    *,*,*,*,ke3 yi3,可以,可以,can/may/possible/able to/not bad/pretty good/
-进行    *,*,*,*,jin4 xing2,進行,进行,to advance/to conduct/underway/in progress/to do/to carry out/to carry on/to execute/
-中文    *,*,*,*,Zhong1 wen2,中文,中文,Chinese language/
-形态学  *,*,*,*,xing2 tai4 xue2,形態學,形态学,morphology (in biology or linguistics)/
-分析    *,*,*,*,fen1 xi1,分析,分析,to analyze/analysis/CL:個|个[ge4]/
-。      *,*,*,*,*,*,*,*
+<pre><code class="language-text">可以	*,*,*,*,ke3 yi3,可以,可以,can/may/possible/able to/not bad/pretty good/
+进行	*,*,*,*,jin4 xing2,進行,进行,to advance/to conduct/underway/in progress/to do/to carry out/to carry on/to execute/
+中文	*,*,*,*,Zhong1 wen2,中文,中文,Chinese language/
+形态学	*,*,*,*,xing2 tai4 xue2,形態學,形态学,morphology (in biology or linguistics)/
+分析	*,*,*,*,fen1 xi1,分析,分析,to analyze/analysis/CL:個|个[ge4]/
+。	*,*,*,*,*,*,*,*
 EOS
 </code></pre>
 <p>NOTE: To include CC-CEDICT dictionary in the binary, you must build with the <code>--features=embed-cc-cedict</code> option.</p>
@@ -5516,12 +5516,12 @@ EOS
   --dict embedded://ipadic \
   --user-dict ./resources/user_dict/ipadic_simple_userdic.csv
 </code></pre>
-<pre><code class="language-text">東京スカイツリー        カスタム名詞,*,*,*,*,*,東京スカイツリー,トウキョウスカイツリー,*
-の      助詞,連体化,*,*,*,*,の,ノ,ノ
-最寄り駅        名詞,一般,*,*,*,*,最寄り駅,モヨリエキ,モヨリエキ
-は      助詞,係助詞,*,*,*,*,は,ハ,ワ
-とうきょうスカイツリー駅        カスタム名詞,*,*,*,*,*,とうきょうスカイツリー駅,トウキョウスカイツリーエキ,*
-です    助動詞,*,*,*,特殊・デス,基本形,です,デス,デス
+<pre><code class="language-text">東京スカイツリー	カスタム名詞,*,*,*,*,*,東京スカイツリー,トウキョウスカイツリー,*
+の	助詞,連体化,*,*,*,*,の,ノ,ノ
+最寄り駅	名詞,一般,*,*,*,*,最寄り駅,モヨリエキ,モヨリエキ
+は	助詞,係助詞,*,*,*,*,は,ハ,ワ
+とうきょうスカイツリー駅	カスタム名詞,*,*,*,*,*,とうきょうスカイツリー駅,トウキョウスカイツリーエキ,*
+です	助動詞,*,*,*,特殊・デス,基本形,です,デス,デス
 EOS
 </code></pre>
 <h4 id="use-user-dictionary-binary-format"><a class="header" href="#use-user-dictionary-binary-format">Use user dictionary (Binary format)</a></h4>
@@ -5529,12 +5529,12 @@ EOS
   --dict /tmp/lindera-ipadic-2.7.0-20250920 \
   --user-dict ./resources/user_dict/ipadic_simple_userdic.bin
 </code></pre>
-<pre><code class="language-text">東京スカイツリー        カスタム名詞,*,*,*,*,*,東京スカイツリー,トウキョウスカイツリー,*
-の      助詞,連体化,*,*,*,*,の,ノ,ノ
-最寄り駅        名詞,一般,*,*,*,*,最寄り駅,モヨリエキ,モヨリエキ
-は      助詞,係助詞,*,*,*,*,は,ハ,ワ
-とうきょうスカイツリー駅        カスタム名詞,*,*,*,*,*,とうきょうスカイツリー駅,トウキョウスカイツリーエキ,*
-です    助動詞,*,*,*,特殊・デス,基本形,です,デス,デス
+<pre><code class="language-text">東京スカイツリー	カスタム名詞,*,*,*,*,*,東京スカイツリー,トウキョウスカイツリー,*
+の	助詞,連体化,*,*,*,*,の,ノ,ノ
+最寄り駅	名詞,一般,*,*,*,*,最寄り駅,モヨリエキ,モヨリエキ
+は	助詞,係助詞,*,*,*,*,は,ハ,ワ
+とうきょうスカイツリー駅	カスタム名詞,*,*,*,*,*,とうきょうスカイツリー駅,トウキョウスカイツリーエキ,*
+です	助動詞,*,*,*,特殊・デス,基本形,です,デス,デス
 EOS
 </code></pre>
 <h3 id="tokenization-modes-2"><a class="header" href="#tokenization-modes-2">Tokenization modes</a></h3>
@@ -5545,9 +5545,9 @@ EOS
   --dict embedded://ipadic \
   --mode normal
 </code></pre>
-<pre><code class="language-text">関西国際空港    名詞,固有名詞,組織,*,*,*,関西国際空港,カンサイコクサイクウコウ,カンサイコクサイクーコー
-限定    名詞,サ変接続,*,*,*,*,限定,ゲンテイ,ゲンテイ
-トートバッグ    名詞,一般,*,*,*,*,*,*,*
+<pre><code class="language-text">関西国際空港	名詞,固有名詞,組織,*,*,*,関西国際空港,カンサイコクサイクウコウ,カンサイコクサイクーコー
+限定	名詞,サ変接続,*,*,*,*,限定,ゲンテイ,ゲンテイ
+トートバッグ	名詞,一般,*,*,*,*,*,*,*
 EOS
 </code></pre>
 <h4 id="decompose-mode-1"><a class="header" href="#decompose-mode-1">Decompose mode</a></h4>
@@ -5556,11 +5556,11 @@ EOS
   --dict embedded://ipadic \
   --mode decompose
 </code></pre>
-<pre><code class="language-text">関西    名詞,固有名詞,地域,一般,*,*,関西,カンサイ,カンサイ
-国際    名詞,一般,*,*,*,*,国際,コクサイ,コクサイ
-空港    名詞,一般,*,*,*,*,空港,クウコウ,クーコー
-限定    名詞,サ変接続,*,*,*,*,限定,ゲンテイ,ゲンテイ
-トートバッグ    名詞,一般,*,*,*,*,*,*,*
+<pre><code class="language-text">関西	名詞,固有名詞,地域,一般,*,*,関西,カンサイ,カンサイ
+国際	名詞,一般,*,*,*,*,国際,コクサイ,コクサイ
+空港	名詞,一般,*,*,*,*,空港,クウコウ,クーコー
+限定	名詞,サ変接続,*,*,*,*,限定,ゲンテイ,ゲンテイ
+トートバッグ	名詞,一般,*,*,*,*,*,*,*
 EOS
 </code></pre>
 <h3 id="output-formats"><a class="header" href="#output-formats">Output formats</a></h3>
@@ -5571,12 +5571,12 @@ EOS
   --dict embedded://ipadic \
   --output mecab
 </code></pre>
-<pre><code class="language-text">お待ち  名詞,サ変接続,*,*,*,*,お待ち,オマチ,オマチ
-し  動詞,自立,*,*,サ変・スル,連用形,する,シ,シ
-て  助詞,接続助詞,*,*,*,*,て,テ,テ
-おり  動詞,非自立,*,*,五段・ラ行,連用形,おる,オリ,オリ
-ます  助動詞,*,*,*,特殊・マス,基本形,ます,マス,マス
-。  記号,句点,*,*,*,*,。,。,。
+<pre><code class="language-text">お待ち	名詞,サ変接続,*,*,*,*,お待ち,オマチ,オマチ
+し	動詞,自立,*,*,サ変・スル,連用形,する,シ,シ
+て	助詞,接続助詞,*,*,*,*,て,テ,テ
+おり	動詞,非自立,*,*,五段・ラ行,連用形,おる,オリ,オリ
+ます	助動詞,*,*,*,特殊・マス,基本形,ます,マス,マス
+。	記号,句点,*,*,*,*,。,。,。
 EOS
 </code></pre>
 <h4 id="wakati-format"><a class="header" href="#wakati-format">Wakati format</a></h4>
@@ -5622,31 +5622,31 @@ EOS
   -N 3
 </code></pre>
 <pre><code class="language-text">NBEST 1 (cost=21245)
-すもも  名詞,一般,*,*,*,*,すもも,スモモ,スモモ
-も      助詞,係助詞,*,*,*,*,も,モ,モ
-もも    名詞,一般,*,*,*,*,もも,モモ,モモ
-も      助詞,係助詞,*,*,*,*,も,モ,モ
-もも    名詞,一般,*,*,*,*,もも,モモ,モモ
-の      助詞,連体化,*,*,*,*,の,ノ,ノ
-うち    名詞,非自立,副詞可能,*,*,*,うち,ウチ,ウチ
+すもも	名詞,一般,*,*,*,*,すもも,スモモ,スモモ
+も	助詞,係助詞,*,*,*,*,も,モ,モ
+もも	名詞,一般,*,*,*,*,もも,モモ,モモ
+も	助詞,係助詞,*,*,*,*,も,モ,モ
+もも	名詞,一般,*,*,*,*,もも,モモ,モモ
+の	助詞,連体化,*,*,*,*,の,ノ,ノ
+うち	名詞,非自立,副詞可能,*,*,*,うち,ウチ,ウチ
 EOS
 NBEST 2 (cost=24541)
-すもも  名詞,一般,*,*,*,*,すもも,スモモ,スモモ
-もも    名詞,一般,*,*,*,*,もも,モモ,モモ
-も      助詞,係助詞,*,*,*,*,も,モ,モ
-もも    名詞,一般,*,*,*,*,もも,モモ,モモ
-も      助詞,係助詞,*,*,*,*,も,モ,モ
-の      助詞,連体化,*,*,*,*,の,ノ,ノ
-うち    名詞,非自立,副詞可能,*,*,*,うち,ウチ,ウチ
+すもも	名詞,一般,*,*,*,*,すもも,スモモ,スモモ
+もも	名詞,一般,*,*,*,*,もも,モモ,モモ
+も	助詞,係助詞,*,*,*,*,も,モ,モ
+もも	名詞,一般,*,*,*,*,もも,モモ,モモ
+も	助詞,係助詞,*,*,*,*,も,モ,モ
+の	助詞,連体化,*,*,*,*,の,ノ,ノ
+うち	名詞,非自立,副詞可能,*,*,*,うち,ウチ,ウチ
 EOS
 NBEST 3 (cost=24541)
-すもも  名詞,一般,*,*,*,*,すもも,スモモ,スモモ
-も      助詞,係助詞,*,*,*,*,も,モ,モ
-もも    名詞,一般,*,*,*,*,もも,モモ,モモ
-もも    名詞,一般,*,*,*,*,もも,モモ,モモ
-も      助詞,係助詞,*,*,*,*,も,モ,モ
-の      助詞,連体化,*,*,*,*,の,ノ,ノ
-うち    名詞,非自立,副詞可能,*,*,*,うち,ウチ,ウチ
+すもも	名詞,一般,*,*,*,*,すもも,スモモ,スモモ
+も	助詞,係助詞,*,*,*,*,も,モ,モ
+もも	名詞,一般,*,*,*,*,もも,モモ,モモ
+もも	名詞,一般,*,*,*,*,もも,モモ,モモ
+も	助詞,係助詞,*,*,*,*,も,モ,モ
+の	助詞,連体化,*,*,*,*,の,ノ,ノ
+うち	名詞,非自立,副詞可能,*,*,*,うち,ウチ,ウチ
 EOS
 </code></pre>
 <p>Results 2 and 3 are different segmentations with the same cost (24541).</p>
@@ -5699,9 +5699,9 @@ NBEST 3 (cost=18365)
   --char-filter 'unicode_normalize:{"kind":"nfkc"}' \
   --token-filter 'japanese_keep_tags:{"tags":["名詞,一般"]}'
 </code></pre>
-<pre><code class="language-text">すもも  名詞,一般,*,*,*,*,すもも,スモモ,スモモ
-もも    名詞,一般,*,*,*,*,もも,モモ,モモ
-もも    名詞,一般,*,*,*,*,もも,モモ,モモ
+<pre><code class="language-text">すもも	名詞,一般,*,*,*,*,すもも,スモモ,スモモ
+もも	名詞,一般,*,*,*,*,もも,モモ,モモ
+もも	名詞,一般,*,*,*,*,もも,モモ,モモ
 EOS
 </code></pre>
 <p>A filter is written as <code>&lt;name&gt;:&lt;JSON of its arguments&gt;</code>. A filter that needs no argument is written by its name alone, which is the same as <code>&lt;name&gt;:{}</code>. Lindera 7.1 and earlier need the <code>:{}</code>.</p>
@@ -6218,13 +6218,13 @@ ipadic      7.4.0    ok      /home/user/.local/share/lindera/dictionaries/depend
   --dict "$DICT_DIR"
 </code></pre>
 <p>Expected output:</p>
-<pre><code class="language-text">東京    名詞,固有名詞,地域,一般,*,*,東京,トウキョウ,トーキョー
-は      助詞,係助詞,*,*,*,*,は,ハ,ワ
-日本    名詞,固有名詞,地域,国,*,*,日本,ニホン,ニホン
-の      助詞,連体化,*,*,*,*,の,ノ,ノ
-首都    名詞,一般,*,*,*,*,首都,シュト,シュト
-です    助動詞,*,*,*,特殊・デス,基本形,です,デス,デス
-。      記号,句点,*,*,*,*,。,。,。
+<pre><code class="language-text">東京	名詞,固有名詞,地域,一般,*,*,東京,トウキョウ,トーキョー
+は	助詞,係助詞,*,*,*,*,は,ハ,ワ
+日本	名詞,固有名詞,地域,国,*,*,日本,ニホン,ニホン
+の	助詞,連体化,*,*,*,*,の,ノ,ノ
+首都	名詞,一般,*,*,*,*,首都,シュト,シュト
+です	助動詞,*,*,*,特殊・デス,基本形,です,デス,デス
+。	記号,句点,*,*,*,*,。,。,。
 EOS
 </code></pre>
 <h2 id="4-try-different-output-formats"><a class="header" href="#4-try-different-output-formats">4. Try different output formats</a></h2>
@@ -6249,11 +6249,11 @@ EOS
   --mode decompose
 </code></pre>
 <p>Expected output:</p>
-<pre><code class="language-text">関西    名詞,固有名詞,地域,一般,*,*,関西,カンサイ,カンサイ
-国際    名詞,一般,*,*,*,*,国際,コクサイ,コクサイ
-空港    名詞,一般,*,*,*,*,空港,クウコウ,クーコー
-限定    名詞,サ変接続,*,*,*,*,限定,ゲンテイ,ゲンテイ
-トートバッグ    名詞,一般,*,*,*,*,*,*,*
+<pre><code class="language-text">関西	名詞,固有名詞,地域,一般,*,*,関西,カンサイ,カンサイ
+国際	名詞,一般,*,*,*,*,国際,コクサイ,コクサイ
+空港	名詞,一般,*,*,*,*,空港,クウコウ,クーコー
+限定	名詞,サ変接続,*,*,*,*,限定,ゲンテイ,ゲンテイ
+トートバッグ	名詞,一般,*,*,*,*,*,*,*
 EOS
 </code></pre>
 <p>Compare with normal mode, where "関西国際空港" remains as a single token.</p>
@@ -6265,10 +6265,10 @@ EOS
   --token-filter 'japanese_keep_tags:{"tags":["名詞,一般","名詞,サ変接続","名詞,固有名詞,組織"]}'
 </code></pre>
 <p>Expected output:</p>
-<pre><code class="language-text">Lindera 名詞,固有名詞,組織,*,*,*,*,*,*
-形態素  名詞,一般,*,*,*,*,形態素,ケイタイソ,ケイタイソ
-解析    名詞,サ変接続,*,*,*,*,解析,カイセキ,カイセキ
-エンジン        名詞,一般,*,*,*,*,エンジン,エンジン,エンジン
+<pre><code class="language-text">Lindera	名詞,固有名詞,組織,*,*,*,*,*,*
+形態素	名詞,一般,*,*,*,*,形態素,ケイタイソ,ケイタイソ
+解析	名詞,サ変接続,*,*,*,*,解析,カイセキ,カイセキ
+エンジン	名詞,一般,*,*,*,*,エンジン,エンジン,エンジン
 EOS
 </code></pre>
 <p>The Unicode normalization converts full-width characters to half-width, and the token filter keeps only tokens matching the specified part-of-speech tags.</p>
@@ -6293,12 +6293,12 @@ EOS
   --user-dict ./resources/user_dict/ipadic_simple_userdic.csv
 </code></pre>
 <p>Expected output:</p>
-<pre><code class="language-text">東京スカイツリー        カスタム名詞,*,*,*,*,*,東京スカイツリー,トウキョウスカイツリー,*
-の      助詞,連体化,*,*,*,*,の,ノ,ノ
-最寄り駅        名詞,一般,*,*,*,*,最寄り駅,モヨリエキ,モヨリエキ
-は      助詞,係助詞,*,*,*,*,は,ハ,ワ
-とうきょうスカイツリー駅        カスタム名詞,*,*,*,*,*,とうきょうスカイツリー駅,トウキョウスカイツリーエキ,*
-です    助動詞,*,*,*,特殊・デス,基本形,です,デス,デス
+<pre><code class="language-text">東京スカイツリー	カスタム名詞,*,*,*,*,*,東京スカイツリー,トウキョウスカイツリー,*
+の	助詞,連体化,*,*,*,*,の,ノ,ノ
+最寄り駅	名詞,一般,*,*,*,*,最寄り駅,モヨリエキ,モヨリエキ
+は	助詞,係助詞,*,*,*,*,は,ハ,ワ
+とうきょうスカイツリー駅	カスタム名詞,*,*,*,*,*,とうきょうスカイツリー駅,トウキョウスカイツリーエキ,*
+です	助動詞,*,*,*,特殊・デス,基本形,です,デス,デス
 EOS
 </code></pre>
 <div style="break-before: page; page-break-before: always;"></div><h1 id="lindera-c"><a class="header" href="#lindera-c">Lindera C</a></h1>
@@ -6594,18 +6594,18 @@ LD_LIBRARY_PATH="$PWD/dist/lib" ./tokenize /path/to/lindera-ipadic
 <p><strong>Note:</strong> Download a pre-built dictionary from <a href="https://github.com/lindera/lindera/releases">GitHub Releases</a> and specify the path to the extracted directory. A library built with <code>--features embed-ipadic</code> needs none: the program then uses <code>embedded://ipadic</code>, its default.</p>
 </blockquote>
 <p>Expected output:</p>
-<pre><code class="language-text">関西国際空港    名詞,固有名詞,組織,*,*,*,関西国際空港,カンサイコクサイクウコウ,カンサイコクサイクーコー
-限定    名詞,サ変接続,*,*,*,*,限定,ゲンテイ,ゲンテイ
-トートバッグ    名詞,一般,*,*,*,*,*,*,*
+<pre><code class="language-text">関西国際空港	名詞,固有名詞,組織,*,*,*,関西国際空港,カンサイコクサイクウコウ,カンサイコクサイクーコー
+限定	名詞,サ変接続,*,*,*,*,限定,ゲンテイ,ゲンテイ
+トートバッグ	名詞,一般,*,*,*,*,*,*,*
 EOS
 </code></pre>
 <p>A second argument is the text:</p>
 <pre><code class="language-bash">LD_LIBRARY_PATH="$PWD/dist/lib" ./tokenize /path/to/lindera-ipadic 東京都に住む
 </code></pre>
-<pre><code class="language-text">東京    名詞,固有名詞,地域,一般,*,*,東京,トウキョウ,トーキョー
-都      名詞,接尾,地域,*,*,*,都,ト,ト
-に      助詞,格助詞,一般,*,*,*,に,ニ,ニ
-住む    動詞,自立,*,*,五段・マ行,基本形,住む,スム,スム
+<pre><code class="language-text">東京	名詞,固有名詞,地域,一般,*,*,東京,トウキョウ,トーキョー
+都	名詞,接尾,地域,*,*,*,都,ト,ト
+に	助詞,格助詞,一般,*,*,*,に,ニ,ニ
+住む	動詞,自立,*,*,五段・マ行,基本形,住む,スム,スム
 EOS
 </code></pre>
 <h2 id="what-the-program-does"><a class="header" href="#what-the-program-does">What the program does</a></h2>
@@ -7062,8 +7062,8 @@ LD_LIBRARY_PATH="$PWD/dist/lib" ./build_dictionary resources/connection_id_mappi
 </code></pre>
 <p>Expected output:</p>
 <pre><code class="language-text">connection_id_mapping: surface left_context_id right_context_id cost part_of_speech part_of_speech_subcategory_1 part_of_speech_subcategory_2 part_of_speech_subcategory_3 conjugation_type conjugation_form base_form reading pronunciation
-東京    名詞,固有名詞,地域,一般,*,*,東京,トウキョウ,トウキョウ
-都    名詞,一般,*,*,*,*,*,*,*
+東京	名詞,固有名詞,地域,一般,*,*,東京,トウキョウ,トウキョウ
+都	名詞,一般,*,*,*,*,*,*,*
 EOS
 </code></pre>
 <h2 id="building-a-user-dictionary"><a class="header" href="#building-a-user-dictionary">Building a user dictionary</a></h2>
@@ -7401,11 +7401,11 @@ cc -o pipeline pipeline.c $(pkg-config --cflags --libs lindera)
 LD_LIBRARY_PATH="$PWD/dist/lib" ./pipeline /path/to/lindera-ipadic
 </code></pre>
 <p>Expected output:</p>
-<pre><code class="language-text">lindera    名詞,固有名詞,組織,*,*,*,*,*,*
-形態素    名詞,一般,*,*,*,*,形態素,ケイタイソ,ケイタイソ
-解析    名詞,サ変接続,*,*,*,*,解析,カイセキ,カイセキ
-行う    動詞,自立,*,*,五段・ワ行促音便,基本形,行う,オコナウ,オコナウ
-ライブラリ    名詞,一般,*,*,*,*,ライブラリ,ライブラリ,ライブラリ
+<pre><code class="language-text">lindera	名詞,固有名詞,組織,*,*,*,*,*,*
+形態素	名詞,一般,*,*,*,*,形態素,ケイタイソ,ケイタイソ
+解析	名詞,サ変接続,*,*,*,*,解析,カイセキ,カイセキ
+行う	動詞,自立,*,*,五段・ワ行促音便,基本形,行う,オコナウ,オコナウ
+ライブラリ	名詞,一般,*,*,*,*,ライブラリ,ライブラリ,ライブラリ
 EOS
 </code></pre>
 <p>In this pipeline:</p>
@@ -7704,14 +7704,14 @@ Files created:
   - /tmp/lindera-example-training/source/left-id.def
   - /tmp/lindera-example-training/source/right-id.def
   - /tmp/lindera-example-training/source/metadata.json
-これ    名詞,代名詞,一般,*,*,*,これ,コレ,コレ
-は    助詞,係助詞,*,*,*,*,は,ハ,ワ
-外国    名詞,一般,*,*,*,*,外国,ガイコク,ガイコク
-人    名詞,接尾,一般,*,*,*,人,ジン,ジン
-参政    名詞,サ変接続,*,*,*,*,参政,サンセイ,サンセイ
-権    名詞,接尾,一般,*,*,*,権,ケン,ケン
-です    助動詞,*,*,*,特殊・デス,基本形,です,デス,デス
-。    記号,句点,*,*,*,*,。,。,。
+これ	名詞,代名詞,一般,*,*,*,これ,コレ,コレ
+は	助詞,係助詞,*,*,*,*,は,ハ,ワ
+外国	名詞,一般,*,*,*,*,外国,ガイコク,ガイコク
+人	名詞,接尾,一般,*,*,*,人,ジン,ジン
+参政	名詞,サ変接続,*,*,*,*,参政,サンセイ,サンセイ
+権	名詞,接尾,一般,*,*,*,権,ケン,ケン
+です	助動詞,*,*,*,特殊・デス,基本形,です,デス,デス
+。	記号,句点,*,*,*,*,。,。,。
 EOS
 </code></pre>
 <h2 id="training-a-dependency-model"><a class="header" href="#training-a-dependency-model">Training a dependency model</a></h2>
@@ -8280,18 +8280,18 @@ go build -o tokenize .
 <p><strong>Note:</strong> Download a pre-built dictionary from <a href="https://github.com/lindera/lindera/releases">GitHub Releases</a> and specify the path to the extracted directory.</p>
 </blockquote>
 <p>Expected output:</p>
-<pre><code class="language-text">関西国際空港    名詞,固有名詞,組織,*,*,*,関西国際空港,カンサイコクサイクウコウ,カンサイコクサイクーコー
-限定    名詞,サ変接続,*,*,*,*,限定,ゲンテイ,ゲンテイ
-トートバッグ    名詞,一般,*,*,*,*,*,*,*
+<pre><code class="language-text">関西国際空港	名詞,固有名詞,組織,*,*,*,関西国際空港,カンサイコクサイクウコウ,カンサイコクサイクーコー
+限定	名詞,サ変接続,*,*,*,*,限定,ゲンテイ,ゲンテイ
+トートバッグ	名詞,一般,*,*,*,*,*,*,*
 EOS
 </code></pre>
 <p>A second argument is the text:</p>
 <pre><code class="language-bash">./tokenize /path/to/lindera-ipadic 東京都に住む
 </code></pre>
-<pre><code class="language-text">東京    名詞,固有名詞,地域,一般,*,*,東京,トウキョウ,トーキョー
-都      名詞,接尾,地域,*,*,*,都,ト,ト
-に      助詞,格助詞,一般,*,*,*,に,ニ,ニ
-住む    動詞,自立,*,*,五段・マ行,基本形,住む,スム,スム
+<pre><code class="language-text">東京	名詞,固有名詞,地域,一般,*,*,東京,トウキョウ,トーキョー
+都	名詞,接尾,地域,*,*,*,都,ト,ト
+に	助詞,格助詞,一般,*,*,*,に,ニ,ニ
+住む	動詞,自立,*,*,五段・マ行,基本形,住む,スム,スム
 EOS
 </code></pre>
 <h2 id="what-the-program-does-1"><a class="header" href="#what-the-program-does-1">What the program does</a></h2>
@@ -8702,8 +8702,8 @@ fmt.Println("EOS")
 </code></pre>
 <p>Expected output:</p>
 <pre><code class="language-text">connection_id_mapping UTF-8 13
-東京    名詞,固有名詞,地域,一般,*,*,東京,トウキョウ,トウキョウ
-都    名詞,一般,*,*,*,*,*,*,*
+東京	名詞,固有名詞,地域,一般,*,*,東京,トウキョウ,トウキョウ
+都	名詞,一般,*,*,*,*,*,*,*
 EOS
 </code></pre>
 <p>The code is an example of the package (<code>ExampleBuildDictionary</code> in <code>lindera-go/example_test.go</code>), which <code>go test</code> runs from the directory <code>lindera-go</code> and whose output it compares.</p>
@@ -8945,11 +8945,11 @@ for _, token := range tokens {
 fmt.Println("EOS")
 </code></pre>
 <p>Expected output:</p>
-<pre><code class="language-text">lindera    名詞,固有名詞,組織,*,*,*,*,*,*
-形態素    名詞,一般,*,*,*,*,形態素,ケイタイソ,ケイタイソ
-解析    名詞,サ変接続,*,*,*,*,解析,カイセキ,カイセキ
-行う    動詞,自立,*,*,五段・ワ行促音便,基本形,行う,オコナウ,オコナウ
-ライブラリ    名詞,一般,*,*,*,*,ライブラリ,ライブラリ,ライブラリ
+<pre><code class="language-text">lindera	名詞,固有名詞,組織,*,*,*,*,*,*
+形態素	名詞,一般,*,*,*,*,形態素,ケイタイソ,ケイタイソ
+解析	名詞,サ変接続,*,*,*,*,解析,カイセキ,カイセキ
+行う	動詞,自立,*,*,五段・ワ行促音便,基本形,行う,オコナウ,オコナウ
+ライブラリ	名詞,一般,*,*,*,*,ライブラリ,ライブラリ,ライブラリ
 EOS
 </code></pre>
 <p>In this pipeline:</p>
@@ -9067,14 +9067,14 @@ for _, token := range tokens {
 fmt.Println("EOS")
 </code></pre>
 <p>The training and the export write their progress first, in lines that vary with the machine. What the program prints is the tokens:</p>
-<pre><code class="language-text">これ    名詞,代名詞,一般,*,*,*,これ,コレ,コレ
-は    助詞,係助詞,*,*,*,*,は,ハ,ワ
-外国    名詞,一般,*,*,*,*,外国,ガイコク,ガイコク
-人    名詞,接尾,一般,*,*,*,人,ジン,ジン
-参政    名詞,サ変接続,*,*,*,*,参政,サンセイ,サンセイ
-権    名詞,接尾,一般,*,*,*,権,ケン,ケン
-です    助動詞,*,*,*,特殊・デス,基本形,です,デス,デス
-。    記号,句点,*,*,*,*,。,。,。
+<pre><code class="language-text">これ	名詞,代名詞,一般,*,*,*,これ,コレ,コレ
+は	助詞,係助詞,*,*,*,*,は,ハ,ワ
+外国	名詞,一般,*,*,*,*,外国,ガイコク,ガイコク
+人	名詞,接尾,一般,*,*,*,人,ジン,ジン
+参政	名詞,サ変接続,*,*,*,*,参政,サンセイ,サンセイ
+権	名詞,接尾,一般,*,*,*,権,ケン,ケン
+です	助動詞,*,*,*,特殊・デス,基本形,です,デス,デス
+。	記号,句点,*,*,*,*,。,。,。
 EOS
 </code></pre>
 <p>The code is an example of the package (<code>ExampleTrain</code> in <code>lindera-go/example_test.go</code>), which <code>go test</code> runs from the directory <code>lindera-go</code> and whose output it compares.</p>
@@ -9349,18 +9349,18 @@ dotnet run -- /path/to/lindera-ipadic
 <p><strong>Note:</strong> Download a pre-built dictionary from <a href="https://github.com/lindera/lindera/releases">GitHub Releases</a> and specify the path to the extracted directory.</p>
 </blockquote>
 <p>Expected output:</p>
-<pre><code class="language-text">関西国際空港    名詞,固有名詞,組織,*,*,*,関西国際空港,カンサイコクサイクウコウ,カンサイコクサイクーコー
-限定    名詞,サ変接続,*,*,*,*,限定,ゲンテイ,ゲンテイ
-トートバッグ    名詞,一般,*,*,*,*,*,*,*
+<pre><code class="language-text">関西国際空港	名詞,固有名詞,組織,*,*,*,関西国際空港,カンサイコクサイクウコウ,カンサイコクサイクーコー
+限定	名詞,サ変接続,*,*,*,*,限定,ゲンテイ,ゲンテイ
+トートバッグ	名詞,一般,*,*,*,*,*,*,*
 EOS
 </code></pre>
 <p>A second argument is the text:</p>
 <pre><code class="language-bash">dotnet run -- /path/to/lindera-ipadic 東京都に住む
 </code></pre>
-<pre><code class="language-text">東京    名詞,固有名詞,地域,一般,*,*,東京,トウキョウ,トーキョー
-都      名詞,接尾,地域,*,*,*,都,ト,ト
-に      助詞,格助詞,一般,*,*,*,に,ニ,ニ
-住む    動詞,自立,*,*,五段・マ行,基本形,住む,スム,スム
+<pre><code class="language-text">東京	名詞,固有名詞,地域,一般,*,*,東京,トウキョウ,トーキョー
+都	名詞,接尾,地域,*,*,*,都,ト,ト
+に	助詞,格助詞,一般,*,*,*,に,ニ,ニ
+住む	動詞,自立,*,*,五段・マ行,基本形,住む,スム,スム
 EOS
 </code></pre>
 <h2 id="what-the-program-does-2"><a class="header" href="#what-the-program-does-2">What the program does</a></h2>
@@ -9602,8 +9602,8 @@ Console.WriteLine("EOS");
 </code></pre>
 <p>Expected output:</p>
 <pre><code class="language-text">connection_id_mapping UTF-8 13
-東京    名詞,固有名詞,地域,一般,*,*,東京,トウキョウ,トウキョウ
-都    名詞,一般,*,*,*,*,*,*,*
+東京	名詞,固有名詞,地域,一般,*,*,東京,トウキョウ,トウキョウ
+都	名詞,一般,*,*,*,*,*,*,*
 EOS
 </code></pre>
 <h2 id="building-a-user-dictionary-2"><a class="header" href="#building-a-user-dictionary-2">Building a user dictionary</a></h2>
@@ -9834,11 +9834,11 @@ foreach (Token token in tokenizer.Tokenize("Ｌｉｎｄｅｒａは形態素解
 Console.WriteLine("EOS");
 </code></pre>
 <p>Expected output:</p>
-<pre><code class="language-text">lindera    名詞,固有名詞,組織,*,*,*,*,*,*
-形態素    名詞,一般,*,*,*,*,形態素,ケイタイソ,ケイタイソ
-解析    名詞,サ変接続,*,*,*,*,解析,カイセキ,カイセキ
-行う    動詞,自立,*,*,五段・ワ行促音便,基本形,行う,オコナウ,オコナウ
-ライブラリ    名詞,一般,*,*,*,*,ライブラリ,ライブラリ,ライブラリ
+<pre><code class="language-text">lindera	名詞,固有名詞,組織,*,*,*,*,*,*
+形態素	名詞,一般,*,*,*,*,形態素,ケイタイソ,ケイタイソ
+解析	名詞,サ変接続,*,*,*,*,解析,カイセキ,カイセキ
+行う	動詞,自立,*,*,五段・ワ行促音便,基本形,行う,オコナウ,オコナウ
+ライブラリ	名詞,一般,*,*,*,*,ライブラリ,ライブラリ,ライブラリ
 EOS
 </code></pre>
 <p>In this pipeline:</p>
@@ -9934,14 +9934,14 @@ foreach (Token token in tokenizer.Tokenize("これは外国人参政権です。
 Console.WriteLine("EOS");
 </code></pre>
 <p>The training and the export write their progress first, in lines that vary with the machine. What the program prints is the tokens:</p>
-<pre><code class="language-text">これ    名詞,代名詞,一般,*,*,*,これ,コレ,コレ
-は    助詞,係助詞,*,*,*,*,は,ハ,ワ
-外国    名詞,一般,*,*,*,*,外国,ガイコク,ガイコク
-人    名詞,接尾,一般,*,*,*,人,ジン,ジン
-参政    名詞,サ変接続,*,*,*,*,参政,サンセイ,サンセイ
-権    名詞,接尾,一般,*,*,*,権,ケン,ケン
-です    助動詞,*,*,*,特殊・デス,基本形,です,デス,デス
-。    記号,句点,*,*,*,*,。,。,。
+<pre><code class="language-text">これ	名詞,代名詞,一般,*,*,*,これ,コレ,コレ
+は	助詞,係助詞,*,*,*,*,は,ハ,ワ
+外国	名詞,一般,*,*,*,*,外国,ガイコク,ガイコク
+人	名詞,接尾,一般,*,*,*,人,ジン,ジン
+参政	名詞,サ変接続,*,*,*,*,参政,サンセイ,サンセイ
+権	名詞,接尾,一般,*,*,*,権,ケン,ケン
+です	助動詞,*,*,*,特殊・デス,基本形,です,デス,デス
+。	記号,句点,*,*,*,*,。,。,。
 EOS
 </code></pre>
 <h2 id="training-a-dependency-model-2"><a class="header" href="#training-a-dependency-model-2">Training a dependency model</a></h2>
@@ -10408,8 +10408,8 @@ try (Dictionary dictionary = Dictionary.load(output.toString());
 </code></pre>
 <p>Expected output:</p>
 <pre><code class="language-text">connection_id_mapping UTF-8 13
-東京    名詞,固有名詞,地域,一般,*,*,東京,トウキョウ,トウキョウ
-都    名詞,一般,*,*,*,*,*,*,*
+東京	名詞,固有名詞,地域,一般,*,*,東京,トウキョウ,トウキョウ
+都	名詞,一般,*,*,*,*,*,*,*
 EOS
 </code></pre>
 <h2 id="building-a-user-dictionary-3"><a class="header" href="#building-a-user-dictionary-3">Building a user dictionary</a></h2>
@@ -10620,11 +10620,11 @@ auxiliary verbs have no subcategory (<code>助動詞,*,*,*</code>).</p>
 }
 </code></pre>
 <p>Expected output:</p>
-<pre><code class="language-text">lindera    名詞,固有名詞,組織,*,*,*,*,*,*
-形態素    名詞,一般,*,*,*,*,形態素,ケイタイソ,ケイタイソ
-解析    名詞,サ変接続,*,*,*,*,解析,カイセキ,カイセキ
-行う    動詞,自立,*,*,五段・ワ行促音便,基本形,行う,オコナウ,オコナウ
-ライブラリ    名詞,一般,*,*,*,*,ライブラリ,ライブラリ,ライブラリ
+<pre><code class="language-text">lindera	名詞,固有名詞,組織,*,*,*,*,*,*
+形態素	名詞,一般,*,*,*,*,形態素,ケイタイソ,ケイタイソ
+解析	名詞,サ変接続,*,*,*,*,解析,カイセキ,カイセキ
+行う	動詞,自立,*,*,五段・ワ行促音便,基本形,行う,オコナウ,オコナウ
+ライブラリ	名詞,一般,*,*,*,*,ライブラリ,ライブラリ,ライブラリ
 EOS
 </code></pre>
 <p>In this pipeline:</p>
@@ -10718,14 +10718,14 @@ try (TokenizerBuilder builder = new TokenizerBuilder().setDictionary(dictionary.
 }
 </code></pre>
 <p>The training and the export write their progress first, in lines that vary with the machine. What the program prints is the tokens:</p>
-<pre><code class="language-text">これ    名詞,代名詞,一般,*,*,*,これ,コレ,コレ
-は    助詞,係助詞,*,*,*,*,は,ハ,ワ
-外国    名詞,一般,*,*,*,*,外国,ガイコク,ガイコク
-人    名詞,接尾,一般,*,*,*,人,ジン,ジン
-参政    名詞,サ変接続,*,*,*,*,参政,サンセイ,サンセイ
-権    名詞,接尾,一般,*,*,*,権,ケン,ケン
-です    助動詞,*,*,*,特殊・デス,基本形,です,デス,デス
-。    記号,句点,*,*,*,*,。,。,。
+<pre><code class="language-text">これ	名詞,代名詞,一般,*,*,*,これ,コレ,コレ
+は	助詞,係助詞,*,*,*,*,は,ハ,ワ
+外国	名詞,一般,*,*,*,*,外国,ガイコク,ガイコク
+人	名詞,接尾,一般,*,*,*,人,ジン,ジン
+参政	名詞,サ変接続,*,*,*,*,参政,サンセイ,サンセイ
+権	名詞,接尾,一般,*,*,*,権,ケン,ケン
+です	助動詞,*,*,*,特殊・デス,基本形,です,デス,デス
+。	記号,句点,*,*,*,*,。,。,。
 EOS
 </code></pre>
 <h2 id="training-a-dependency-model-3"><a class="header" href="#training-a-dependency-model-3">Training a dependency model</a></h2>
@@ -10931,9 +10931,9 @@ for token in tokens:
 <p><strong>Note:</strong> Download a pre-built dictionary from <a href="https://github.com/lindera/lindera/releases">GitHub Releases</a> and specify the path to the extracted directory.</p>
 </blockquote>
 <p>Expected output:</p>
-<pre><code class="language-text">関西国際空港    名詞,固有名詞,組織,*,*,*,関西国際空港,カンサイコクサイクウコウ,カンサイコクサイクーコー
-限定    名詞,サ変接続,*,*,*,*,限定,ゲンテイ,ゲンテイ
-トートバッグ    名詞,一般,*,*,*,*,*,*,*
+<pre><code class="language-text">関西国際空港	名詞,固有名詞,組織,*,*,*,関西国際空港,カンサイコクサイクウコウ,カンサイコクサイクーコー
+限定	名詞,サ変接続,*,*,*,*,限定,ゲンテイ,ゲンテイ
+トートバッグ	名詞,一般,*,*,*,*,*,*,*
 </code></pre>
 <h2 id="method-chaining"><a class="header" href="#method-chaining">Method Chaining</a></h2>
 <p><code>TokenizerBuilder</code> supports method chaining for concise configuration:</p>
@@ -12042,9 +12042,9 @@ for (const token of tokens) {
 <p><strong>Note:</strong> Download a pre-built dictionary from <a href="https://github.com/lindera/lindera/releases">GitHub Releases</a> and specify the path to the extracted directory.</p>
 </blockquote>
 <p>Expected output:</p>
-<pre><code class="language-text">関西国際空港    名詞,固有名詞,組織,*,*,*,関西国際空港,カンサイコクサイクウコウ,カンサイコクサイクーコー
-限定    名詞,サ変接続,*,*,*,*,限定,ゲンテイ,ゲンテイ
-トートバッグ    名詞,一般,*,*,*,*,*,*,*
+<pre><code class="language-text">関西国際空港	名詞,固有名詞,組織,*,*,*,関西国際空港,カンサイコクサイクウコウ,カンサイコクサイクーコー
+限定	名詞,サ変接続,*,*,*,*,限定,ゲンテイ,ゲンテイ
+トートバッグ	名詞,一般,*,*,*,*,*,*,*
 </code></pre>
 <h2 id="method-chaining-1"><a class="header" href="#method-chaining-1">Method Chaining</a></h2>
 <p>Every setter returns the builder itself (<code>this</code>), so the configuration can be
@@ -13155,9 +13155,9 @@ end
 <p><strong>Note:</strong> Download a pre-built dictionary from <a href="https://github.com/lindera/lindera/releases">GitHub Releases</a> and specify the path to the extracted directory.</p>
 </blockquote>
 <p>Expected output:</p>
-<pre><code class="language-text">関西国際空港    名詞,固有名詞,組織,*,*,*,関西国際空港,カンサイコクサイクウコウ,カンサイコクサイクーコー
-限定    名詞,サ変接続,*,*,*,*,限定,ゲンテイ,ゲンテイ
-トートバッグ    名詞,一般,*,*,*,*,*,*,*
+<pre><code class="language-text">関西国際空港	名詞,固有名詞,組織,*,*,*,関西国際空港,カンサイコクサイクウコウ,カンサイコクサイクーコー
+限定	名詞,サ変接続,*,*,*,*,限定,ゲンテイ,ゲンテイ
+トートバッグ	名詞,一般,*,*,*,*,*,*,*
 </code></pre>
 <h2 id="sequential-configuration"><a class="header" href="#sequential-configuration">Sequential Configuration</a></h2>
 <p><code>TokenizerBuilder</code> is configured through sequential method calls:</p>
@@ -14295,9 +14295,9 @@ foreach ($tokens as $token) {
 <p><strong>Note:</strong> Download a pre-built dictionary from <a href="https://github.com/lindera/lindera/releases">GitHub Releases</a> and specify the path to the extracted directory.</p>
 </blockquote>
 <p>Expected output:</p>
-<pre><code class="language-text">関西国際空港    名詞,固有名詞,組織,*,*,*,関西国際空港,カンサイコクサイクウコウ,カンサイコクサイクーコー
-限定    名詞,サ変接続,*,*,*,*,限定,ゲンテイ,ゲンテイ
-トートバッグ    名詞,一般,*,*,*,*,*,*,*
+<pre><code class="language-text">関西国際空港	名詞,固有名詞,組織,*,*,*,関西国際空港,カンサイコクサイクウコウ,カンサイコクサイクーコー
+限定	名詞,サ変接続,*,*,*,*,限定,ゲンテイ,ゲンテイ
+トートバッグ	名詞,一般,*,*,*,*,*,*,*
 </code></pre>
 <h2 id="using-tokenizerbuilder"><a class="header" href="#using-tokenizerbuilder">Using TokenizerBuilder</a></h2>
 <p><code>TokenizerBuilder</code> gives you more flexible configuration options:</p>
@@ -15523,9 +15523,9 @@ main();
 <p><strong>Note:</strong> Download a pre-built dictionary from <a href="https://github.com/lindera/lindera/releases">GitHub Releases</a>. See <a href="lindera-wasm/./opfs.html">OPFS Dictionary Storage</a> for the full workflow.</p>
 </blockquote>
 <p>Expected output:</p>
-<pre><code class="language-text">関西国際空港    名詞,固有名詞,組織,*,*,*,関西国際空港,カンサイコクサイクウコウ,カンサイコクサイクーコー
-限定    名詞,サ変接続,*,*,*,*,限定,ゲンテイ,ゲンテイ
-トートバッグ    名詞,一般,*,*,*,*,*,*,*
+<pre><code class="language-text">関西国際空港	名詞,固有名詞,組織,*,*,*,関西国際空港,カンサイコクサイクウコウ,カンサイコクサイクーコー
+限定	名詞,サ変接続,*,*,*,*,限定,ゲンテイ,ゲンテイ
+トートバッグ	名詞,一般,*,*,*,*,*,*,*
 </code></pre>
 <h2 id="using-embedded-dictionaries-advanced"><a class="header" href="#using-embedded-dictionaries-advanced">Using Embedded Dictionaries (Advanced)</a></h2>
 <p>If you built with an <code>embed-*</code> feature flag, you can use embedded dictionaries:</p>
@@ -16765,34 +16765,34 @@ main();
 <pre><code class="language-shell">% echo "日本語の形態素解析を行うことができます。" | lindera tokenize \
   --dict /tmp/lindera-ipadic-2.7.0-20250920
 </code></pre>
-<pre><code class="language-text">日本語  名詞,一般,*,*,*,*,日本語,ニホンゴ,ニホンゴ
-の      助詞,連体化,*,*,*,*,の,ノ,ノ
-形態素  名詞,一般,*,*,*,*,形態素,ケイタイソ,ケイタイソ
-解析    名詞,サ変接続,*,*,*,*,解析,カイセキ,カイセキ
-を      助詞,格助詞,一般,*,*,*,を,ヲ,ヲ
-行う    動詞,自立,*,*,五段・ワ行促音便,基本形,行う,オコナウ,オコナウ
-こと    名詞,非自立,一般,*,*,*,こと,コト,コト
-が      助詞,格助詞,一般,*,*,*,が,ガ,ガ
-でき    動詞,自立,*,*,一段,連用形,できる,デキ,デキ
-ます    助動詞,*,*,*,特殊・マス,基本形,ます,マス,マス
-。      記号,句点,*,*,*,*,。,。,。
+<pre><code class="language-text">日本語	名詞,一般,*,*,*,*,日本語,ニホンゴ,ニホンゴ
+の	助詞,連体化,*,*,*,*,の,ノ,ノ
+形態素	名詞,一般,*,*,*,*,形態素,ケイタイソ,ケイタイソ
+解析	名詞,サ変接続,*,*,*,*,解析,カイセキ,カイセキ
+を	助詞,格助詞,一般,*,*,*,を,ヲ,ヲ
+行う	動詞,自立,*,*,五段・ワ行促音便,基本形,行う,オコナウ,オコナウ
+こと	名詞,非自立,一般,*,*,*,こと,コト,コト
+が	助詞,格助詞,一般,*,*,*,が,ガ,ガ
+でき	動詞,自立,*,*,一段,連用形,できる,デキ,デキ
+ます	助動詞,*,*,*,特殊・マス,基本形,ます,マス,マス
+。	記号,句点,*,*,*,*,。,。,。
 EOS
 </code></pre>
 <h2 id="tokenize-with-embedded-ipadic"><a class="header" href="#tokenize-with-embedded-ipadic">Tokenize with embedded IPADIC</a></h2>
 <pre><code class="language-shell">% echo "日本語の形態素解析を行うことができます。" | lindera tokenize \
   --dict embedded://ipadic
 </code></pre>
-<pre><code class="language-text">日本語  名詞,一般,*,*,*,*,日本語,ニホンゴ,ニホンゴ
-の      助詞,連体化,*,*,*,*,の,ノ,ノ
-形態素  名詞,一般,*,*,*,*,形態素,ケイタイソ,ケイタイソ
-解析    名詞,サ変接続,*,*,*,*,解析,カイセキ,カイセキ
-を      助詞,格助詞,一般,*,*,*,を,ヲ,ヲ
-行う    動詞,自立,*,*,五段・ワ行促音便,基本形,行う,オコナウ,オコナウ
-こと    名詞,非自立,一般,*,*,*,こと,コト,コト
-が      助詞,格助詞,一般,*,*,*,が,ガ,ガ
-でき    動詞,自立,*,*,一段,連用形,できる,デキ,デキ
-ます    助動詞,*,*,*,特殊・マス,基本形,ます,マス,マス
-。      記号,句点,*,*,*,*,。,。,。
+<pre><code class="language-text">日本語	名詞,一般,*,*,*,*,日本語,ニホンゴ,ニホンゴ
+の	助詞,連体化,*,*,*,*,の,ノ,ノ
+形態素	名詞,一般,*,*,*,*,形態素,ケイタイソ,ケイタイソ
+解析	名詞,サ変接続,*,*,*,*,解析,カイセキ,カイセキ
+を	助詞,格助詞,一般,*,*,*,を,ヲ,ヲ
+行う	動詞,自立,*,*,五段・ワ行促音便,基本形,行う,オコナウ,オコナウ
+こと	名詞,非自立,一般,*,*,*,こと,コト,コト
+が	助詞,格助詞,一般,*,*,*,が,ガ,ガ
+でき	動詞,自立,*,*,一段,連用形,できる,デキ,デキ
+ます	助動詞,*,*,*,特殊・マス,基本形,ます,マス,マス
+。	記号,句点,*,*,*,*,。,。,。
 EOS
 </code></pre>
 <p>NOTE: To include IPADIC dictionary in the binary, you must build with the <code>--features=embed-ipadic</code> option.</p>
@@ -16801,12 +16801,12 @@ EOS
   --dict embedded://ipadic \
   --user-dict ./resources/user_dict/ipadic_simple_userdic.csv
 </code></pre>
-<pre><code class="language-text">東京スカイツリー        カスタム名詞,*,*,*,*,*,*,トウキョウスカイツリー,*
-の      助詞,連体化,*,*,*,*,の,ノ,ノ
-最寄り駅        名詞,一般,*,*,*,*,最寄り駅,モヨリエキ,モヨリエキ
-は      助詞,係助詞,*,*,*,*,は,ハ,ワ
-とうきょうスカイツリー駅        カスタム名詞,*,*,*,*,*,*,トウキョウスカイツリーエキ,*
-です    助動詞,*,*,*,特殊・デス,基本形,です,デス,デス
+<pre><code class="language-text">東京スカイツリー	カスタム名詞,*,*,*,*,*,*,トウキョウスカイツリー,*
+の	助詞,連体化,*,*,*,*,の,ノ,ノ
+最寄り駅	名詞,一般,*,*,*,*,最寄り駅,モヨリエキ,モヨリエキ
+は	助詞,係助詞,*,*,*,*,は,ハ,ワ
+とうきょうスカイツリー駅	カスタム名詞,*,*,*,*,*,*,トウキョウスカイツリーエキ,*
+です	助動詞,*,*,*,特殊・デス,基本形,です,デス,デス
 EOS
 </code></pre>
 <h2 id="tokenize-with-user-dictionary-binary-format"><a class="header" href="#tokenize-with-user-dictionary-binary-format">Tokenize with user dictionary (binary format)</a></h2>
@@ -16814,12 +16814,12 @@ EOS
   --dict /tmp/lindera-ipadic-2.7.0-20250920 \
   --user-dict ./resources/user_dict/ipadic_simple_userdic.bin
 </code></pre>
-<pre><code class="language-text">東京スカイツリー        カスタム名詞,*,*,*,*,*,*,トウキョウスカイツリー,*
-の      助詞,連体化,*,*,*,*,の,ノ,ノ
-最寄り駅        名詞,一般,*,*,*,*,最寄り駅,モヨリエキ,モヨリエキ
-は      助詞,係助詞,*,*,*,*,は,ハ,ワ
-とうきょうスカイツリー駅        カスタム名詞,*,*,*,*,*,*,トウキョウスカイツリーエキ,*
-です    助動詞,*,*,*,特殊・デス,基本形,です,デス,デス
+<pre><code class="language-text">東京スカイツリー	カスタム名詞,*,*,*,*,*,*,トウキョウスカイツリー,*
+の	助詞,連体化,*,*,*,*,の,ノ,ノ
+最寄り駅	名詞,一般,*,*,*,*,最寄り駅,モヨリエキ,モヨリエキ
+は	助詞,係助詞,*,*,*,*,は,ハ,ワ
+とうきょうスカイツリー駅	カスタム名詞,*,*,*,*,*,*,トウキョウスカイツリーエキ,*
+です	助動詞,*,*,*,特殊・デス,基本形,です,デス,デス
 EOS
 </code></pre>
 <h2 id="rust-api-example-2"><a class="header" href="#rust-api-example-2">Rust API example</a></h2>
@@ -16938,16 +16938,16 @@ fn main() -&gt; LinderaResult&lt;()&gt; {
 <pre><code class="language-shell">% echo "日本語の形態素解析を行うことができます。" | lindera tokenize \
   --dict /tmp/lindera-ipadic-neologd-0.0.7-20200820
 </code></pre>
-<pre><code class="language-text">日本語  名詞,一般,*,*,*,*,日本語,ニホンゴ,ニホンゴ
-の      助詞,連体化,*,*,*,*,の,ノ,ノ
-形態素解析      名詞,固有名詞,一般,*,*,*,形態素解析,ケイタイソカイセキ,ケイタイソカイセキ
-を      助詞,格助詞,一般,*,*,*,を,ヲ,ヲ
-行う    動詞,自立,*,*,五段・ワ行促音便,基本形,行う,オコナウ,オコナウ
-こと    名詞,非自立,一般,*,*,*,こと,コト,コト
-が      助詞,格助詞,一般,*,*,*,が,ガ,ガ
-でき    動詞,自立,*,*,一段,連用形,できる,デキ,デキ
-ます    助動詞,*,*,*,特殊・マス,基本形,ます,マス,マス
-。      記号,句点,*,*,*,*,。,。,。
+<pre><code class="language-text">日本語	名詞,一般,*,*,*,*,日本語,ニホンゴ,ニホンゴ
+の	助詞,連体化,*,*,*,*,の,ノ,ノ
+形態素解析	名詞,固有名詞,一般,*,*,*,形態素解析,ケイタイソカイセキ,ケイタイソカイセキ
+を	助詞,格助詞,一般,*,*,*,を,ヲ,ヲ
+行う	動詞,自立,*,*,五段・ワ行促音便,基本形,行う,オコナウ,オコナウ
+こと	名詞,非自立,一般,*,*,*,こと,コト,コト
+が	助詞,格助詞,一般,*,*,*,が,ガ,ガ
+でき	動詞,自立,*,*,一段,連用形,できる,デキ,デキ
+ます	助動詞,*,*,*,特殊・マス,基本形,ます,マス,マス
+。	記号,句点,*,*,*,*,。,。,。
 EOS
 </code></pre>
 <p>Notice that NEologd treats "形態素解析" (morphological analysis) as a single compound noun, whereas standard IPADIC splits it into "形態素" and "解析".</p>
@@ -16955,16 +16955,16 @@ EOS
 <pre><code class="language-shell">% echo "日本語の形態素解析を行うことができます。" | lindera tokenize \
   --dict embedded://ipadic-neologd
 </code></pre>
-<pre><code class="language-text">日本語  名詞,一般,*,*,*,*,日本語,ニホンゴ,ニホンゴ
-の      助詞,連体化,*,*,*,*,の,ノ,ノ
-形態素解析      名詞,固有名詞,一般,*,*,*,形態素解析,ケイタイソカイセキ,ケイタイソカイセキ
-を      助詞,格助詞,一般,*,*,*,を,ヲ,ヲ
-行う    動詞,自立,*,*,五段・ワ行促音便,基本形,行う,オコナウ,オコナウ
-こと    名詞,非自立,一般,*,*,*,こと,コト,コト
-が      助詞,格助詞,一般,*,*,*,が,ガ,ガ
-でき    動詞,自立,*,*,一段,連用形,できる,デキ,デキ
-ます    助動詞,*,*,*,特殊・マス,基本形,ます,マス,マス
-。      記号,句点,*,*,*,*,。,。,。
+<pre><code class="language-text">日本語	名詞,一般,*,*,*,*,日本語,ニホンゴ,ニホンゴ
+の	助詞,連体化,*,*,*,*,の,ノ,ノ
+形態素解析	名詞,固有名詞,一般,*,*,*,形態素解析,ケイタイソカイセキ,ケイタイソカイセキ
+を	助詞,格助詞,一般,*,*,*,を,ヲ,ヲ
+行う	動詞,自立,*,*,五段・ワ行促音便,基本形,行う,オコナウ,オコナウ
+こと	名詞,非自立,一般,*,*,*,こと,コト,コト
+が	助詞,格助詞,一般,*,*,*,が,ガ,ガ
+でき	動詞,自立,*,*,一段,連用形,できる,デキ,デキ
+ます	助動詞,*,*,*,特殊・マス,基本形,ます,マス,マス
+。	記号,句点,*,*,*,*,。,。,。
 EOS
 </code></pre>
 <p>NOTE: To include IPADIC NEologd dictionary in the binary, you must build with the <code>--features=embed-ipadic-neologd</code> option.</p>
@@ -16973,12 +16973,12 @@ EOS
   --dict embedded://ipadic-neologd \
   --user-dict ./resources/user_dict/ipadic_simple_userdic.csv
 </code></pre>
-<pre><code class="language-text">東京スカイツリー        カスタム名詞,*,*,*,*,*,*,トウキョウスカイツリー,*
-の      助詞,連体化,*,*,*,*,の,ノ,ノ
-最寄り駅        名詞,一般,*,*,*,*,最寄り駅,モヨリエキ,モヨリエキ
-は      助詞,係助詞,*,*,*,*,は,ハ,ワ
-とうきょうスカイツリー駅        カスタム名詞,*,*,*,*,*,*,トウキョウスカイツリーエキ,*
-です    助動詞,*,*,*,特殊・デス,基本形,です,デス,デス
+<pre><code class="language-text">東京スカイツリー	カスタム名詞,*,*,*,*,*,*,トウキョウスカイツリー,*
+の	助詞,連体化,*,*,*,*,の,ノ,ノ
+最寄り駅	名詞,一般,*,*,*,*,最寄り駅,モヨリエキ,モヨリエキ
+は	助詞,係助詞,*,*,*,*,は,ハ,ワ
+とうきょうスカイツリー駅	カスタム名詞,*,*,*,*,*,*,トウキョウスカイツリーエキ,*
+です	助動詞,*,*,*,特殊・デス,基本形,です,デス,デス
 EOS
 </code></pre>
 <h2 id="tokenize-with-user-dictionary-binary-format-1"><a class="header" href="#tokenize-with-user-dictionary-binary-format-1">Tokenize with user dictionary (binary format)</a></h2>
@@ -16986,12 +16986,12 @@ EOS
   --dict /tmp/lindera-ipadic-neologd-0.0.7-20200820 \
   --user-dict ./resources/user_dict/ipadic_simple_userdic.bin
 </code></pre>
-<pre><code class="language-text">東京スカイツリー        カスタム名詞,*,*,*,*,*,*,トウキョウスカイツリー,*
-の      助詞,連体化,*,*,*,*,の,ノ,ノ
-最寄り駅        名詞,一般,*,*,*,*,最寄り駅,モヨリエキ,モヨリエキ
-は      助詞,係助詞,*,*,*,*,は,ハ,ワ
-とうきょうスカイツリー駅        カスタム名詞,*,*,*,*,*,*,トウキョウスカイツリーエキ,*
-です    助動詞,*,*,*,特殊・デス,基本形,です,デス,デス
+<pre><code class="language-text">東京スカイツリー	カスタム名詞,*,*,*,*,*,*,トウキョウスカイツリー,*
+の	助詞,連体化,*,*,*,*,の,ノ,ノ
+最寄り駅	名詞,一般,*,*,*,*,最寄り駅,モヨリエキ,モヨリエキ
+は	助詞,係助詞,*,*,*,*,は,ハ,ワ
+とうきょうスカイツリー駅	カスタム名詞,*,*,*,*,*,*,トウキョウスカイツリーエキ,*
+です	助動詞,*,*,*,特殊・デス,基本形,です,デス,デス
 EOS
 </code></pre>
 <h2 id="rust-api-example-3"><a class="header" href="#rust-api-example-3">Rust API example</a></h2>
@@ -17142,19 +17142,19 @@ only changes a build-time optimization, never correctness.</p>
 <pre><code class="language-shell">% echo "日本語の形態素解析を行うことができます。" | lindera tokenize \
   --dict /tmp/lindera-unidic-2.1.2
 </code></pre>
-<pre><code class="language-text">日本    名詞,固有名詞,地名,国,*,*,ニッポン,日本,日本,ニッポン,日本,ニッポン,固,*,*,*,*
-語      名詞,普通名詞,一般,*,*,*,ゴ,語,語,ゴ,語,ゴ,漢,*,*,*,*
-の      助詞,格助詞,*,*,*,*,ノ,の,の,ノ,の,ノ,和,*,*,*,*
-形態    名詞,普通名詞,一般,*,*,*,ケイタイ,形態,形態,ケータイ,形態,ケータイ,漢,*,*,*,*
-素      接尾辞,名詞的,一般,*,*,*,ソ,素,素,ソ,素,ソ,漢,*,*,*,*
-解析    名詞,普通名詞,サ変可能,*,*,*,カイセキ,解析,解析,カイセキ,解析,カイセキ,漢,*,*,*,*
-を      助詞,格助詞,*,*,*,*,ヲ,を,を,オ,を,オ,和,*,*,*,*
-行う    動詞,一般,*,*,五段-ワア行,連体形-一般,オコナウ,行う,行う,オコナウ,行う,オコナウ,和,*,*,*,*
-こと    名詞,普通名詞,一般,*,*,*,コト,事,こと,コト,こと,コト,和,コ濁,基本形,*,*
-が      助詞,格助詞,*,*,*,*,ガ,が,が,ガ,が,ガ,和,*,*,*,*
-でき    動詞,非自立可能,*,*,上一段-カ行,連用形-一般,デキル,出来る,でき,デキ,できる,デキル,和,*,*,*,*
-ます    助動詞,*,*,*,助動詞-マス,終止形-一般,マス,ます,ます,マス,ます,マス,和,*,*,*,*
-。      補助記号,句点,*,*,*,*,,。,。,,。,,記号,*,*,*,*
+<pre><code class="language-text">日本	名詞,固有名詞,地名,国,*,*,ニッポン,日本,日本,ニッポン,日本,ニッポン,固,*,*,*,*
+語	名詞,普通名詞,一般,*,*,*,ゴ,語,語,ゴ,語,ゴ,漢,*,*,*,*
+の	助詞,格助詞,*,*,*,*,ノ,の,の,ノ,の,ノ,和,*,*,*,*
+形態	名詞,普通名詞,一般,*,*,*,ケイタイ,形態,形態,ケータイ,形態,ケータイ,漢,*,*,*,*
+素	接尾辞,名詞的,一般,*,*,*,ソ,素,素,ソ,素,ソ,漢,*,*,*,*
+解析	名詞,普通名詞,サ変可能,*,*,*,カイセキ,解析,解析,カイセキ,解析,カイセキ,漢,*,*,*,*
+を	助詞,格助詞,*,*,*,*,ヲ,を,を,オ,を,オ,和,*,*,*,*
+行う	動詞,一般,*,*,五段-ワア行,連体形-一般,オコナウ,行う,行う,オコナウ,行う,オコナウ,和,*,*,*,*
+こと	名詞,普通名詞,一般,*,*,*,コト,事,こと,コト,こと,コト,和,コ濁,基本形,*,*
+が	助詞,格助詞,*,*,*,*,ガ,が,が,ガ,が,ガ,和,*,*,*,*
+でき	動詞,非自立可能,*,*,上一段-カ行,連用形-一般,デキル,出来る,でき,デキ,できる,デキル,和,*,*,*,*
+ます	助動詞,*,*,*,助動詞-マス,終止形-一般,マス,ます,ます,マス,ます,マス,和,*,*,*,*
+。	補助記号,句点,*,*,*,*,,。,。,,。,,記号,*,*,*,*
 EOS
 </code></pre>
 <p>Notice that UniDic splits "日本語" into "日本" and "語", and "形態素" into "形態" and "素", reflecting its uniform word unit definitions.</p>
@@ -17162,19 +17162,19 @@ EOS
 <pre><code class="language-shell">% echo "日本語の形態素解析を行うことができます。" | lindera tokenize \
   --dict embedded://unidic
 </code></pre>
-<pre><code class="language-text">日本    名詞,固有名詞,地名,国,*,*,ニッポン,日本,日本,ニッポン,日本,ニッポン,固,*,*,*,*
-語      名詞,普通名詞,一般,*,*,*,ゴ,語,語,ゴ,語,ゴ,漢,*,*,*,*
-の      助詞,格助詞,*,*,*,*,ノ,の,の,ノ,の,ノ,和,*,*,*,*
-形態    名詞,普通名詞,一般,*,*,*,ケイタイ,形態,形態,ケータイ,形態,ケータイ,漢,*,*,*,*
-素      接尾辞,名詞的,一般,*,*,*,ソ,素,素,ソ,素,ソ,漢,*,*,*,*
-解析    名詞,普通名詞,サ変可能,*,*,*,カイセキ,解析,解析,カイセキ,解析,カイセキ,漢,*,*,*,*
-を      助詞,格助詞,*,*,*,*,ヲ,を,を,オ,を,オ,和,*,*,*,*
-行う    動詞,一般,*,*,五段-ワア行,連体形-一般,オコナウ,行う,行う,オコナウ,行う,オコナウ,和,*,*,*,*
-こと    名詞,普通名詞,一般,*,*,*,コト,事,こと,コト,こと,コト,和,コ濁,基本形,*,*
-が      助詞,格助詞,*,*,*,*,ガ,が,が,ガ,が,ガ,和,*,*,*,*
-でき    動詞,非自立可能,*,*,上一段-カ行,連用形-一般,デキル,出来る,でき,デキ,できる,デキル,和,*,*,*,*
-ます    助動詞,*,*,*,助動詞-マス,終止形-一般,マス,ます,ます,マス,ます,マス,和,*,*,*,*
-。      補助記号,句点,*,*,*,*,,。,。,,。,,記号,*,*,*,*
+<pre><code class="language-text">日本	名詞,固有名詞,地名,国,*,*,ニッポン,日本,日本,ニッポン,日本,ニッポン,固,*,*,*,*
+語	名詞,普通名詞,一般,*,*,*,ゴ,語,語,ゴ,語,ゴ,漢,*,*,*,*
+の	助詞,格助詞,*,*,*,*,ノ,の,の,ノ,の,ノ,和,*,*,*,*
+形態	名詞,普通名詞,一般,*,*,*,ケイタイ,形態,形態,ケータイ,形態,ケータイ,漢,*,*,*,*
+素	接尾辞,名詞的,一般,*,*,*,ソ,素,素,ソ,素,ソ,漢,*,*,*,*
+解析	名詞,普通名詞,サ変可能,*,*,*,カイセキ,解析,解析,カイセキ,解析,カイセキ,漢,*,*,*,*
+を	助詞,格助詞,*,*,*,*,ヲ,を,を,オ,を,オ,和,*,*,*,*
+行う	動詞,一般,*,*,五段-ワア行,連体形-一般,オコナウ,行う,行う,オコナウ,行う,オコナウ,和,*,*,*,*
+こと	名詞,普通名詞,一般,*,*,*,コト,事,こと,コト,こと,コト,和,コ濁,基本形,*,*
+が	助詞,格助詞,*,*,*,*,ガ,が,が,ガ,が,ガ,和,*,*,*,*
+でき	動詞,非自立可能,*,*,上一段-カ行,連用形-一般,デキル,出来る,でき,デキ,できる,デキル,和,*,*,*,*
+ます	助動詞,*,*,*,助動詞-マス,終止形-一般,マス,ます,ます,マス,ます,マス,和,*,*,*,*
+。	補助記号,句点,*,*,*,*,,。,。,,。,,記号,*,*,*,*
 EOS
 </code></pre>
 <p>NOTE: To include UniDic dictionary in the binary, you must build with the <code>--features=embed-unidic</code> option.</p>
@@ -17982,34 +17982,34 @@ only changes a build-time optimization, never correctness.</p>
 <pre><code class="language-shell">% echo "한국어의형태해석을실시할수있습니다." | lindera tokenize \
   --dict /tmp/lindera-ko-dic-2.1.1-20180720
 </code></pre>
-<pre><code class="language-text">한국어  NNG,*,F,한국어,Compound,*,*,한국/NNG/*+어/NNG/*
-의      JKG,*,F,의,*,*,*,*
-형태    NNG,*,F,형태,*,*,*,*
-해석    NNG,행위,T,해석,*,*,*,*
-을      JKO,*,T,을,*,*,*,*
-실시    NNG,행위,F,실시,*,*,*,*
-할      XSV+ETM,*,T,할,Inflect,XSV,ETM,하/XSV/*+ᆯ/ETM/*
-수      NNB,*,F,수,*,*,*,*
-있      VV,*,T,있,*,*,*,*
-습니다  EF,*,F,습니다,*,*,*,*
-.       SF,*,*,*,*,*,*,*
+<pre><code class="language-text">한국어	NNG,*,F,한국어,Compound,*,*,한국/NNG/*+어/NNG/*
+의	JKG,*,F,의,*,*,*,*
+형태	NNG,*,F,형태,*,*,*,*
+해석	NNG,행위,T,해석,*,*,*,*
+을	JKO,*,T,을,*,*,*,*
+실시	NNG,행위,F,실시,*,*,*,*
+할	XSV+ETM,*,T,할,Inflect,XSV,ETM,하/XSV/*+ᆯ/ETM/*
+수	NNB,*,F,수,*,*,*,*
+있	VV,*,T,있,*,*,*,*
+습니다	EF,*,F,습니다,*,*,*,*
+.	SF,*,*,*,*,*,*,*
 EOS
 </code></pre>
 <h2 id="tokenize-with-embedded-ko-dic"><a class="header" href="#tokenize-with-embedded-ko-dic">Tokenize with embedded ko-dic</a></h2>
 <pre><code class="language-shell">% echo "한국어의형태해석을실시할수있습니다." | lindera tokenize \
   --dict embedded://ko-dic
 </code></pre>
-<pre><code class="language-text">한국어  NNG,*,F,한국어,Compound,*,*,한국/NNG/*+어/NNG/*
-의      JKG,*,F,의,*,*,*,*
-형태    NNG,*,F,형태,*,*,*,*
-해석    NNG,행위,T,해석,*,*,*,*
-을      JKO,*,T,을,*,*,*,*
-실시    NNG,행위,F,실시,*,*,*,*
-할      XSV+ETM,*,T,할,Inflect,XSV,ETM,하/XSV/*+ᆯ/ETM/*
-수      NNB,*,F,수,*,*,*,*
-있      VV,*,T,있,*,*,*,*
-습니다  EF,*,F,습니다,*,*,*,*
-.       SF,*,*,*,*,*,*,*
+<pre><code class="language-text">한국어	NNG,*,F,한국어,Compound,*,*,한국/NNG/*+어/NNG/*
+의	JKG,*,F,의,*,*,*,*
+형태	NNG,*,F,형태,*,*,*,*
+해석	NNG,행위,T,해석,*,*,*,*
+을	JKO,*,T,을,*,*,*,*
+실시	NNG,행위,F,실시,*,*,*,*
+할	XSV+ETM,*,T,할,Inflect,XSV,ETM,하/XSV/*+ᆯ/ETM/*
+수	NNB,*,F,수,*,*,*,*
+있	VV,*,T,있,*,*,*,*
+습니다	EF,*,F,습니다,*,*,*,*
+.	SF,*,*,*,*,*,*,*
 EOS
 </code></pre>
 <p>NOTE: To include ko-dic dictionary in the binary, you must build with the <code>--features=embed-ko-dic</code> option.</p>
@@ -18120,24 +18120,24 @@ fn main() -&gt; LinderaResult&lt;()&gt; {
 <pre><code class="language-shell">% echo "可以进行中文形态学分析。" | lindera tokenize \
   --dict /tmp/lindera-cc-cedict-0.1.0-20261021
 </code></pre>
-<pre><code class="language-text">可以    *,*,*,*,ke3 yi3,可以,可以,can/may/possible/able to/not bad/pretty good/
-进行    *,*,*,*,jin4 xing2,進行,进行,to advance/to conduct/underway/in progress/to do/to carry out/to carry on/to execute/
-中文    *,*,*,*,Zhong1 wen2,中文,中文,Chinese language/
-形态学  *,*,*,*,xing2 tai4 xue2,形態學,形态学,morphology (in biology or linguistics)/
-分析    *,*,*,*,fen1 xi1,分析,分析,to analyze/analysis/CL:個|个[ge4]/
-。      *,*,*,*,*,*,*,*
+<pre><code class="language-text">可以	*,*,*,*,ke3 yi3,可以,可以,can/may/possible/able to/not bad/pretty good/
+进行	*,*,*,*,jin4 xing2,進行,进行,to advance/to conduct/underway/in progress/to do/to carry out/to carry on/to execute/
+中文	*,*,*,*,Zhong1 wen2,中文,中文,Chinese language/
+形态学	*,*,*,*,xing2 tai4 xue2,形態學,形态学,morphology (in biology or linguistics)/
+分析	*,*,*,*,fen1 xi1,分析,分析,to analyze/analysis/CL:個|个[ge4]/
+。	*,*,*,*,*,*,*,*
 EOS
 </code></pre>
 <h2 id="tokenize-with-embedded-cc-cedict"><a class="header" href="#tokenize-with-embedded-cc-cedict">Tokenize with embedded CC-CEDICT</a></h2>
 <pre><code class="language-shell">% echo "可以进行中文形态学分析。" | lindera tokenize \
   --dict embedded://cc-cedict
 </code></pre>
-<pre><code class="language-text">可以    *,*,*,*,ke3 yi3,可以,可以,can/may/possible/able to/not bad/pretty good/
-进行    *,*,*,*,jin4 xing2,進行,进行,to advance/to conduct/underway/in progress/to do/to carry out/to carry on/to execute/
-中文    *,*,*,*,Zhong1 wen2,中文,中文,Chinese language/
-形态学  *,*,*,*,xing2 tai4 xue2,形態學,形态学,morphology (in biology or linguistics)/
-分析    *,*,*,*,fen1 xi1,分析,分析,to analyze/analysis/CL:個|个[ge4]/
-。      *,*,*,*,*,*,*,*
+<pre><code class="language-text">可以	*,*,*,*,ke3 yi3,可以,可以,can/may/possible/able to/not bad/pretty good/
+进行	*,*,*,*,jin4 xing2,進行,进行,to advance/to conduct/underway/in progress/to do/to carry out/to carry on/to execute/
+中文	*,*,*,*,Zhong1 wen2,中文,中文,Chinese language/
+形态学	*,*,*,*,xing2 tai4 xue2,形態學,形态学,morphology (in biology or linguistics)/
+分析	*,*,*,*,fen1 xi1,分析,分析,to analyze/analysis/CL:個|个[ge4]/
+。	*,*,*,*,*,*,*,*
 EOS
 </code></pre>
 <p>NOTE: To include CC-CEDICT dictionary in the binary, you must build with the <code>--features=embed-cc-cedict</code> option.</p>
@@ -18252,26 +18252,26 @@ fn main() -&gt; LinderaResult&lt;()&gt; {
 <pre><code class="language-shell">% echo "可以进行中文形态学分析。" | lindera tokenize \
   --dict /tmp/lindera-jieba-0.1.3
 </code></pre>
-<pre><code class="language-text">可以    c,CHINESE,ke3 yi3,可以,可以,can/may/possible/able to/not bad/pretty good,2,可,以,high
-进行    v,CHINESE,jin4 xing2,進行,进行,(of a process etc) to proceed; to be in progress; to be underway/(of people) to carry out; to conduct (an investigation or discussion etc)/(of an army etc) to be on the march; to advance,2,进,行,high
-中文    nz,CHINESE,Zhong1 wen2,中文,中文,Chinese language,2,中,文,high
-形态    n,CHINESE,xing2 tai4,形態,形态,shape/form/pattern/morphology,2,形,态,high
-学      n,CHINESE,xue2,學,学,to learn/to study/to imitate/science/-ology,1,学,学,high
-分析    vn,CHINESE,fen1 xi1,分析,分析,to analyze/analysis/CL:個|个[ge4],2,分,析,high
-。      w,*,*,*,*,*,*,*,*,*
+<pre><code class="language-text">可以	c,CHINESE,ke3 yi3,可以,可以,can/may/possible/able to/not bad/pretty good,2,可,以,high
+进行	v,CHINESE,jin4 xing2,進行,进行,(of a process etc) to proceed; to be in progress; to be underway/(of people) to carry out; to conduct (an investigation or discussion etc)/(of an army etc) to be on the march; to advance,2,进,行,high
+中文	nz,CHINESE,Zhong1 wen2,中文,中文,Chinese language,2,中,文,high
+形态	n,CHINESE,xing2 tai4,形態,形态,shape/form/pattern/morphology,2,形,态,high
+学	n,CHINESE,xue2,學,学,to learn/to study/to imitate/science/-ology,1,学,学,high
+分析	vn,CHINESE,fen1 xi1,分析,分析,to analyze/analysis/CL:個|个[ge4],2,分,析,high
+。	w,*,*,*,*,*,*,*,*,*
 EOS
 </code></pre>
 <h2 id="tokenize-with-embedded-jieba"><a class="header" href="#tokenize-with-embedded-jieba">Tokenize with embedded Jieba</a></h2>
 <pre><code class="language-shell">% echo "可以进行中文形态学分析。" | lindera tokenize \
   --dict embedded://jieba
 </code></pre>
-<pre><code class="language-text">可以    c,CHINESE,ke3 yi3,可以,可以,can/may/possible/able to/not bad/pretty good,2,可,以,high
-进行    v,CHINESE,jin4 xing2,進行,进行,(of a process etc) to proceed; to be in progress; to be underway/(of people) to carry out; to conduct (an investigation or discussion etc)/(of an army etc) to be on the march; to advance,2,进,行,high
-中文    nz,CHINESE,Zhong1 wen2,中文,中文,Chinese language,2,中,文,high
-形态    n,CHINESE,xing2 tai4,形態,形态,shape/form/pattern/morphology,2,形,态,high
-学      n,CHINESE,xue2,學,学,to learn/to study/to imitate/science/-ology,1,学,学,high
-分析    vn,CHINESE,fen1 xi1,分析,分析,to analyze/analysis/CL:個|个[ge4],2,分,析,high
-。      w,*,*,*,*,*,*,*,*,*
+<pre><code class="language-text">可以	c,CHINESE,ke3 yi3,可以,可以,can/may/possible/able to/not bad/pretty good,2,可,以,high
+进行	v,CHINESE,jin4 xing2,進行,进行,(of a process etc) to proceed; to be in progress; to be underway/(of people) to carry out; to conduct (an investigation or discussion etc)/(of an army etc) to be on the march; to advance,2,进,行,high
+中文	nz,CHINESE,Zhong1 wen2,中文,中文,Chinese language,2,中,文,high
+形态	n,CHINESE,xing2 tai4,形態,形态,shape/form/pattern/morphology,2,形,态,high
+学	n,CHINESE,xue2,學,学,to learn/to study/to imitate/science/-ology,1,学,学,high
+分析	vn,CHINESE,fen1 xi1,分析,分析,to analyze/analysis/CL:個|个[ge4],2,分,析,high
+。	w,*,*,*,*,*,*,*,*,*
 EOS
 </code></pre>
 <p>NOTE: To include Jieba dictionary in the binary, you must build with the <code>--features=embed-jieba</code> option.</p>
@@ -23702,6 +23702,9 @@ only maps core data into its FFI types.</p>
 <ul>
 <li>
 <p>If your change affects user-facing documentation, update the relevant files in <code>docs/src/</code>.</p>
+</li>
+<li>
+<p>Show the output of a tokenizer as the program writes it: the surface, a tab, then the details. CI fails on an output line of a Markdown file that separates them with spaces.</p>
 </li>
 <li>
 <p>After editing Markdown files, verify there are no lint errors:</p>

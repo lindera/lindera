@@ -275,6 +275,9 @@ only maps core data into its FFI types.</p>
 <p>If your change affects user-facing documentation, update the relevant files in <code>docs/src/</code>.</p>
 </li>
 <li>
+<p>Show the output of a tokenizer as the program writes it: the surface, a tab, then the details. CI fails on an output line of a Markdown file that separates them with spaces.</p>
+</li>
+<li>
 <p>After editing Markdown files, verify there are no lint errors:</p>
 <pre><code class="language-bash">markdownlint-cli2 "docs/src/**/*.md"
 </code></pre>

@@ -260,6 +260,9 @@ make check-docs
 <p>変更がユーザー向けドキュメントに影響する場合は、<code>docs/src/</code> 配下の関連ファイルを更新してください。</p>
 </li>
 <li>
+<p>トークナイザーの出力は、プログラムが書くとおりに、表層形、タブ、詳細の順で載せてください。CI は、Markdown のファイルで表層形と詳細を空白で区切った出力の行を見つけると失敗します。</p>
+</li>
+<li>
 <p>Markdown ファイルの編集後は、リントエラーがないことを確認してください：</p>
 <pre><code class="language-bash">markdownlint-cli2 "docs/src/**/*.md"
 </code></pre>
