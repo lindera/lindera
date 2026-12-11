@@ -98,7 +98,7 @@ The build script builds the dictionary from source, as up to v6, in these cases:
 In the first three cases, the build script says why in a warning, such as:
 
 ```text
-warning: lindera-ipadic@7.4.1: building the ipadic dictionary from source, because LINDERA_BUILD_DICTIONARY_FROM_SOURCE is set
+warning: lindera-ipadic@7.4.2: building the ipadic dictionary from source, because LINDERA_BUILD_DICTIONARY_FROM_SOURCE is set
 ```
 
 Cargo shows these warnings for a dictionary crate built from a path, such as a checkout of this repository; for one from crates.io, it shows them only when the build fails or runs with `cargo build -vv`. Changing the variable, or `prebuilt.json`, reruns the build script. Builds with `DOCS_RS` set build neither: they use dummy dictionaries (see `DOCS_RS` below).
@@ -119,7 +119,7 @@ LINDERA_BUILD_DICTIONARY_FROM_SOURCE=1 cargo build --features=embed-ipadic
 For IPADIC, with the variables set to `https://mirror.example/lindera-releases` and `https://mirror.example/lindera-dev`, the build downloads one of these:
 
 ```text
-https://mirror.example/lindera-releases/v7.4.1/lindera-ipadic-7.4.1.zip
+https://mirror.example/lindera-releases/v7.4.2/lindera-ipadic-7.4.2.zip
 https://mirror.example/lindera-dev/mecab-ipadic-2.7.0-20250920.tar.gz
 ```
 
@@ -156,7 +156,7 @@ Only the build scripts read it: `lindera dictionary build` takes the histogram f
 `LINDERA_CTX_FREQ_FILE`, the name of this variable up to v6, still works until v8.0.0, with a deprecation warning:
 
 ```text
-warning: lindera-ko-dic@7.4.1: LINDERA_CTX_FREQ_FILE is deprecated and will be removed in v8.0.0; set LINDERA_BUILD_CONTEXT_ID_FREQ_FILE instead
+warning: lindera-ko-dic@7.4.2: LINDERA_CTX_FREQ_FILE is deprecated and will be removed in v8.0.0; set LINDERA_BUILD_CONTEXT_ID_FREQ_FILE instead
 ```
 
 When both are set, `LINDERA_BUILD_CONTEXT_ID_FREQ_FILE` is used, and the warning says that `LINDERA_CTX_FREQ_FILE` is ignored. Cargo shows these warnings for a dictionary crate built from a path, such as a checkout of this repository; for one from crates.io, it shows them only when the build fails or runs with `cargo build -vv`.

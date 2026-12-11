@@ -98,7 +98,7 @@ build script は、次の場合に v6 までと同じくソースから辞書を
 はじめの 3 つの場合は、build script が理由を警告で示します。たとえば次のとおりです。
 
 ```text
-warning: lindera-ipadic@7.4.1: building the ipadic dictionary from source, because LINDERA_BUILD_DICTIONARY_FROM_SOURCE is set
+warning: lindera-ipadic@7.4.2: building the ipadic dictionary from source, because LINDERA_BUILD_DICTIONARY_FROM_SOURCE is set
 ```
 
 Cargo がこの警告を表示するのは、このリポジトリの checkout のように、パスから辞書クレートをビルドするときです。crates.io の辞書クレートでは、ビルドが失敗したときと `cargo build -vv` を付けたときだけ表示します。変数や `prebuilt.json` を変えると、build script が再実行されます。`DOCS_RS` を設定したビルドは、どちらもせずにダミーの辞書を使います（後述の `DOCS_RS` を参照）。
@@ -119,7 +119,7 @@ LINDERA_BUILD_DICTIONARY_FROM_SOURCE=1 cargo build --features=embed-ipadic
 IPADIC の場合、変数を `https://mirror.example/lindera-releases` と `https://mirror.example/lindera-dev` にすると、ビルドは次のどちらかをダウンロードします。
 
 ```text
-https://mirror.example/lindera-releases/v7.4.1/lindera-ipadic-7.4.1.zip
+https://mirror.example/lindera-releases/v7.4.2/lindera-ipadic-7.4.2.zip
 https://mirror.example/lindera-dev/mecab-ipadic-2.7.0-20250920.tar.gz
 ```
 
@@ -156,7 +156,7 @@ cargo build --features=embed-unidic
 v6 までの名前 `LINDERA_CTX_FREQ_FILE` も v8.0.0 までは使えますが、非推奨の警告が出ます：
 
 ```text
-warning: lindera-ko-dic@7.4.1: LINDERA_CTX_FREQ_FILE is deprecated and will be removed in v8.0.0; set LINDERA_BUILD_CONTEXT_ID_FREQ_FILE instead
+warning: lindera-ko-dic@7.4.2: LINDERA_CTX_FREQ_FILE is deprecated and will be removed in v8.0.0; set LINDERA_BUILD_CONTEXT_ID_FREQ_FILE instead
 ```
 
 両方を設定すると `LINDERA_BUILD_CONTEXT_ID_FREQ_FILE` が使われ、`LINDERA_CTX_FREQ_FILE` は無視されると警告します。Cargo がこれらの警告を表示するのは、このリポジトリの checkout のように、パスで指定した辞書クレートをビルドするときです。crates.io から取得した辞書クレートでは、ビルドが失敗したときか `cargo build -vv` のときだけ表示します。
