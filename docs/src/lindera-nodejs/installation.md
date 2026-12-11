@@ -16,7 +16,7 @@ npm install lindera
 
 ### Prerequisites
 
-- **Node.js** `^20.17.0 || ^22.13.0 || >= 23.5.0` -- The `engines` range of `lindera-nodejs/package.json` (LTS versions recommended)
+- **Node.js** `^22.13.0 || >= 23.5.0` -- The `engines` range of `lindera-nodejs/package.json` (LTS versions recommended)
 - **Rust toolchain** -- Install via [rustup](https://rustup.rs/)
 
 The NAPI-RS CLI (`@napi-rs/cli`), which builds the native addon, needs no global install: it is a devDependency of `lindera-nodejs`, which `npm install` installs (see [Development Build](#development-build)).

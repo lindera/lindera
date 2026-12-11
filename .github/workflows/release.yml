@@ -314,8 +314,14 @@ jobs:
           make test-lindera-python
 
   test-lindera-nodejs:
-    name: Test lindera-nodejs
+    name: Test lindera-nodejs (Node.js ${{ matrix.node }})
     needs: [format]
+    strategy:
+      fail-fast: false
+      matrix:
+        # Node.js 22, the oldest that `engines` of lindera-nodejs/package.json
+        # accepts, and Node.js 24 (#1648).
+        node: ['22', '24']
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -331,7 +337,7 @@ jobs:
       - name: Setup Node.js
         uses: actions/setup-node@v7
         with:
-          node-version: "20"
+          node-version: ${{ matrix.node }}
 
       - name: Run Node.js build
         run: |
@@ -1190,7 +1196,7 @@ jobs:
       - name: Setup Node.js
         uses: actions/setup-node@v7
         with:
-          node-version: "20"
+          node-version: "24"
           registry-url: "https://registry.npmjs.org"
 
       - name: Build WASM
@@ -1280,7 +1286,7 @@ jobs:
       - name: Setup Node.js
         uses: actions/setup-node@v7
         with:
-          node-version: "20"
+          node-version: "24"
 
       - name: Set up Rust
         uses: ./.github/actions/setup-rust
@@ -2459,7 +2465,7 @@ jobs:
       - name: Setup Node.js
         uses: actions/setup-node@v7
         with:
-          node-version: "20"
+          node-version: "24"
           registry-url: "https://registry.npmjs.org"
 
       - name: Sync version from Cargo.toml
@@ -2502,7 +2508,7 @@ jobs:
       - name: Setup Node.js
         uses: actions/setup-node@v7
         with:
-          node-version: "20"
+          node-version: "24"
           registry-url: "https://registry.npmjs.org"
 
       - name: Download all Node.js binding artifacts

@@ -53,7 +53,7 @@ lindera-nodejs は、Lindera 形態素解析エンジンへの包括的な Node.
 
 ## プロジェクト依存関係のインストール
 
-- Node.js `^20.17.0 || ^22.13.0 || >= 23.5.0` : <https://nodejs.org/>
+- Node.js `^22.13.0 || >= 23.5.0` : <https://nodejs.org/>
 - Rust : <https://www.rust-lang.org/tools/install>
 
 ## リポジトリのセットアップ

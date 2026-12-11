@@ -2,7 +2,7 @@
 
 ## Prerequisites
 
-- Node.js `^20.17.0 || ^22.13.0 || >= 23.5.0`
+- Node.js `^22.13.0 || >= 23.5.0`
 - Rust toolchain
 
 All commands below should be run from the repository root (`lindera/`) unless otherwise noted.

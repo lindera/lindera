@@ -16,7 +16,7 @@ npm install lindera
 
 ### 前提条件
 
-- **Node.js** `^20.17.0 || ^22.13.0 || >= 23.5.0` -- `lindera-nodejs/package.json` の `engines` の範囲（LTS バージョン推奨）
+- **Node.js** `^22.13.0 || >= 23.5.0` -- `lindera-nodejs/package.json` の `engines` の範囲（LTS バージョン推奨）
 - **Rust ツールチェーン** -- [rustup](https://rustup.rs/) 経由でインストール
 
 ネイティブアドオンをビルドする NAPI-RS CLI（`@napi-rs/cli`）は、グローバルにインストールする必要はありません。`lindera-nodejs` の devDependency なので、`npm install` がインストールします（[開発ビルド](#開発ビルド)を参照）。
