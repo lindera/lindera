@@ -7,10 +7,16 @@ updates:
   # Rust workspace (single Cargo.lock at the repository root).
   # Minor and patch updates are grouped into a single PR to reduce noise;
   # major updates still get individual PRs for careful review.
+  # The indirect dependencies (those of the crates the workspace depends on)
+  # are updated too: Dependabot updates the direct ones alone unless told,
+  # and the fixes of the others reach the builds of a release through
+  # Cargo.lock only (#1649).
   - package-ecosystem: cargo
     directory: /
     schedule:
       interval: daily
+    allow:
+      - dependency-type: all
     commit-message:
       prefix: chore
       include: scope
