@@ -92,4 +92,4 @@ syn = { version = "3.0", features = ["full"] }
 
 [build-dependencies]
 napi-build = "2.3.2"
-napi-derive-backend = "8.0.0"
+napi-derive-backend = "9.0.0"
