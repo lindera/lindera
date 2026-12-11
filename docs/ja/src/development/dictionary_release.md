@@ -73,7 +73,7 @@ Go のモジュール `github.com/lindera/lindera/lindera-go/v<major>` のバー
 nuget.org の .NET のパッケージ `Lindera` のバージョンは Lindera のバージョンで、パッケージは、リリースの 6 つのアーカイブの C の API のライブラリを、`runtimes/<rid>/native/` に持ちます（[#1541](https://github.com/lindera/lindera/issues/1541)）。
 
 - `release.yml` のジョブ `package-lindera-dotnet` が、アーカイブからパッケージを作り（`scripts/pack_lindera_dotnet.sh`）、6 つのライブラリがあることを確かめ、専用のプロジェクトからリリースの IPADIC の辞書で動かします。その前に、アーカイブの各ジョブが、プログラムを動かせる 5 つのターゲットで、自分のライブラリだけのパッケージを動かしています。
-- ジョブ `publish-nuget` が、上の最後の手順で PyPI、npm、RubyGems と一緒に、nuget.org がそのジョブのためだけに出す鍵で、パッケージを公開します（Trusted Publishing）。secrets に鍵は置きません。続けて、nuget.org にそのバージョンを 1 分おきに 15 分のあいだ尋ね、nuget.org のパッケージを専用のプロジェクトから動かします。nuget.org がすでに持つバージョンは飛ばすので、ジョブは実行し直せます。15 分のうちに nuget.org がそのバージョンを返さなければ、警告を出してプログラムの確認を飛ばします。パッケージはもう公開されているからです。
+- ジョブ `publish-nuget` が、上の最後の手順で PyPI、npm、RubyGems と一緒に、nuget.org がそのジョブのためだけに出す鍵で、パッケージを公開します（Trusted Publishing）。secrets に鍵は置きません。続けて、nuget.org にそのバージョンを 1 分おきに 30 分のあいだ尋ね、nuget.org のパッケージを専用のプロジェクトから動かします。nuget.org がすでに持つバージョンは飛ばすので、ジョブは実行し直せます。30 分のうちに nuget.org がそのバージョンを返さなければ、警告を出してプログラムの確認を飛ばします。パッケージはもう公開されているからです。
 - nuget.org のバージョンは消せず、unlist（検索から隠すが、番号を指定すれば取得できる）か deprecate しかできません。問題のあるバージョンは、直したバージョンを添えて deprecate し、Lindera のパッチバージョンで直します。パッケージに独自のバージョンはありません。
 - `release.yml` の dry run（`workflow_dispatch`）はジョブ `try-nuget-login` を実行します。`publish-nuget` と同じように nuget.org にログインし、何も公開しないので、タグの前にポリシーと `NUGET_USER` を確かめられます。鍵でパッケージ `Lindera` を公開できるかは、公開しないと分かりません。`NUGET_USER` がなければ、そう知らせて何もしません。
 

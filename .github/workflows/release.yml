@@ -2138,16 +2138,17 @@ jobs:
           --skip-duplicate
 
       # nuget.org validates and indexes a package before it serves it, which
-      # can take a while. It is asked a few times, a minute apart. A version
-      # it does not serve yet is a warning and not a failure: the package is
-      # pushed already, and nuget.org serves it later.
+      # can take a while: about 6 minutes for 7.4.0, and 16 for 7.4.1 (#1638).
+      # It is asked every minute, for half an hour, as Maven Central is. A
+      # version it does not serve yet is a warning and not a failure: the
+      # package is pushed already, and nuget.org serves it later.
       - name: Ask nuget.org for the version
         id: served
         env:
           VERSION: ${{ steps.get_version.outputs.version }}
         run: |
           url="https://api.nuget.org/v3-flatcontainer/lindera/index.json"
-          for attempt in $(seq 1 15); do
+          for attempt in $(seq 1 30); do
             if curl -fsS "$url" | jq -e --arg v "$VERSION" '.versions | index($v)' > /dev/null; then
               echo "nuget.org serves Lindera ${VERSION}."
               echo "served=true" >> "$GITHUB_OUTPUT"
