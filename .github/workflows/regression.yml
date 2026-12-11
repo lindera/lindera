@@ -1696,15 +1696,30 @@ jobs:
       - name: Set up Rust
         uses: ./.github/actions/setup-rust
 
-      # The Maven Wrapper of lindera-java fetches Maven; the artifacts are
-      # cached by the POM.
       - name: Set up Java
         uses: actions/setup-java@v6
         with:
           distribution: temurin
           java-version: ${{ matrix.platform.java }}
-          cache: maven
-          cache-dependency-path: lindera-java/pom.xml
+
+      # The Maven Wrapper of lindera-java fetches Maven into ~/.m2/wrapper,
+      # and Maven the plugins and the dependencies into ~/.m2/repository.
+      # Each job keeps a cache of its own: the jobs run other goals (only the
+      # Ubuntu job with Java 25 lints and checks the docs), and a cache that
+      # the job to end first saved for all of them lacked what the others
+      # fetched, which they then asked Maven Central for on every run, and
+      # failed when it answered 429 (#1646). The name of the matrix has a
+      # comma, which a key cannot have.
+      - name: Restore the Maven cache
+        id: maven-cache
+        uses: actions/cache/restore@v6
+        with:
+          path: |
+            ~/.m2/repository
+            ~/.m2/wrapper
+          key: maven-${{ runner.os }}-${{ runner.arch }}-java${{ matrix.platform.java }}-${{ hashFiles('lindera-java/pom.xml', 'lindera-java/.mvn/wrapper/maven-wrapper.properties') }}
+          restore-keys: |
+            maven-${{ runner.os }}-${{ runner.arch }}-java${{ matrix.platform.java }}-
 
       # The dictionary that LINDERA_JAVA_TEST_FEATURES in the Makefile
       # embeds (#1337).
@@ -1743,6 +1758,32 @@ jobs:
             exit 1
           fi
           LINDERA_JAVA_TEST_FEATURES="$features" scripts/test_lindera_java.sh
+
+      # scripts/check_lindera_java_package.sh installs the jar in a local
+      # repository of its own, which reads the rest from ~/.m2/repository and
+      # writes nothing there. What Maven downloaded for the check (the
+      # plugins of install-file and of the projects in Java and in Kotlin) is
+      # added to ~/.m2/repository here, without the jar it checked, so that
+      # the cache keeps it.
+      - name: Keep what the check of the jar downloaded
+        run: |
+          repository=target/java-package-check/repository
+          if [ -d "$repository" ]; then
+            rm -rf "$repository/dev/lindera"
+            mkdir -p ~/.m2/repository
+            cp -R "$repository/." ~/.m2/repository/
+          fi
+
+      # Saved when the job succeeds, so that the cache has everything the job
+      # used, and when its key was not found, as a cache is not replaced.
+      - name: Save the Maven cache
+        if: steps.maven-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v6
+        with:
+          path: |
+            ~/.m2/repository
+            ~/.m2/wrapper
+          key: ${{ steps.maven-cache.outputs.cache-primary-key }}
 
       - name: Save the built dictionaries
         uses: ./.github/actions/dictionary-cache
