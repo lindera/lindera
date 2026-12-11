@@ -53,7 +53,7 @@ Download a dictionary archive (e.g. `lindera-ipadic-*.zip`) and specify the extr
 
 ## Install project dependencies
 
-- Node.js `^20.17.0 || ^22.13.0 || >= 23.5.0` : <https://nodejs.org/>
+- Node.js `^22.13.0 || >= 23.5.0` : <https://nodejs.org/>
 - Rust : <https://www.rust-lang.org/tools/install>
 
 ## Setup repository

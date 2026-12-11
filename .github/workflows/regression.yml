@@ -1843,11 +1843,17 @@ jobs:
           mode: save
 
   test-lindera-nodejs:
-    name: Test lindera-nodejs
+    name: Test lindera-nodejs (Node.js ${{ matrix.node }})
     needs: [test-lindera, test-lindera-analysis, test-lindera-binding, detect-changes]
     if: >-
       !cancelled() && !failure() &&
       (github.event_name != 'pull_request' || needs.detect-changes.outputs.lindera-nodejs == 'true')
+    strategy:
+      fail-fast: false
+      matrix:
+        # Node.js 22, the oldest that `engines` of lindera-nodejs/package.json
+        # accepts, and Node.js 24 (#1648).
+        node: ['22', '24']
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -1867,7 +1873,7 @@ jobs:
       - name: Setup Node.js
         uses: actions/setup-node@v7
         with:
-          node-version: "20"
+          node-version: ${{ matrix.node }}
 
       # `make test-lindera-nodejs` also type-checks the regenerated `index.d.ts` with `tsc`. The
       # freshness check below only compares the file to a fresh regeneration, so it cannot catch a
@@ -1899,13 +1905,16 @@ jobs:
       # clippy, with `--all-targets` so the test code is linted too, as
       # test-crate.yml does for the other crates (#962, #1174), then prettier at
       # the version the Makefile pins, on the JavaScript tests and examples (#1178).
+      # They give the same output on every version of Node.js, so one checks.
       - name: Run lint
+        if: matrix.node == '24'
         run: make lint-lindera-nodejs
 
       # Fails on rustdoc warnings in this binding, public and private items, as
       # check-docs does for the other crates (#1156). After clippy, so it reuses
       # clippy's check builds of the crates.io dependencies.
       - name: Check docs
+        if: matrix.node == '24'
         run: make check-docs-lindera-nodejs
 
       - name: Save the built dictionaries
@@ -2179,7 +2188,7 @@ jobs:
       - name: Setup Node.js
         uses: actions/setup-node@v7
         with:
-          node-version: "20"
+          node-version: "24"
 
       # RuboCop comes from lindera-ruby/Gemfile, as in the Ruby binding job.
       - name: Setup Ruby
