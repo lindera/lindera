@@ -10,7 +10,7 @@ package lindera
 // those of the C API of this version.
 #define LINDERA_GO_VERSION_MAJOR 7
 #define LINDERA_GO_VERSION_MINOR 4
-#define LINDERA_GO_VERSION_PATCH 1
+#define LINDERA_GO_VERSION_PATCH 2
 
 #if LINDERA_ABI_VERSION != 1
 #error "lindera-go: lindera.h is of another interface (LINDERA_ABI_VERSION) than this version of the module was written for. Install the C library of the release of Lindera with the version of the module (lindera-c-<target>-<version>.zip)."
