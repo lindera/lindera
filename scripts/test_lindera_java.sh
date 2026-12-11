@@ -81,20 +81,7 @@ echo "--- $(java -version 2>&1 | head -1) ---"
 
 # The Maven Wrapper downloads Maven once, without retrying: a failed download
 # fails the build. Maven is fetched first, with a few attempts.
-fetch_maven() {
-  local attempt
-  for attempt in 1 2 3; do
-    if (cd lindera-java && ./mvnw -B -ntp -q --version) > /dev/null; then
-      return 0
-    fi
-    echo "warning: the Maven Wrapper could not fetch Maven (attempt $attempt of 3)" >&2
-    sleep 10
-  done
-  echo "error: the Maven Wrapper could not fetch Maven" >&2
-  exit 1
-}
-
-fetch_maven
+scripts/fetch_maven.sh
 
 # ── The tests ───────────────────────────────────────────────────────────────
 log="$root/target/java-test.log"

@@ -268,6 +268,7 @@ format-lindera-c: ## Format lindera-c (the Rust sources)
 
 format-lindera-java: ## Format lindera-java (the Rust sources, and the Java sources with google-java-format)
 	cargo fmt -p lindera-java
+	scripts/fetch_maven.sh
 	cd lindera-java && ./mvnw -B -ntp -q spotless:apply
 
 format-lindera-go: ## Format lindera-go (gofmt)
@@ -319,6 +320,7 @@ lint-lindera-c: ## Lint lindera-c
 lint-lindera-java: ## Lint lindera-java (clippy, and the format of the Java sources)
 	cargo clippy -p lindera-java --features $(LINDERA_JAVA_TEST_FEATURES) --all-targets -- -D warnings
 	cargo clippy -p lindera-java --no-default-features --all-targets -- -D warnings
+	scripts/fetch_maven.sh
 	cd lindera-java && ./mvnw -B -ntp -q spotless:check
 
 # The format alone: `go vet` needs the header of the library, so it runs with
@@ -450,6 +452,7 @@ check-docs-lindera-c: ## Check rustdoc warnings in lindera-c (public and private
 check-docs-lindera-java: ## Check rustdoc warnings in lindera-java (public and private items) and its Javadoc
 	$(CHECK_DOCS_BINDING) -p lindera-java --features test-hooks
 	$(CHECK_DOCS_BINDING) -p lindera-java --features test-hooks --document-private-items
+	scripts/fetch_maven.sh
 	cd lindera-java && ./mvnw -B -ntp -q javadoc:javadoc
 
 check-docs-lindera-python: ## Check rustdoc warnings in lindera-python (public and private items)
