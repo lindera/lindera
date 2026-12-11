@@ -900,9 +900,9 @@ dependencies = [
 
 [[package]]
 name = "ext-php-rs"
-version = "0.17.1"
+version = "0.17.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "b919843e7331266cdfd3cb226c4bb34b926877d2b3188f49074e1ec9d37ff195"
+checksum = "2ef415c1f69f0eb8b9596556eed57f127bdf70fa650fb457ddb8e7a249eabee6"
 dependencies = [
  "anyhow",
  "bindgen 0.73.2",
@@ -1761,7 +1761,7 @@ dependencies = [
  "napi",
  "napi-build",
  "napi-derive",
- "napi-derive-backend 9.0.0",
+ "napi-derive-backend",
  "num_cpus",
  "serde",
  "serde_json",
@@ -2024,9 +2024,9 @@ dependencies = [
 
 [[package]]
 name = "napi"
-version = "3.16.3"
+version = "3.17.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "3638796ff28754eaeca96cda32e0c4e2e30b83d0e53f32a4537d6a8bcf15f532"
+checksum = "6590f9ebfdb0a83d95f51418a2553ddc15351f56777059f63ef4f77f7453aa07"
 dependencies = [
  "bitflags 2.11.1",
  "ctor",
@@ -2048,29 +2048,16 @@ checksum = "adb4c45ca811160461dba7eccc68b66702ddb5c9f30afb16007caac3c0eb6e2a"
 
 [[package]]
 name = "napi-derive"
-version = "3.7.2"
+version = "3.8.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "d3f284288c8a2a4a66519e24dcc0cbfa1b7e0abc37bdd073185c68276f08f3d3"
+checksum = "60484ef47346bd235846174aadcafbad82c419d269c77ad61e942bd2eb743897"
 dependencies = [
  "convert_case",
- "napi-derive-backend 8.0.0",
+ "napi-derive-backend",
  "proc-macro2",
  "quote",
  "syn 3.0.10",
  "unicode-ident",
-]
-
-[[package]]
-name = "napi-derive-backend"
-version = "8.0.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "32477ed34450779386e6aaa3b33bcf3916035b7de0fee68b73716f65a3894003"
-dependencies = [
- "convert_case",
- "proc-macro2",
- "quote",
- "semver",
- "syn 3.0.10",
 ]
 
 [[package]]
@@ -2082,6 +2069,7 @@ dependencies = [
  "convert_case",
  "proc-macro2",
  "quote",
+ "semver",
  "syn 3.0.10",
 ]
 
