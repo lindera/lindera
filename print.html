@@ -11909,7 +11909,7 @@ tokenizer = (
 <h3 id="what-stays-with-the-command-line-tool-1"><a class="header" href="#what-stays-with-the-command-line-tool-1">What Stays with the Command Line Tool</a></h3>
 <p>Making training data from a corpus (<code>convert</code>), measuring a model (<code>evaluate</code>), the folds of a cross-validation (<code>split</code>), the training instances of the parser (<code>instances</code>) and the conversion of a model of CaboCha (<code>convert-cabocha</code>) are in the <a href="lindera-python/../lindera-dependency/command_line.html">command line tool</a> only.</p>
 <div style="break-before: page; page-break-before: always;"></div><h1 id="lindera-nodejs"><a class="header" href="#lindera-nodejs">Lindera Node.js</a></h1>
-<p>Lindera Node.js provides Node.js bindings for the Lindera morphological analysis engine, built with <a href="https://napi.rs/">NAPI-RS</a>. It brings Lindera's high-performance tokenization capabilities to the Node.js ecosystem, on the Node.js versions <code>^20.17.0 || ^22.13.0 || &gt;= 23.5.0</code>.</p>
+<p>Lindera Node.js provides Node.js bindings for the Lindera morphological analysis engine, built with <a href="https://napi.rs/">NAPI-RS</a>. It brings Lindera's high-performance tokenization capabilities to the Node.js ecosystem, on the Node.js versions <code>^22.13.0 || &gt;= 23.5.0</code>.</p>
 <h2 id="features-4"><a class="header" href="#features-4">Features</a></h2>
 <ul>
 <li><strong>Multi-language support</strong>: Tokenize Japanese (IPADIC, IPADIC NEologd, UniDic), Korean (ko-dic), and Chinese (CC-CEDICT, Jieba) text</li>
@@ -11952,7 +11952,7 @@ For browser/WASM usage, see <a href="lindera-nodejs/../lindera-wasm/installation
 <h2 id="building-from-source-1"><a class="header" href="#building-from-source-1">Building from Source</a></h2>
 <h3 id="prerequisites-5"><a class="header" href="#prerequisites-5">Prerequisites</a></h3>
 <ul>
-<li><strong>Node.js</strong> <code>^20.17.0 || ^22.13.0 || &gt;= 23.5.0</code> -- The <code>engines</code> range of <code>lindera-nodejs/package.json</code> (LTS versions recommended)</li>
+<li><strong>Node.js</strong> <code>^22.13.0 || &gt;= 23.5.0</code> -- The <code>engines</code> range of <code>lindera-nodejs/package.json</code> (LTS versions recommended)</li>
 <li><strong>Rust toolchain</strong> -- Install via <a href="https://rustup.rs/">rustup</a></li>
 </ul>
 <p>The NAPI-RS CLI (<code>@napi-rs/cli</code>), which builds the native addon, needs no global install: it is a devDependency of <code>lindera-nodejs</code>, which <code>npm install</code> installs (see <a href="lindera-nodejs/installation.html#development-build">Development Build</a>).</p>

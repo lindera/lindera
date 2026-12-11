@@ -11899,7 +11899,7 @@ tokenizer = (
 <h3 id="コマンドラインツールに残るもの-1"><a class="header" href="#コマンドラインツールに残るもの-1">コマンドラインツールに残るもの</a></h3>
 <p>コーパスから学習データを作る <code>convert</code>、モデルを測る <code>evaluate</code>、交差検証のために分ける <code>split</code>、解析器の学習事例を書き出す <code>instances</code>、CaboCha のモデルを変換する <code>convert-cabocha</code> は、<a href="lindera-python/../lindera-dependency/command_line.html">コマンドラインツール</a>だけにあります。</p>
 <div style="break-before: page; page-break-before: always;"></div><h1 id="lindera-nodejs"><a class="header" href="#lindera-nodejs">Lindera Node.js</a></h1>
-<p>Lindera Node.js は、<a href="https://napi.rs/">NAPI-RS</a> を使用して構築された Lindera 形態素解析エンジンの Node.js バインディングです。Node.js <code>^20.17.0 || ^22.13.0 || &gt;= 23.5.0</code> をサポートし、Lindera の高性能なトークナイズ機能を Node.js エコシステムに提供します。</p>
+<p>Lindera Node.js は、<a href="https://napi.rs/">NAPI-RS</a> を使用して構築された Lindera 形態素解析エンジンの Node.js バインディングです。Node.js <code>^22.13.0 || &gt;= 23.5.0</code> をサポートし、Lindera の高性能なトークナイズ機能を Node.js エコシステムに提供します。</p>
 <h2 id="特徴-4"><a class="header" href="#特徴-4">特徴</a></h2>
 <ul>
 <li><strong>多言語対応</strong>: 日本語（IPADIC、IPADIC NEologd、UniDic）、韓国語（ko-dic）、中国語（CC-CEDICT、Jieba）のテキストをトークナイズ</li>
@@ -11942,7 +11942,7 @@ npm パッケージには辞書が含まれていません。下記の<a href="l
 <h2 id="ソースからのビルド-1"><a class="header" href="#ソースからのビルド-1">ソースからのビルド</a></h2>
 <h3 id="前提条件-5"><a class="header" href="#前提条件-5">前提条件</a></h3>
 <ul>
-<li><strong>Node.js</strong> <code>^20.17.0 || ^22.13.0 || &gt;= 23.5.0</code> -- <code>lindera-nodejs/package.json</code> の <code>engines</code> の範囲（LTS バージョン推奨）</li>
+<li><strong>Node.js</strong> <code>^22.13.0 || &gt;= 23.5.0</code> -- <code>lindera-nodejs/package.json</code> の <code>engines</code> の範囲（LTS バージョン推奨）</li>
 <li><strong>Rust ツールチェーン</strong> -- <a href="https://rustup.rs/">rustup</a> 経由でインストール</li>
 </ul>
 <p>ネイティブアドオンをビルドする NAPI-RS CLI（<code>@napi-rs/cli</code>）は、グローバルにインストールする必要はありません。<code>lindera-nodejs</code> の devDependency なので、<code>npm install</code> がインストールします（<a href="lindera-nodejs/installation.html#%E9%96%8B%E7%99%BA%E3%83%93%E3%83%AB%E3%83%89">開発ビルド</a>を参照）。</p>
