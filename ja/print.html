@@ -532,7 +532,7 @@ LINDERA_BUILD_DICTIONARY_CACHE_DIR = "/path/to/cache"
 <li>クレートに <code>prebuilt.json</code> がないとき。crates.io ではなく、このリポジトリ（checkout や git の依存）からビルドするときがこれにあたります。</li>
 </ul>
 <p>はじめの 3 つの場合は、build script が理由を警告で示します。たとえば次のとおりです。</p>
-<pre><code class="language-text">warning: lindera-ipadic@7.4.1: building the ipadic dictionary from source, because LINDERA_BUILD_DICTIONARY_FROM_SOURCE is set
+<pre><code class="language-text">warning: lindera-ipadic@7.4.2: building the ipadic dictionary from source, because LINDERA_BUILD_DICTIONARY_FROM_SOURCE is set
 </code></pre>
 <p>Cargo がこの警告を表示するのは、このリポジトリの checkout のように、パスから辞書クレートをビルドするときです。crates.io の辞書クレートでは、ビルドが失敗したときと <code>cargo build -vv</code> を付けたときだけ表示します。変数や <code>prebuilt.json</code> を変えると、build script が再実行されます。<code>DOCS_RS</code> を設定したビルドは、どちらもせずにダミーの辞書を使います（後述の <code>DOCS_RS</code> を参照）。</p>
 <pre><code class="language-shell">LINDERA_BUILD_DICTIONARY_FROM_SOURCE=1 cargo build --features=embed-ipadic
@@ -545,7 +545,7 @@ LINDERA_BUILD_DICTIONARY_CACHE_DIR = "/path/to/cache"
 </tbody></table>
 </div>
 <p>IPADIC の場合、変数を <code>https://mirror.example/lindera-releases</code> と <code>https://mirror.example/lindera-dev</code> にすると、ビルドは次のどちらかをダウンロードします。</p>
-<pre><code class="language-text">https://mirror.example/lindera-releases/v7.4.1/lindera-ipadic-7.4.1.zip
+<pre><code class="language-text">https://mirror.example/lindera-releases/v7.4.2/lindera-ipadic-7.4.2.zip
 https://mirror.example/lindera-dev/mecab-ipadic-2.7.0-20250920.tar.gz
 </code></pre>
 <p>つまり、ミラーには元のホストと同じパスでファイルを置きます。Artifactory なら、<code>https://github.com/lindera/lindera/releases/download</code> をプロキシする remote repository が公開済みの辞書を、<code>https://lindera.dev</code> をプロキシするものがソースのアーカイブを配ります。UniDic、UniDic CWJ、UniDic CSJ、ko-dic、JUMAN 辞書のソースのアーカイブは lindera.dev から取らないので、それらをソースからビルドするミラーでは、国立国語研究所の <code>unidic-mecab-2.1.2_src.zip</code>、<code>unidic-cwj-202512_full.zip</code>、<code>unidic-csj-202512_full.zip</code> と、Bitbucket の <code>mecab-ko-dic-2.1.1-20180720.tar.gz</code>、GitHub の MeCab のリポジトリのアーカイブ（<code>mecab-61b90ba6e669dc2d7d533d4a80d206f3b31d52b1.tar.gz</code> という名前で置きます。GitHub は <code>61b90ba6e669dc2d7d533d4a80d206f3b31d52b1.tar.gz</code> として配ります）を、同じベースにそれぞれのファイル名で置きます。lindera.dev にも、v6 がビルドに使う <code>mecab-ko-dic-2.1.1-20180720.tar.gz</code> があります。同じリリースを詰め直したものですが、SHA-256 の照合に通らないので、ミラーには代わりに Bitbucket のものを置きます。ビルドは、既定では公開済みの辞書をダウンロードし、ソースからビルドするときだけソースのアーカイブをダウンロードします（<a href="getting_started/environment_variables.html#lindera_build_dictionary_from_source"><code>LINDERA_BUILD_DICTIONARY_FROM_SOURCE</code></a> を参照）。ソースからのビルドは <code>LINDERA_BUILD_DICTIONARY_FROM_SOURCE</code> がなくても起こるので、元のホストに届いてはいけないビルドでは、両方の変数を設定します。</p>
@@ -570,7 +570,7 @@ cargo build --features=embed-unidic
 </code></pre>
 <p>この変数を読むのは build script だけです。<code>lindera dictionary build</code> は <code>--context-id-freq</code> オプションで頻度表を受け取り、バインディングの辞書をビルドする関数は省略可能な引数 <code>context_id_freq</code>（Node.js では <code>contextIdFreq</code>）で受け取ります。変数や、変数が指すファイルを変えると build script が再実行され、<code>LINDERA_BUILD_DICTIONARY_CACHE_DIR</code> のキャッシュは頻度表の内容を比べます。この変数を設定すると、build script は公開済みの辞書をダウンロードせずに、ソースから辞書をビルドします（<a href="getting_started/environment_variables.html#lindera_build_dictionary_from_source"><code>LINDERA_BUILD_DICTIONARY_FROM_SOURCE</code></a> を参照）。</p>
 <p>v6 までの名前 <code>LINDERA_CTX_FREQ_FILE</code> も v8.0.0 までは使えますが、非推奨の警告が出ます：</p>
-<pre><code class="language-text">warning: lindera-ko-dic@7.4.1: LINDERA_CTX_FREQ_FILE is deprecated and will be removed in v8.0.0; set LINDERA_BUILD_CONTEXT_ID_FREQ_FILE instead
+<pre><code class="language-text">warning: lindera-ko-dic@7.4.2: LINDERA_CTX_FREQ_FILE is deprecated and will be removed in v8.0.0; set LINDERA_BUILD_CONTEXT_ID_FREQ_FILE instead
 </code></pre>
 <p>両方を設定すると <code>LINDERA_BUILD_CONTEXT_ID_FREQ_FILE</code> が使われ、<code>LINDERA_CTX_FREQ_FILE</code> は無視されると警告します。Cargo がこれらの警告を表示するのは、このリポジトリの checkout のように、パスで指定した辞書クレートをビルドするときです。crates.io から取得した辞書クレートでは、ビルドが失敗したときか <code>cargo build -vv</code> のときだけ表示します。</p>
 <h3 id="lindera_build_dependency_model_ipadic_file"><a class="header" href="#lindera_build_dependency_model_ipadic_file">LINDERA_BUILD_DEPENDENCY_MODEL_IPADIC_FILE</a></h3>
@@ -5745,8 +5745,8 @@ Error: LinderaError { kind: Args, source: token filter `length:{min}`: the argum
 </code></pre>
 <pre><code class="language-text">Skipped /home/user/.local/share/lindera/dictionaries/6.2.0: not a dictionary (no metadata.json) and not a model (no model.json)
 NAME    VERSION  STATUS  DICT
-ipadic  7.4.1    ok      embedded://ipadic
-ipadic  7.4.1    ok      /home/user/.local/share/lindera/dictionaries/ipadic
+ipadic  7.4.2    ok      embedded://ipadic
+ipadic  7.4.2    ok      /home/user/.local/share/lindera/dictionaries/ipadic
 </code></pre>
 <p>標準出力の表は 1 行につき 1 辞書です。埋め込みの辞書を先に、続けて辞書ディレクトリのサブディレクトリを名前順に並べます。</p>
 <ul>
@@ -5770,7 +5770,7 @@ ipadic  7.4.1    ok      /home/user/.local/share/lindera/dictionaries/ipadic
 <h4 id="download-の使用方法"><a class="header" href="#download-の使用方法">download の使用方法</a></h4>
 <pre><code class="language-shell">% lindera dictionary download ipadic
 </code></pre>
-<pre><code class="language-text">Downloading https://github.com/lindera/lindera/releases/download/v7.4.1/lindera-ipadic-7.4.1.zip
+<pre><code class="language-text">Downloading https://github.com/lindera/lindera/releases/download/v7.4.2/lindera-ipadic-7.4.2.zip
 Downloaded dictionary 'ipadic'
 /home/user/.local/share/lindera/dictionaries/ipadic
 </code></pre>
@@ -6185,7 +6185,7 @@ echo "彼は赤い花を見た。" | lindera dependency parse --model "$MODEL" -
 <pre><code class="language-shell">% lindera dependency list
 </code></pre>
 <pre><code class="language-text">DICTIONARY  VERSION  STATUS  MODEL
-ipadic      7.4.1    ok      /home/user/.local/share/lindera/dictionaries/dependency-ipadic/dependency.model
+ipadic      7.4.2    ok      /home/user/.local/share/lindera/dictionaries/dependency-ipadic/dependency.model
 </code></pre>
 <ul>
 <li>
@@ -15800,7 +15800,7 @@ const dict = loadDictionary("embedded://ipadic");
 </ul>
 <pre><code class="language-javascript">import { version } from 'lindera-wasm';
 
-console.log(version()); // 例: "7.4.1"
+console.log(version()); // 例: "7.4.2"
 </code></pre>
 <h2 id="ユーティリティクラス"><a class="header" href="#ユーティリティクラス">ユーティリティクラス</a></h2>
 <h3 id="mode-5"><a class="header" href="#mode-5">Mode</a></h3>
@@ -22512,7 +22512,7 @@ model.write_dictionary(&amp;mut lex_out, &amp;mut conn_out, &amp;mut unk_out, &a
 <p>Lindera のリリースは、公式の 10 個の辞書（IPADIC、IPADIC NEologd、UniDic、UniDic CWJ、UniDic CSJ、SudachiDict、JUMAN 辞書、ko-dic、CC-CEDICT、Jieba）をソースからビルドし、そのバージョンのリリースのページに、バイナリと一緒に置きます（<a href="https://github.com/lindera/lindera/issues/1362">#1362</a>）。<code>lindera dictionary download</code> はこのアーカイブをインストールし、crates.io の辞書クレートの <code>embed-*</code> のビルドは、辞書をソースからビルドする代わりにこのアーカイブを埋め込みます（<a href="https://github.com/lindera/lindera/issues/1336">#1336</a>）。このページでは、公開するもの、ビルドが辞書を得る方法、リリースの手順を説明します。</p>
 <p>公開して埋め込むのは、この 10 個の辞書だけです。利用者がビルドする辞書は埋め込みません。<code>lindera dictionary build</code> でビルドし、実行時にそのディレクトリから読み込みます。</p>
 <h2 id="公開するもの"><a class="header" href="#公開するもの">公開するもの</a></h2>
-<p>リリース <code>v&lt;バージョン&gt;</code> には、辞書ごとに 1 つのアーカイブ <code>lindera-&lt;名前&gt;-&lt;バージョン&gt;.zip</code> があります。たとえば <code>v7.4.1</code> の <code>lindera-ipadic-7.4.1.zip</code> です。アーカイブには <code>lindera-&lt;名前&gt;</code> という名前のディレクトリが 1 つあり、辞書クレートが埋め込む 9 つのファイル（<code>char_def.bin</code>、<code>matrix.mtx</code>、<code>dict.trie</code>、<code>dict.valsidx</code>、<code>dict.vals</code>、<code>dict.wordsidx</code>、<code>dict.words</code>、<code>unk.bin</code>、<code>metadata.json</code>）と、クレートの <code>NOTICE.txt</code> が入っています。<code>metadata.json</code> の <code>lindera_version</code> は、そのリリースのバージョンです。<code>lindera dictionary download</code> は、入っている辞書の <code>lindera_version</code> が CLI のバージョンと同じときだけ最新とみなします。</p>
+<p>リリース <code>v&lt;バージョン&gt;</code> には、辞書ごとに 1 つのアーカイブ <code>lindera-&lt;名前&gt;-&lt;バージョン&gt;.zip</code> があります。たとえば <code>v7.4.2</code> の <code>lindera-ipadic-7.4.2.zip</code> です。アーカイブには <code>lindera-&lt;名前&gt;</code> という名前のディレクトリが 1 つあり、辞書クレートが埋め込む 9 つのファイル（<code>char_def.bin</code>、<code>matrix.mtx</code>、<code>dict.trie</code>、<code>dict.valsidx</code>、<code>dict.vals</code>、<code>dict.wordsidx</code>、<code>dict.words</code>、<code>unk.bin</code>、<code>metadata.json</code>）と、クレートの <code>NOTICE.txt</code> が入っています。<code>metadata.json</code> の <code>lindera_version</code> は、そのリリースのバージョンです。<code>lindera dictionary download</code> は、入っている辞書の <code>lindera_version</code> が CLI のバージョンと同じときだけ最新とみなします。</p>
 <p>アーカイブは、タグで <code>release.yml</code> の <code>build-dictionary</code> のジョブがビルドします。crates.io に公開した辞書クレートがアーカイブを固定しているので、リリースのアーカイブは置き換えも削除もしません。</p>
 <h2 id="ビルドが辞書を得る方法"><a class="header" href="#ビルドが辞書を得る方法">ビルドが辞書を得る方法</a></h2>
 <p>crates.io に公開した辞書クレートには、<code>metadata.json</code> の隣に <code>prebuilt.json</code> があります。リリースが、クレートを公開する直前に書いたものです。</p>
@@ -22520,7 +22520,7 @@ model.write_dictionary(&amp;mut lex_out, &amp;mut conn_out, &amp;mut unk_out, &a
   "key": "lindera-ipadic",
   "format_version": 3,
   "base_url": "https://github.com/lindera/lindera/releases/download",
-  "path": "v7.4.1/lindera-ipadic-7.4.1.zip",
+  "path": "v7.4.2/lindera-ipadic-7.4.2.zip",
   "sha256": "&lt;アーカイブの SHA-256&gt;"
 }
 </code></pre>

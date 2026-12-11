@@ -730,8 +730,8 @@ Error: LinderaError { kind: Args, source: token filter `length:{min}`: the argum
 </code></pre>
 <pre><code class="language-text">Skipped /home/user/.local/share/lindera/dictionaries/6.2.0: not a dictionary (no metadata.json) and not a model (no model.json)
 NAME    VERSION  STATUS  DICT
-ipadic  7.4.1    ok      embedded://ipadic
-ipadic  7.4.1    ok      /home/user/.local/share/lindera/dictionaries/ipadic
+ipadic  7.4.2    ok      embedded://ipadic
+ipadic  7.4.2    ok      /home/user/.local/share/lindera/dictionaries/ipadic
 </code></pre>
 <p>標準出力の表は 1 行につき 1 辞書です。埋め込みの辞書を先に、続けて辞書ディレクトリのサブディレクトリを名前順に並べます。</p>
 <ul>
@@ -755,7 +755,7 @@ ipadic  7.4.1    ok      /home/user/.local/share/lindera/dictionaries/ipadic
 <h4 id="download-の使用方法"><a class="header" href="#download-の使用方法">download の使用方法</a></h4>
 <pre><code class="language-shell">% lindera dictionary download ipadic
 </code></pre>
-<pre><code class="language-text">Downloading https://github.com/lindera/lindera/releases/download/v7.4.1/lindera-ipadic-7.4.1.zip
+<pre><code class="language-text">Downloading https://github.com/lindera/lindera/releases/download/v7.4.2/lindera-ipadic-7.4.2.zip
 Downloaded dictionary 'ipadic'
 /home/user/.local/share/lindera/dictionaries/ipadic
 </code></pre>
@@ -1170,7 +1170,7 @@ echo "彼は赤い花を見た。" | lindera dependency parse --model "$MODEL" -
 <pre><code class="language-shell">% lindera dependency list
 </code></pre>
 <pre><code class="language-text">DICTIONARY  VERSION  STATUS  MODEL
-ipadic      7.4.1    ok      /home/user/.local/share/lindera/dictionaries/dependency-ipadic/dependency.model
+ipadic      7.4.2    ok      /home/user/.local/share/lindera/dictionaries/dependency-ipadic/dependency.model
 </code></pre>
 <ul>
 <li>
