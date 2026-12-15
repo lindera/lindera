@@ -4,7 +4,7 @@
 # built against the version of Lindera of the article, and the two splits of
 # JQaRA.
 #
-#     bash scripts/dependency/article/search/setup_search.sh [<version of Lindera, default 7.4.0>]
+#     bash scripts/dependency/article/search/setup_search.sh [<version of Lindera, default 7.4.2>]
 #
 # Writes data/lindera-sqlite/ (the sources at commit 7ae60f6, whose
 # requirement on lindera is pinned to the version), the extension in
@@ -13,7 +13,7 @@
 # (https://huggingface.co/datasets/hotchpotch/JQaRA). The articles of
 # Wikinews are fetched by wikinews/fetch_wikinews.py.
 set -eu
-version=${1:-7.4.0}
+version=${1:-7.4.2}
 here=$(dirname "$(readlink -f "$0")")
 data=$(readlink -f "$here/..")/data
 commit=7ae60f698fbfc742af37dbdbd850b3862b574c72

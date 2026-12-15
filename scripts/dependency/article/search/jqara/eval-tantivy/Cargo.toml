@@ -12,7 +12,7 @@ publish = false
 [workspace]
 
 [dependencies]
-lindera = "=7.4.0"
+lindera = "=7.4.2"
 lindera-tantivy = { git = "https://github.com/lindera/lindera-tantivy", rev = "c6e2436b3e1b4f0bc58c9c58fd9f76abd4f7c010", features = [
     "embed-ipadic",
     "embed-dependency-ipadic",

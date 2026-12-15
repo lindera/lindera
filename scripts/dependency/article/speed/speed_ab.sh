@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # The speeds of two releases side by side, in short tries that fit a quiet
 # moment of a machine other work runs on (a long run started after waiting for
-# a quiet machine is cut by the next job). The article took its speeds with
-# 7.3.0 and checked with this that 7.4.0 gives the same.
+# a quiet machine is cut by the next job). The article checked with this that
+# 7.4.0 gives the speeds of 7.3.0, and 7.4.2 those of 7.4.0.
 #
 #     bash speed_ab.sh <release directory A> <release directory B> <model_speed A> <model_speed B> \
 #         <corpora directory> <out directory> [<tries to keep, default 6>]

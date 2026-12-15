@@ -8,6 +8,6 @@ description = "Dumps what the trainings of lindera-dependency learn, for an inde
 # The released crate, and not the sources of a checkout: the check is of the
 # code that trained the released model.
 [dependencies]
-lindera-dependency = { version = "=7.4.0", features = ["train"] }
+lindera-dependency = { version = "=7.4.2", features = ["train"] }
 
 [workspace]

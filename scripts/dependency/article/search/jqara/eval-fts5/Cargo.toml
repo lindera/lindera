@@ -14,7 +14,7 @@ publish = false
 [workspace]
 
 [dependencies]
-lindera = "=7.4.0"
+lindera = "=7.4.2"
 lindera-sqlite-examples = { git = "https://github.com/lindera/lindera-sqlite", rev = "7ae60f698fbfc742af37dbdbd850b3862b574c72", features = [
     "embed-ipadic",
     "embed-dependency-ipadic",

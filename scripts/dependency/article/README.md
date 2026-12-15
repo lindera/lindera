@@ -10,10 +10,12 @@ hold. Unlike them, they also need the Python package `lindera` and, for some,
 third-party packages and models; so they have a directory and a README of
 their own.
 
-The article ran them with Lindera 7.4.0. Its outputs are the same as those of
-7.3.0 (the dictionary and the model are the same bytes). Its speeds are the
-medians of `speed/speed_tries.sh` with 7.4.0 (2026-12-10, three tries of each
-part, every one with the CPUs 1 % busy before and after it).
+The article ran them with Lindera 7.4.2 (2026-12-15). Its outputs are the same
+as those of 7.4.0 and 7.3.0, but for the lines that give a time (the
+dictionary and the model are the same bytes). Its speeds are the medians of
+`speed/speed_tries.sh` with 7.4.0 (2026-12-10, three tries of each part, every
+one with the CPUs 1 % busy before and after it); `speed/speed_ab.sh` found
+7.4.2 as fast as 7.4.0 (see [Speed](#speed)).
 
 ## What they need
 
@@ -44,11 +46,11 @@ which git ignores. Run them from the root of the repository.
 ```shell
 bash scripts/dependency/fetch_corpora.sh
 bash scripts/dependency/convert_corpora.sh
-bash scripts/dependency/article/setup.sh 7.4.0
+bash scripts/dependency/article/setup.sh 7.4.2
 ```
 
-`setup.sh` writes `data/release-7.4.0/` (the command in `cli/`, IPADIC and the
-dependency model in `dictionaries/`) and `data/venv-7.4.0/`. The scripts take
+`setup.sh` writes `data/release-7.4.2/` (the command in `cli/`, IPADIC and the
+dependency model in `dictionaries/`) and `data/venv-7.4.2/`. The scripts take
 that release directory, and the corpora directory `scripts/dependency/data`,
 as arguments.
 
@@ -63,7 +65,7 @@ as arguments.
 
 ```shell
 A=scripts/dependency/article
-bash $A/examples/examples.sh $A/data/release-7.4.0 $A/data/venv-7.4.0/bin/python $A/data/out/examples
+bash $A/examples/examples.sh $A/data/release-7.4.2 $A/data/venv-7.4.2/bin/python $A/data/out/examples
 ```
 
 ## How the parser works
@@ -84,7 +86,7 @@ python3 -I -B $A/parsing/score_bins.py \
     $D/lattice/ja_gsd-ud-test.lattice $A/data/out/accuracy/ja_gsd-ud-test.end.lattice \
     $D/lattice/ja_pud-ud-test.lattice $A/data/out/accuracy/ja_pud-ud-test.end.lattice
 python3 -I -B $A/parsing/crossing_sentences_converted.py $D/gsd/ja_gsd-ud-train.conllu
-R=$A/data/release-7.4.0
+R=$A/data/release-7.4.2
 bash $A/training/train_release_model.sh $R/cli/lindera $R/dictionaries/ipadic \
     $R/dictionaries/dependency-ipadic/dependency.model $D/gsd $A/data/out/train
 cargo build --release --manifest-path $A/training/verify_training/Cargo.toml
@@ -110,8 +112,8 @@ The two lines of that check fail by design: the optimizer of Lindera stops
 ```shell
 A=scripts/dependency/article
 D=scripts/dependency/data
-bash $A/accuracy/parse_corpora.sh $A/data/release-7.4.0 $D $A/data/out/accuracy
-bash $A/accuracy/mcnemar.sh $A/data/release-7.4.0 $D $A/data/out/accuracy
+bash $A/accuracy/parse_corpora.sh $A/data/release-7.4.2 $D $A/data/out/accuracy
+bash $A/accuracy/mcnemar.sh $A/data/release-7.4.2 $D $A/data/out/accuracy
 python3 -I -B $A/accuracy/ginza_compare.py lindera $D/gsd/ja_gsd-ud-test.conllu $A/data/out/accuracy/gsd-test.lindera.lattice
 <venv of ja_ginza>/bin/python -I -B $A/accuracy/ginza_compare.py mcnemar \
     $D/gsd/ja_gsd-ud-test.conllu $A/data/out/accuracy/gsd-test.lindera.lattice ja_ginza
@@ -127,11 +129,11 @@ environment of the command, as the best of 3 runs.
 | --- | --- |
 | `speed/speed_tries.sh`, `speed/summarize_tries.py` | Every speed and time of the article, each part in short tries kept only when the CPUs were less than 2 % busy before and less than 3 % after, and the medians of the tries: the reading of the model and the sentences per second of `model_speed` for the two tables of the pairs, the command (`speed_tokenize_vs_parse.py`), the comparison with CaboCha and J.DepP (`speed_baselines.py`), the times of the training and of `--eta 1e-7`, the embedding model (`speed_embedding.py`) and GiNZA (`../accuracy/ginza_compare.py`) |
 | `speed/speed_all.sh` | The same in one run after the machine is quiet; on a machine other work runs on, the next job cuts such a run, and a gate of 5 % busy lowered the speeds of one core by up to a quarter |
-| `speed/speed_ab.sh`, `speed/train_ab.sh`, `speed/summarize_ab.py` | Two versions side by side in short quiet tries: how 7.4.0 was checked against 7.3.0 (within 2 %, as CaboCha and J.DepP, which do not change) |
+| `speed/speed_ab.sh`, `speed/train_ab.sh`, `speed/summarize_ab.py` | Two versions side by side in short quiet tries: how 7.4.0 was checked against 7.3.0 (within 2 %, as CaboCha and J.DepP, which do not change), and 7.4.2 against 7.4.0 (2026-12-15, six tries with the CPUs 4 % busy before: the ratios of the medians of Lindera within 0.98 and 1.02, those of CaboCha and J.DepP 1.00 and 1.04) |
 
 ```shell
 A=scripts/dependency/article
-bash $A/speed/speed_tries.sh 7.4.0 scripts/dependency/data $A/data/out/speed-tries \
+bash $A/speed/speed_tries.sh 7.4.2 scripts/dependency/data $A/data/out/speed-tries \
     <python with sentence-transformers> <directory of the GiNZA venvs>
 python3 -I -B $A/speed/summarize_tries.py $A/data/out/speed-tries
 ```
@@ -143,7 +145,7 @@ commits the article measured with (7ae60f6 and c6e2436), and JQaRA; for the
 searches in SQLite, a Python whose `sqlite3` loads extensions (the Python of
 the system on Ubuntu does; the article used CPython 3.14.4). `setup_search.sh`
 fetches lindera-sqlite into `data/lindera-sqlite/`, builds its extension
-against Lindera 7.4.0 into `data/target-sqlite/`, and fetches JQaRA into
+against Lindera 7.4.2 into `data/target-sqlite/`, and fetches JQaRA into
 `data/jqara/`; `wikinews/fetch_wikinews.py` fetches the 1,704 articles of
 Wikinews into `data/wikinews/` (about two hours, one request a second). It
 takes the current text of each article: fetched again on 2026-12-10, the
@@ -151,7 +153,7 @@ takes the current text of each article: fetched again on 2026-12-10, the
 
 ```shell
 A=scripts/dependency/article
-bash $A/search/setup_search.sh 7.4.0
+bash $A/search/setup_search.sh 7.4.2
 python3 -I -B $A/search/wikinews/fetch_wikinews.py $A/data/wikinews
 ```
 
@@ -166,8 +168,8 @@ python3 -I -B $A/search/wikinews/fetch_wikinews.py $A/data/wikinews
 
 ```shell
 A=scripts/dependency/article
-P=$A/data/venv-7.4.0/bin/python
-R=$A/data/release-7.4.0
+P=$A/data/venv-7.4.2/bin/python
+R=$A/data/release-7.4.2
 bash $A/search/examples.sh $R $A/data/out/search
 LINDERA_CONFIG_FILE=$A/data/lindera-sqlite/resources/lindera.yml \
     /usr/bin/python3 -I -B $A/search/fts5_queries.py $A/data/target-sqlite/release/liblindera_sqlite.so
@@ -196,7 +198,7 @@ checks them against the answers of GSD test and PUD (the lattice files of
 
 ```shell
 A=scripts/dependency/article
-bash $A/text_mining/run_text_mining.sh $A/data/venv-7.4.0/bin/python $A/data/release-7.4.0 \
+bash $A/text_mining/run_text_mining.sh $A/data/venv-7.4.2/bin/python $A/data/release-7.4.2 \
     scripts/dependency/data $A/data/wikinews $A/data/out/text_mining
 ```
 
