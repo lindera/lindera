@@ -7,10 +7,11 @@ description: "Install cbindgen and cargo-c at the versions the Makefile pins, fr
 # from its prebuilt binaries on GitHub, checked against the SHA-256 the
 # Makefile pins, on the runners its release has a build for, and is built from
 # source on the others (Intel Macs, Windows on arm64). The binaries are kept in
-# a cache whose key is the system and the two versions, which only the runs of
-# `main` save: pull requests, dry runs from other branches and tags read what
-# `main` saved (#1669). The versions are read from the Makefile, which is
-# where they are pinned.
+# a cache whose key is the system, the two versions and where cargo-c came
+# from (prebuilt or source), which only the runs of `main` save: pull
+# requests, dry runs from other branches and tags read what `main` saved
+# (#1669). The versions are read from the Makefile, which is where they are
+# pinned.
 runs:
   using: "composite"
   steps:
@@ -50,6 +51,7 @@ runs:
           echo "cargo-c=$cargo_c"
           echo "cargo-c-asset=$asset"
           echo "cargo-c-sha256=$sha256"
+          if [ -n "$asset" ]; then echo cargo-c-from=prebuilt; else echo cargo-c-from=source; fi
         } >> "$GITHUB_OUTPUT"
 
     - name: Restore the tools
@@ -62,7 +64,7 @@ runs:
           ~/.cargo/bin/cargo-cbuild*
           ~/.cargo/bin/cargo-cinstall*
           ~/.cargo/bin/cargo-ctest*
-        key: lindera-c-tools-${{ runner.os }}-${{ runner.arch }}-cbindgen-${{ steps.versions.outputs.cbindgen }}-cargo-c-${{ steps.versions.outputs.cargo-c }}
+        key: lindera-c-tools-${{ runner.os }}-${{ runner.arch }}-cbindgen-${{ steps.versions.outputs.cbindgen }}-cargo-c-${{ steps.versions.outputs.cargo-c }}-${{ steps.versions.outputs.cargo-c-from }}
 
     - name: Install cbindgen
       if: steps.cache.outputs.cache-hit != 'true'
