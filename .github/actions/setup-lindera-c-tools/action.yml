@@ -85,10 +85,12 @@ runs:
         rm -rf "$dir"
         mkdir -p "$dir/bin"
         curl -fsSL --retry 3 -o "$dir/$ASSET" "https://github.com/lu-zero/cargo-c/releases/download/v$VERSION/$ASSET"
+        # From the standard input: sha256sum puts a backslash before the
+        # digest of a file whose name has one, as RUNNER_TEMP has on Windows.
         if command -v sha256sum >/dev/null 2>&1; then
-          actual=$(sha256sum "$dir/$ASSET" | cut -d ' ' -f 1)
+          actual=$(sha256sum < "$dir/$ASSET" | cut -d ' ' -f 1)
         else
-          actual=$(shasum -a 256 "$dir/$ASSET" | cut -d ' ' -f 1)
+          actual=$(shasum -a 256 < "$dir/$ASSET" | cut -d ' ' -f 1)
         fi
         if [ "$actual" != "$SHA256" ]; then
           echo "::error::$ASSET has the SHA-256 $actual, and the Makefile pins $SHA256."
