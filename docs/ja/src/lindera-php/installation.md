@@ -4,7 +4,7 @@ lindera-php は PHP 拡張です。[Packagist](https://packagist.org/packages/li
 
 ## 前提条件
 
-- **PHP 8.1 以降**（Linux または macOS）。Windows は非対応です
+- **PHP 8.3 以降**（Linux または macOS）。Windows は非対応です
 - **PIE 1.4 以降**と `unzip` -- [PIE のインストール方法](https://github.com/php/pie/blob/main/docs/usage.md)を参照。それより古い PIE はこのパッケージのメタデータを読めないため、`pie self-update` で更新してください
 - PIE がソースからのビルドにフォールバックする場合のみ、**Rust ツールチェーン**（[rustup](https://rustup.rs/)）、**libclang**（Debian/Ubuntu は `libclang-dev`、macOS は Xcode コマンドラインツールまたは `brew install llvm`。複数の LLVM が入っている場合は[複数の LLVM が入っている環境](#複数の-llvm-が入っている環境)を参照）、および PHP 拡張の標準的なビルドツール（`autoconf`、`libtool`、`make`）が必要です
 
@@ -19,7 +19,7 @@ pie install lindera/lindera
 
 使用中の PHP とプラットフォームに対応するビルド済み `lindera.so` が GitHub Release にあれば、PIE はそれをダウンロードして拡張ディレクトリにインストールし、有効化します。コンパイルは行わず、Rust ツールチェーンも不要です。ビルド済みバイナリの対象は次のとおりです：
 
-- PHP 8.1〜8.5、NTS と ZTS
+- PHP 8.3〜8.6、NTS と ZTS
 - glibc 2.35 以降の Linux x86_64 / arm64（例: Ubuntu 22.04、Debian 12）
 - macOS（Apple silicon）
 

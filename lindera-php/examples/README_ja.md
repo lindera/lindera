@@ -2,7 +2,7 @@
 
 ## 事前準備
 
-- PHP >= 8.1
+- PHP >= 8.3
 - Rust ツールチェイン
 - Composer（`lindera-php/` で `composer install` を実行）
 - `ext-php-rs` 互換環境（[ext-php-rs ドキュメント](https://github.com/davidcole1340/ext-php-rs)を参照）

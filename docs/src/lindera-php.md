@@ -1,6 +1,6 @@
 # Lindera PHP
 
-Lindera PHP provides PHP bindings for the Lindera morphological analysis engine, built with [ext-php-rs](https://github.com/davidcole1340/ext-php-rs). It brings Lindera's high-performance tokenization capabilities to the PHP ecosystem with support for PHP 8.1 and later.
+Lindera PHP provides PHP bindings for the Lindera morphological analysis engine, built with [ext-php-rs](https://github.com/davidcole1340/ext-php-rs). It brings Lindera's high-performance tokenization capabilities to the PHP ecosystem with support for PHP 8.3 and later.
 
 ## Features
 

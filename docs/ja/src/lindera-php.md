@@ -1,6 +1,6 @@
 # Lindera PHP
 
-Lindera PHP は、[ext-php-rs](https://github.com/davidcole1340/ext-php-rs) を使用して構築された Lindera 形態素解析エンジンの PHP バインディングです。PHP 8.1 以降をサポートし、Lindera の高性能なトークナイズ機能を PHP エコシステムに提供します。
+Lindera PHP は、[ext-php-rs](https://github.com/davidcole1340/ext-php-rs) を使用して構築された Lindera 形態素解析エンジンの PHP バインディングです。PHP 8.3 以降をサポートし、Lindera の高性能なトークナイズ機能を PHP エコシステムに提供します。
 
 ## 特徴
 

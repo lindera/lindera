@@ -22,7 +22,7 @@
 #   - lindera-<target>-<version>.zip for each target of the CLI
 #   - lindera-c-<target>-<version>.zip, the C library, for each of the same
 #     targets but the musl ones
-#   - thirty PIE binaries, php_lindera-v<version>_php*.zip (the tag as PIE looks
+#   - twenty-four PIE binaries, php_lindera-v<version>_php*.zip (the tag as PIE looks
 #     it up; php_lindera-v<version>-dev_php*.zip on a dry run)
 #
 # The wheels, the sdist and the gem are no assets: PyPI and RubyGems have
@@ -55,7 +55,7 @@ dictionaries="ipadic ipadic-neologd unidic unidic-cwj unidic-csj sudachidict jum
 # The dictionaries lindera-dependency has a model for.
 models="ipadic unidic unidic-cwj unidic-csj"
 targets="x86_64-unknown-linux-gnu aarch64-unknown-linux-gnu x86_64-unknown-linux-musl aarch64-unknown-linux-musl aarch64-apple-darwin x86_64-apple-darwin x86_64-pc-windows-msvc aarch64-pc-windows-msvc"
-pie_binaries=30
+pie_binaries=24
 
 failed=0
 expected=0
