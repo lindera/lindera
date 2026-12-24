@@ -50,27 +50,42 @@ echo "Bumping version: $CURRENT_VERSION -> $NEW_VERSION"
 # character a X.Y.Z version string can contain is '.').
 CURRENT_RE="${CURRENT_VERSION//./\\.}"
 
+# The expressions below are read by GNU sed and by the sed of macOS, so they
+# keep to what both take: `;` before the `}` of a group, `\{1,\}` for one or
+# more, and no `-i`, whose argument differs (#1674).
+#
+# edit_file <file> <sed argument>...
+# Runs sed on the file and writes the result back into it. The file is written
+# and not replaced, so it keeps its permissions.
+edit_file() {
+  local file="$1" tmp
+  shift
+  tmp="$(mktemp)"
+  sed "$@" "$file" > "$tmp"
+  cat "$tmp" > "$file"
+  rm "$tmp"
+}
+
 # --- Cargo.toml: workspace.package.version + every internal lindera-* pin ---
-sed -i \
+edit_file Cargo.toml \
   -e "s/^version = \"$CURRENT_RE\"\$/version = \"$NEW_VERSION\"/" \
-  -e "s/^\(lindera[a-z-]* = { version = \"\)$CURRENT_RE\(\"\)/\1$NEW_VERSION\2/" \
-  Cargo.toml
+  -e "s/^\(lindera[a-z-]* = { version = \"\)$CURRENT_RE\(\"\)/\1$NEW_VERSION\2/"
 
 # --- Cargo.lock: version field of every lindera-owned workspace member ---
 # Path dependencies have no `source` line, so `version` always directly
 # follows `name` for these entries.
-sed -i "/^name = \"lindera/{n;s/^version = \"$CURRENT_RE\"\$/version = \"$NEW_VERSION\"/}" Cargo.lock
+edit_file Cargo.lock "/^name = \"lindera/{n;s/^version = \"$CURRENT_RE\"\$/version = \"$NEW_VERSION\"/;}"
 
 # --- lindera-ruby/Cargo.toml: exact `=X.Y.Z` pins on lindera crates ---
 # The gem compiles against crates.io at install time, so lindera-ruby pins the
 # release it ships with instead of inheriting the workspace requirement.
-sed -i "s/^\(lindera[a-z-]* = { version = \"=\)$CURRENT_RE\(\"\)/\1$NEW_VERSION\2/" lindera-ruby/Cargo.toml
+edit_file lindera-ruby/Cargo.toml "s/^\(lindera[a-z-]* = { version = \"=\)$CURRENT_RE\(\"\)/\1$NEW_VERSION\2/"
 
 # --- lindera-ruby/lindera.gemspec ---
 # No `^` anchor: the assignment is indented inside the `Gem::Specification.new`
 # block, not at the start of the line. Single quotes, which RuboCop
 # (`make lint-lindera-ruby`) keeps the gemspec's string literals in.
-sed -i "s/\(spec\.version = '\)$CURRENT_RE\('\)/\1$NEW_VERSION\2/" lindera-ruby/lindera.gemspec
+edit_file lindera-ruby/lindera.gemspec "s/\(spec\.version = '\)$CURRENT_RE\('\)/\1$NEW_VERSION\2/"
 
 # --- lindera-c: the version constants of the header ---
 # cbindgen copies the constants of lindera-c/src/version.rs into
@@ -79,28 +94,25 @@ sed -i "s/\(spec\.version = '\)$CURRENT_RE\('\)/\1$NEW_VERSION\2/" lindera-ruby/
 # version of the workspace, and the header check of the CI when the header
 # is not what cbindgen makes of the sources.
 IFS=. read -r NEW_MAJOR NEW_MINOR NEW_PATCH <<<"$NEW_VERSION"
-sed -i \
+edit_file lindera-c/src/version.rs \
   -e "s/^\(pub const LINDERA_VERSION_MAJOR: u32 = \)[0-9]*;\$/\1$NEW_MAJOR;/" \
   -e "s/^\(pub const LINDERA_VERSION_MINOR: u32 = \)[0-9]*;\$/\1$NEW_MINOR;/" \
-  -e "s/^\(pub const LINDERA_VERSION_PATCH: u32 = \)[0-9]*;\$/\1$NEW_PATCH;/" \
-  lindera-c/src/version.rs
-sed -i \
+  -e "s/^\(pub const LINDERA_VERSION_PATCH: u32 = \)[0-9]*;\$/\1$NEW_PATCH;/"
+edit_file lindera-c/include/lindera.h \
   -e "s/^\(#define LINDERA_VERSION_MAJOR \)[0-9]*\$/\1$NEW_MAJOR/" \
   -e "s/^\(#define LINDERA_VERSION_MINOR \)[0-9]*\$/\1$NEW_MINOR/" \
-  -e "s/^\(#define LINDERA_VERSION_PATCH \)[0-9]*\$/\1$NEW_PATCH/" \
-  lindera-c/include/lindera.h
+  -e "s/^\(#define LINDERA_VERSION_PATCH \)[0-9]*\$/\1$NEW_PATCH/"
 
 # --- lindera-go: the version of the module ---
 # The module has the version of Lindera (its tag, lindera-go/v<version>, is
 # made by release.yml), in two places: ModuleVersion, and the three numbers
 # cgo compares the header of the C library with. A test of lindera-go fails
 # when they disagree, or disagree with the path of go.mod.
-sed -i "s/^const ModuleVersion = \"$CURRENT_RE\"\$/const ModuleVersion = \"$NEW_VERSION\"/" lindera-go/version.go
-sed -i \
+edit_file lindera-go/version.go "s/^const ModuleVersion = \"$CURRENT_RE\"\$/const ModuleVersion = \"$NEW_VERSION\"/"
+edit_file lindera-go/cgo.go \
   -e "s/^\(#define LINDERA_GO_VERSION_MAJOR \)[0-9]*\$/\1$NEW_MAJOR/" \
   -e "s/^\(#define LINDERA_GO_VERSION_MINOR \)[0-9]*\$/\1$NEW_MINOR/" \
-  -e "s/^\(#define LINDERA_GO_VERSION_PATCH \)[0-9]*\$/\1$NEW_PATCH/" \
-  lindera-go/cgo.go
+  -e "s/^\(#define LINDERA_GO_VERSION_PATCH \)[0-9]*\$/\1$NEW_PATCH/"
 
 # --- lindera-go: the path of the module, when the major version changes ---
 # The path of a Go module ends with /v<major> from v2 on, so a new major
@@ -112,14 +124,16 @@ CURRENT_MAJOR="${CURRENT_VERSION%%.*}"
 if [[ "$NEW_MAJOR" != "$CURRENT_MAJOR" ]]; then
   GO_PATH_RE="github\.com/lindera/lindera/lindera-go/v$CURRENT_MAJOR"
   git grep -lz -E "$GO_PATH_RE([^0-9.]|\$)" -- . ':(exclude,glob)**/CHANGES.md' ':(exclude,glob)**/CHANGELOG.md' |
-    xargs -0 -r sed -i -E "s#$GO_PATH_RE([^0-9.]|\$)#github.com/lindera/lindera/lindera-go/v$NEW_MAJOR\1#g"
+    while IFS= read -r -d '' file; do
+      edit_file "$file" -E "s#$GO_PATH_RE([^0-9.]|\$)#github.com/lindera/lindera/lindera-go/v$NEW_MAJOR\1#g"
+    done
 fi
 
 # --- lindera-dotnet: the version of the package ---
 # The package Lindera has the version of Lindera. A test of lindera-dotnet
 # fails when it disagrees with the version of the library, and another when
 # it disagrees with the version of the header.
-sed -i "s#^\(    <Version>\)$CURRENT_RE\(</Version>\)\$#\1$NEW_VERSION\2#" lindera-dotnet/src/Lindera/Lindera.csproj
+edit_file lindera-dotnet/src/Lindera/Lindera.csproj "s#^\(    <Version>\)$CURRENT_RE\(</Version>\)\$#\1$NEW_VERSION\2#"
 
 # --- lindera-java: the version of the jar ---
 # The jar dev.lindera:lindera has the version of Lindera: the native library
@@ -127,22 +141,22 @@ sed -i "s#^\(    <Version>\)$CURRENT_RE\(</Version>\)\$#\1$NEW_VERSION\2#" linde
 # Maven Central checks it (scripts/pack_lindera_java.sh). Only the version of
 # the project, which is indented by two spaces: those of the dependencies and
 # the plugins are deeper.
-sed -i "s#^\(  <version>\)$CURRENT_RE\(</version>\)\$#\1$NEW_VERSION\2#" lindera-java/pom.xml
+edit_file lindera-java/pom.xml "s#^\(  <version>\)$CURRENT_RE\(</version>\)\$#\1$NEW_VERSION\2#"
 
 # --- lindera-nodejs/index.js: NAPI-generated binding-version guard ---
 # Regenerated by `napi build`, but a version bump alone changes nothing else
 # in this file, so a literal substitution reproduces the same output.
-sed -i "s/$CURRENT_RE/$NEW_VERSION/g" lindera-nodejs/index.js
+edit_file lindera-nodejs/index.js "s/$CURRENT_RE/$NEW_VERSION/g"
 
 # --- docs: sample `version()` output in the WASM tokenizer API guide ---
 # Only the `console.log(version())` example line: the pages also mention
 # past releases (e.g. which release's ko-dic ships no space-penalty rules),
 # and those must not follow the version.
-sed -i "/console\.log(version())/s/$CURRENT_RE/$NEW_VERSION/" docs/src/lindera-wasm/tokenizer_api.md
-sed -i "/console\.log(version())/s/$CURRENT_RE/$NEW_VERSION/" docs/ja/src/lindera-wasm/tokenizer_api.md
+edit_file docs/src/lindera-wasm/tokenizer_api.md "/console\.log(version())/s/$CURRENT_RE/$NEW_VERSION/"
+edit_file docs/ja/src/lindera-wasm/tokenizer_api.md "/console\.log(version())/s/$CURRENT_RE/$NEW_VERSION/"
 
 # --- docs: output and examples whose only variable part is the version ---
-# What a reader of the released version sees (#1497). Each `sed` picks its
+# What a reader of the released version sees (#1497). Each `edit_file` picks its
 # lines by their form and replaces the version on them only, as above: the
 # same pages say what earlier versions did, and those lines must stay. A line
 # that is reworded so that it is no longer picked is not replaced, and shows
@@ -154,18 +168,15 @@ sed -i "/console\.log(version())/s/$CURRENT_RE/$NEW_VERSION/" docs/ja/src/linder
 for book in docs/src docs/ja/src; do
   # The rows of the tables of `lindera dictionary list` and `lindera
   # dependency list`, and the URL `lindera dictionary download` prints.
-  sed -i \
-    -e "/^[a-z-]\+ \+$CURRENT_RE \+ok /s/$CURRENT_RE/$NEW_VERSION/" \
-    -e "/^Downloading https:/s/$CURRENT_RE/$NEW_VERSION/g" \
-    "$book/lindera-cli/commands.md"
+  edit_file "$book/lindera-cli/commands.md" \
+    -e "/^[a-z-]\{1,\} \{1,\}$CURRENT_RE \{1,\}ok /s/$CURRENT_RE/$NEW_VERSION/" \
+    -e "/^Downloading https:/s/$CURRENT_RE/$NEW_VERSION/g"
   # The warnings of a build script, and the URL a build downloads from a mirror.
-  sed -i \
+  edit_file "$book/getting_started/environment_variables.md" \
     -e "/^warning: lindera-[a-z-]*@$CURRENT_RE:/s/$CURRENT_RE/$NEW_VERSION/" \
-    -e "/^https:\/\/mirror\.example\//s/$CURRENT_RE/$NEW_VERSION/g" \
-    "$book/getting_started/environment_variables.md"
+    -e "/^https:\/\/mirror\.example\//s/$CURRENT_RE/$NEW_VERSION/g"
   # The example of the name of an archive and of the pin of a published crate.
-  sed -i "/lindera-ipadic-$CURRENT_RE\.zip/s/$CURRENT_RE/$NEW_VERSION/g" \
-    "$book/development/dictionary_release.md"
+  edit_file "$book/development/dictionary_release.md" "/lindera-ipadic-$CURRENT_RE\.zip/s/$CURRENT_RE/$NEW_VERSION/g"
 done
 
 # --- package.json files: edit structurally via jq (same idiom as the
@@ -173,7 +184,8 @@ done
 for pkg_json in lindera-nodejs/package.json lindera-wasm/example/package.json; do
   tmp="$(mktemp)"
   jq --arg v "$NEW_VERSION" '.version = $v' "$pkg_json" > "$tmp"
-  mv "$tmp" "$pkg_json"
+  cat "$tmp" > "$pkg_json"
+  rm "$tmp"
 done
 
 # --- Sanity check: Cargo.lock must still agree with Cargo.toml ---
