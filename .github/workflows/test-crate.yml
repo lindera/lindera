@@ -27,20 +27,15 @@ on:
         type: string
         default: ubuntu-latest
       cache:
-        description: "Enable Swatinem/rust-cache (used by release.yml)."
+        description: "Keep the compiled dependencies with Swatinem/rust-cache. Only the runs of `main` save (#1669)."
         required: false
         type: boolean
         default: false
       cache-key:
-        description: "Extra cache key (e.g. the target triple); empty for the default."
+        description: "Extra cache key. The id of the job here is `test` for every caller, so callers that build different things need different keys."
         required: false
         type: string
         default: ""
-      free-disk-space:
-        description: "Remove unused preinstalled tooling to free runner disk space (Linux only). Use for crates with very large build artifacts."
-        required: false
-        type: boolean
-        default: false
       lint:
         description: "Also run clippy for this crate. Off by default so release.yml is not gated on lints; regression.yml opts in."
         required: false
@@ -72,17 +67,12 @@ jobs:
       - name: Run checkout
         uses: actions/checkout@v7
 
-      # The free space before the step below and at the end of the job shows
-      # whether the job needs the step (#1669).
+      # The free space here and at the end of the job. Even the jobs that embed
+      # every dictionary use about a quarter of it, so no job removes the tools
+      # of the runner to make room, which took 85 to 112 seconds (#1669).
       - name: Show the free disk space
         if: ${{ runner.os == 'Linux' }}
         run: df -h /
-
-      - name: Free disk space
-        if: ${{ inputs.free-disk-space && runner.os == 'Linux' }}
-        run: |
-          sudo rm -rf /usr/local/lib/android /opt/hostedtoolcache/CodeQL /usr/share/dotnet /opt/ghc /usr/local/.ghcup
-          df -h /
 
       - name: Set up Rust
         uses: ./.github/actions/setup-rust
@@ -95,6 +85,7 @@ jobs:
         uses: Swatinem/rust-cache@v2
         with:
           key: ${{ inputs.cache-key }}
+          save-if: ${{ github.ref == 'refs/heads/main' }}
 
       - name: Restore the built dictionaries
         if: ${{ inputs.dictionaries != '' }}

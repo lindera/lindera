@@ -16,6 +16,12 @@ concurrency:
 
 # No job uses what another job built, so the tests all start after `format`
 # instead of waiting for one another (#1669).
+#
+# Seven caches keep the compiled dependencies (Swatinem/rust-cache), about
+# 2.5 GiB for each Cargo.lock: the long jobs of Windows, and jobs that share
+# one with another job. GitHub evicts what is over 10 GB in the repository,
+# the built dictionaries included: in a trial with a cache for every long job,
+# more than 7 GiB, five of the caches were gone before the next run (#1669).
 jobs:
   # Every job that runs on a runner of its own has a timeout, so that one
   # that hangs is stopped in minutes and not after the six hours of GitHub,
@@ -875,7 +881,6 @@ jobs:
       crate: lindera-ipadic-neologd
       features: "--features embed-ipadic-neologd"
       dictionaries: "ipadic-neologd"
-      free-disk-space: true
       lint: true
 
   test-lindera-unidic:
@@ -889,7 +894,6 @@ jobs:
       crate: lindera-unidic
       features: "--features embed-unidic"
       dictionaries: "unidic"
-      free-disk-space: true
       lint: true
 
   test-lindera-unidic-cwj:
@@ -903,7 +907,6 @@ jobs:
       crate: lindera-unidic-cwj
       features: "--features embed-unidic-cwj"
       dictionaries: "unidic-cwj"
-      free-disk-space: true
       lint: true
 
   # UniDic CWJ is kept out of the jobs that embed every dictionary at once:
@@ -920,7 +923,6 @@ jobs:
       crate: lindera
       features: "--features embed-unidic-cwj --test golden_tokenization --test embedded_zero_copy_matrix"
       dictionaries: "unidic-cwj"
-      free-disk-space: true
 
   test-lindera-unidic-csj:
     name: Test lindera-unidic-csj
@@ -933,7 +935,6 @@ jobs:
       crate: lindera-unidic-csj
       features: "--features embed-unidic-csj"
       dictionaries: "unidic-csj"
-      free-disk-space: true
       lint: true
 
   # UniDic CSJ is kept out of the jobs that embed every dictionary at once, as
@@ -950,7 +951,6 @@ jobs:
       crate: lindera
       features: "--features embed-unidic-csj --test golden_tokenization --test embedded_zero_copy_matrix"
       dictionaries: "unidic-csj"
-      free-disk-space: true
 
   test-lindera-sudachidict:
     name: Test lindera-sudachidict
@@ -963,7 +963,6 @@ jobs:
       crate: lindera-sudachidict
       features: "--features embed-sudachidict"
       dictionaries: "sudachidict"
-      free-disk-space: true
       lint: true
 
   test-lindera-jumandic:
@@ -977,7 +976,6 @@ jobs:
       crate: lindera-jumandic
       features: "--features embed-jumandic"
       dictionaries: "jumandic"
-      free-disk-space: true
       lint: true
 
   test-lindera-ko-dic:
@@ -1034,6 +1032,8 @@ jobs:
             target: x86_64-pc-windows-msvc
     uses: ./.github/workflows/test-crate.yml
     with:
+      cache: ${{ matrix.platform.target == 'x86_64-pc-windows-msvc' }}
+      cache-key: segmenter-${{ matrix.platform.target }}
       crate: lindera-segmenter
       features: "--features embed-ipadic,embed-ko-dic,train"
       dictionaries: "ipadic ko-dic"
@@ -1069,7 +1069,6 @@ jobs:
       crate: lindera-segmenter
       features: "--features embed-ipadic,embed-ipadic-neologd,embed-unidic,embed-sudachidict,embed-jumandic,embed-ko-dic,embed-cc-cedict,embed-jieba"
       dictionaries: "ipadic ipadic-neologd unidic sudachidict jumandic ko-dic cc-cedict jieba"
-      free-disk-space: true
       lint: true
 
   test-lindera-analysis:
@@ -1101,6 +1100,8 @@ jobs:
         toolchain: [stable]
     uses: ./.github/workflows/test-crate.yml
     with:
+      cache: ${{ matrix.platform.target == 'x86_64-pc-windows-msvc' }}
+      cache-key: lindera-${{ matrix.platform.target }}
       crate: lindera
       features: "--features embed-ipadic,embed-ko-dic,train"
       dictionaries: "ipadic ko-dic"
@@ -1134,7 +1135,6 @@ jobs:
       crate: lindera
       features: "--features embed-ipadic,embed-ipadic-neologd,embed-unidic,embed-sudachidict,embed-jumandic,embed-ko-dic,embed-cc-cedict,embed-jieba"
       dictionaries: "ipadic ipadic-neologd unidic sudachidict jumandic ko-dic cc-cedict jieba"
-      free-disk-space: true
       lint: true
 
   # `ctxfreq` counts every connection-cost lookup for profiling, so no test job
@@ -1319,6 +1319,13 @@ jobs:
         with:
           components: clippy
 
+      - name: Cache the compiled dependencies
+        if: runner.os == 'Windows'
+        uses: Swatinem/rust-cache@v2
+        with:
+          cache-bin: false
+          save-if: ${{ github.ref == 'refs/heads/main' }}
+
       - name: Set up cbindgen and cargo-c
         uses: ./.github/actions/setup-lindera-c-tools
 
@@ -1477,6 +1484,15 @@ jobs:
       - name: Set up Rust
         uses: ./.github/actions/setup-rust
 
+      - name: Cache the compiled dependencies
+        if: runner.os != 'macOS'
+        uses: Swatinem/rust-cache@v2
+        with:
+          # The jobs of Go and .NET build the same library of lindera-c.
+          shared-key: lindera-c-test-library
+          cache-bin: false
+          save-if: ${{ github.ref == 'refs/heads/main' }}
+
       # cargo-c, which installs the library of lindera-c the package is built
       # against.
       - name: Set up cbindgen and cargo-c
@@ -1583,6 +1599,15 @@ jobs:
       - name: Set up Rust
         uses: ./.github/actions/setup-rust
 
+      - name: Cache the compiled dependencies
+        if: runner.os != 'macOS'
+        uses: Swatinem/rust-cache@v2
+        with:
+          # The jobs of Go and .NET build the same library of lindera-c.
+          shared-key: lindera-c-test-library
+          cache-bin: false
+          save-if: ${{ github.ref == 'refs/heads/main' }}
+
       # cargo-c, which installs the library of lindera-c the tests load.
       - name: Set up cbindgen and cargo-c
         uses: ./.github/actions/setup-lindera-c-tools
@@ -1681,6 +1706,14 @@ jobs:
 
       - name: Set up Rust
         uses: ./.github/actions/setup-rust
+
+      - name: Cache the compiled dependencies
+        if: runner.os != 'Linux'
+        uses: Swatinem/rust-cache@v2
+        with:
+          shared-key: lindera-java
+          cache-bin: false
+          save-if: ${{ github.ref == 'refs/heads/main' }}
 
       - name: Set up Java
         uses: actions/setup-java@v6
