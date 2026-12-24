@@ -88,7 +88,6 @@ jobs:
       crate: lindera-ipadic-neologd
       features: "--features embed-ipadic-neologd"
       cache: true
-      free-disk-space: true
 
   test-lindera-unidic:
     name: Test lindera-unidic
@@ -98,7 +97,6 @@ jobs:
       crate: lindera-unidic
       features: "--features embed-unidic"
       cache: true
-      free-disk-space: true
 
   test-lindera-unidic-cwj:
     name: Test lindera-unidic-cwj
@@ -108,7 +106,6 @@ jobs:
       crate: lindera-unidic-cwj
       features: "--features embed-unidic-cwj"
       cache: true
-      free-disk-space: true
 
   # UniDic CWJ is kept out of the jobs that embed every dictionary at once
   # (#216); this job runs only the tests of lindera that read it.
@@ -120,7 +117,6 @@ jobs:
       crate: lindera
       features: "--features embed-unidic-cwj --test golden_tokenization --test embedded_zero_copy_matrix"
       cache: true
-      free-disk-space: true
 
   test-lindera-unidic-csj:
     name: Test lindera-unidic-csj
@@ -130,7 +126,6 @@ jobs:
       crate: lindera-unidic-csj
       features: "--features embed-unidic-csj"
       cache: true
-      free-disk-space: true
 
   # UniDic CSJ is kept out of the jobs that embed every dictionary at once,
   # as UniDic CWJ is (#1358); this job runs only the tests of lindera that
@@ -143,7 +138,6 @@ jobs:
       crate: lindera
       features: "--features embed-unidic-csj --test golden_tokenization --test embedded_zero_copy_matrix"
       cache: true
-      free-disk-space: true
 
   test-lindera-sudachidict:
     name: Test lindera-sudachidict
@@ -153,7 +147,6 @@ jobs:
       crate: lindera-sudachidict
       features: "--features embed-sudachidict"
       cache: true
-      free-disk-space: true
 
   test-lindera-jumandic:
     name: Test lindera-jumandic
@@ -163,7 +156,6 @@ jobs:
       crate: lindera-jumandic
       features: "--features embed-jumandic"
       cache: true
-      free-disk-space: true
 
   test-lindera-ko-dic:
     name: Test lindera-ko-dic
@@ -221,7 +213,6 @@ jobs:
       crate: lindera-segmenter
       features: "--features embed-ipadic,embed-ipadic-neologd,embed-unidic,embed-sudachidict,embed-jumandic,embed-ko-dic,embed-cc-cedict,embed-jieba"
       cache: true
-      free-disk-space: true
 
   test-lindera-analysis:
     name: Test lindera-analysis
@@ -268,7 +259,6 @@ jobs:
       crate: lindera
       features: "--features embed-ipadic,embed-ipadic-neologd,embed-unidic,embed-sudachidict,embed-jumandic,embed-ko-dic,embed-cc-cedict,embed-jieba"
       cache: true
-      free-disk-space: true
 
   test-lindera-binding:
     name: Test lindera-binding

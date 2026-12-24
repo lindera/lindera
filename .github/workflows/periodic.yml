@@ -70,7 +70,7 @@ jobs:
 
   test-lindera-dictionary:
     name: Test lindera-dictionary (${{ matrix.platform.target }}, ${{ matrix.toolchain }})
-    needs: [format, test-lindera-crf]
+    needs: [format]
     strategy:
       matrix:
         platform:
@@ -96,7 +96,7 @@ jobs:
 
   test-lindera-trainer:
     name: Test lindera-trainer (${{ matrix.toolchain }})
-    needs: [test-lindera-dictionary]
+    needs: [format]
     strategy:
       matrix:
         toolchain: [stable, beta, nightly]
@@ -116,7 +116,7 @@ jobs:
 
   test-lindera-ipadic:
     name: Test lindera-ipadic (${{ matrix.toolchain }})
-    needs: [test-lindera-dictionary]
+    needs: [format]
     strategy:
       matrix:
         toolchain: [stable, beta, nightly]
@@ -136,7 +136,7 @@ jobs:
 
   test-lindera-ipadic-neologd:
     name: Test lindera-ipadic-neologd (${{ matrix.toolchain }})
-    needs: [test-lindera-dictionary]
+    needs: [format]
     strategy:
       matrix:
         toolchain: [stable, beta, nightly]
@@ -145,11 +145,6 @@ jobs:
     steps:
       - name: Run checkout
         uses: actions/checkout@v7
-
-      - name: Free disk space
-        run: |
-          sudo rm -rf /usr/local/lib/android /opt/hostedtoolcache/CodeQL /usr/share/dotnet /opt/ghc /usr/local/.ghcup
-          df -h /
 
       - name: Install toolchain
         uses: dtolnay/rust-toolchain@v1
@@ -161,7 +156,7 @@ jobs:
 
   test-lindera-unidic:
     name: Test lindera-unidic (${{ matrix.toolchain }})
-    needs: [test-lindera-dictionary]
+    needs: [format]
     strategy:
       matrix:
         toolchain: [stable, beta, nightly]
@@ -170,11 +165,6 @@ jobs:
     steps:
       - name: Run checkout
         uses: actions/checkout@v7
-
-      - name: Free disk space
-        run: |
-          sudo rm -rf /usr/local/lib/android /opt/hostedtoolcache/CodeQL /usr/share/dotnet /opt/ghc /usr/local/.ghcup
-          df -h /
 
       - name: Install toolchain
         uses: dtolnay/rust-toolchain@v1
@@ -186,7 +176,7 @@ jobs:
 
   test-lindera-unidic-cwj:
     name: Test lindera-unidic-cwj (${{ matrix.toolchain }})
-    needs: [test-lindera-dictionary]
+    needs: [format]
     strategy:
       matrix:
         toolchain: [stable, beta, nightly]
@@ -195,11 +185,6 @@ jobs:
     steps:
       - name: Run checkout
         uses: actions/checkout@v7
-
-      - name: Free disk space
-        run: |
-          sudo rm -rf /usr/local/lib/android /opt/hostedtoolcache/CodeQL /usr/share/dotnet /opt/ghc /usr/local/.ghcup
-          df -h /
 
       - name: Install toolchain
         uses: dtolnay/rust-toolchain@v1
@@ -211,7 +196,7 @@ jobs:
 
   test-lindera-unidic-csj:
     name: Test lindera-unidic-csj (${{ matrix.toolchain }})
-    needs: [test-lindera-dictionary]
+    needs: [format]
     strategy:
       matrix:
         toolchain: [stable, beta, nightly]
@@ -220,11 +205,6 @@ jobs:
     steps:
       - name: Run checkout
         uses: actions/checkout@v7
-
-      - name: Free disk space
-        run: |
-          sudo rm -rf /usr/local/lib/android /opt/hostedtoolcache/CodeQL /usr/share/dotnet /opt/ghc /usr/local/.ghcup
-          df -h /
 
       - name: Install toolchain
         uses: dtolnay/rust-toolchain@v1
@@ -236,7 +216,7 @@ jobs:
 
   test-lindera-sudachidict:
     name: Test lindera-sudachidict (${{ matrix.toolchain }})
-    needs: [test-lindera-dictionary]
+    needs: [format]
     strategy:
       matrix:
         toolchain: [stable, beta, nightly]
@@ -245,11 +225,6 @@ jobs:
     steps:
       - name: Run checkout
         uses: actions/checkout@v7
-
-      - name: Free disk space
-        run: |
-          sudo rm -rf /usr/local/lib/android /opt/hostedtoolcache/CodeQL /usr/share/dotnet /opt/ghc /usr/local/.ghcup
-          df -h /
 
       - name: Install toolchain
         uses: dtolnay/rust-toolchain@v1
@@ -261,7 +236,7 @@ jobs:
 
   test-lindera-jumandic:
     name: Test lindera-jumandic (${{ matrix.toolchain }})
-    needs: [test-lindera-dictionary]
+    needs: [format]
     strategy:
       matrix:
         toolchain: [stable, beta, nightly]
@@ -270,11 +245,6 @@ jobs:
     steps:
       - name: Run checkout
         uses: actions/checkout@v7
-
-      - name: Free disk space
-        run: |
-          sudo rm -rf /usr/local/lib/android /opt/hostedtoolcache/CodeQL /usr/share/dotnet /opt/ghc /usr/local/.ghcup
-          df -h /
 
       - name: Install toolchain
         uses: dtolnay/rust-toolchain@v1
@@ -286,7 +256,7 @@ jobs:
 
   test-lindera-ko-dic:
     name: Test lindera-ko-dic (${{ matrix.toolchain }})
-    needs: [test-lindera-dictionary]
+    needs: [format]
     strategy:
       matrix:
         toolchain: [stable, beta, nightly]
@@ -306,7 +276,7 @@ jobs:
 
   test-lindera-cc-cedict:
     name: Test lindera-cc-cedict (${{ matrix.toolchain }})
-    needs: [test-lindera-dictionary]
+    needs: [format]
     strategy:
       matrix:
         toolchain: [stable, beta, nightly]
@@ -326,7 +296,7 @@ jobs:
 
   test-lindera-jieba:
     name: Test lindera-jieba (${{ matrix.toolchain }})
-    needs: [test-lindera-dictionary]
+    needs: [format]
     strategy:
       matrix:
         toolchain: [stable, beta, nightly]
@@ -346,18 +316,7 @@ jobs:
 
   test-lindera-segmenter:
     name: Test lindera-segmenter (${{ matrix.platform.target }}, ${{ matrix.toolchain }})
-    needs:
-      - test-lindera-dictionary
-      - test-lindera-ipadic
-      - test-lindera-ipadic-neologd
-      - test-lindera-unidic
-      - test-lindera-unidic-cwj
-      - test-lindera-unidic-csj
-      - test-lindera-sudachidict
-      - test-lindera-jumandic
-      - test-lindera-ko-dic
-      - test-lindera-cc-cedict
-      - test-lindera-jieba
+    needs: [format]
     strategy:
       matrix:
         platform:
@@ -385,18 +344,7 @@ jobs:
   # than IPADIC and ko-dic run too (#1153). Linux only, as in regression.yml.
   test-lindera-segmenter-all-dictionaries:
     name: Test lindera-segmenter (all dictionaries, ${{ matrix.toolchain }})
-    needs:
-      - test-lindera-dictionary
-      - test-lindera-ipadic
-      - test-lindera-ipadic-neologd
-      - test-lindera-unidic
-      - test-lindera-unidic-cwj
-      - test-lindera-unidic-csj
-      - test-lindera-sudachidict
-      - test-lindera-jumandic
-      - test-lindera-ko-dic
-      - test-lindera-cc-cedict
-      - test-lindera-jieba
+    needs: [format]
     strategy:
       matrix:
         toolchain: [stable, beta, nightly]
@@ -405,11 +353,6 @@ jobs:
     steps:
       - name: Run checkout
         uses: actions/checkout@v7
-
-      - name: Free disk space
-        run: |
-          sudo rm -rf /usr/local/lib/android /opt/hostedtoolcache/CodeQL /usr/share/dotnet /opt/ghc /usr/local/.ghcup
-          df -h /
 
       - name: Install toolchain
         uses: dtolnay/rust-toolchain@v1
@@ -421,7 +364,7 @@ jobs:
 
   test-lindera-analysis:
     name: Test lindera-analysis (${{ matrix.toolchain }})
-    needs: [test-lindera-segmenter]
+    needs: [format]
     strategy:
       matrix:
         toolchain: [stable, beta, nightly]
@@ -441,7 +384,7 @@ jobs:
 
   test-lindera:
     name: Test lindera (${{ matrix.platform.target }}, ${{ matrix.toolchain }})
-    needs: [test-lindera-analysis]
+    needs: [format]
     strategy:
       matrix:
         platform:
@@ -467,7 +410,7 @@ jobs:
 
   test-lindera-all-dictionaries:
     name: Test lindera (all dictionaries, ${{ matrix.toolchain }})
-    needs: [test-lindera-analysis]
+    needs: [format]
     strategy:
       matrix:
         toolchain: [stable, beta, nightly]
@@ -476,11 +419,6 @@ jobs:
     steps:
       - name: Run checkout
         uses: actions/checkout@v7
-
-      - name: Free disk space
-        run: |
-          sudo rm -rf /usr/local/lib/android /opt/hostedtoolcache/CodeQL /usr/share/dotnet /opt/ghc /usr/local/.ghcup
-          df -h /
 
       - name: Install toolchain
         uses: dtolnay/rust-toolchain@v1
@@ -492,7 +430,7 @@ jobs:
 
   test-lindera-binding:
     name: Test lindera-binding (${{ matrix.toolchain }})
-    needs: [test-lindera]
+    needs: [format]
     strategy:
       matrix:
         toolchain: [stable, beta, nightly]
@@ -512,7 +450,7 @@ jobs:
 
   test-lindera-cli:
     name: Test lindera-cli (${{ matrix.toolchain }})
-    needs: [test-lindera]
+    needs: [format]
     strategy:
       matrix:
         toolchain: [stable, beta, nightly]
@@ -532,7 +470,7 @@ jobs:
 
   test-lindera-python:
     name: Test lindera-python
-    needs: [test-lindera]
+    needs: [format]
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -556,7 +494,7 @@ jobs:
 
   test-lindera-nodejs:
     name: Test lindera-nodejs (Node.js ${{ matrix.node }})
-    needs: [test-lindera]
+    needs: [format]
     strategy:
       fail-fast: false
       matrix:
@@ -585,7 +523,7 @@ jobs:
 
   test-lindera-c:
     name: Test lindera-c
-    needs: [test-lindera]
+    needs: [format]
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -610,7 +548,7 @@ jobs:
   # pointers the arrays hold into one another.
   memcheck-lindera-c:
     name: Check the memory of lindera-c (Valgrind, Miri)
-    needs: [test-lindera]
+    needs: [format]
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -643,7 +581,7 @@ jobs:
 
   test-lindera-ruby:
     name: Test lindera-ruby
-    needs: [test-lindera]
+    needs: [format]
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -669,7 +607,7 @@ jobs:
 
   test-lindera-php:
     name: Test lindera-php
-    needs: [test-lindera]
+    needs: [format]
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -699,7 +637,7 @@ jobs:
 
   test-lindera-wasm:
     name: Test lindera-wasm
-    needs: [test-lindera]
+    needs: [format]
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
