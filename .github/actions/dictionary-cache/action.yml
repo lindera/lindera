@@ -4,8 +4,8 @@ description: >-
   LINDERA_BUILD_DICTIONARY_CACHE_DIR with actions/cache, one cache entry per
   dictionary (#1337). Call it with `mode: restore` before the build, which
   sets the variable for the rest of the job, and with `mode: save` at the
-  end, which writes whether each dictionary was built or reused and saves the
-  ones that the restore missed.
+  end, which writes whether each dictionary was built or reused and, on `main`,
+  saves the ones that the restore missed.
 
 # The key changes with the builder (lindera-dictionary), the dictionary crate
 # and Cargo.lock: the build compares the builder's version and source digest,
@@ -15,9 +15,13 @@ description: >-
 # restore and the save get the same path, since the cache version depends on
 # it, and the save uses the key that the restore resolved.
 #
-# In regression.yml, the ten dictionary crate jobs run before the other jobs
-# that embed a dictionary, so they normally save, and the later jobs of the
-# same run restore. release.yml and periodic.yml do not use it: the published
+# Only the runs of `main` save: every branch can read their entries, while the
+# entries of a pull request can be read by that pull request alone, and would
+# push others out of the 10 GB the repository has (#1669). The jobs of
+# regression.yml start together, so after a change of the key each job builds
+# the dictionaries it embeds, and the first one to finish on `main` saves
+# them; the save of the others finds the key taken, which is not an error.
+# release.yml and periodic.yml do not use it: the published
 # dictionaries and the release tests are built from source, and the periodic
 # runs exercise the builder with the beta and nightly toolchains.
 
@@ -176,70 +180,70 @@ runs:
       run: bash "${{ github.action_path }}/report.sh" "${{ runner.temp }}/lindera-dictionary-cache.restored"
 
     - name: Save ipadic
-      if: inputs.mode == 'save' && contains(format(' {0} ', inputs.dictionaries), ' ipadic ') && env.LINDERA_DICTIONARY_CACHE_HIT_IPADIC != 'true'
+      if: inputs.mode == 'save' && github.ref == 'refs/heads/main' && contains(format(' {0} ', inputs.dictionaries), ' ipadic ') && env.LINDERA_DICTIONARY_CACHE_HIT_IPADIC != 'true'
       uses: actions/cache/save@v6
       with:
         path: ${{ runner.temp }}/lindera-dictionary-cache/*-fmt*/lindera-ipadic
         key: ${{ env.LINDERA_DICTIONARY_CACHE_KEY_IPADIC }}
 
     - name: Save ipadic-neologd
-      if: inputs.mode == 'save' && contains(format(' {0} ', inputs.dictionaries), ' ipadic-neologd ') && env.LINDERA_DICTIONARY_CACHE_HIT_IPADIC_NEOLOGD != 'true'
+      if: inputs.mode == 'save' && github.ref == 'refs/heads/main' && contains(format(' {0} ', inputs.dictionaries), ' ipadic-neologd ') && env.LINDERA_DICTIONARY_CACHE_HIT_IPADIC_NEOLOGD != 'true'
       uses: actions/cache/save@v6
       with:
         path: ${{ runner.temp }}/lindera-dictionary-cache/*-fmt*/lindera-ipadic-neologd
         key: ${{ env.LINDERA_DICTIONARY_CACHE_KEY_IPADIC_NEOLOGD }}
 
     - name: Save unidic
-      if: inputs.mode == 'save' && contains(format(' {0} ', inputs.dictionaries), ' unidic ') && env.LINDERA_DICTIONARY_CACHE_HIT_UNIDIC != 'true'
+      if: inputs.mode == 'save' && github.ref == 'refs/heads/main' && contains(format(' {0} ', inputs.dictionaries), ' unidic ') && env.LINDERA_DICTIONARY_CACHE_HIT_UNIDIC != 'true'
       uses: actions/cache/save@v6
       with:
         path: ${{ runner.temp }}/lindera-dictionary-cache/*-fmt*/lindera-unidic
         key: ${{ env.LINDERA_DICTIONARY_CACHE_KEY_UNIDIC }}
 
     - name: Save unidic-cwj
-      if: inputs.mode == 'save' && contains(format(' {0} ', inputs.dictionaries), ' unidic-cwj ') && env.LINDERA_DICTIONARY_CACHE_HIT_UNIDIC_CWJ != 'true'
+      if: inputs.mode == 'save' && github.ref == 'refs/heads/main' && contains(format(' {0} ', inputs.dictionaries), ' unidic-cwj ') && env.LINDERA_DICTIONARY_CACHE_HIT_UNIDIC_CWJ != 'true'
       uses: actions/cache/save@v6
       with:
         path: ${{ runner.temp }}/lindera-dictionary-cache/*-fmt*/lindera-unidic-cwj
         key: ${{ env.LINDERA_DICTIONARY_CACHE_KEY_UNIDIC_CWJ }}
 
     - name: Save unidic-csj
-      if: inputs.mode == 'save' && contains(format(' {0} ', inputs.dictionaries), ' unidic-csj ') && env.LINDERA_DICTIONARY_CACHE_HIT_UNIDIC_CSJ != 'true'
+      if: inputs.mode == 'save' && github.ref == 'refs/heads/main' && contains(format(' {0} ', inputs.dictionaries), ' unidic-csj ') && env.LINDERA_DICTIONARY_CACHE_HIT_UNIDIC_CSJ != 'true'
       uses: actions/cache/save@v6
       with:
         path: ${{ runner.temp }}/lindera-dictionary-cache/*-fmt*/lindera-unidic-csj
         key: ${{ env.LINDERA_DICTIONARY_CACHE_KEY_UNIDIC_CSJ }}
 
     - name: Save sudachidict
-      if: inputs.mode == 'save' && contains(format(' {0} ', inputs.dictionaries), ' sudachidict ') && env.LINDERA_DICTIONARY_CACHE_HIT_SUDACHIDICT != 'true'
+      if: inputs.mode == 'save' && github.ref == 'refs/heads/main' && contains(format(' {0} ', inputs.dictionaries), ' sudachidict ') && env.LINDERA_DICTIONARY_CACHE_HIT_SUDACHIDICT != 'true'
       uses: actions/cache/save@v6
       with:
         path: ${{ runner.temp }}/lindera-dictionary-cache/*-fmt*/lindera-sudachidict
         key: ${{ env.LINDERA_DICTIONARY_CACHE_KEY_SUDACHIDICT }}
 
     - name: Save jumandic
-      if: inputs.mode == 'save' && contains(format(' {0} ', inputs.dictionaries), ' jumandic ') && env.LINDERA_DICTIONARY_CACHE_HIT_JUMANDIC != 'true'
+      if: inputs.mode == 'save' && github.ref == 'refs/heads/main' && contains(format(' {0} ', inputs.dictionaries), ' jumandic ') && env.LINDERA_DICTIONARY_CACHE_HIT_JUMANDIC != 'true'
       uses: actions/cache/save@v6
       with:
         path: ${{ runner.temp }}/lindera-dictionary-cache/*-fmt*/lindera-jumandic
         key: ${{ env.LINDERA_DICTIONARY_CACHE_KEY_JUMANDIC }}
 
     - name: Save ko-dic
-      if: inputs.mode == 'save' && contains(format(' {0} ', inputs.dictionaries), ' ko-dic ') && env.LINDERA_DICTIONARY_CACHE_HIT_KO_DIC != 'true'
+      if: inputs.mode == 'save' && github.ref == 'refs/heads/main' && contains(format(' {0} ', inputs.dictionaries), ' ko-dic ') && env.LINDERA_DICTIONARY_CACHE_HIT_KO_DIC != 'true'
       uses: actions/cache/save@v6
       with:
         path: ${{ runner.temp }}/lindera-dictionary-cache/*-fmt*/lindera-ko-dic
         key: ${{ env.LINDERA_DICTIONARY_CACHE_KEY_KO_DIC }}
 
     - name: Save cc-cedict
-      if: inputs.mode == 'save' && contains(format(' {0} ', inputs.dictionaries), ' cc-cedict ') && env.LINDERA_DICTIONARY_CACHE_HIT_CC_CEDICT != 'true'
+      if: inputs.mode == 'save' && github.ref == 'refs/heads/main' && contains(format(' {0} ', inputs.dictionaries), ' cc-cedict ') && env.LINDERA_DICTIONARY_CACHE_HIT_CC_CEDICT != 'true'
       uses: actions/cache/save@v6
       with:
         path: ${{ runner.temp }}/lindera-dictionary-cache/*-fmt*/lindera-cc-cedict
         key: ${{ env.LINDERA_DICTIONARY_CACHE_KEY_CC_CEDICT }}
 
     - name: Save jieba
-      if: inputs.mode == 'save' && contains(format(' {0} ', inputs.dictionaries), ' jieba ') && env.LINDERA_DICTIONARY_CACHE_HIT_JIEBA != 'true'
+      if: inputs.mode == 'save' && github.ref == 'refs/heads/main' && contains(format(' {0} ', inputs.dictionaries), ' jieba ') && env.LINDERA_DICTIONARY_CACHE_HIT_JIEBA != 'true'
       uses: actions/cache/save@v6
       with:
         path: ${{ runner.temp }}/lindera-dictionary-cache/*-fmt*/lindera-jieba

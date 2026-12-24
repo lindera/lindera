@@ -72,6 +72,12 @@ jobs:
       - name: Run checkout
         uses: actions/checkout@v7
 
+      # The free space before the step below and at the end of the job shows
+      # whether the job needs the step (#1669).
+      - name: Show the free disk space
+        if: ${{ runner.os == 'Linux' }}
+        run: df -h /
+
       - name: Free disk space
         if: ${{ inputs.free-disk-space && runner.os == 'Linux' }}
         run: |
@@ -115,3 +121,7 @@ jobs:
         with:
           dictionaries: ${{ inputs.dictionaries }}
           mode: save
+
+      - name: Show the free disk space at the end
+        if: ${{ always() && runner.os == 'Linux' }}
+        run: df -h /
