@@ -8,6 +8,14 @@ on:
   pull_request:
     types: [opened, synchronize]
 
+# A push to a pull request cancels its older run. The runs of `main` and the
+# manual ones each have a group of their own, so none of them is cancelled.
+concurrency:
+  group: regression-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+# No job uses what another job built, so the tests all start after `format`
+# instead of waiting for one another (#1669).
 jobs:
   # Every job that runs on a runner of its own has a timeout, so that one
   # that hangs is stopped in minutes and not after the six hours of GitHub,
@@ -732,7 +740,7 @@ jobs:
   # and lindera-cli use (#1380).
   test-lindera-crf-no-default-features:
     name: Test lindera-crf (no default features, ${{ matrix.features }})
-    needs: [test-lindera-crf, detect-changes]
+    needs: [format, detect-changes]
     if: >-
       !cancelled() && !failure() &&
       (github.event_name != 'pull_request' || needs.detect-changes.outputs.lindera-crf == 'true')
@@ -760,7 +768,7 @@ jobs:
   # runs them, `lindera dependency`, is tested with lindera-cli (#1482).
   test-lindera-dependency-train:
     name: Test lindera-dependency (train)
-    needs: [test-lindera-dependency, detect-changes]
+    needs: [format, detect-changes]
     if: >-
       !cancelled() && !failure() &&
       (github.event_name != 'pull_request' || needs.detect-changes.outputs.lindera-dependency == 'true')
@@ -776,7 +784,7 @@ jobs:
   # that target.
   check-lindera-dependency:
     name: Check lindera-dependency (wasm32, dependencies)
-    needs: [test-lindera-dependency, detect-changes]
+    needs: [format, detect-changes]
     if: >-
       !cancelled() && !failure() &&
       (github.event_name != 'pull_request' || needs.detect-changes.outputs.lindera-dependency == 'true')
@@ -796,7 +804,7 @@ jobs:
 
   test-lindera-dictionary:
     name: Test lindera-dictionary (${{ matrix.platform.target }})
-    needs: [format, test-lindera-crf, detect-changes]
+    needs: [format, detect-changes]
     if: >-
       !cancelled() && !failure() &&
       (github.event_name != 'pull_request' || needs.detect-changes.outputs.lindera-dictionary == 'true')
@@ -822,7 +830,7 @@ jobs:
   # below do for lindera-segmenter and lindera (#1370).
   test-lindera-dictionary-no-default-features:
     name: Test lindera-dictionary (no default features)
-    needs: [test-lindera-dictionary, detect-changes]
+    needs: [format, detect-changes]
     if: >-
       !cancelled() && !failure() &&
       (github.event_name != 'pull_request' || needs.detect-changes.outputs.lindera-dictionary == 'true')
@@ -834,7 +842,7 @@ jobs:
 
   test-lindera-trainer:
     name: Test lindera-trainer
-    needs: [test-lindera-dictionary, detect-changes]
+    needs: [format, detect-changes]
     if: >-
       !cancelled() && !failure() &&
       (github.event_name != 'pull_request' || needs.detect-changes.outputs.lindera-trainer == 'true')
@@ -845,7 +853,7 @@ jobs:
 
   test-lindera-ipadic:
     name: Test lindera-ipadic
-    needs: [test-lindera-dictionary, detect-changes]
+    needs: [format, detect-changes]
     if: >-
       !cancelled() && !failure() &&
       (github.event_name != 'pull_request' || needs.detect-changes.outputs.lindera-ipadic == 'true')
@@ -858,7 +866,7 @@ jobs:
 
   test-lindera-ipadic-neologd:
     name: Test lindera-ipadic-neologd
-    needs: [test-lindera-dictionary, detect-changes]
+    needs: [format, detect-changes]
     if: >-
       !cancelled() && !failure() &&
       (github.event_name != 'pull_request' || needs.detect-changes.outputs.lindera-ipadic-neologd == 'true')
@@ -872,7 +880,7 @@ jobs:
 
   test-lindera-unidic:
     name: Test lindera-unidic
-    needs: [test-lindera-dictionary, detect-changes]
+    needs: [format, detect-changes]
     if: >-
       !cancelled() && !failure() &&
       (github.event_name != 'pull_request' || needs.detect-changes.outputs.lindera-unidic == 'true')
@@ -886,7 +894,7 @@ jobs:
 
   test-lindera-unidic-cwj:
     name: Test lindera-unidic-cwj
-    needs: [test-lindera-dictionary, detect-changes]
+    needs: [format, detect-changes]
     if: >-
       !cancelled() && !failure() &&
       (github.event_name != 'pull_request' || needs.detect-changes.outputs.lindera-unidic-cwj == 'true')
@@ -903,7 +911,7 @@ jobs:
   # test binary (#216). This job runs only the tests of lindera that read it.
   test-lindera-unidic-cwj-tokenization:
     name: Test lindera with UniDic CWJ
-    needs: [test-lindera-unidic-cwj, detect-changes]
+    needs: [format, detect-changes]
     if: >-
       !cancelled() && !failure() &&
       (github.event_name != 'pull_request' || needs.detect-changes.outputs.lindera == 'true')
@@ -916,7 +924,7 @@ jobs:
 
   test-lindera-unidic-csj:
     name: Test lindera-unidic-csj
-    needs: [test-lindera-dictionary, detect-changes]
+    needs: [format, detect-changes]
     if: >-
       !cancelled() && !failure() &&
       (github.event_name != 'pull_request' || needs.detect-changes.outputs.lindera-unidic-csj == 'true')
@@ -933,7 +941,7 @@ jobs:
   # lindera that read it.
   test-lindera-unidic-csj-tokenization:
     name: Test lindera with UniDic CSJ
-    needs: [test-lindera-unidic-csj, detect-changes]
+    needs: [format, detect-changes]
     if: >-
       !cancelled() && !failure() &&
       (github.event_name != 'pull_request' || needs.detect-changes.outputs.lindera == 'true')
@@ -946,7 +954,7 @@ jobs:
 
   test-lindera-sudachidict:
     name: Test lindera-sudachidict
-    needs: [test-lindera-dictionary, detect-changes]
+    needs: [format, detect-changes]
     if: >-
       !cancelled() && !failure() &&
       (github.event_name != 'pull_request' || needs.detect-changes.outputs.lindera-sudachidict == 'true')
@@ -960,7 +968,7 @@ jobs:
 
   test-lindera-jumandic:
     name: Test lindera-jumandic
-    needs: [test-lindera-dictionary, detect-changes]
+    needs: [format, detect-changes]
     if: >-
       !cancelled() && !failure() &&
       (github.event_name != 'pull_request' || needs.detect-changes.outputs.lindera-jumandic == 'true')
@@ -974,7 +982,7 @@ jobs:
 
   test-lindera-ko-dic:
     name: Test lindera-ko-dic
-    needs: [test-lindera-dictionary, detect-changes]
+    needs: [format, detect-changes]
     if: >-
       !cancelled() && !failure() &&
       (github.event_name != 'pull_request' || needs.detect-changes.outputs.lindera-ko-dic == 'true')
@@ -987,7 +995,7 @@ jobs:
 
   test-lindera-cc-cedict:
     name: Test lindera-cc-cedict
-    needs: [test-lindera-dictionary, detect-changes]
+    needs: [format, detect-changes]
     if: >-
       !cancelled() && !failure() &&
       (github.event_name != 'pull_request' || needs.detect-changes.outputs.lindera-cc-cedict == 'true')
@@ -1000,7 +1008,7 @@ jobs:
 
   test-lindera-jieba:
     name: Test lindera-jieba
-    needs: [test-lindera-dictionary, detect-changes]
+    needs: [format, detect-changes]
     if: >-
       !cancelled() && !failure() &&
       (github.event_name != 'pull_request' || needs.detect-changes.outputs.lindera-jieba == 'true')
@@ -1013,18 +1021,7 @@ jobs:
 
   test-lindera-segmenter:
     name: Test lindera-segmenter (${{ matrix.platform.target }})
-    needs:
-      - test-lindera-dictionary
-      - test-lindera-trainer
-      - test-lindera-ipadic
-      - test-lindera-ipadic-neologd
-      - test-lindera-unidic
-      - test-lindera-sudachidict
-      - test-lindera-jumandic
-      - test-lindera-ko-dic
-      - test-lindera-cc-cedict
-      - test-lindera-jieba
-      - detect-changes
+    needs: [format, detect-changes]
     if: >-
       !cancelled() && !failure() &&
       (github.event_name != 'pull_request' || needs.detect-changes.outputs.lindera-segmenter == 'true')
@@ -1046,7 +1043,7 @@ jobs:
 
   test-lindera-segmenter-no-default-features:
     name: Test lindera-segmenter (no default features)
-    needs: [test-lindera-segmenter, detect-changes]
+    needs: [format, detect-changes]
     if: >-
       !cancelled() && !failure() &&
       (github.event_name != 'pull_request' || needs.detect-changes.outputs.lindera-segmenter == 'true')
@@ -1060,21 +1057,10 @@ jobs:
   # test-lindera-all-dictionaries embed every dictionary, so the tests and
   # benches gated on the others are compiled, run and linted too (#1153).
   # Linux only: the large dictionaries would lengthen the Windows legs, which
-  # are on the workflow's longest path.
+  # are among the longest jobs.
   test-lindera-segmenter-all-dictionaries:
     name: Test lindera-segmenter (all dictionaries)
-    needs:
-      - test-lindera-dictionary
-      - test-lindera-trainer
-      - test-lindera-ipadic
-      - test-lindera-ipadic-neologd
-      - test-lindera-unidic
-      - test-lindera-sudachidict
-      - test-lindera-jumandic
-      - test-lindera-ko-dic
-      - test-lindera-cc-cedict
-      - test-lindera-jieba
-      - detect-changes
+    needs: [format, detect-changes]
     if: >-
       !cancelled() && !failure() &&
       (github.event_name != 'pull_request' || needs.detect-changes.outputs.lindera-segmenter == 'true')
@@ -1088,7 +1074,7 @@ jobs:
 
   test-lindera-analysis:
     name: Test lindera-analysis
-    needs: [test-lindera-segmenter, detect-changes]
+    needs: [format, detect-changes]
     if: >-
       !cancelled() && !failure() &&
       (github.event_name != 'pull_request' || needs.detect-changes.outputs.lindera-analysis == 'true')
@@ -1101,7 +1087,7 @@ jobs:
 
   test-lindera:
     name: Test lindera (${{ matrix.platform.target }})
-    needs: [test-lindera-analysis, detect-changes]
+    needs: [format, detect-changes]
     if: >-
       !cancelled() && !failure() &&
       (github.event_name != 'pull_request' || needs.detect-changes.outputs.lindera == 'true')
@@ -1124,7 +1110,7 @@ jobs:
 
   test-lindera-no-default-features:
     name: Test lindera (no default features)
-    needs: [test-lindera, detect-changes]
+    needs: [format, detect-changes]
     if: >-
       !cancelled() && !failure() &&
       (github.event_name != 'pull_request' || needs.detect-changes.outputs.lindera == 'true')
@@ -1139,7 +1125,7 @@ jobs:
   # dictionaries (#1153).
   test-lindera-all-dictionaries:
     name: Test lindera (all dictionaries)
-    needs: [test-lindera-analysis, detect-changes]
+    needs: [format, detect-changes]
     if: >-
       !cancelled() && !failure() &&
       (github.event_name != 'pull_request' || needs.detect-changes.outputs.lindera == 'true')
@@ -1158,7 +1144,7 @@ jobs:
   # its lookups (#1372).
   check-ctxfreq:
     name: Check ctxfreq feature
-    needs: [test-lindera, detect-changes]
+    needs: [format, detect-changes]
     if: >-
       !cancelled() && !failure() &&
       (github.event_name != 'pull_request' || needs.detect-changes.outputs.lindera == 'true')
@@ -1213,7 +1199,7 @@ jobs:
   # Warnings do not fail this job: check-docs denies them, on stable.
   docs-rs:
     name: Build docs as docs.rs does (lindera, all features)
-    needs: [test-lindera, detect-changes]
+    needs: [format, detect-changes]
     if: >-
       !cancelled() && !failure() &&
       (github.event_name != 'pull_request' || needs.detect-changes.outputs.lindera == 'true')
@@ -1256,7 +1242,7 @@ jobs:
 
   test-lindera-binding:
     name: Test lindera-binding
-    needs: [test-lindera, detect-changes]
+    needs: [format, detect-changes]
     if: >-
       !cancelled() && !failure() &&
       (github.event_name != 'pull_request' || needs.detect-changes.outputs.lindera-binding == 'true')
@@ -1269,7 +1255,7 @@ jobs:
 
   test-lindera-cli:
     name: Test lindera-cli
-    needs: [test-lindera, test-lindera-analysis, detect-changes]
+    needs: [format, detect-changes]
     if: >-
       !cancelled() && !failure() &&
       (github.event_name != 'pull_request' || needs.detect-changes.outputs.lindera-cli == 'true')
@@ -1286,7 +1272,7 @@ jobs:
   # tests are in no other build of the command (#1482).
   test-lindera-cli-embedded-model:
     name: Test lindera-cli (embedded model)
-    needs: [test-lindera-cli, detect-changes]
+    needs: [format, detect-changes]
     if: >-
       !cancelled() && !failure() &&
       (github.event_name != 'pull_request' || needs.detect-changes.outputs.lindera-cli == 'true')
@@ -1305,7 +1291,7 @@ jobs:
   # there shows.
   test-lindera-c:
     name: Test lindera-c (${{ matrix.platform.runner }})
-    needs: [test-lindera, test-lindera-analysis, test-lindera-binding, detect-changes]
+    needs: [format, detect-changes]
     if: >-
       !cancelled() && !failure() &&
       (github.event_name != 'pull_request' || needs.detect-changes.outputs.lindera-c == 'true')
@@ -1456,7 +1442,7 @@ jobs:
 
   test-lindera-go:
     name: Test lindera-go (${{ matrix.platform.name }})
-    needs: [test-lindera, test-lindera-analysis, test-lindera-binding, detect-changes]
+    needs: [format, detect-changes]
     if: >-
       !cancelled() && !failure() &&
       (github.event_name != 'pull_request' || needs.detect-changes.outputs.lindera-go == 'true')
@@ -1550,7 +1536,7 @@ jobs:
 
   test-lindera-dotnet:
     name: Test lindera-dotnet (${{ matrix.platform.name }})
-    needs: [test-lindera, test-lindera-analysis, test-lindera-binding, detect-changes]
+    needs: [format, detect-changes]
     if: >-
       !cancelled() && !failure() &&
       (github.event_name != 'pull_request' || needs.detect-changes.outputs.lindera-dotnet == 'true')
@@ -1655,7 +1641,7 @@ jobs:
 
   test-lindera-java:
     name: Test lindera-java (${{ matrix.platform.name }})
-    needs: [test-lindera, test-lindera-analysis, test-lindera-binding, detect-changes]
+    needs: [format, detect-changes]
     if: >-
       !cancelled() && !failure() &&
       (github.event_name != 'pull_request' || needs.detect-changes.outputs.lindera-java == 'true')
@@ -1793,7 +1779,7 @@ jobs:
 
   test-lindera-python:
     name: Test lindera-python
-    needs: [test-lindera, test-lindera-analysis, test-lindera-binding, detect-changes]
+    needs: [format, detect-changes]
     if: >-
       !cancelled() && !failure() &&
       (github.event_name != 'pull_request' || needs.detect-changes.outputs.lindera-python == 'true')
@@ -1844,7 +1830,7 @@ jobs:
 
   test-lindera-nodejs:
     name: Test lindera-nodejs (Node.js ${{ matrix.node }})
-    needs: [test-lindera, test-lindera-analysis, test-lindera-binding, detect-changes]
+    needs: [format, detect-changes]
     if: >-
       !cancelled() && !failure() &&
       (github.event_name != 'pull_request' || needs.detect-changes.outputs.lindera-nodejs == 'true')
@@ -1925,7 +1911,7 @@ jobs:
 
   test-lindera-ruby:
     name: Test lindera-ruby
-    needs: [test-lindera, test-lindera-analysis, test-lindera-binding, detect-changes]
+    needs: [format, detect-changes]
     if: >-
       !cancelled() && !failure() &&
       (github.event_name != 'pull_request' || needs.detect-changes.outputs.lindera-ruby == 'true')
@@ -1982,7 +1968,7 @@ jobs:
   # lindera-ruby/test/gem/install_and_test.sh), so unreleased changes compile.
   test-lindera-ruby-gem:
     name: Test lindera-ruby gem install
-    needs: [test-lindera, test-lindera-analysis, test-lindera-binding, detect-changes]
+    needs: [format, detect-changes]
     if: >-
       !cancelled() && !failure() &&
       (github.event_name != 'pull_request' || needs.detect-changes.outputs.lindera-ruby-gem == 'true')
@@ -2009,7 +1995,7 @@ jobs:
 
   test-lindera-php:
     name: Test lindera-php
-    needs: [test-lindera, test-lindera-analysis, test-lindera-binding, detect-changes]
+    needs: [format, detect-changes]
     if: >-
       !cancelled() && !failure() &&
       (github.event_name != 'pull_request' || needs.detect-changes.outputs.lindera-php == 'true')
@@ -2071,7 +2057,7 @@ jobs:
 
   test-lindera-php-macos:
     name: Test lindera-php (macOS, phpize path)
-    needs: [test-lindera, test-lindera-analysis, test-lindera-binding, detect-changes]
+    needs: [format, detect-changes]
     if: >-
       !cancelled() && !failure() &&
       (github.event_name != 'pull_request' || needs.detect-changes.outputs.lindera-php == 'true')
@@ -2103,7 +2089,7 @@ jobs:
 
   test-lindera-wasm:
     name: Test lindera-wasm
-    needs: [test-lindera, test-lindera-analysis, test-lindera-binding, detect-changes]
+    needs: [format, detect-changes]
     if: >-
       !cancelled() && !failure() &&
       (github.event_name != 'pull_request' || needs.detect-changes.outputs.lindera-wasm == 'true')
