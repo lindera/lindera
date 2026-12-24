@@ -14099,7 +14099,7 @@ tokenizer = builder.build
 <h3 id="what-stays-with-the-command-line-tool-3"><a class="header" href="#what-stays-with-the-command-line-tool-3">What Stays with the Command Line Tool</a></h3>
 <p>Making training data from a corpus (<code>convert</code>), measuring a model (<code>evaluate</code>), the folds of a cross-validation (<code>split</code>), the training instances of the parser (<code>instances</code>) and the conversion of a model of CaboCha (<code>convert-cabocha</code>) are in the <a href="lindera-ruby/../lindera-dependency/command_line.html">command line tool</a> only.</p>
 <div style="break-before: page; page-break-before: always;"></div><h1 id="lindera-php"><a class="header" href="#lindera-php">Lindera PHP</a></h1>
-<p>Lindera PHP provides PHP bindings for the Lindera morphological analysis engine, built with <a href="https://github.com/davidcole1340/ext-php-rs">ext-php-rs</a>. It brings Lindera's high-performance tokenization capabilities to the PHP ecosystem with support for PHP 8.1 and later.</p>
+<p>Lindera PHP provides PHP bindings for the Lindera morphological analysis engine, built with <a href="https://github.com/davidcole1340/ext-php-rs">ext-php-rs</a>. It brings Lindera's high-performance tokenization capabilities to the PHP ecosystem with support for PHP 8.3 and later.</p>
 <h2 id="features-6"><a class="header" href="#features-6">Features</a></h2>
 <ul>
 <li><strong>Multi-language support</strong>: Tokenize Japanese (IPADIC, IPADIC NEologd, UniDic), Korean (ko-dic), and Chinese (CC-CEDICT, Jieba) text</li>
@@ -14166,7 +14166,7 @@ try {
 <p>lindera-php is a PHP extension. It is published on <a href="https://packagist.org/packages/lindera/lindera">Packagist</a> as <code>lindera/lindera</code> and installed with <a href="https://github.com/php/pie">PIE</a>, the PHP extension installer. The extension registers as <code>lindera</code>.</p>
 <h2 id="prerequisites-9"><a class="header" href="#prerequisites-9">Prerequisites</a></h2>
 <ul>
-<li><strong>PHP 8.1 or later</strong> on Linux or macOS. Windows is not supported.</li>
+<li><strong>PHP 8.3 or later</strong> on Linux or macOS. Windows is not supported.</li>
 <li><strong>PIE 1.4 or later</strong> and <code>unzip</code> -- see the <a href="https://github.com/php/pie/blob/main/docs/usage.md">PIE installation guide</a>. Older PIE versions cannot read this package's metadata; run <code>pie self-update</code>.</li>
 <li>Only when PIE falls back to building from source: a <strong>Rust toolchain</strong> (<a href="https://rustup.rs/">rustup</a>), <strong>libclang</strong> (<code>libclang-dev</code> on Debian/Ubuntu; the Xcode command line tools or <code>brew install llvm</code> on macOS; with several LLVM versions installed, see <a href="lindera-php/installation.html#several-llvm-versions">Several LLVM Versions</a>) and the usual PHP extension build tools (<code>autoconf</code>, <code>libtool</code>, <code>make</code>)</li>
 </ul>
@@ -14179,7 +14179,7 @@ try {
 </blockquote>
 <p>PIE downloads a prebuilt <code>lindera.so</code> from the GitHub release when one exists for your PHP and platform, installs it into the extension directory and enables it; nothing is compiled and no Rust toolchain is needed. Prebuilt binaries cover:</p>
 <ul>
-<li>PHP 8.1 to 8.5, NTS and ZTS</li>
+<li>PHP 8.3 to 8.6, NTS and ZTS</li>
 <li>Linux x86_64 and arm64 with glibc 2.35 or newer (e.g. Ubuntu 22.04, Debian 12)</li>
 <li>macOS on Apple silicon</li>
 </ul>

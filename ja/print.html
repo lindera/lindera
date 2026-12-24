@@ -14064,7 +14064,7 @@ tokenizer = builder.build
 <h3 id="コマンドラインツールに残るもの-3"><a class="header" href="#コマンドラインツールに残るもの-3">コマンドラインツールに残るもの</a></h3>
 <p>コーパスから学習データを作る <code>convert</code>、モデルを測る <code>evaluate</code>、交差検証のために分ける <code>split</code>、解析器の学習事例を書き出す <code>instances</code>、CaboCha のモデルを変換する <code>convert-cabocha</code> は、<a href="lindera-ruby/../lindera-dependency/command_line.html">コマンドラインツール</a>だけにあります。</p>
 <div style="break-before: page; page-break-before: always;"></div><h1 id="lindera-php"><a class="header" href="#lindera-php">Lindera PHP</a></h1>
-<p>Lindera PHP は、<a href="https://github.com/davidcole1340/ext-php-rs">ext-php-rs</a> を使用して構築された Lindera 形態素解析エンジンの PHP バインディングです。PHP 8.1 以降をサポートし、Lindera の高性能なトークナイズ機能を PHP エコシステムに提供します。</p>
+<p>Lindera PHP は、<a href="https://github.com/davidcole1340/ext-php-rs">ext-php-rs</a> を使用して構築された Lindera 形態素解析エンジンの PHP バインディングです。PHP 8.3 以降をサポートし、Lindera の高性能なトークナイズ機能を PHP エコシステムに提供します。</p>
 <h2 id="特徴-6"><a class="header" href="#特徴-6">特徴</a></h2>
 <ul>
 <li><strong>多言語対応</strong>: 日本語（IPADIC、IPADIC NEologd、UniDic）、韓国語（ko-dic）、中国語（CC-CEDICT、Jieba）のテキストをトークナイズ</li>
@@ -14131,7 +14131,7 @@ try {
 <p>lindera-php は PHP 拡張です。<a href="https://packagist.org/packages/lindera/lindera">Packagist</a> に <code>lindera/lindera</code> として公開されており、PHP 拡張インストーラーの <a href="https://github.com/php/pie">PIE</a> でインストールします。拡張名は <code>lindera</code> です。</p>
 <h2 id="前提条件-9"><a class="header" href="#前提条件-9">前提条件</a></h2>
 <ul>
-<li><strong>PHP 8.1 以降</strong>（Linux または macOS）。Windows は非対応です</li>
+<li><strong>PHP 8.3 以降</strong>（Linux または macOS）。Windows は非対応です</li>
 <li><strong>PIE 1.4 以降</strong>と <code>unzip</code> -- <a href="https://github.com/php/pie/blob/main/docs/usage.md">PIE のインストール方法</a>を参照。それより古い PIE はこのパッケージのメタデータを読めないため、<code>pie self-update</code> で更新してください</li>
 <li>PIE がソースからのビルドにフォールバックする場合のみ、<strong>Rust ツールチェーン</strong>（<a href="https://rustup.rs/">rustup</a>）、<strong>libclang</strong>（Debian/Ubuntu は <code>libclang-dev</code>、macOS は Xcode コマンドラインツールまたは <code>brew install llvm</code>。複数の LLVM が入っている場合は<a href="lindera-php/installation.html#%E8%A4%87%E6%95%B0%E3%81%AE-llvm-%E3%81%8C%E5%85%A5%E3%81%A3%E3%81%A6%E3%81%84%E3%82%8B%E7%92%B0%E5%A2%83">複数の LLVM が入っている環境</a>を参照）、および PHP 拡張の標準的なビルドツール（<code>autoconf</code>、<code>libtool</code>、<code>make</code>）が必要です</li>
 </ul>
@@ -14144,7 +14144,7 @@ try {
 </blockquote>
 <p>使用中の PHP とプラットフォームに対応するビルド済み <code>lindera.so</code> が GitHub Release にあれば、PIE はそれをダウンロードして拡張ディレクトリにインストールし、有効化します。コンパイルは行わず、Rust ツールチェーンも不要です。ビルド済みバイナリの対象は次のとおりです：</p>
 <ul>
-<li>PHP 8.1〜8.5、NTS と ZTS</li>
+<li>PHP 8.3〜8.6、NTS と ZTS</li>
 <li>glibc 2.35 以降の Linux x86_64 / arm64（例: Ubuntu 22.04、Debian 12）</li>
 <li>macOS（Apple silicon）</li>
 </ul>
