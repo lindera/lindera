@@ -1994,11 +1994,17 @@ jobs:
           make test-lindera-ruby-gem
 
   test-lindera-php:
-    name: Test lindera-php
+    name: Test lindera-php (PHP ${{ matrix.php-version }})
     needs: [format, detect-changes]
     if: >-
       !cancelled() && !failure() &&
       (github.event_name != 'pull_request' || needs.detect-changes.outputs.lindera-php == 'true')
+    # The oldest and the newest PHP that lindera-php supports (#1672). The
+    # other workflows test it on 8.5.
+    strategy:
+      fail-fast: false
+      matrix:
+        php-version: ["8.3", "8.6"]
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -2011,7 +2017,7 @@ jobs:
       - name: Setup PHP
         uses: shivammathur/setup-php@v2
         with:
-          php-version: "8.5"
+          php-version: ${{ matrix.php-version }}
 
       # bindgen in the ext-php-rs build script must parse clang's headers with
       # the libclang of the same LLVM, and the runner image ships several
@@ -2039,14 +2045,17 @@ jobs:
       # clippy, with `--all-targets` so the test code is linted too, as
       # test-crate.yml does for the other crates (#962, #1174), then PHP CS Fixer
       # at the version composer.json pins, on the PHP tests, examples and tools
-      # (#1178).
+      # (#1178). On the oldest PHP alone: PHP CS Fixer asks to be run on the
+      # minimum of composer.json, and the pinned version refuses PHP 8.6.
       - name: Run lint
+        if: matrix.php-version == '8.3'
         run: make lint-lindera-php
 
       # Fails on rustdoc warnings in this binding, public and private items, as
       # check-docs does for the other crates (#1156). After clippy, so it reuses
       # clippy's check builds of the crates.io dependencies.
       - name: Check docs
+        if: matrix.php-version == '8.3'
         run: make check-docs-lindera-php
 
       - name: Save the built dictionaries

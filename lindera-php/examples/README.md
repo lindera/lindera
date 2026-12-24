@@ -2,7 +2,7 @@
 
 ## Prerequisites
 
-- PHP >= 8.1
+- PHP >= 8.3
 - Rust toolchain
 - Composer (`composer install` in `lindera-php/`)
 - `ext-php-rs` compatible environment (see [ext-php-rs docs](https://github.com/davidcole1340/ext-php-rs))

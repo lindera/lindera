@@ -4,7 +4,7 @@ lindera-php is a PHP extension. It is published on [Packagist](https://packagist
 
 ## Prerequisites
 
-- **PHP 8.1 or later** on Linux or macOS. Windows is not supported.
+- **PHP 8.3 or later** on Linux or macOS. Windows is not supported.
 - **PIE 1.4 or later** and `unzip` -- see the [PIE installation guide](https://github.com/php/pie/blob/main/docs/usage.md). Older PIE versions cannot read this package's metadata; run `pie self-update`.
 - Only when PIE falls back to building from source: a **Rust toolchain** ([rustup](https://rustup.rs/)), **libclang** (`libclang-dev` on Debian/Ubuntu; the Xcode command line tools or `brew install llvm` on macOS; with several LLVM versions installed, see [Several LLVM Versions](#several-llvm-versions)) and the usual PHP extension build tools (`autoconf`, `libtool`, `make`)
 
@@ -19,7 +19,7 @@ pie install lindera/lindera
 
 PIE downloads a prebuilt `lindera.so` from the GitHub release when one exists for your PHP and platform, installs it into the extension directory and enables it; nothing is compiled and no Rust toolchain is needed. Prebuilt binaries cover:
 
-- PHP 8.1 to 8.5, NTS and ZTS
+- PHP 8.3 to 8.6, NTS and ZTS
 - Linux x86_64 and arm64 with glibc 2.35 or newer (e.g. Ubuntu 22.04, Debian 12)
 - macOS on Apple silicon
 

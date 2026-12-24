@@ -1030,15 +1030,15 @@ jobs:
       # failure.
       fail-fast: false
       matrix:
-        php-version: ["8.1", "8.2", "8.3", "8.4", "8.5"]
+        php-version: ["8.3", "8.4", "8.5", "8.6"]
         ts: [nts, zts]
         platform:
           # arch / os / libc are the segments PIE puts in the asset name
           # (php/pie src/Platform/{Architecture,OperatingSystemFamily,LibcFlavour}.php).
           # macOS is always "bsdlibc" because PIE detects otool, and only
-          # Apple silicon is built: setup-php cannot install PHP 8.1-8.4 or
-          # a ZTS build on the Intel runners (no x86_64 Homebrew bottles), so
-          # Intel Macs fall back to PIE's source build. Linux is built on
+          # Apple silicon is built: the Homebrew tap of setup-php has no
+          # bottle of any of these versions for the Intel runners, so Intel
+          # Macs fall back to PIE's source build. Linux is built on
           # 22.04 so the module needs no GLIBC symbol newer than 2.35 and
           # loads on Ubuntu 22.04 and Debian 12.
           - runner: ubuntu-22.04
