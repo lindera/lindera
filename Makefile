@@ -85,6 +85,16 @@ RUBOCOP_PATHS = Gemfile Rakefile lindera.gemspec extconf.rb test/ examples/ lib/
 CBINDGEN_VERSION = 0.29.4
 CARGO_C_VERSION  = 0.10.28
 
+# The SHA-256 of the prebuilt cargo-c of CARGO_C_VERSION, from its release on
+# GitHub (https://github.com/lu-zero/cargo-c/releases), which the CI installs
+# on the runners it has one for (.github/actions/setup-lindera-c-tools): update
+# them with the version. Intel Macs build cargo-c from source, as the release
+# has an arm64 build for macOS alone.
+CARGO_C_SHA256_X86_64_LINUX   = debde8114216946e3f48cd8ec0c92e79734ec728baacd73e99d2889b56f18b3b
+CARGO_C_SHA256_AARCH64_LINUX  = 8a04c74e5e430a8d508142cdbe6174583b9f268f16904484484d75bbffcb01c0
+CARGO_C_SHA256_AARCH64_MACOS  = 6fe6bafcf55d357eed1afa7c2114a793d264993898f60d46e4bef4558b2b2ed4
+CARGO_C_SHA256_X86_64_WINDOWS = f06f3236d0cf8f8e526fbd0b2d57824890cf8a2e2da8bf01d069d06eb6132546
+
 # The features lindera-c is built with for its tests (the Rust unit tests,
 # clippy and the C tests): the dictionary the tests tokenize with, and
 # `test-hooks`, which adds the functions the tests alone call.

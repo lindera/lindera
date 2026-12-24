@@ -10,6 +10,11 @@ concurrency:
   group: release-${{ github.ref }}
   cancel-in-progress: false
 
+# Every cache is saved by the runs of `main` only, which are the dry runs
+# (workflow_dispatch from `main`): a tag can read the cache of `main` but not
+# that of another tag, and a dry run from another branch saves for that branch
+# alone, so what they saved was never read again and evicted what `main` and
+# the pull requests use from the 10 GB of the repository (#1669).
 jobs:
   format:
     name: Format
@@ -292,6 +297,8 @@ jobs:
 
       - name: Cache Cargo
         uses: Swatinem/rust-cache@v2
+        with:
+          save-if: ${{ github.ref == 'refs/heads/main' }}
 
       - name: Setup Python
         uses: actions/setup-python@v7
@@ -323,6 +330,8 @@ jobs:
 
       - name: Cache Cargo
         uses: Swatinem/rust-cache@v2
+        with:
+          save-if: ${{ github.ref == 'refs/heads/main' }}
 
       - name: Setup Node.js
         uses: actions/setup-node@v7
@@ -357,12 +366,16 @@ jobs:
 
       - name: Cache Cargo
         uses: Swatinem/rust-cache@v2
+        with:
+          save-if: ${{ github.ref == 'refs/heads/main' }}
 
       - name: Setup Ruby
         uses: ruby/setup-ruby@v1
         with:
           ruby-version: "4.0"
-          bundler-cache: true
+          # Only the runs of `main` keep the gems: setup-ruby cannot read the
+          # cache without saving it, and `bundle install` runs below anyway.
+          bundler-cache: ${{ github.ref == 'refs/heads/main' }}
           working-directory: lindera-ruby
 
       - name: Run Ruby test
@@ -442,6 +455,8 @@ jobs:
 
       - name: Cache Cargo
         uses: Swatinem/rust-cache@v2
+        with:
+          save-if: ${{ github.ref == 'refs/heads/main' }}
 
       - name: Set up cbindgen and cargo-c
         uses: ./.github/actions/setup-lindera-c-tools
@@ -466,6 +481,8 @@ jobs:
 
       - name: Cache Cargo
         uses: Swatinem/rust-cache@v2
+        with:
+          save-if: ${{ github.ref == 'refs/heads/main' }}
 
       # cargo-c, which installs the library of lindera-c the package is built
       # against.
@@ -505,6 +522,8 @@ jobs:
 
       - name: Cache Cargo
         uses: Swatinem/rust-cache@v2
+        with:
+          save-if: ${{ github.ref == 'refs/heads/main' }}
 
       # cargo-c, which installs the library of lindera-c the tests load.
       - name: Set up cbindgen and cargo-c
@@ -538,6 +557,8 @@ jobs:
 
       - name: Cache Cargo
         uses: Swatinem/rust-cache@v2
+        with:
+          save-if: ${{ github.ref == 'refs/heads/main' }}
 
       # Java 21, the oldest the jar supports; the regression workflow runs
       # Java 25 too, and the tests on each system.
@@ -546,8 +567,18 @@ jobs:
         with:
           distribution: temurin
           java-version: '21'
-          cache: maven
-          cache-dependency-path: lindera-java/pom.xml
+
+      # The cache that the Ubuntu job with Java 21 of regression.yml saves
+      # on `main`, which runs the same goals; this job saves none (#1669).
+      - name: Restore the Maven cache
+        uses: actions/cache/restore@v6
+        with:
+          path: |
+            ~/.m2/repository
+            ~/.m2/wrapper
+          key: maven-${{ runner.os }}-${{ runner.arch }}-java21-${{ hashFiles('lindera-java/pom.xml', 'lindera-java/.mvn/wrapper/maven-wrapper.properties') }}
+          restore-keys: |
+            maven-${{ runner.os }}-${{ runner.arch }}-java21-
 
       # The unit tests of the JNI layer, the tests in Java and Kotlin, and a
       # jar with the library of the tests, which projects of their own add
@@ -604,9 +635,11 @@ jobs:
       # and the JUMAN dictionary's is the archive GitHub serves for a commit
       # of the repository of MeCab (45 MiB). Lindera runs none of them, so the
       # archives are kept between runs rather than downloaded each time
-      # (#216, #1358, #1384, #1386, #1466).
+      # (#216, #1358, #1384, #1386, #1466), saved by the runs of `main` only.
+      # Not those of UniDic CWJ and CSJ: together they take 5.6 GiB, more
+      # than half of the 10 GB of the repository's cache (#1669).
       - name: Restore the source archive
-        if: matrix.dictionary.name == 'lindera-unidic' || matrix.dictionary.name == 'lindera-unidic-cwj' || matrix.dictionary.name == 'lindera-unidic-csj' || matrix.dictionary.name == 'lindera-ko-dic' || matrix.dictionary.name == 'lindera-jumandic'
+        if: matrix.dictionary.name == 'lindera-unidic' || matrix.dictionary.name == 'lindera-ko-dic' || matrix.dictionary.name == 'lindera-jumandic'
         uses: ./.github/actions/source-archive-cache
         with:
           crate: ${{ matrix.dictionary.name }}
@@ -626,7 +659,7 @@ jobs:
           LINDERA_BUILD_DICTIONARY_CACHE_DIR=dictionaries cargo build -p ${{ matrix.dictionary.name }} --features ${{ matrix.dictionary.feature }}
 
       - name: Save the source archive
-        if: matrix.dictionary.name == 'lindera-unidic' || matrix.dictionary.name == 'lindera-unidic-cwj' || matrix.dictionary.name == 'lindera-unidic-csj' || matrix.dictionary.name == 'lindera-ko-dic' || matrix.dictionary.name == 'lindera-jumandic'
+        if: matrix.dictionary.name == 'lindera-unidic' || matrix.dictionary.name == 'lindera-ko-dic' || matrix.dictionary.name == 'lindera-jumandic'
         uses: ./.github/actions/source-archive-cache
         with:
           crate: ${{ matrix.dictionary.name }}
@@ -713,6 +746,7 @@ jobs:
       - name: Cache Cargo
         uses: Swatinem/rust-cache@v2
         with:
+          save-if: ${{ github.ref == 'refs/heads/main' }}
           key: ${{ matrix.platform.target }}
 
       - name: Add msbuild to PATH
@@ -788,6 +822,11 @@ jobs:
         uses: PyO3/maturin-action@v1
         env:
           NODE_OPTIONS: "--max-old-space-size=8192"
+          # sccache keeps each compiled crate in the cache of GitHub Actions
+          # (hundreds of entries). Only the runs of `main` write them; the
+          # others read them (#1669). maturin-action passes the variables of
+          # sccache into the manylinux container.
+          SCCACHE_GHA_RW_MODE: ${{ github.ref == 'refs/heads/main' && 'READ_WRITE' || 'READ_ONLY' }}
         with:
           target: ${{ matrix.platform.target }}
           args: --release --out dist -i python3.10 --manifest-path lindera-python/Cargo.toml
@@ -914,7 +953,9 @@ jobs:
         uses: ruby/setup-ruby@v1
         with:
           ruby-version: "4.0"
-          bundler-cache: true
+          # Only the runs of `main` keep the gems: setup-ruby cannot read the
+          # cache without saving it, and `bundle install` runs below anyway.
+          bundler-cache: ${{ github.ref == 'refs/heads/main' }}
           working-directory: lindera-ruby
 
       - name: Set up Rust
@@ -1059,11 +1100,12 @@ jobs:
       - name: Set up Rust
         uses: ./.github/actions/setup-rust
 
-      - name: Cache Cargo
+      - name: Restore the Cargo registry
         # Registry and index only: ext-php-rs bakes the target PHP's headers
         # into the build, so a `target` cache would need one entry per cell
         # and evict everything else under the repository cache cap.
-        uses: actions/cache@v6
+        id: pie-cargo-cache
+        uses: actions/cache/restore@v6
         with:
           path: |
             ~/.cargo/registry
@@ -1098,6 +1140,17 @@ jobs:
           ./configure --with-php-config="$(command -v php-config)"
           make LINDERA_CARGO_FLAGS=--locked
           test -f modules/lindera.so
+
+      # Only the runs of `main` save: a tag reads what the dry run on `main`
+      # saved (#1669).
+      - name: Save the Cargo registry
+        if: steps.pie-cargo-cache.outputs.cache-hit != 'true' && github.ref == 'refs/heads/main'
+        uses: actions/cache/save@v6
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+          key: ${{ steps.pie-cargo-cache.outputs.cache-primary-key }}
 
       - name: Verify the module loads and matches the release version
         working-directory: lindera-php
@@ -1286,6 +1339,7 @@ jobs:
       - name: Cache Cargo
         uses: Swatinem/rust-cache@v2
         with:
+          save-if: ${{ github.ref == 'refs/heads/main' }}
           shared-key: "stable-${{ matrix.platform.target }}"
 
       - name: Install dependencies and build
@@ -1366,6 +1420,7 @@ jobs:
       - name: Cache Cargo
         uses: Swatinem/rust-cache@v2
         with:
+          save-if: ${{ github.ref == 'refs/heads/main' }}
           key: lindera-c-${{ matrix.platform.target }}
 
       - name: Set up cbindgen and cargo-c
