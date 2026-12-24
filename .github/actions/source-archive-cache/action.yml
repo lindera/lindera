@@ -7,11 +7,14 @@ description: >-
   2.81 GiB packages, ko-dic's (#1386) is mecab-ko-dic's 47 MiB release
   from the upstream Bitbucket Downloads, and the JUMAN dictionary's (#1466)
   is GitHub's 45 MiB archive of the repository of MeCab, from servers
-  Lindera does not run.
+  Lindera does not run. release.yml calls it for UniDic, ko-dic and the
+  JUMAN dictionary: the archives of UniDic CWJ and CSJ would take more than
+  half of the cache of the repository (#1669).
   Call it with `mode: restore` before a build from source, which puts a
   cached archive where the crate's build script looks for it, and with
   `mode: save` after the build, which saves the archive the build downloaded
-  when the restore missed.
+  when the restore missed. Only the runs of `main` save: a tag reads what the
+  dry run on `main` saved, and cannot read what another tag saved (#1669).
 
 # The key is the archive's file name and SHA-256, as the crate's build.rs pins
 # them, so a new source archive is a new entry; the build script checks the
@@ -90,7 +93,7 @@ runs:
         fi
 
     - name: Stash the downloaded archive
-      if: inputs.mode == 'save' && env.LINDERA_SOURCE_ARCHIVE_CACHE_HIT != 'true'
+      if: inputs.mode == 'save' && github.ref == 'refs/heads/main' && env.LINDERA_SOURCE_ARCHIVE_CACHE_HIT != 'true'
       shell: bash
       env:
         STASH: ${{ steps.locate.outputs.stash }}
@@ -105,7 +108,7 @@ runs:
         mv "$BUILD_DIR/$FILE" "$STASH/$FILE"
 
     - name: Save the source archive
-      if: inputs.mode == 'save' && env.LINDERA_SOURCE_ARCHIVE_CACHE_HIT != 'true'
+      if: inputs.mode == 'save' && github.ref == 'refs/heads/main' && env.LINDERA_SOURCE_ARCHIVE_CACHE_HIT != 'true'
       uses: actions/cache/save@v6
       with:
         path: ${{ steps.locate.outputs.stash }}/${{ steps.locate.outputs.file }}

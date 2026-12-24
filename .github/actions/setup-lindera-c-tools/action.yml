@@ -2,16 +2,25 @@ name: "Set up the tools of lindera-c"
 description: "Install cbindgen and cargo-c at the versions the Makefile pins, from a cache when there is one. Rust must be set up and the repository checked out."
 
 # cbindgen makes the header of lindera-c, and cargo-c builds and installs the
-# library for the C tests and for the archives of a release. Both are built
-# from source with `cargo install --locked`, which takes minutes, so the
-# binaries are kept in a cache whose key is the system and the two versions.
-# The versions are read from the Makefile, which is where they are pinned.
+# library for the C tests and for the archives of a release. cbindgen is built
+# from source with `cargo install --locked`, which takes minutes. cargo-c comes
+# from its prebuilt binaries on GitHub, checked against the SHA-256 the
+# Makefile pins, on the runners its release has a build for, and is built from
+# source on the others (Intel Macs, Windows on arm64). The binaries are kept in
+# a cache whose key is the system, the two versions and where cargo-c came
+# from (prebuilt or source), which only the runs of `main` save: pull
+# requests, dry runs from other branches and tags read what `main` saved
+# (#1669). The versions are read from the Makefile, which is where they are
+# pinned.
 runs:
   using: "composite"
   steps:
     - name: Read the pinned versions
       id: versions
       shell: bash
+      env:
+        RUNNER_OS_NAME: ${{ runner.os }}
+        RUNNER_ARCH_NAME: ${{ runner.arch }}
       run: |
         cbindgen=$(sed -n 's/^CBINDGEN_VERSION *= *//p' Makefile)
         cargo_c=$(sed -n 's/^CARGO_C_VERSION *= *//p' Makefile)
@@ -19,12 +28,35 @@ runs:
           echo "::error::The Makefile does not set CBINDGEN_VERSION and CARGO_C_VERSION."
           exit 1
         fi
-        echo "cbindgen=$cbindgen" >> "$GITHUB_OUTPUT"
-        echo "cargo-c=$cargo_c" >> "$GITHUB_OUTPUT"
+        # The archive of the release of cargo-c for this runner, and the
+        # variable of the Makefile that pins its SHA-256; none for a runner
+        # the release has no build for.
+        case "$RUNNER_OS_NAME/$RUNNER_ARCH_NAME" in
+          Linux/X64) asset=cargo-c-x86_64-unknown-linux-musl.tar.gz; pin=CARGO_C_SHA256_X86_64_LINUX ;;
+          Linux/ARM64) asset=cargo-c-aarch64-unknown-linux-musl.tar.gz; pin=CARGO_C_SHA256_AARCH64_LINUX ;;
+          macOS/ARM64) asset=cargo-c-macos.zip; pin=CARGO_C_SHA256_AARCH64_MACOS ;;
+          Windows/X64) asset=cargo-c-windows-msvc.zip; pin=CARGO_C_SHA256_X86_64_WINDOWS ;;
+          *) asset=; pin= ;;
+        esac
+        sha256=
+        if [ -n "$pin" ]; then
+          sha256=$(sed -n "s/^$pin *= *//p" Makefile)
+          if [ -z "$sha256" ]; then
+            echo "::error::The Makefile does not set $pin."
+            exit 1
+          fi
+        fi
+        {
+          echo "cbindgen=$cbindgen"
+          echo "cargo-c=$cargo_c"
+          echo "cargo-c-asset=$asset"
+          echo "cargo-c-sha256=$sha256"
+          if [ -n "$asset" ]; then echo cargo-c-from=prebuilt; else echo cargo-c-from=source; fi
+        } >> "$GITHUB_OUTPUT"
 
     - name: Restore the tools
       id: cache
-      uses: actions/cache@v6
+      uses: actions/cache/restore@v6
       with:
         path: |
           ~/.cargo/bin/cbindgen*
@@ -32,17 +64,81 @@ runs:
           ~/.cargo/bin/cargo-cbuild*
           ~/.cargo/bin/cargo-cinstall*
           ~/.cargo/bin/cargo-ctest*
-        key: lindera-c-tools-${{ runner.os }}-${{ runner.arch }}-cbindgen-${{ steps.versions.outputs.cbindgen }}-cargo-c-${{ steps.versions.outputs.cargo-c }}
+        key: lindera-c-tools-${{ runner.os }}-${{ runner.arch }}-cbindgen-${{ steps.versions.outputs.cbindgen }}-cargo-c-${{ steps.versions.outputs.cargo-c }}-${{ steps.versions.outputs.cargo-c-from }}
 
-    - name: Install the tools
+    - name: Install cbindgen
       if: steps.cache.outputs.cache-hit != 'true'
       shell: bash
+      env:
+        VERSION: ${{ steps.versions.outputs.cbindgen }}
+      run: cargo install --locked cbindgen --version "$VERSION"
+
+    - name: Install the prebuilt cargo-c
+      if: steps.cache.outputs.cache-hit != 'true' && steps.versions.outputs.cargo-c-asset != ''
+      shell: bash
+      env:
+        VERSION: ${{ steps.versions.outputs.cargo-c }}
+        ASSET: ${{ steps.versions.outputs.cargo-c-asset }}
+        SHA256: ${{ steps.versions.outputs.cargo-c-sha256 }}
       run: |
-        cargo install --locked cbindgen --version "${{ steps.versions.outputs.cbindgen }}"
-        cargo install --locked cargo-c --version "${{ steps.versions.outputs.cargo-c }}"
+        dir="$RUNNER_TEMP/cargo-c"
+        rm -rf "$dir"
+        mkdir -p "$dir/bin"
+        curl -fsSL --retry 3 -o "$dir/$ASSET" "https://github.com/lu-zero/cargo-c/releases/download/v$VERSION/$ASSET"
+        # From the standard input: sha256sum puts a backslash before the
+        # digest of a file whose name has one, as RUNNER_TEMP has on Windows.
+        if command -v sha256sum >/dev/null 2>&1; then
+          actual=$(sha256sum < "$dir/$ASSET" | cut -d ' ' -f 1)
+        else
+          actual=$(shasum -a 256 < "$dir/$ASSET" | cut -d ' ' -f 1)
+        fi
+        if [ "$actual" != "$SHA256" ]; then
+          echo "::error::$ASSET has the SHA-256 $actual, and the Makefile pins $SHA256."
+          exit 1
+        fi
+        case "$ASSET" in
+          *.tar.gz) tar -xzf "$dir/$ASSET" -C "$dir/bin" ;;
+          *.zip)
+            if [ "$RUNNER_OS" = Windows ]; then
+              ARCHIVE=$(cygpath -w "$dir/$ASSET") DEST=$(cygpath -w "$dir/bin") \
+                pwsh -NoProfile -Command 'Expand-Archive -LiteralPath $env:ARCHIVE -DestinationPath $env:DEST -Force'
+            else
+              unzip -q "$dir/$ASSET" -d "$dir/bin"
+            fi
+            ;;
+        esac
+        mkdir -p ~/.cargo/bin
+        cp "$dir"/bin/cargo-* ~/.cargo/bin/
+        chmod +x ~/.cargo/bin/cargo-capi* ~/.cargo/bin/cargo-cbuild* ~/.cargo/bin/cargo-cinstall* ~/.cargo/bin/cargo-ctest*
+
+    - name: Build cargo-c from source
+      if: steps.cache.outputs.cache-hit != 'true' && steps.versions.outputs.cargo-c-asset == ''
+      shell: bash
+      env:
+        VERSION: ${{ steps.versions.outputs.cargo-c }}
+      run: cargo install --locked cargo-c --version "$VERSION"
 
     - name: Show the versions
       shell: bash
+      env:
+        VERSION: ${{ steps.versions.outputs.cargo-c }}
       run: |
         cbindgen --version
         cargo cinstall --version
+        # The Makefile checks the version the same way (setup-lindera-c-tools).
+        cargo cinstall --version | grep -q "^cargo-c $VERSION+" || {
+          echo "::error::cargo-c is not $VERSION."
+          exit 1
+        }
+
+    - name: Save the tools
+      if: steps.cache.outputs.cache-hit != 'true' && github.ref == 'refs/heads/main'
+      uses: actions/cache/save@v6
+      with:
+        path: |
+          ~/.cargo/bin/cbindgen*
+          ~/.cargo/bin/cargo-capi*
+          ~/.cargo/bin/cargo-cbuild*
+          ~/.cargo/bin/cargo-cinstall*
+          ~/.cargo/bin/cargo-ctest*
+        key: ${{ steps.cache.outputs.cache-primary-key }}
