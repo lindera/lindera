@@ -622,12 +622,11 @@ jobs:
 
       # UniDic CWJ's and UniDic CSJ's source packages are 2.77 GiB and
       # 2.81 GiB and unpack to 8.6 GB and 8.8 GB, and their embedding builds
-      # write 4 GB more (#216, #1358); the runner has 14 GB of SSD.
-      - name: Free disk space
-        if: matrix.dictionary.name == 'lindera-unidic-cwj' || matrix.dictionary.name == 'lindera-unidic-csj'
-        run: |
-          sudo rm -rf /usr/local/lib/android /opt/hostedtoolcache/CodeQL /usr/share/dotnet /opt/ghc /usr/local/.ghcup
-          df -h /
+      # write 4 GB more (#216, #1358). The runners have had 86 to 90 GB free
+      # at the start of a job (#1669), so no tools are removed for them; the
+      # free space is printed at the start and at the end of the job.
+      - name: Show the free disk space
+        run: df -h /
 
       # UniDic's, UniDic CWJ's and UniDic CSJ's sources are NINJAL's packages
       # (134 MiB, and about 2.8 GiB each) from NINJAL's server, ko-dic's is
@@ -690,6 +689,10 @@ jobs:
           name: dictionary-${{ matrix.dictionary.name }}
           path: ${{ matrix.dictionary.name }}-${{ steps.get_version.outputs.version }}.zip
           if-no-files-found: error
+
+      - name: Show the free disk space at the end
+        if: always()
+        run: df -h /
 
   build:
     name: Build binaries for ${{ matrix.platform.target }}
