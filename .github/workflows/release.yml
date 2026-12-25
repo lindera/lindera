@@ -717,7 +717,9 @@ jobs:
             target: aarch64-apple-darwin
             archive: .zip
             extension: ""
-          - runner: macos-15-intel
+          # Built on arm64, as aarch64-pc-windows-msvc is on x64: the job
+          # does not run what it builds (#1669).
+          - runner: macos-latest
             target: x86_64-apple-darwin
             archive: .zip
             extension: ""
@@ -763,6 +765,17 @@ jobs:
       - name: Compile
         run: cargo build -p lindera-cli --release --target=${{ matrix.platform.target }}
 
+      # Both macOS targets are built on arm64 runners: a build for the
+      # architecture of the runner would pass every other step.
+      - name: Check the architecture (macOS)
+        if: endsWith(matrix.platform.target, '-apple-darwin')
+        env:
+          EXPECTED: ${{ startsWith(matrix.platform.target, 'x86_64') && 'x86_64' || 'arm64' }}
+        run: |
+          archs=$(lipo -archs target/${{ matrix.platform.target }}/release/lindera)
+          echo "lindera: $archs"
+          test "$archs" = "$EXPECTED"
+
       # Asset file names use the bare crate version (e.g. 5.1.0) to match the
       # dictionary archives and the ecosystem-fixed gem/wheel names, while the
       # release tag itself stays v-prefixed. `shell: bash` keeps this step
@@ -805,7 +818,9 @@ jobs:
             target: aarch64-pc-windows-msvc
           - runner: macos-latest
             target: aarch64-apple-darwin
-          - runner: macos-15-intel
+          # Built on arm64, as aarch64-pc-windows-msvc is on x64: the job
+          # does not run what it builds (#1669).
+          - runner: macos-latest
             target: x86_64-apple-darwin
     runs-on: ${{ matrix.platform.runner }}
     timeout-minutes: 45
@@ -838,6 +853,30 @@ jobs:
             elif command -v apt-get >/dev/null 2>&1; then
               apt-get update && apt-get install libssl-dev pkg-config -y
             fi
+
+      # Both macOS targets are built on arm64 runners: a build for the
+      # architecture of the runner would pass every other step.
+      - name: Check the architecture (macOS)
+        if: endsWith(matrix.platform.target, '-apple-darwin')
+        env:
+          EXPECTED: ${{ startsWith(matrix.platform.target, 'x86_64') && 'x86_64' || 'arm64' }}
+        run: |
+          shopt -s nullglob
+          wheels=(dist/*.whl)
+          test "${#wheels[@]}" -eq 1
+          echo "wheel: ${wheels[0]}"
+          case "${wheels[0]}" in
+            *_"$EXPECTED".whl) ;;
+            *) echo "error: the wheel is not tagged $EXPECTED" >&2; exit 1 ;;
+          esac
+          unzip -q -d "$RUNNER_TEMP/wheel" "${wheels[0]}"
+          libs=$(find "$RUNNER_TEMP/wheel" -name '*.so')
+          test -n "$libs"
+          for lib in $libs; do
+            archs=$(lipo -archs "$lib")
+            echo "$lib: $archs"
+            test "$archs" = "$EXPECTED"
+          done
 
       - name: Upload to workflow artifacts
         uses: actions/upload-artifact@v7
@@ -1278,7 +1317,9 @@ jobs:
             target: aarch64-unknown-linux-gnu
           - runner: macos-latest
             target: aarch64-apple-darwin
-          - runner: macos-15-intel
+          # Built on arm64, as aarch64-pc-windows-msvc is on x64: the job
+          # does not run what it builds (#1669).
+          - runner: macos-latest
             target: x86_64-apple-darwin
           - runner: windows-latest
             target: x86_64-pc-windows-msvc
@@ -1312,6 +1353,21 @@ jobs:
         run: |
           npm install
           npx napi build --platform --release -p lindera-nodejs --target ${{ matrix.platform.target }}
+
+      # Both macOS targets are built on arm64 runners: a build for the
+      # architecture of the runner would pass every other step.
+      - name: Check the architecture (macOS)
+        if: endsWith(matrix.platform.target, '-apple-darwin')
+        working-directory: lindera-nodejs
+        env:
+          EXPECTED: ${{ startsWith(matrix.platform.target, 'x86_64') && 'x86_64' || 'arm64' }}
+        run: |
+          shopt -s nullglob
+          addons=(*.node)
+          test "${#addons[@]}" -eq 1
+          archs=$(lipo -archs "${addons[0]}")
+          echo "${addons[0]}: $archs"
+          test "$archs" = "$EXPECTED"
 
       - name: Upload artifact
         uses: actions/upload-artifact@v7
