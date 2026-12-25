@@ -111,7 +111,7 @@ impl fmt::Display for Count {
 ///
 /// `part / whole`, or `None` when the whole is 0.
 fn ratio(part: usize, whole: usize) -> Option<f64> {
-    (whole > 0).then(|| part as f64 / whole as f64)
+    (whole > 0).then_some(part as f64 / whole as f64)
 }
 
 /// A ratio written as a percentage with two decimals, or `n/a`.
