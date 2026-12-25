@@ -300,10 +300,11 @@ done
 # repository but the jar of Lindera, which it installed (or, from Maven
 # Central, downloaded on purpose). The user repository is read where it is,
 # so a job whose cache has what the check needs downloads none (#1670). The
-# list of the plugin prefixes of Maven Central (.meta/) is not counted: Maven
-# fetches it into the local repository of the check even when the user
-# repository has it.
-downloaded="$(cd "$work/repository" && find . -type f ! -path './dev/lindera/*' ! -path './.meta/*' |
+# directories of Maven itself at the top (their names begin with a dot) are
+# not counted: the list of the plugin prefixes of Maven Central (.meta/),
+# which Maven fetches into the local repository of the check even when the
+# user repository has it, and the files of its locks on Windows (.locks/).
+downloaded="$(cd "$work/repository" && find . -type f ! -path './dev/lindera/*' ! -path './.*/*' |
   sed 's:^\./::' | sort)"
 count=0
 [ -n "$downloaded" ] && count="$(wc -l <<< "$downloaded" | tr -d ' ')"
