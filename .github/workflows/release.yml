@@ -1414,7 +1414,8 @@ jobs:
           - runner: macos-latest
             target: aarch64-apple-darwin
             check: run
-          - runner: macos-15-intel
+          # The image of macos-latest, on Intel: the archive is run here.
+          - runner: macos-26-intel
             target: x86_64-apple-darwin
             check: run
           - runner: windows-latest
