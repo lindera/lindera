@@ -33,7 +33,9 @@
 #
 # The jar is installed in a local repository of its own, which reads the
 # other artifacts from the local repository of the user (~/.m2/repository)
-# and writes nothing there.
+# and writes nothing there. The check prints how many files of artifacts it
+# downloaded into its own. Maven runs through scripts/run_maven.sh, which
+# tries a run again when an artifact could not be downloaded.
 #
 # Needs Java 21 or later; the Maven Wrapper of lindera-java fetches Maven.
 # Runs from the workspace root, on Linux, on macOS and on Windows (Git Bash).
@@ -131,12 +133,13 @@ if [ ! -f "$library" ]; then
 fi
 
 # Maven with the local repository of the check, which reads what it lacks
-# from that of the user first.
-maven() { # <directory> <arguments>...
-  local directory=$1
-  shift
-  (cd "$directory" && "$root/lindera-java/mvnw" -B -ntp \
-    -Dmaven.repo.local="$work/repository" -Dmaven.repo.local.tail="$user_repository" "$@")
+# from that of the user first, with its output in a log. A run that could not
+# download an artifact is tried again (scripts/run_maven.sh, #1670).
+maven() { # <directory> <log> <arguments>...
+  local directory=$1 log=$2
+  shift 2
+  scripts/run_maven.sh "$directory" "$log" \
+    -Dmaven.repo.local="$work/repository" -Dmaven.repo.local.tail="$user_repository" "$@"
 }
 
 # The Maven Wrapper downloads Maven once, without retrying: a failed download
@@ -148,8 +151,7 @@ version="$(sed -n 's:^  <version>\(.*\)</version>$:\1:p' lindera-java/pom.xml | 
 if [ -n "$given_jar" ]; then
   jar="$given_jar"
 elif [ "$source" = local ]; then
-  maven lindera-java clean package -DskipTests -Dlindera.native.dir="$work/native" \
-    > "$work/package.log" 2>&1 || {
+  maven lindera-java "$work/package.log" clean package -DskipTests -Dlindera.native.dir="$work/native" || {
     cat "$work/package.log"
     echo "error: the jar was not made" >&2
     exit 1
@@ -197,8 +199,8 @@ if ! grep -qx 'Automatic-Module-Name: dev.lindera' <<< "$manifest"; then
 fi
 echo "--- the jar lindera-$version has the libraries of $(find "$work/native" -type f | wc -l | tr -d ' ') platforms ---"
 
-maven lindera-java org.apache.maven.plugins:maven-install-plugin:3.2.0:install-file \
-  -Dfile="$jar" -DpomFile="$root/lindera-java/pom.xml" > "$work/install.log" 2>&1 || {
+maven lindera-java "$work/install.log" org.apache.maven.plugins:maven-install-plugin:3.2.0:install-file \
+  -Dfile="$jar" -DpomFile="$root/lindera-java/pom.xml" || {
   cat "$work/install.log"
   echo "error: the jar was not installed in $work/repository" >&2
   exit 1
@@ -287,12 +289,28 @@ KOTLIN
 classpath_separator=":"
 [ "$system" = windows ] && classpath_separator=";"
 for language in java kotlin; do
-  maven "$work/$language" package dependency:copy-dependencies > "$work/$language.log" 2>&1 || {
+  maven "$work/$language" "$work/$language.log" package dependency:copy-dependencies || {
     cat "$work/$language.log"
     echo "error: the program in $language did not build with the jar" >&2
     exit 1
   }
 done
+
+# What the check downloaded: the files of the artifacts in its local
+# repository but the jar of Lindera, which it installed (or, from Maven
+# Central, downloaded on purpose). The user repository is read where it is,
+# so a job whose cache has what the check needs downloads none (#1670). The
+# list of the plugin prefixes of Maven Central (.meta/) is not counted: Maven
+# fetches it into the local repository of the check even when the user
+# repository has it.
+downloaded="$(cd "$work/repository" && find . -type f ! -path './dev/lindera/*' ! -path './.meta/*' |
+  sed 's:^\./::' | sort)"
+count=0
+[ -n "$downloaded" ] && count="$(wc -l <<< "$downloaded" | tr -d ' ')"
+echo "--- the check downloaded $count files of artifacts from the remote repositories ---"
+if [ "$count" != 0 ]; then
+  sed 's:/[^/]*$::' <<< "$downloaded" | sort -u
+fi
 
 # Runs the program in a language with the dictionary, with
 # LINDERA_JAVA_LIBRARY_FILE set to a value (none when it is empty) and the

@@ -68,21 +68,13 @@ if [ "$found" != "$(printf '%s' "$expected" | sort)" ]; then
 fi
 
 # The Maven Wrapper downloads Maven once, without retrying: Maven is fetched
-# first, with a few attempts.
-for attempt in 1 2 3; do
-  if (cd lindera-java && ./mvnw -B -ntp -q --version) > /dev/null; then
-    break
-  fi
-  if [ "$attempt" = 3 ]; then
-    echo "error: the Maven Wrapper could not fetch Maven" >&2
-    exit 1
-  fi
-  sleep 10
-done
+# first, with a few attempts. A run that could not download an artifact is
+# tried again (#1670).
+scripts/fetch_maven.sh
 
 log="$output/pack.log"
-(cd lindera-java && ./mvnw -B -ntp clean package source:jar-no-fork javadoc:jar \
-  -DskipTests -Dlindera.native.dir="$native") > "$log" 2>&1 || {
+scripts/run_maven.sh lindera-java "$log" clean package source:jar-no-fork javadoc:jar \
+  -DskipTests -Dlindera.native.dir="$native" || {
   cat "$log"
   echo "error: the jars were not made" >&2
   exit 1
