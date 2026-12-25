@@ -1,0 +1,138 @@
+name: "Build a PIE binary"
+description: >-
+  Build the PHP extension for one version of PHP through phpize, the path
+  PIE runs, check it, and zip it under the name PIE looks up on the release,
+  into $RUNNER_TEMP/pie. A job of build-php-binaries in release.yml calls it
+  once for each version of PHP, so that the dependencies of lindera-php are
+  compiled once for the job, not once for each version (#1669). The job sets
+  up Rust, the Cargo registry and the build tools of its platform before the
+  first call, and uploads $RUNNER_TEMP/pie after the last.
+
+# ext-php-rs reads the headers of the target PHP in its build script, which
+# Cargo runs again only when PHP, PHP_CONFIG or PATH changes, or a file it
+# names changes: php-config and the include directories of the PHP it built
+# for. Whether a switch of setup-php changes one of them depends on where
+# setup-php puts each version, so ext-php-rs is cleaned before each version:
+# ext-php-rs and lindera-php are compiled again, and the other crates are not.
+
+inputs:
+  php-version:
+    description: "The version of PHP, such as 8.4."
+    required: true
+  ts:
+    description: "`nts` or `zts`."
+    required: true
+  arch:
+    description: "The architecture in the asset name, as PIE spells it (x86_64, arm64)."
+    required: true
+  os:
+    description: "The operating system in the asset name (linux, darwin)."
+    required: true
+  libc:
+    description: "The libc in the asset name (glibc, bsdlibc)."
+    required: true
+
+runs:
+  using: "composite"
+  steps:
+    - name: Setup PHP
+      uses: shivammathur/setup-php@v2
+      with:
+        php-version: ${{ inputs.php-version }}
+      env:
+        phpts: ${{ inputs.ts }}
+
+    # make does not run cargo again while lindera-php/modules/lindera.so
+    # exists (Makefile.frag), so the files of phpize and the module of the
+    # previous version go first. `cargo clean` resolves the workspace and
+    # would update a stale Cargo.lock that the build checks with --locked.
+    - name: Clean the build of the previous version
+      shell: bash
+      run: |
+        git clean -fdxq -- lindera-php
+        cargo clean --locked --release -p ext-php-rs
+
+    - name: Build through phpize (the path PIE runs)
+      shell: bash
+      working-directory: lindera-php
+      run: |
+        phpize
+        ./configure --with-php-config="$(command -v php-config)"
+        make LINDERA_CARGO_FLAGS=--locked
+        test -f modules/lindera.so
+
+    - name: Verify the module loads and matches the release version
+      shell: bash
+      working-directory: lindera-php
+      env:
+        PHP_VERSION: ${{ inputs.php-version }}
+        TS: ${{ inputs.ts }}
+      run: |
+        php -n -d extension="$PWD/modules/lindera.so" -m | grep -x lindera
+        expected=$(cargo metadata --no-deps --format-version=1 | jq -r '.packages[] | select(.name == "lindera-php") | .version')
+        actual=$(php -n -d extension="$PWD/modules/lindera.so" -r 'echo Lindera\Dictionary::version();')
+        php_minor=$(php -r 'echo PHP_MAJOR_VERSION . "." . PHP_MINOR_VERSION;')
+        # PHP_ZTS is an int up to 8.3 and a bool from 8.4, where `echo`
+        # prints "" for false; the ternary gives one spelling for both.
+        ts=$(php -r 'echo PHP_ZTS ? "zts" : "nts";')
+        echo "extension reports $actual, Cargo says $expected, PHP is $php_minor $ts"
+        test "$actual" = "$expected"
+        if [[ "$GITHUB_REF" == refs/tags/v* ]]; then
+          test "v$expected" = "$GITHUB_REF_NAME"
+        fi
+        test "$php_minor" = "$PHP_VERSION"
+        test "$ts" = "$TS"
+
+    - name: Verify the glibc requirement (Linux)
+      if: runner.os == 'Linux'
+      shell: bash
+      working-directory: lindera-php
+      run: |
+        objdump -p modules/lindera.so | awk '/NEEDED/ {print $2}'
+        if objdump -p modules/lindera.so | awk '/NEEDED/ {print $2}' | grep -v -E '^(libc|libm|libgcc_s|libpthread|libdl|librt|ld-linux)'; then
+          echo "error: unexpected shared-library dependency" >&2
+          exit 1
+        fi
+        max=$(objdump -T modules/lindera.so | grep -o 'GLIBC_[0-9][0-9.]*' | sort -uV | tail -1)
+        echo "highest GLIBC symbol version: $max"
+        test "$(printf '%s\n' "${max#GLIBC_}" 2.35 | sort -V | tail -1)" = 2.35
+
+    - name: Verify the dynamic dependencies (macOS)
+      if: runner.os == 'macOS'
+      shell: bash
+      working-directory: lindera-php
+      run: |
+        otool -L modules/lindera.so
+        if otool -L modules/lindera.so | tail -n +2 | grep -E '/opt/homebrew/|/usr/local/'; then
+          echo "error: linked against a Homebrew library that users need not have" >&2
+          exit 1
+        fi
+
+    - name: Package the pre-packaged binary for PIE
+      shell: bash
+      working-directory: lindera-php
+      env:
+        ARCH: ${{ inputs.arch }}
+        OS: ${{ inputs.os }}
+        LIBC: ${{ inputs.libc }}
+      run: |
+        # PIE looks up php_{ext}-{version}_php{X.Y}-{arch}-{os}-{libc}-{nts|zts}.zip
+        # on the release for {version} = Composer's pretty version = the
+        # git tag (php/pie src/Platform/PrePackagedBinaryAssetName.php),
+        # and expects lindera.so at the archive root. A branch dry run has
+        # no tag; it uses the Cargo version with a -dev marker.
+        if [[ "$GITHUB_REF" == refs/tags/v* ]]; then
+          version="$GITHUB_REF_NAME"
+        else
+          version="v$(cargo metadata --no-deps --format-version=1 | jq -r '.packages[] | select(.name == "lindera-php") | .version')-dev"
+        fi
+        php_minor=$(php -r 'echo PHP_MAJOR_VERSION . "." . PHP_MINOR_VERSION;')
+        ts=$(php -r 'echo PHP_ZTS ? "zts" : "nts";')
+        asset=$(echo "php_lindera-${version}_php${php_minor}-${ARCH}-${OS}-${LIBC}-${ts}.zip" | tr '[:upper:]' '[:lower:]')
+        mkdir -p "$RUNNER_TEMP/pie"
+        if [ -e "$RUNNER_TEMP/pie/$asset" ]; then
+          echo "error: $asset was built already" >&2
+          exit 1
+        fi
+        zip -j "$RUNNER_TEMP/pie/$asset" modules/lindera.so
+        unzip -l "$RUNNER_TEMP/pie/$asset"

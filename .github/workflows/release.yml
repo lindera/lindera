@@ -622,12 +622,11 @@ jobs:
 
       # UniDic CWJ's and UniDic CSJ's source packages are 2.77 GiB and
       # 2.81 GiB and unpack to 8.6 GB and 8.8 GB, and their embedding builds
-      # write 4 GB more (#216, #1358); the runner has 14 GB of SSD.
-      - name: Free disk space
-        if: matrix.dictionary.name == 'lindera-unidic-cwj' || matrix.dictionary.name == 'lindera-unidic-csj'
-        run: |
-          sudo rm -rf /usr/local/lib/android /opt/hostedtoolcache/CodeQL /usr/share/dotnet /opt/ghc /usr/local/.ghcup
-          df -h /
+      # write 4 GB more (#216, #1358). The runners have had 86 to 90 GB free
+      # at the start of a job (#1669), so no tools are removed for them; the
+      # free space is printed at the start and at the end of the job.
+      - name: Show the free disk space
+        run: df -h /
 
       # UniDic's, UniDic CWJ's and UniDic CSJ's sources are NINJAL's packages
       # (134 MiB, and about 2.8 GiB each) from NINJAL's server, ko-dic's is
@@ -691,6 +690,10 @@ jobs:
           path: ${{ matrix.dictionary.name }}-${{ steps.get_version.outputs.version }}.zip
           if-no-files-found: error
 
+      - name: Show the free disk space at the end
+        if: always()
+        run: df -h /
+
   build:
     name: Build binaries for ${{ matrix.platform.target }}
     needs: [test-lindera-cli]
@@ -717,7 +720,7 @@ jobs:
             target: aarch64-apple-darwin
             archive: .zip
             extension: ""
-          - runner: macos-15-intel
+          - runner: macos-26-intel
             target: x86_64-apple-darwin
             archive: .zip
             extension: ""
@@ -805,7 +808,7 @@ jobs:
             target: aarch64-pc-windows-msvc
           - runner: macos-latest
             target: aarch64-apple-darwin
-          - runner: macos-15-intel
+          - runner: macos-26-intel
             target: x86_64-apple-darwin
     runs-on: ${{ matrix.platform.runner }}
     timeout-minutes: 45
@@ -1052,7 +1055,7 @@ jobs:
           bash lindera-ruby/test/gem/install_and_test.sh "gems/lindera-${GITHUB_REF_NAME#v}.gem"
 
   build-php-binaries:
-    name: Build PIE binary (php${{ matrix.php-version }}-${{ matrix.platform.arch }}-${{ matrix.platform.os }}-${{ matrix.ts }})
+    name: Build PIE binaries (${{ matrix.platform.arch }}-${{ matrix.platform.os }}-${{ matrix.ts }})
     needs: [test-lindera-php]
     # Runs on a dispatch too. The zips are workflow artifacts; release-assets
     # attaches them to the GitHub Release.
@@ -1061,7 +1064,6 @@ jobs:
       # failure.
       fail-fast: false
       matrix:
-        php-version: ["8.3", "8.4", "8.5", "8.6"]
         ts: [nts, zts]
         platform:
           # arch / os / libc are the segments PIE puts in the asset name
@@ -1085,25 +1087,19 @@ jobs:
             os: darwin
             libc: bsdlibc
     runs-on: ${{ matrix.platform.runner }}
-    timeout-minutes: 45
+    timeout-minutes: 60
     steps:
       - name: Run checkout
         uses: actions/checkout@v7
-
-      - name: Setup PHP
-        uses: shivammathur/setup-php@v2
-        with:
-          php-version: ${{ matrix.php-version }}
-        env:
-          phpts: ${{ matrix.ts }}
 
       - name: Set up Rust
         uses: ./.github/actions/setup-rust
 
       - name: Restore the Cargo registry
         # Registry and index only: ext-php-rs bakes the target PHP's headers
-        # into the build, so a `target` cache would need one entry per cell
-        # and evict everything else under the repository cache cap.
+        # into the build, so a `target` cache would need one entry per
+        # version of PHP and evict everything else under the repository
+        # cache cap.
         id: pie-cargo-cache
         uses: actions/cache/restore@v6
         with:
@@ -1133,13 +1129,44 @@ jobs:
           command -v autoconf >/dev/null || brew install autoconf
           command -v glibtoolize >/dev/null || brew install libtool
 
-      - name: Build through phpize (the path PIE runs)
-        working-directory: lindera-php
-        run: |
-          phpize
-          ./configure --with-php-config="$(command -v php-config)"
-          make LINDERA_CARGO_FLAGS=--locked
-          test -f modules/lindera.so
+      # One binary for each version of PHP that lindera-php supports
+      # (#1672), in turn, so that the dependencies are compiled once for the
+      # job (#1669). Each goes through the same checks.
+      - name: Build for PHP 8.3
+        uses: ./.github/actions/build-pie-binary
+        with:
+          php-version: "8.3"
+          ts: ${{ matrix.ts }}
+          arch: ${{ matrix.platform.arch }}
+          os: ${{ matrix.platform.os }}
+          libc: ${{ matrix.platform.libc }}
+
+      - name: Build for PHP 8.4
+        uses: ./.github/actions/build-pie-binary
+        with:
+          php-version: "8.4"
+          ts: ${{ matrix.ts }}
+          arch: ${{ matrix.platform.arch }}
+          os: ${{ matrix.platform.os }}
+          libc: ${{ matrix.platform.libc }}
+
+      - name: Build for PHP 8.5
+        uses: ./.github/actions/build-pie-binary
+        with:
+          php-version: "8.5"
+          ts: ${{ matrix.ts }}
+          arch: ${{ matrix.platform.arch }}
+          os: ${{ matrix.platform.os }}
+          libc: ${{ matrix.platform.libc }}
+
+      - name: Build for PHP 8.6
+        uses: ./.github/actions/build-pie-binary
+        with:
+          php-version: "8.6"
+          ts: ${{ matrix.ts }}
+          arch: ${{ matrix.platform.arch }}
+          os: ${{ matrix.platform.os }}
+          libc: ${{ matrix.platform.libc }}
 
       # Only the runs of `main` save: a tag reads what the dry run on `main`
       # saved (#1669).
@@ -1152,71 +1179,11 @@ jobs:
             ~/.cargo/git
           key: ${{ steps.pie-cargo-cache.outputs.cache-primary-key }}
 
-      - name: Verify the module loads and matches the release version
-        working-directory: lindera-php
-        run: |
-          php -n -d extension="$PWD/modules/lindera.so" -m | grep -x lindera
-          expected=$(cargo metadata --no-deps --format-version=1 | jq -r '.packages[] | select(.name == "lindera-php") | .version')
-          actual=$(php -n -d extension="$PWD/modules/lindera.so" -r 'echo Lindera\Dictionary::version();')
-          # PHP_ZTS is an int up to 8.3 and a bool from 8.4, where `echo`
-          # prints "" for false; the ternary gives one spelling for both.
-          ts=$(php -r 'echo PHP_ZTS ? "zts" : "nts";')
-          echo "extension reports $actual, Cargo says $expected, PHP is $ts"
-          test "$actual" = "$expected"
-          if [[ "$GITHUB_REF" == refs/tags/v* ]]; then
-            test "v$expected" = "$GITHUB_REF_NAME"
-          fi
-          test "$ts" = "${{ matrix.ts }}"
-
-      - name: Verify the glibc requirement (Linux)
-        if: runner.os == 'Linux'
-        working-directory: lindera-php
-        run: |
-          objdump -p modules/lindera.so | awk '/NEEDED/ {print $2}'
-          if objdump -p modules/lindera.so | awk '/NEEDED/ {print $2}' | grep -v -E '^(libc|libm|libgcc_s|libpthread|libdl|librt|ld-linux)'; then
-            echo "error: unexpected shared-library dependency" >&2
-            exit 1
-          fi
-          max=$(objdump -T modules/lindera.so | grep -o 'GLIBC_[0-9][0-9.]*' | sort -uV | tail -1)
-          echo "highest GLIBC symbol version: $max"
-          test "$(printf '%s\n' "${max#GLIBC_}" 2.35 | sort -V | tail -1)" = 2.35
-
-      - name: Verify the dynamic dependencies (macOS)
-        if: runner.os == 'macOS'
-        working-directory: lindera-php
-        run: |
-          otool -L modules/lindera.so
-          if otool -L modules/lindera.so | tail -n +2 | grep -E '/opt/homebrew/|/usr/local/'; then
-            echo "error: linked against a Homebrew library that users need not have" >&2
-            exit 1
-          fi
-
-      - name: Package the pre-packaged binary for PIE
-        id: package
-        working-directory: lindera-php
-        run: |
-          # PIE looks up php_{ext}-{version}_php{X.Y}-{arch}-{os}-{libc}-{nts|zts}.zip
-          # on the release for {version} = Composer's pretty version = the
-          # git tag (php/pie src/Platform/PrePackagedBinaryAssetName.php),
-          # and expects lindera.so at the archive root. A branch dry run has
-          # no tag; it uses the Cargo version with a -dev marker.
-          if [[ "$GITHUB_REF" == refs/tags/v* ]]; then
-            version="$GITHUB_REF_NAME"
-          else
-            version="v$(cargo metadata --no-deps --format-version=1 | jq -r '.packages[] | select(.name == "lindera-php") | .version')-dev"
-          fi
-          php_minor=$(php -r 'echo PHP_MAJOR_VERSION . "." . PHP_MINOR_VERSION;')
-          ts=$(php -r 'echo PHP_ZTS ? "zts" : "nts";')
-          asset=$(echo "php_lindera-${version}_php${php_minor}-${{ matrix.platform.arch }}-${{ matrix.platform.os }}-${{ matrix.platform.libc }}-${ts}.zip" | tr '[:upper:]' '[:lower:]')
-          zip -j "$asset" modules/lindera.so
-          unzip -l "$asset"
-          echo "asset=$asset" >> "$GITHUB_OUTPUT"
-
       - name: Upload workflow artifact
         uses: actions/upload-artifact@v7
         with:
-          name: pie-${{ matrix.platform.runner }}-php${{ matrix.php-version }}-${{ matrix.ts }}
-          path: lindera-php/${{ steps.package.outputs.asset }}
+          name: pie-${{ matrix.platform.runner }}-${{ matrix.ts }}
+          path: ${{ runner.temp }}/pie/*.zip
           if-no-files-found: error
 
   build-wasm:
@@ -1314,7 +1281,7 @@ jobs:
             target: aarch64-unknown-linux-gnu
           - runner: macos-latest
             target: aarch64-apple-darwin
-          - runner: macos-15-intel
+          - runner: macos-26-intel
             target: x86_64-apple-darwin
           - runner: windows-latest
             target: x86_64-pc-windows-msvc
@@ -1394,7 +1361,8 @@ jobs:
           - runner: macos-latest
             target: aarch64-apple-darwin
             check: run
-          - runner: macos-15-intel
+          # The image of macos-latest, on Intel: the archive is run here.
+          - runner: macos-26-intel
             target: x86_64-apple-darwin
             check: run
           - runner: windows-latest
