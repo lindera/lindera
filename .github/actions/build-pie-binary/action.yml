@@ -44,12 +44,13 @@ runs:
 
     # make does not run cargo again while lindera-php/modules/lindera.so
     # exists (Makefile.frag), so the files of phpize and the module of the
-    # previous version go first.
+    # previous version go first. `cargo clean` resolves the workspace and
+    # would update a stale Cargo.lock that the build checks with --locked.
     - name: Clean the build of the previous version
       shell: bash
       run: |
         git clean -fdxq -- lindera-php
-        cargo clean --release -p ext-php-rs
+        cargo clean --locked --release -p ext-php-rs
 
     - name: Build through phpize (the path PIE runs)
       shell: bash
