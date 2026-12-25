@@ -1482,9 +1482,10 @@ jobs:
           java-version: '21'
 
       # The cache that the job with Java 21 of regression.yml saves on `main`
-      # for this system, with what the check downloads; this workflow saves
-      # none, as a tag cannot restore the caches of another tag (#1670). The
-      # key is that of regression.yml. Linux on arm64 and macOS on Intel have
+      # for this system, with what the check downloads (#1670). This workflow
+      # saves none: a tag cannot restore the caches of another tag, and it
+      # runs on `main` only when it is dispatched there by hand. The key is
+      # that of regression.yml. Linux on arm64 and macOS on Intel have
       # none: there, the check asks Maven Central, and scripts/run_maven.sh
       # tries a download that failed again.
       - name: Restore the Maven cache
@@ -1619,7 +1620,10 @@ jobs:
           java-version: '21'
 
       # The cache that the Ubuntu job with Java 21 of regression.yml saves on
-      # `main`, as in build-lindera-c (#1670).
+      # `main`, as in build-lindera-c (#1670). It has what the check of the
+      # jar needs, but not the plugins of the jars of the sources and of the
+      # Javadoc, which only this job runs: scripts/pack_lindera_java.sh asks
+      # Maven Central for them, and tries a download that failed again.
       - name: Restore the Maven cache
         uses: actions/cache/restore@v6
         with:
