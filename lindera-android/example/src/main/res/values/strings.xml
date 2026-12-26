@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name" translatable="false">Lindera</string>
+    <string name="text">Japanese text</string>
+    <string name="loading">The dictionary loads…</string>
+    <string name="failed">The dictionary could not be downloaded.</string>
+    <string name="again">Try again</string>
+    <plurals name="statistics">
+        <item quantity="one">%1$d token in %2$.2f ms</item>
+        <item quantity="other">%1$d tokens in %2$.2f ms</item>
+    </plurals>
+</resources>
