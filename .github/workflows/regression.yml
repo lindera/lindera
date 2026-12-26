@@ -464,6 +464,8 @@ jobs:
               - 'scripts/build_lindera_java_library.sh'
               - 'scripts/pack_lindera_java.sh'
               - 'scripts/publish_lindera_java.sh'
+              - 'scripts/fetch_maven.sh'
+              - 'scripts/run_maven.sh'
               # What the tests read: the configuration file of a builder, the
               # user dictionary, the source of a small dictionary, the files
               # of a small training, and the pages of the chapter, which a

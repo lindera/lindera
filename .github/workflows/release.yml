@@ -1480,10 +1480,24 @@ jobs:
         with:
           distribution: temurin
           java-version: '21'
-          cache: maven
-          cache-dependency-path: lindera-java/pom.xml
-          # Saves the Maven repository and the JDK on `main` only (#1669).
-          cache-read-only: ${{ github.ref != 'refs/heads/main' }}
+
+      # The cache that the job with Java 21 of regression.yml saves on `main`
+      # for this system, with what the check downloads (#1670). This workflow
+      # saves none: a tag cannot restore the caches of another tag, and it
+      # runs on `main` only when it is dispatched there by hand. The key is
+      # that of regression.yml. Linux on arm64 and macOS on Intel have
+      # none: there, the check asks Maven Central, and scripts/run_maven.sh
+      # tries a download that failed again.
+      - name: Restore the Maven cache
+        if: matrix.platform.check == 'run'
+        uses: actions/cache/restore@v6
+        with:
+          path: |
+            ~/.m2/repository
+            ~/.m2/wrapper
+          key: maven-${{ runner.os }}-${{ runner.arch }}-java21-${{ hashFiles('lindera-java/pom.xml', 'lindera-java/.mvn/wrapper/maven-wrapper.properties') }}
+          restore-keys: |
+            maven-${{ runner.os }}-${{ runner.arch }}-java21-
 
       - name: Check a Java program with the library
         if: matrix.platform.check == 'run'
@@ -1604,10 +1618,21 @@ jobs:
         with:
           distribution: temurin
           java-version: '21'
-          cache: maven
-          cache-dependency-path: lindera-java/pom.xml
-          # Saves the Maven repository and the JDK on `main` only (#1669).
-          cache-read-only: ${{ github.ref != 'refs/heads/main' }}
+
+      # The cache that the Ubuntu job with Java 21 of regression.yml saves on
+      # `main`, as in build-lindera-c (#1670). It has what the check of the
+      # jar needs, but not the plugins of the jars of the sources and of the
+      # Javadoc, which only this job runs: scripts/pack_lindera_java.sh asks
+      # Maven Central for them, and tries a download that failed again.
+      - name: Restore the Maven cache
+        uses: actions/cache/restore@v6
+        with:
+          path: |
+            ~/.m2/repository
+            ~/.m2/wrapper
+          key: maven-${{ runner.os }}-${{ runner.arch }}-java21-${{ hashFiles('lindera-java/pom.xml', 'lindera-java/.mvn/wrapper/maven-wrapper.properties') }}
+          restore-keys: |
+            maven-${{ runner.os }}-${{ runner.arch }}-java21-
 
       # The version of Lindera, which the jar has.
       - name: Get version
@@ -2238,6 +2263,19 @@ jobs:
         with:
           distribution: temurin
           java-version: '21'
+
+      # The cache that the Ubuntu job with Java 21 of regression.yml saves on
+      # `main`, as in build-lindera-c, for the plugins of the check; the jar
+      # of Lindera comes from Maven Central, as the check asks (#1670).
+      - name: Restore the Maven cache
+        uses: actions/cache/restore@v6
+        with:
+          path: |
+            ~/.m2/repository
+            ~/.m2/wrapper
+          key: maven-${{ runner.os }}-${{ runner.arch }}-java21-${{ hashFiles('lindera-java/pom.xml', 'lindera-java/.mvn/wrapper/maven-wrapper.properties') }}
+          restore-keys: |
+            maven-${{ runner.os }}-${{ runner.arch }}-java21-
 
       # The version of the tag of the release, without its v (1.2.3 for v1.2.3).
       - name: Get version

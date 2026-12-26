@@ -86,9 +86,10 @@ scripts/fetch_maven.sh
 # ── The tests ───────────────────────────────────────────────────────────────
 log="$root/target/java-test.log"
 mkdir -p "$root/target"
-if ! (cd lindera-java && ./mvnw -B -ntp clean verify \
+# A run that could not download an artifact is tried again (#1670).
+if ! scripts/run_maven.sh lindera-java "$log" clean verify \
   -Dlindera.library.file="$library" \
-  -Dlindera.test.jvm.args="${LINDERA_JAVA_TEST_JVM_ARGS:-}") > "$log" 2>&1; then
+  -Dlindera.test.jvm.args="${LINDERA_JAVA_TEST_JVM_ARGS:-}"; then
   cat "$log"
   echo "error: the tests of lindera-java failed" >&2
   exit 1
