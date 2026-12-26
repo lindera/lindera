@@ -29,6 +29,7 @@ lindera/
 ├── lindera-go/             # C の API の上の Go バインディング（cgo）
 ├── lindera-dotnet/         # C の API の上の .NET バインディング（P/Invoke）
 ├── lindera-java/           # Java バインディング（JNI）
+├── lindera-android/        # lindera-java のソースから作る Android ライブラリ（Gradle + cargo-ndk）
 ├── lindera-python/         # Python バインディング（PyO3）
 ├── lindera-nodejs/         # Node.js バインディング（NAPI-RS）
 ├── lindera-ruby/           # Ruby バインディング（Magnus + rb-sys）
@@ -119,7 +120,11 @@ Go バインディングです。Go のモジュール `github.com/lindera/linde
 
 #### `lindera-java`
 
-Java バインディングです。jar `dev.lindera:lindera` で、Java、Kotlin などの JVM の言語から使います。クレートは JNI の層で、[jni](https://github.com/jni-rs/jni-rs) で `lindera-binding` につなぎます。同じディレクトリの Maven のプロジェクト（`pom.xml`、`src/main/java`、`src/test`）が Java のライブラリで、クレートのライブラリをプラットフォームごとに jar に入れます。
+Java バインディングです。jar `dev.lindera:lindera` で、Java、Kotlin などの JVM の言語から使います。クレートは JNI の層で、[jni](https://github.com/jni-rs/jni-rs) で `lindera-binding` につなぎます。同じディレクトリの Maven のプロジェクト（`pom.xml`、`src/main/java`、`src/test`）が Java のライブラリで、クレートのライブラリをプラットフォームごとに jar に入れます。`src/desktop/java` には、Android ライブラリが別に持つクラスのデスクトップ版があります。
+
+#### `lindera-android`
+
+Android ライブラリです。AAR `dev.lindera:lindera-android` で、Kotlin と Java のアプリから使います。ワークスペースのクレートではなく、`lindera-java` の Java のソースと、Android で違う 2 つのクラスから Gradle がビルドし、クレート `lindera-java` は cargo-ndk が ABI ごとにビルドします。`example` はこれを使うアプリで、`example-test` はそのアプリのテストです。
 
 #### `lindera-python`
 

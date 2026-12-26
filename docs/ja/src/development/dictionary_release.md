@@ -43,9 +43,9 @@ crates.io に公開した辞書クレートには、`metadata.json` の隣に `p
 ## Lindera のリリース
 
 1. pull request でバージョンを上げ（`scripts/bump-up-version.sh <バージョン>`）、マージします。このスクリプトは、マニフェストと、バージョンだけで決まるドキュメントの行を書き換えます。そのあと、古いバージョンにまだ触れている行を一覧にします。先に、コードブロック・マニフェスト・ソースの中の行、続いて、ドキュメントの地の文の行です。前半を読み、バージョンに合わせて変わるべきだった行があれば、スクリプトに足します。地の文は、ふつう、あるバージョンで何が変わったかを述べたもので、そのまま残します。
-2. 必要なら、`main` で `release.yml` を手動で実行します（`workflow_dispatch`）。この dry run は、リリースの全テストと全ビルドを実行し、成果物を集めて、欠けがないことを確かめます（`scripts/check_release_assets.sh`）。何も公開しません。Maven Central の secrets があれば、`lindera-java` の jar を Central Portal に上げ、検証を待って取り消します。変数 `NUGET_USER` があれば、nuget.org にログインします（下を参照）。
+2. 必要なら、`main` で `release.yml` を手動で実行します（`workflow_dispatch`）。この dry run は、リリースの全テストと全ビルドを実行し、成果物を集めて、欠けがないことを確かめます（`scripts/check_release_assets.sh`）。何も公開しません。Maven Central の secrets があれば、`lindera-java` の jar と `lindera-android` の AAR を Central Portal に上げ、検証を待って取り消します。変数 `NUGET_USER` があれば、nuget.org にログインします（下を参照）。
 3. リリースのタグ（`v<バージョン>`）を打ちます。`release.yml` は次の順に進めます。どの手順も、前の手順が通ってから始まります（[#1413](https://github.com/lindera/lindera/issues/1413)）。
-   1. テストを実行し、すべての成果物をビルドします。辞書（上のとおりソースから）、`lindera-dependency` のモデル、CLI のバイナリ、C のライブラリのアーカイブ、`lindera-java` の JNI のライブラリ、6 つのアーカイブのライブラリを持つ `lindera-dotnet` のパッケージ、6 つの JNI のライブラリを持つ `lindera-java` の jar、wheel と sdist、gem、PIE のバイナリ、WASM のパッケージ、Node.js のバイナリです。また、プログラムを動かせる 5 つのターゲットで、そのターゲットのアーカイブで `lindera-go` の Go のプログラムを、`lindera-dotnet` のパッケージで .NET のプログラムを、`lindera-java` の jar で Java と Kotlin のプログラムを、ビルドしたばかりの IPADIC の辞書でビルドして実行します。バインディングごとに専用のジョブで確かめるので、確認が失敗しても、ビルドやほかのバインディングは止まらず、そのジョブだけを流し直せます（[#1671](https://github.com/lindera/lindera/issues/1671)）。
+   1. テストを実行し、すべての成果物をビルドします。辞書（上のとおりソースから）、`lindera-dependency` のモデル、CLI のバイナリ、C のライブラリのアーカイブ、`lindera-java` の JNI のライブラリ、6 つのアーカイブのライブラリを持つ `lindera-dotnet` のパッケージ、6 つの JNI のライブラリを持つ `lindera-java` の jar、4 つの ABI のネイティブライブラリを持つ `lindera-android` の AAR、wheel と sdist、gem、PIE のバイナリ、WASM のパッケージ、Node.js のバイナリです。また、プログラムを動かせる 5 つのターゲットで、そのターゲットのアーカイブで `lindera-go` の Go のプログラムを、`lindera-dotnet` のパッケージで .NET のプログラムを、`lindera-java` の jar で Java と Kotlin のプログラムを、ビルドしたばかりの IPADIC の辞書でビルドして実行します。バインディングごとに専用のジョブで確かめるので、確認が失敗しても、ビルドやほかのバインディングは止まらず、そのジョブだけを流し直せます（[#1671](https://github.com/lindera/lindera/issues/1671)）。
    2. リリースを下書きで作り、辞書、モデル、CLI のアーカイブを上げます。C のライブラリのアーカイブと PIE のバイナリは、これらと一緒に確かめ、手順 8 でほかのバインディングと一緒に上げます（[#1668](https://github.com/lindera/lindera/issues/1668)）。wheel、sdist、gem は PyPI と RubyGems にだけ上げます。
    3. リリースを公開します。辞書のアーカイブに公開の URL が付きます。
    4. アーカイブをもう一度ダウンロードし、各辞書クレートの `prebuilt.json` に、そのアーカイブの SHA-256 を書きます（`scripts/write_dictionary_pins.sh`）。`lindera-dependency` の `prebuilt.json` には、モデルのアーカイブの SHA-256 を書きます（`scripts/write_dependency_model_pin.sh`）。
@@ -53,7 +53,7 @@ crates.io に公開した辞書クレートには、`metadata.json` の隣に `p
    6. クレートを公開します。`prebuilt.json` は commit しないので、辞書クレートと `lindera-dependency` は `cargo publish --allow-dirty` で公開します。
    7. gem をインストールして、トークナイズを試します。gem は、公開したばかりのクレートでコンパイルされます。
    8. C のライブラリのアーカイブと、PIE のバイナリ（PIE はリリースから取ります）をリリースに上げ、リリースにすべての成果物が揃ったことを確かめます（ジョブ `release-binding-assets`）。
-   9. PyPI、npm、RubyGems に公開します。パッケージ `Lindera` を nuget.org に公開し、そこから動かします。jar `dev.lindera:lindera` を Maven Central に上げ、そこから動かします。Go のモジュールのタグ（`lindera-go/v<バージョン>`）を打ち、モジュールの proxy にそのバージョンを尋ね、proxy のモジュールと、リリースの C のライブラリのアーカイブと IPADIC の辞書で、Go のプログラムをビルドします（下を参照。[#1615](https://github.com/lindera/lindera/issues/1615)）。
+   9. PyPI、npm、RubyGems に公開します。パッケージ `Lindera` を nuget.org に公開し、そこから動かします。jar `dev.lindera:lindera` と AAR `dev.lindera:lindera-android` を Maven Central に上げ、jar をそこから動かします。Go のモジュールのタグ（`lindera-go/v<バージョン>`）を打ち、モジュールの proxy にそのバージョンを尋ね、proxy のモジュールと、リリースの C のライブラリのアーカイブと IPADIC の辞書で、Go のプログラムをビルドします（下を参照。[#1615](https://github.com/lindera/lindera/issues/1615)）。
 
 失敗したジョブは、実行し直せます。レジストリにすでにあるバージョンは飛ばし、公開済みのリリースの成果物は置き換えません。実行し直した `release-binding-assets` は、リリースに無いファイルだけを上げます。
 
@@ -87,14 +87,15 @@ nuget.org の .NET のパッケージ `Lindera` のバージョンは Lindera �
 
 それまでは `publish-nuget` は失敗し、リリースのほかの手順は進みます。ポリシーを足した後に、ジョブを実行し直せます。
 
-### Maven Central の jar
+### Maven Central の jar と AAR
 
 Maven Central の jar `dev.lindera:lindera` のバージョンは Lindera のバージョンで、jar は、6 つのターゲットの `lindera-java` の JNI のライブラリを、`dev/lindera/native/<os>-<arch>/` に持ちます（[#1542](https://github.com/lindera/lindera/issues/1542)）。
 
 - ジョブ `build-lindera-java-native` が、6 つのターゲットの JNI のライブラリをビルドします（`scripts/build_lindera_java_library.sh`。Linux では glibc 2.34 以降で動くことを確かめます）。
 - ジョブ `package-lindera-java` が、6 つのライブラリからリリースを作ります（`scripts/pack_lindera_java.sh`）。jar、そのソースと Javadoc の jar、POM を、Maven のリポジトリの形に並べ、jar に 6 つのライブラリがあることを確かめます。続いてジョブ `check-lindera-java` と `check-lindera-bindings-macos` が、プログラムを動かせる 5 つのターゲットで、Java と Kotlin の専用のプロジェクトから、リリースの IPADIC の辞書で jar を動かします。
-- ジョブ `publish-maven-central` が、上の最後の手順で PyPI、npm、RubyGems と一緒に、それらのファイルに署名して Central Portal に上げます（`scripts/publish_lindera_java.sh`）。何もビルドし直しません。Central Portal がデプロイ（署名、チェックサム、POM）を検証して公開します。続けて、Maven Central にそのバージョンを 1 分おきに 30 分のあいだ尋ね、Maven Central の jar を専用のプロジェクトから動かします。Maven Central がすでに持つバージョンは飛ばすので、ジョブは実行し直せます。
-- Maven Central のバージョンは消すことも変えることもできません。問題のあるバージョンは、Lindera のパッチバージョンで直します。jar に独自のバージョンはありません。
+- ジョブ `test-lindera-android` が、`lindera-android` のテストをエミュレーターで流し、`dev.lindera:lindera-android` のファイルを作ります（`scripts/package_lindera_android.sh`）。Android の 4 つの ABI のネイティブライブラリを持つ AAR、そのソースと Javadoc の jar、POM です（[#1678](https://github.com/lindera/lindera/issues/1678)）。AAR は、4 つのライブラリ、64 ビットのライブラリの 16 KB ページの境界、R8 の規則を確かめます（`scripts/check_lindera_android_aar.sh`）。
+- ジョブ `publish-maven-central` が、上の最後の手順で PyPI、npm、RubyGems と一緒に、両方のファイルに署名し、1 つのデプロイとして Central Portal に上げます（`scripts/publish_lindera_java.sh`）。何もビルドし直しません。Central Portal がデプロイ（署名、チェックサム、POM）を検証して公開します。続けて、Maven Central に両方のそのバージョンを 1 分おきに 30 分のあいだ尋ね、Maven Central の jar を専用のプロジェクトから動かします。AAR は端末が要るので、ここでは動かしません。2 つのうち Maven Central がすでに持つものは飛ばすので、ジョブは実行し直せます。
+- Maven Central のバージョンは消すことも変えることもできません。問題のあるバージョンは、Lindera のパッチバージョンで直します。どちらにも独自のバージョンはありません。
 - `release.yml` の dry run（`workflow_dispatch`）はジョブ `try-maven-central` を実行します。リリースを、公開を待つデプロイ（`USER_MANAGED`）として上げ、検証を待って取り消すので、タグの前に署名と上げ方を確かめられます。secrets がなければ、そう知らせて何もしません。
 
 最初の公開の前に、持ち主が次のことを一度だけ行います。

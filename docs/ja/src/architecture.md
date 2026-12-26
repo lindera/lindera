@@ -28,6 +28,7 @@ graph TB
     GO["lindera-go"]
     DOTNET["lindera-dotnet"]
     JAVA["lindera-java"]
+    ANDROID["lindera-android"]
     PY["lindera-python"]
     NODEJS["lindera-nodejs"]
     RUBY["lindera-ruby"]
@@ -69,6 +70,7 @@ graph TB
     CAPI --> GO
     CAPI --> DOTNET
     BINDING --> JAVA
+    JAVA --> ANDROID
     BINDING --> PY
     BINDING --> NODEJS
     BINDING --> RUBY
@@ -103,6 +105,7 @@ graph TB
 | `lindera-go` | バインディング | cgoでCのAPIを呼び出すGoバインディング。Goのモジュールで、ワークスペースのクレートではない。 |
 | `lindera-dotnet` | バインディング | ソース生成のP/InvokeでCのAPIを呼び出す.NETバインディング。NuGetのパッケージ`Lindera`で、ワークスペースのクレートではない。 |
 | `lindera-java` | バインディング | JNI（`jni`クレート）によるJavaバインディング。Java、KotlinなどのJVMの言語から使う。クレートはJNIの層で、jar`dev.lindera:lindera`はMavenがビルドする。 |
+| `lindera-android` | バインディング | `lindera-java`のJavaのソースとクレートから作るAndroidライブラリ。AAR`dev.lindera:lindera-android`はGradleとcargo-ndkがビルドする。ワークスペースのクレートではない。 |
 | `lindera-python` | バインディング | PyO3を利用したPythonバインディング。 |
 | `lindera-nodejs` | バインディング | NAPI-RSを利用したNode.jsバインディング。 |
 | `lindera-ruby` | バインディング | Magnus + rb-sysを利用したRubyバインディング。 |

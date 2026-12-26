@@ -29,6 +29,7 @@ lindera/
 ├── lindera-go/             # Go bindings over the C API (cgo)
 ├── lindera-dotnet/         # .NET bindings over the C API (P/Invoke)
 ├── lindera-java/           # Java bindings (JNI)
+├── lindera-android/        # Android library, from the sources of lindera-java (Gradle + cargo-ndk)
 ├── lindera-python/         # Python bindings (PyO3)
 ├── lindera-nodejs/         # Node.js bindings (NAPI-RS)
 ├── lindera-ruby/           # Ruby bindings (Magnus + rb-sys)
@@ -119,7 +120,11 @@ Go bindings: the Go module `github.com/lindera/lindera/lindera-go/v7`, which cal
 
 #### `lindera-java`
 
-Java bindings: the jar `dev.lindera:lindera`, for Java, Kotlin and the other languages of the JVM. The crate is the JNI layer, which [jni](https://github.com/jni-rs/jni-rs) binds to `lindera-binding`; the Maven project in the same directory (`pom.xml`, `src/main/java`, `src/test`) is the Java library, and puts the library of the crate for each platform in the jar.
+Java bindings: the jar `dev.lindera:lindera`, for Java, Kotlin and the other languages of the JVM. The crate is the JNI layer, which [jni](https://github.com/jni-rs/jni-rs) binds to `lindera-binding`; the Maven project in the same directory (`pom.xml`, `src/main/java`, `src/test`) is the Java library, and puts the library of the crate for each platform in the jar. `src/desktop/java` has the classes that the Android library has its own versions of.
+
+#### `lindera-android`
+
+Android library: the AAR `dev.lindera:lindera-android`, for apps in Kotlin or Java. It is not a crate of the workspace: Gradle builds it from the Java sources of `lindera-java` and the two classes that differ on Android, and cargo-ndk builds the crate `lindera-java` for each ABI. `example` is an app that uses it, and `example-test` the tests of that app.
 
 #### `lindera-python`
 

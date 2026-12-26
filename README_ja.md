@@ -65,6 +65,18 @@ Lindera は Java バインディングも提供しています。Java、Kotlin �
 
 詳細は [lindera-java](lindera-java/) ディレクトリを参照してください。
 
+## Android ライブラリ
+
+Kotlin と Java の Android アプリのために、AAR `dev.lindera:lindera-android` を提供しています。Java バインディングと同じクラスと、arm64-v8a・armeabi-v7a・x86_64・x86 のネイティブライブラリを持ちます。実験的なライブラリで、Android 8.0（API レベル 26）以降が必要です。7.4.3 より後のリリースごとのバージョンが Maven Central にあります:
+
+```kotlin
+dependencies {
+    implementation("dev.lindera:lindera-android:VERSION")
+}
+```
+
+詳細は [lindera-android](lindera-android/) ディレクトリを参照してください。
+
 ## Python バインディング
 
 Lindera は Python バインディングも提供しています。pip でインストールできます:

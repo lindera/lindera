@@ -98,6 +98,11 @@
     - [テキスト処理パイプライン](./lindera-java/text_processing_pipeline.md)
     - [学習](./lindera-java/training.md)
 
+- [Lindera Android](./lindera-android.md)
+    - [インストール](./lindera-android/installation.md)
+    - [クイックスタート](./lindera-android/quickstart.md)
+    - [アプリで使う辞書](./lindera-android/dictionaries.md)
+
 - [Lindera Python](./lindera-python.md)
     - [インストール](./lindera-python/installation.md)
     - [クイックスタート](./lindera-python/quickstart.md)
