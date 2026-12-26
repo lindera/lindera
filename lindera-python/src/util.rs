@@ -6,10 +6,73 @@
 use std::collections::HashMap;
 
 use lindera_binding::argument::{MAX_ARGUMENT_DEPTH, argument_too_deep_message};
+use pyo3::PyClass;
 use pyo3::exceptions::{PyTypeError, PyValueError};
 use pyo3::prelude::*;
 use pyo3::types::{PyBool, PyDict, PyFloat, PyInt, PyList, PyNone, PyString};
-use serde_json::{Value, json};
+use serde_json::{Map, Value, json};
+
+/// An argument that is a name, or an object of a class of this package: a
+/// filter by its name or as an object, a dictionary by its path or loaded.
+pub enum NameOr<'py, T> {
+    /// The name.
+    Name(String),
+    /// The object.
+    Object(Bound<'py, T>),
+}
+
+impl<'py, T: PyClass> FromPyObject<'_, 'py> for NameOr<'py, T> {
+    type Error = PyErr;
+
+    fn extract(value: Borrowed<'_, 'py, PyAny>) -> PyResult<Self> {
+        if let Ok(object) = value.cast::<T>() {
+            return Ok(Self::Object(object.to_owned()));
+        }
+        if let Ok(name) = value.cast::<PyString>() {
+            return Ok(Self::Name(name.extract()?));
+        }
+        Err(PyTypeError::new_err(format!(
+            "expected a str or a {}, got {}",
+            T::type_object(value.py()).name()?,
+            value.get_type().name()?
+        )))
+    }
+}
+
+/// Converts the optional arguments of a filter into a JSON value.
+///
+/// # Arguments
+///
+/// * `args` - The dictionary, or `None` for no arguments.
+///
+/// # Returns
+///
+/// A JSON object, or the errors of [`pydict_to_value`].
+pub fn filter_args(args: Option<&Bound<'_, PyDict>>) -> PyResult<Value> {
+    match args {
+        Some(dict) => pydict_to_value(dict),
+        None => Ok(Value::Object(Map::new())),
+    }
+}
+
+/// Refuses the arguments given next to a filter object, which already has
+/// its own.
+///
+/// # Arguments
+///
+/// * `args` - The arguments given.
+///
+/// # Returns
+///
+/// `Ok(())` without arguments, or a `TypeError`.
+pub fn no_filter_args(args: Option<&Bound<'_, PyDict>>) -> PyResult<()> {
+    match args {
+        Some(_) => Err(PyTypeError::new_err(
+            "args cannot be given with a filter object, which has its own",
+        )),
+        None => Ok(()),
+    }
+}
 
 /// Converts a Python object to a serde_json::Value.
 ///

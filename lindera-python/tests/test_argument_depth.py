@@ -6,11 +6,12 @@ import textwrap
 
 import pytest
 
-from lindera import TokenizerBuilder
+from lindera import CharacterFilter, TokenFilter, TokenizerBuilder
 
 TOO_DEEP = "nested more than 128 levels deep"
 
-# The three builder methods that convert a Python value to JSON.
+# The three builder methods that convert a Python value to JSON, and the
+# filters as objects, which take the same arguments (#1700).
 CALLS = {
     "set_space_penalty": lambda builder, value: builder.set_space_penalty(value),
     "append_character_filter": lambda builder, value: builder.append_character_filter(
@@ -19,6 +20,8 @@ CALLS = {
     "append_token_filter": lambda builder, value: builder.append_token_filter(
         "lowercase", value
     ),
+    "CharacterFilter": lambda _, value: CharacterFilter("mapping", value),
+    "TokenFilter": lambda _, value: TokenFilter("lowercase", value),
 }
 
 
@@ -63,7 +66,8 @@ def test_builder_stays_usable_after_rejecting_an_argument(method):
     builder = TokenizerBuilder()
     with pytest.raises(ValueError, match=TOO_DEEP):
         CALLS[method](builder, nested_dicts(129))
-    CALLS[method](builder, None if method == "set_space_penalty" else {})
+    good = {"set_space_penalty": None, "CharacterFilter": {"mapping": {}}}
+    CALLS[method](builder, good.get(method, {}))
 
 
 # Without the limit these overflowed the native stack and killed the
@@ -87,10 +91,12 @@ def test_rejects_without_crashing_the_interpreter(method, name):
         "set_space_penalty": "builder.set_space_penalty(value)",
         "append_character_filter": "builder.append_character_filter('unicode_normalize', value)",
         "append_token_filter": "builder.append_token_filter('lowercase', value)",
+        "CharacterFilter": "CharacterFilter('mapping', value)",
+        "TokenFilter": "TokenFilter('lowercase', value)",
     }[method]
     script = "\n".join(
         [
-            "from lindera import TokenizerBuilder",
+            "from lindera import CharacterFilter, TokenFilter, TokenizerBuilder",
             ISOLATED_VALUES[name],
             "builder = TokenizerBuilder()",
             "try:",

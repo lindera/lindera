@@ -51,6 +51,14 @@ python examples/tokenize_with_filters.py
 
 Demonstrates `TokenizerBuilder` API with character filters (`unicode_normalize`, `japanese_iteration_mark`, `mapping`) and token filters (`japanese_katakana_stem`, `japanese_stop_tags`, `lowercase`, `japanese_base_form`).
 
+### Filters as objects
+
+```bash
+python examples/tokenize_with_filter_objects.py
+```
+
+Applies a `CharacterFilter` and two `TokenFilter` objects one by one around a tokenizer without filters, then puts the same objects together in a `TokenizerBuilder`. Both ways print the same tokens.
+
 ### User dictionary
 
 ```bash

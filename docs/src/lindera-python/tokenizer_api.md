@@ -16,14 +16,14 @@ from lindera import TokenizerBuilder
 builder = TokenizerBuilder()
 ```
 
-#### `TokenizerBuilder().from_file(file_path)`
+#### `TokenizerBuilder.from_file(file_path)`
 
 Loads configuration from a YAML file and returns a new builder. See
 [`lindera-python/resources/lindera.yml`](https://github.com/lindera/lindera/blob/main/lindera-python/resources/lindera.yml)
 for a complete example covering `segmenter`, `character_filters`, and `token_filters`.
 
 ```python
-builder = TokenizerBuilder().from_file("lindera.yml")
+builder = TokenizerBuilder.from_file("lindera.yml")
 ```
 
 ### Configuration Methods
@@ -49,19 +49,24 @@ builder.set_mode(Mode.from_str("decompose"))
 
 #### `set_dictionary(path)`
 
-Sets the system dictionary path or URI.
+Sets the system dictionary: its path or URI, or a loaded `Dictionary`. It takes the place of the one set before.
 
 ```python
+from lindera import load_dictionary
+
 # Use an embedded dictionary
 builder.set_dictionary("embedded://ipadic")
 
 # Use an external dictionary
 builder.set_dictionary("/path/to/dictionary")
+
+# Use a loaded dictionary
+builder.set_dictionary(load_dictionary("/path/to/dictionary"))
 ```
 
 #### `set_user_dictionary(uri)`
 
-Sets the user dictionary URI.
+Sets the user dictionary: its URI, or a loaded `UserDictionary`. It takes the place of the one set before.
 
 ```python
 builder.set_user_dictionary("/path/to/user_dictionary.csv")
@@ -138,19 +143,31 @@ builder.set_space_penalty({
 
 #### `append_character_filter(kind, args=None)`
 
-Appends a character filter to the preprocessing pipeline.
+Appends a character filter to the preprocessing pipeline: its name with its arguments, or a [`CharacterFilter`](#characterfilter).
 
 ```python
+from lindera import CharacterFilter
+
 builder.append_character_filter("unicode_normalize", {"kind": "nfkc"})
+
+# The same filter as an object
+builder.append_character_filter(CharacterFilter("unicode_normalize", {"kind": "nfkc"}))
 ```
 
 #### `append_token_filter(kind, args=None)`
 
-Appends a token filter to the postprocessing pipeline.
+Appends a token filter to the postprocessing pipeline: its name with its arguments, or a [`TokenFilter`](#tokenfilter).
 
 ```python
+from lindera import TokenFilter
+
 builder.append_token_filter("lowercase", {})
+
+# The same filter as an object
+builder.append_token_filter(TokenFilter("lowercase"))
 ```
+
+The filters run in the order they were appended, whichever way each was given. A filter given by its name is made by `build()`, which raises the error of a wrong name or wrong arguments; an object raised it when it was made. `args` next to an object raises `TypeError`.
 
 The arguments of `set_space_penalty`, `append_character_filter` and `append_token_filter` may nest lists and dicts at most 128 levels deep. A deeper value, or one that contains itself, raises `ValueError`.
 
@@ -426,6 +443,18 @@ Normal mode has no penalty: `Mode.normal()` takes no arguments.
 
 `Token` represents a single morphological token.
 
+### Creating a Token
+
+#### `Token(surface, byte_start, byte_end, position, *, position_length=1, word_id=0, is_unknown=False, details=None, dependency=None)`
+
+A tokenizer makes the tokens. A program can make its own to apply a [`TokenFilter`](#tokenfilter) to them. The arguments are the properties below; the ones after `position` are given by name.
+
+```python
+from lindera import Token
+
+token = Token("東京", 0, 6, 0, details=["名詞", "固有名詞", "地域", "一般"])
+```
+
 ### Properties
 
 | Property | Type | Description |
@@ -434,9 +463,10 @@ Normal mode has no penalty: `Mode.normal()` takes no arguments.
 | `byte_start` | `int` | Start byte position in the original text |
 | `byte_end` | `int` | End byte position in the original text |
 | `position` | `int` | Token position index |
+| `position_length` | `int` | Number of positions the token spans: 1, or more for a token that a token filter made of several |
 | `word_id` | `int` | Dictionary word ID |
 | `is_unknown` | `bool` | `True` if the word is not in the dictionary |
-| `details` | `list[str]` or `None` | Morphological details (part of speech, reading, etc.) |
+| `details` | `list[str]` | Morphological details (part of speech, reading, etc.) |
 | `dependency` | `TokenDependency` or `None` | The bunsetsu of the token and its head; `None` unless the token filter `japanese_dependency` ran |
 
 ### Token Methods
@@ -470,13 +500,15 @@ import json
 
 data = tokenizer.tokenize("東京")[0].to_dict()
 # {'surface': '東京', 'byte_start': 0, 'byte_end': 6, 'position': 0,
-#  'word_id': 12345, 'is_unknown': False, 'details': [...]}
+#  'position_length': 1, 'word_id': 12345, 'is_unknown': False,
+#  'details': [...], 'dependency': None}
 
 json.dumps([token.to_dict() for token in tokens])
 ```
 
 **Returns:** `dict` with the keys `surface`, `byte_start`, `byte_end`,
-`position`, `word_id`, `is_unknown`, and `details`.
+`position`, `position_length`, `word_id`, `is_unknown`, `details`, and
+`dependency`.
 
 The structure of `details` depends on the dictionary:
 
@@ -524,6 +556,81 @@ for token in tokenizer.tokenize("彼は赤い花を見た。"):
 ```
 
 `TokenDependency.to_dict()` returns the five fields as a `dict`, and `Token.to_dict()` has it under the key `dependency` (`None` without the filter). A `TokenDependency` cannot be changed.
+
+`TokenDependency(sentence, bunsetsu, head, role, score=0.0)` makes one for a `Token` of a program. A `role` that is not one of the four raises `ValueError`.
+
+## CharacterFilter
+
+A character filter on its own. See [Filters on Their Own](./text_processing_pipeline.md#filters-on-their-own) for how the parts go together.
+
+A filter does not change after it is made. One filter can be used for any number of texts, by several threads, and in several builders.
+
+### `CharacterFilter(kind, args=None)`
+
+Makes a filter from its name and its arguments, which are the ones [`append_character_filter`](#append_character_filterkind-argsnone) takes. A name that is not a character filter and arguments the filter does not take raise `ValueError`. A value in `args` that has no JSON equivalent, such as a tuple, raises `TypeError`, and an integer that does not fit in a signed 64-bit integer raises `OverflowError`.
+
+### `apply(text)`
+
+Applies the filter to a text and returns a `FilteredText`.
+
+```python
+from lindera import CharacterFilter
+
+normalize = CharacterFilter("unicode_normalize", {"kind": "nfkc"})
+filtered = normalize.apply("㍿の本")
+print(filtered.text)
+# 株式会社の本
+print(filtered.correct_offset(12))
+# 3
+```
+
+## FilteredText
+
+What a character filter made of a text.
+
+| Property | Type | Description |
+| --- | --- | --- |
+| `text` | `str` | The filtered text |
+
+### `correct_offset(offset)`
+
+Returns where an offset of the filtered text is in the text before the filter. Both are in bytes of UTF-8, as `byte_start` and `byte_end` of a `Token` are. An offset past the end is taken as the end.
+
+In the example above, `株式会社` takes the bytes 0 to 12 of the filtered text and `㍿` the bytes 0 to 3 of the text before it, so the offset 12 is corrected to 3.
+
+## TokenFilter
+
+A token filter on its own. Like a `CharacterFilter`, it does not change after it is made.
+
+### `TokenFilter(kind, args=None)`
+
+Makes a filter from its name and its arguments, which are the ones [`append_token_filter`](#append_token_filterkind-argsnone) takes. The errors are those of a `CharacterFilter`, and `IOError` for a file that cannot be read, such as the `model` of `japanese_dependency`.
+
+### `apply(tokens, dictionary)`
+
+Applies the filter to the tokens of a text and returns the filtered tokens. The tokens given stay as they are.
+
+```python
+from lindera import TokenFilter, Tokenizer, load_dictionary
+
+dictionary = load_dictionary("embedded://ipadic")
+stop_tags = TokenFilter("japanese_stop_tags", {"tags": ["助詞,係助詞"]})
+
+tokens = Tokenizer(dictionary).tokenize("彼は本を読んだ。")
+print([token.surface for token in stop_tags.apply(tokens, dictionary)])
+# ['彼', '本', 'を', '読ん', 'だ', '。']
+```
+
+**Parameters:**
+
+| Name | Type | Description |
+| --- | --- | --- |
+| `tokens` | `list[Token]` | The tokens, of a tokenizer or made by the program, in the order of the text |
+| `dictionary` | `Dictionary` | The dictionary of the tokens. The filter reads its schema, which names the details of a token, and its name. It does not look a word up |
+
+**Returns:** `list[Token]`
+
+A token that ends before its start or has a `position_length` of 0 raises `ValueError`.
 
 ## Error Handling
 

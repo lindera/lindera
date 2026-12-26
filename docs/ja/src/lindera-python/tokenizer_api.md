@@ -16,7 +16,7 @@ from lindera import TokenizerBuilder
 builder = TokenizerBuilder()
 ```
 
-#### `TokenizerBuilder().from_file(file_path)`
+#### `TokenizerBuilder.from_file(file_path)`
 
 YAML ファイルから設定を読み込み、新しいビルダーを返します。`segmenter`、
 `character_filters`、`token_filters` を含む完全な例は
@@ -24,7 +24,7 @@ YAML ファイルから設定を読み込み、新しいビルダーを返しま
 を参照してください。
 
 ```python
-builder = TokenizerBuilder().from_file("lindera.yml")
+builder = TokenizerBuilder.from_file("lindera.yml")
 ```
 
 ### 設定メソッド
@@ -50,19 +50,24 @@ builder.set_mode(Mode.from_str("decompose"))
 
 #### `set_dictionary(path)`
 
-システム辞書のパスまたは URI を設定します。
+システム辞書を設定します。辞書のパスか URI、または読み込んだ `Dictionary` を渡します。前に設定した辞書は置き換わります。
 
 ```python
+from lindera import load_dictionary
+
 # 埋め込み辞書を使用
 builder.set_dictionary("embedded://ipadic")
 
 # 外部辞書を使用
 builder.set_dictionary("/path/to/dictionary")
+
+# 読み込んだ辞書を使用
+builder.set_dictionary(load_dictionary("/path/to/dictionary"))
 ```
 
 #### `set_user_dictionary(uri)`
 
-ユーザー辞書の URI を設定します。
+ユーザー辞書を設定します。ユーザー辞書の URI か、読み込んだ `UserDictionary` を渡します。前に設定したユーザー辞書は置き換わります。
 
 ```python
 builder.set_user_dictionary("/path/to/user_dictionary.csv")
@@ -139,19 +144,31 @@ builder.set_space_penalty({
 
 #### `append_character_filter(kind, args=None)`
 
-前処理パイプラインに文字フィルタを追加します。
+前処理パイプラインに文字フィルターを追加します。フィルターの名前と引数か、[`CharacterFilter`](#characterfilter) を渡します。
 
 ```python
+from lindera import CharacterFilter
+
 builder.append_character_filter("unicode_normalize", {"kind": "nfkc"})
+
+# 同じフィルターをオブジェクトで渡す
+builder.append_character_filter(CharacterFilter("unicode_normalize", {"kind": "nfkc"}))
 ```
 
 #### `append_token_filter(kind, args=None)`
 
-後処理パイプラインにトークンフィルタを追加します。
+後処理パイプラインにトークンフィルターを追加します。フィルターの名前と引数か、[`TokenFilter`](#tokenfilter) を渡します。
 
 ```python
+from lindera import TokenFilter
+
 builder.append_token_filter("lowercase", {})
+
+# 同じフィルターをオブジェクトで渡す
+builder.append_token_filter(TokenFilter("lowercase"))
 ```
+
+フィルターは、どちらの形で渡しても、追加した順に実行されます。名前で渡したフィルターは `build()` が作るので、名前や引数の誤りは `build()` のエラーになります。オブジェクトでは、オブジェクトを作るときのエラーになります。オブジェクトと一緒に `args` を渡すと `TypeError` が送出されます。
 
 `set_space_penalty`、`append_character_filter`、`append_token_filter` の引数は、list と dict の入れ子が 128 段までです。それより深い値や、自分自身を含む値を渡すと `ValueError` が送出されます。
 
@@ -427,6 +444,18 @@ normal モードはペナルティを持ちません。`Mode.normal()` は引数
 
 `Token` は単一の形態素トークンを表します。
 
+### Token の作成
+
+#### `Token(surface, byte_start, byte_end, position, *, position_length=1, word_id=0, is_unknown=False, details=None, dependency=None)`
+
+トークンは、ふだんはトークナイザーが作ります。[`TokenFilter`](#tokenfilter) を適用するために、プログラムが自分で作ることもできます。引数は下のプロパティと同じで、`position` より後ろの引数は名前を付けて渡します。
+
+```python
+from lindera import Token
+
+token = Token("東京", 0, 6, 0, details=["名詞", "固有名詞", "地域", "一般"])
+```
+
 ### プロパティ
 
 | プロパティ | 型 | 説明 |
@@ -435,9 +464,10 @@ normal モードはペナルティを持ちません。`Mode.normal()` は引数
 | `byte_start` | `int` | 元テキストでの開始バイト位置 |
 | `byte_end` | `int` | 元テキストでの終了バイト位置 |
 | `position` | `int` | トークンの位置インデックス |
+| `position_length` | `int` | トークンが占める位置の数。ふつうは 1 で、トークンフィルターが複数のトークンから作ったトークンでは 2 以上になる |
 | `word_id` | `int` | 辞書の単語 ID |
 | `is_unknown` | `bool` | 辞書に登録されていない単語の場合 `True` |
-| `details` | `list[str]` または `None` | 形態素の詳細情報（品詞、読みなど） |
+| `details` | `list[str]` | 形態素の詳細情報（品詞、読みなど） |
 | `dependency` | `TokenDependency` または `None` | トークンの文節とその係り先。トークンフィルター `japanese_dependency` を使ったときだけ入り、それ以外は `None` |
 
 ### Token メソッド
@@ -471,13 +501,15 @@ import json
 
 data = tokenizer.tokenize("東京")[0].to_dict()
 # {'surface': '東京', 'byte_start': 0, 'byte_end': 6, 'position': 0,
-#  'word_id': 12345, 'is_unknown': False, 'details': [...]}
+#  'position_length': 1, 'word_id': 12345, 'is_unknown': False,
+#  'details': [...], 'dependency': None}
 
 json.dumps([token.to_dict() for token in tokens])
 ```
 
-**戻り値:** `surface`、`byte_start`、`byte_end`、`position`、`word_id`、
-`is_unknown`、`details` をキーに持つ `dict`。
+**戻り値:** `surface`、`byte_start`、`byte_end`、`position`、
+`position_length`、`word_id`、`is_unknown`、`details`、`dependency` をキーに持つ
+`dict`。
 
 `details` の構造は辞書によって異なります：
 
@@ -525,6 +557,81 @@ for token in tokenizer.tokenize("彼は赤い花を見た。"):
 ```
 
 `TokenDependency.to_dict()` は 5 つのフィールドを `dict` で返し、`Token.to_dict()` はそれを `dependency` というキーに入れます（フィルターなしでは `None`）。`TokenDependency` は変更できません。
+
+プログラムが作る `Token` には、`TokenDependency(sentence, bunsetsu, head, role, score=0.0)` で係り受けを付けられます。`role` が 4 つのどれでもなければ `ValueError` が送出されます。
+
+## CharacterFilter
+
+単独で使える文字フィルターです。ほかの部品との組み合わせ方は、[フィルタを単独で使う](./text_processing_pipeline.md#フィルタを単独で使う)を見てください。
+
+フィルターは、作った後に変わりません。1 つのフィルターを、いくつのテキストにも、複数のスレッドからも、複数のビルダーでも使えます。
+
+### `CharacterFilter(kind, args=None)`
+
+フィルターを名前と引数から作ります。どちらも [`append_character_filter`](#append_character_filterkind-argsnone) に渡すものと同じです。文字フィルターに無い名前や、そのフィルターが受け取らない引数では、`ValueError` が送出されます。`args` に、タプルのように JSON に対応しない値があれば `TypeError`、符号付き 64 ビット整数に収まらない整数があれば `OverflowError` になります。
+
+### `apply(text)`
+
+フィルターをテキストに適用し、`FilteredText` を返します。
+
+```python
+from lindera import CharacterFilter
+
+normalize = CharacterFilter("unicode_normalize", {"kind": "nfkc"})
+filtered = normalize.apply("㍿の本")
+print(filtered.text)
+# 株式会社の本
+print(filtered.correct_offset(12))
+# 3
+```
+
+## FilteredText
+
+文字フィルターをテキストに適用した結果です。
+
+| プロパティ | 型 | 説明 |
+| --- | --- | --- |
+| `text` | `str` | フィルターを適用したテキスト |
+
+### `correct_offset(offset)`
+
+適用した後のテキストでの位置が、適用する前のテキストのどこに当たるかを返します。どちらも `Token` の `byte_start`・`byte_end` と同じく、UTF-8 のバイト単位です。末尾より後ろの位置は、末尾として扱います。
+
+上の例では、`株式会社` が適用後のテキストの 0〜12 バイト、`㍿` が適用前のテキストの 0〜3 バイトなので、位置 12 は 3 に直ります。
+
+## TokenFilter
+
+単独で使えるトークンフィルターです。`CharacterFilter` と同じく、作った後に変わりません。
+
+### `TokenFilter(kind, args=None)`
+
+フィルターを名前と引数から作ります。どちらも [`append_token_filter`](#append_token_filterkind-argsnone) に渡すものと同じです。送出される例外は `CharacterFilter` と同じです。加えて、`japanese_dependency` の `model` のようなファイルを読み込めないときは `IOError` になります。
+
+### `apply(tokens, dictionary)`
+
+フィルターをテキストのトークンに適用し、適用した後のトークンを返します。渡したトークンは変わりません。
+
+```python
+from lindera import TokenFilter, Tokenizer, load_dictionary
+
+dictionary = load_dictionary("embedded://ipadic")
+stop_tags = TokenFilter("japanese_stop_tags", {"tags": ["助詞,係助詞"]})
+
+tokens = Tokenizer(dictionary).tokenize("彼は本を読んだ。")
+print([token.surface for token in stop_tags.apply(tokens, dictionary)])
+# ['彼', '本', 'を', '読ん', 'だ', '。']
+```
+
+**パラメータ:**
+
+| 名前 | 型 | 説明 |
+| --- | --- | --- |
+| `tokens` | `list[Token]` | テキストの順に並べたトークン。トークナイザーが作ったものでも、プログラムが作ったものでもよい |
+| `dictionary` | `Dictionary` | トークンの辞書。フィルターは、詳細情報の欄の名前を決めるスキーマと、辞書の名前を読む。単語は引かない |
+
+**戻り値:** `list[Token]`
+
+終了が開始より前のトークンと、`position_length` が 0 のトークンでは、`ValueError` が送出されます。
 
 ## エラーハンドリング
 
