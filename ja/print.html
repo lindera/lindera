@@ -22539,17 +22539,18 @@ model.write_dictionary(&amp;mut lex_out, &amp;mut conn_out, &amp;mut unk_out, &a
 <li>リリースのタグ（<code>v&lt;バージョン&gt;</code>）を打ちます。<code>release.yml</code> は次の順に進めます。どの手順も、前の手順が通ってから始まります（<a href="https://github.com/lindera/lindera/issues/1413">#1413</a>）。
 <ol>
 <li>テストを実行し、すべての成果物をビルドします。辞書（上のとおりソースから）、<code>lindera-dependency</code> のモデル、CLI のバイナリ、C のライブラリのアーカイブ、<code>lindera-java</code> の JNI のライブラリ、6 つのアーカイブのライブラリを持つ <code>lindera-dotnet</code> のパッケージ、6 つの JNI のライブラリを持つ <code>lindera-java</code> の jar、wheel と sdist、gem、PIE のバイナリ、WASM のパッケージ、Node.js のバイナリです。また、プログラムを動かせる 5 つのターゲットで、そのターゲットのアーカイブで <code>lindera-go</code> の Go のプログラムを、<code>lindera-dotnet</code> のパッケージで .NET のプログラムを、<code>lindera-java</code> の jar で Java と Kotlin のプログラムを、ビルドしたばかりの IPADIC の辞書でビルドして実行します。バインディングごとに専用のジョブで確かめるので、確認が失敗しても、ビルドやほかのバインディングは止まらず、そのジョブだけを流し直せます（<a href="https://github.com/lindera/lindera/issues/1671">#1671</a>）。</li>
-<li>リリースを下書きで作り、辞書、モデル、CLI、C のライブラリのアーカイブと、PIE のバイナリ（PIE はリリースから取ります）を上げます。wheel、sdist、gem は PyPI と RubyGems にだけ上げます。</li>
+<li>リリースを下書きで作り、辞書、モデル、CLI のアーカイブを上げます。C のライブラリのアーカイブと PIE のバイナリは、これらと一緒に確かめ、手順 8 でほかのバインディングと一緒に上げます（<a href="https://github.com/lindera/lindera/issues/1668">#1668</a>）。wheel、sdist、gem は PyPI と RubyGems にだけ上げます。</li>
 <li>リリースを公開します。辞書のアーカイブに公開の URL が付きます。</li>
 <li>アーカイブをもう一度ダウンロードし、各辞書クレートの <code>prebuilt.json</code> に、そのアーカイブの SHA-256 を書きます（<code>scripts/write_dictionary_pins.sh</code>）。<code>lindera-dependency</code> の <code>prebuilt.json</code> には、モデルのアーカイブの SHA-256 を書きます（<code>scripts/write_dependency_model_pin.sh</code>）。</li>
 <li><code>lindera-ipadic</code> を <code>embed-ipadic</code> 付きで、<code>lindera-dependency</code> を 4 つの <code>embed-model-&lt;辞書&gt;</code> 付きでビルドし、固定したアーカイブのダウンロードと照合が通ることを確かめます。固定が働かないクレートを公開しないためです。</li>
 <li>クレートを公開します。<code>prebuilt.json</code> は commit しないので、辞書クレートと <code>lindera-dependency</code> は <code>cargo publish --allow-dirty</code> で公開します。</li>
 <li>gem をインストールして、トークナイズを試します。gem は、公開したばかりのクレートでコンパイルされます。</li>
+<li>C のライブラリのアーカイブと、PIE のバイナリ（PIE はリリースから取ります）をリリースに上げ、リリースにすべての成果物が揃ったことを確かめます（ジョブ <code>release-binding-assets</code>）。</li>
 <li>PyPI、npm、RubyGems に公開します。パッケージ <code>Lindera</code> を nuget.org に公開し、そこから動かします。jar <code>dev.lindera:lindera</code> を Maven Central に上げ、そこから動かします。Go のモジュールのタグ（<code>lindera-go/v&lt;バージョン&gt;</code>）を打ち、モジュールの proxy にそのバージョンを尋ね、proxy のモジュールと、リリースの C のライブラリのアーカイブと IPADIC の辞書で、Go のプログラムをビルドします（下を参照。<a href="https://github.com/lindera/lindera/issues/1615">#1615</a>）。</li>
 </ol>
 </li>
 </ol>
-<p>失敗したジョブは、実行し直せます。レジストリにすでにあるバージョンは飛ばし、公開済みのリリースの成果物は置き換えません。</p>
+<p>失敗したジョブは、実行し直せます。レジストリにすでにあるバージョンは飛ばし、公開済みのリリースの成果物は置き換えません。実行し直した <code>release-binding-assets</code> は、リリースに無いファイルだけを上げます。</p>
 <h3 id="go-のモジュール"><a class="header" href="#go-のモジュール">Go のモジュール</a></h3>
 <p>Go のモジュール <code>github.com/lindera/lindera/lindera-go/v&lt;major&gt;</code> のバージョンは Lindera のバージョンで、そのバージョンはタグ <code>lindera-go/v&lt;バージョン&gt;</code> です（<a href="https://github.com/lindera/lindera/issues/1540">#1540</a>）。モジュールの proxy とチェックサムのデータベースは、一度返したバージョンを持ち続けるので、このタグには次の決まりがあります。</p>
 <ul>
