@@ -95,6 +95,11 @@ CARGO_C_SHA256_AARCH64_LINUX  = 8a04c74e5e430a8d508142cdbe6174583b9f268f16904484
 CARGO_C_SHA256_AARCH64_MACOS  = 6fe6bafcf55d357eed1afa7c2114a793d264993898f60d46e4bef4558b2b2ed4
 CARGO_C_SHA256_X86_64_WINDOWS = f06f3236d0cf8f8e526fbd0b2d57824890cf8a2e2da8bf01d069d06eb6132546
 
+# The version of cargo-ndk, which builds the crate lindera-java for Android
+# (lindera-android/build.gradle.kts calls it).
+# .github/actions/setup-lindera-android reads it from here.
+CARGO_NDK_VERSION = 4.1.2
+
 # The features lindera-c is built with for its tests (the Rust unit tests,
 # clippy and the C tests): the dictionary the tests tokenize with, and
 # `test-hooks`, which adds the functions the tests alone call.
@@ -220,6 +225,11 @@ clean-lindera-java: ## Clean lindera-java build artifacts (the JNI library and M
 	cargo clean -p lindera-java
 	rm -rf lindera-java/target
 
+# The native libraries are in the target directory of the workspace.
+clean-lindera-android: ## Clean lindera-android build artifacts (the Gradle builds, and the files of a release)
+	rm -rf lindera-android/build lindera-android/example/build lindera-android/example-test/build
+	rm -rf lindera-android/.gradle lindera-android/.kotlin target/android-packages
+
 clean-lindera-python: ## Clean lindera-python build artifacts
 	rm -rf lindera-python/target
 	rm -rf lindera-python/dist
@@ -281,6 +291,9 @@ format-lindera-java: ## Format lindera-java (the Rust sources, and the Java sour
 	scripts/fetch_maven.sh
 	cd lindera-java && ./mvnw -B -ntp -q spotless:apply
 
+format-lindera-android: ## Format lindera-android (the Java and Kotlin sources and the Gradle files, with Spotless)
+	lindera-android/gradlew -p lindera-android --console=plain spotlessApply
+
 format-lindera-go: ## Format lindera-go (gofmt)
 	gofmt -w lindera-go
 
@@ -332,6 +345,12 @@ lint-lindera-java: ## Lint lindera-java (clippy, and the format of the Java sour
 	cargo clippy -p lindera-java --no-default-features --all-targets -- -D warnings
 	scripts/fetch_maven.sh
 	cd lindera-java && ./mvnw -B -ntp -q spotless:check
+
+# Android lint, whose warnings fail the build, says when the sources of
+# lindera-java use what the oldest Android the library supports does not have.
+# Needs the Android SDK (ANDROID_HOME).
+lint-lindera-android: ## Lint lindera-android (Android lint, and the format of the sources)
+	lindera-android/gradlew -p lindera-android --console=plain spotlessCheck lintRelease :example:lintRelease
 
 # The format alone: `go vet` needs the header of the library, so it runs with
 # the tests (test-lindera-go), which install it.
@@ -465,6 +484,9 @@ check-docs-lindera-java: ## Check rustdoc warnings in lindera-java (public and p
 	scripts/fetch_maven.sh
 	cd lindera-java && ./mvnw -B -ntp -q javadoc:javadoc
 
+check-docs-lindera-android: ## Check the Javadoc of lindera-android (needs the Android SDK)
+	lindera-android/gradlew -p lindera-android --console=plain javadoc
+
 check-docs-lindera-python: ## Check rustdoc warnings in lindera-python (public and private items)
 	$(CHECK_DOCS_BINDING) -p lindera-python
 	$(CHECK_DOCS_BINDING) -p lindera-python --document-private-items
@@ -558,6 +580,12 @@ test-lindera-dotnet: ## Test lindera-dotnet (the build, the tests and the packag
 # fetches Maven.
 test-lindera-java: ## Test lindera-java (the JNI layer, the tests in Java and Kotlin, and the jar)
 	LINDERA_JAVA_TEST_FEATURES=$(LINDERA_JAVA_TEST_FEATURES) scripts/test_lindera_java.sh
+
+# The tests of the Android library and of its example, on the devices and the
+# emulators that adb lists, and the AAR of a release
+# (scripts/test_lindera_android.sh, which says what it needs).
+test-lindera-android: ## Test lindera-android (on the connected devices and emulators, and the AAR)
+	scripts/test_lindera_android.sh
 
 test-lindera-python: setup-venv ## Test lindera-python (Rust unit tests + Python pytest)
 	cargo test -p lindera-python --lib

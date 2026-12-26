@@ -1,0 +1,49 @@
+name: "Set up the tools of lindera-android"
+description: "Install the Rust targets of the Android ABIs, and cargo-ndk at the version the Makefile pins, from a cache when there is one; and let the emulator use KVM. Rust must be set up and the repository checked out."
+
+# The Android SDK, with the NDK that lindera-android/build.gradle.kts names, is
+# that of the runner image; reactivecircus/android-emulator-runner adds the
+# emulator and its image.
+runs:
+  using: "composite"
+  steps:
+    - name: Install the Rust targets
+      shell: bash
+      run: rustup target add aarch64-linux-android armv7-linux-androideabi x86_64-linux-android i686-linux-android
+
+    - name: Read the pinned version
+      id: versions
+      shell: bash
+      run: |
+        cargo_ndk=$(sed -n 's/^CARGO_NDK_VERSION *= *//p' Makefile)
+        if [ -z "$cargo_ndk" ]; then
+          echo "::error::The Makefile does not set CARGO_NDK_VERSION."
+          exit 1
+        fi
+        echo "cargo-ndk=$cargo_ndk" >> "$GITHUB_OUTPUT"
+
+    - name: Restore cargo-ndk
+      id: cache
+      uses: actions/cache@v6
+      with:
+        path: ~/.cargo/bin/cargo-ndk*
+        key: lindera-android-tools-${{ runner.os }}-${{ runner.arch }}-cargo-ndk-${{ steps.versions.outputs.cargo-ndk }}
+
+    - name: Install cargo-ndk
+      if: steps.cache.outputs.cache-hit != 'true'
+      shell: bash
+      run: cargo install --locked cargo-ndk --version "${{ steps.versions.outputs.cargo-ndk }}"
+
+    # /dev/kvm is there on the runners, and only root may open it.
+    - name: Let the emulator use KVM
+      shell: bash
+      run: |
+        echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+        sudo udevadm control --reload-rules
+        sudo udevadm trigger --name-match=kvm
+
+    - name: Show the versions
+      shell: bash
+      run: |
+        cargo ndk --version
+        ls "$ANDROID_HOME/ndk" "$ANDROID_HOME/platforms" "$ANDROID_HOME/build-tools"
