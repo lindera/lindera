@@ -15,6 +15,7 @@ pub mod argument;
 pub mod dependency_trainer;
 pub mod dictionary;
 pub mod error;
+pub mod filter;
 pub mod metadata;
 pub mod mode;
 pub mod schema;
@@ -24,9 +25,12 @@ pub mod trainer;
 
 pub use dependency_trainer::{CoreChunkerTrainerConfig, CoreParserTrainerConfig};
 pub use error::{CoreError, CoreResult, ErrorKind};
+pub use filter::{
+    CoreCharacterFilter, CoreFilteredText, CoreTokenFilter, OffsetCorrection, OffsetUnit,
+};
 pub use metadata::CoreMetadata;
 pub use mode::parse_mode;
 pub use schema::{CoreFieldDefinition, CoreFieldType, CoreSchema};
-pub use token::{DependencyView, Details, TokenView};
+pub use token::{DependencyView, Details, TokenView, parse_role};
 pub use tokenizer::{CoreTokenizer, CoreTokenizerBuilder};
 pub use trainer::CoreTrainerConfig;
