@@ -13,6 +13,7 @@ use std::sync::{Mutex, MutexGuard};
 
 use serde_json::Value;
 
+use lindera::analysis::character_filter::BoxCharacterFilter;
 use lindera::analysis::token_filter::BoxTokenFilter;
 use lindera::analysis::tokenizer::{Tokenizer, TokenizerBuilder};
 use lindera::analysis::worker::AnalysisWorker;
@@ -24,6 +25,8 @@ use lindera::space_penalty::SpacePenaltyConfig;
 use lindera::token::Token;
 
 use crate::error::{CoreError, CoreResult};
+#[cfg(feature = "dependency")]
+use crate::filter::CoreTokenFilter;
 use crate::token::{SurfaceView, TokenView};
 
 /// A left-space penalty setting, parsed from the value the bindings pass
@@ -89,6 +92,53 @@ impl SpacePenaltySetting {
     }
 }
 
+/// The filters of one kind (character or token) appended to a builder.
+///
+/// The builder of `lindera` holds those appended by name, as configuration.
+/// This holds the ones appended as objects, and where each belongs among
+/// the others.
+struct Appended<F> {
+    /// How many filters were appended by name.
+    by_name: usize,
+    /// The filters appended as objects, each with the number of filters
+    /// appended by name before it.
+    instances: Vec<(usize, F)>,
+}
+
+impl<F> Appended<F> {
+    /// No filter yet.
+    fn new() -> Self {
+        Self {
+            by_name: 0,
+            instances: Vec::new(),
+        }
+    }
+
+    /// Notes a filter appended as an object.
+    ///
+    /// # Arguments
+    ///
+    /// * `filter` - The filter.
+    fn push(&mut self, filter: F) {
+        self.instances.push((self.by_name, filter));
+    }
+
+    /// Puts copies of the objects among the filters made from the
+    /// configuration, each where it was appended.
+    ///
+    /// # Arguments
+    ///
+    /// * `filters` - The filters of the configuration: those of a
+    ///   configuration file, then the ones appended by name.
+    /// * `copy` - Copies a filter.
+    fn insert_into(&self, filters: &mut Vec<F>, copy: impl Fn(&F) -> F) {
+        let first = filters.len().saturating_sub(self.by_name);
+        for (inserted, (before, filter)) in self.instances.iter().enumerate() {
+            filters.insert(first + before + inserted, copy(filter));
+        }
+    }
+}
+
 /// Builder that orchestrates tokenizer configuration on behalf of the bindings.
 ///
 /// Wraps [`lindera::analysis::tokenizer::TokenizerBuilder`]; filter arguments are passed
@@ -97,30 +147,36 @@ impl SpacePenaltySetting {
 pub struct CoreTokenizerBuilder {
     /// The backing lindera builder.
     inner: TokenizerBuilder,
-    /// How many token filters were appended by `kind` to this builder.
-    appended: usize,
-    /// The token filters that were appended as instances, each with the
-    /// number of filters appended by `kind` before it.
-    instances: Vec<(usize, BoxTokenFilter)>,
+    /// The character filters appended to this builder.
+    character_filters: Appended<BoxCharacterFilter>,
+    /// The token filters appended to this builder.
+    token_filters: Appended<BoxTokenFilter>,
+    /// The loaded system dictionary, used instead of the configured one.
+    dictionary: Option<Dictionary>,
+    /// The loaded user dictionary, used instead of the configured one.
+    user_dictionary: Option<UserDictionary>,
 }
 
 impl CoreTokenizerBuilder {
     /// Creates a builder with the default (empty) configuration.
     pub fn new() -> CoreResult<Self> {
-        Ok(Self {
-            inner: TokenizerBuilder::new()?,
-            appended: 0,
-            instances: Vec::new(),
-        })
+        Ok(Self::from_inner(TokenizerBuilder::new()?))
+    }
+
+    /// Wraps a builder of `lindera` to which nothing was appended yet.
+    fn from_inner(inner: TokenizerBuilder) -> Self {
+        Self {
+            inner,
+            character_filters: Appended::new(),
+            token_filters: Appended::new(),
+            dictionary: None,
+            user_dictionary: None,
+        }
     }
 
     /// Creates a builder from a YAML configuration file.
     pub fn from_file(file_path: &Path) -> CoreResult<Self> {
-        Ok(Self {
-            inner: TokenizerBuilder::from_file(file_path)?,
-            appended: 0,
-            instances: Vec::new(),
-        })
+        Ok(Self::from_inner(TokenizerBuilder::from_file(file_path)?))
     }
 
     /// Sets the segmenter mode, with its penalty for decompose mode, as
@@ -138,15 +194,52 @@ impl CoreTokenizerBuilder {
         self
     }
 
-    /// Sets the segmenter dictionary URI / path.
+    /// Sets the segmenter dictionary URI / path, in place of the dictionary
+    /// set before, of either kind.
     pub fn set_dictionary(&mut self, uri: &str) -> &mut Self {
         self.inner.set_segmenter_dictionary(uri);
+        self.dictionary = None;
         self
     }
 
-    /// Sets the segmenter user-dictionary URI / path.
+    /// Sets a dictionary that is already loaded, in place of the dictionary
+    /// set before, of either kind. Every other setting of the builder applies
+    /// to it as to one that [`Self::set_dictionary`] names.
+    ///
+    /// # Arguments
+    ///
+    /// * `dictionary` - The dictionary. A copy is cheap, as the copies share
+    ///   the data.
+    ///
+    /// # Returns
+    ///
+    /// The builder, for chaining.
+    pub fn set_dictionary_instance(&mut self, dictionary: Dictionary) -> &mut Self {
+        self.dictionary = Some(dictionary);
+        self
+    }
+
+    /// Sets the segmenter user-dictionary URI / path, in place of the user
+    /// dictionary set before, of either kind.
     pub fn set_user_dictionary(&mut self, uri: &str) -> &mut Self {
         self.inner.set_segmenter_user_dictionary(uri);
+        self.user_dictionary = None;
+        self
+    }
+
+    /// Sets a user dictionary that is already loaded, in place of the user
+    /// dictionary set before, of either kind.
+    ///
+    /// # Arguments
+    ///
+    /// * `user_dictionary` - The user dictionary. Each tokenizer the builder
+    ///   makes gets a copy of its own.
+    ///
+    /// # Returns
+    ///
+    /// The builder, for chaining.
+    pub fn set_user_dictionary_instance(&mut self, user_dictionary: UserDictionary) -> &mut Self {
+        self.user_dictionary = Some(user_dictionary);
         self
     }
 
@@ -272,20 +365,39 @@ impl CoreTokenizerBuilder {
     /// Appends a character filter identified by `kind` with JSON `args`.
     pub fn append_character_filter(&mut self, kind: &str, args: &Value) -> &mut Self {
         self.inner.append_character_filter(kind, args);
+        self.character_filters.by_name += 1;
+        self
+    }
+
+    /// Appends a character filter that is already made
+    /// ([`CoreCharacterFilter::instance`](crate::CoreCharacterFilter::instance)).
+    /// It runs where it was appended: after the filters appended before it,
+    /// by name or as an object, and before the ones appended after it.
+    ///
+    /// # Arguments
+    ///
+    /// * `filter` - The character filter.
+    ///
+    /// # Returns
+    ///
+    /// The builder, for chaining.
+    pub fn append_character_filter_instance(&mut self, filter: BoxCharacterFilter) -> &mut Self {
+        self.character_filters.push(filter);
         self
     }
 
     /// Appends a token filter identified by `kind` with JSON `args`.
     pub fn append_token_filter(&mut self, kind: &str, args: &Value) -> &mut Self {
         self.inner.append_token_filter(kind, args);
-        self.appended += 1;
+        self.token_filters.by_name += 1;
         self
     }
 
-    /// Appends a token filter that was made in Rust, for a filter that JSON
-    /// arguments cannot describe. It runs where it was appended: after
-    /// the filters appended before it, of either kind, and before the
-    /// ones appended after it.
+    /// Appends a token filter that is already made
+    /// ([`CoreTokenFilter::instance`](crate::CoreTokenFilter::instance), or
+    /// one made in Rust that JSON arguments cannot describe). It runs where
+    /// it was appended: after the filters appended before it, by name or as
+    /// an object, and before the ones appended after it.
     ///
     /// # Arguments
     ///
@@ -295,7 +407,7 @@ impl CoreTokenizerBuilder {
     ///
     /// The builder.
     pub fn append_token_filter_instance(&mut self, filter: BoxTokenFilter) -> &mut Self {
-        self.instances.push((self.appended, filter));
+        self.token_filters.push(filter);
         self
     }
 
@@ -313,10 +425,8 @@ impl CoreTokenizerBuilder {
     /// chunker and a parser.
     #[cfg(feature = "dependency")]
     pub fn append_dependency_filter(&mut self, model: Vec<u8>) -> CoreResult<&mut Self> {
-        use lindera::analysis::token_filter::japanese_dependency::JapaneseDependencyTokenFilter;
-
-        let filter = JapaneseDependencyTokenFilter::from_bytes(model)?;
-        Ok(self.append_token_filter_instance(BoxTokenFilter::from(filter)))
+        let filter = CoreTokenFilter::from_dependency_model(model)?;
+        Ok(self.append_token_filter_instance(filter.instance()))
     }
 
     /// Builds a [`CoreTokenizer`] from the current configuration.
@@ -338,10 +448,10 @@ impl CoreTokenizerBuilder {
     ///
     /// # Arguments
     ///
-    /// * `dictionary` - The system dictionary to use instead of the one
-    ///   [`Self::set_dictionary`] set; `None` loads that one.
+    /// * `dictionary` - The system dictionary to use instead of the one the
+    ///   builder has; `None` takes that one.
     /// * `user_dictionary` - The user dictionary to use instead of the one
-    ///   [`Self::set_user_dictionary`] set; `None` loads that one, if any.
+    ///   the builder has; `None` takes that one, if any.
     ///
     /// # Returns
     ///
@@ -351,17 +461,16 @@ impl CoreTokenizerBuilder {
         dictionary: Option<Dictionary>,
         user_dictionary: Option<UserDictionary>,
     ) -> CoreResult<CoreTokenizer> {
-        let mut tokenizer = self
-            .inner
-            .build_with_dictionaries(dictionary, user_dictionary)?;
-        // The filters of a configuration file come before the ones appended
-        // to this builder, of which `appended` were appended by kind.
-        let first = tokenizer.token_filters.len().saturating_sub(self.appended);
-        for (inserted, (before, filter)) in self.instances.iter().enumerate() {
-            tokenizer
-                .token_filters
-                .insert(first + before + inserted, filter.box_clone());
-        }
+        let mut tokenizer = self.inner.build_with_dictionaries(
+            dictionary.or_else(|| self.dictionary.clone()),
+            user_dictionary.or_else(|| self.user_dictionary.clone()),
+        )?;
+        self.character_filters
+            .insert_into(&mut tokenizer.character_filters, |filter| {
+                filter.box_clone()
+            });
+        self.token_filters
+            .insert_into(&mut tokenizer.token_filters, |filter| filter.box_clone());
         Ok(CoreTokenizer::from_tokenizer(tokenizer))
     }
 }
@@ -1679,19 +1788,119 @@ mod tests {
             let baseline = surfaces(&builder, None, None, "東京スカイツリー");
             assert!(baseline.len() > 1, "fixture assumption: {baseline:?}");
 
+            assert_eq!(
+                surfaces(
+                    &builder,
+                    None,
+                    Some(simple_user_dictionary()),
+                    "東京スカイツリー"
+                ),
+                ["東京スカイツリー"]
+            );
+        }
+
+        /// Loads the user dictionary of the tests, which has
+        /// `東京スカイツリー`.
+        fn simple_user_dictionary() -> UserDictionary {
             let csv = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR"))
                 .join("../resources/user_dict/ipadic_simple_userdic.csv");
-            let user_dictionary = match lindera::dictionary::load_user_dictionary(
+            match lindera::dictionary::load_user_dictionary(
                 csv.to_str().expect("UTF-8 path"),
                 &ipadic().metadata,
             ) {
                 Ok(user_dictionary) => user_dictionary,
                 Err(err) => panic!("failed to load the user dictionary: {err}"),
+            }
+        }
+
+        /// A builder keeps loaded dictionaries for every tokenizer it makes,
+        /// with its other settings, and the dictionary set last counts,
+        /// whether it is loaded or named (#1699).
+        #[test]
+        fn the_dictionary_set_last_counts() {
+            const TEXT: &str = "東京スカイツリー";
+            const MISSING: &str = "/no/such/dictionary";
+            let mut builder = CoreTokenizerBuilder::new().expect("builder");
+            builder
+                .set_dictionary(MISSING)
+                .set_dictionary_instance(ipadic());
+            let baseline = surfaces(&builder, None, None, TEXT);
+            assert!(baseline.len() > 1, "fixture assumption: {baseline:?}");
+
+            builder
+                .set_user_dictionary(MISSING)
+                .set_user_dictionary_instance(simple_user_dictionary());
+            for _ in 0..2 {
+                assert_eq!(surfaces(&builder, None, None, TEXT), [TEXT]);
+            }
+            builder.append_token_filter("length", &serde_json::json!({"max": 1}));
+            assert!(surfaces(&builder, None, None, TEXT).is_empty());
+
+            // A name after a loaded one is read again.
+            builder.set_user_dictionary(MISSING);
+            assert!(builder.build().is_err());
+            builder.set_user_dictionary_instance(simple_user_dictionary());
+            assert!(builder.build().is_ok());
+            builder.set_dictionary(MISSING);
+            assert!(builder.build().is_err());
+            builder.set_dictionary("embedded://ipadic");
+            assert!(builder.build().is_ok());
+        }
+
+        /// Character filters appended as objects run where they were
+        /// appended, after the ones of a configuration file (#1699).
+        #[test]
+        fn a_character_filter_as_an_object_runs_where_it_was_appended() {
+            let directory = tempfile::tempdir().expect("directory");
+            let config = directory.path().join("lindera.yml");
+            std::fs::write(
+                &config,
+                "segmenter:\n  mode: \"normal\"\n  dictionary: \"embedded://ipadic\"\n\
+                 character_filters:\n  - kind: \"mapping\"\n    args:\n      mapping:\n        \
+                 a: \"b\"\n",
+            )
+            .expect("configuration file");
+            let mapping = |from: &str, to: &str| {
+                let mut mapping = serde_json::Map::new();
+                mapping.insert(from.to_string(), serde_json::json!(to));
+                serde_json::json!({ "mapping": mapping })
             };
-            assert_eq!(
-                surfaces(&builder, None, Some(user_dictionary), "東京スカイツリー"),
-                ["東京スカイツリー"]
-            );
+            let object = |from: &str, to: &str| match crate::CoreCharacterFilter::new(
+                "mapping",
+                &mapping(from, to),
+            ) {
+                Ok(filter) => filter.instance(),
+                Err(err) => panic!("failed to make the filter: {err}"),
+            };
+            // Each filter takes what the one before it gave.
+            let mut builder = CoreTokenizerBuilder::from_file(&config).expect("builder");
+            builder
+                .append_character_filter_instance(object("b", "c"))
+                .append_character_filter_instance(object("c", "d"))
+                .append_character_filter("mapping", &mapping("d", "e"))
+                .append_character_filter_instance(object("e", "f"))
+                .append_character_filter("mapping", &mapping("f", "g"))
+                .append_character_filter_instance(object("g", "h"));
+            assert_eq!(surfaces(&builder, None, None, "a"), ["h"]);
+
+            // A list without a value is an empty one, and takes both kinds.
+            std::fs::write(
+                &config,
+                "segmenter:\n  mode: \"normal\"\n  dictionary: \"embedded://ipadic\"\n\
+                 character_filters:\ntoken_filters:\n",
+            )
+            .expect("configuration file");
+            let mut builder = CoreTokenizerBuilder::from_file(&config).expect("builder");
+            let uppercase = match crate::CoreTokenFilter::new("uppercase", &Value::Null) {
+                Ok(filter) => filter.instance(),
+                Err(err) => panic!("failed to make the filter: {err}"),
+            };
+            builder
+                .append_character_filter("mapping", &mapping("a", "b"))
+                .append_character_filter_instance(object("b", "c"))
+                .append_token_filter("lowercase", &serde_json::json!({}))
+                .append_token_filter_instance(uppercase);
+            assert_eq!(surfaces(&builder, None, None, "a"), ["C"]);
         }
 
         /// Builds a user dictionary whose entry has context IDs 60000, far

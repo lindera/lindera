@@ -77,7 +77,7 @@ pub use lindera_dictionary::builder::DictionaryBuilder;
 pub use lindera_dictionary::dictionary::metadata::Metadata;
 pub use lindera_dictionary::dictionary::schema::{FieldDefinition, FieldType, Schema};
 pub use lindera_dictionary::dictionary::{Dictionary, UserDictionary};
-pub use lindera_dictionary::viterbi::{Lattice, WordId};
+pub use lindera_dictionary::viterbi::{Lattice, LexType, WordId};
 
 pub type DictionaryConfig = Value;
 pub type UserDictionaryConfig = Value;
