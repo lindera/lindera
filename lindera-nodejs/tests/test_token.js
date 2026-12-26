@@ -40,6 +40,7 @@ describe(
       assert.strictEqual(typeof token.byteStart, "number");
       assert.strictEqual(typeof token.byteEnd, "number");
       assert.strictEqual(typeof token.position, "number");
+      assert.strictEqual(token.positionLength, 1);
       assert.strictEqual(typeof token.wordId, "number");
       assert.strictEqual(typeof token.isUnknown, "boolean");
 

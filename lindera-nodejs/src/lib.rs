@@ -8,7 +8,7 @@
 //!
 //! - **Dictionary management**: Build, load, and use custom dictionaries
 //! - **Tokenization**: Multiple tokenization modes (normal, decompose)
-//! - **Filters**: Character and token filtering pipeline
+//! - **Filters**: Character and token filters, alone or in the pipeline of a tokenizer
 //! - **Training**: Train custom morphological models (with `train` feature)
 //! - **User dictionaries**: Support for custom user dictionaries
 //! - **TypeScript**: Full type definitions generated automatically
@@ -26,6 +26,7 @@ extern crate napi_derive;
 
 pub mod batch_parts;
 pub mod batch_task;
+pub mod character_filter;
 pub mod dictionary;
 pub mod error;
 mod js;
@@ -33,6 +34,8 @@ pub mod metadata;
 pub mod mode;
 pub mod schema;
 pub mod token;
+mod token_arg;
+pub mod token_filter;
 mod token_objects;
 pub mod tokenizer;
 pub mod util;

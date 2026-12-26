@@ -10,6 +10,43 @@
 export declare const __napiBindingTarget: 'native' | 'wasm32-wasi' | 'wasm32-wasip1'
 
 /**
+ * A character filter on its own.
+ *
+ * It is applied to a text, or appended to a `TokenizerBuilder` in place of
+ * its name. It cannot be changed after it is made, and one filter can be
+ * used for any number of texts and builders.
+ */
+export declare class CharacterFilter {
+  /**
+   * Makes a character filter.
+   *
+   * # Arguments
+   *
+   * * `kind` - Type of character filter, as
+   *   `TokenizerBuilder.appendCharacterFilter` takes it.
+   * * `args` - Optional filter arguments as a JSON-compatible object.
+   *
+   * # Returns
+   *
+   * The filter. Throws for a type that is not a character filter and for
+   * arguments it does not take.
+   */
+  constructor(kind: string, args?: any | undefined | null)
+  /**
+   * Applies the filter to a text.
+   *
+   * # Arguments
+   *
+   * * `text` - The text.
+   *
+   * # Returns
+   *
+   * The filtered text, which corrects offsets to `text`.
+   */
+  apply(text: string): FilteredText
+}
+
+/**
  * A morphological analysis dictionary.
  *
  * Contains the data structures needed for tokenization and morphological analysis.
@@ -303,6 +340,51 @@ export declare class Schema {
 export type JsSchema = Schema
 
 /**
+ * A token filter on its own.
+ *
+ * It is applied to the tokens of a text, or appended to a
+ * `TokenizerBuilder` in place of its name. It cannot be changed after it is
+ * made, and one filter can be used for any number of texts and builders.
+ */
+export declare class TokenFilter {
+  /**
+   * Makes a token filter.
+   *
+   * # Arguments
+   *
+   * * `kind` - Type of token filter, as
+   *   `TokenizerBuilder.appendTokenFilter` takes it.
+   * * `args` - Optional filter arguments as a JSON-compatible object.
+   *
+   * # Returns
+   *
+   * The filter. Throws for a type that is not a token filter, for
+   * arguments it does not take, and for a file it cannot read, such as a
+   * dependency model.
+   */
+  constructor(kind: string, args?: any | undefined | null)
+  /**
+   * Applies the filter to the tokens of a text.
+   *
+   * # Arguments
+   *
+   * * `tokens` - The tokens, of a tokenizer or made by a program, in the
+   *   order of the text. They stay as they are.
+   * * `dictionary` - The `Dictionary` of the tokens. The filter reads its
+   *   schema, which names the details of a token, and its name; it does
+   *   not look a word up.
+   *
+   * # Returns
+   *
+   * The filtered tokens, as new objects. Throws for a token whose field is
+   * missing or has a wrong value, with a message that names the field, for
+   * a token that ends before its start or has the position length 0, and
+   * for tokens the filter refuses.
+   */
+  apply(tokens: Array<TokenInit>, dictionary: Dictionary): Array<Token>
+}
+
+/**
  * Tokenizer for performing morphological analysis.
  *
  * The tokenizer processes text and returns tokens with their morphological features.
@@ -513,7 +595,20 @@ export declare class TokenizerBuilder {
   /** Creates a new TokenizerBuilder with default configuration. */
   constructor()
   /**
-   * Loads configuration from a JSON file.
+   * Loads configuration from a file.
+   *
+   * # Arguments
+   *
+   * * `file_path` - Path to the configuration file.
+   *
+   * # Returns
+   *
+   * A new TokenizerBuilder with the loaded configuration.
+   */
+  static fromFile(filePath: string): TokenizerBuilder
+  /**
+   * Loads configuration from a file, as `TokenizerBuilder.fromFile`
+   * does, which needs no builder. This one is not changed.
    *
    * # Arguments
    *
@@ -538,29 +633,32 @@ export declare class TokenizerBuilder {
    */
   setMode(mode: Mode): this
   /**
-   * Sets the dictionary path or URI.
+   * Sets the dictionary, in place of the one set before.
    *
    * # Arguments
    *
-   * * `path` - Path to the dictionary directory or embedded URI (e.g. "embedded://ipadic").
+   * * `path` - Path to the dictionary directory or embedded URI (e.g.
+   *   "embedded://ipadic"), or a loaded `Dictionary`.
    *
    * # Returns
    *
-   * The builder itself (`this`), enabling method chaining.
+   * The builder itself (`this`), enabling method chaining. Throws for
+   * another value.
    */
-  setDictionary(path: string): this
+  setDictionary(path: string | Dictionary): this
   /**
-   * Sets the user dictionary URI.
+   * Sets the user dictionary, in place of the one set before.
    *
    * # Arguments
    *
-   * * `uri` - URI to the user dictionary.
+   * * `uri` - URI to the user dictionary, or a loaded `UserDictionary`.
    *
    * # Returns
    *
-   * The builder itself (`this`), enabling method chaining.
+   * The builder itself (`this`), enabling method chaining. Throws for
+   * another value.
    */
-  setUserDictionary(uri: string): this
+  setUserDictionary(uri: string | UserDictionary): this
   /**
    * Sets whether to keep whitespace in tokenization results.
    *
@@ -647,31 +745,37 @@ export declare class TokenizerBuilder {
    *
    * # Arguments
    *
-   * * `kind` - Type of character filter to add (e.g. "unicode_normalize", "mapping").
-   * * `args` - Optional filter arguments as a JSON-compatible object.
+   * * `kind` - Type of character filter to add (e.g. "unicode_normalize",
+   *   "mapping"), or a `CharacterFilter`.
+   * * `args` - Optional filter arguments as a JSON-compatible object,
+   *   only with a type.
    *
    * # Returns
    *
    * The builder itself (`this`), enabling method chaining. Throws when
    * `args` nests more than 128 levels deep (a value that contains itself
-   * always does).
+   * always does), for another `kind`, and for `args` next to a
+   * `CharacterFilter`.
    */
-  appendCharacterFilter(kind: string, args?: any | undefined | null): this
+  appendCharacterFilter(kind: string | CharacterFilter, args?: any | undefined | null): this
   /**
    * Appends a token filter to the postprocessing pipeline.
    *
    * # Arguments
    *
-   * * `kind` - Type of token filter to add (e.g. "lowercase", "japanese_stop_tags").
-   * * `args` - Optional filter arguments as a JSON-compatible object.
+   * * `kind` - Type of token filter to add (e.g. "lowercase",
+   *   "japanese_stop_tags"), or a `TokenFilter`.
+   * * `args` - Optional filter arguments as a JSON-compatible object,
+   *   only with a type.
    *
    * # Returns
    *
    * The builder itself (`this`), enabling method chaining. Throws when
    * `args` nests more than 128 levels deep (a value that contains itself
-   * always does).
+   * always does), for another `kind`, and for `args` next to a
+   * `TokenFilter`.
    */
-  appendTokenFilter(kind: string, args?: any | undefined | null): this
+  appendTokenFilter(kind: string | TokenFilter, args?: any | undefined | null): this
   /**
    * Builds the tokenizer with the configured settings.
    *
@@ -771,6 +875,28 @@ export interface ExportOptions {
   output: string
   /** Optional path to a base metadata.json file. */
   metadata?: string
+}
+
+/** What a character filter made of a text, with the offsets of that text. */
+export interface FilteredText {
+  /** The filtered text. */
+  text: string
+  /**
+   * Corrects an offset, such as `byteStart` or `byteEnd` of a token of
+   * the filtered text.
+   *
+   * # Arguments
+   *
+   * * `offset` - An offset in the filtered text, in bytes of UTF-8. One
+   *   past the end is taken as the end.
+   *
+   * # Returns
+   *
+   * The offset in the text before the filter, in bytes of UTF-8. Throws,
+   * with code `InvalidArg`, for a number that is not an integer of 0 or
+   * more.
+   */
+  correctOffset: (offset: number) => number
 }
 
 /**
@@ -939,6 +1065,11 @@ export interface Token {
   byteEnd: number
   /** Position index of the token. */
   position: number
+  /**
+   * Number of positions the token spans: 1, or more for a token that a
+   * token filter made of several.
+   */
+  positionLength: number
   /** Word ID in the dictionary. */
   wordId: number
   /** Whether this token is an unknown word. */
@@ -976,6 +1107,41 @@ export interface TokenDependency {
    * where there was nothing to decide.
    */
   score: number
+}
+
+/**
+ * A token that a program gives to `TokenFilter.apply`: a `Token`, or an
+ * object with the fields of one, of which those that have a default can be
+ * left out.
+ */
+export interface TokenInit {
+  /** Surface form of the token. */
+  surface: string
+  /** Start byte position in the text. */
+  byteStart: number
+  /** End byte position in the text. */
+  byteEnd: number
+  /** Position index of the token. */
+  position: number
+  /** Number of positions the token spans, 1 or more. The default is 1. */
+  positionLength?: number
+  /**
+   * Word ID in the dictionary. The default is 0. No filter looks a word
+   * up with it.
+   */
+  wordId?: number
+  /** Whether this token is an unknown word. The default is `false`. */
+  isUnknown?: boolean
+  /**
+   * Morphological details of the token, in the order of the schema of
+   * the dictionary. The default is none.
+   */
+  details?: Array<string>
+  /**
+   * The bunsetsu of the token and its head, for a filter that reads what
+   * `japanese_dependency` wrote. The default is none.
+   */
+  dependency?: TokenDependency
 }
 
 /**

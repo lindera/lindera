@@ -161,3 +161,56 @@ In this pipeline:
 3. `japanese_base_form` converts inflected tokens to base form
 4. `japanese_stop_tags` removes particles, auxiliary verbs, and punctuation
 5. `lowercase` normalizes alphabetic characters to lowercase
+
+## Filters on Their Own
+
+A filter is also an object: a [`CharacterFilter`](./tokenizer_api.md#characterfilter) or a [`TokenFilter`](./tokenizer_api.md#tokenfilter). It takes the same name and arguments as the methods of the builder, and can be applied without them:
+
+```javascript
+const { CharacterFilter, TokenFilter, Tokenizer, loadDictionary } = require("lindera");
+
+const dictionary = loadDictionary("embedded://ipadic");
+const normalize = new CharacterFilter("unicode_normalize", { kind: "nfkc" });
+const baseForm = new TokenFilter("japanese_base_form");
+const stopTags = new TokenFilter("japanese_stop_tags", {
+  tags: ["助詞,連体化", "助詞,格助詞,一般", "助動詞", "記号,句点"],
+});
+
+const text = "㍿リンデラの本を読んだ。";
+const filtered = normalize.apply(text);
+let tokens = new Tokenizer(dictionary).tokenize(filtered.text);
+tokens = baseForm.apply(tokens, dictionary);
+tokens = stopTags.apply(tokens, dictionary);
+
+const original = Buffer.from(text);
+for (const token of tokens) {
+  const start = filtered.correctOffset(token.byteStart);
+  const end = filtered.correctOffset(token.byteEnd);
+  console.log(`${token.surface}\t${start}-${end}\t${original.subarray(start, end)}`);
+}
+```
+
+```text
+株式会社	0-3	㍿
+リンデラ	3-15	リンデラ
+本	18-21	本
+読む	24-30	読ん
+```
+
+`correctOffset` gives the offset in the text before the filter: the offsets of the tokens are those of `filtered.text`, where `㍿` has become `株式会社`. Correct them after the token filters, and, with several character filters, by the last one first.
+
+The same objects go into a `TokenizerBuilder`, next to filters given by their names. The tokenizer applies them in that order and corrects the offsets, so it gives the tokens above, with the offsets of the original text:
+
+```javascript
+const { TokenizerBuilder } = require("lindera");
+
+const tokenizer = new TokenizerBuilder()
+  .setDictionary(dictionary)
+  .appendCharacterFilter(normalize)
+  .appendTokenFilter(baseForm)
+  .appendTokenFilter(stopTags)
+  .build();
+tokens = tokenizer.tokenize(text);
+```
+
+One filter can be used any number of times and in several builders. Each worker makes its own filters, as it makes its own tokenizer: a filter cannot be sent to another thread. Tokens can.

@@ -19,12 +19,16 @@ use crate::batch_parts::BatchValue;
 use crate::batch_task::{
     NbestArgs, TokenizeBatchTask, TokenizeNbestBatchTask, TokenizeSurfacesBatchTask,
 };
+use crate::character_filter::CharacterFilter;
 use crate::dictionary::{JsDictionary, JsUserDictionary};
 use crate::error::to_napi_error;
 use crate::mode::Mode;
 use crate::token::surfaces_from_views;
+use crate::token_filter::TokenFilter;
 use crate::token_objects;
-use crate::util::{JsonArg, integer_arg, js_value_to_serde_value, optional_integer_arg};
+use crate::util::{
+    JsonArg, NameOr, integer_arg, js_value_to_serde_value, no_filter_args, optional_integer_arg,
+};
 
 /// Builder for creating a Tokenizer with custom configuration.
 ///
@@ -44,7 +48,7 @@ impl JsTokenizerBuilder {
         Ok(Self { inner })
     }
 
-    /// Loads configuration from a JSON file.
+    /// Loads configuration from a file.
     ///
     /// # Arguments
     ///
@@ -54,10 +58,25 @@ impl JsTokenizerBuilder {
     ///
     /// A new TokenizerBuilder with the loaded configuration.
     #[napi(catch_unwind)]
-    pub fn from_file(&self, file_path: String) -> napi::Result<JsTokenizerBuilder> {
+    pub fn from_file(file_path: String) -> napi::Result<JsTokenizerBuilder> {
         let inner =
             CoreTokenizerBuilder::from_file(Path::new(&file_path)).map_err(to_napi_error)?;
         Ok(JsTokenizerBuilder { inner })
+    }
+
+    /// Loads configuration from a file, as `TokenizerBuilder.fromFile`
+    /// does, which needs no builder. This one is not changed.
+    ///
+    /// # Arguments
+    ///
+    /// * `file_path` - Path to the configuration file.
+    ///
+    /// # Returns
+    ///
+    /// A new TokenizerBuilder with the loaded configuration.
+    #[napi(js_name = "fromFile", catch_unwind)]
+    pub fn from_file_of_instance(&self, file_path: String) -> napi::Result<JsTokenizerBuilder> {
+        Self::from_file(file_path)
     }
 
     /// Sets the tokenization mode.
@@ -76,33 +95,52 @@ impl JsTokenizerBuilder {
         self
     }
 
-    /// Sets the dictionary path or URI.
+    /// Sets the dictionary, in place of the one set before.
     ///
     /// # Arguments
     ///
-    /// * `path` - Path to the dictionary directory or embedded URI (e.g. "embedded://ipadic").
+    /// * `path` - Path to the dictionary directory or embedded URI (e.g.
+    ///   "embedded://ipadic"), or a loaded `Dictionary`.
     ///
     /// # Returns
     ///
-    /// The builder itself (`this`), enabling method chaining.
+    /// The builder itself (`this`), enabling method chaining. Throws for
+    /// another value.
     #[napi(catch_unwind)]
-    pub fn set_dictionary(&mut self, path: String) -> &Self {
-        self.inner.set_dictionary(&path);
+    pub fn set_dictionary(
+        &mut self,
+        #[napi(ts_arg_type = "string | Dictionary")] path: NameOr<JsDictionary>,
+    ) -> &Self {
+        match path {
+            NameOr::Name(path) => self.inner.set_dictionary(&path),
+            NameOr::Object(dictionary) => {
+                self.inner.set_dictionary_instance(dictionary.inner.clone())
+            }
+        };
         self
     }
 
-    /// Sets the user dictionary URI.
+    /// Sets the user dictionary, in place of the one set before.
     ///
     /// # Arguments
     ///
-    /// * `uri` - URI to the user dictionary.
+    /// * `uri` - URI to the user dictionary, or a loaded `UserDictionary`.
     ///
     /// # Returns
     ///
-    /// The builder itself (`this`), enabling method chaining.
+    /// The builder itself (`this`), enabling method chaining. Throws for
+    /// another value.
     #[napi(catch_unwind)]
-    pub fn set_user_dictionary(&mut self, uri: String) -> &Self {
-        self.inner.set_user_dictionary(&uri);
+    pub fn set_user_dictionary(
+        &mut self,
+        #[napi(ts_arg_type = "string | UserDictionary")] uri: NameOr<JsUserDictionary>,
+    ) -> &Self {
+        match uri {
+            NameOr::Name(uri) => self.inner.set_user_dictionary(&uri),
+            NameOr::Object(user_dictionary) => self
+                .inner
+                .set_user_dictionary_instance(user_dictionary.inner.clone()),
+        };
         self
     }
 
@@ -217,46 +255,70 @@ impl JsTokenizerBuilder {
     ///
     /// # Arguments
     ///
-    /// * `kind` - Type of character filter to add (e.g. "unicode_normalize", "mapping").
-    /// * `args` - Optional filter arguments as a JSON-compatible object.
+    /// * `kind` - Type of character filter to add (e.g. "unicode_normalize",
+    ///   "mapping"), or a `CharacterFilter`.
+    /// * `args` - Optional filter arguments as a JSON-compatible object,
+    ///   only with a type.
     ///
     /// # Returns
     ///
     /// The builder itself (`this`), enabling method chaining. Throws when
     /// `args` nests more than 128 levels deep (a value that contains itself
-    /// always does).
+    /// always does), for another `kind`, and for `args` next to a
+    /// `CharacterFilter`.
     #[napi(catch_unwind)]
     pub fn append_character_filter(
         &mut self,
-        kind: String,
+        #[napi(ts_arg_type = "string | CharacterFilter")] kind: NameOr<CharacterFilter>,
         #[napi(ts_arg_type = "any | undefined | null")] args: Option<JsonArg>,
-    ) -> &Self {
-        let filter_args = js_value_to_serde_value(args.map(|args| args.0));
-        self.inner.append_character_filter(&kind, &filter_args);
-        self
+    ) -> napi::Result<&Self> {
+        match kind {
+            NameOr::Name(kind) => {
+                let args = js_value_to_serde_value(args.map(|args| args.0));
+                self.inner.append_character_filter(&kind, &args);
+            }
+            NameOr::Object(filter) => {
+                no_filter_args(args.as_ref())?;
+                self.inner
+                    .append_character_filter_instance(filter.inner.instance());
+            }
+        }
+        Ok(self)
     }
 
     /// Appends a token filter to the postprocessing pipeline.
     ///
     /// # Arguments
     ///
-    /// * `kind` - Type of token filter to add (e.g. "lowercase", "japanese_stop_tags").
-    /// * `args` - Optional filter arguments as a JSON-compatible object.
+    /// * `kind` - Type of token filter to add (e.g. "lowercase",
+    ///   "japanese_stop_tags"), or a `TokenFilter`.
+    /// * `args` - Optional filter arguments as a JSON-compatible object,
+    ///   only with a type.
     ///
     /// # Returns
     ///
     /// The builder itself (`this`), enabling method chaining. Throws when
     /// `args` nests more than 128 levels deep (a value that contains itself
-    /// always does).
+    /// always does), for another `kind`, and for `args` next to a
+    /// `TokenFilter`.
     #[napi(catch_unwind)]
     pub fn append_token_filter(
         &mut self,
-        kind: String,
+        #[napi(ts_arg_type = "string | TokenFilter")] kind: NameOr<TokenFilter>,
         #[napi(ts_arg_type = "any | undefined | null")] args: Option<JsonArg>,
-    ) -> &Self {
-        let filter_args = js_value_to_serde_value(args.map(|args| args.0));
-        self.inner.append_token_filter(&kind, &filter_args);
-        self
+    ) -> napi::Result<&Self> {
+        match kind {
+            NameOr::Name(kind) => {
+                let args = js_value_to_serde_value(args.map(|args| args.0));
+                self.inner.append_token_filter(&kind, &args);
+            }
+            NameOr::Object(filter) => {
+                no_filter_args(args.as_ref())?;
+                self.inner
+                    .append_token_filter_instance(filter.inner.instance());
+            }
+        }
+        Ok(self)
     }
 
     /// Builds the tokenizer with the configured settings.

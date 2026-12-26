@@ -193,6 +193,36 @@ const tokenizer = builder.build();
 const tokens = tokenizer.tokenize("コーヒーショップ");
 ```
 
+### Using Filters on Their Own
+
+A filter is also an object, which can be applied without a tokenizer and appended to a builder:
+
+```javascript
+const {
+  CharacterFilter,
+  TokenFilter,
+  Tokenizer,
+  TokenizerBuilder,
+  loadDictionary,
+} = require("lindera");
+
+const dictionary = loadDictionary("/path/to/lindera-ipadic");
+const normalize = new CharacterFilter("unicode_normalize", { kind: "nfkc" });
+const stopTags = new TokenFilter("japanese_stop_tags", { tags: ["助詞,係助詞"] });
+
+// One by one
+const { text, correctOffset } = normalize.apply("㍿は本を読んだ。");
+const tokens = stopTags.apply(new Tokenizer(dictionary).tokenize(text), dictionary);
+console.log(correctOffset(tokens[0].byteEnd)); // 3: the end of ㍿ in the text before the filter
+
+// In a tokenizer
+const tokenizer = new TokenizerBuilder()
+  .setDictionary(dictionary)
+  .appendCharacterFilter(normalize)
+  .appendTokenFilter(stopTags)
+  .build();
+```
+
 ### Working with Metadata
 
 ```javascript
@@ -248,6 +278,7 @@ See `examples/` directory for comprehensive examples including:
 
 - `tokenize.js`: Basic tokenization
 - `tokenize_with_filters.js`: Using character and token filters
+- `tokenize_with_filter_objects.js`: Using filters on their own, and together in a tokenizer
 - `tokenize_with_userdict.js`: Custom user dictionary
 - `train_and_export.js`: Train and export custom dictionaries (requires `train` feature)
 - `tokenize_with_decompose.js`: Decompose mode tokenization
@@ -333,12 +364,16 @@ See `examples/train_and_export.js` for a complete example.
 - `Mode`: Tokenization mode, normal or decompose with a `Penalty`
 - `Dictionary`: A loaded system dictionary
 - `UserDictionary`: A loaded user dictionary
+- `CharacterFilter`: A text preprocessing filter
+- `TokenFilter`: A token post-processing filter
 - `Metadata`: Dictionary metadata and configuration
 - `Schema`: Dictionary schema definition
 
 ### Core Types
 
 - `Token`: A plain object with text, position, and linguistic features
+- `TokenInit`: A plain object a program gives to a `TokenFilter` as a token; every `Token` is one
+- `FilteredText`: A plain object with the text a character filter made, and a function that corrects offsets to the text before it
 - `NbestResult`: A plain object holding one N-best candidate (`tokens` and `cost`)
 
 ### Training Functions (requires `train` feature)

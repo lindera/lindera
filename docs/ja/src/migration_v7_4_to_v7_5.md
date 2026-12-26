@@ -7,6 +7,7 @@
 | 変更 | 影響を受けるもの | すること |
 | --- | --- | --- |
 | **Python の `Token.to_dict()` に、キー `position_length` が増えた** | dict の全体を比べる Python のコードや、決まったキーしか受け取らないところに dict を書き出すコード | このキーがあるものとして扱うか、dict から取り除く |
+| **Node.js のトークンに、プロパティ `positionLength` が増えた** | トークンの全体を比べる Node.js のコードや、決まったプロパティしか受け取らないところにトークンを書き出すコード。`Token` を作る TypeScript のコード | このプロパティがあるものとして扱うか、トークンから取り除く |
 | **値の無いフィルターのリストにも、プログラムがフィルターを追加できる** | `character_filters:` や `token_filters:` の後に何も書いていない設定ファイルを読み込み、そのビルダーに名前でフィルターを追加するプログラム | トークンをこれまでと同じにするなら、フィルターを追加する呼び出しを消す |
 
 ## Python
@@ -20,6 +21,20 @@
 `TokenizerBuilder.from_file(path)` を、クラスから直接呼べるようになりました。`TokenizerBuilder().from_file(path)` もこれまでどおり動きます。
 
 新しいオブジェクトについては、[フィルタを単独で使う](./lindera-python/text_processing_pipeline.md#フィルタを単独で使う)を見てください。
+
+## Node.js
+
+トークンに、プロパティ `positionLength` が加わりました（[#1701](https://github.com/lindera/lindera/issues/1701)）。トークンが占める位置の数で、トークンフィルターが複数のトークンから作ったトークンでは 2 以上になります。
+
+| v7.4 | v7.5 |
+| --- | --- |
+| `{ surface: '東京', byteStart: 0, byteEnd: 6, position: 0, wordId: 250026, ... }` | `{ surface: '東京', byteStart: 0, byteEnd: 6, position: 0, positionLength: 1, wordId: 250026, ... }` |
+
+TypeScript では、型 `Token` のオブジェクトリテラルにもこのプロパティが要ります。プログラムが作るトークンには、`surface`、`byteStart`、`byteEnd`、`position` だけが必須の型 `TokenInit` を使えます。
+
+`TokenizerBuilder.fromFile(path)` を、クラスから直接呼べるようになりました。`new TokenizerBuilder().fromFile(path)` もこれまでどおり動きます。
+
+新しいオブジェクトについては、[フィルタを単独で使う](./lindera-nodejs/text_processing_pipeline.md#フィルタを単独で使う)を見てください。
 
 ## 値の無いフィルターのリスト
 

@@ -7,6 +7,8 @@ describe("Module structure", () => {
   it("should export core classes", () => {
     assert.strictEqual(typeof lindera.TokenizerBuilder, "function");
     assert.strictEqual(typeof lindera.Tokenizer, "function");
+    assert.strictEqual(typeof lindera.CharacterFilter, "function");
+    assert.strictEqual(typeof lindera.TokenFilter, "function");
     assert.strictEqual(typeof lindera.Schema, "function");
     assert.strictEqual(typeof lindera.Metadata, "function");
   });
