@@ -865,12 +865,18 @@ pub(crate) fn correct_offsets(
     if offset_mappings.is_empty() {
         return;
     }
-    for token in tokens.iter_mut() {
-        // Apply corrections in reverse order to undo the transformations.
-        for mapping in offset_mappings.iter().rev() {
-            token.byte_start = mapping.correct_offset(token.byte_start, final_text_len);
-            token.byte_end = mapping.correct_offset(token.byte_end, final_text_len);
+    // Apply corrections in reverse order to undo the transformations. The
+    // offsets a mapping corrects are positions in the text its own filter
+    // wrote, so its length is what bounds them: the fully filtered text for
+    // the last filter only, and for each one before it the text that the
+    // next filter read (#1697).
+    let mut text_len = final_text_len;
+    for mapping in offset_mappings.iter().rev() {
+        for token in tokens.iter_mut() {
+            token.byte_start = mapping.correct_offset(token.byte_start, text_len);
+            token.byte_end = mapping.correct_offset(token.byte_end, text_len);
         }
+        text_len = mapping.original_len(text_len);
     }
 }
 

@@ -358,9 +358,14 @@ mod tests {
         use lindera_segmenter::dictionary::load_dictionary;
         use lindera_segmenter::mode::Mode;
         use lindera_segmenter::segmenter::Segmenter;
+        use lindera_segmenter::token::Token;
 
         use crate::character_filter::BoxCharacterFilter;
         use crate::character_filter::mapping::MappingCharacterFilter;
+        use crate::character_filter::regex::RegexCharacterFilter;
+        use crate::character_filter::unicode_normalize::{
+            UnicodeNormalizeCharacterFilter, UnicodeNormalizeKind,
+        };
         use crate::token_filter::BoxTokenFilter;
         use crate::token_filter::lowercase::LowercaseTokenFilter;
         use crate::tokenizer::Tokenizer;
@@ -526,6 +531,107 @@ mod tests {
                 tokens.iter().map(|t| t.surface.to_string()).collect()
             };
             assert_eq!(before, after_shrink, "output changed after shrink_to()");
+        }
+
+        /// The surface of each token and the range of `text` it covers.
+        fn ranges(text: &str, tokens: &[Token<'_>]) -> Vec<(String, String)> {
+            tokens
+                .iter()
+                .map(|token| {
+                    let range = text.get(token.byte_start..token.byte_end);
+                    (
+                        token.surface.to_string(),
+                        range.unwrap_or("(not a range of the text)").to_string(),
+                    )
+                })
+                .collect()
+        }
+
+        /// Offsets come back to the original text through every character
+        /// filter, when a later filter makes the text shorter than the one
+        /// an earlier filter changed near its end (#1697), and when it makes
+        /// it longer.
+        #[test]
+        fn test_offsets_through_stacked_character_filters() {
+            let nfkc = || {
+                BoxCharacterFilter::from(UnicodeNormalizeCharacterFilter::new(
+                    UnicodeNormalizeKind::NFKC,
+                ))
+            };
+            let without_spaces =
+                || BoxCharacterFilter::from(RegexCharacterFilter::new(r"\s+", "").unwrap());
+            let mapping = |from: &str, to: &str| {
+                let mapping = HashMap::from([(from.to_string(), to.to_string())]);
+                BoxCharacterFilter::from(MappingCharacterFilter::new(mapping).unwrap())
+            };
+
+            // A removed space belongs to the token after it.
+            let spaced = "東 京 都 の １２３";
+            let spaced_ranges = vec![
+                ("東京", "東 京"),
+                ("都", " 都"),
+                ("の", " の"),
+                ("123", " １２３"),
+            ];
+            let cases = [
+                (
+                    "the last filter shortens the text",
+                    spaced,
+                    vec![nfkc(), without_spaces()],
+                    spaced_ranges.clone(),
+                ),
+                (
+                    "the first filter shortens the text",
+                    spaced,
+                    vec![without_spaces(), nfkc()],
+                    spaced_ranges,
+                ),
+                (
+                    "two later filters shorten the text",
+                    "東京特許許可局長官室です1",
+                    vec![
+                        mapping("1", "１"),
+                        mapping("東京特許許可局長官室", "東"),
+                        mapping("です", "だ"),
+                    ],
+                    vec![("東", "東京特許許可局長官室"), ("だ", "です"), ("１", "1")],
+                ),
+                (
+                    "the last filter lengthens the text",
+                    "京です1",
+                    vec![mapping("1", "１"), mapping("京", "東京")],
+                    vec![("東京", "京"), ("です", "です"), ("１", "1")],
+                ),
+            ];
+
+            let mut wrong = Vec::new();
+            for (case, text, filters, expected) in cases {
+                let expected: Vec<(String, String)> = expected
+                    .into_iter()
+                    .map(|(surface, range)| (surface.to_string(), range.to_string()))
+                    .collect();
+                let mut tokenizer = ipadic_tokenizer(false);
+                tokenizer.character_filters = filters;
+                let mut worker = tokenizer.new_worker();
+
+                let mut check = |caller: &str, tokens: &[Token<'_>]| {
+                    let actual = ranges(text, tokens);
+                    if actual != expected {
+                        wrong.push(format!("{case}, {caller}: {actual:?}"));
+                    }
+                };
+                check("Tokenizer::tokenize", &tokenizer.tokenize(text).unwrap());
+                check(
+                    "Tokenizer::tokenize_nbest",
+                    &tokenizer.tokenize_nbest(text, 1, false, None).unwrap()[0].0,
+                );
+                check("AnalysisWorker::tokenize", &worker.tokenize(text).unwrap());
+                check(
+                    "AnalysisWorker::tokenize_nbest",
+                    &worker.tokenize_nbest(text, 1, false, None).unwrap()[0].0,
+                );
+            }
+            assert!(wrong.is_empty(), "wrong ranges:\n{}", wrong.join("\n"));
         }
     }
 }
