@@ -239,7 +239,7 @@
 <h4 id="lindera-cli"><a class="header" href="#lindera-cli"><code>lindera-cli</code></a></h4>
 <p>トークナイズ、辞書学習、エクスポート、ビルドのためのコマンドラインインターフェースです。デフォルトで <code>train</code> feature が有効です。</p>
 <h4 id="lindera-binding"><a class="header" href="#lindera-binding"><code>lindera-binding</code></a></h4>
-<p>C の API（<code>lindera-c</code>）と、5つの言語バインディング（<code>lindera-python</code>、<code>lindera-nodejs</code>、<code>lindera-ruby</code>、<code>lindera-php</code>、<code>lindera-wasm</code>）すべてが共有するFFI非依存のヘルパーです。各バインディングがそれぞれの言語のネイティブAPIでラップするコアのトークナイザー・スキーマ・メタデータ層と、C の API が呼び出す辞書の学習（feature は <code>train</code>）を提供します。<code>lindera</code> ファサードに依存します。</p>
+<p>C の API（<code>lindera-c</code>）と、5つの言語バインディング（<code>lindera-python</code>、<code>lindera-nodejs</code>、<code>lindera-ruby</code>、<code>lindera-php</code>、<code>lindera-wasm</code>）すべてが共有するFFI非依存のヘルパーです。各バインディングがそれぞれの言語のネイティブAPIでラップするコアのトークナイザー・スキーマ・メタデータ層と、単独で適用できるオブジェクトとしての文字フィルターとトークンフィルター（テストの例は <code>tests/filter_cases.json</code>）と、C の API が呼び出す辞書の学習（feature は <code>train</code>）を提供します。<code>lindera</code> ファサードに依存します。</p>
 <h3 id="辞書クレート"><a class="header" href="#辞書クレート">辞書クレート</a></h3>
 <p>各辞書クレートには、特定の言語と辞書ソースのビルド済み辞書データが含まれます。</p>
 <div class="table-wrapper"><table><thead><tr><th>クレート</th><th>言語</th><th>辞書ソース</th></tr></thead><tbody>
