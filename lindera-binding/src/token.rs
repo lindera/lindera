@@ -1,5 +1,33 @@
 use lindera::token::{BunsetsuRole, Token, TokenDependency};
 
+use crate::error::{CoreError, CoreResult};
+
+/// The role of a token in its bunsetsu, from the name
+/// [`DependencyView::role`] gives.
+///
+/// # Arguments
+///
+/// * `name` - `head`, `function`, `head_function` or `other`.
+///
+/// # Returns
+///
+/// The role, or an invalid-argument error for another name.
+pub fn parse_role(name: &str) -> CoreResult<BunsetsuRole> {
+    [
+        BunsetsuRole::Head,
+        BunsetsuRole::Function,
+        BunsetsuRole::HeadAndFunction,
+        BunsetsuRole::Other,
+    ]
+    .into_iter()
+    .find(|role| role.as_str() == name)
+    .ok_or_else(|| {
+        CoreError::invalid_argument(format!(
+            "role must be \"head\", \"function\", \"head_function\" or \"other\", got {name:?}"
+        ))
+    })
+}
+
 /// FFI-independent view of a [`lindera::token::TokenDependency`]: the
 /// bunsetsu of a token and what that bunsetsu depends on, which the token
 /// filter `japanese_dependency` writes.
@@ -126,12 +154,11 @@ impl TokenView {
         }
     }
 
-    /// A view of a surface and details given as strings, for views that do
-    /// not come from a token (the tests of the bindings, which rebuild
-    /// views from what a binding gives). The other fields take their
-    /// defaults, which the caller sets afterwards: the byte offsets `0` and
-    /// the length of the surface, the position `0`, one position, the word
-    /// ID `0`, a known word and no dependency.
+    /// A view of a surface and details given as strings, for a token that a
+    /// program makes (#1699). The other fields take their defaults, which
+    /// the caller sets afterwards: the byte offsets `0` and the length of
+    /// the surface, the position `0`, one position, the word ID `0`, a known
+    /// word and no dependency.
     ///
     /// # Arguments
     ///
@@ -304,6 +331,26 @@ mod tests {
         );
         assert_eq!((view.word_id, view.is_unknown), (0, false));
         assert!(view.dependency.is_none());
+    }
+
+    #[test]
+    fn a_role_is_read_from_the_name_it_gives() {
+        for role in [
+            BunsetsuRole::Head,
+            BunsetsuRole::Function,
+            BunsetsuRole::HeadAndFunction,
+            BunsetsuRole::Other,
+        ] {
+            assert_eq!(parse_role(role.as_str()), Ok(role));
+        }
+        for name in ["", "Head", "tail"] {
+            let error = match parse_role(name) {
+                Ok(role) => panic!("{name:?} was read as {role:?}"),
+                Err(error) => error,
+            };
+            assert_eq!(error.kind(), crate::ErrorKind::InvalidArgument);
+            assert!(error.message().contains(&format!("got {name:?}")));
+        }
     }
 
     #[test]

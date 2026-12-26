@@ -77,17 +77,19 @@ fn empty_config() -> Value {
 }
 
 /// Ensures that the configuration contains the required keys with default values if absent.
+///
+/// A list of filters that is not a list is taken as an empty one: a key
+/// without a value (`character_filters:` alone) is `null` in YAML, and a
+/// filter appended to it would be dropped without a word (#1699).
 fn ensure_keys(mut config: Value) -> Value {
     if config.get("segmenter").is_none() {
         config["segmenter"] = json!({});
     }
 
-    if config.get("character_filters").is_none() {
-        config["character_filters"] = json!([]);
-    }
-
-    if config.get("token_filters").is_none() {
-        config["token_filters"] = json!([]);
+    for filters in ["character_filters", "token_filters"] {
+        if !config[filters].is_array() {
+            config[filters] = json!([]);
+        }
     }
 
     config
@@ -925,6 +927,31 @@ mod tests {
     use serde_json::json;
 
     use super::TokenizerBuilder;
+
+    /// A configuration whose list of filters is missing, without a value or
+    /// not a list takes the filters appended to it (#1699).
+    #[test]
+    fn a_configuration_without_filters_takes_the_appended_ones() {
+        for config in [
+            json!({}),
+            json!({"character_filters": null, "token_filters": null}),
+            json!({"character_filters": [], "token_filters": []}),
+            json!({"character_filters": {}, "token_filters": "lowercase"}),
+        ] {
+            let mut builder = TokenizerBuilder::from_config(config.clone()).unwrap();
+            builder
+                .append_character_filter("unicode_normalize", &json!({"kind": "nfkc"}))
+                .append_token_filter("lowercase", &json!({}));
+            for (filters, kind) in [
+                ("character_filters", "unicode_normalize"),
+                ("token_filters", "lowercase"),
+            ] {
+                let list = builder.config[filters].as_array().unwrap();
+                assert_eq!(list.len(), 1, "{config}");
+                assert_eq!(list[0]["kind"], kind, "{config}");
+            }
+        }
+    }
 
     /// `LINDERA_CONFIG_FILE` names the configuration file, without a
     /// warning (#1304).
