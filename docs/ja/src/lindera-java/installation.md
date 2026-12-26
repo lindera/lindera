@@ -50,7 +50,7 @@ jar は次のプラットフォームのネイティブライブラリを持ち�
 | Windows の x86_64 | `dev/lindera/native/windows-x86_64/` | `lindera_java.dll` |
 | Windows の arm64 | `dev/lindera/native/windows-aarch64/` | `lindera_java.dll` |
 
-Windows の arm64 のライブラリは jar に入っていますが、Lindera のテストでは動かしていません。musl（Alpine Linux）と Android のライブラリは jar にありません。そこでは、ソースからビルドしたライブラリを使います（下記）。
+Windows の arm64 のライブラリは jar に入っていますが、Lindera のテストでは動かしていません。musl（Alpine Linux）のライブラリは jar にありません。そこでは、ソースからビルドしたライブラリを使います（下記）。Android のアプリは、jar の代わりに、同じクラスを持つ [Lindera Android](../lindera-android.md) を使います。
 
 Lindera を初めて使うとき、jar からライブラリを `java.io.tmpdir` の下の、版とライブラリの SHA-256 で名前を決めたディレクトリに写し、そこから読み込みます。一時ディレクトリからライブラリを読み込めない（`noexec` でマウントしてある）ときは、システムプロパティ `dev.lindera.library.dir` で別のディレクトリを指定します。
 

@@ -33,7 +33,9 @@ final class TokenReader {
 
   /** The tokens of a text, from an offset of the bytes (after the cost of a result). */
   private static List<Token> tokens(byte[] bytes, int at) {
-    ByteBuffer buffer = ByteBuffer.wrap(bytes).order(ByteOrder.LITTLE_ENDIAN).position(at);
+    ByteBuffer buffer = ByteBuffer.wrap(bytes).order(ByteOrder.LITTLE_ENDIAN);
+    // Not chained: on Android, position() returns a Buffer.
+    buffer.position(at);
     Token[] tokens = new Token[buffer.getInt()];
     for (int i = 0; i < tokens.length; i++) {
       tokens[i] = token(buffer, bytes);
@@ -176,7 +178,9 @@ final class TokenReader {
 
   /** The details of a token, from where they start in the bytes of its text. */
   static List<String> details(byte[] bytes, int at, int count) {
-    ByteBuffer buffer = ByteBuffer.wrap(bytes).order(ByteOrder.LITTLE_ENDIAN).position(at);
+    ByteBuffer buffer = ByteBuffer.wrap(bytes).order(ByteOrder.LITTLE_ENDIAN);
+    // Not chained: on Android, position() returns a Buffer.
+    buffer.position(at);
     String[] details = new String[count];
     for (int i = 0; i < count; i++) {
       details[i] = text(buffer, bytes);

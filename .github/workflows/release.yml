@@ -1597,6 +1597,61 @@ jobs:
           path: ${{ runner.temp }}/repository/dev
           if-no-files-found: error
 
+  # The Android library (#1678): its tests, on an emulator of the oldest
+  # Android it supports (the regression workflow has the newest too), and the
+  # AAR that publish-maven-central publishes with the jar, with the native
+  # library of the four ABIs, which scripts/check_lindera_android_aar.sh
+  # checks.
+  test-lindera-android:
+    name: Test and package lindera-android
+    needs: [format]
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Run checkout
+        uses: actions/checkout@v7
+
+      - name: Set up Rust
+        uses: ./.github/actions/setup-rust
+
+      - name: Set up the tools of lindera-android
+        uses: ./.github/actions/setup-lindera-android
+
+      - name: Set up Java
+        uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '25'
+
+      # The cache that the job of regression.yml with API level 26 saves on
+      # `main`; this job saves none (#1669).
+      - name: Restore the Gradle cache
+        uses: actions/cache/restore@v6
+        with:
+          path: |
+            ~/.gradle/caches/modules-2
+            ~/.gradle/wrapper
+          key: gradle-${{ runner.os }}-api26-${{ hashFiles('lindera-android/**/*.gradle.kts', 'lindera-android/gradle/wrapper/gradle-wrapper.properties') }}
+          restore-keys: |
+            gradle-${{ runner.os }}-api26-
+
+      - name: Run the Android tests
+        uses: reactivecircus/android-emulator-runner@v2
+        env:
+          LINDERA_ANDROID_PACKAGES: ${{ runner.temp }}/android-packages
+        with:
+          api-level: 26
+          target: default
+          arch: x86_64
+          script: make test-lindera-android
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v7
+        with:
+          name: lindera-android
+          path: ${{ runner.temp }}/android-packages
+          if-no-files-found: error
+
   # The checks of the bindings with what a release publishes, as a user
   # uses it: the archive of the C library with the example of the Quick Start
   # of lindera-go, built from a module of its own with the settings of its
@@ -2025,7 +2080,7 @@ jobs:
   # does nothing.
   try-maven-central:
     name: Try the upload to Maven Central
-    needs: [package-lindera-java]
+    needs: [package-lindera-java, test-lindera-android]
     if: ${{ github.event_name == 'workflow_dispatch' }}
     runs-on: ubuntu-latest
     timeout-minutes: 45
@@ -2049,6 +2104,12 @@ jobs:
         with:
           name: lindera-java
           path: ${{ runner.temp }}/repository/dev
+
+      - name: Download the Android library
+        uses: actions/download-artifact@v8
+        with:
+          name: lindera-android
+          path: ${{ runner.temp }}/repository/dev/lindera/lindera-android/${{ steps.get_version.outputs.version }}
 
       - name: Upload, validate and drop
         env:
@@ -2242,6 +2303,7 @@ jobs:
         test-lindera-go,
         test-lindera-dotnet,
         test-lindera-java,
+        test-lindera-android,
         build-dictionary,
         build-dependency-model,
         build,
@@ -2686,11 +2748,12 @@ jobs:
   publish-maven-central:
     name: Publish to Maven Central
     # The release of package-lindera-java, whose jar has the libraries of the
-    # release. Maven Central keeps a version once it has it (it cannot be
-    # removed), so the jar is published with the packages of the other
-    # registries, once the crates are published and the gem installs from
-    # them (test-ruby-gem, #1615). The files are signed and uploaded as they
-    # were checked (scripts/publish_lindera_java.sh), with the user token of
+    # release, and that of test-lindera-android, with the AAR. Maven Central
+    # keeps a version once it has it (it cannot be removed), so they are
+    # published with the packages of the other registries, once the crates are
+    # published and the gem installs from them (test-ruby-gem, #1615). The
+    # files are signed and uploaded as they were checked
+    # (scripts/publish_lindera_java.sh), with the user token of
     # the Central Portal and the key in the secrets.
     needs: [test-ruby-gem]
     runs-on: ubuntu-latest
@@ -2734,13 +2797,24 @@ jobs:
           name: lindera-java
           path: ${{ runner.temp }}/repository/dev
 
+      - name: Download the Android library
+        uses: actions/download-artifact@v8
+        with:
+          name: lindera-android
+          path: ${{ runner.temp }}/repository/dev/lindera/lindera-android/${{ steps.get_version.outputs.version }}
+
       - name: Check the version of the release
         env:
           VERSION: ${{ steps.get_version.outputs.version }}
         run: |
-          ls -l "$RUNNER_TEMP/repository/dev/lindera/lindera/${VERSION}"
+          ls -l "$RUNNER_TEMP/repository/dev/lindera/lindera/${VERSION}" \
+            "$RUNNER_TEMP/repository/dev/lindera/lindera-android/${VERSION}"
           if [ ! -f "$RUNNER_TEMP/repository/dev/lindera/lindera/${VERSION}/lindera-${VERSION}.jar" ]; then
             echo "::error::The release of lindera-java is not of version ${VERSION}."
+            exit 1
+          fi
+          if [ ! -f "$RUNNER_TEMP/repository/dev/lindera/lindera-android/${VERSION}/lindera-android-${VERSION}.aar" ]; then
+            echo "::error::The release of lindera-android is not of version ${VERSION}."
             exit 1
           fi
 
@@ -2765,17 +2839,19 @@ jobs:
         env:
           VERSION: ${{ steps.get_version.outputs.version }}
         run: |
-          url="https://repo1.maven.org/maven2/dev/lindera/lindera/${VERSION}/lindera-${VERSION}.pom"
+          base="https://repo1.maven.org/maven2/dev/lindera"
+          jar="$base/lindera/${VERSION}/lindera-${VERSION}.pom"
+          aar="$base/lindera-android/${VERSION}/lindera-android-${VERSION}.pom"
           for attempt in $(seq 1 30); do
-            if curl -fsSI "$url" > /dev/null 2>&1; then
-              echo "Maven Central serves dev.lindera:lindera:${VERSION}."
+            if curl -fsSI "$jar" > /dev/null 2>&1 && curl -fsSI "$aar" > /dev/null 2>&1; then
+              echo "Maven Central serves dev.lindera:lindera and dev.lindera:lindera-android, ${VERSION}."
               echo "served=true" >> "$GITHUB_OUTPUT"
               exit 0
             fi
-            echo "Maven Central does not serve dev.lindera:lindera:${VERSION} yet (attempt ${attempt})."
+            echo "Maven Central does not serve both artifacts of ${VERSION} yet (attempt ${attempt})."
             sleep 60
           done
-          echo "::warning::Maven Central does not serve dev.lindera:lindera:${VERSION} yet: ${url}"
+          echo "::warning::Maven Central does not serve both artifacts of ${VERSION} yet: ${jar} ${aar}"
           echo "served=false" >> "$GITHUB_OUTPUT"
 
       # The jar as a user gets it: from Maven Central, with the IPADIC

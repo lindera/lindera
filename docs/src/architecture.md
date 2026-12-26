@@ -28,6 +28,7 @@ graph TB
     GO["lindera-go"]
     DOTNET["lindera-dotnet"]
     JAVA["lindera-java"]
+    ANDROID["lindera-android"]
     PY["lindera-python"]
     NODEJS["lindera-nodejs"]
     RUBY["lindera-ruby"]
@@ -69,6 +70,7 @@ graph TB
     CAPI --> GO
     CAPI --> DOTNET
     BINDING --> JAVA
+    JAVA --> ANDROID
     BINDING --> PY
     BINDING --> NODEJS
     BINDING --> RUBY
@@ -103,6 +105,7 @@ graph TB
 | `lindera-go` | Binding | Go bindings over the C API, via cgo. A Go module, and not a crate of the workspace. |
 | `lindera-dotnet` | Binding | .NET bindings over the C API, via source-generated P/Invoke. The NuGet package `Lindera`, and not a crate of the workspace. |
 | `lindera-java` | Binding | Java bindings via JNI (the `jni` crate), for Java, Kotlin and the other languages of the JVM. The crate is the JNI layer, and Maven builds the jar `dev.lindera:lindera`. |
+| `lindera-android` | Binding | Android library, from the Java sources and the crate of `lindera-java`. Gradle and cargo-ndk build the AAR `dev.lindera:lindera-android`; it is not a crate of the workspace. |
 | `lindera-python` | Binding | Python bindings via PyO3. |
 | `lindera-nodejs` | Binding | Node.js bindings via NAPI-RS. |
 | `lindera-ruby` | Binding | Ruby bindings via Magnus + rb-sys. |

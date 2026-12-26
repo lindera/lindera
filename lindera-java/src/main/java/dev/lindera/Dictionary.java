@@ -1,6 +1,5 @@
 package dev.lindera;
 
-import java.lang.ref.Cleaner;
 import java.util.Objects;
 
 /**
@@ -12,7 +11,7 @@ import java.util.Objects;
  */
 public final class Dictionary implements AutoCloseable {
   private final NativeHandle handle;
-  private final Cleaner.Cleanable cleanable;
+  private final Cleanable cleanable;
 
   private Dictionary(long address) {
     handle = new NativeHandle(address, Native::dictionaryFree, "dictionary");

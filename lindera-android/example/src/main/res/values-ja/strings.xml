@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="text">日本語のテキスト</string>
+    <string name="loading">辞書を読み込んでいます…</string>
+    <string name="failed">辞書をダウンロードできませんでした。</string>
+    <string name="again">もう一度試す</string>
+    <plurals name="statistics">
+        <item quantity="other">%1$d トークン、%2$.2f ミリ秒</item>
+    </plurals>
+</resources>

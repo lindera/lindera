@@ -1,0 +1,10 @@
+<!-- Two lines of text, cut into words. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <path
+        android:fillColor="#FFE3C9"
+        android:pathData="M30,38h12v12h-12z M46,38h32v12h-32z M30,58h26v12h-26z M60,58h18v12h-18z" />
+</vector>

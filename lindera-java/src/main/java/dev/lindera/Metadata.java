@@ -1,6 +1,5 @@
 package dev.lindera;
 
-import java.lang.ref.Cleaner;
 import java.nio.file.Path;
 import java.util.Objects;
 import java.util.Optional;
@@ -28,7 +27,7 @@ public final class Metadata implements AutoCloseable {
 
   private final ReentrantLock lock = new ReentrantLock();
   private final NativeHandle handle;
-  private final Cleaner.Cleanable cleanable;
+  private final Cleanable cleanable;
 
   /** The default metadata. */
   public Metadata() {

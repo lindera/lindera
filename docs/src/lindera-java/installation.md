@@ -50,7 +50,7 @@ The jar has the native library for each of these platforms, and loads the one of
 | Windows on x86_64 | `dev/lindera/native/windows-x86_64/` | `lindera_java.dll` |
 | Windows on arm64 | `dev/lindera/native/windows-aarch64/` | `lindera_java.dll` |
 
-The library for Windows on arm64 is in the jar, and is not run by the tests of Lindera. The jar has no library for musl (Alpine Linux) and for Android: there a program uses a library built from the sources (below).
+The library for Windows on arm64 is in the jar, and is not run by the tests of Lindera. The jar has no library for musl (Alpine Linux): there a program uses a library built from the sources (below). An Android app uses [Lindera Android](../lindera-android.md), which has the same classes, in place of the jar.
 
 The first use of Lindera copies the library out of the jar, into a directory under `java.io.tmpdir` named after the version and the SHA-256 of the library, and loads it from there. Where the temporary directory does not allow a library to be loaded (mounted `noexec`), the system property `dev.lindera.library.dir` names another directory:
 

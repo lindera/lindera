@@ -1,7 +1,5 @@
 package dev.lindera;
 
-import java.lang.ref.Cleaner;
-
 /**
  * An object of the test hooks of the native library, owned as the objects of the library are: a
  * {@link NativeHandle}, registered with the cleaner, used by each call between {@code acquire} and
@@ -12,7 +10,7 @@ final class HeldObject implements AutoCloseable {
   static final long VALUE = 0x004c_494e_4445_5241L;
 
   private final NativeHandle handle;
-  private final Cleaner.Cleanable cleanable;
+  private final Cleanable cleanable;
 
   HeldObject() {
     handle = new NativeHandle(Native.testObjectNew(), Native::testObjectFree, "test object");

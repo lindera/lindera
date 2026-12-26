@@ -87,6 +87,25 @@ updates:
       prefix: chore
       include: scope
 
+  # Android library (Gradle; the plugins, the dependencies and the Gradle of
+  # the wrapper).
+  - package-ecosystem: gradle
+    directory: /lindera-android
+    ignore:
+      # The compiler of Compose is a plugin of the compiler of Kotlin, which
+      # AGP brings: it has to be of the same version, and moves with AGP.
+      - dependency-name: org.jetbrains.kotlin.plugin.compose
+    schedule:
+      interval: weekly
+    commit-message:
+      prefix: chore
+      include: scope
+    groups:
+      gradle-minor-patch:
+        update-types:
+          - minor
+          - patch
+
   # Ruby binding (Bundler; updates Gemfile and lindera.gemspec).
   - package-ecosystem: bundler
     directory: /lindera-ruby

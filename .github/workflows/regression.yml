@@ -109,6 +109,7 @@ jobs:
       lindera-go: ${{ steps.filter.outputs.lindera-go }}
       lindera-dotnet: ${{ steps.filter.outputs.lindera-dotnet }}
       lindera-java: ${{ steps.filter.outputs.lindera-java }}
+      lindera-android: ${{ steps.filter.outputs.lindera-android }}
       lindera-python: ${{ steps.filter.outputs.lindera-python }}
       lindera-nodejs: ${{ steps.filter.outputs.lindera-nodejs }}
       lindera-ruby: ${{ steps.filter.outputs.lindera-ruby }}
@@ -478,6 +479,43 @@ jobs:
               - 'docs/ja/src/lindera-java/**'
               - 'docs/src/lindera-java.md'
               - 'docs/ja/src/lindera-java.md'
+              # The token filter japanese_dependency (feature `dependency`),
+              # and the model file its tests read.
+              - 'lindera-dependency/**'
+              - 'resources/dependency/**'
+              - 'lindera-binding/**'
+              - 'lindera/**'
+              - 'lindera-segmenter/**'
+              - 'lindera-analysis/**'
+              - 'lindera-crf/**'
+              - 'lindera-dictionary/**'
+              - 'lindera-trainer/**'
+              - 'lindera-ipadic/**'
+              - 'lindera-ipadic-neologd/**'
+              - 'lindera-unidic/**'
+              - 'lindera-unidic-cwj/**'
+              - 'lindera-unidic-csj/**'
+              - 'lindera-sudachidict/**'
+              - 'lindera-jumandic/**'
+              - 'lindera-ko-dic/**'
+              - 'lindera-cc-cedict/**'
+              - 'lindera-jieba/**'
+              - *shared-workspace
+              - *shared-make
+            lindera-android:
+              - 'lindera-android/**'
+              - 'lindera-java/**'
+              - '.github/actions/setup-lindera-android/**'
+              - 'scripts/test_lindera_android.sh'
+              - 'scripts/package_lindera_android.sh'
+              - 'scripts/check_lindera_android_aar.sh'
+              # What the tests read: the user dictionary, the files of a small
+              # training, and the pages of the chapter, which a test compares
+              # with the code they quote.
+              - 'resources/user_dict/**'
+              - 'resources/training/**'
+              - 'docs/src/lindera-android/**'
+              - 'docs/ja/src/lindera-android/**'
               # The token filter japanese_dependency (feature `dependency`),
               # and the model file its tests read.
               - 'lindera-dependency/**'
@@ -1805,6 +1843,104 @@ jobs:
             ~/.m2/repository
             ~/.m2/wrapper
           key: ${{ steps.maven-cache.outputs.cache-primary-key }}
+
+      - name: Save the built dictionaries
+        uses: ./.github/actions/dictionary-cache
+        with:
+          dictionaries: ipadic
+          mode: save
+
+  test-lindera-android:
+    name: Test lindera-android (${{ matrix.platform.name }})
+    needs: [format, detect-changes]
+    if: >-
+      !cancelled() && !failure() &&
+      (github.event_name != 'pull_request' || needs.detect-changes.outputs.lindera-android == 'true')
+    strategy:
+      fail-fast: false
+      matrix:
+        platform:
+          # The oldest Android the library supports, whose emulator runs the
+          # libraries for x86_64 and x86; and the newest, with memory pages
+          # of 16 KB, whose emulator runs those for x86_64 and arm64-v8a. The
+          # library for armeabi-v7a is built and checked, and not run.
+          - name: API level 26
+            api: '26'
+            target: default
+          - name: API level 37, 16 KB pages
+            api: '37.0'
+            target: google_apis_ps16k
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Run checkout
+        uses: actions/checkout@v7
+
+      - name: Set up Rust
+        uses: ./.github/actions/setup-rust
+
+      - name: Set up the tools of lindera-android
+        uses: ./.github/actions/setup-lindera-android
+
+      - name: Set up Java
+        uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '25'
+
+      # What Gradle downloads: itself, the plugins and the dependencies. One
+      # of the jobs lints and checks the docs, which fetches what the other
+      # does not, so each keeps a cache of its own.
+      - name: Restore the Gradle cache
+        id: gradle-cache
+        uses: actions/cache/restore@v6
+        with:
+          path: |
+            ~/.gradle/caches/modules-2
+            ~/.gradle/wrapper
+          key: gradle-${{ runner.os }}-api${{ matrix.platform.api }}-${{ hashFiles('lindera-android/**/*.gradle.kts', 'lindera-android/gradle/wrapper/gradle-wrapper.properties') }}
+          restore-keys: |
+            gradle-${{ runner.os }}-api${{ matrix.platform.api }}-
+
+      # The dictionary of the tests, which lindera-android/build.gradle.kts
+      # builds (#1337).
+      - name: Restore the built dictionaries
+        uses: ./.github/actions/dictionary-cache
+        with:
+          dictionaries: ipadic
+          mode: restore
+
+      # Android lint, google-java-format, ktfmt and Javadoc do not depend on
+      # the emulator, so one of the jobs checks.
+      - name: Lint
+        if: matrix.platform.api == '26'
+        run: make lint-lindera-android
+
+      - name: Check the docs
+        if: matrix.platform.api == '26'
+        run: make check-docs-lindera-android
+
+      # scripts/test_lindera_android.sh: the tests of the library, for each
+      # ABI the emulator runs; those of the example, which R8 shrank; and the
+      # AAR for the four ABIs.
+      - name: Run the Android tests
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: ${{ matrix.platform.api }}
+          target: ${{ matrix.platform.target }}
+          arch: x86_64
+          script: make test-lindera-android
+
+      # Saved on `main` alone, whose caches every branch reads (#1669), when
+      # the job succeeds and its key was not found.
+      - name: Save the Gradle cache
+        if: github.ref == 'refs/heads/main' && steps.gradle-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v6
+        with:
+          path: |
+            ~/.gradle/caches/modules-2
+            ~/.gradle/wrapper
+          key: ${{ steps.gradle-cache.outputs.cache-primary-key }}
 
       - name: Save the built dictionaries
         uses: ./.github/actions/dictionary-cache

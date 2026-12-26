@@ -47,3 +47,11 @@ docs/ja/book/
 /scripts/dependency/article/data/
 /scripts/dependency/article/training/verify_training/Cargo.lock
 /scripts/dependency/article/search/jqara/*/Cargo.lock
+
+# lindera-android: the builds of Gradle, and the path of the SDK of the machine
+/lindera-android/.gradle/
+/lindera-android/.kotlin/
+/lindera-android/build/
+/lindera-android/example/build/
+/lindera-android/example-test/build/
+/lindera-android/local.properties

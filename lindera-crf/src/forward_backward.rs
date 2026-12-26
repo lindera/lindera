@@ -49,8 +49,11 @@ impl Beta {
 }
 
 // The positions fit in the padding: the forward and backward scores of
-// every evaluation are as large as before they were added.
+// every evaluation are as large as before they were added. On 64-bit targets
+// only: a `usize` is smaller on 32-bit ones, and there is no such padding.
+#[cfg(target_pointer_width = "64")]
 const _: () = assert!(size_of::<Alpha>() == 24);
+#[cfg(target_pointer_width = "64")]
 const _: () = assert!(size_of::<Beta>() == 24);
 
 /// What an evaluation reads besides the weights.

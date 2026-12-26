@@ -32,6 +32,9 @@ lindera-dotnet/** text eol=lf
 # Windows, which needs LF; and mvnw.cmd, which cmd.exe runs, CRLF.
 lindera-java/mvnw text eol=lf
 lindera-java/mvnw.cmd text eol=crlf
+# The Gradle Wrapper of lindera-android, for the same reasons.
+lindera-android/gradlew text eol=lf
+lindera-android/gradlew.bat text eol=crlf
 
 # The training data of a dependency model the tests of the bindings train on
 # (#1544): the lattice format ends a line with LF, and a CR before it would
