@@ -1344,10 +1344,14 @@ jobs:
   # two musl ones: a shared library is not built for musl, and a program that
   # links the static one needs an unwinder the archive would have to ship.
   # aarch64-pc-windows-msvc is built on an x86_64 runner, which links its
-  # programs and cannot run them.
+  # programs and cannot run them. The bindings that use the archives,
+  # lindera-go and lindera-dotnet, run them in jobs of their own
+  # (check-lindera-go, check-lindera-dotnet, check-lindera-bindings-macos),
+  # so that a failure there holds back neither the archives nor the other
+  # bindings (#1671).
   build-lindera-c:
     name: Build the C library for ${{ matrix.platform.target }}
-    needs: [test-lindera-c, test-lindera-java]
+    needs: [test-lindera-c]
     strategy:
       fail-fast: false
       matrix:
@@ -1414,98 +1418,62 @@ jobs:
           CHECK: ${{ matrix.platform.check }}
         run: scripts/check_lindera_c_archive.sh "dist/lindera-c-${TARGET}-${VERSION}.zip" "$TARGET" "$CHECK"
 
-      # The archive as the Go binding uses it: the example of the Quick Start
-      # of lindera-go, built from a module of its own with the settings of
-      # its installation page, and run with the dictionary the check of the
-      # archive built (the library of an archive embeds none). Not on the
-      # target whose archive is only linked: Windows on arm64, which
-      # lindera-go does not support.
-      - name: Set up Go
-        if: matrix.platform.check == 'run'
-        uses: actions/setup-go@v7
+      - name: Upload artifact
+        uses: actions/upload-artifact@v7
         with:
-          go-version: stable
-          cache: false
+          name: lindera-c-${{ matrix.platform.target }}
+          path: dist/lindera-c-${{ matrix.platform.target }}-${{ steps.get_version.outputs.version }}.zip
+          if-no-files-found: error
 
-      - name: Check a Go program with the archive
-        if: matrix.platform.check == 'run'
-        env:
-          TARGET: ${{ matrix.platform.target }}
-          VERSION: ${{ steps.get_version.outputs.version }}
-        run: >-
-          scripts/check_lindera_go_module.sh
-          "dist/lindera-c-${TARGET}-${VERSION}.zip" "$TARGET"
-          target/capi/archive-check/build/output/shared/built
+  # The JNI library of lindera-java for each of the six targets of the
+  # archives, which the jar of the release carries (package-lindera-java,
+  # #1542). On Linux it needs glibc 2.34 or later, as the library of the C
+  # API, which the script checks. It is built in a job of its own, apart
+  # from the archives (#1671); check-lindera-java and
+  # check-lindera-bindings-macos run it from the jar of the release.
+  build-lindera-java-native:
+    name: Build the JNI library of lindera-java for ${{ matrix.platform.target }}
+    needs: [test-lindera-java]
+    strategy:
+      fail-fast: false
+      matrix:
+        platform:
+          - runner: ubuntu-latest
+            target: x86_64-unknown-linux-gnu
+          - runner: ubuntu-24.04-arm
+            target: aarch64-unknown-linux-gnu
+          - runner: macos-latest
+            target: aarch64-apple-darwin
+          - runner: macos-26-intel
+            target: x86_64-apple-darwin
+          - runner: windows-latest
+            target: x86_64-pc-windows-msvc
+          - runner: windows-latest
+            target: aarch64-pc-windows-msvc
+    runs-on: ${{ matrix.platform.runner }}
+    timeout-minutes: 45
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - name: Run checkout
+        uses: actions/checkout@v7
 
-      # The archive as the .NET binding uses it: a package of the library of
-      # the archive alone, which a project of its own adds to run the example
-      # of the Quick Start of lindera-dotnet, with the dictionary the check of
-      # the archive built. Not on Windows on arm64, whose archive is only
-      # linked. The package of the release, with the six libraries, is made by
-      # package-lindera-dotnet.
-      - name: Set up .NET
-        if: matrix.platform.check == 'run'
-        uses: actions/setup-dotnet@v6
+      - name: Set up Rust
+        uses: ./.github/actions/setup-rust
         with:
-          dotnet-version: 10.0.x
+          target: ${{ matrix.platform.target }}
 
-      - name: Check a .NET program with the archive
-        if: matrix.platform.check == 'run'
-        env:
-          DOTNET_CLI_TELEMETRY_OPTOUT: 1
-          DOTNET_NOLOGO: 1
-          TARGET: ${{ matrix.platform.target }}
-          VERSION: ${{ steps.get_version.outputs.version }}
-        run: >-
-          scripts/check_lindera_dotnet_package.sh
-          "dist/lindera-c-${TARGET}-${VERSION}.zip" "$TARGET"
-          target/capi/archive-check/build/output/shared/built
+      - name: Cache Cargo
+        uses: Swatinem/rust-cache@v2
+        with:
+          save-if: ${{ github.ref == 'refs/heads/main' }}
+          key: lindera-java-${{ matrix.platform.target }}
 
-      # The JNI library of lindera-java for the target, which the jar of the
-      # release carries (package-lindera-java): built here, so that the six
-      # targets are built once. On Linux it needs glibc 2.34 or later, as the
-      # library of the C API, which the script checks.
       - name: Build the JNI library of lindera-java
         env:
           TARGET: ${{ matrix.platform.target }}
         run: scripts/build_lindera_java_library.sh "$TARGET" dist/java-native
-
-      # A jar with this library, which projects of their own in Java and in
-      # Kotlin add and run, with the small dictionary the check of the
-      # archive built (LINDERA_JAVA_TOKENS=any: it is not IPADIC). Not on
-      # Windows on arm64, whose library is only built.
-      - name: Set up Java
-        if: matrix.platform.check == 'run'
-        uses: actions/setup-java@v6
-        with:
-          distribution: temurin
-          java-version: '21'
-
-      # The cache that the job with Java 21 of regression.yml saves on `main`
-      # for this system, with what the check downloads (#1670). This workflow
-      # saves none: a tag cannot restore the caches of another tag, and it
-      # runs on `main` only when it is dispatched there by hand. The key is
-      # that of regression.yml. Linux on arm64 and macOS on Intel have
-      # none: there, the check asks Maven Central, and scripts/run_maven.sh
-      # tries a download that failed again.
-      - name: Restore the Maven cache
-        if: matrix.platform.check == 'run'
-        uses: actions/cache/restore@v6
-        with:
-          path: |
-            ~/.m2/repository
-            ~/.m2/wrapper
-          key: maven-${{ runner.os }}-${{ runner.arch }}-java21-${{ hashFiles('lindera-java/pom.xml', 'lindera-java/.mvn/wrapper/maven-wrapper.properties') }}
-          restore-keys: |
-            maven-${{ runner.os }}-${{ runner.arch }}-java21-
-
-      - name: Check a Java program with the library
-        if: matrix.platform.check == 'run'
-        env:
-          LINDERA_JAVA_TOKENS: any
-        run: >-
-          scripts/check_lindera_java_package.sh dist/java-native
-          target/capi/archive-check/build/output/shared/built
 
       - name: Upload the JNI library
         uses: actions/upload-artifact@v7
@@ -1514,23 +1482,14 @@ jobs:
           path: dist/java-native
           if-no-files-found: error
 
-      - name: Upload artifact
-        uses: actions/upload-artifact@v7
-        with:
-          name: lindera-c-${{ matrix.platform.target }}
-          path: dist/lindera-c-${{ matrix.platform.target }}-${{ steps.get_version.outputs.version }}.zip
-          if-no-files-found: error
-
   # The package Lindera of nuget.org (#1541): the library of the C API of each
   # of the six archives, in runtimes/<rid>/native/ (scripts/pack_lindera_dotnet.sh).
-  # It is checked as a user gets it before it is uploaded: a project of its
-  # own adds it from a local feed and runs the example of the Quick Start of
-  # lindera-dotnet, with the IPADIC dictionary of build-dictionary, as the
-  # library of an archive embeds none. The package is no asset of the
-  # release; publish-nuget pushes it.
+  # check-lindera-dotnet and check-lindera-bindings-macos run it as a user
+  # gets it, on the five targets that run their programs (#1671). The
+  # package is no asset of the release; publish-nuget pushes it.
   package-lindera-dotnet:
     name: Package lindera-dotnet
-    needs: [build-lindera-c, build-dictionary]
+    needs: [build-lindera-c]
     runs-on: ubuntu-latest
     timeout-minutes: 30
     env:
@@ -1559,34 +1518,10 @@ jobs:
           merge-multiple: true
           path: ${{ runner.temp }}/archives
 
-      - name: Download the IPADIC dictionary
-        uses: actions/download-artifact@v8
-        with:
-          name: dictionary-lindera-ipadic
-          path: ${{ runner.temp }}/dictionary-archive
-
-      - name: Extract the dictionary
-        env:
-          VERSION: ${{ steps.get_version.outputs.version }}
-        run: >-
-          python3 -c 'import sys, zipfile; zipfile.ZipFile(sys.argv[1]).extractall(sys.argv[2])'
-          "$RUNNER_TEMP/dictionary-archive/lindera-ipadic-${VERSION}.zip" "$RUNNER_TEMP/dictionary"
-
       - name: Make the package
         env:
           VERSION: ${{ steps.get_version.outputs.version }}
         run: scripts/pack_lindera_dotnet.sh "$RUNNER_TEMP/archives" "$VERSION" "$RUNNER_TEMP/package"
-
-      - name: Check a .NET program with the package
-        env:
-          LINDERA_DOTNET_SOURCE: feed
-          LINDERA_DOTNET_FEED: ${{ runner.temp }}/package
-          VERSION: ${{ steps.get_version.outputs.version }}
-        run: >-
-          scripts/check_lindera_dotnet_package.sh
-          "$RUNNER_TEMP/archives/lindera-c-x86_64-unknown-linux-gnu-${VERSION}.zip"
-          x86_64-unknown-linux-gnu
-          "$RUNNER_TEMP/dictionary/lindera-ipadic"
 
       - name: Upload artifact
         uses: actions/upload-artifact@v7
@@ -1599,14 +1534,14 @@ jobs:
 
   # The release of dev.lindera:lindera for Maven Central (#1542): the jar with
   # the JNI library of each of the six targets, the jars of its sources and
-  # its Javadoc, and its POM (scripts/pack_lindera_java.sh). The jar is
-  # checked as a user gets it before it is uploaded: projects of their own
-  # add it and run the example of the Quick Start of lindera-java, with the
-  # IPADIC dictionary of build-dictionary. The release is no asset of the
-  # release page; publish-maven-central uploads it.
+  # its Javadoc, and its POM (scripts/pack_lindera_java.sh).
+  # check-lindera-java and check-lindera-bindings-macos run the jar as a user
+  # gets it, on the five targets that run their programs (#1671). The
+  # release is no asset of the release page; publish-maven-central uploads
+  # it.
   package-lindera-java:
     name: Package lindera-java
-    needs: [build-lindera-c, build-dictionary]
+    needs: [build-lindera-java-native]
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -1620,8 +1555,8 @@ jobs:
           java-version: '21'
 
       # The cache that the Ubuntu job with Java 21 of regression.yml saves on
-      # `main`, as in build-lindera-c (#1670). It has what the check of the
-      # jar needs, but not the plugins of the jars of the sources and of the
+      # `main`, as in check-lindera-java (#1670). It has the plugins of the
+      # build of the jar, but not those of the jars of the sources and of the
       # Javadoc, which only this job runs: scripts/pack_lindera_java.sh asks
       # Maven Central for them, and tries a download that failed again.
       - name: Restore the Maven cache
@@ -1648,30 +1583,10 @@ jobs:
           merge-multiple: true
           path: ${{ runner.temp }}/native
 
-      - name: Download the IPADIC dictionary
-        uses: actions/download-artifact@v8
-        with:
-          name: dictionary-lindera-ipadic
-          path: ${{ runner.temp }}/dictionary-archive
-
-      - name: Extract the dictionary
-        env:
-          VERSION: ${{ steps.get_version.outputs.version }}
-        run: >-
-          python3 -c 'import sys, zipfile; zipfile.ZipFile(sys.argv[1]).extractall(sys.argv[2])'
-          "$RUNNER_TEMP/dictionary-archive/lindera-ipadic-${VERSION}.zip" "$RUNNER_TEMP/dictionary"
-
       - name: Make the release
         env:
           VERSION: ${{ steps.get_version.outputs.version }}
         run: scripts/pack_lindera_java.sh "$RUNNER_TEMP/native" "$VERSION" "$RUNNER_TEMP/repository"
-
-      - name: Check a Java program with the jar
-        env:
-          LINDERA_JAVA_JAR: ${{ runner.temp }}/repository/dev/lindera/lindera/${{ steps.get_version.outputs.version }}/lindera-${{ steps.get_version.outputs.version }}.jar
-        run: >-
-          scripts/check_lindera_java_package.sh "$RUNNER_TEMP/native"
-          "$RUNNER_TEMP/dictionary/lindera-ipadic"
 
       - name: Upload artifact
         uses: actions/upload-artifact@v7
@@ -1679,6 +1594,426 @@ jobs:
           name: lindera-java
           path: ${{ runner.temp }}/repository/dev
           if-no-files-found: error
+
+  # The checks of the bindings with what a release publishes, as a user
+  # uses it: the archive of the C library with the example of the Quick Start
+  # of lindera-go, built from a module of its own with the settings of its
+  # installation page; the package of lindera-dotnet, which a project of its
+  # own adds from a local feed to run the example of lindera-dotnet; and the
+  # jar of lindera-java, which projects of their own in Java and in Kotlin
+  # add and run. Each runs with the IPADIC dictionary of build-dictionary,
+  # as the libraries of the release embed none. On the five targets that
+  # run their programs: Windows on arm64 only links its programs, and
+  # lindera-go does not support it.
+  #
+  # Each binding is checked in jobs of its own, apart from the builds and
+  # from the other bindings, so that a failure holds back none of them and
+  # is run again alone (#1671); release-assets waits for all of them, so
+  # that nothing is published when one fails. On macOS one job checks the
+  # three, as the repository runs few macOS jobs at a time.
+  check-lindera-go:
+    name: Check lindera-go on ${{ matrix.platform.target }}
+    needs: [build-lindera-c, build-dictionary]
+    strategy:
+      fail-fast: false
+      matrix:
+        platform:
+          - runner: ubuntu-latest
+            target: x86_64-unknown-linux-gnu
+          - runner: ubuntu-24.04-arm
+            target: aarch64-unknown-linux-gnu
+          - runner: windows-latest
+            target: x86_64-pc-windows-msvc
+    runs-on: ${{ matrix.platform.runner }}
+    timeout-minutes: 30
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - name: Run checkout
+        uses: actions/checkout@v7
+
+      # The version of the workspace, which the archives, the package, the
+      # jar and the dictionary have: the one version line of Cargo.toml, as
+      # these jobs set up no Rust (without the CR of a checkout on Windows).
+      - name: Get version
+        id: get_version
+        run: |
+          VERSION=$(tr -d '\r' < Cargo.toml | sed -n 's/^version = "\(.*\)"$/\1/p')
+          if [ -z "$VERSION" ]; then
+            echo "error: Cargo.toml has no version" >&2
+            exit 1
+          fi
+          echo "version=${VERSION}" >> "$GITHUB_OUTPUT"
+
+      - name: Download the archive of the C library
+        uses: actions/download-artifact@v8
+        with:
+          name: lindera-c-${{ matrix.platform.target }}
+          path: dist/archive
+
+      - name: Download the IPADIC dictionary
+        uses: actions/download-artifact@v8
+        with:
+          name: dictionary-lindera-ipadic
+          path: dist/dictionary-archive
+
+      # With the first of python3 and python that runs Python 3, as the
+      # scripts do: on Windows, python3 can be a stub that runs nothing.
+      - name: Extract the dictionary
+        env:
+          VERSION: ${{ steps.get_version.outputs.version }}
+        run: |
+          python=python3
+          if ! python3 -c 'import sys; sys.exit(sys.version_info[0] != 3)' > /dev/null 2>&1; then
+            python=python
+          fi
+          "$python" -c 'import sys, zipfile; zipfile.ZipFile(sys.argv[1]).extractall(sys.argv[2])' \
+            "dist/dictionary-archive/lindera-ipadic-${VERSION}.zip" dist/dictionary
+
+      - name: Set up Go
+        uses: actions/setup-go@v7
+        with:
+          go-version: stable
+          cache: false
+
+      - name: Check a Go program with the archive
+        env:
+          TARGET: ${{ matrix.platform.target }}
+          VERSION: ${{ steps.get_version.outputs.version }}
+        run: >-
+          scripts/check_lindera_go_module.sh
+          "dist/archive/lindera-c-${TARGET}-${VERSION}.zip" "$TARGET"
+          dist/dictionary/lindera-ipadic
+
+  check-lindera-dotnet:
+    name: Check lindera-dotnet on ${{ matrix.platform.target }}
+    needs: [package-lindera-dotnet, build-dictionary]
+    strategy:
+      fail-fast: false
+      matrix:
+        platform:
+          - runner: ubuntu-latest
+            target: x86_64-unknown-linux-gnu
+          - runner: ubuntu-24.04-arm
+            target: aarch64-unknown-linux-gnu
+          - runner: windows-latest
+            target: x86_64-pc-windows-msvc
+    runs-on: ${{ matrix.platform.runner }}
+    timeout-minutes: 30
+    defaults:
+      run:
+        shell: bash
+    env:
+      DOTNET_CLI_TELEMETRY_OPTOUT: 1
+      DOTNET_NOLOGO: 1
+    steps:
+      - name: Run checkout
+        uses: actions/checkout@v7
+
+      # The version of the workspace, which the archives, the package, the
+      # jar and the dictionary have: the one version line of Cargo.toml, as
+      # these jobs set up no Rust (without the CR of a checkout on Windows).
+      - name: Get version
+        id: get_version
+        run: |
+          VERSION=$(tr -d '\r' < Cargo.toml | sed -n 's/^version = "\(.*\)"$/\1/p')
+          if [ -z "$VERSION" ]; then
+            echo "error: Cargo.toml has no version" >&2
+            exit 1
+          fi
+          echo "version=${VERSION}" >> "$GITHUB_OUTPUT"
+
+      - name: Download the archive of the C library
+        uses: actions/download-artifact@v8
+        with:
+          name: lindera-c-${{ matrix.platform.target }}
+          path: dist/archive
+
+      - name: Download the package of lindera-dotnet
+        uses: actions/download-artifact@v8
+        with:
+          name: lindera-dotnet
+          path: dist/package
+
+      - name: Download the IPADIC dictionary
+        uses: actions/download-artifact@v8
+        with:
+          name: dictionary-lindera-ipadic
+          path: dist/dictionary-archive
+
+      # With the first of python3 and python that runs Python 3, as the
+      # scripts do: on Windows, python3 can be a stub that runs nothing.
+      - name: Extract the dictionary
+        env:
+          VERSION: ${{ steps.get_version.outputs.version }}
+        run: |
+          python=python3
+          if ! python3 -c 'import sys; sys.exit(sys.version_info[0] != 3)' > /dev/null 2>&1; then
+            python=python
+          fi
+          "$python" -c 'import sys, zipfile; zipfile.ZipFile(sys.argv[1]).extractall(sys.argv[2])' \
+            "dist/dictionary-archive/lindera-ipadic-${VERSION}.zip" dist/dictionary
+
+      - name: Set up .NET
+        uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: 10.0.x
+
+      - name: Check a .NET program with the package
+        env:
+          LINDERA_DOTNET_SOURCE: feed
+          LINDERA_DOTNET_FEED: dist/package
+          TARGET: ${{ matrix.platform.target }}
+          VERSION: ${{ steps.get_version.outputs.version }}
+        run: >-
+          scripts/check_lindera_dotnet_package.sh
+          "dist/archive/lindera-c-${TARGET}-${VERSION}.zip" "$TARGET"
+          dist/dictionary/lindera-ipadic
+
+  check-lindera-java:
+    name: Check lindera-java on ${{ matrix.platform.target }}
+    needs: [package-lindera-java, build-dictionary]
+    strategy:
+      fail-fast: false
+      matrix:
+        platform:
+          - runner: ubuntu-latest
+            target: x86_64-unknown-linux-gnu
+          - runner: ubuntu-24.04-arm
+            target: aarch64-unknown-linux-gnu
+          - runner: windows-latest
+            target: x86_64-pc-windows-msvc
+    runs-on: ${{ matrix.platform.runner }}
+    timeout-minutes: 30
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - name: Run checkout
+        uses: actions/checkout@v7
+
+      # The version of the workspace, which the archives, the package, the
+      # jar and the dictionary have: the one version line of Cargo.toml, as
+      # these jobs set up no Rust (without the CR of a checkout on Windows).
+      - name: Get version
+        id: get_version
+        run: |
+          VERSION=$(tr -d '\r' < Cargo.toml | sed -n 's/^version = "\(.*\)"$/\1/p')
+          if [ -z "$VERSION" ]; then
+            echo "error: Cargo.toml has no version" >&2
+            exit 1
+          fi
+          echo "version=${VERSION}" >> "$GITHUB_OUTPUT"
+
+      - name: Download the release of lindera-java
+        uses: actions/download-artifact@v8
+        with:
+          name: lindera-java
+          path: dist/repository/dev
+
+      # The six JNI libraries, which the check looks for in the jar.
+      - name: Download the JNI libraries
+        uses: actions/download-artifact@v8
+        with:
+          pattern: lindera-java-native-*
+          merge-multiple: true
+          path: dist/native
+
+      - name: Download the IPADIC dictionary
+        uses: actions/download-artifact@v8
+        with:
+          name: dictionary-lindera-ipadic
+          path: dist/dictionary-archive
+
+      # With the first of python3 and python that runs Python 3, as the
+      # scripts do: on Windows, python3 can be a stub that runs nothing.
+      - name: Extract the dictionary
+        env:
+          VERSION: ${{ steps.get_version.outputs.version }}
+        run: |
+          python=python3
+          if ! python3 -c 'import sys; sys.exit(sys.version_info[0] != 3)' > /dev/null 2>&1; then
+            python=python
+          fi
+          "$python" -c 'import sys, zipfile; zipfile.ZipFile(sys.argv[1]).extractall(sys.argv[2])' \
+            "dist/dictionary-archive/lindera-ipadic-${VERSION}.zip" dist/dictionary
+
+      - name: Set up Java
+        uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      # The cache that the job with Java 21 of regression.yml saves on `main`
+      # for this system, with what the check downloads (#1670). This workflow
+      # saves none: a tag cannot restore the caches of another tag, and it
+      # runs on `main` only when it is dispatched there by hand. The key is
+      # that of regression.yml. Linux on arm64 and macOS on Intel have none:
+      # there, the check asks Maven Central, and scripts/run_maven.sh tries a
+      # download that failed again.
+      - name: Restore the Maven cache
+        uses: actions/cache/restore@v6
+        with:
+          path: |
+            ~/.m2/repository
+            ~/.m2/wrapper
+          key: maven-${{ runner.os }}-${{ runner.arch }}-java21-${{ hashFiles('lindera-java/pom.xml', 'lindera-java/.mvn/wrapper/maven-wrapper.properties') }}
+          restore-keys: |
+            maven-${{ runner.os }}-${{ runner.arch }}-java21-
+
+      - name: Check a Java program with the jar
+        env:
+          LINDERA_JAVA_JAR: dist/repository/dev/lindera/lindera/${{ steps.get_version.outputs.version }}/lindera-${{ steps.get_version.outputs.version }}.jar
+        run: >-
+          scripts/check_lindera_java_package.sh dist/native dist/dictionary/lindera-ipadic
+
+  # The three checks above on macOS, in one job for each target. Each check
+  # runs when another has failed, and the job fails when one of them does.
+  check-lindera-bindings-macos:
+    name: Check lindera-go, lindera-dotnet and lindera-java on ${{ matrix.platform.target }}
+    needs: [build-lindera-c, package-lindera-dotnet, package-lindera-java, build-dictionary]
+    strategy:
+      fail-fast: false
+      matrix:
+        platform:
+          - runner: macos-latest
+            target: aarch64-apple-darwin
+          # The image of macos-latest, on Intel.
+          - runner: macos-26-intel
+            target: x86_64-apple-darwin
+    runs-on: ${{ matrix.platform.runner }}
+    timeout-minutes: 45
+    env:
+      DOTNET_CLI_TELEMETRY_OPTOUT: 1
+      DOTNET_NOLOGO: 1
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - name: Run checkout
+        uses: actions/checkout@v7
+
+      # The version of the workspace, which the archives, the package, the
+      # jar and the dictionary have: the one version line of Cargo.toml, as
+      # these jobs set up no Rust (without the CR of a checkout on Windows).
+      - name: Get version
+        id: get_version
+        run: |
+          VERSION=$(tr -d '\r' < Cargo.toml | sed -n 's/^version = "\(.*\)"$/\1/p')
+          if [ -z "$VERSION" ]; then
+            echo "error: Cargo.toml has no version" >&2
+            exit 1
+          fi
+          echo "version=${VERSION}" >> "$GITHUB_OUTPUT"
+
+      - name: Download the archive of the C library
+        uses: actions/download-artifact@v8
+        with:
+          name: lindera-c-${{ matrix.platform.target }}
+          path: dist/archive
+
+      - name: Download the package of lindera-dotnet
+        uses: actions/download-artifact@v8
+        with:
+          name: lindera-dotnet
+          path: dist/package
+
+      - name: Download the release of lindera-java
+        uses: actions/download-artifact@v8
+        with:
+          name: lindera-java
+          path: dist/repository/dev
+
+      # The six JNI libraries, which the check looks for in the jar.
+      - name: Download the JNI libraries
+        uses: actions/download-artifact@v8
+        with:
+          pattern: lindera-java-native-*
+          merge-multiple: true
+          path: dist/native
+
+      - name: Download the IPADIC dictionary
+        uses: actions/download-artifact@v8
+        with:
+          name: dictionary-lindera-ipadic
+          path: dist/dictionary-archive
+
+      # With the first of python3 and python that runs Python 3, as the
+      # scripts do: on Windows, python3 can be a stub that runs nothing.
+      - name: Extract the dictionary
+        env:
+          VERSION: ${{ steps.get_version.outputs.version }}
+        run: |
+          python=python3
+          if ! python3 -c 'import sys; sys.exit(sys.version_info[0] != 3)' > /dev/null 2>&1; then
+            python=python
+          fi
+          "$python" -c 'import sys, zipfile; zipfile.ZipFile(sys.argv[1]).extractall(sys.argv[2])' \
+            "dist/dictionary-archive/lindera-ipadic-${VERSION}.zip" dist/dictionary
+
+      - name: Set up Go
+        uses: actions/setup-go@v7
+        with:
+          go-version: stable
+          cache: false
+
+      - name: Set up .NET
+        uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: 10.0.x
+
+      - name: Set up Java
+        uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      # The cache that the job with Java 21 of regression.yml saves on `main`
+      # for this system, with what the check downloads (#1670). This workflow
+      # saves none: a tag cannot restore the caches of another tag, and it
+      # runs on `main` only when it is dispatched there by hand. The key is
+      # that of regression.yml. Linux on arm64 and macOS on Intel have none:
+      # there, the check asks Maven Central, and scripts/run_maven.sh tries a
+      # download that failed again.
+      - name: Restore the Maven cache
+        uses: actions/cache/restore@v6
+        with:
+          path: |
+            ~/.m2/repository
+            ~/.m2/wrapper
+          key: maven-${{ runner.os }}-${{ runner.arch }}-java21-${{ hashFiles('lindera-java/pom.xml', 'lindera-java/.mvn/wrapper/maven-wrapper.properties') }}
+          restore-keys: |
+            maven-${{ runner.os }}-${{ runner.arch }}-java21-
+
+      - name: Check a Go program with the archive
+        if: ${{ !cancelled() }}
+        env:
+          TARGET: ${{ matrix.platform.target }}
+          VERSION: ${{ steps.get_version.outputs.version }}
+        run: >-
+          scripts/check_lindera_go_module.sh
+          "dist/archive/lindera-c-${TARGET}-${VERSION}.zip" "$TARGET"
+          dist/dictionary/lindera-ipadic
+
+      - name: Check a .NET program with the package
+        if: ${{ !cancelled() }}
+        env:
+          LINDERA_DOTNET_SOURCE: feed
+          LINDERA_DOTNET_FEED: dist/package
+          TARGET: ${{ matrix.platform.target }}
+          VERSION: ${{ steps.get_version.outputs.version }}
+        run: >-
+          scripts/check_lindera_dotnet_package.sh
+          "dist/archive/lindera-c-${TARGET}-${VERSION}.zip" "$TARGET"
+          dist/dictionary/lindera-ipadic
+
+      - name: Check a Java program with the jar
+        if: ${{ !cancelled() }}
+        env:
+          LINDERA_JAVA_JAR: dist/repository/dev/lindera/lindera/${{ steps.get_version.outputs.version }}/lindera-${{ steps.get_version.outputs.version }}.jar
+        run: >-
+          scripts/check_lindera_java_package.sh dist/native dist/dictionary/lindera-ipadic
 
   # A try of the release workflow (workflow_dispatch) uploads the release of
   # lindera-java to the Central Portal as a deployment that waits to be
@@ -1867,8 +2202,8 @@ jobs:
 
   release-assets:
     name: Release assets
-    # Every test and every build of the release: nothing is uploaded or
-    # published before all of them have passed (#1413).
+    # Every test, every build and every check of the release: nothing is
+    # uploaded or published before all of them have passed (#1413, #1671).
     needs:
       [
         format,
@@ -1915,8 +2250,13 @@ jobs:
         build-wasm,
         build-lindera-nodejs,
         build-lindera-c,
+        build-lindera-java-native,
         package-lindera-dotnet,
         package-lindera-java,
+        check-lindera-go,
+        check-lindera-dotnet,
+        check-lindera-java,
+        check-lindera-bindings-macos,
       ]
     runs-on: ubuntu-latest
     timeout-minutes: 20
@@ -2265,7 +2605,7 @@ jobs:
           java-version: '21'
 
       # The cache that the Ubuntu job with Java 21 of regression.yml saves on
-      # `main`, as in build-lindera-c, for the plugins of the check; the jar
+      # `main`, as in check-lindera-java, for the plugins of the check; the jar
       # of Lindera comes from Maven Central, as the check asks (#1670).
       - name: Restore the Maven cache
         uses: actions/cache/restore@v6
