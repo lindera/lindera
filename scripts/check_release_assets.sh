@@ -4,10 +4,15 @@
 # nothing else (#1413).
 #
 # release.yml builds the assets in separate jobs and gathers them in the
-# `release-assets` job, which uploads them to a draft release in one go. This
-# script runs there before the upload, and on a dry run (workflow_dispatch) as
-# well, so that a build that stops producing its asset, or produces another
-# name, fails before the release exists.
+# `release-assets` job. This script runs there on all of them, before
+# anything is uploaded, and on a dry run (workflow_dispatch) as well, so that
+# a build that stops producing its asset, or produces another name, fails
+# before the release exists. `release-assets` then uploads the dictionaries,
+# the dependency models and the CLI archives to a draft release, and
+# `release-binding-assets` uploads the archives of the C library and the PIE
+# binaries once the crates are published (#1668). That job runs this script
+# again on the names of the assets of the release, as empty files, so that
+# it fails unless the release has every asset; the script reads no content.
 #
 # Usage:
 #   scripts/check_release_assets.sh <dir> <version>
