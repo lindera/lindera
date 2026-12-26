@@ -228,6 +228,21 @@ impl OffsetMapping {
         self.transformations.is_empty()
     }
 
+    /// The length of the text the filter read, from that of the text it
+    /// wrote.
+    ///
+    /// # Arguments
+    ///
+    /// * `filtered_len` - The length in bytes of the filtered text.
+    ///
+    /// # Returns
+    ///
+    /// The length in bytes of the text before the filter.
+    pub(crate) fn original_len(&self, filtered_len: usize) -> usize {
+        let diff = self.cumulative_diffs.last().copied().unwrap_or(0);
+        (filtered_len as i64 + diff) as usize
+    }
+
     /// Correct a position in filtered text to the corresponding position in original text.
     ///
     /// This method maps a byte position in the filtered text back to the corresponding
