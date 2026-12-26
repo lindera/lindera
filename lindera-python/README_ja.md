@@ -116,7 +116,8 @@ import json
 
 data = tokens[0].to_dict()
 # {'surface': ..., 'byte_start': 0, 'byte_end': 9, 'position': 0,
-#  'word_id': 12345, 'is_unknown': False, 'details': [...]}
+#  'position_length': 1, 'word_id': 12345, 'is_unknown': False,
+#  'details': [...], 'dependency': None}
 
 json.dumps([token.to_dict() for token in tokens])
 ```
@@ -186,6 +187,31 @@ tokenizer = builder.build()
 tokens = tokenizer.tokenize("コーヒーショップ")
 ```
 
+### フィルタを単独で使う
+
+フィルタはオブジェクトとしても作れます。トークナイザを使わずに適用することも、ビルダーに追加することもできます:
+
+```python
+from lindera import CharacterFilter, TokenFilter, Tokenizer, TokenizerBuilder, load_dictionary
+
+dictionary = load_dictionary("/path/to/ipadic")
+normalize = CharacterFilter("unicode_normalize", {"kind": "nfkc"})
+stop_tags = TokenFilter("japanese_stop_tags", {"tags": ["助詞,係助詞"]})
+
+# 1 つずつ適用する
+filtered = normalize.apply("㍿は本を読んだ。")
+tokens = Tokenizer(dictionary).tokenize(filtered.text)
+tokens = stop_tags.apply(tokens, dictionary)
+print(filtered.correct_offset(tokens[0].byte_end))  # 3。適用する前のテキストでの ㍿ の終わり
+
+# トークナイザーに組み込む
+builder = TokenizerBuilder()
+builder.set_dictionary(dictionary)
+builder.append_character_filter(normalize)
+builder.append_token_filter(stop_tags)
+tokenizer = builder.build()
+```
+
 ### メタデータの操作
 
 ```python
@@ -242,6 +268,7 @@ tokenizer = builder.build()
 
 - `tokenize.py`: 基本的なトークナイズ
 - `tokenize_with_filters.py`: 文字フィルタとトークンフィルタの使用
+- `tokenize_with_filter_objects.py`: フィルタを単独で使う例と、トークナイザに組み込む例
 - `tokenize_with_userdict.py`: カスタムユーザー辞書
 - `train_and_export.py`: カスタム辞書の学習とエクスポート（`train` feature が必要）
 - 多言語トークナイズ
@@ -328,6 +355,7 @@ lindera.trainer.export(
 - `Mode`: トークナイズモード（normal、または `Penalty` を持つ decompose）
 - `Token`: テキスト、位置、言語的特徴を持つ個々のトークン
 - `CharacterFilter`: テキスト前処理フィルタ
+- `FilteredText`: 文字フィルタを適用したテキスト。位置を元のテキストでの位置に直せる
 - `TokenFilter`: トークン後処理フィルタ
 - `Metadata`: 辞書メタデータと設定
 - `Schema`: 辞書スキーマ定義

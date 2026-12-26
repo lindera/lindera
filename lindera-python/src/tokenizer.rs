@@ -28,19 +28,13 @@ use pyo3::types::PyDict;
 use lindera_binding::argument::{Positive, integer_argument_message};
 use lindera_binding::{CoreTokenizer, CoreTokenizerBuilder};
 
+use crate::character_filter::PyCharacterFilter;
 use crate::dictionary::{PyDictionary, PyUserDictionary};
 use crate::error::to_py_error;
 use crate::mode::PyMode;
 use crate::token::PyToken;
-use crate::util::{pyany_to_value, pydict_to_value};
-
-/// Converts the optional filter-argument dict into a JSON value.
-fn filter_args(args: Option<&Bound<'_, PyDict>>) -> PyResult<serde_json::Value> {
-    match args {
-        Some(dict) => pydict_to_value(dict),
-        None => Ok(serde_json::Value::Object(serde_json::Map::new())),
-    }
-}
+use crate::token_filter::PyTokenFilter;
+use crate::util::{NameOr, filter_args, no_filter_args, pyany_to_value};
 
 /// Converts a `set_space_penalty` argument into the JSON value the core
 /// expects.
@@ -118,7 +112,7 @@ impl PyTokenizerBuilder {
         Ok(Self { inner })
     }
 
-    /// Loads configuration from a file.
+    /// Loads configuration from a file: `TokenizerBuilder.from_file(path)`.
     ///
     /// # Arguments
     ///
@@ -127,9 +121,9 @@ impl PyTokenizerBuilder {
     /// # Returns
     ///
     /// A new `TokenizerBuilder` with the loaded configuration.
+    #[staticmethod]
     #[pyo3(signature = (file_path))]
-    #[allow(clippy::wrong_self_convention)]
-    fn from_file(&self, file_path: &str) -> PyResult<Self> {
+    fn from_file(file_path: &str) -> PyResult<Self> {
         let inner = CoreTokenizerBuilder::from_file(Path::new(file_path)).map_err(to_py_error)?;
         Ok(Self { inner })
     }
@@ -150,37 +144,51 @@ impl PyTokenizerBuilder {
         slf
     }
 
-    /// Sets the dictionary path.
+    /// Sets the dictionary, in place of the one set before.
     ///
     /// # Arguments
     ///
-    /// * `path` - Path to the dictionary directory.
+    /// * `path` - Path to the dictionary directory, or a loaded
+    ///   `Dictionary`.
     ///
     /// # Returns
     ///
-    /// Self for method chaining.
+    /// Self for method chaining, or `TypeError` for another value.
     #[pyo3(signature = (path))]
-    fn set_dictionary<'a>(mut slf: PyRefMut<'a, Self>, path: &str) -> PyResult<PyRefMut<'a, Self>> {
-        slf.inner.set_dictionary(path);
-        Ok(slf)
+    fn set_dictionary<'a>(
+        mut slf: PyRefMut<'a, Self>,
+        path: NameOr<'_, PyDictionary>,
+    ) -> PyRefMut<'a, Self> {
+        match path {
+            NameOr::Name(path) => slf.inner.set_dictionary(&path),
+            NameOr::Object(dictionary) => slf
+                .inner
+                .set_dictionary_instance(dictionary.borrow().inner.clone()),
+        };
+        slf
     }
 
-    /// Sets the user dictionary URI.
+    /// Sets the user dictionary, in place of the one set before.
     ///
     /// # Arguments
     ///
-    /// * `uri` - URI to the user dictionary.
+    /// * `uri` - URI to the user dictionary, or a loaded `UserDictionary`.
     ///
     /// # Returns
     ///
-    /// Self for method chaining.
+    /// Self for method chaining, or `TypeError` for another value.
     #[pyo3(signature = (uri))]
     fn set_user_dictionary<'a>(
         mut slf: PyRefMut<'a, Self>,
-        uri: &str,
-    ) -> PyResult<PyRefMut<'a, Self>> {
-        slf.inner.set_user_dictionary(uri);
-        Ok(slf)
+        uri: NameOr<'_, PyUserDictionary>,
+    ) -> PyRefMut<'a, Self> {
+        match uri {
+            NameOr::Name(uri) => slf.inner.set_user_dictionary(&uri),
+            NameOr::Object(user_dictionary) => slf
+                .inner
+                .set_user_dictionary_instance(user_dictionary.borrow().inner.clone()),
+        };
+        slf
     }
 
     /// Sets whether to keep whitespace in tokenization results.
@@ -295,20 +303,30 @@ impl PyTokenizerBuilder {
     ///
     /// # Arguments
     ///
-    /// * `kind` - Type of character filter to add.
-    /// * `args` - Optional dictionary of filter arguments.
+    /// * `kind` - Type of character filter to add, or a `CharacterFilter`.
+    /// * `args` - Optional dictionary of filter arguments, only with a type.
     ///
     /// # Returns
     ///
-    /// Self for method chaining.
+    /// Self for method chaining, or `TypeError` for another value and for
+    /// arguments next to a `CharacterFilter`.
     #[pyo3(signature = (kind, args=None))]
     fn append_character_filter<'a>(
         mut slf: PyRefMut<'a, Self>,
-        kind: &str,
+        kind: NameOr<'_, PyCharacterFilter>,
         args: Option<&Bound<'_, PyDict>>,
     ) -> PyResult<PyRefMut<'a, Self>> {
-        let args = filter_args(args)?;
-        slf.inner.append_character_filter(kind, &args);
+        match kind {
+            NameOr::Name(kind) => {
+                let args = filter_args(args)?;
+                slf.inner.append_character_filter(&kind, &args);
+            }
+            NameOr::Object(filter) => {
+                no_filter_args(args)?;
+                slf.inner
+                    .append_character_filter_instance(filter.get().inner.instance());
+            }
+        }
         Ok(slf)
     }
 
@@ -316,20 +334,30 @@ impl PyTokenizerBuilder {
     ///
     /// # Arguments
     ///
-    /// * `kind` - Type of token filter to add.
-    /// * `args` - Optional dictionary of filter arguments.
+    /// * `kind` - Type of token filter to add, or a `TokenFilter`.
+    /// * `args` - Optional dictionary of filter arguments, only with a type.
     ///
     /// # Returns
     ///
-    /// Self for method chaining.
+    /// Self for method chaining, or `TypeError` for another value and for
+    /// arguments next to a `TokenFilter`.
     #[pyo3(signature = (kind, args=None))]
     fn append_token_filter<'a>(
         mut slf: PyRefMut<'a, Self>,
-        kind: &str,
+        kind: NameOr<'_, PyTokenFilter>,
         args: Option<&Bound<'_, PyDict>>,
     ) -> PyResult<PyRefMut<'a, Self>> {
-        let args = filter_args(args)?;
-        slf.inner.append_token_filter(kind, &args);
+        match kind {
+            NameOr::Name(kind) => {
+                let args = filter_args(args)?;
+                slf.inner.append_token_filter(&kind, &args);
+            }
+            NameOr::Object(filter) => {
+                no_filter_args(args)?;
+                slf.inner
+                    .append_token_filter_instance(filter.get().inner.instance());
+            }
+        }
         Ok(slf)
     }
 

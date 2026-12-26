@@ -11,7 +11,7 @@
 //!
 //! - **Dictionary management**: Build, load, and use custom dictionaries
 //! - **Tokenization**: Multiple tokenization modes (normal, decompose)
-//! - **Filters**: Character and token filtering pipeline
+//! - **Filters**: Character and token filters, in the pipeline of a tokenizer or on their own
 //! - **Training**: Train custom morphological models (with `train` feature)
 //! - **User dictionaries**: Support for custom user dictionaries
 //!
@@ -108,6 +108,18 @@ fn lindera(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add(
         "TokenDependency",
         m.getattr("token")?.getattr("TokenDependency")?,
+    )?;
+    m.add(
+        "CharacterFilter",
+        m.getattr("character_filter")?.getattr("CharacterFilter")?,
+    )?;
+    m.add(
+        "FilteredText",
+        m.getattr("character_filter")?.getattr("FilteredText")?,
+    )?;
+    m.add(
+        "TokenFilter",
+        m.getattr("token_filter")?.getattr("TokenFilter")?,
     )?;
     m.add("Mode", m.getattr("mode")?.getattr("Mode")?)?;
     m.add("Penalty", m.getattr("mode")?.getattr("Penalty")?)?;

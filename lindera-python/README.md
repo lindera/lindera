@@ -116,7 +116,8 @@ import json
 
 data = tokens[0].to_dict()
 # {'surface': ..., 'byte_start': 0, 'byte_end': 9, 'position': 0,
-#  'word_id': 12345, 'is_unknown': False, 'details': [...]}
+#  'position_length': 1, 'word_id': 12345, 'is_unknown': False,
+#  'details': [...], 'dependency': None}
 
 json.dumps([token.to_dict() for token in tokens])
 ```
@@ -186,6 +187,31 @@ tokenizer = builder.build()
 tokens = tokenizer.tokenize("コーヒーショップ")
 ```
 
+### Using Filters on Their Own
+
+A filter is also an object, which can be applied without a tokenizer and appended to a builder:
+
+```python
+from lindera import CharacterFilter, TokenFilter, Tokenizer, TokenizerBuilder, load_dictionary
+
+dictionary = load_dictionary("/path/to/lindera-ipadic")
+normalize = CharacterFilter("unicode_normalize", {"kind": "nfkc"})
+stop_tags = TokenFilter("japanese_stop_tags", {"tags": ["助詞,係助詞"]})
+
+# One by one
+filtered = normalize.apply("㍿は本を読んだ。")
+tokens = Tokenizer(dictionary).tokenize(filtered.text)
+tokens = stop_tags.apply(tokens, dictionary)
+print(filtered.correct_offset(tokens[0].byte_end))  # 3: the end of ㍿ in the text before the filter
+
+# In a tokenizer
+builder = TokenizerBuilder()
+builder.set_dictionary(dictionary)
+builder.append_character_filter(normalize)
+builder.append_token_filter(stop_tags)
+tokenizer = builder.build()
+```
+
 ### Working with Metadata
 
 ```python
@@ -242,6 +268,7 @@ See `examples/` directory for comprehensive examples including:
 
 - `tokenize.py`: Basic tokenization
 - `tokenize_with_filters.py`: Using character and token filters
+- `tokenize_with_filter_objects.py`: Using filters on their own, and together in a tokenizer
 - `tokenize_with_userdict.py`: Custom user dictionary
 - `train_and_export.py`: Train and export custom dictionaries (requires `train` feature)
 - Multi-language tokenization
@@ -328,6 +355,7 @@ See `examples/train_and_export.py` for a complete example.
 - `Mode`: Tokenization mode: normal, or decompose with a `Penalty`
 - `Token`: Individual token with text, position, and linguistic features
 - `CharacterFilter`: Text preprocessing filters
+- `FilteredText`: Text a character filter was applied to, which corrects offsets to the text before it
 - `TokenFilter`: Token post-processing filters
 - `Metadata`: Dictionary metadata and configuration
 - `Schema`: Dictionary schema definition

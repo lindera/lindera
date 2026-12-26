@@ -204,6 +204,7 @@
 - [Migration v7.1 to v7.2](./migration_v7_1_to_v7_2.md)
 - [Migration v7.2 to v7.3](./migration_v7_2_to_v7_3.md)
 - [Migration v7.3 to v7.4](./migration_v7_3_to_v7_4.md)
+- [Migration v7.4 to v7.5](./migration_v7_4_to_v7_5.md)
 
 ---
 

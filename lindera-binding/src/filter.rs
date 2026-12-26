@@ -11,7 +11,7 @@
 //! tokenizer without filters, the token filters, and then the correction of
 //! the offsets, from the last character filter to the first.
 
-use std::borrow::Cow;
+use std::borrow::{Borrow, Cow};
 
 use serde_json::Value;
 
@@ -318,8 +318,9 @@ impl CoreTokenFilter {
     ///
     /// # Arguments
     ///
-    /// * `tokens` - The tokens, of a tokenizer or made by a program, in the
-    ///   order of the text. Their details are taken as they are: a word is
+    /// * `tokens` - The tokens, or references to them, of a tokenizer or made
+    ///   by a program, in the order of the text. Their details are taken as
+    ///   they are: a word is
     ///   never looked up again, and a token without details is one that has
     ///   none.
     /// * `dictionary` - The dictionary of the tokens. The filters read its
@@ -330,9 +331,9 @@ impl CoreTokenFilter {
     /// The filtered tokens, or an invalid-argument error for a token whose
     /// range or position length cannot be one, or an error the filter
     /// reports. `tokens` stay as they are.
-    pub fn apply(
+    pub fn apply<T: Borrow<TokenView>>(
         &self,
-        tokens: &[TokenView],
+        tokens: &[T],
         dictionary: &Dictionary,
     ) -> CoreResult<Vec<TokenView>> {
         self.apply_with(tokens, dictionary, OffsetUnit::Utf8, |tokens| {
@@ -352,7 +353,8 @@ impl CoreTokenFilter {
     ///
     /// # Arguments
     ///
-    /// * `tokens` - The tokens. `byte_start` and `byte_end` count `unit`.
+    /// * `tokens` - The tokens, or references to them. `byte_start` and
+    ///   `byte_end` count `unit`.
     /// * `dictionary` - The dictionary of the tokens.
     /// * `unit` - What the offsets count.
     /// * `convert` - Makes the result from the filtered tokens, whose
@@ -361,15 +363,15 @@ impl CoreTokenFilter {
     /// # Returns
     ///
     /// What `convert` returned, or an error as [`Self::apply`] reports it.
-    pub fn apply_with<R>(
+    pub fn apply_with<T: Borrow<TokenView>, R>(
         &self,
-        tokens: &[TokenView],
+        tokens: &[T],
         dictionary: &Dictionary,
         unit: OffsetUnit,
         convert: impl FnOnce(Vec<Token<'_>>) -> R,
     ) -> CoreResult<R> {
         for (index, token) in tokens.iter().enumerate() {
-            check(index, token, unit)?;
+            check(index, token.borrow(), unit)?;
         }
         let bytes = match unit {
             OffsetUnit::Utf8 => None,
@@ -378,7 +380,7 @@ impl CoreTokenFilter {
         let mut filtered: Vec<Token<'_>> = tokens
             .iter()
             .map(|token| {
-                let mut token = to_token(token, dictionary);
+                let mut token = to_token(token.borrow(), dictionary);
                 if let Some(bytes) = &bytes {
                     token.byte_start = bytes.byte(token.byte_start);
                     token.byte_end = bytes.byte(token.byte_end);
@@ -501,9 +503,10 @@ struct Utf16Bytes {
 }
 
 impl Utf16Bytes {
-    fn new(tokens: &[TokenView]) -> Self {
+    fn new<T: Borrow<TokenView>>(tokens: &[T]) -> Self {
         let mut wide = Vec::new();
         for token in tokens {
+            let token = token.borrow();
             let surface = token.surface();
             if surface.encode_utf16().count() != token.byte_end - token.byte_start {
                 continue;
