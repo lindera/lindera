@@ -1,7 +1,5 @@
 package dev.lindera;
 
-import java.lang.ref.Cleaner;
-import java.lang.ref.Reference;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.List;
@@ -26,14 +24,14 @@ import java.util.function.LongFunction;
  */
 public final class Tokenizer implements AutoCloseable {
   private final Copies copies;
-  private final Cleaner.Cleanable cleanable;
+  private final Cleanable cleanable;
 
   Tokenizer(long address) {
     copies =
         new Copies(
             new NativeHandle(address, Native::tokenizerFree, "tokenizer"),
             Runtime.getRuntime().availableProcessors());
-    cleanable = NativeHandle.register(this, copies::close);
+    cleanable = Cleaners.register(this, copies::close);
   }
 
   /**
@@ -87,7 +85,7 @@ public final class Tokenizer implements AutoCloseable {
     } finally {
       // A call that waits for a copy must not see the tokenizer closed by the cleaner because the
       // JIT no longer needs this object.
-      Reference.reachabilityFence(this);
+      Cleaners.keepReachable(this);
     }
   }
 
@@ -99,7 +97,7 @@ public final class Tokenizer implements AutoCloseable {
     try {
       return copies.first().apply(call);
     } finally {
-      Reference.reachabilityFence(this);
+      Cleaners.keepReachable(this);
     }
   }
 

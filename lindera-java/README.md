@@ -7,7 +7,7 @@ The binding is experimental. It has what the C API of Lindera has: tokenizing (w
 ## The directory
 
 - `Cargo.toml` and `src/*.rs`: the crate `lindera-java`, the JNI layer, which the [jni](https://github.com/jni-rs/jni-rs) crate binds to `lindera-binding`. Its library, `liblindera_java.so` (`.dylib` on macOS, `lindera_java.dll` on Windows), is what the Java library loads.
-- `pom.xml`, `src/main/java` and `src/main/java-templates`: the Java library, the package `dev.lindera`, which Maven builds with the Maven Wrapper (`mvnw`).
+- `pom.xml`, `src/main/java`, `src/desktop/java` and `src/main/java-templates`: the Java library, the package `dev.lindera`, which Maven builds with the Maven Wrapper (`mvnw`). The Android library, [`lindera-android`](../lindera-android), compiles `src/main/java` too, and has its own versions of the classes of `src/desktop/java`.
 - `src/test/java` and `src/test/kotlin`: the tests, in Java and in Kotlin.
 - `examples/tokenize`: the example of the Quick Start.
 

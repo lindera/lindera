@@ -15,7 +15,7 @@ categories = { workspace = true }
 license = { workspace = true }
 # The Maven project shares this directory (pom.xml, src/main, src/test,
 # examples): cargo needs none of it.
-exclude = ["pom.xml", "mvnw", "mvnw.cmd", ".mvn/", "src/main/", "src/test/", "examples/", "target/"]
+exclude = ["pom.xml", "mvnw", "mvnw.cmd", ".mvn/", "src/main/", "src/desktop/", "src/test/", "examples/", "target/"]
 
 [lib]
 # The file Java loads: liblindera_java.so, liblindera_java.dylib or

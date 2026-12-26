@@ -1,6 +1,5 @@
 package dev.lindera;
 
-import java.lang.ref.Cleaner;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.LongConsumer;
@@ -15,7 +14,7 @@ import java.util.function.LongFunction;
  * keeps the object, and the last {@code release} frees it. A call after {@code close} throws {@link
  * IllegalStateException}.
  *
- * <p>The object that owns a handle registers it with the {@link Cleaner} ({@link #register}), which
+ * <p>The object that owns a handle registers it with {@code Cleaners} ({@link #register}), which
  * closes it when the owner is no longer reachable. The action holds the handle alone, never the
  * owner. The JIT may let the owner become unreachable while one of its calls runs, once the call
  * has the address; the cleaner then closes the handle during the call, which, as any {@code close}
@@ -28,8 +27,6 @@ final class NativeHandle {
   interface Free {
     void free(long address);
   }
-
-  private static final Cleaner CLEANER = Cleaner.create();
 
   private final long address;
   private final Free free;
@@ -52,14 +49,6 @@ final class NativeHandle {
     this.address = address;
     this.free = free;
     this.what = what;
-  }
-
-  /**
-   * Runs an action when an owner is no longer reachable: the action holds what it frees, never the
-   * owner. For an owner of several handles (a tokenizer and its copies).
-   */
-  static Cleaner.Cleanable register(Object owner, Runnable action) {
-    return CLEANER.register(owner, action);
   }
 
   /**
@@ -91,8 +80,8 @@ final class NativeHandle {
   }
 
   /** Closes this handle when the owner is no longer reachable. */
-  Cleaner.Cleanable register(Object owner) {
-    return CLEANER.register(owner, this::close);
+  Cleanable register(Object owner) {
+    return Cleaners.register(owner, this::close);
   }
 
   /**

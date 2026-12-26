@@ -1,7 +1,10 @@
 //! The JNI layer of the Java binding of Lindera (`dev.lindera:lindera`).
 //!
-//! The Java library (`src/main/java/dev/lindera/`) loads this library with
-//! `System.load`, and `JNI_OnLoad` registers the native methods of the class
+//! The Java library is `src/main/java/dev/lindera/`, with
+//! `src/desktop/java/dev/lindera/` on the desktop and
+//! `lindera-android/src/main/java/dev/lindera/` on Android. It loads this
+//! library with `System.load` (`System.loadLibrary` on Android), and
+//! `JNI_OnLoad` registers the native methods of the class
 //! `dev.lindera.Native` from the table of this crate: a method that Java
 //! declares and this library does not have fails the load, with its name,
 //! rather than its first call. The table is the same in every build: a
@@ -35,7 +38,7 @@ use std::ffi::c_void;
 use std::panic::{AssertUnwindSafe, catch_unwind};
 
 use jni::objects::JClass;
-use jni::sys::{JNI_OK, JNI_VERSION_1_8, JavaVM, jint};
+use jni::sys::{JNI_OK, JNI_VERSION_1_6, JavaVM, jint};
 use jni::{Env, EnvUnowned, NativeMethod, jni_sig, jni_str, native_method};
 
 use crate::dependency_trainer::{
@@ -457,6 +460,8 @@ pub(crate) const NATIVES: &[NativeMethod] = &[
 /// does not take would hide the message behind its own. Nothing unwinds out
 /// of this function: a panic here would abort the JVM.
 ///
+/// The version is 1.6, the newest that Android takes; a JVM takes it too.
+///
 /// # Safety
 ///
 /// Called by the JVM alone, with its `JavaVM`.
@@ -466,7 +471,7 @@ pub unsafe extern "system" fn JNI_OnLoad(vm: *mut JavaVM, _reserved: *mut c_void
         let mut env_ptr: *mut c_void = std::ptr::null_mut();
         // SAFETY: the JVM passes its JavaVM, whose function table has GetEnv
         // (JNI 1.2 and later); the thread that runs JNI_OnLoad is attached.
-        let status = unsafe { ((*(*vm)).v1_2.GetEnv)(vm, &mut env_ptr, JNI_VERSION_1_8) };
+        let status = unsafe { ((*(*vm)).v1_2.GetEnv)(vm, &mut env_ptr, JNI_VERSION_1_6) };
         if status != JNI_OK || env_ptr.is_null() {
             return;
         }
@@ -484,7 +489,7 @@ pub unsafe extern "system" fn JNI_OnLoad(vm: *mut JavaVM, _reserved: *mut c_void
             Ok(())
         });
     }));
-    JNI_VERSION_1_8
+    JNI_VERSION_1_6
 }
 
 /// The work of `JNI_OnLoad`, with its failure as a message.

@@ -1,6 +1,5 @@
 package dev.lindera;
 
-import java.lang.ref.Cleaner;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
@@ -15,7 +14,7 @@ import java.util.OptionalInt;
  */
 public final class Schema implements AutoCloseable {
   private final NativeHandle handle;
-  private final Cleaner.Cleanable cleanable;
+  private final Cleanable cleanable;
 
   Schema(long address) {
     handle = new NativeHandle(address, Native::schemaFree, "schema");

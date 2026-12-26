@@ -1,6 +1,5 @@
 package dev.lindera;
 
-import java.lang.ref.Cleaner;
 import java.nio.file.Path;
 import java.util.Objects;
 import java.util.concurrent.locks.ReentrantLock;
@@ -26,7 +25,7 @@ import java.util.function.LongConsumer;
 public final class TokenizerBuilder implements AutoCloseable {
   private final ReentrantLock lock = new ReentrantLock();
   private final NativeHandle handle;
-  private final Cleaner.Cleanable cleanable;
+  private final Cleanable cleanable;
 
   /**
    * A builder with the default settings, or those of the configuration file that the environment
