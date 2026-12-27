@@ -896,6 +896,7 @@ function __napiStampBindingTarget(exportsObject, target) {
 // linked import resolves to `undefined`.
 module.exports.__napiBindingTarget = __napiStampBindingTarget(nativeBinding, __napiLoadedBindingTarget)
 module.exports = nativeBinding
+module.exports.CharacterFilter = nativeBinding.CharacterFilter
 module.exports.Dictionary = nativeBinding.Dictionary
 module.exports.JsDictionary = nativeBinding.JsDictionary
 module.exports.Metadata = nativeBinding.Metadata
@@ -903,6 +904,7 @@ module.exports.JsMetadata = nativeBinding.JsMetadata
 module.exports.Mode = nativeBinding.Mode
 module.exports.Schema = nativeBinding.Schema
 module.exports.JsSchema = nativeBinding.JsSchema
+module.exports.TokenFilter = nativeBinding.TokenFilter
 module.exports.Tokenizer = nativeBinding.Tokenizer
 module.exports.JsTokenizer = nativeBinding.JsTokenizer
 module.exports.TokenizerBuilder = nativeBinding.TokenizerBuilder

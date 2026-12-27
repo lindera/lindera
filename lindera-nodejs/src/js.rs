@@ -1,5 +1,6 @@
-//! Small wrappers of Node-API calls for the conversions that make
-//! JavaScript values directly (`crate::token_objects`, `crate::batch_parts`).
+//! Small wrappers of Node-API calls for the conversions that make or read
+//! JavaScript values directly (`crate::token_objects`, `crate::batch_parts`,
+//! `crate::token_arg`).
 //!
 //! Each turns a failed status into an error. They are `unsafe`: every handle
 //! must belong to the environment and the handle scope of the current call.
@@ -61,6 +62,45 @@ pub(crate) unsafe fn length(env: sys::napi_env, array: sys::napi_value) -> napi:
     Ok(len)
 }
 
+/// The length of `value`, or `None` when it is not an array.
+///
+/// # Safety
+///
+/// `env` must be the environment of the current call, and `value` a handle
+/// of it.
+pub(crate) unsafe fn array_length(
+    env: sys::napi_env,
+    value: sys::napi_value,
+) -> napi::Result<Option<u32>> {
+    let mut len = 0;
+    // SAFETY: the caller guarantees both handles; `len` outlives the call.
+    let status = unsafe { sys::napi_get_array_length(env, value, &mut len) };
+    if status == sys::Status::napi_array_expected {
+        return Ok(None);
+    }
+    check_status!(status, "Failed to get the length of an array")?;
+    Ok(Some(len))
+}
+
+/// The number `value`, or `None` when it is not a number.
+///
+/// # Safety
+///
+/// As [`array_length`].
+pub(crate) unsafe fn number(
+    env: sys::napi_env,
+    value: sys::napi_value,
+) -> napi::Result<Option<f64>> {
+    let mut number = 0.0;
+    // SAFETY: the caller guarantees both handles; `number` outlives the call.
+    let status = unsafe { sys::napi_get_value_double(env, value, &mut number) };
+    if status == sys::Status::napi_number_expected {
+        return Ok(None);
+    }
+    check_status!(status, "Failed to read a number")?;
+    Ok(Some(number))
+}
+
 /// The property `key` of `object`.
 ///
 /// # Safety
@@ -112,6 +152,66 @@ pub(crate) unsafe fn string(env: sys::napi_env, s: &str) -> napi::Result<sys::na
         "Failed to create a string"
     )?;
     Ok(value)
+}
+
+/// Appends the characters of the string `value` to `buffer`, in UTF-8.
+///
+/// napi-rs asks for the type and the length of a string before it copies
+/// one, which is two more calls for each of the many short strings of a
+/// token.
+///
+/// # Arguments
+///
+/// * `env` - The environment of the current call.
+/// * `value` - The value.
+/// * `buffer` - Receives the string.
+///
+/// # Returns
+///
+/// Whether `value` is a string: `buffer` is as it was when it is not.
+///
+/// # Safety
+///
+/// `env` must be the environment of the current call, and `value` a handle
+/// of it.
+pub(crate) unsafe fn push_string(
+    env: sys::napi_env,
+    value: sys::napi_value,
+    buffer: &mut Vec<u8>,
+) -> napi::Result<bool> {
+    // The room to try with, and the bytes that a character may leave unused
+    // at its end, with the NUL that Node-API writes after a string.
+    const ROOM: usize = 128;
+    const REST: usize = 4;
+    let start = buffer.len();
+    let mut room = ROOM;
+    loop {
+        buffer.reserve(room);
+        let mut written = 0;
+        // SAFETY: the caller guarantees the handles; `room` bytes after
+        // `start` are reserved, and at most as many are written.
+        let status = unsafe {
+            let end = buffer.as_mut_ptr().add(start);
+            sys::napi_get_value_string_utf8(env, value, end.cast(), room, &mut written)
+        };
+        if status == sys::Status::napi_string_expected {
+            return Ok(false);
+        }
+        check_status!(status, "Failed to read a string")?;
+        if written + REST < room {
+            // SAFETY: Node-API wrote `written` bytes after `start`.
+            unsafe { buffer.set_len(start + written) };
+            return Ok(true);
+        }
+        // The string may go on: ask for its length.
+        let mut length = 0;
+        check_status!(
+            // SAFETY: as above; without a buffer the length is returned.
+            unsafe { sys::napi_get_value_string_utf8(env, value, ptr::null_mut(), 0, &mut length) },
+            "Failed to get the length of a string"
+        )?;
+        room = length + REST + 1;
+    }
 }
 
 /// The number `n`, as napi-rs makes a `u32`.
@@ -228,6 +328,38 @@ pub(crate) unsafe fn object<const N: usize>(
         )?;
     }
     Ok(object)
+}
+
+/// A handle scope that closes when it is dropped, also on an error or a
+/// panic: Node.js stops when a native call returns with a scope left open.
+pub(crate) struct Scope {
+    /// The environment of the call.
+    env: sys::napi_env,
+    /// The scope.
+    scope: sys::napi_handle_scope,
+}
+
+impl Scope {
+    /// Opens a handle scope.
+    ///
+    /// # Safety
+    ///
+    /// `env` must be the environment of the current call; the scopes of a
+    /// call must be dropped in the reverse order of opening, and no handle
+    /// made in one is valid after it is dropped.
+    pub(crate) unsafe fn open(env: sys::napi_env) -> napi::Result<Self> {
+        // SAFETY: the caller guarantees `env`; `drop` closes the scope.
+        let scope = unsafe { open_scope(env)? };
+        Ok(Self { env, scope })
+    }
+}
+
+impl Drop for Scope {
+    fn drop(&mut self) {
+        // SAFETY: the caller of `open` guarantees that the scope is the
+        // innermost one. A failure leaves nothing more to do.
+        let _ = unsafe { close_scope(self.env, self.scope) };
+    }
 }
 
 /// Opens a handle scope.

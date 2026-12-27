@@ -188,9 +188,19 @@ impl CoreFilteredText {
         }
         match unit {
             OffsetUnit::Utf8 => {
-                for offset in 0..=self.text.len() {
-                    let corrected = self.correct_offset(offset);
-                    add(offset, corrected, corrected);
+                // Between two replaced ranges the difference stays what it is
+                // right after the first of them.
+                let mut next = 0;
+                let replaced = self.mapping.transformations.iter();
+                for (first, last) in std::iter::once((0, 0))
+                    .chain(replaced.map(|range| (range.filtered_start, range.filtered_end + 1)))
+                {
+                    let last = last.min(self.text.len());
+                    for offset in next.max(first)..=last {
+                        let corrected = self.correct_offset(offset);
+                        add(offset, corrected, corrected);
+                    }
+                    next = next.max(last + 1);
                 }
             }
             OffsetUnit::Utf16 => {

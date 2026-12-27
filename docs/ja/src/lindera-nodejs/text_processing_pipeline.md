@@ -157,3 +157,56 @@ for (const token of tokens) {
 3. `japanese_base_form` が活用形のトークンを基本形に変換
 4. `japanese_stop_tags` が助詞（格助詞・係助詞・連体化）・助動詞・句読点を除去
 5. `lowercase` がアルファベットを小文字に正規化
+
+## フィルタを単独で使う
+
+フィルタは、[`CharacterFilter`](./tokenizer_api.md#characterfilter) と [`TokenFilter`](./tokenizer_api.md#tokenfilter) のオブジェクトとしても作れます。名前と引数はビルダーのメソッドと同じで、ビルダーを使わずに適用できます：
+
+```javascript
+const { CharacterFilter, TokenFilter, Tokenizer, loadDictionary } = require("lindera");
+
+const dictionary = loadDictionary("embedded://ipadic");
+const normalize = new CharacterFilter("unicode_normalize", { kind: "nfkc" });
+const baseForm = new TokenFilter("japanese_base_form");
+const stopTags = new TokenFilter("japanese_stop_tags", {
+  tags: ["助詞,連体化", "助詞,格助詞,一般", "助動詞", "記号,句点"],
+});
+
+const text = "㍿リンデラの本を読んだ。";
+const filtered = normalize.apply(text);
+let tokens = new Tokenizer(dictionary).tokenize(filtered.text);
+tokens = baseForm.apply(tokens, dictionary);
+tokens = stopTags.apply(tokens, dictionary);
+
+const original = Buffer.from(text);
+for (const token of tokens) {
+  const start = filtered.correctOffset(token.byteStart);
+  const end = filtered.correctOffset(token.byteEnd);
+  console.log(`${token.surface}\t${start}-${end}\t${original.subarray(start, end)}`);
+}
+```
+
+```text
+株式会社	0-3	㍿
+リンデラ	3-15	リンデラ
+本	18-21	本
+読む	24-30	読ん
+```
+
+トークンの位置は `filtered.text` での位置です。`㍿` が `株式会社` に変わっているので、`correctOffset` で、フィルタを適用する前のテキストでの位置に直します。位置は、トークンフィルタを適用した後に直してください。文字フィルタが複数あるときは、最後に適用したものから順に直します。
+
+同じオブジェクトは、名前で指定するフィルタと並べて `TokenizerBuilder` に追加できます。トークナイザーは追加した順にフィルタを適用し、位置も直すので、上と同じトークンが、元のテキストでの位置で得られます：
+
+```javascript
+const { TokenizerBuilder } = require("lindera");
+
+const tokenizer = new TokenizerBuilder()
+  .setDictionary(dictionary)
+  .appendCharacterFilter(normalize)
+  .appendTokenFilter(baseForm)
+  .appendTokenFilter(stopTags)
+  .build();
+tokens = tokenizer.tokenize(text);
+```
+
+1 つのフィルタは、何度でも、複数のビルダーでも使えます。フィルタは別のスレッドに送れないので、worker ごとに、トークナイザーと同じようにフィルタも作ってください。トークンは送れます。

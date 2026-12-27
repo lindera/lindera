@@ -6,8 +6,8 @@
 use lindera_binding::argument::{
     IntegerArgument, MAX_ARGUMENT_DEPTH, argument_too_deep_message, integer_argument_from_f64,
 };
-use napi::bindgen_prelude::{Array, FromNapiValue, Object};
-use napi::{Error, JsValue, Status, Unknown, ValueType, check_status, sys};
+use napi::bindgen_prelude::{Array, ClassInstance, FromNapiValue, Object, ValidateNapiValue};
+use napi::{Error, JsValue, Status, Unknown, ValueType, check_status, sys, type_of};
 use serde_json::{Map, Value};
 
 /// A JSON argument converted from a JavaScript value with a nesting limit.
@@ -116,6 +116,73 @@ unsafe fn json_from_napi(
     }
 }
 
+/// A class whose instance an argument takes in place of a name.
+pub trait NamedArgument {
+    /// What the argument must be, for its error.
+    const EXPECTED: &'static str;
+}
+
+/// An argument that is a name, or an instance of `T` made before: the type
+/// of a filter or a filter, the path of a dictionary or a dictionary.
+///
+/// The `Either` of napi-rs takes the same values, but its error names `T` by
+/// its path in Rust.
+pub enum NameOr<'env, T: 'env> {
+    /// The name.
+    Name(String),
+    /// The object.
+    Object(ClassInstance<'env, T>),
+}
+
+impl<'env, T: NamedArgument + 'env> FromNapiValue for NameOr<'env, T>
+where
+    ClassInstance<'env, T>: FromNapiValue + ValidateNapiValue,
+{
+    /// Converts a JS string or an instance of `T`.
+    ///
+    /// # Arguments
+    ///
+    /// * `env` - The environment of the current call.
+    /// * `napi_val` - The JS value to convert.
+    ///
+    /// # Returns
+    ///
+    /// The name or the object, or for another value an error with the code of
+    /// an argument that only takes a string.
+    unsafe fn from_napi_value(env: sys::napi_env, napi_val: sys::napi_value) -> napi::Result<Self> {
+        let found = type_of!(env, napi_val)?;
+        // SAFETY: napi-rs calls this with the environment and a value handle
+        // of the current call, which is what each call requires.
+        unsafe {
+            if found == ValueType::String {
+                return String::from_napi_value(env, napi_val).map(Self::Name);
+            }
+            if ClassInstance::<T>::validate(env, napi_val).is_err() {
+                return Err(wrong_type(Status::StringExpected, T::EXPECTED, found));
+            }
+            ClassInstance::from_napi_value(env, napi_val).map(Self::Object)
+        }
+    }
+}
+
+/// The error for an argument of a wrong type.
+///
+/// # Arguments
+///
+/// * `status` - The code of the error, which names the type expected, as that
+///   of the conversions of napi-rs does.
+/// * `expected` - What the argument must be, such as `tokens must be an
+///   array`.
+/// * `found` - The type it has.
+///
+/// # Returns
+///
+/// The error, which says both.
+pub fn wrong_type(status: Status, expected: &str, found: ValueType) -> Error {
+    let found = found.to_string().to_lowercase();
+    Error::new(status, format!("{expected}, got {found}"))
+}
+
 /// Converts an optional serde_json::Value to a Value, defaulting to an empty object.
 ///
 /// # Arguments
@@ -127,6 +194,26 @@ unsafe fn json_from_napi(
 /// The value if present, or an empty JSON object.
 pub fn js_value_to_serde_value(value: Option<Value>) -> Value {
     value.unwrap_or_else(|| Value::Object(serde_json::Map::new()))
+}
+
+/// Refuses the arguments given next to a filter object, which already has
+/// its own.
+///
+/// # Arguments
+///
+/// * `args` - The arguments given.
+///
+/// # Returns
+///
+/// `Ok(())` without arguments, or an `InvalidArg` error.
+pub fn no_filter_args(args: Option<&JsonArg>) -> napi::Result<()> {
+    match args {
+        Some(_) => Err(Error::new(
+            Status::InvalidArg,
+            "args cannot be given with a filter object, which has its own",
+        )),
+        None => Ok(()),
+    }
 }
 
 /// Converts a JS number passed as an integer argument to the type the core

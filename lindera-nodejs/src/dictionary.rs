@@ -14,6 +14,7 @@ use lindera::dictionary::{
 
 use crate::error::to_napi_error;
 use crate::metadata::JsMetadata;
+use crate::util::NamedArgument;
 
 /// A morphological analysis dictionary.
 ///
@@ -21,6 +22,10 @@ use crate::metadata::JsMetadata;
 #[napi(js_name = "Dictionary")]
 pub struct JsDictionary {
     pub(crate) inner: Dictionary,
+}
+
+impl NamedArgument for JsDictionary {
+    const EXPECTED: &'static str = "path must be a string or a Dictionary";
 }
 
 #[napi]
@@ -51,6 +56,10 @@ impl JsDictionary {
 #[napi(js_name = "UserDictionary")]
 pub struct JsUserDictionary {
     pub(crate) inner: UserDictionary,
+}
+
+impl NamedArgument for JsUserDictionary {
+    const EXPECTED: &'static str = "uri must be a string or a UserDictionary";
 }
 
 /// Builds a dictionary from source files.

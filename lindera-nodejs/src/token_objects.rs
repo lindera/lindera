@@ -40,11 +40,12 @@ pub(crate) const SCOPE_TOKENS: usize = 8_192;
 pub(crate) const DROP_THREAD_TOKENS: usize = 1_024;
 
 /// The fields of a token object, in the order of `Token`.
-const TOKEN_FIELDS: [&str; 7] = [
+const TOKEN_FIELDS: [&str; 8] = [
     "surface",
     "byteStart",
     "byteEnd",
     "position",
+    "positionLength",
     "wordId",
     "isUnknown",
     "details",
@@ -161,13 +162,13 @@ struct Maker<'v> {
     /// The environment of the call.
     env: sys::napi_env,
     /// The names of the fields of a token object.
-    token_fields: [sys::napi_value; 7],
+    token_fields: [sys::napi_value; 8],
     /// The names of the fields of an N-best result.
     nbest_fields: [sys::napi_value; 2],
     /// The names of the fields of a token object with a dependency, and of
     /// the dependency: made in the current scope for the first token that
     /// has one, so that a call without the filter makes none.
-    dependency_fields: Option<([sys::napi_value; 8], [sys::napi_value; 5])>,
+    dependency_fields: Option<([sys::napi_value; 9], [sys::napi_value; 5])>,
     /// The strings made in the current scope.
     strings: Strings<'v>,
     /// The current scope.
@@ -185,7 +186,7 @@ impl<'v> Maker<'v> {
     ///
     /// `env` must be the environment of the current call.
     unsafe fn new(env: sys::napi_env) -> napi::Result<Self> {
-        let mut token_fields = [std::ptr::null_mut(); 7];
+        let mut token_fields = [std::ptr::null_mut(); 8];
         for (name, field) in token_fields.iter_mut().zip(TOKEN_FIELDS) {
             // SAFETY: the caller guarantees `env`.
             *name = unsafe { js::string(env, field)? };
@@ -244,6 +245,7 @@ impl<'v> Maker<'v> {
                 js::uint32(env, view.byte_start as u32)?,
                 js::uint32(env, view.byte_end as u32)?,
                 js::uint32(env, view.position as u32)?,
+                js::uint32(env, view.position_length as u32)?,
                 js::uint32(env, view.word_id)?,
                 js::boolean(env, view.is_unknown)?,
                 details,
@@ -269,7 +271,7 @@ impl<'v> Maker<'v> {
     /// As [`Maker::string`].
     unsafe fn token_with_dependency(
         &mut self,
-        values: [sys::napi_value; 7],
+        values: [sys::napi_value; 8],
         dependency: &DependencyView,
     ) -> napi::Result<sys::napi_value> {
         let env = self.env;
@@ -279,9 +281,9 @@ impl<'v> Maker<'v> {
             let (token_fields, fields) = match self.dependency_fields {
                 Some(names) => names,
                 None => {
-                    let mut token_fields = [std::ptr::null_mut(); 8];
-                    token_fields[..7].copy_from_slice(&self.token_fields);
-                    token_fields[7] = js::string(env, DEPENDENCY_FIELD)?;
+                    let mut token_fields = [std::ptr::null_mut(); 9];
+                    token_fields[..8].copy_from_slice(&self.token_fields);
+                    token_fields[8] = js::string(env, DEPENDENCY_FIELD)?;
                     let mut fields = [std::ptr::null_mut(); 5];
                     for (name, field) in fields.iter_mut().zip(DEPENDENCY_FIELDS) {
                         *name = js::string(env, field)?;
@@ -310,6 +312,7 @@ impl<'v> Maker<'v> {
                 byte_start,
                 byte_end,
                 position,
+                position_length,
                 word_id,
                 is_unknown,
                 details,
@@ -318,7 +321,15 @@ impl<'v> Maker<'v> {
                 env,
                 &token_fields,
                 [
-                    surface, byte_start, byte_end, position, word_id, is_unknown, details, object,
+                    surface,
+                    byte_start,
+                    byte_end,
+                    position,
+                    position_length,
+                    word_id,
+                    is_unknown,
+                    details,
+                    object,
                 ],
             )
         }

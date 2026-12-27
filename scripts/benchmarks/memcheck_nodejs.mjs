@@ -16,6 +16,7 @@
 //   MEMCHECK_ITER      measured iterations (default 24)
 //   MEMCHECK_WARMUP    warmup iterations (default 4)
 //   MEMCHECK_CHARS     size of the generated input text (default 100000)
+//   MEMCHECK_LINES     texts filtered in each iteration (default 5000)
 
 import { createRequire } from "node:module";
 import path from "node:path";
@@ -69,4 +70,39 @@ const passed = reportVerdict({
   ceilingBytes: 512 * 1024 * 1024,
 });
 
-process.exit(passed ? 0 : 1);
+// The filters as objects (#1701): a filtered text is a plain object, whose
+// table of offsets is of the JS heap too. An iteration applies the character
+// filter to many short texts, as a loop over the lines of a file does. As
+// instances of a class, the results of one iteration kept about 3 MB, so that
+// the first half grew by 40 MB, past the trend floor of reportVerdict (16 MB).
+const LINE = `㍿リンデラの本。${SENTENCE}`;
+const LINES = Number(process.env.MEMCHECK_LINES ?? "5000");
+const normalize = new lindera.CharacterFilter("unicode_normalize", {
+  kind: "nfkc",
+});
+const lowercase = new lindera.TokenFilter("lowercase");
+const filtered = normalize.apply(LINE);
+if (filtered.correctOffset(12) !== 3) {
+  console.error("FAIL: the filter changed nothing; nothing was measured");
+  process.exit(1);
+}
+const lineTokens = tokenizer.tokenize(filtered.text);
+const filtersPassed = reportVerdict({
+  label: "nodejs-filters",
+  growth: measureRssGrowth({
+    tokenizeOnce: () => {
+      for (let i = 0; i < LINES; i += 1) {
+        normalize.apply(LINE);
+      }
+      for (let i = 0; i < LINES / 50; i += 1) {
+        lowercase.apply(lineTokens, dictionary);
+      }
+    },
+    iterations: ITERATIONS,
+    warmup: WARMUP,
+  }),
+  tolerance: 0.5,
+  ceilingBytes: 512 * 1024 * 1024,
+});
+
+process.exit(passed && filtersPassed ? 0 : 1);

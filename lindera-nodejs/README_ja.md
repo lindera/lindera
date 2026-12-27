@@ -194,6 +194,36 @@ const tokenizer = builder.build();
 const tokens = tokenizer.tokenize("コーヒーショップ");
 ```
 
+### フィルタを単独で使う
+
+フィルタはオブジェクトとしても作れます。トークナイザを使わずに適用することも、ビルダーに追加することもできます:
+
+```javascript
+const {
+  CharacterFilter,
+  TokenFilter,
+  Tokenizer,
+  TokenizerBuilder,
+  loadDictionary,
+} = require("lindera");
+
+const dictionary = loadDictionary("/path/to/ipadic");
+const normalize = new CharacterFilter("unicode_normalize", { kind: "nfkc" });
+const stopTags = new TokenFilter("japanese_stop_tags", { tags: ["助詞,係助詞"] });
+
+// 1 つずつ適用する
+const { text, correctOffset } = normalize.apply("㍿は本を読んだ。");
+const tokens = stopTags.apply(new Tokenizer(dictionary).tokenize(text), dictionary);
+console.log(correctOffset(tokens[0].byteEnd)); // 3。適用する前のテキストでの ㍿ の終わり
+
+// トークナイザーに組み込む
+const tokenizer = new TokenizerBuilder()
+  .setDictionary(dictionary)
+  .appendCharacterFilter(normalize)
+  .appendTokenFilter(stopTags)
+  .build();
+```
+
 ### メタデータの操作
 
 ```javascript
@@ -249,6 +279,7 @@ const tokenizer = builder.build();
 
 - `tokenize.js`: 基本的なトークナイズ
 - `tokenize_with_filters.js`: 文字フィルタとトークンフィルタの使用
+- `tokenize_with_filter_objects.js`: フィルタを単独で使う例と、トークナイザに組み込む例
 - `tokenize_with_userdict.js`: カスタムユーザー辞書
 - `train_and_export.js`: カスタム辞書の学習とエクスポート（`train` feature が必要）
 - `tokenize_with_decompose.js`: Decompose モードのトークナイズ
@@ -334,12 +365,16 @@ exportModel({
 - `Mode`: トークナイズモード（normal、または `Penalty` を持つ decompose）
 - `Dictionary`: ロード済みのシステム辞書
 - `UserDictionary`: ロード済みのユーザー辞書
+- `CharacterFilter`: テキスト前処理フィルタ
+- `TokenFilter`: トークン後処理フィルタ
 - `Metadata`: 辞書メタデータと設定
 - `Schema`: 辞書スキーマ定義
 
 ### コア型
 
 - `Token`: テキスト、位置、言語的特徴を持つプレーンオブジェクト
+- `TokenInit`: プログラムが `TokenFilter` に渡すトークンのプレーンオブジェクト。`Token` はすべて `TokenInit` として渡せる
+- `FilteredText`: 文字フィルタを適用したテキストと、位置を元のテキストでの位置に直す関数を持つプレーンオブジェクト
 - `NbestResult`: N-best 候補 1 件を保持するプレーンオブジェクト（`tokens` と `cost`）
 
 ### 学習関数（`train` feature が必要）

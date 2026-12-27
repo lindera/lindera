@@ -16,12 +16,12 @@ const { TokenizerBuilder } = require("lindera");
 const builder = new TokenizerBuilder();
 ```
 
-#### `new TokenizerBuilder().fromFile(filePath)`
+#### `TokenizerBuilder.fromFile(filePath)`
 
 Loads configuration from a YAML file and returns a new builder.
 
 ```javascript
-const builder = new TokenizerBuilder().fromFile("lindera.yml");
+const builder = TokenizerBuilder.fromFile("lindera.yml");
 ```
 
 See [`lindera-nodejs/resources/lindera.yml`](https://github.com/lindera/lindera/blob/main/lindera-nodejs/resources/lindera.yml) for a complete example configuration file, including dictionary, character filter, and token filter settings.
@@ -49,19 +49,24 @@ builder.setMode(Mode.fromStr("decompose"));
 
 #### `setDictionary(path)`
 
-Sets the system dictionary path or URI.
+Sets the system dictionary: its path or URI, or a loaded `Dictionary`. It takes the place of the one set before.
 
 ```javascript
+const { loadDictionary } = require("lindera");
+
 // Use an embedded dictionary
 builder.setDictionary("embedded://ipadic");
 
 // Use an external dictionary
 builder.setDictionary("/path/to/dictionary");
+
+// Use a loaded dictionary
+builder.setDictionary(loadDictionary("/path/to/dictionary"));
 ```
 
 #### `setUserDictionary(uri)`
 
-Sets the user dictionary URI.
+Sets the user dictionary: its URI, or a loaded `UserDictionary`. It takes the place of the one set before.
 
 ```javascript
 builder.setUserDictionary("/path/to/user_dictionary.csv");
@@ -148,19 +153,31 @@ builder.setSpacePenalty(null);
 
 #### `appendCharacterFilter(kind, args?)`
 
-Appends a character filter to the preprocessing pipeline.
+Appends a character filter to the preprocessing pipeline: its name with its arguments, or a [`CharacterFilter`](#characterfilter).
 
 ```javascript
+const { CharacterFilter } = require("lindera");
+
 builder.appendCharacterFilter("unicode_normalize", { kind: "nfkc" });
+
+// The same filter as an object
+builder.appendCharacterFilter(new CharacterFilter("unicode_normalize", { kind: "nfkc" }));
 ```
 
 #### `appendTokenFilter(kind, args?)`
 
-Appends a token filter to the postprocessing pipeline.
+Appends a token filter to the postprocessing pipeline: its name with its arguments, or a [`TokenFilter`](#tokenfilter).
 
 ```javascript
+const { TokenFilter } = require("lindera");
+
 builder.appendTokenFilter("lowercase", {});
+
+// The same filter as an object
+builder.appendTokenFilter(new TokenFilter("lowercase"));
 ```
+
+The filters run in the order they were appended, whichever way each was given. A filter given by its name is made by `build()`, which throws the error of a wrong name or wrong arguments; an object threw it when it was made. `args` next to an object throws an `InvalidArg` error.
 
 The arguments of `setSpacePenalty`, `appendCharacterFilter` and `appendTokenFilter` may nest arrays and objects at most 128 levels deep. A deeper value, or one that contains itself, throws an `Error`.
 
@@ -345,6 +362,7 @@ every field is read directly.
 | `byteStart` | `number` | Start byte position in the original text |
 | `byteEnd` | `number` | End byte position in the original text |
 | `position` | `number` | Token position index |
+| `positionLength` | `number` | Number of positions the token spans: 1, or more for a token that a token filter made of several |
 | `wordId` | `number` | Dictionary word ID |
 | `isUnknown` | `boolean` | `true` if the word is not in the dictionary |
 | `details` | `string[]` | Morphological details (part of speech, reading, etc.) |
@@ -406,6 +424,105 @@ for (const token of tokenizer.tokenize("彼は赤い花を見た。")) {
 ```
 
 `TokenDependency` is a plain object, a TypeScript `interface` as `Token` is, and `JSON.stringify` of a token keeps it. A token without the filter has no `dependency` property, and is the object it was before.
+
+## CharacterFilter
+
+A character filter on its own. See [Filters on Their Own](./text_processing_pipeline.md#filters-on-their-own) for how the parts go together.
+
+A filter does not change after it is made. One filter can be used for any number of texts and in several builders. It cannot be sent to a worker, which makes its own.
+
+### `new CharacterFilter(kind, args?)`
+
+Makes a filter from its name and its arguments, which are the ones [`appendCharacterFilter`](#appendcharacterfilterkind-args) takes. It throws an `Error` for a name that is not a character filter and for arguments the filter does not take.
+
+### `characterFilter.apply(text)`
+
+Applies the filter to a text and returns a [`FilteredText`](#filteredtext).
+
+```javascript
+const { CharacterFilter } = require("lindera");
+
+const normalize = new CharacterFilter("unicode_normalize", { kind: "nfkc" });
+const { text, correctOffset } = normalize.apply("㍿の本");
+console.log(text);
+// 株式会社の本
+console.log(correctOffset(12));
+// 3
+```
+
+## FilteredText
+
+What a character filter made of a text. It is a plain object, a TypeScript `interface` as [`Token`](#token) is, so that a loop over many texts does not collect native memory.
+
+| Property | Type | Description |
+| --- | --- | --- |
+| `text` | `string` | The filtered text |
+| `correctOffset` | `(offset: number) => number` | Where an offset of the filtered text is in the text before the filter |
+
+Both offsets are in bytes of UTF-8, as `byteStart` and `byteEnd` of a `Token` are. An offset past the end is taken as the end; one that is not an integer of 0 or more throws an `InvalidArg` error. `correctOffset` is a function that needs no `this`, so it can be taken out of the object, as above.
+
+In the example above, `株式会社` takes the bytes 0 to 12 of the filtered text and `㍿` the bytes 0 to 3 of the text before it, so the offset 12 is corrected to 3.
+
+`JSON.stringify` keeps only `text`, and `structuredClone` throws, because `correctOffset` is a function. Correct the offsets of the tokens before they are sent to another thread.
+
+## TokenFilter
+
+A token filter on its own. Like a `CharacterFilter`, it does not change after it is made.
+
+### `new TokenFilter(kind, args?)`
+
+Makes a filter from its name and its arguments, which are the ones [`appendTokenFilter`](#appendtokenfilterkind-args) takes. The errors are those of a `CharacterFilter`, and one for a file that cannot be read, such as the `model` of `japanese_dependency`.
+
+### `tokenFilter.apply(tokens, dictionary)`
+
+Applies the filter to the tokens of a text and returns the filtered tokens. The tokens given stay as they are.
+
+```javascript
+const { TokenFilter, Tokenizer, loadDictionary } = require("lindera");
+
+const dictionary = loadDictionary("embedded://ipadic");
+const stopTags = new TokenFilter("japanese_stop_tags", { tags: ["助詞,係助詞"] });
+
+const tokens = new Tokenizer(dictionary).tokenize("彼は本を読んだ。");
+console.log(stopTags.apply(tokens, dictionary).map((token) => token.surface));
+// [ '彼', '本', 'を', '読ん', 'だ', '。' ]
+```
+
+**Parameters:**
+
+| Name | Type | Description |
+| --- | --- | --- |
+| `tokens` | `TokenInit[]` | The tokens, of a tokenizer or made by the program, in the order of the text |
+| `dictionary` | `Dictionary` | The dictionary of the tokens. The filter reads its schema, which names the details of a token, and its name. It does not look a word up |
+
+**Returns:** `Token[]`
+
+A token that ends before its start or has a `positionLength` of 0 throws an `Error`. The error of a property with a wrong value says where it is, such as `tokens[1].byteStart must be an integer between 0 and 4294967295, got -1`; its `code` is as for every argument (see [Errors](../lindera-nodejs.md#errors)).
+
+### `TokenInit`
+
+A token a program gives to `apply`: a plain object with the properties of a [`Token`](#token), of which only `surface`, `byteStart`, `byteEnd` and `position` are required. Every `Token` is a `TokenInit`.
+
+| Property | When left out or `undefined` |
+| --- | --- |
+| `positionLength` | `1` |
+| `wordId` | `0` |
+| `isUnknown` | `false` |
+| `details` | `[]` |
+| `dependency` | The token has none |
+
+```javascript
+const { TokenFilter, loadDictionary } = require("lindera");
+
+const tokens = [
+  { surface: "TOKYO", byteStart: 0, byteEnd: 5, position: 0 },
+  { surface: "東京", byteStart: 5, byteEnd: 11, position: 1, details: ["名詞", "固有名詞"] },
+];
+const lowercase = new TokenFilter("lowercase");
+const filtered = lowercase.apply(tokens, loadDictionary("embedded://ipadic"));
+console.log(filtered.map((token) => token.surface));
+// [ 'tokyo', '東京' ]
+```
 
 ## Mode and Penalty
 

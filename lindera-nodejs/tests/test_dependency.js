@@ -22,6 +22,7 @@ const TOKEN_KEYS = [
   "byteStart",
   "byteEnd",
   "position",
+  "positionLength",
   "wordId",
   "isUnknown",
   "details",

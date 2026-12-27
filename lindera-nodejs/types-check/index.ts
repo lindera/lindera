@@ -12,16 +12,21 @@
 
 import {
   buildDictionary,
+  CharacterFilter,
   loadDictionary,
   Metadata,
   Mode,
+  TokenFilter,
   Tokenizer,
   TokenizerBuilder,
   type Dictionary,
+  type FilteredText,
   type Token,
   type TokenDependency,
+  type TokenInit,
   type NbestResult,
   type Penalty,
+  type UserDictionary,
 } from "../index.js";
 
 export function checkTokenShape(text: string): void {
@@ -36,11 +41,13 @@ export function checkTokenShape(text: string): void {
   const byteStart: number = token.byteStart;
   const byteEnd: number = token.byteEnd;
   const position: number = token.position;
+  const positionLength: number = token.positionLength;
   const wordId: number = token.wordId;
   const isUnknown: boolean = token.isUnknown;
   const details: Array<string> = token.details;
 
-  void [surface, byteStart, byteEnd, position, wordId, isUnknown, details];
+  void [surface, byteStart, byteEnd, position, positionLength];
+  void [wordId, isUnknown, details];
 
   // The dependency is there only when the token filter
   // `japanese_dependency` ran (#1438), and the head of the last bunsetsu
@@ -230,4 +237,53 @@ export function checkModeForms(): void {
   // @ts-expect-error -- the penalty goes in the Mode.
   builder.setMode(Mode.decompose(), full);
   void builder;
+}
+
+// The filters as objects (#1701): alone, and in a builder in place of their
+// names, next to a loaded dictionary in place of its path.
+export function checkFilterObjects(
+  dictionary: Dictionary,
+  userDictionary: UserDictionary,
+): void {
+  const normalize = new CharacterFilter("unicode_normalize", { kind: "nfkc" });
+  const lowercase = new TokenFilter("lowercase");
+  const filtered: FilteredText = normalize.apply("㍿");
+  const { text, correctOffset } = filtered;
+  const offset: number = correctOffset(text.length);
+  void offset;
+
+  // The tokens of a tokenizer, or objects with fewer fields.
+  const tokens: Array<Token> = new Tokenizer(dictionary).tokenize(text);
+  const made: Array<TokenInit> = [
+    { surface: "A", byteStart: 0, byteEnd: 1, position: 0 },
+    { ...tokens[0], details: undefined, dependency: undefined },
+  ];
+  const results: Array<Array<Token>> = [
+    lowercase.apply(tokens, dictionary),
+    lowercase.apply(made, dictionary),
+  ];
+  void results;
+  // @ts-expect-error -- a token has a surface.
+  lowercase.apply([{ byteStart: 0, byteEnd: 1, position: 0 }], dictionary);
+  // @ts-expect-error -- the dictionary is a Dictionary, not its path.
+  lowercase.apply(tokens, "embedded://ipadic");
+  // @ts-expect-error -- a token of a program may not have every field.
+  const all: Array<Token> = made;
+  void all;
+
+  const builders: Array<TokenizerBuilder> = [
+    TokenizerBuilder.fromFile("lindera.yml"),
+    new TokenizerBuilder().fromFile("lindera.yml"),
+    new TokenizerBuilder()
+      .setDictionary(dictionary)
+      .setUserDictionary(userDictionary)
+      .appendCharacterFilter(normalize)
+      .appendCharacterFilter("unicode_normalize", { kind: "nfkc" })
+      .appendTokenFilter(lowercase)
+      .appendTokenFilter("lowercase"),
+  ];
+  // @ts-expect-error -- a token filter is not a character filter.
+  builders[0].appendCharacterFilter(lowercase);
+  // @ts-expect-error -- a user dictionary is not a dictionary.
+  builders[0].setDictionary(userDictionary);
 }

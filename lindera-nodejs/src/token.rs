@@ -85,6 +85,9 @@ pub struct Token {
     pub byte_end: u32,
     /// Position index of the token.
     pub position: u32,
+    /// Number of positions the token spans: 1, or more for a token that a
+    /// token filter made of several.
+    pub position_length: u32,
     /// Word ID in the dictionary.
     pub word_id: u32,
     /// Whether this token is an unknown word.
@@ -93,6 +96,36 @@ pub struct Token {
     pub details: Vec<String>,
     /// The bunsetsu of the token and its head. The property is there only
     /// when the token filter `japanese_dependency` ran.
+    pub dependency: Option<TokenDependency>,
+}
+
+/// A token that a program gives to `TokenFilter.apply`: a `Token`, or an
+/// object with the fields of one, of which those that have a default can be
+/// left out.
+// It gives its type to `index.d.ts`; the objects are read by
+// `crate::token_arg`.
+#[napi(object)]
+pub struct TokenInit {
+    /// Surface form of the token.
+    pub surface: String,
+    /// Start byte position in the text.
+    pub byte_start: u32,
+    /// End byte position in the text.
+    pub byte_end: u32,
+    /// Position index of the token.
+    pub position: u32,
+    /// Number of positions the token spans, 1 or more. The default is 1.
+    pub position_length: Option<u32>,
+    /// Word ID in the dictionary. The default is 0. No filter looks a word
+    /// up with it.
+    pub word_id: Option<u32>,
+    /// Whether this token is an unknown word. The default is `false`.
+    pub is_unknown: Option<bool>,
+    /// Morphological details of the token, in the order of the schema of
+    /// the dictionary. The default is none.
+    pub details: Option<Vec<String>>,
+    /// The bunsetsu of the token and its head, for a filter that reads what
+    /// `japanese_dependency` wrote. The default is none.
     pub dependency: Option<TokenDependency>,
 }
 
@@ -112,6 +145,7 @@ impl Token {
             byte_start: view.byte_start as u32,
             byte_end: view.byte_end as u32,
             position: view.position as u32,
+            position_length: view.position_length as u32,
             word_id: view.word_id,
             is_unknown: view.is_unknown,
             details: view.details().map(str::to_string).collect(),
