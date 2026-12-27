@@ -80,12 +80,36 @@ main();
 | `byteStart` | `number` | 元テキスト内の開始バイト位置 |
 | `byteEnd` | `number` | 元テキスト内の終了バイト位置 |
 | `position` | `number` | トークンの位置インデックス |
+| `positionLength` | `number` | トークンが占める位置の数。ふつうは 1 で、フィルターが複数のトークンから作ったトークンでは 2 以上になる |
 | `wordId` | `number` | 辞書内の単語 ID |
 | `isUnknown` | `boolean` | 未知語かどうか |
 | `details` | `string[]` | 形態素詳細の配列 |
 
 トークンはクラスのインスタンスではなくプレーンな JavaScript オブジェクトです。
 `details` は直接インデックスし（`token.details[0]`）、`JSON.stringify` にはそのまま渡せます。
+
+### フィルターを単独で使う
+
+フィルターはオブジェクトとしても作れます。トークナイザーを使わずに適用することも、ビルダーに追加することもできます。上の例の `dict` を使います:
+
+```js
+import { CharacterFilter, TokenFilter, Tokenizer, TokenizerBuilder } from 'lindera-wasm';
+
+const normalize = new CharacterFilter("unicode_normalize", { kind: "nfkc" });
+const stopTags = new TokenFilter("japanese_stop_tags", { tags: ["助詞,係助詞"] });
+
+// 1 つずつ使う
+const { text, correctOffset } = normalize.apply("㍿は本を読んだ。");
+const tokens = stopTags.apply(new Tokenizer(dict).tokenize(text), dict);
+console.log(correctOffset(tokens[0].byteEnd)); // 3: フィルターを適用する前のテキストでの ㍿ の終わり
+
+// トークナイザーに組み込む
+const tokenizer = new TokenizerBuilder()
+    .setDictionary(dict)
+    .appendCharacterFilter(normalize)
+    .appendTokenFilter(stopTags)
+    .build();
+```
 
 ### Vite プロジェクトの場合
 

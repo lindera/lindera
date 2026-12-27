@@ -1,4 +1,5 @@
-//! Conversion of integer arguments from JS values.
+//! Conversion of arguments from JS values: integers, strings, and the
+//! instances of the classes of this crate.
 //!
 //! wasm-bindgen's generated JS converts a number passed to a `usize`, `u32`
 //! or `i32` parameter with `>>> 0`, `>> 0` or ToInt32, which wrap modulo 2^32
@@ -9,11 +10,142 @@
 //! converted here. The checks themselves are
 //! [`lindera_binding::argument`]'s, so the messages read as in the other
 //! bindings.
+//!
+//! An argument that takes an instance of a class or something else is
+//! declared as a `JsValue` too, and read by [`copy_of`]: wasm-bindgen destroys
+//! the object of an instance taken by value (#1238).
 
 use lindera_binding::argument::{
     IntegerArgument, integer_argument_from_f64, integer_argument_message,
 };
+use wasm_bindgen::convert::TryFromJsValue;
 use wasm_bindgen::prelude::*;
+
+/// A class whose instance an argument takes in place of a name.
+pub trait NamedArgument: TryFromJsValue {
+    /// What the argument must be, for its error.
+    const EXPECTED: &'static str;
+}
+
+/// An argument that is a name, or an instance of `T` made before: the type
+/// of a filter or a filter, the URI of a dictionary or a dictionary.
+pub enum NameOr<T> {
+    /// The name.
+    Name(String),
+    /// A copy of the object, which shares its payload.
+    Object(T),
+}
+
+impl<T: NamedArgument> NameOr<T> {
+    /// Reads a string or an instance of `T`, which stays usable.
+    ///
+    /// # Arguments
+    ///
+    /// * `value` - The argument.
+    ///
+    /// # Returns
+    ///
+    /// The name or a copy of the object, or an error for another value and
+    /// for an object that was freed.
+    pub fn from_js(value: &JsValue) -> Result<Self, JsValue> {
+        if let Some(name) = value.as_string() {
+            return Ok(Self::Name(name));
+        }
+        copy_of(value)?
+            .map(Self::Object)
+            .ok_or_else(|| wrong_type(T::EXPECTED, value))
+    }
+}
+
+/// Copies the instance of a class of this crate that a JS value is, and
+/// leaves the object usable (#1238).
+///
+/// wasm-bindgen reads an instance out of a `JsValue` by destroying its
+/// object. So the value is passed to the static method `__copyOf` of its
+/// class through the JS glue, and only the copy is taken. `__copyOf` is found
+/// through the value's `constructor`, as no instance of some classes can be
+/// created cheaply to reach the class from.
+///
+/// # Arguments
+///
+/// * `value` - The value.
+///
+/// # Returns
+///
+/// The copy, `None` for a value that is not a `T`, or what the glue throws
+/// for an object that was freed.
+pub fn copy_of<T: TryFromJsValue>(value: &JsValue) -> Result<Option<T>, JsValue> {
+    // `Reflect.get` throws for a value that is not an object, and for one
+    // whose `constructor` is not.
+    let copy_of = js_sys::Reflect::get(value, &"constructor".into())
+        .and_then(|class| js_sys::Reflect::get(&class, &"__copyOf".into()))
+        .ok()
+        .and_then(|copy_of| copy_of.dyn_into::<js_sys::Function>().ok());
+    let Some(copy_of) = copy_of else {
+        return Ok(None);
+    };
+    let copy = copy_of.call1(&JsValue::UNDEFINED, value)?;
+    // The copy of an instance of another class, such as a `Mode`, is not one.
+    Ok(T::try_from_js_value(copy).ok())
+}
+
+/// The error for an argument of a wrong type, thrown as a string like the
+/// other errors of this crate.
+///
+/// # Arguments
+///
+/// * `expected` - What the argument must be, such as `kind must be a string`.
+/// * `value` - The value it has.
+///
+/// # Returns
+///
+/// The error, which says both.
+pub fn wrong_type(expected: &str, value: &JsValue) -> JsValue {
+    let found = if value.is_null() {
+        "null".to_string()
+    } else {
+        value.js_typeof().as_string().unwrap_or_default()
+    };
+    JsValue::from_str(&format!("{expected}, got {found}"))
+}
+
+/// Whether a value is an object of a class of JS itself, such as a `Map` or
+/// a `Uint8Array`, also one made in another realm (an iframe, a `node:vm`
+/// context), which `instanceof` does not recognize.
+///
+/// # Arguments
+///
+/// * `value` - The value.
+/// * `name` - The name of the class.
+///
+/// # Returns
+///
+/// Whether the value has that name as its `Symbol.toStringTag`.
+#[cfg(feature = "dependency")]
+pub fn is_builtin(value: &JsValue, name: &str) -> bool {
+    // `Reflect.get` throws for a value that is not an object.
+    js_sys::Reflect::get(value, &js_sys::Symbol::to_string_tag())
+        .is_ok_and(|tag| tag.as_string().as_deref() == Some(name))
+}
+
+/// Reads an argument that is a string.
+///
+/// The glue of a `&str` parameter takes another value for an empty string in
+/// a release build.
+///
+/// # Arguments
+///
+/// * `name` - The parameter's name as JS callers write it.
+/// * `value` - The value passed.
+///
+/// # Returns
+///
+/// The string, or an error for another value.
+pub fn string_arg(name: &str, value: &JsValue) -> Result<String, JsValue> {
+    value
+        .as_string()
+        .ok_or_else(|| wrong_type(&format!("{name} must be a string"), value))
+}
 
 /// Converts a JS number passed as an integer argument to the type the core
 /// stores it as.

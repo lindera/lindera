@@ -5,7 +5,8 @@
 // `wasm-pack build --target nodejs` artifact so the check runs in a plain
 // Node process rather than a browser; and a second workload that keeps one
 // long surface of each call, which must not keep the strings of all the
-// tokens of the call alive (#1586). Exits non-zero on regression.
+// tokens of the call alive (#1586); and one before them that applies the
+// filters as objects (#1704). Exits non-zero on regression.
 //
 // Must be run with --expose-gc, and on macOS with MallocLargeCache=0 in the
 // environment (see memcheck_common.mjs); it needs a nodejs-target build first.
@@ -19,6 +20,7 @@
 //   MEMCHECK_WARMUP        warmup iterations (default 4)
 //   MEMCHECK_CHARS         size of the generated input text (default 100000)
 //   MEMCHECK_LONG_CHARS    size of the text with long tokens (default 3 x MEMCHECK_CHARS)
+//   MEMCHECK_LINES         texts filtered in each iteration (default 5000)
 
 import { createRequire } from "node:module";
 import path from "node:path";
@@ -49,6 +51,45 @@ const builder = new lindera.TokenizerBuilder();
 builder.setMode(lindera.Mode.normal());
 builder.setDictionary("embedded://ipadic");
 const tokenizer = builder.build();
+
+// The filters as objects (#1704): a filtered text is a plain object, whose
+// table of offsets is of the JS heap too. An iteration applies the character
+// filter to many short texts, as a loop over the lines of a file does. It runs
+// before the other two: they make the memory of WebAssembly grow, which never
+// shrinks, and what leaked afterwards would fill the room they left without
+// growing RSS. A line has about 500 bytes, so that leaking the text alone makes
+// the first half grow by about 30 MB, past the trend floor of reportVerdict
+// (16 MB).
+const LINE = `㍿リンデラの本。${SENTENCE.repeat(8)}`;
+const LINES = Number(process.env.MEMCHECK_LINES ?? "5000");
+const dictionary = lindera.loadDictionary("embedded://ipadic");
+const normalize = new lindera.CharacterFilter("unicode_normalize", {
+  kind: "nfkc",
+});
+const lowercase = new lindera.TokenFilter("lowercase");
+const filtered = normalize.apply(LINE);
+if (filtered.correctOffset(12) !== 3) {
+  console.error("FAIL: the filter changed nothing; nothing was measured");
+  process.exit(1);
+}
+const lineTokens = tokenizer.tokenize(filtered.text);
+const filtersPassed = reportVerdict({
+  label: "wasm-filters",
+  growth: measureRssGrowth({
+    tokenizeOnce: () => {
+      for (let i = 0; i < LINES; i += 1) {
+        normalize.apply(LINE);
+      }
+      for (let i = 0; i < LINES / 50; i += 1) {
+        lowercase.apply(lineTokens, dictionary);
+      }
+    },
+    iterations: ITERATIONS,
+    warmup: WARMUP,
+  }),
+  tolerance: 0.5,
+  ceilingBytes: 512 * 1024 * 1024,
+});
 
 // Sanity check: the loop below must actually produce tokens, otherwise the
 // measurement would pass trivially.
@@ -114,4 +155,4 @@ const longPassed = reportVerdict({
     "a long string was cut from the joined string with substring (#1586).",
 });
 
-process.exit(passed && longPassed ? 0 : 1);
+process.exit(passed && longPassed && filtersPassed ? 0 : 1);

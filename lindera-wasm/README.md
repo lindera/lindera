@@ -79,12 +79,36 @@ Each token object has the following properties:
 | `byteStart` | `number` | Start byte position in the original text |
 | `byteEnd` | `number` | End byte position in the original text |
 | `position` | `number` | Position index of the token |
+| `positionLength` | `number` | Number of positions the token spans: 1, or more for a token a filter made of several |
 | `wordId` | `number` | Word ID in the dictionary |
 | `isUnknown` | `boolean` | Whether the token is an unknown word |
 | `details` | `string[]` | Morphological details array |
 
 Tokens are plain JavaScript objects, not class instances, so read `details`
 directly (`token.details[0]`) and pass a token to `JSON.stringify` as-is.
+
+### Filters on Their Own
+
+A filter is also an object, which can be applied without a tokenizer and appended to a builder. With the `dict` of the example above:
+
+```js
+import { CharacterFilter, TokenFilter, Tokenizer, TokenizerBuilder } from 'lindera-wasm';
+
+const normalize = new CharacterFilter("unicode_normalize", { kind: "nfkc" });
+const stopTags = new TokenFilter("japanese_stop_tags", { tags: ["助詞,係助詞"] });
+
+// One by one
+const { text, correctOffset } = normalize.apply("㍿は本を読んだ。");
+const tokens = stopTags.apply(new Tokenizer(dict).tokenize(text), dict);
+console.log(correctOffset(tokens[0].byteEnd)); // 3: the end of ㍿ in the text before the filter
+
+// In a tokenizer
+const tokenizer = new TokenizerBuilder()
+    .setDictionary(dict)
+    .appendCharacterFilter(normalize)
+    .appendTokenFilter(stopTags)
+    .build();
+```
 
 ### For Vite Projects
 

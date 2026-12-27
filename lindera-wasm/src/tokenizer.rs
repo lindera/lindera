@@ -8,46 +8,15 @@ use wasm_bindgen::prelude::*;
 use lindera_binding::argument::Positive;
 use lindera_binding::{CoreTokenizer, CoreTokenizerBuilder, TokenView};
 
-use crate::argument::{integer_arg, optional_i64_from_bigint, optional_integer_arg};
+use crate::argument::{
+    NameOr, copy_of, integer_arg, optional_i64_from_bigint, optional_integer_arg, wrong_type,
+};
+use crate::character_filter::CharacterFilter;
 use crate::dictionary::{JsDictionary, JsUserDictionary, user_dictionary_from_js};
-use crate::json::json_from_js;
+use crate::json::{filter_args_from_js, js_to_json, no_filter_args};
 use crate::mode::{JsMode, mode_from_js};
 use crate::token::tokens_to_js;
-
-/// Converts a JS value into a JSON value.
-///
-/// # Arguments
-///
-/// * `value` - The JS value; `null` and `undefined` both become JSON `null`.
-///
-/// # Returns
-///
-/// The JSON value, or the conversion error when the value has no JSON form
-/// or nests more than 128 levels deep.
-fn js_to_json(value: JsValue) -> Result<Value, serde_wasm_bindgen::Error> {
-    if value.is_undefined() || value.is_null() {
-        Ok(Value::Null)
-    } else {
-        json_from_js(value)
-    }
-}
-
-/// Parses optional filter arguments (a JS value) into a JSON value.
-///
-/// # Arguments
-///
-/// * `args` - The filter arguments; `null` or `undefined` mean no arguments.
-///
-/// # Returns
-///
-/// The arguments as JSON (an empty object when none were given), or an error
-/// string when they have no JSON form.
-fn parse_filter_args(args: JsValue) -> Result<Value, JsValue> {
-    match js_to_json(args).map_err(|e| JsValue::from_str(&e.to_string()))? {
-        Value::Null => Ok(Value::Object(serde_json::Map::new())),
-        value => Ok(value),
-    }
-}
+use crate::token_filter::{TokenFilter, TokenFilterArgs};
 
 /// Mutable builder configuration shared between chained builder handles.
 struct BuilderState {
@@ -148,27 +117,36 @@ impl TokenizerBuilder {
         self.share()
     }
 
-    /// Sets the dictionary to use for tokenization by URI, replacing a
-    /// dictionary instance set by `setDictionaryInstance()`.
+    /// Sets the dictionary, in place of the one set before.
     ///
-    /// Returns a builder handle sharing this configuration, enabling method chaining.
+    /// # Arguments
+    ///
+    /// * `uri` - The URI of an embedded dictionary, such as
+    ///   `"embedded://ipadic"`, or a loaded `Dictionary`, as
+    ///   `setDictionaryInstance()` takes it.
+    ///
+    /// # Returns
+    ///
+    /// A builder handle sharing this configuration, enabling method
+    /// chaining, or an error for another value.
     #[wasm_bindgen(js_name = "setDictionary")]
-    pub fn set_dictionary(&self, uri: &str) -> TokenizerBuilder {
-        {
-            let mut state = self.state.borrow_mut();
-            state.inner.set_dictionary(uri);
-            state.dictionary_instance = None;
-        }
-
-        self.share()
+    pub fn js_set_dictionary(
+        &self,
+        #[wasm_bindgen(unchecked_param_type = "string | Dictionary")] uri: JsValue,
+    ) -> Result<TokenizerBuilder, JsValue> {
+        Ok(match NameOr::<JsDictionary>::from_js(&uri)? {
+            NameOr::Name(uri) => self.set_dictionary(&uri),
+            NameOr::Object(dictionary) => self.set_dictionary_instance(&dictionary),
+        })
     }
 
     /// Sets a pre-loaded dictionary instance for tokenization.
     ///
     /// Use this method when the dictionary has been loaded from bytes
     /// (e.g., via `loadDictionaryFromBytes()`) instead of from a URI. It
-    /// replaces a dictionary set by `setDictionary()`, and every other
-    /// setting of the builder applies to it as to a dictionary set by URI.
+    /// replaces a dictionary set by `setDictionary()`, which takes one too,
+    /// and every other setting of the builder applies to it as to a
+    /// dictionary set by URI.
     ///
     /// # Arguments
     ///
@@ -210,6 +188,36 @@ impl TokenizerBuilder {
         self.state.borrow_mut().user_dictionary_instance = Some(user_dictionary.clone());
 
         self.share()
+    }
+
+    /// Sets the user dictionary, in place of the one set before, as
+    /// `setUserDictionaryInstance()` does.
+    ///
+    /// # Arguments
+    ///
+    /// * `user_dictionary` - The loaded `UserDictionary`. The other bindings
+    ///   take a URI too, which cannot be read in WebAssembly.
+    ///
+    /// # Returns
+    ///
+    /// A builder handle sharing this configuration, enabling method
+    /// chaining, or an error for another value, which for a string names the
+    /// functions that load a user dictionary.
+    #[wasm_bindgen(js_name = "setUserDictionary")]
+    pub fn js_set_user_dictionary(
+        &self,
+        #[wasm_bindgen(unchecked_param_type = "UserDictionary")] user_dictionary: JsValue,
+    ) -> Result<TokenizerBuilder, JsValue> {
+        if user_dictionary.is_string() {
+            return Err(JsValue::from_str(
+                "a user dictionary cannot be read from a URI in WebAssembly: load it with \
+                 loadUserDictionaryFromBytesFor() or loadUserDictionaryBinFromBytes()",
+            ));
+        }
+        let user_dictionary: JsUserDictionary = copy_of(&user_dictionary)?.ok_or_else(|| {
+            wrong_type("user_dictionary must be a UserDictionary", &user_dictionary)
+        })?;
+        Ok(self.set_user_dictionary_instance(&user_dictionary))
     }
 
     /// Sets whether to keep whitespace tokens in the output.
@@ -339,51 +347,69 @@ impl TokenizerBuilder {
 
     /// Appends a character filter to the tokenization pipeline.
     ///
-    /// Returns a builder handle sharing this configuration, enabling method chaining.
+    /// # Arguments
+    ///
+    /// * `kind` - The type of the filter, such as `"unicode_normalize"`, or a
+    ///   `CharacterFilter`, which stays usable.
+    /// * `args` - The arguments of the filter, only with a type.
+    ///
+    /// # Returns
+    ///
+    /// A builder handle sharing this configuration, enabling method
+    /// chaining, or an error for another `kind`, for `args` next to a
+    /// `CharacterFilter`, and for `args` that have no JSON form or nest too
+    /// deeply. `build()` reports a type that does not exist and arguments the
+    /// filter does not take.
     #[wasm_bindgen(js_name = "appendCharacterFilter")]
-    pub fn append_character_filter(
+    pub fn js_append_character_filter(
         &self,
-        name: &str,
-        args: JsValue,
+        #[wasm_bindgen(unchecked_param_type = "string | CharacterFilter")] kind: JsValue,
+        #[wasm_bindgen(unchecked_optional_param_type = "any")] args: Option<JsValue>,
     ) -> Result<TokenizerBuilder, JsValue> {
-        let a = parse_filter_args(args)?;
-        self.state
-            .borrow_mut()
-            .inner
-            .append_character_filter(name, &a);
-
-        Ok(self.share())
+        let args = args.unwrap_or_default();
+        match NameOr::<CharacterFilter>::from_js(&kind)? {
+            NameOr::Name(kind) => self.append_character_filter(&kind, args),
+            NameOr::Object(filter) => {
+                no_filter_args(&args)?;
+                self.state
+                    .borrow_mut()
+                    .inner
+                    .append_character_filter_instance(filter.inner.instance());
+                Ok(self.share())
+            }
+        }
     }
 
     /// Appends a token filter to the tokenization pipeline.
     ///
-    /// Returns a builder handle sharing this configuration, enabling method chaining.
+    /// # Arguments
+    ///
+    /// * `kind` - The type of the filter, such as `"lowercase"`, or a
+    ///   `TokenFilter`, which stays usable.
+    /// * `args` - The arguments of the filter, only with a type. The `model`
+    ///   of `japanese_dependency` is the bytes of the model, a `Uint8Array`.
+    ///
+    /// # Returns
+    ///
+    /// As `appendCharacterFilter()`.
     #[wasm_bindgen(js_name = "appendTokenFilter")]
-    pub fn append_token_filter(
+    pub fn js_append_token_filter(
         &self,
-        name: &str,
-        args: JsValue,
+        #[wasm_bindgen(unchecked_param_type = "string | TokenFilter")] kind: JsValue,
+        #[wasm_bindgen(unchecked_optional_param_type = "any")] args: Option<JsValue>,
     ) -> Result<TokenizerBuilder, JsValue> {
-        let a = parse_filter_args(args)?;
-        // A path cannot be read in WebAssembly, and the error of the read
-        // would not say what to do. A model embedded in the build is not a
-        // path: it goes on to the filter.
-        #[cfg(feature = "dependency")]
-        if name == "japanese_dependency"
-            && !a
-                .get("model")
-                .and_then(Value::as_str)
-                .is_some_and(|model| model.starts_with("embedded://"))
-        {
-            return Err(JsValue::from_str(
-                "japanese_dependency cannot read a model from a path in WebAssembly: \
-                 give the bytes of the model to appendDependencyFilter, or \
-                 embedded://ipadic in a build with embed-dependency-ipadic",
-            ));
+        let args = args.unwrap_or_default();
+        match NameOr::<TokenFilter>::from_js(&kind)? {
+            NameOr::Name(kind) => self.append_token_filter(&kind, args),
+            NameOr::Object(filter) => {
+                no_filter_args(&args)?;
+                self.state
+                    .borrow_mut()
+                    .inner
+                    .append_token_filter_instance(filter.inner.instance());
+                Ok(self.share())
+            }
         }
-        self.state.borrow_mut().inner.append_token_filter(name, &a);
-
-        Ok(self.share())
     }
 
     // Python-style aliases (snake_case)
@@ -394,10 +420,13 @@ impl TokenizerBuilder {
         self.set_mode(mode)
     }
 
-    /// Sets the dictionary by URI (snake_case alias).
+    /// Sets the dictionary (snake_case alias of `setDictionary`).
     #[wasm_bindgen(js_name = "set_dictionary")]
-    pub fn py_set_dictionary(&self, uri: &str) -> TokenizerBuilder {
-        self.set_dictionary(uri)
+    pub fn py_set_dictionary(
+        &self,
+        #[wasm_bindgen(unchecked_param_type = "string | Dictionary")] uri: JsValue,
+    ) -> Result<TokenizerBuilder, JsValue> {
+        self.js_set_dictionary(uri)
     }
 
     /// Sets a pre-loaded dictionary instance (snake_case alias).
@@ -413,6 +442,15 @@ impl TokenizerBuilder {
         user_dictionary: &JsUserDictionary,
     ) -> TokenizerBuilder {
         self.set_user_dictionary_instance(user_dictionary)
+    }
+
+    /// Sets the user dictionary (snake_case alias of `setUserDictionary`).
+    #[wasm_bindgen(js_name = "set_user_dictionary")]
+    pub fn py_set_user_dictionary(
+        &self,
+        #[wasm_bindgen(unchecked_param_type = "UserDictionary")] user_dictionary: JsValue,
+    ) -> Result<TokenizerBuilder, JsValue> {
+        self.js_set_user_dictionary(user_dictionary)
     }
 
     /// Sets whether to keep whitespace tokens (snake_case alias).
@@ -473,24 +511,102 @@ impl TokenizerBuilder {
         self.set_space_penalty(value)
     }
 
-    /// Appends a character filter (snake_case alias).
+    /// Appends a character filter (snake_case alias of
+    /// `appendCharacterFilter`).
     #[wasm_bindgen(js_name = "append_character_filter")]
     pub fn py_append_character_filter(
         &self,
-        name: &str,
-        args: JsValue,
+        #[wasm_bindgen(unchecked_param_type = "string | CharacterFilter")] kind: JsValue,
+        #[wasm_bindgen(unchecked_optional_param_type = "any")] args: Option<JsValue>,
     ) -> Result<TokenizerBuilder, JsValue> {
-        self.append_character_filter(name, args)
+        self.js_append_character_filter(kind, args)
     }
 
-    /// Appends a token filter (snake_case alias).
+    /// Appends a token filter (snake_case alias of `appendTokenFilter`).
     #[wasm_bindgen(js_name = "append_token_filter")]
     pub fn py_append_token_filter(
         &self,
-        name: &str,
+        #[wasm_bindgen(unchecked_param_type = "string | TokenFilter")] kind: JsValue,
+        #[wasm_bindgen(unchecked_optional_param_type = "any")] args: Option<JsValue>,
+    ) -> Result<TokenizerBuilder, JsValue> {
+        self.js_append_token_filter(kind, args)
+    }
+}
+
+/// The parts of the methods above that take a name.
+impl TokenizerBuilder {
+    /// Sets the dictionary by its URI.
+    ///
+    /// # Arguments
+    ///
+    /// * `uri` - The URI.
+    ///
+    /// # Returns
+    ///
+    /// A builder handle sharing this configuration.
+    pub fn set_dictionary(&self, uri: &str) -> TokenizerBuilder {
+        {
+            let mut state = self.state.borrow_mut();
+            state.inner.set_dictionary(uri);
+            state.dictionary_instance = None;
+        }
+
+        self.share()
+    }
+
+    /// Appends a character filter by its type.
+    ///
+    /// # Arguments
+    ///
+    /// * `kind` - The type.
+    /// * `args` - The arguments; `null` or `undefined` for none.
+    ///
+    /// # Returns
+    ///
+    /// A builder handle sharing this configuration, or an error for `args`
+    /// that have no JSON form.
+    pub fn append_character_filter(
+        &self,
+        kind: &str,
         args: JsValue,
     ) -> Result<TokenizerBuilder, JsValue> {
-        self.append_token_filter(name, args)
+        let args = filter_args_from_js(args)?;
+        self.state
+            .borrow_mut()
+            .inner
+            .append_character_filter(kind, &args);
+
+        Ok(self.share())
+    }
+
+    /// Appends a token filter by its type.
+    ///
+    /// # Arguments
+    ///
+    /// * `kind` - The type.
+    /// * `args` - The arguments; `null` or `undefined` for none.
+    ///
+    /// # Returns
+    ///
+    /// A builder handle sharing this configuration, or an error for `args`
+    /// that have no JSON form, and for a model of `japanese_dependency` that
+    /// is a path or no model.
+    pub fn append_token_filter(
+        &self,
+        kind: &str,
+        args: JsValue,
+    ) -> Result<TokenizerBuilder, JsValue> {
+        match TokenFilterArgs::from_js(kind, args)? {
+            TokenFilterArgs::Json(args) => {
+                self.state
+                    .borrow_mut()
+                    .inner
+                    .append_token_filter(kind, &args);
+                Ok(self.share())
+            }
+            #[cfg(feature = "dependency")]
+            TokenFilterArgs::DependencyModel(model) => self.append_dependency_filter(&model),
+        }
     }
 }
 
@@ -2568,6 +2684,7 @@ mod dependency_tests {
                 "byteStart",
                 "byteEnd",
                 "position",
+                "positionLength",
                 "wordId",
                 "isUnknown",
                 "details",
@@ -2596,7 +2713,7 @@ mod dependency_tests {
         let tokens = builder().build().unwrap().tokenize_vec(TEXT).unwrap();
         for token in &tokens {
             assert!(get(token, "dependency").is_undefined());
-            assert_eq!(keys(token).len(), 7);
+            assert_eq!(keys(token).len(), 8);
         }
     }
 
@@ -2633,7 +2750,7 @@ mod dependency_tests {
     fn what_is_not_a_model_and_a_path_are_refused() {
         // Bytes that are not a model, when they are given.
         assert!(builder().append_dependency_filter(b"not a model").is_err());
-        // A path cannot be read here: the error names the method to use.
+        // A path cannot be read here: the error says what to give.
         let args =
             serde_wasm_bindgen::to_value(&serde_json::json!({"model": "ipadic.model"})).unwrap();
         let error = builder()
@@ -2644,7 +2761,7 @@ mod dependency_tests {
             error
                 .as_string()
                 .unwrap()
-                .contains("appendDependencyFilter")
+                .contains("a Uint8Array, as the argument model")
         );
     }
 
@@ -2663,7 +2780,7 @@ mod dependency_tests {
                 error
                     .as_string()
                     .unwrap()
-                    .contains("appendDependencyFilter")
+                    .contains("a Uint8Array, as the argument model")
             );
         }
         // `embedded://` goes on to the filter, which answers for the build.

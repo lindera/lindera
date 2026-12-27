@@ -23,7 +23,7 @@ The filter needs a model, which is not in a package: see [The model](#the-model)
 
 ## From the bindings
 
-Python, Node.js, Ruby and PHP append the filter as the others, by its `kind` and the path of the model, and a token has a `dependency`: an object with the five fields below, or nothing (`None`, `nil`, `null`, no property) without the filter. In WebAssembly a path cannot be read, and `appendDependencyFilter` takes the bytes of the model. The distributed packages have the filter, from 7.1.0 on. The API page of each binding has an example: [Python](../lindera-python/tokenizer_api.md#tokendependency), [Node.js](../lindera-nodejs/tokenizer_api.md#tokendependency), [Ruby](../lindera-ruby/tokenizer_api.md#tokendependency), [PHP](../lindera-php/tokenizer_api.md#tokendependency), [WebAssembly](../lindera-wasm/tokenizer_api.md#tokendependency).
+Python, Node.js, Ruby and PHP append the filter as the others, by its `kind` and the path of the model, and a token has a `dependency`: an object with the five fields below, or nothing (`None`, `nil`, `null`, no property) without the filter. In WebAssembly a path cannot be read: `model` is the bytes of the model, as is the argument of `appendDependencyFilter`. The distributed packages have the filter, from 7.1.0 on. The API page of each binding has an example: [Python](../lindera-python/tokenizer_api.md#tokendependency), [Node.js](../lindera-nodejs/tokenizer_api.md#tokendependency), [Ruby](../lindera-ruby/tokenizer_api.md#tokendependency), [PHP](../lindera-php/tokenizer_api.md#tokendependency), [WebAssembly](../lindera-wasm/tokenizer_api.md#tokendependency).
 
 ## The model
 

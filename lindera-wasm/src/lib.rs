@@ -35,6 +35,8 @@ mod argument;
 pub mod character_filter;
 pub mod dictionary;
 pub mod error;
+#[cfg(all(test, target_arch = "wasm32"))]
+mod filter_tests;
 mod json;
 pub mod metadata;
 pub mod mode;
@@ -47,6 +49,7 @@ pub mod tokenizer;
 
 use wasm_bindgen::prelude::*;
 
+pub use crate::character_filter::CharacterFilter;
 pub use crate::dictionary::{JsDictionary as Dictionary, JsUserDictionary as UserDictionary};
 pub use crate::error::JsLinderaError as LinderaError;
 pub use crate::metadata::JsMetadata as Metadata;
@@ -54,6 +57,7 @@ pub use crate::mode::{JsMode as Mode, JsPenalty as Penalty};
 pub use crate::schema::{
     JsFieldDefinition as FieldDefinition, JsFieldType as FieldType, JsSchema as Schema,
 };
+pub use crate::token_filter::TokenFilter;
 pub use crate::tokenizer::{Tokenizer, TokenizerBuilder};
 
 // Top-level function aliases for consistency with Python API
