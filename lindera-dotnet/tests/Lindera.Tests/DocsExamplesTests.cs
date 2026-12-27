@@ -1,3 +1,7 @@
+// The code of a page is read on its own, so an array is written where it is
+// used.
+#pragma warning disable CA1861
+
 namespace Lindera.Tests;
 
 /// <summary>A collection whose tests do not run in parallel with the others: they redirect the console.</summary>
@@ -205,22 +209,113 @@ public class DocsExamplesTests
     }
 
     [Fact]
-    public void Arguments_built_with_System_Text_Json()
+    public void Arguments_as_values()
     {
         string printed = Printed(() =>
         {
-            string args = System.Text.Json.JsonSerializer.Serialize(new Dictionary<string, string[]>
-            {
-                ["tags"] = ["助詞,係助詞", "助動詞"],
-            });
             using TokenizerBuilder builder = new TokenizerBuilder()
                 .SetDictionary("embedded://ipadic")
-                .AppendTokenFilter("japanese_stop_tags", args);
+                .AppendTokenFilter("japanese_stop_tags", new Dictionary<string, object?>
+                {
+                    ["tags"] = new[] { "助詞,係助詞", "助動詞" },
+                });
             using Tokenizer tokenizer = builder.Build();
             Console.WriteLine(string.Join(" / ", tokenizer.Tokenize("東京は晴れです").Select(t => t.Surface)));
         });
         Assert.Equal("東京 / 晴れ\n", printed);
     }
+
+    [Fact]
+    public void Filters_on_their_own()
+    {
+        string printed = Printed(() =>
+        {
+            using Dictionary dictionary = Dictionary.Load("embedded://ipadic");
+
+            using var normalize = new CharacterFilter("unicode_normalize", new Dictionary<string, object?> { ["kind"] = "nfkc" });
+            using var baseForm = new TokenFilter("japanese_base_form");
+            using var stopTags = new TokenFilter("japanese_stop_tags", new Dictionary<string, object?>
+            {
+                ["tags"] = new[] { "助詞,連体化", "助詞,格助詞,一般", "助動詞", "記号,句点" },
+            });
+
+            // The character filter runs on the text, a tokenizer without
+            // filters splits it, and the token filters run on the tokens.
+            string text = "㍿リンデラの本を読んだ。";
+            FilteredText filtered = normalize.Apply(text);
+            using Tokenizer tokenizer = Tokenizer.Create(dictionary);
+            IReadOnlyList<Token> tokens = tokenizer.Tokenize(filtered.Text);
+            tokens = baseForm.Apply(tokens, dictionary);
+            tokens = stopTags.Apply(tokens, dictionary);
+
+            // The offsets of the tokens are those of the filtered text.
+            foreach (Token token in tokens)
+            {
+                int start = filtered.CorrectOffset(token.Start);
+                int end = filtered.CorrectEndOffset(token.End);
+                Console.WriteLine($"{token.Surface}\t{start}-{end}\t{text[start..end]}");
+            }
+
+            // The tokenizer corrects the offsets itself.
+            using TokenizerBuilder builder = new TokenizerBuilder()
+                .SetDictionary(dictionary)
+                .AppendCharacterFilter(normalize)
+                .AppendTokenFilter(baseForm)
+                .AppendTokenFilter(stopTags);
+            using Tokenizer analyzer = builder.Build();
+            foreach (Token token in analyzer.Tokenize(text))
+            {
+                Console.WriteLine($"{token.Surface}\t{token.Start}-{token.End}");
+            }
+        });
+        Assert.Equal(
+            """
+            株式会社	0-1	㍿
+            リンデラ	1-5	リンデラ
+            本	6-7	本
+            読む	8-10	読ん
+            株式会社	0-1
+            リンデラ	1-5
+            本	6-7
+            読む	8-10
+
+            """.ReplaceLineEndings("\n"),
+            printed);
+    }
+
+    [Fact]
+    public void An_offset_that_is_corrected()
+    {
+        using var normalize = new CharacterFilter("unicode_normalize", """{"kind": "nfkc"}""");
+        string printed = Printed(() =>
+        {
+            FilteredText filtered = normalize.Apply("㍿の本");
+            // The end of 株式会社, and that of ㍿.
+            int end = "株式会社".Length;
+            Console.WriteLine($"{filtered.Text} {end} {filtered.CorrectEndOffset(end)}");
+        });
+        Assert.Equal("株式会社の本 4 1\n", printed);
+        // What the page says of the offset 2.
+        FilteredText filtered = normalize.Apply("㍿の本");
+        Assert.Equal((0, 1), (filtered.CorrectOffset(2), filtered.CorrectEndOffset(2)));
+    }
+
+    [Fact]
+    public void Tokens_a_program_makes()
+    {
+        using Dictionary dictionary = Dictionary.Load("embedded://ipadic");
+        using var stopTags = new TokenFilter("japanese_stop_tags", """{"tags": ["助詞,係助詞"]}""");
+        {
+            Token[] tokens =
+            [
+                new("東京", 0, 2, 0) { Details = ["名詞", "固有名詞", "地域", "一般"] },
+                new("は", 2, 3, 1) { Details = ["助詞", "係助詞", "*", "*"] },
+            ];
+            IReadOnlyList<Token> filtered = stopTags.Apply(tokens, dictionary);
+            Assert.Equal("東京", Assert.Single(filtered).Surface);
+        }
+    }
+
     [Fact]
     public void The_complete_pipeline()
     {

@@ -12,6 +12,7 @@
 //! the offsets, from the last character filter to the first.
 
 use std::borrow::{Borrow, Cow};
+use std::collections::VecDeque;
 
 use serde_json::Value;
 
@@ -346,29 +347,25 @@ impl CoreTokenFilter {
         tokens: &[T],
         dictionary: &Dictionary,
     ) -> CoreResult<Vec<TokenView>> {
-        self.apply_with(tokens, dictionary, OffsetUnit::Utf8, |tokens| {
+        self.apply_with(tokens, dictionary, |tokens| {
             tokens.into_iter().map(TokenView::from_token).collect()
         })
     }
 
-    /// Applies the filter as [`Self::apply`] does, for tokens whose offsets
-    /// count `unit`, and hands the filtered tokens to a function.
+    /// Applies the filter as [`Self::apply`] does, and hands the filtered
+    /// tokens to a function.
     ///
     /// The offsets of a token are carried as they are given, also when they
     /// do not fit its surface: tokens may leave gaps, overlap, or have a
     /// surface an earlier filter wrote. A joined token has the start of the
     /// first and the end of the last, and `korean_decompound` gives each part
-    /// a range of its own when the surface is as long as the range, counted
-    /// in `unit`.
+    /// a range of its own when the surface is as long as the range.
     ///
     /// # Arguments
     ///
-    /// * `tokens` - The tokens, or references to them. `byte_start` and
-    ///   `byte_end` count `unit`.
+    /// * `tokens` - The tokens, or references to them.
     /// * `dictionary` - The dictionary of the tokens.
-    /// * `unit` - What the offsets count.
-    /// * `convert` - Makes the result from the filtered tokens, whose
-    ///   `byte_start` and `byte_end` count `unit` as well.
+    /// * `convert` - Makes the result from the filtered tokens.
     ///
     /// # Returns
     ///
@@ -377,35 +374,87 @@ impl CoreTokenFilter {
         &self,
         tokens: &[T],
         dictionary: &Dictionary,
-        unit: OffsetUnit,
         convert: impl FnOnce(Vec<Token<'_>>) -> R,
     ) -> CoreResult<R> {
+        let mut filtered = Vec::with_capacity(tokens.len());
         for (index, token) in tokens.iter().enumerate() {
-            check(index, token.borrow(), unit)?;
+            let token = token.borrow();
+            check(index, token, (token.byte_start, token.byte_end))?;
+            filtered.push(to_token(token, dictionary));
         }
-        let bytes = match unit {
-            OffsetUnit::Utf8 => None,
-            OffsetUnit::Utf16 => Some(Utf16Bytes::new(tokens)),
-        };
-        let mut filtered: Vec<Token<'_>> = tokens
-            .iter()
-            .map(|token| {
-                let mut token = to_token(token.borrow(), dictionary);
-                if let Some(bytes) = &bytes {
-                    token.byte_start = bytes.byte(token.byte_start);
-                    token.byte_end = bytes.byte(token.byte_end);
-                }
-                token
-            })
-            .collect();
         self.filter.apply(&mut filtered)?;
-        if let Some(bytes) = &bytes {
-            for token in &mut filtered {
-                token.byte_start = bytes.unit(token.byte_start);
-                token.byte_end = bytes.unit(token.byte_end);
-            }
-        }
         Ok(convert(filtered))
+    }
+
+    /// Applies the filter as [`Self::apply_with`] does, for the bindings
+    /// whose strings count UTF-16: each token has its offsets in UTF-16 next
+    /// to those in bytes, and keeps both.
+    ///
+    /// The filter gives what it gives with the offsets in bytes. A token a
+    /// program made can have none ([`NO_OFFSET`]); it is then its offsets in
+    /// UTF-16 that say whether it overlaps another token and whether its
+    /// surface is as long as its range. A token that starts before the one
+    /// before it in UTF-16, as the first of the next text does, counts as
+    /// one that overlaps it.
+    ///
+    /// # Arguments
+    ///
+    /// * `tokens` - The tokens, or references to them. `byte_start` and
+    ///   `byte_end` are [`NO_OFFSET`] when they are not known.
+    /// * `ranges` - The offsets of each token in UTF-16.
+    /// * `dictionary` - The dictionary of the tokens.
+    /// * `convert` - Makes the result from the filtered tokens and their
+    ///   offsets in UTF-16. The `byte_start` and `byte_end` of a filtered
+    ///   token are those of the tokens it was made from, or [`NO_OFFSET`]
+    ///   when one of them is not known.
+    ///
+    /// # Returns
+    ///
+    /// What `convert` returned, or an error as [`Self::apply`] reports it.
+    pub fn apply_utf16<T: Borrow<TokenView>, R>(
+        &self,
+        tokens: &[T],
+        ranges: &[Utf16Range],
+        dictionary: &Dictionary,
+        convert: impl FnOnce(Vec<Token<'_>>, Vec<Utf16Range>) -> R,
+    ) -> CoreResult<R> {
+        if tokens.len() != ranges.len() {
+            return Err(CoreError::invalid_argument(format!(
+                "{} tokens have {} ranges",
+                tokens.len(),
+                ranges.len()
+            )));
+        }
+        let mut slots = Slots::new(tokens);
+        let mut filtered = Vec::with_capacity(tokens.len());
+        for (index, (token, range)) in tokens.iter().zip(ranges).enumerate() {
+            let token = token.borrow();
+            check(index, token, (range.start, range.end))?;
+            let bytes = (token.byte_start != NO_OFFSET && token.byte_end != NO_OFFSET)
+                .then_some((token.byte_start, token.byte_end));
+            if let Some(bytes) = bytes {
+                check(index, token, bytes)?;
+            }
+            let mut token_in_slot = to_token(token, dictionary);
+            (token_in_slot.byte_start, token_in_slot.byte_end) =
+                slots.add(token.surface(), bytes, *range);
+            filtered.push(token_in_slot);
+        }
+        self.filter.apply(&mut filtered)?;
+        let ranges = filtered
+            .iter_mut()
+            .map(|token| {
+                let (start, end) = (slots.start(token.byte_start)?, slots.end(token.byte_end)?);
+                (token.byte_start, token.byte_end) =
+                    start.0.zip(end.0).unwrap_or((NO_OFFSET, NO_OFFSET));
+                Some(Utf16Range {
+                    start: start.1,
+                    end: end.1,
+                })
+            })
+            .collect::<Option<Vec<_>>>()
+            .ok_or_else(|| CoreError::runtime("the filter gave an offset that no token has"))?;
+        Ok(convert(filtered, ranges))
     }
 
     /// The filter for a builder
@@ -419,9 +468,18 @@ impl CoreTokenFilter {
     }
 }
 
-/// The largest offset in UTF-16: the strings of Java and of .NET are not
-/// longer.
-const MAX_UTF16_OFFSET: usize = i32::MAX as usize;
+/// The `byte_start` and the `byte_end` of a token whose offsets in bytes are
+/// not known ([`CoreTokenFilter::apply_utf16`]).
+pub const NO_OFFSET: usize = usize::MAX;
+
+/// Where a token is in its text, in code units of UTF-16.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Utf16Range {
+    /// Where the token starts.
+    pub start: usize,
+    /// Where the token ends (exclusive).
+    pub end: usize,
+}
 
 /// Checks a token of a program: a tokenizer gives none that fails.
 ///
@@ -429,25 +487,19 @@ const MAX_UTF16_OFFSET: usize = i32::MAX as usize;
 ///
 /// * `index` - The index of the token among the tokens, for the message.
 /// * `token` - The token.
-/// * `unit` - What its offsets count.
+/// * `range` - Its offsets, in either unit.
 ///
 /// # Returns
 ///
 /// `Ok(())`, or an invalid-argument error that names the token.
-fn check(index: usize, token: &TokenView, unit: OffsetUnit) -> CoreResult<()> {
+fn check(index: usize, token: &TokenView, range: (usize, usize)) -> CoreResult<()> {
     let error = |what: String| {
         CoreError::invalid_argument(format!("token {index} ({:?}) {what}", token.surface()))
     };
-    if token.byte_end < token.byte_start {
+    if range.1 < range.0 {
         return Err(error(format!(
             "ends at {}, before its start at {}",
-            token.byte_end, token.byte_start
-        )));
-    }
-    if unit == OffsetUnit::Utf16 && token.byte_end > MAX_UTF16_OFFSET {
-        return Err(error(format!(
-            "ends at {}, past the largest offset {MAX_UTF16_OFFSET}",
-            token.byte_end
+            range.1, range.0
         )));
     }
     if token.position_length == 0 {
@@ -495,75 +547,201 @@ fn to_token<'a>(view: &'a TokenView, dictionary: &'a Dictionary) -> Token<'a> {
     token
 }
 
-/// Byte offsets for tokens whose offsets count UTF-16 code units.
+/// The offsets the tokens have while a filter runs that does not know their
+/// offsets in UTF-16.
 ///
-/// The filters count bytes, and the text the units belong to is not there,
-/// only the surfaces. So each unit is a byte, except for the last unit of a
-/// character of a token whose surface is as long as its range: that unit
-/// takes the rest of the character's bytes. The bytes always increase with
-/// the units, so an offset that went to bytes comes back as it was. The range
-/// of such a surface has the length of the surface in bytes, which
-/// `korean_decompound` compares before it gives the parts their ranges. Only
-/// a token on top of one with other characters, which one text cannot give,
-/// can have a longer range: its parts take the range of the whole.
-struct Utf16Bytes {
-    /// The units that take more than one byte, by their offsets, each with
-    /// the number of the bytes added up to it, itself included.
-    wide: Vec<(usize, usize)>,
+/// A token of the filters has one pair of offsets. So each token gets a slot,
+/// a range of its own that no other token touches, and the offsets a filter
+/// gives lead back to the tokens they are from, with all their offsets. This
+/// needs no text, and the tokens can be from several.
+///
+/// The filters do two things with offsets besides copying them, and the slots
+/// give what the offsets of the tokens give:
+///
+/// * `korean_decompound` compares the length of the range with that of the
+///   surface, and counts the ranges of the parts from the start. The slot of
+///   a token whose surface is as long as its range has that length, and the
+///   slot of any other token has another.
+/// * The filters for compound words do not join a token to one that ends
+///   after its start. The slot of such a token is before all the slots so
+///   far, and any other slot is after them. So is that of a token whose start
+///   in UTF-16 is before the start of the token before it: the two are of
+///   different texts, and what is joined of them would end before its start.
+struct Slots<'a> {
+    /// By their places. There is a gap between any two, so that the end of
+    /// one is not the start of another.
+    slots: VecDeque<Slot<'a>>,
+    /// Where the first slot starts.
+    first: usize,
+    /// Where the next slot after all the others starts.
+    next: usize,
+    /// Where the token that was added last ends in bytes, when it is known,
+    /// and its offsets in UTF-16.
+    previous: Option<(Option<usize>, Utf16Range)>,
 }
 
-impl Utf16Bytes {
+/// The slot of a token ([`Slots`]).
+struct Slot<'a> {
+    /// Where the slot starts.
+    at: usize,
+    /// How long it is.
+    length: usize,
+    /// The surface of the token.
+    surface: &'a str,
+    /// The offsets of the token in bytes, when they are known.
+    bytes: Option<(usize, usize)>,
+    /// The offsets of the token in UTF-16.
+    range: Utf16Range,
+}
+
+/// An offset of a text in bytes, when it is known, and in UTF-16.
+type BothOffsets = (Option<usize>, usize);
+
+/// The number of UTF-16 code units of a text.
+fn units(text: &str) -> usize {
+    text.chars().map(char::len_utf16).sum()
+}
+
+impl<'a> Slots<'a> {
+    /// Makes room for the slots of some tokens, on both sides of a place.
+    ///
+    /// # Arguments
+    ///
+    /// * `tokens` - The tokens, which are then added one by one.
+    ///
+    /// # Returns
+    ///
+    /// No slots yet.
     fn new<T: Borrow<TokenView>>(tokens: &[T]) -> Self {
-        let mut wide = Vec::new();
-        for token in tokens {
-            let token = token.borrow();
-            let surface = token.surface();
-            if surface.encode_utf16().count() != token.byte_end - token.byte_start {
-                continue;
-            }
-            let mut unit = token.byte_start;
-            for ch in surface.chars() {
-                unit += ch.len_utf16();
-                let added = ch.len_utf8() - ch.len_utf16();
-                if added > 0 {
-                    wide.push((unit - 1, added));
-                }
-            }
+        // A slot is at most one longer than the surface, and has a gap.
+        let room = tokens
+            .iter()
+            .map(|token| token.borrow().surface().len() + 2)
+            .sum();
+        Self {
+            slots: VecDeque::with_capacity(tokens.len()),
+            first: room,
+            next: room,
+            previous: None,
         }
-        // Tokens on top of each other give a unit more than once, and the
-        // first one counts (the sort is stable).
-        wide.sort_by_key(|(unit, _)| *unit);
-        wide.dedup_by_key(|(unit, _)| *unit);
-        let mut total = 0;
-        for (_, added) in &mut wide {
-            total += *added;
-            *added = total;
-        }
-        Self { wide }
     }
 
-    /// The number of bytes added by the first units of `wide`.
-    fn added(&self, count: usize) -> usize {
-        count.checked_sub(1).map_or(0, |last| self.wide[last].1)
-    }
-
-    /// The byte offset of an offset in units.
-    fn byte(&self, unit: usize) -> usize {
-        let before = self.wide.partition_point(|(wide, _)| *wide < unit);
-        unit + self.added(before)
-    }
-
-    /// The offset in units of a byte offset. One inside a character is moved
-    /// to its end.
-    fn unit(&self, byte: usize) -> usize {
-        let before = self
-            .wide
-            .partition_point(|(wide, added)| wide + 1 + added <= byte);
-        let unit = byte - self.added(before);
-        match self.wide.get(before) {
-            Some((wide, _)) if unit > *wide => wide + 1,
-            _ => unit,
+    /// Adds the slot of the next token.
+    ///
+    /// # Arguments
+    ///
+    /// * `surface` - The surface of the token.
+    /// * `bytes` - Its offsets in bytes, when they are known.
+    /// * `range` - Its offsets in UTF-16.
+    ///
+    /// # Returns
+    ///
+    /// The start and the end of the slot.
+    fn add(
+        &mut self,
+        surface: &'a str,
+        bytes: Option<(usize, usize)>,
+        range: Utf16Range,
+    ) -> (usize, usize) {
+        let fits = match bytes {
+            Some((start, end)) => end - start == surface.len(),
+            None => range.end - range.start == units(surface),
+        };
+        let length = surface.len() + usize::from(!fits);
+        let goes_back = self.previous.is_some_and(|(end, previous)| {
+            let overlaps = match (end, bytes) {
+                (Some(end), Some((start, _))) => start < end,
+                _ => range.start < previous.end,
+            };
+            overlaps || range.start < previous.start
+        });
+        let at = if goes_back {
+            self.first -= length + 1;
+            self.first
+        } else {
+            self.next += length + 1;
+            self.next - length - 1
+        };
+        let slot = Slot {
+            at,
+            length,
+            surface,
+            bytes,
+            range,
+        };
+        if goes_back {
+            self.slots.push_front(slot);
+        } else {
+            self.slots.push_back(slot);
         }
+        self.previous = Some((bytes.map(|(_, end)| end), range));
+        (at, at + length)
+    }
+
+    /// The offset of a text that the start of a filtered token stands for.
+    ///
+    /// # Arguments
+    ///
+    /// * `offset` - The start a filter gave a token.
+    ///
+    /// # Returns
+    ///
+    /// The start of a token, or an offset inside one, or `None` when the
+    /// offset is in no slot.
+    fn start(&self, offset: usize) -> Option<BothOffsets> {
+        let (slot, distance) = self.find(offset)?;
+        if distance == 0 {
+            return Some((slot.bytes.map(|(start, _)| start), slot.range.start));
+        }
+        slot.inside(distance, slot.range.start)
+    }
+
+    /// The offset of a text that the end of a filtered token stands for, as
+    /// [`Self::start`].
+    fn end(&self, offset: usize) -> Option<BothOffsets> {
+        let (slot, distance) = self.find(offset)?;
+        if distance == slot.length {
+            return Some((slot.bytes.map(|(_, end)| end), slot.range.end));
+        }
+        slot.inside(distance, slot.range.end)
+    }
+
+    /// The slot an offset is in, and how far from its start.
+    fn find(&self, offset: usize) -> Option<(&Slot<'a>, usize)> {
+        let after = self.slots.partition_point(|slot| slot.at <= offset);
+        let slot = self.slots.get(after.checked_sub(1)?)?;
+        let distance = offset - slot.at;
+        (distance <= slot.length).then_some((slot, distance))
+    }
+}
+
+impl Slot<'_> {
+    /// An offset between the start and the end of the token, which a filter
+    /// counts in bytes of the surface.
+    ///
+    /// # Arguments
+    ///
+    /// * `distance` - How far it is from the start.
+    /// * `outer` - The offset in UTF-16 when the surface is as long as the
+    ///   range in bytes, and not in UTF-16: the start or the end of the token.
+    ///
+    /// # Returns
+    ///
+    /// The offset, or `None` when it cannot be counted in the surface.
+    fn inside(&self, distance: usize, outer: usize) -> Option<BothOffsets> {
+        if self.length != self.surface.len() {
+            return None;
+        }
+        let before = units(self.surface.get(..distance)?);
+        let fits = self.range.end - self.range.start == units(self.surface);
+        Some((
+            self.bytes.map(|(start, _)| start + distance),
+            if fits {
+                self.range.start + before
+            } else {
+                outer
+            },
+        ))
     }
 }
 
@@ -626,61 +804,138 @@ mod tests {
         }
     }
 
-    /// The offsets of the tokens come back as they were given, and a surface
-    /// as long as its range takes its length in bytes.
+    /// Tokens as they can come: their surfaces, and their offsets in bytes,
+    /// when they are known, and in UTF-16.
+    type Given = (&'static str, Option<(usize, usize)>, (usize, usize));
+
+    const GIVEN: [Given; 15] = [
+        // In order, with every width of a character, and a gap.
+        ("aé猫𠮷", Some((0, 10)), (0, 5)),
+        ("猫", Some((13, 16)), (7, 8)),
+        // Surfaces that a filter made longer and shorter.
+        ("ネコカフェ", Some((16, 22)), (8, 10)),
+        ("猫", Some((22, 34)), (10, 14)),
+        // Two parts of one character, which overlap in UTF-16 alone.
+        ("m", Some((34, 36)), (14, 15)),
+        ("2", Some((36, 37)), (14, 15)),
+        // On top of the one before it, with other characters.
+        ("aé猫𠮷", Some((13, 23)), (7, 12)),
+        ("é猫𠮷", Some((14, 23)), (8, 12)),
+        // The next text, whose offsets start again. The first surface is as
+        // long as its range in bytes only, the second in UTF-16 only.
+        ("㌢", Some((0, 3)), (0, 3)),
+        ("猫", Some((3, 5)), (3, 4)),
+        // Another text, which starts again in UTF-16 alone.
+        ("猫", Some((6, 9)), (2, 3)),
+        // Without offsets in bytes: one that fits, one that does not, one
+        // without a surface, and one that is empty.
+        ("猫𠮷", None, (4, 7)),
+        ("猫", None, (6, 9)),
+        ("", None, (9, 10)),
+        ("", None, (10, 10)),
+    ];
+
+    /// The slots of the tokens, and where each is.
+    fn slots() -> (Slots<'static>, Vec<(usize, usize)>) {
+        let mut slots = Slots::new(&GIVEN.map(|(surface, _, range)| token(surface, range)));
+        let places = GIVEN
+            .iter()
+            .map(|(surface, bytes, (start, end))| {
+                let range = Utf16Range {
+                    start: *start,
+                    end: *end,
+                };
+                slots.add(surface, *bytes, range)
+            })
+            .collect();
+        (slots, places)
+    }
+
+    /// Both ends of a slot lead back to the offsets of its token, and no
+    /// other offset does.
     #[test]
-    fn utf16_offsets_go_to_bytes_and_back() {
-        let far = MAX_UTF16_OFFSET - 4;
-        let tokens = [
-            // In order, with every width of a character, and a gap.
-            token("aé猫𠮷", (0, 5)),
-            token("猫", (7, 8)),
-            // A surface that a filter made longer, and one it made shorter,
-            // each before one that fits.
-            token("ネコカフェ", (8, 10)),
-            token("ab", (10, 12)),
-            token("猫", (12, 16)),
-            token("月", (16, 17)),
-            // On top of each other, with other characters.
-            token("猫a", (20, 22)),
-            token("a猫", (20, 22)),
-            token("猫", (21, 22)),
-            // Before the others, without a surface, and far into a text.
-            token("é", (6, 7)),
-            token("", (30, 30)),
-            token("𠮷野", (far, far + 3)),
-        ];
-        let bytes = Utf16Bytes::new(&tokens);
-        for token in &tokens {
-            for offset in [token.byte_start, token.byte_end] {
-                assert_eq!(bytes.unit(bytes.byte(offset)), offset, "{token:?}");
-            }
-        }
-        for (index, length) in [
-            (0, 10),
-            (1, 3),
-            (3, 2),
-            (5, 3),
-            (8, 3),
-            (9, 2),
-            (10, 0),
-            (11, 7),
-        ] {
-            let token = &tokens[index];
-            assert_eq!(token.surface().len(), length);
+    fn the_slot_of_a_token_leads_back_to_it() {
+        let (slots, places) = slots();
+        for ((surface, bytes, (start, end)), (first, last)) in GIVEN.iter().zip(&places) {
             assert_eq!(
-                bytes.byte(token.byte_end) - bytes.byte(token.byte_start),
-                length,
-                "{token:?}"
+                slots.start(*first),
+                Some((bytes.map(|(start, _)| start), *start)),
+                "{surface:?}"
+            );
+            assert_eq!(
+                slots.end(*last),
+                Some((bytes.map(|(_, end)| end), *end)),
+                "{surface:?}"
             );
         }
-        // Both directions never decrease, and a byte inside a character is
-        // the end of the character.
-        let offsets: Vec<usize> = (0..40).map(|unit| bytes.byte(unit)).collect();
-        assert!(offsets.windows(2).all(|pair| pair[0] < pair[1]));
-        let units: Vec<usize> = (0..60).map(|byte| bytes.unit(byte)).collect();
-        assert!(units.is_sorted(), "{units:?}");
-        assert_eq!(units[..11], [0, 1, 2, 2, 3, 3, 3, 4, 5, 5, 5]);
+        let mut taken: Vec<(usize, usize)> = places;
+        taken.sort_unstable();
+        assert!(taken.windows(2).all(|pair| pair[0].1 < pair[1].0));
+        for offset in [taken[0].0 - 1, taken[taken.len() - 1].1 + 1] {
+            assert_eq!((slots.start(offset), slots.end(offset)), (None, None));
+        }
+    }
+
+    /// What the filters compare is the same for the slots: the length with
+    /// that of the surface, and the start with the end of the token before.
+    /// Only a token of another text, which starts before it in UTF-16 alone,
+    /// does not follow it.
+    #[test]
+    fn the_slots_compare_as_the_offsets_do() {
+        let (_, places) = slots();
+        let fits: Vec<bool> = GIVEN
+            .iter()
+            .zip(&places)
+            .map(|((surface, ..), (first, last))| last - first == surface.len())
+            .collect();
+        assert_eq!(
+            fits,
+            [
+                true, true, false, false, false, true, true, true, true, false, true, true, false,
+                false, true
+            ]
+        );
+        let follows: Vec<bool> = places
+            .windows(2)
+            .map(|pair| pair[1].0 >= pair[0].1)
+            .collect();
+        assert_eq!(
+            follows,
+            [
+                true, true, true, true, true, false, false, false, true, false, true, false, true,
+                true
+            ]
+        );
+    }
+
+    /// A part of a token has the offsets of its characters, in both units.
+    #[test]
+    fn an_offset_inside_a_slot_is_one_inside_the_token() {
+        let (slots, places) = slots();
+        let at = places[0].0;
+        // `aé猫𠮷`
+        for (distance, unit) in [(1, 1), (3, 2), (6, 3)] {
+            let inside = Some((Some(distance), unit));
+            assert_eq!(slots.start(at + distance), inside);
+            assert_eq!(slots.end(at + distance), inside);
+        }
+        // Without the offsets in bytes: `猫𠮷`.
+        assert_eq!(slots.start(places[11].0 + 3), Some((None, 5)));
+        // An offset inside a character is none.
+        assert_eq!(slots.start(at + 2), None);
+        // Nor is one inside a token whose surface is not as long as its
+        // range: no filter counts there.
+        assert_eq!(slots.end(places[2].0 + 3), None);
+    }
+
+    /// A surface as long as its range in bytes alone: its parts have offsets
+    /// in bytes, and the range of the whole in UTF-16.
+    #[test]
+    fn a_part_that_utf16_cannot_place_has_the_range_of_the_whole() {
+        let mut slots = Slots::new(&[token("ab猫", (0, 5))]);
+        let (at, _) = slots.add("ab猫", Some((4, 9)), Utf16Range { start: 2, end: 4 });
+        assert_eq!(slots.start(at + 2), Some((Some(6), 2)));
+        assert_eq!(slots.end(at + 2), Some((Some(6), 4)));
     }
 
     #[cfg(feature = "embed-ipadic")]
@@ -712,35 +967,162 @@ mod tests {
             }
         }
 
+        /// The surface of a token, with its offsets in bytes and in UTF-16.
+        type InBoth = (String, (usize, usize), (usize, usize));
+
+        /// Applies a filter to tokens with their offsets in UTF-16, and
+        /// gives the surfaces with the offsets.
+        fn in_utf16(
+            filter: &CoreTokenFilter,
+            tokens: &[(TokenView, (usize, usize))],
+        ) -> CoreResult<Vec<InBoth>> {
+            let (views, ranges): (Vec<_>, Vec<_>) = tokens
+                .iter()
+                .map(|(view, (start, end))| {
+                    let range = Utf16Range {
+                        start: *start,
+                        end: *end,
+                    };
+                    (view, range)
+                })
+                .unzip();
+            filter.apply_utf16(&views, &ranges, &ipadic(), |tokens, ranges| {
+                tokens
+                    .iter()
+                    .zip(ranges)
+                    .map(|(token, range)| {
+                        (
+                            token.surface.to_string(),
+                            (token.byte_start, token.byte_end),
+                            (range.start, range.end),
+                        )
+                    })
+                    .collect()
+            })
+        }
+
         /// A token a tokenizer cannot give is refused by its index.
         #[test]
         fn a_token_that_cannot_be_is_refused() {
             let (dictionary, filter) = (ipadic(), lowercase());
             let good = token("A", (0, 1));
-            for unit in [OffsetUnit::Utf8, OffsetUnit::Utf16] {
-                let apply = |bad: TokenView| {
-                    message(
-                        filter.apply_with(&[good.clone(), bad], &dictionary, unit, |tokens| {
-                            tokens.len()
-                        }),
-                    )
-                };
-                assert_eq!(
-                    apply(token("B", (3, 2))),
-                    "token 1 (\"B\") ends at 2, before its start at 3"
-                );
-                let mut none = token("B", (1, 2));
-                none.position_length = 0;
-                assert_eq!(apply(none), "token 1 (\"B\") has the position length 0");
-            }
-            let far = token("B", (0, MAX_UTF16_OFFSET + 1));
-            assert_eq!(
-                message(
-                    filter.apply_with(&[far], &dictionary, OffsetUnit::Utf16, |tokens| {
-                        tokens.len()
-                    })
+            let mut none = token("B", (1, 2));
+            none.position_length = 0;
+            for (bad, expected) in [
+                (
+                    token("B", (3, 2)),
+                    "token 1 (\"B\") ends at 2, before its start at 3",
                 ),
-                "token 0 (\"B\") ends at 2147483648, past the largest offset 2147483647"
+                (none, "token 1 (\"B\") has the position length 0"),
+            ] {
+                let range = (bad.byte_start, bad.byte_end);
+                assert_eq!(
+                    message(filter.apply(&[good.clone(), bad.clone()], &dictionary)),
+                    expected
+                );
+                // Wrong in either unit.
+                for bytes in [range, (NO_OFFSET, NO_OFFSET)] {
+                    let mut bad = bad.clone();
+                    (bad.byte_start, bad.byte_end) = bytes;
+                    let tokens = [(good.clone(), (0, 1)), (bad, range)];
+                    assert_eq!(message(in_utf16(&filter, &tokens)), expected);
+                }
+                let tokens = [(good.clone(), (0, 1)), (bad, (1, 2))];
+                assert_eq!(message(in_utf16(&filter, &tokens)), expected);
+            }
+            let result = filter.apply_utf16(&[good], &[], &dictionary, |tokens, _| tokens.len());
+            assert_eq!(message(result), "1 tokens have 0 ranges");
+        }
+
+        /// `㎡` is one character, and two tokens that overlap in UTF-16 alone.
+        /// A filter joins them as it does in the other languages.
+        #[test]
+        fn the_offsets_in_bytes_say_what_overlaps() {
+            let mut builder = crate::CoreTokenizerBuilder::new().expect("builder");
+            builder.set_dictionary("embedded://ipadic");
+            builder.append_character_filter("unicode_normalize", &json!({"kind": "nfkc"}));
+            let tokens = builder
+                .build()
+                .expect("tokenizer")
+                .tokenize("５㎡の")
+                .expect("tokens");
+            let given: Vec<_> = tokens
+                .into_iter()
+                .zip([(0, 1), (1, 2), (1, 2), (2, 3)])
+                .collect();
+            let compound = CoreTokenFilter::new(
+                "japanese_compound_word",
+                &json!({"tags": ["名詞,数", "名詞,接尾,助数詞", "名詞,一般"]}),
+            )
+            .expect("filter");
+            let joined = |given: &[_]| in_utf16(&compound, given).expect("tokens");
+            assert_eq!(
+                joined(&given),
+                [
+                    ("5m2".to_string(), (0, 6), (0, 2)),
+                    ("の".to_string(), (6, 9), (2, 3)),
+                ]
+            );
+
+            // A program made one of the tokens, whose bytes are not known: it
+            // overlaps the next one, and a token joined from it has none.
+            let mut made = given;
+            (made[1].0.byte_start, made[1].0.byte_end) = (NO_OFFSET, NO_OFFSET);
+            assert_eq!(
+                joined(&made),
+                [
+                    ("5m".to_string(), (NO_OFFSET, NO_OFFSET), (0, 2)),
+                    ("2".to_string(), (5, 6), (1, 2)),
+                    ("の".to_string(), (6, 9), (2, 3)),
+                ]
+            );
+        }
+
+        /// The tokens can be those of several texts, whose offsets start
+        /// again.
+        #[test]
+        fn the_tokens_of_several_texts_keep_their_offsets() {
+            let given = [
+                (token("猫", (0, 3)), (0, 1)),
+                (token("ABC", (0, 3)), (0, 3)),
+                (token("𠮷", (0, 4)), (0, 2)),
+            ];
+            assert_eq!(
+                in_utf16(&lowercase(), &given).expect("tokens"),
+                [
+                    ("猫".to_string(), (0, 3), (0, 1)),
+                    ("abc".to_string(), (0, 3), (0, 3)),
+                    ("𠮷".to_string(), (0, 4), (0, 2)),
+                ]
+            );
+        }
+
+        /// The next text can start again in UTF-16 alone: `大阪` is after
+        /// `東京` in bytes. The two are not joined, as the end of the token
+        /// would be before its start.
+        #[test]
+        fn the_tokens_of_two_texts_are_not_joined() {
+            let compound =
+                CoreTokenFilter::new("japanese_compound_word", &json!({"tags": ["名詞,一般"]}))
+                    .expect("filter");
+            let noun = |surface, range| {
+                let mut view = TokenView::from_strings(surface, ["名詞", "一般", "*", "*"]);
+                (view.byte_start, view.byte_end) = range;
+                view
+            };
+            let (first, second) = ("Hello w 東京", "これはねえ大阪");
+            assert_eq!((&first[8..14], &second[15..21]), ("東京", "大阪"));
+            let given = [
+                (noun("東京", (8, 14)), (8, 10)),
+                (noun("大阪", (15, 21)), (5, 7)),
+                (noun("城", (21, 24)), (7, 8)),
+            ];
+            assert_eq!(
+                in_utf16(&compound, &given).expect("tokens"),
+                [
+                    ("東京".to_string(), (8, 14), (8, 10)),
+                    ("大阪城".to_string(), (15, 24), (5, 8)),
+                ]
             );
         }
 

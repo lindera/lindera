@@ -15,9 +15,6 @@ namespace Lindera.Tests;
 /// </summary>
 public partial class CApiTests
 {
-    /// <summary>The reason of what <see cref="NotUsed"/> lists only until the package has the filters as objects.</summary>
-    private const string Objects = "the package does not have the filters as objects yet (#1707)";
-
     /// <summary>The functions the package does not call, with the reason.</summary>
     private static readonly Dictionary<string, string> NotUsed = new()
     {
@@ -25,26 +22,16 @@ public partial class CApiTests
         ["lindera_field_definition_new"] = "a schema is made from its field names; a field definition is read from a schema, never made",
         ["lindera_chunker_trainer_config_reset_lambda"] = "the settings of a training are made for each call, so a property that is not set is the default, which needs no reset",
         ["lindera_parser_trainer_config_reset_cost"] = "as lindera_chunker_trainer_config_reset_lambda",
-        ["lindera_character_filter_apply"] = Objects,
-        ["lindera_character_filter_free"] = Objects,
-        ["lindera_character_filter_new"] = Objects,
-        ["lindera_filtered_text_correct_offset"] = Objects,
-        ["lindera_filtered_text_corrections"] = Objects,
-        ["lindera_filtered_text_free"] = Objects,
-        ["lindera_filtered_text_text"] = Objects,
-        ["lindera_token_filter_apply"] = Objects,
-        ["lindera_token_filter_free"] = Objects,
-        ["lindera_token_filter_new"] = Objects,
-        ["lindera_tokenizer_builder_append_character_filter_instance"] = Objects,
-        ["lindera_tokenizer_builder_append_token_filter_instance"] = Objects,
-        ["lindera_tokenizer_builder_set_dictionary_instance"] = Objects,
-        ["lindera_tokenizer_builder_set_user_dictionary_instance"] = Objects,
+        ["lindera_filtered_text_correct_offset"] = "a FilteredText corrects offsets by the table of lindera_filtered_text_corrections_utf16, which it has a copy of",
+        ["lindera_filtered_text_corrections"] = "the table counts bytes; that of lindera_filtered_text_corrections_utf16 counts what a .NET string does",
+        ["lindera_token_filter_apply"] = "the offsets of a token are those of a .NET string, which lindera_token_filter_apply_utf16 takes",
     };
 
     /// <summary>The constants of the header, and their values in the package; null for one the package does not need, with the reason in the comment.</summary>
     private static readonly Dictionary<string, ulong?> Constants = new()
     {
         ["LINDERA_NO_HEAD"] = Native.NoHead,
+        ["LINDERA_NO_OFFSET"] = Native.NoOffset,
         ["LINDERA_TOKEN_FLAG_UNKNOWN"] = Native.TokenFlagUnknown,
         ["LINDERA_VERSION_MAJOR"] = (ulong)LinderaLibrary.PackageVersion.Major,
         ["LINDERA_VERSION_MINOR"] = (ulong)LinderaLibrary.PackageVersion.Minor,
@@ -123,7 +110,12 @@ public partial class CApiTests
                 continue;
             }
             string text = defines[name];
-            ulong expected = text == "UINT32_MAX" ? uint.MaxValue : ulong.Parse(text, CultureInfo.InvariantCulture);
+            ulong expected = text switch
+            {
+                "UINT32_MAX" => uint.MaxValue,
+                "~(size_t)0" => nuint.MaxValue,
+                _ => ulong.Parse(text, CultureInfo.InvariantCulture),
+            };
             Assert.True(expected == value, $"{name} is {text} in the header and {value} in the package");
         }
     }

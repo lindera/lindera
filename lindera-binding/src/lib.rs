@@ -26,7 +26,8 @@ pub mod trainer;
 pub use dependency_trainer::{CoreChunkerTrainerConfig, CoreParserTrainerConfig};
 pub use error::{CoreError, CoreResult, ErrorKind};
 pub use filter::{
-    CoreCharacterFilter, CoreFilteredText, CoreTokenFilter, OffsetCorrection, OffsetUnit,
+    CoreCharacterFilter, CoreFilteredText, CoreTokenFilter, NO_OFFSET, OffsetCorrection,
+    OffsetUnit, Utf16Range,
 };
 pub use metadata::CoreMetadata;
 pub use mode::parse_mode;

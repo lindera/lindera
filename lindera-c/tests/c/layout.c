@@ -82,6 +82,14 @@ _Static_assert(sizeof(LinderaNbestBatch) == 16, "LinderaNbestBatch");
 _Static_assert(offsetof(LinderaNbestBatch, texts) == 0, "LinderaNbestBatch.texts");
 _Static_assert(offsetof(LinderaNbestBatch, len) == 8, "LinderaNbestBatch.len");
 
+_Static_assert(sizeof(LinderaUtf16Range) == 16, "LinderaUtf16Range");
+_Static_assert(offsetof(LinderaUtf16Range, start) == 0, "LinderaUtf16Range.start");
+_Static_assert(offsetof(LinderaUtf16Range, end) == 8, "LinderaUtf16Range.end");
+
+_Static_assert(sizeof(LinderaUtf16Tokens) == 40, "LinderaUtf16Tokens");
+_Static_assert(offsetof(LinderaUtf16Tokens, tokens) == 0, "LinderaUtf16Tokens.tokens");
+_Static_assert(offsetof(LinderaUtf16Tokens, ranges) == 32, "LinderaUtf16Tokens.ranges");
+
 #endif
 
 /* The width of the fields that are numbers. The offsets above do not show it
@@ -109,6 +117,7 @@ _Static_assert(LINDERA_FIELD_TYPE_SURFACE == 0 && LINDERA_FIELD_TYPE_LEFT_CONTEX
                    LINDERA_FIELD_TYPE_CUSTOM == 4,
                "the field types");
 _Static_assert(LINDERA_NO_HEAD == 0xffffffffu, "LINDERA_NO_HEAD");
+_Static_assert(LINDERA_NO_OFFSET == SIZE_MAX, "LINDERA_NO_OFFSET");
 _Static_assert(LINDERA_TOKEN_FLAG_UNKNOWN == 1, "LINDERA_TOKEN_FLAG_UNKNOWN");
 
 /* Something for the object file to hold: ISO C forbids an empty unit. */

@@ -407,6 +407,10 @@ size_t lindera_filtered_text_correct_offset(const LinderaFilteredText *filtered_
                                             size_t offset);
 LinderaOffsetCorrections
 lindera_filtered_text_corrections(const LinderaFilteredText *filtered_text);
+LinderaStatus
+lindera_filtered_text_corrections_utf16(const LinderaFilteredText *filtered_text,
+                                        const uint8_t *original, size_t original_len,
+                                        LinderaOffsetCorrections *out, LinderaError **error);
 void lindera_filtered_text_free(LinderaFilteredText *filtered_text);
 ```
 
@@ -415,6 +419,7 @@ void lindera_filtered_text_free(LinderaFilteredText *filtered_text);
 | `lindera_filtered_text_text` | フィルタを適用したテキスト。オブジェクトを解放するまで有効。`NULL` には文字列なし（`ptr` が `NULL`） |
 | `lindera_filtered_text_correct_offset` | フィルタを適用した後のテキストでの位置が、適用する前のテキストのどこに当たるか。どちらも、トークンの `byte_start` と `byte_end` と同じくバイト単位。末尾より後ろの位置は、末尾として扱う。`NULL` には 0 |
 | `lindera_filtered_text_corrections` | 同じ対応を表にしたもの（下で説明）。オブジェクトを解放するまで有効。`NULL` には要素なし |
+| `lindera_filtered_text_corrections_utf16` | 状態。`out` に、UTF-16 のコード単位の表（下で説明）を書き込む。オブジェクトを解放するまで有効 |
 
 ```c
 static const char kind[] = "unicode_normalize";
@@ -438,9 +443,11 @@ lindera_character_filter_apply(normalize, (const uint8_t *)text, strlen(text), &
 | --- | --- | --- |
 | `offset` | `size_t` | フィルタを適用した後のテキストの、どの位置からこの要素を使うか |
 | `start` | `size_t` | そこからトークンが始まるときに、適用する前のテキストで当たる位置 |
-| `end` | `size_t` | そこでトークンが終わるときに、適用する前のテキストで当たる位置。バイト単位では、いつも `start` と同じ |
+| `end` | `size_t` | そこでトークンが終わるときに、適用する前のテキストで当たる位置。バイト単位では、いつも `start` と同じ。UTF-16 では、`start` より大きいことがある |
 
 ある位置には、`offset` がその位置以下の要素のうち、最後のものを使います。直した位置は、`start` に、位置と `offset` の差を足したものです。末尾より後ろの位置は、先に末尾に置き換えてください。
+
+`lindera_filtered_text_corrections_utf16` は、文字列を UTF-16 で数えるプログラムのための表を渡します。`original` は、フィルタを適用する前のテキストです。オブジェクトはこのテキストを持っていないので、渡す必要があります。UTF-16 では文字の途中を指せません。そのため、フィルタが 1 文字を複数の文字に置き換えたところでは、その文字の間から始まるトークンの始まりを元の文字の始まりに（`start`）、終わりを元の文字の終わりに（`end` に差を足したもの）動かします。
 
 ## LinderaTokenFilter
 
@@ -490,6 +497,32 @@ token.details_len = 4;
 lindera_token_filter_apply(filter, &token, 1, dictionary, &result, &tokens, &error);
 ```
 
+### UTF-16 での位置
+
+ほかの言語のバインディングのように、文字列を UTF-16 で数えるプログラムは、トークンの UTF-16 での位置を、バイト単位の位置と並べて渡します。
+
+```c
+#define LINDERA_NO_OFFSET ~(size_t)0
+
+typedef struct LinderaUtf16Range { size_t start; size_t end; } LinderaUtf16Range;
+typedef struct LinderaUtf16Tokens {
+    LinderaTokens tokens;
+    const LinderaUtf16Range *ranges;
+} LinderaUtf16Tokens;
+
+LinderaStatus lindera_token_filter_apply_utf16(const LinderaTokenFilter *filter,
+                                               const LinderaToken *tokens,
+                                               const LinderaUtf16Range *ranges, size_t tokens_len,
+                                               const LinderaDictionary *dictionary,
+                                               LinderaResult **out_result,
+                                               LinderaUtf16Tokens *out_tokens,
+                                               LinderaError **error);
+```
+
+`ranges` は、各トークンの位置の配列（`tokens_len` 個）です。`out_tokens->ranges` には、結果の各トークンの位置が入ります。フィルタの結果は `lindera_token_filter_apply` と同じで、トークンはどちらの位置も持ち続けます。
+
+プログラムが作ったトークンには、バイト単位の位置がなくてもかまいません。`byte_start` と `byte_end` を `LINDERA_NO_OFFSET` にすると、フィルタは UTF-16 での位置を比べます。そのトークンからフィルタが作ったトークンも、バイト単位の位置を持ちません。上の `byte_end` の規則は、`LinderaUtf16Range` の `end` にも当てはまります。
+
 ## 構造体の配置
 
 ヘッダーの構造体の配置は固定で、バイナリインターフェースの一部です。ほかの言語のプログラムは、これらをオフセットで読みます。配置が変わると、`LINDERA_ABI_VERSION` が変わります。64 ビットのシステムでの大きさは、次のとおりです。
@@ -501,6 +534,8 @@ lindera_token_filter_apply(filter, &token, 1, dictionary, &result, &tokens, &err
 | `LinderaTokenDependency` | 24 |
 | `LinderaOffsetCorrection` | 24 |
 | `LinderaOffsetCorrections` | 16 |
+| `LinderaUtf16Range` | 16 |
+| `LinderaUtf16Tokens` | 40 |
 | `LinderaTokens`、`LinderaSurface`、`LinderaSurfaces` | 32 |
 | `LinderaNbestResult` | 40 |
 | `LinderaNbest`、`LinderaTokensBatch`、`LinderaSurfacesBatch`、`LinderaNbestBatch` | 16 |

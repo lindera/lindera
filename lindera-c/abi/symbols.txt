@@ -39,6 +39,7 @@ lindera_field_definition_new
 lindera_field_type_name
 lindera_filtered_text_correct_offset
 lindera_filtered_text_corrections
+lindera_filtered_text_corrections_utf16
 lindera_filtered_text_free
 lindera_filtered_text_text
 lindera_has_feature
@@ -118,6 +119,7 @@ lindera_schema_new
 lindera_schema_validate_record
 lindera_status_name
 lindera_token_filter_apply
+lindera_token_filter_apply_utf16
 lindera_token_filter_free
 lindera_token_filter_new
 lindera_tokenizer_builder_append_character_filter

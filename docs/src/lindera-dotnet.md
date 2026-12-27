@@ -12,7 +12,7 @@ Lindera .NET is the .NET binding of the Lindera morphological analysis engine: t
 - **N-best results and batches**: The N best tokenizations of a text, and several texts in one call, on threads of the library
 - **Dictionary management**: Build a dictionary and a user dictionary from their source files, and read the metadata and the schema of a dictionary
 - **Training**: Train a dictionary from an annotated corpus, with the settings of `lindera dictionary train`, and the chunker and the parser of a dependency model
-- **Text processing pipeline**: Compose character filters and token filters, with their arguments as JSON
+- **Text processing pipeline**: Compose character filters and token filters, with their arguments as .NET values or as JSON; they can also be applied on their own
 - **Dependency analysis**: The token filter `japanese_dependency` writes the bunsetsu of each token and what it depends on
 - **Tokens as .NET values**: A tokenization returns a list of objects, with nothing to dispose, and offsets that index the .NET string
 - **Threads in parallel**: Threads tokenize with one tokenizer at the same time
@@ -30,9 +30,9 @@ The package targets .NET 10, and runs on .NET 10 and later.
 
 ### Lifetimes
 
-A `Tokenizer`, a `TokenizerBuilder`, a `Dictionary`, a `UserDictionary`, a `Metadata` and a `Schema` hold memory of the library, which `Dispose` frees; `using` disposes them at the end of a scope. One that is not disposed is freed when the garbage collector finds it, but the garbage collector does not see the memory of the library, so a program that makes many of them disposes them. A call after `Dispose` throws `ObjectDisposedException`, and a second `Dispose` does nothing.
+A `Tokenizer`, a `TokenizerBuilder`, a `CharacterFilter`, a `TokenFilter`, a `Dictionary`, a `UserDictionary`, a `Metadata` and a `Schema` hold memory of the library, which `Dispose` frees; `using` disposes them at the end of a scope. One that is not disposed is freed when the garbage collector finds it, but the garbage collector does not see the memory of the library, so a program that makes many of them disposes them. A call after `Dispose` throws `ObjectDisposedException`, and a second `Dispose` does nothing.
 
-The tokens of a result are .NET values: the result of the library is freed before `Tokenize` returns. The details of a token (`Details`) are made strings when they are first read; until then the token keeps the bytes of the tokens of its text, which the tokens of one call share.
+The tokens of a result are .NET values, and so is the `FilteredText` a character filter gives: the result of the library is freed before `Tokenize` returns. The details of a token (`Details`) are made strings when they are first read; until then the token keeps the bytes of the tokens of its text, which the tokens of one call share.
 
 ### Offsets
 
@@ -73,7 +73,7 @@ Threads may tokenize with one `Tokenizer` at the same time, and their calls run 
 
 The methods that tokenize several texts in one call (`TokenizeBatch` and the like) run on threads of the library, on the first tokenizer of the library, which keeps those threads, so the batches of one tokenizer take turns.
 
-Threads may use one `Dictionary`, one `UserDictionary` and one `Schema` at the same time, and share a `TokenizerBuilder` and a `Metadata`, whose calls take turns. A `Mode` and a `Penalty` are values, which hold nothing of the library.
+Threads may use one `Dictionary`, one `UserDictionary`, one `Schema`, one `CharacterFilter` and one `TokenFilter` at the same time, and share a `TokenizerBuilder` and a `Metadata`, whose calls take turns. A `Mode` and a `Penalty` are values, which hold nothing of the library.
 
 ### Versions
 

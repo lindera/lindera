@@ -52,6 +52,7 @@ static int test_filtered_text(void) {
     LinderaFilteredText *filtered = NULL;
     LinderaOffsetCorrections table = {NULL, 0};
     char text[] = "㍿の本";
+    const char original[] = "㍿の本";
     size_t offset;
     size_t i = 0;
 
@@ -81,6 +82,19 @@ static int test_filtered_text(void) {
         CHECK(table.corrections[i].end == table.corrections[i].start);
     }
     CHECK(i + 1 == table.len);
+
+    /* In UTF-16, 株式会社 is four units and ㍿ is one: a start inside it is
+     * moved to the start of ㍿, and an end to its end. */
+    CHECK(lindera_filtered_text_corrections_utf16(filtered, UTF8(original), &table, NULL) == LINDERA_STATUS_OK);
+    for (offset = 0, i = 0; offset <= 6; offset++) {
+        if (i + 1 < table.len && table.corrections[i + 1].offset == offset) {
+            i++;
+        }
+        CHECK(table.corrections[i].start + (offset - table.corrections[i].offset) ==
+              (offset < 4 ? 0 : offset - 3));
+        CHECK(table.corrections[i].end + (offset - table.corrections[i].offset) ==
+              (offset == 0 ? 0 : (offset < 4 ? 1 : offset - 3)));
+    }
     lindera_filtered_text_free(filtered);
     return 0;
 }
@@ -176,6 +190,56 @@ static int test_tokens_of_a_program(void) {
     return 0;
 }
 
+/* A program whose strings count UTF-16 passes these offsets next to those in
+ * bytes, which it may not have. */
+static int test_tokens_in_utf16(void) {
+    LinderaDictionary *dictionary = ipadic_dictionary();
+    LinderaTokenFilter *filter = token_filter("japanese_compound_word", "{\"tags\":[\"名詞,数\"]}");
+    LinderaResult *result = NULL;
+    LinderaUtf16Tokens tokens = {{NULL, 0, {NULL, 0}}, NULL};
+    LinderaUtf16Range ranges[2] = {{1, 2}, {2, 3}};
+    LinderaStr details[4];
+    LinderaToken input[2];
+    size_t i;
+
+    CHECK(dictionary != NULL && filter != NULL);
+    details[0] = str("名詞");
+    details[1] = str("数");
+    details[2] = str("*");
+    details[3] = str("*");
+    memset(input, 0, sizeof(input));
+    for (i = 0; i < 2; i++) {
+        input[i].surface = str(i == 0 ? "一" : "〇");
+        input[i].byte_start = 3 * i + 3;
+        input[i].byte_end = 3 * i + 6;
+        input[i].position = i;
+        input[i].position_length = 1;
+        input[i].details = details;
+        input[i].details_len = 4;
+    }
+    CHECK(lindera_token_filter_apply_utf16(filter, input, ranges, 2, dictionary, &result, &tokens, NULL) ==
+          LINDERA_STATUS_OK);
+    CHECK(tokens.tokens.len == 1);
+    CHECK(str_is(tokens.tokens.tokens[0].surface, "一〇"));
+    CHECK(tokens.tokens.tokens[0].byte_start == 3 && tokens.tokens.tokens[0].byte_end == 9);
+    CHECK(tokens.ranges[0].start == 1 && tokens.ranges[0].end == 3);
+    lindera_result_free(result);
+
+    input[0].byte_start = LINDERA_NO_OFFSET;
+    input[0].byte_end = LINDERA_NO_OFFSET;
+    CHECK(lindera_token_filter_apply_utf16(filter, input, ranges, 2, dictionary, &result, &tokens, NULL) ==
+          LINDERA_STATUS_OK);
+    CHECK(tokens.tokens.len == 1);
+    CHECK(tokens.tokens.tokens[0].byte_start == LINDERA_NO_OFFSET);
+    CHECK(tokens.tokens.tokens[0].byte_end == LINDERA_NO_OFFSET);
+    CHECK(tokens.ranges[0].start == 1 && tokens.ranges[0].end == 3);
+    lindera_result_free(result);
+
+    lindera_token_filter_free(filter);
+    lindera_dictionary_free(dictionary);
+    return 0;
+}
+
 /* A builder takes what it needs of the objects, which are freed before the
  * tokenizer is built. */
 static int test_objects_of_a_builder(void) {
@@ -244,6 +308,7 @@ int main(void) {
     CHECK(test_filtered_text() == 0);
     CHECK(test_tokens_of_a_result() == 0);
     CHECK(test_tokens_of_a_program() == 0);
+    CHECK(test_tokens_in_utf16() == 0);
     CHECK(test_objects_of_a_builder() == 0);
     CHECK(test_no_filter() == 0);
     return 0;

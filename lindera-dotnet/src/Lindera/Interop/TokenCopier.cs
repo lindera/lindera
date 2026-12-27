@@ -25,6 +25,9 @@ internal sealed class TokenBytes(byte[] bytes, int[] places)
         }
         return strings;
     }
+
+    /// <summary>The UTF-8 of the detail number <paramref name="index"/>.</summary>
+    internal ReadOnlySpan<byte> Utf8(int index) => bytes.AsSpan(places[2 * index], places[2 * index + 1]);
 }
 
 /// <summary>Copies a list of a result of the C API into .NET values, before the result is freed.</summary>
@@ -45,9 +48,61 @@ internal static unsafe class TokenCopier
         {
             return [];
         }
+        TokenBytes details = Details(list);
+        var offsets = new Utf16Offsets(text);
+        var tokens = new Token[n];
+        int first = 0;
+        for (int i = 0; i < n; i++)
+        {
+            LinderaToken* t = &list.Tokens[i];
+            int byteStart = checked((int)t->ByteStart);
+            int byteEnd = checked((int)t->ByteEnd);
+            int start = offsets.Start(byteStart);
+            int end = Math.Max(start, offsets.End(byteEnd));
+            tokens[i] = TokenOf(t, start, end, byteStart, byteEnd, details, first);
+            first += (int)t->DetailsLen;
+        }
+        return tokens;
+    }
 
+    /// <summary>Copies the tokens a token filter gave, as <see cref="Tokens(in LinderaTokens, ReadOnlySpan{byte})"/> does: they have their UTF-16 offsets, and those in UTF-8 when they are known.</summary>
+    /// <param name="list">The tokens, from a result that is not freed yet.</param>
+    /// <exception cref="LinderaException">A string of the result is outside its block of bytes, which the library does not give.</exception>
+    internal static Token[] Tokens(in LinderaUtf16Tokens list)
+    {
+        int n = checked((int)list.Tokens.Len);
+        if (n == 0)
+        {
+            return [];
+        }
+        TokenBytes details = Details(list.Tokens);
+        var tokens = new Token[n];
+        int first = 0;
+        for (int i = 0; i < n; i++)
+        {
+            LinderaToken* t = &list.Tokens.Tokens[i];
+            bool known = t->ByteStart != Native.NoOffset;
+            tokens[i] = TokenOf(
+                t,
+                checked((int)list.Ranges[i].Start),
+                checked((int)list.Ranges[i].End),
+                known ? checked((int)t->ByteStart) : -1,
+                known ? checked((int)t->ByteEnd) : -1,
+                details,
+                first);
+            first += (int)t->DetailsLen;
+        }
+        return tokens;
+    }
+
+    /// <summary>Copies the bytes of the details of some tokens, with the place of each detail, and checks that the strings of the tokens are in the result.</summary>
+    /// <param name="list">The tokens, from a result that is not freed yet.</param>
+    /// <exception cref="LinderaException">A string of the result is outside its block of bytes, which the library does not give.</exception>
+    private static TokenBytes Details(in LinderaTokens list)
+    {
         // The run of bytes the details of the list cover, inside the block
         // of the whole result, and the number of details.
+        int n = (int)list.Len;
         byte* baseAddress = list.Arena.Ptr;
         nuint limit = list.Arena.Len;
         nuint lo = limit, hi = 0;
@@ -72,15 +127,10 @@ internal static unsafe class TokenCopier
         }
         byte[] copied = hi > lo ? new ReadOnlySpan<byte>(baseAddress + lo, checked((int)(hi - lo))).ToArray() : [];
         int[] places = new int[checked(2 * detailTotal)];
-        var bytes = new TokenBytes(copied, places);
-
-        var offsets = new Utf16Offsets(text);
-        var tokens = new Token[n];
         int next = 0;
         for (int i = 0; i < n; i++)
         {
             LinderaToken* t = &list.Tokens[i];
-            int first = next;
             int count = (int)t->DetailsLen;
             for (int d = 0; d < count; d++)
             {
@@ -89,26 +139,25 @@ internal static unsafe class TokenCopier
                 places[2 * next + 1] = (int)s.Len;
                 next++;
             }
-            int byteStart = checked((int)t->ByteStart);
-            int byteEnd = checked((int)t->ByteEnd);
-            int start = offsets.Start(byteStart);
-            int end = Math.Max(start, offsets.End(byteEnd));
-            tokens[i] = new Token(
-                Utf8Arg.ToManaged(t->Surface),
-                start,
-                end,
-                byteStart,
-                byteEnd,
-                checked((int)t->Position),
-                bytes,
-                first,
-                count,
-                t->WordId,
-                (t->Flags & Native.TokenFlagUnknown) != 0,
-                t->Dependency is null ? null : DependencyOf(t->Dependency));
         }
-        return tokens;
+        return new TokenBytes(copied, places);
     }
+
+    /// <summary>Copies one token, whose first detail is the number <paramref name="first"/> of <paramref name="details"/>.</summary>
+    private static Token TokenOf(LinderaToken* t, int start, int end, int byteStart, int byteEnd, TokenBytes details, int first) => new(
+        Utf8Arg.ToManaged(t->Surface),
+        start,
+        end,
+        byteStart,
+        byteEnd,
+        checked((int)t->Position),
+        checked((int)t->PositionLength),
+        details,
+        first,
+        (int)t->DetailsLen,
+        t->WordId,
+        (t->Flags & Native.TokenFlagUnknown) != 0,
+        t->Dependency is null ? null : DependencyOf(t->Dependency));
 
     /// <summary>Copies the surfaces of a text, with their UTF-16 offsets.</summary>
     /// <param name="list">The surfaces, from a result that is not freed yet.</param>

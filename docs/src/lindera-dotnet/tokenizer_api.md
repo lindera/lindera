@@ -86,12 +86,19 @@ The setters return the builder, so that they follow each other, and throw at onc
 | --- | --- |
 | `SetMode(Mode mode)` | The mode |
 | `SetDictionary(string uri)` | The dictionary, loaded by `Build` |
+| `SetDictionary(Dictionary dictionary)` | A dictionary that is loaded, in place of the one set before |
 | `SetUserDictionary(string uri)` | The user dictionary: the path of a CSV file or of a built user dictionary, loaded by `Build` |
-| `SetSpacePenaltyJson(string json)` | The left-space penalty (Korean), as JSON: `false` for none, `true` for the rules the dictionary ships, or an object such as `{"rules":[{"pos":["JKS"],"cost":6000}]}`; `null` or an empty text is the default of the dictionary |
+| `SetUserDictionary(UserDictionary userDictionary)` | A user dictionary that is loaded, in place of the one set before. It is one that was loaded for the dictionary of the builder |
+| `SetSpacePenalty(bool enabled)`, `SetSpacePenalty(IReadOnlyDictionary<string, object?>? penalty)` | The left-space penalty (Korean): `false` for none, `true` for the rules the dictionary ships, or a dictionary of values with rules of the program, in the form of the JSON below; null is the default of the dictionary |
+| `SetSpacePenaltyJson(string json)` | The same as JSON: `false`, `true`, or an object such as `{"rules":[{"pos":["JKS"],"cost":6000}]}`; `null` or an empty text is the default of the dictionary |
 | `SetKeepWhitespace(bool keep)` | Whether the tokens keep the whitespace of the text |
 | `SetSkipWhitespace(bool skip)`, `ResetSkipWhitespace()` | Whether whitespace is skipped before the tokenization, instead of the default of the dictionary |
 | `SetBreakCharacters(string characters)`, `ResetBreakCharacters()` | The characters that break a run of unknown words |
 | `AppendCharacterFilter(string kind, string? argsJson = null)`, `AppendTokenFilter(string kind, string? argsJson = null)` | A filter, by its name, with its arguments as a JSON object ([Text Processing Pipeline](./text_processing_pipeline.md)) |
+| `AppendCharacterFilter(string kind, IReadOnlyDictionary<string, object?> args)`, `AppendTokenFilter(string kind, IReadOnlyDictionary<string, object?> args)` | The same, with the arguments as values |
+| `AppendCharacterFilter(CharacterFilter filter)`, `AppendTokenFilter(TokenFilter filter)` | A [character filter](#characterfilter) or a [token filter](#tokenfilter) that was made as an object |
+
+The program can dispose an object it passed before the builder and its tokenizers, and pass it to other builders.
 
 ### Building
 
@@ -101,7 +108,7 @@ The setters return the builder, so that they follow each other, and throw at onc
 
 ### A tokenizer from a dictionary
 
-`Tokenizer.Create(Dictionary dictionary, TokenizerOptions? options = null)` makes a tokenizer from a dictionary that is loaded, without a builder. The options are the mode (`Mode`), a user dictionary (`UserDictionary`) and the left-space penalty (`SpacePenaltyJson`). The tokenizer takes what it needs of the dictionary and of the user dictionary, which can be disposed before it. It has no filters; a builder makes one with filters.
+`Tokenizer.Create(Dictionary dictionary, TokenizerOptions? options = null)` makes a tokenizer from a dictionary that is loaded, without a builder. The options are the mode (`Mode`), a user dictionary (`UserDictionary`) and the left-space penalty (`SpacePenalty`, a `bool` or a dictionary of values as `SetSpacePenalty` takes, or `SpacePenaltyJson`; only one of the two can be set). The tokenizer takes what it needs of the dictionary and of the user dictionary, which can be disposed before it. It has no filters; a builder makes one with filters.
 
 ```csharp
 using Dictionary dictionary = Dictionary.Load("embedded://ipadic");
@@ -167,10 +174,13 @@ With IPADIC, the surfaces are `関西国際空港 0..6`, `限定 6..8` and `ト�
 | `Start`, `End` | The range of the token in the text, as indexes of the .NET string ([Offsets](../lindera-dotnet.md#offsets)) |
 | `ByteStart`, `ByteEnd` | The range of the token in the UTF-8 of the text, as the library gives it |
 | `Position` | The position of the token among the tokens, from 0 |
+| `PositionLength` | The number of positions the token spans: 1, or more for a token that a token filter made of several |
 | `Details` | The fields of the word in the dictionary (the part of speech, the reading and so on), made strings when they are first read |
 | `WordId` | The ID of the word in the dictionary |
 | `IsUnknown` | Whether the word is not in the dictionary |
 | `Dependency` | The bunsetsu of the token and what it depends on, or null unless the token filter `japanese_dependency` wrote it |
+
+A program makes tokens of its own for a [token filter](#tokenfilter).
 
 ### SurfaceToken and NBestResult
 
@@ -189,3 +199,69 @@ With IPADIC, the surfaces are `関西国際空港 0..6`, `限定 6..8` and `ト�
 | `Role` | What the token is in its bunsetsu: `BunsetsuRole.Head`, `Function`, `HeadFunction` or `Other` |
 
 `LinderaNames.Of(BunsetsuRole role)` is the name the library gives a role, such as `head`.
+
+## CharacterFilter
+
+A character filter on its own. See [Filters on Their Own](./text_processing_pipeline.md#filters-on-their-own) for a program that puts the parts together.
+
+| Member | What it does |
+| --- | --- |
+| `new CharacterFilter(string kind, string? argsJson = null)`, `new CharacterFilter(string kind, IReadOnlyDictionary<string, object?> args)` | Makes a filter from its name and its arguments, which are those `AppendCharacterFilter` takes |
+| `Apply(string text)` | Applies the filter to a text, and returns a `FilteredText` |
+| `Dispose()` | Frees the filter |
+
+A name that is no character filter, and arguments the filter does not take, are a `LinderaException` when the filter is made.
+
+A filter does not change after it is made. One filter can be used for any number of texts, by several threads at the same time, and in several builders.
+
+### FilteredText
+
+What a character filter made of a text. It is a .NET value: there is nothing to dispose, and it does not need the filter.
+
+| Member | What it is |
+| --- | --- |
+| `Text` | The filtered text |
+| `CorrectOffset(int offset)` | Where an offset of `Text` is in the text before the filter, for the start of a token. Both are indexes of a .NET string, as `Start` and `End` of a token are. A negative offset is taken as 0, and one past the end as the end |
+| `CorrectEndOffset(int offset)` | The same for the end of a token |
+
+```csharp
+FilteredText filtered = normalize.Apply("㍿の本");
+// The end of 株式会社, and that of ㍿.
+int end = "株式会社".Length;
+Console.WriteLine($"{filtered.Text} {end} {filtered.CorrectEndOffset(end)}");
+```
+
+This prints `株式会社の本 4 1`: `株式会社` is the first four characters of the filtered text, and `㍿` the first character of the text before it. The two methods differ only for an offset between the characters the filter wrote for one character. For the offset 2, inside `株式会社`, `CorrectOffset` gives 0, the start of `㍿`, and `CorrectEndOffset` 1, its end.
+
+## TokenFilter
+
+A token filter on its own. Like a `CharacterFilter`, it does not change after it is made.
+
+| Member | What it does |
+| --- | --- |
+| `new TokenFilter(string kind, string? argsJson = null)`, `new TokenFilter(string kind, IReadOnlyDictionary<string, object?> args)` | Makes a filter from its name and its arguments, which are those `AppendTokenFilter` takes |
+| `Apply(IReadOnlyList<Token> tokens, Dictionary dictionary)` | Applies the filter to tokens, in the order of the text, and returns the filtered tokens |
+| `Dispose()` | Frees the filter |
+
+A name that is no token filter, arguments the filter does not take, and a file that cannot be read, such as the `model` of `japanese_dependency`, are a `LinderaException` when the filter is made.
+
+`dictionary` is the dictionary of the tokens: the filter reads its schema, which names the details, and its name, and does not look a word up. The tokens passed in stay as they are, and the ones returned share nothing with them.
+
+The tokens are those of a tokenizer, or tokens the program makes:
+
+```csharp
+Token[] tokens =
+[
+    new("東京", 0, 2, 0) { Details = ["名詞", "固有名詞", "地域", "一般"] },
+    new("は", 2, 3, 1) { Details = ["助詞", "係助詞", "*", "*"] },
+];
+IReadOnlyList<Token> filtered = stopTags.Apply(tokens, dictionary);
+```
+
+With a `japanese_stop_tags` filter of the tag `助詞,係助詞`, this leaves `東京`. For the tokens a program makes:
+
+- The constructor takes the surface, the start, the end and the position. The initializer can set `PositionLength` (1 unless it is set), `Details`, `WordId`, `IsUnknown` and `Dependency`.
+- No number is negative, `PositionLength` is 1 or more, and `End` is not less than `Start`. The filters carry the offsets as they are, also when they do not fit the surface.
+- `ByteStart` and `ByteEnd` are -1, as the program does not give the offsets in UTF-8. They are -1 also in a token that a filter makes of such a token.
+
+`Apply` throws a `LinderaException` of the kind `InvalidArgument` for a token that breaks one of these rules, or has a `Role` that is none.

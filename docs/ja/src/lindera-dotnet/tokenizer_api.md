@@ -86,12 +86,19 @@ IPADIC で `関西国際空港限定トートバッグ` は、normal モード�
 | --- | --- |
 | `SetMode(Mode mode)` | モード |
 | `SetDictionary(string uri)` | 辞書。`Build` が読み込む |
+| `SetDictionary(Dictionary dictionary)` | 読み込んだ辞書。前に設定した辞書を置き換える |
 | `SetUserDictionary(string uri)` | ユーザー辞書。CSV ファイルかビルド済みのユーザー辞書のパスで、`Build` が読み込む |
-| `SetSpacePenaltyJson(string json)` | 左の空白のペナルティ（韓国語）を JSON で。`false` はなし、`true` は辞書が持つ規則、`{"rules":[{"pos":["JKS"],"cost":6000}]}` のようなオブジェクトはその規則。`null` か空の文字列は辞書の既定 |
+| `SetUserDictionary(UserDictionary userDictionary)` | 読み込んだユーザー辞書。前に設定したユーザー辞書を置き換える。ビルダーの辞書に合わせて読み込んだものを渡す |
+| `SetSpacePenalty(bool enabled)`、`SetSpacePenalty(IReadOnlyDictionary<string, object?>? penalty)` | 左の空白のペナルティ（韓国語）。`false` はなし、`true` は辞書が持つ規則、値の辞書はプログラムが決める規則（形は下の JSON と同じ）。null は辞書の既定 |
+| `SetSpacePenaltyJson(string json)` | 同じ設定を JSON で。`false`、`true`、または `{"rules":[{"pos":["JKS"],"cost":6000}]}` のようなオブジェクト。`null` か空の文字列は辞書の既定 |
 | `SetKeepWhitespace(bool keep)` | トークンがテキストの空白を残すか |
 | `SetSkipWhitespace(bool skip)`、`ResetSkipWhitespace()` | トークナイズの前に空白を飛ばすか（辞書の既定の代わり） |
 | `SetBreakCharacters(string characters)`、`ResetBreakCharacters()` | 未知語の連なりを区切る文字 |
 | `AppendCharacterFilter(string kind, string? argsJson = null)`、`AppendTokenFilter(string kind, string? argsJson = null)` | フィルタを名前で足す。引数は JSON のオブジェクト（[テキスト処理パイプライン](./text_processing_pipeline.md)） |
+| `AppendCharacterFilter(string kind, IReadOnlyDictionary<string, object?> args)`、`AppendTokenFilter(string kind, IReadOnlyDictionary<string, object?> args)` | 同じことを、引数を値で渡してする |
+| `AppendCharacterFilter(CharacterFilter filter)`、`AppendTokenFilter(TokenFilter filter)` | オブジェクトとして作った[文字フィルタ](#characterfilter)か[トークンフィルタ](#tokenfilter)を足す |
+
+渡したオブジェクトは、ビルダーやトークナイザーより先に破棄しても、ほかのビルダーに渡してもかまいません。
 
 ### ビルド
 
@@ -101,7 +108,7 @@ IPADIC で `関西国際空港限定トートバッグ` は、normal モード�
 
 ### 辞書からのトークナイザー
 
-`Tokenizer.Create(Dictionary dictionary, TokenizerOptions? options = null)` は、読み込んだ辞書からビルダーを使わずにトークナイザーを作ります。オプションは、モード（`Mode`）、ユーザー辞書（`UserDictionary`）、左の空白のペナルティ（`SpacePenaltyJson`）です。トークナイザーは辞書とユーザー辞書から必要なものを取るので、どちらもトークナイザーより先に破棄できます。フィルタは持ちません。フィルタ付きのトークナイザーはビルダーで作ります。
+`Tokenizer.Create(Dictionary dictionary, TokenizerOptions? options = null)` は、読み込んだ辞書からビルダーを使わずにトークナイザーを作ります。オプションは、モード（`Mode`）、ユーザー辞書（`UserDictionary`）、左の空白のペナルティ（`SpacePenalty` か `SpacePenaltyJson`）です。`SpacePenalty` には、`SetSpacePenalty` に渡すものと同じ `bool` か値の辞書を渡します。2 つを同時には設定できません。トークナイザーは辞書とユーザー辞書から必要なものを取るので、どちらもトークナイザーより先に破棄できます。フィルタは持ちません。フィルタ付きのトークナイザーはビルダーで作ります。
 
 ```csharp
 using Dictionary dictionary = Dictionary.Load("embedded://ipadic");
@@ -167,10 +174,13 @@ IPADIC で、表層は `関西国際空港 0..6`、`限定 6..8`、`トートバ
 | `Start`、`End` | テキストの中でのトークンの範囲。.NET の文字列の添字（[位置](../lindera-dotnet.md#位置)） |
 | `ByteStart`、`ByteEnd` | テキストの UTF-8 の中でのトークンの範囲。ライブラリが返すもの |
 | `Position` | トークンの中での位置（0 から） |
+| `PositionLength` | トークンが占める位置の数。1 か、トークンフィルタが複数のトークンから作ったトークンでは 2 以上 |
 | `Details` | 辞書での語の項目（品詞、読みなど）。最初に読んだときに文字列になる |
 | `WordId` | 辞書での語の ID |
 | `IsUnknown` | 語が辞書に無いか |
 | `Dependency` | トークンの文節と係り先。トークンフィルタ `japanese_dependency` が書かなければ null |
+
+[トークンフィルタ](#tokenfilter)に渡すトークンは、プログラムが作ることもできます。
 
 ### SurfaceToken と NBestResult
 
@@ -189,3 +199,69 @@ IPADIC で、表層は `関西国際空港 0..6`、`限定 6..8`、`トートバ
 | `Role` | 文節の中でのトークンの役割：`BunsetsuRole.Head`、`Function`、`HeadFunction`、`Other` |
 
 `LinderaNames.Of(BunsetsuRole role)` は、ライブラリが役割に付ける名前（`head` など）です。
+
+## CharacterFilter
+
+単独で使える文字フィルタです。組み合わせて使うプログラムの例は、[フィルタを単独で使う](./text_processing_pipeline.md#フィルタを単独で使う)にあります。
+
+| メンバー | すること |
+| --- | --- |
+| `new CharacterFilter(string kind, string? argsJson = null)`、`new CharacterFilter(string kind, IReadOnlyDictionary<string, object?> args)` | 名前と引数からフィルタを作る。どちらも `AppendCharacterFilter` に渡すものと同じ |
+| `Apply(string text)` | フィルタをテキストに適用し、`FilteredText` を返す |
+| `Dispose()` | フィルタを解放する |
+
+文字フィルタに無い名前と、フィルタが受け取らない引数は、フィルタを作るときに `LinderaException` になります。
+
+フィルタは、作った後に変わりません。1 つのフィルタを、いくつのテキストにも、同時に複数のスレッドからも、複数のビルダーでも使えます。
+
+### FilteredText
+
+文字フィルタをテキストに適用した結果です。.NET の値なので、破棄するものはなく、元のフィルタも必要としません。
+
+| メンバー | 内容 |
+| --- | --- |
+| `Text` | フィルタを適用したテキスト |
+| `CorrectOffset(int offset)` | `Text` での位置が、フィルタを適用する前のテキストのどこに当たるか。トークンの始まりを直すときに使う。どちらも、トークンの `Start` と `End` と同じく .NET の文字列の添字。負の位置は 0、末尾より後ろの位置は末尾として扱う |
+| `CorrectEndOffset(int offset)` | 同じことを、トークンの終わりを直すときに使う |
+
+```csharp
+FilteredText filtered = normalize.Apply("㍿の本");
+// The end of 株式会社, and that of ㍿.
+int end = "株式会社".Length;
+Console.WriteLine($"{filtered.Text} {end} {filtered.CorrectEndOffset(end)}");
+```
+
+これは `株式会社の本 4 1` を表示します。`株式会社` は適用した後のテキストの最初の 4 文字、`㍿` は適用する前のテキストの最初の 1 文字です。2 つのメソッドの結果が違うのは、フィルタが 1 文字の代わりに書いた文字の間の位置だけです。`株式会社` の途中の位置 2 は、`CorrectOffset` では `㍿` の始まりの 0、`CorrectEndOffset` では `㍿` の終わりの 1 になります。
+
+## TokenFilter
+
+単独で使えるトークンフィルタです。`CharacterFilter` と同じく、作った後に変わりません。
+
+| メンバー | すること |
+| --- | --- |
+| `new TokenFilter(string kind, string? argsJson = null)`、`new TokenFilter(string kind, IReadOnlyDictionary<string, object?> args)` | 名前と引数からフィルタを作る。どちらも `AppendTokenFilter` に渡すものと同じ |
+| `Apply(IReadOnlyList<Token> tokens, Dictionary dictionary)` | テキストの順に並んだトークンにフィルタを適用し、結果のトークンを返す |
+| `Dispose()` | フィルタを解放する |
+
+トークンフィルタに無い名前と、フィルタが受け取らない引数は、フィルタを作るときに `LinderaException` になります。`japanese_dependency` の `model` のようなファイルを読み込めないときも同じです。
+
+`dictionary` は、トークンの辞書です。フィルタは、詳細情報のフィールドの名前を決めるスキーマと、辞書の名前を読みます。語は引きません。渡したトークンは変わらず、返されるトークンは、渡したトークンと何も共有しません。
+
+渡すトークンは、トークナイザーの結果でも、プログラムが作ったトークンでもかまいません：
+
+```csharp
+Token[] tokens =
+[
+    new("東京", 0, 2, 0) { Details = ["名詞", "固有名詞", "地域", "一般"] },
+    new("は", 2, 3, 1) { Details = ["助詞", "係助詞", "*", "*"] },
+];
+IReadOnlyList<Token> filtered = stopTags.Apply(tokens, dictionary);
+```
+
+`stopTags` がタグ `助詞,係助詞` の `japanese_stop_tags` のとき、`東京` だけが残ります。プログラムがトークンを作るときの規則は、次のとおりです。
+
+- コンストラクターには、表層形、始まり、終わり、位置を渡す。`PositionLength`（設定しなければ 1）、`Details`、`WordId`、`IsUnknown`、`Dependency` は、初期化子で設定できる
+- 数は負にしない。`PositionLength` は 1 以上にし、`End` は `Start` より小さくしない。フィルタは、位置が表層形の長さと合わなくても、そのまま引き継ぐ
+- `ByteStart` と `ByteEnd` は -1 になる。プログラムが UTF-8 での位置を渡さないためである。そのトークンからフィルタが作ったトークンでも -1 になる
+
+この規則に反するトークンや、`Role` が定数のどれでもないトークンがあると、`Apply` は種類 `InvalidArgument` の `LinderaException` を投げます。

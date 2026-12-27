@@ -16,6 +16,8 @@
 | **PHP の `Token::toArray()` に、キー `position_length` が増えた** | 配列の全体を比べる PHP のコードや、決まったキーしか受け取らないところに配列を書き出すコード | このキーがあるものとして扱うか、配列から取り除く |
 | **C の API の `LinderaToken` に、フィールド `position_length` が増えた**。`LINDERA_ABI_VERSION` は 2 になった | `lindera.h` を使うプログラムと、この構造体をオフセットで読むほかの言語のプログラム | v7.5 のヘッダーでコンパイルし直す。オフセットは[新しい値](#c)を使う |
 | **Go の `Token` に、フィールド `PositionLength` が増えた** | フィールド名を書かずに `Token` を作る Go のコードや、自分で作ったトークンと全体を比べるコード | フィールド名を書き（`lindera.Token{Surface: "東京"}`）、新しいフィールドにも値を入れる。ほとんどのトークンで 1 |
+| **.NET の `Token` に、プロパティ `PositionLength` が増えた** | 決まったプロパティしか受け取らないところに、トークンの全体を JSON などで書き出す .NET のコードや、書き出したものを比べるコード | このプロパティがあるものとして扱うか、書き出さない |
+| **.NET の `AppendCharacterFilter` と `AppendTokenFilter` が、引数を値でも受け取る** | 引数に `null` をそのまま書いている F# のコードと、C# 12 以前としてコンパイルする C# のコード | 引数を省く |
 | **値の無いフィルターのリストにも、プログラムがフィルターを追加できる** | `character_filters:` や `token_filters:` の後に何も書いていない設定ファイルを読み込み、そのビルダーに名前でフィルターを追加するプログラム | トークンをこれまでと同じにするなら、フィルターを追加する呼び出しを消す |
 
 ## Python
@@ -152,6 +154,16 @@ class MyBuilder extends Lindera\TokenizerBuilder
 モジュールは C の API の新しい関数を呼び出すので、v7.5 のライブラリが必要です。どのバージョンのモジュールも、同じバージョンのライブラリと組み合わせて使います。
 
 新しいオブジェクトについては、[フィルタを単独で使う](./lindera-go/text_processing_pipeline.md#フィルタを単独で使う)を見てください。
+
+## .NET
+
+`Token` に、プロパティ `PositionLength` が加わりました（[#1707](https://github.com/lindera/lindera/issues/1707)）。トークンが占める位置の数で、トークンフィルターが複数のトークンから作ったトークンでは 2 以上になります。`System.Text.Json` のように、トークンのプロパティをすべて書き出すシリアライザーは、これも書き出します。
+
+`AppendCharacterFilter` と `AppendTokenFilter` は、フィルターの引数を値の辞書でも受け取り、`SetSpacePenalty` は、左の空白のペナルティーを値で受け取ります。JSON を受け取るメソッドは、1 つの書き方を除いて、これまでどおり動きます。F# と C# 12 以前では、`AppendTokenFilter("lowercase", null)` をコンパイルできなくなります。`null` がどちらの引数なのか決まらないためです。`AppendTokenFilter("lowercase")` と書いてください。C# 13 以降では、`null` を JSON として扱います。プロジェクトで `LangVersion` を設定していなければ、.NET 10 は C# 13 以降を使います。
+
+パッケージは C の API の新しい関数を呼び出します。自前のライブラリ（`LINDERA_LIBRARY_FILE`）を使うプログラムには、v7.5 のライブラリが必要です。どのバージョンのパッケージも、それより古くないライブラリと組み合わせて使います。
+
+新しいオブジェクトについては、[フィルタを単独で使う](./lindera-dotnet/text_processing_pipeline.md#フィルタを単独で使う)を見てください。
 
 ## 値の無いフィルターのリスト
 

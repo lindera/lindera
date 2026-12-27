@@ -23,6 +23,9 @@ internal static unsafe partial class Native
     /// <summary>The value of <c>LINDERA_NO_HEAD</c>: the head of the last bunsetsu of a sentence.</summary>
     internal const uint NoHead = uint.MaxValue;
 
+    /// <summary>The value of <c>LINDERA_NO_OFFSET</c>: the UTF-8 offsets of a token that has none.</summary>
+    internal static readonly nuint NoOffset = nuint.MaxValue;
+
     /// <summary>The bit of <c>LINDERA_TOKEN_FLAG_UNKNOWN</c> in <see cref="LinderaToken.Flags"/>.</summary>
     internal const uint TokenFlagUnknown = 1;
 
@@ -434,6 +437,35 @@ internal static unsafe partial class Native
     [LibraryImport(Library)]
     internal static partial byte lindera_mode_equals(ModeHandle a, ModeHandle b);
 
+    // ── Filters ──────────────────────────────────────────────────────────
+
+    [LibraryImport(Library)]
+    internal static partial uint lindera_character_filter_new(byte* kind, nuint kindLen, byte* argsJson, nuint argsJsonLen, out CharacterFilterHandle filter, out nint error);
+
+    [LibraryImport(Library)]
+    internal static partial void lindera_character_filter_free(nint filter);
+
+    [LibraryImport(Library)]
+    internal static partial uint lindera_character_filter_apply(CharacterFilterHandle filter, byte* text, nuint textLen, out nint filteredText, out nint error);
+
+    [LibraryImport(Library)]
+    internal static partial LinderaStr lindera_filtered_text_text(nint filteredText);
+
+    [LibraryImport(Library)]
+    internal static partial uint lindera_filtered_text_corrections_utf16(nint filteredText, byte* original, nuint originalLen, LinderaOffsetCorrections* corrections, out nint error);
+
+    [LibraryImport(Library)]
+    internal static partial void lindera_filtered_text_free(nint filteredText);
+
+    [LibraryImport(Library)]
+    internal static partial uint lindera_token_filter_new(byte* kind, nuint kindLen, byte* argsJson, nuint argsJsonLen, out TokenFilterHandle filter, out nint error);
+
+    [LibraryImport(Library)]
+    internal static partial void lindera_token_filter_free(nint filter);
+
+    [LibraryImport(Library)]
+    internal static partial uint lindera_token_filter_apply_utf16(TokenFilterHandle filter, LinderaToken* tokens, LinderaUtf16Range* ranges, nuint tokensLen, DictionaryHandle dictionary, out nint result, LinderaUtf16Tokens* filtered, out nint error);
+
     // ── The builder ──────────────────────────────────────────────────────
 
     [LibraryImport(Library)]
@@ -453,6 +485,12 @@ internal static unsafe partial class Native
 
     [LibraryImport(Library)]
     internal static partial uint lindera_tokenizer_builder_set_user_dictionary(TokenizerBuilderHandle builder, byte* uri, nuint uriLen, out nint error);
+
+    [LibraryImport(Library)]
+    internal static partial uint lindera_tokenizer_builder_set_dictionary_instance(TokenizerBuilderHandle builder, DictionaryHandle dictionary, out nint error);
+
+    [LibraryImport(Library)]
+    internal static partial uint lindera_tokenizer_builder_set_user_dictionary_instance(TokenizerBuilderHandle builder, UserDictionaryHandle userDictionary, out nint error);
 
     [LibraryImport(Library)]
     internal static partial uint lindera_tokenizer_builder_set_space_penalty(TokenizerBuilderHandle builder, byte* json, nuint jsonLen, out nint error);
@@ -477,6 +515,12 @@ internal static unsafe partial class Native
 
     [LibraryImport(Library)]
     internal static partial uint lindera_tokenizer_builder_append_token_filter(TokenizerBuilderHandle builder, byte* kind, nuint kindLen, byte* argsJson, nuint argsJsonLen, out nint error);
+
+    [LibraryImport(Library)]
+    internal static partial uint lindera_tokenizer_builder_append_character_filter_instance(TokenizerBuilderHandle builder, CharacterFilterHandle filter, out nint error);
+
+    [LibraryImport(Library)]
+    internal static partial uint lindera_tokenizer_builder_append_token_filter_instance(TokenizerBuilderHandle builder, TokenFilterHandle filter, out nint error);
 
     [LibraryImport(Library)]
     internal static partial uint lindera_tokenizer_builder_build(TokenizerBuilderHandle builder, out TokenizerHandle tokenizer, out nint error);

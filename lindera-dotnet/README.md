@@ -9,7 +9,7 @@ lindera-dotnet is the package `Lindera`, over the C API of Lindera ([lindera-c](
 - **Multi-language Support**: Japanese (IPADIC, IPADIC-NEologd, UniDic, JUMAN, SudachiDict), Korean (ko-dic), Chinese (CC-CEDICT, Jieba)
 - **Modes and User Dictionaries**: the normal mode and the decompose mode with its penalty, and words a program adds to a dictionary
 - **N-best Results and Batches**: the N best tokenizations of a text, and several texts in one call
-- **Character Filters and Token Filters**: appended to a builder by name, with their arguments as JSON
+- **Character Filters and Token Filters**: appended to a builder by name, with their arguments as .NET values or as JSON, or made as objects and applied on their own
 - **Tokens as .NET Values**: a tokenization returns a list of objects, with nothing to dispose, and offsets that index the .NET string
 - **Threads in Parallel**: threads tokenize with one tokenizer at the same time
 - **One Package**: the native library of each platform is in the package; Native AOT and trimming are supported
