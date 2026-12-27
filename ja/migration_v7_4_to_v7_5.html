@@ -177,7 +177,7 @@
                 <div id="content" class="content">
                     <main>
                         <h1 id="v74-から-v75-への移行"><a class="header" href="#v74-から-v75-への移行">v7.4 から v7.5 への移行</a></h1>
-<p>このガイドは、v7.5.0 で、既存のコードと設定に影響する変更をまとめたものです。v7.5 では、バインディングで文字フィルターとトークンフィルターをオブジェクトとして使えるようになりました（<a href="https://github.com/lindera/lindera/issues/1699">#1699</a>）。フィルターを単独で作って適用することも、名前で指定するフィルターと並べてビルダーに追加することもできます。名前で指定するフィルターは、これまでどおり動きます。</p>
+<p>このガイドは、v7.5.0 で、既存のコードと設定に影響する変更をまとめたものです。v7.5 では、バインディングで文字フィルターとトークンフィルターをオブジェクトとして使えるようになりました（<a href="https://github.com/lindera/lindera/issues/1699">#1699</a>）。フィルターを単独で作って適用することも、名前で指定するフィルターと並べてビルダーに追加することもできます。名前で指定するフィルターは、これまでどおり動きます。最初に確かめるのは、新しいビルダーを返すようになった <a href="#php">PHP の <code>fromFile()</code></a> です。コードを直さないと、エラーにならないまま、ファイルの設定が効かなくなります。</p>
 <h2 id="概要"><a class="header" href="#概要">概要</a></h2>
 <div class="table-wrapper"><table><thead><tr><th>変更</th><th>影響を受けるもの</th><th>すること</th></tr></thead><tbody>
 <tr><td><strong>Python の <code>Token.to_dict()</code> に、キー <code>position_length</code> が増えた</strong></td><td>dict の全体を比べる Python のコードや、決まったキーしか受け取らないところに dict を書き出すコード</td><td>このキーがあるものとして扱うか、dict から取り除く</td></tr>
@@ -185,6 +185,9 @@
 <tr><td><strong>WebAssembly のトークンに、プロパティ <code>positionLength</code> が増えた</strong></td><td>トークンの全体を比べる JavaScript のコードや、決まったプロパティしか受け取らないところにトークンを書き出すコード</td><td>このプロパティがあるものとして扱うか、トークンから取り除く</td></tr>
 <tr><td><strong>Ruby の <code>Token#to_h</code> に、キー <code>:position_length</code> が増えた</strong></td><td>Hash の全体を比べる Ruby のコードや、決まったキーしか受け取らないところに Hash を書き出すコード</td><td>このキーがあるものとして扱うか、Hash から取り除く</td></tr>
 <tr><td><strong>Ruby の <code>Lindera::TokenizerBuilder</code> のメソッドが、ビルダーを返す</strong></td><td>これまでの戻り値の <code>nil</code> を使っている Ruby のコード</td><td>戻り値を <code>nil</code> として使わない</td></tr>
+<tr><td><strong>PHP の <code>TokenizerBuilder::fromFile()</code> が、新しいビルダーを返す</strong></td><td><code>$builder-&gt;fromFile($path)</code> を呼び、その後も <code>$builder</code> を使う PHP のコード</td><td>返されたビルダーを使う（<code>$builder = Lindera\TokenizerBuilder::fromFile($path)</code>）</td></tr>
+<tr><td><strong>PHP の <code>Lindera\TokenizerBuilder</code> のメソッドが、ビルダーを返す</strong></td><td>これまでの戻り値の <code>null</code> を使っている PHP のコード。<code>TokenizerBuilder</code> を継承し、これらのメソッドを上書きしている PHP のクラス</td><td>戻り値を <code>null</code> として使わない。上書きするメソッドは、新しい型で宣言する</td></tr>
+<tr><td><strong>PHP の <code>Token::toArray()</code> に、キー <code>position_length</code> が増えた</strong></td><td>配列の全体を比べる PHP のコードや、決まったキーしか受け取らないところに配列を書き出すコード</td><td>このキーがあるものとして扱うか、配列から取り除く</td></tr>
 <tr><td><strong>値の無いフィルターのリストにも、プログラムがフィルターを追加できる</strong></td><td><code>character_filters:</code> や <code>token_filters:</code> の後に何も書いていない設定ファイルを読み込み、そのビルダーに名前でフィルターを追加するプログラム</td><td>トークンをこれまでと同じにするなら、フィルターを追加する呼び出しを消す</td></tr>
 </tbody></table>
 </div>
@@ -227,6 +230,41 @@
 </code></pre>
 <p>上の <code>lowercase</code> のように、フィルターの引数を省略できるようにもなりました。<code>append_token_filter('lowercase', nil)</code> もこれまでどおり動きます。</p>
 <p>新しいオブジェクトについては、<a href="./lindera-ruby/text_processing_pipeline.html#%E3%83%95%E3%82%A3%E3%83%AB%E3%82%BF%E3%82%92%E5%8D%98%E7%8B%AC%E3%81%A7%E4%BD%BF%E3%81%86">フィルタを単独で使う</a>を見てください。</p>
+<h2 id="php"><a class="header" href="#php">PHP</a></h2>
+<p><code>Lindera\TokenizerBuilder::fromFile($path)</code> は、ほかの言語と同じく、新しいビルダーを返す static メソッドになりました（<a href="https://github.com/lindera/lindera/issues/1703">#1703</a>）。v7.4 では、呼んだビルダーを書き換え、何も返さないメソッドでした。</p>
+<div class="table-wrapper"><table><thead><tr><th>v7.4</th><th>v7.5</th></tr></thead><tbody>
+<tr><td><code>$builder = new Lindera\TokenizerBuilder();</code> <code>$builder-&gt;fromFile('config.yml');</code></td><td><code>$builder = Lindera\TokenizerBuilder::fromFile('config.yml');</code></td></tr>
+</tbody></table>
+</div>
+<p><code>$builder-&gt;fromFile($path)</code> は今も呼べて、エラーになりませんが、<code>$builder</code> は変わりません。コードを直さないと、ファイルの設定が入っていないビルダーを使い続けることになります。継承したクラスから呼んでも、新しいビルダーは <code>Lindera\TokenizerBuilder</code> です。継承したクラスのオブジェクトに、ファイルの設定を読み込むことはできなくなりました。</p>
+<p><code>set*</code> と <code>append*Filter</code> は、これまで <code>null</code> を返していました。v7.5 ではビルダーを返すので、呼び出しをつなげて書けます。</p>
+<pre><code class="language-php">$tokenizer = (new Lindera\TokenizerBuilder())
+    -&gt;setDictionary('embedded://ipadic')
+    -&gt;appendTokenFilter('lowercase')
+    -&gt;build();
+</code></pre>
+<p><code>Lindera\TokenizerBuilder</code> を継承し、これらのメソッドを上書きしているクラスは、新しい型で宣言する必要があります。直さないと、PHP はそのクラスを読み込むときに <code>Declaration of ... must be compatible with ...</code> という致命的エラーで止まります。戻り値の型は <code>Lindera\TokenizerBuilder</code> です。<code>appendCharacterFilter</code> と <code>appendTokenFilter</code> の <code>$kind</code>、<code>setDictionary</code> の <code>$path</code>、<code>setUserDictionary</code> の <code>$uri</code> は、オブジェクトも受け取るので <code>mixed</code> になりました。</p>
+<pre><code class="language-php">class MyBuilder extends Lindera\TokenizerBuilder
+{
+    // v7.4: public function setKeepWhitespace(bool $keep_whitespace): void
+    public function setKeepWhitespace(bool $keep_whitespace): Lindera\TokenizerBuilder
+    {
+        return parent::setKeepWhitespace($keep_whitespace);
+    }
+
+    // v7.4: public function setDictionary(string $path): void
+    public function setDictionary(mixed $path): Lindera\TokenizerBuilder
+    {
+        return parent::setDictionary($path);
+    }
+}
+</code></pre>
+<p><code>Lindera\Token</code> に、プロパティ <code>position_length</code> が加わりました。トークンが占める位置の数で、トークンフィルターが複数のトークンから作ったトークンでは 2 以上になります。<code>Token::toArray()</code> にも入ります。</p>
+<div class="table-wrapper"><table><thead><tr><th>v7.4</th><th>v7.5</th></tr></thead><tbody>
+<tr><td><code>['surface' =&gt; '東京', 'byte_start' =&gt; 0, 'byte_end' =&gt; 6, 'position' =&gt; 0, 'word_id' =&gt; 250026, ...]</code></td><td><code>['surface' =&gt; '東京', 'byte_start' =&gt; 0, 'byte_end' =&gt; 6, 'position' =&gt; 0, 'position_length' =&gt; 1, 'word_id' =&gt; 250026, ...]</code></td></tr>
+</tbody></table>
+</div>
+<p>新しいオブジェクトについては、<a href="./lindera-php/text_processing_pipeline.html#%E3%83%95%E3%82%A3%E3%83%AB%E3%82%BF%E3%82%92%E5%8D%98%E7%8B%AC%E3%81%A7%E4%BD%BF%E3%81%86">フィルタを単独で使う</a>を見てください。</p>
 <h2 id="値の無いフィルターのリスト"><a class="header" href="#値の無いフィルターのリスト">値の無いフィルターのリスト</a></h2>
 <p>設定ファイルの値の無いキーは、YAML では <code>null</code> です。</p>
 <pre><code class="language-yaml">segmenter:

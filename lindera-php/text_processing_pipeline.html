@@ -347,6 +347,45 @@ foreach ($tokens as $token) {
 <li><code>japanese_stop_tags</code> removes particles, auxiliary verbs, and symbols</li>
 <li><code>lowercase</code> normalizes alphabetic characters to lowercase</li>
 </ol>
+<h2 id="filters-on-their-own"><a class="header" href="#filters-on-their-own">Filters on Their Own</a></h2>
+<p>A filter is also an object: a <a href="./tokenizer_api.html#characterfilter"><code>Lindera\CharacterFilter</code></a> or a <a href="./tokenizer_api.html#tokenfilter"><code>Lindera\TokenFilter</code></a>. It takes the same name and arguments as the methods of the builder, and can be applied without them:</p>
+<pre><code class="language-php">&lt;?php
+
+$dictionary = Lindera\Dictionary::load('embedded://ipadic');
+$normalize = new Lindera\CharacterFilter('unicode_normalize', ['kind' =&gt; 'nfkc']);
+$baseForm = new Lindera\TokenFilter('japanese_base_form');
+$stopTags = new Lindera\TokenFilter('japanese_stop_tags', [
+    'tags' =&gt; ['助詞,連体化', '助詞,格助詞,一般', '助動詞', '記号,句点'],
+]);
+
+$text = '㍿リンデラの本を読んだ。';
+$filtered = $normalize-&gt;apply($text);
+$tokens = (new Lindera\Tokenizer($dictionary))-&gt;tokenize($filtered-&gt;text);
+$tokens = $baseForm-&gt;apply($tokens, $dictionary);
+$tokens = $stopTags-&gt;apply($tokens, $dictionary);
+
+foreach ($tokens as $token) {
+    $start = $filtered-&gt;correctOffset($token-&gt;byte_start);
+    $end = $filtered-&gt;correctOffset($token-&gt;byte_end);
+    echo "{$token-&gt;surface}\t{$start}-{$end}\t", substr($text, $start, $end - $start), "\n";
+}
+</code></pre>
+<pre><code class="language-text">株式会社	0-3	㍿
+リンデラ	3-15	リンデラ
+本	18-21	本
+読む	24-30	読ん
+</code></pre>
+<p><code>correctOffset</code> gives the offset in the text before the filter: the offsets of the tokens are those of <code>$filtered-&gt;text</code>, where <code>㍿</code> has become <code>株式会社</code>. Correct them after the token filters, and, with several character filters, by the last one first.</p>
+<p>The same objects go into a <code>TokenizerBuilder</code>, next to filters given by their names. The tokenizer applies them in that order and corrects the offsets, so it gives the tokens above, with the offsets of the original text:</p>
+<pre><code class="language-php">$tokenizer = (new Lindera\TokenizerBuilder())
+    -&gt;setDictionary($dictionary)
+    -&gt;appendCharacterFilter($normalize)
+    -&gt;appendTokenFilter($baseForm)
+    -&gt;appendTokenFilter($stopTags)
+    -&gt;build();
+$tokens = $tokenizer-&gt;tokenize($text);
+</code></pre>
+<p>One filter can be used any number of times and in several builders.</p>
 
                     </main>
 

@@ -14629,7 +14629,7 @@ tokenizer = builder.build
 <h2 id="特徴-6"><a class="header" href="#特徴-6">特徴</a></h2>
 <ul>
 <li><strong>多言語対応</strong>: 日本語（IPADIC、IPADIC NEologd、UniDic）、韓国語（ko-dic）、中国語（CC-CEDICT、Jieba）のテキストをトークナイズ</li>
-<li><strong>テキスト処理パイプライン</strong>: 文字フィルタとトークンフィルタを組み合わせて、柔軟な前処理・後処理が可能</li>
+<li><strong>テキスト処理パイプライン</strong>: 文字フィルタとトークンフィルタを組み合わせて、柔軟な前処理・後処理が可能。フィルタを単独で使うこともできる</li>
 <li><strong>CRF ベースの辞書学習</strong>: アノテーション付きコーパスからカスタム形態素解析モデルを学習（<code>train</code> feature が必要）</li>
 <li><strong>複数のトークナイズモード</strong>: 解析粒度に応じた Normal モードと Decompose モード</li>
 <li><strong>N-best トークナイズ</strong>: コスト順にランク付けされた複数のトークナイズ候補を取得</li>
@@ -14657,8 +14657,8 @@ $results = $tokenizer-&gt;tokenizeNbest('東京都', 2, cost_threshold: (int) $t
 // null を渡すか引数を省略すると既定値になる
 $results = $tokenizer-&gt;tokenizeNbest('東京都', 2, cost_threshold: null);
 </code></pre>
-<p><code>new Lindera\Tokenizer(...)</code> の <code>$space_penalty</code> やフィルタのメソッドの <code>$args</code> など、<code>mixed</code> と宣言した引数は、この規則の対象外です。どの PHP の値も受け取り、値を自分で検査します。</p>
-<p><code>int</code> の引数は、その設定が保持できる値だけを受け付けます。ほとんどの設定の範囲は、PHP の 64 ビットの <code>int</code> より狭いです。<code>Lindera\Metadata</code> の <code>$default_word_cost</code> は -32768 から 32767、文脈 ID は 0 から 65535、<code>Lindera\Penalty</code> のペナルティは 32 ビットの整数を受け付けます。個数や位置は 0 以上を受け付けます。該当するのは、<code>Lindera\Penalty</code> のしきい値、<code>new Lindera\FieldDefinition(...)</code>・<code>Schema::getFieldName()</code>・<code>Token::getDetail()</code> の <code>$index</code>、<code>tokenizeNbest()</code> の <code>$n</code> です。<code>Lindera\Trainer::train()</code> の <code>$max_iter</code> と <code>$max_threads</code> は 1 以上を受け付けます。範囲外の値は、引数の名前と範囲を含む <code>ValueError</code> を投げます。末尾より先の位置は、これまでどおり <code>null</code> を返します。</p>
+<p><code>new Lindera\Tokenizer(...)</code> の <code>$space_penalty</code> や、<code>appendCharacterFilter()</code> と <code>appendTokenFilter()</code> の引数など、<code>mixed</code> と宣言した引数は、この規則の対象外です。どの PHP の値も受け取り、値を自分で検査します。</p>
+<p><code>int</code> の引数は、その設定が保持できる値だけを受け付けます。ほとんどの設定の範囲は、PHP の 64 ビットの <code>int</code> より狭いです。<code>Lindera\Metadata</code> の <code>$default_word_cost</code> は -32768 から 32767、文脈 ID は 0 から 65535、<code>Lindera\Penalty</code> のペナルティは 32 ビットの整数を受け付けます。個数や位置は 0 以上を受け付けます。該当するのは、<code>Lindera\Penalty</code> のしきい値、<code>new Lindera\FieldDefinition(...)</code>・<code>Schema::getFieldName()</code>・<code>Token::getDetail()</code> の <code>$index</code>、<code>tokenizeNbest()</code> の <code>$n</code>、<code>FilteredText::correctOffset()</code> の <code>$offset</code>、<code>new Lindera\Token(...)</code> と <code>new Lindera\TokenDependency(...)</code> の整数の引数です。<code>Lindera\Trainer::train()</code> の <code>$max_iter</code> と <code>$max_threads</code> は 1 以上を受け付けます。範囲外の値は、引数の名前と範囲を含む <code>ValueError</code> を投げます。末尾より先の位置は、これまでどおり <code>null</code> を返します。</p>
 <pre><code class="language-php">&lt;?php
 
 try {
@@ -14683,7 +14683,7 @@ try {
 <ul>
 <li><a href="./lindera-php/installation.html">インストール</a> -- 前提条件、ビルド手順、feature フラグ</li>
 <li><a href="./lindera-php/quickstart.html">クイックスタート</a> -- 最小限の使用例</li>
-<li><a href="./lindera-php/tokenizer_api.html">トークナイザー API</a> -- <code>TokenizerBuilder</code>、<code>Tokenizer</code>、<code>Token</code> クラスリファレンス</li>
+<li><a href="./lindera-php/tokenizer_api.html">トークナイザー API</a> -- <code>TokenizerBuilder</code>、<code>Tokenizer</code>、<code>Token</code>、<code>CharacterFilter</code>、<code>TokenFilter</code> クラスリファレンス</li>
 <li><a href="./lindera-php/dictionary_management.html">辞書管理</a> -- 辞書の読み込み、ビルド、管理</li>
 <li><a href="./lindera-php/text_processing_pipeline.html">テキスト処理パイプライン</a> -- 文字フィルタとトークンフィルタ</li>
 <li><a href="./lindera-php/training.html">学習</a> -- カスタム CRF モデルの学習と辞書のエクスポート</li>
@@ -14899,7 +14899,20 @@ foreach ($tokens as $token) {
 
 $builder = new Lindera\TokenizerBuilder();
 </code></pre>
+<h4 id="linderatokenizerbuilderfromfilefile_path"><a class="header" href="#linderatokenizerbuilderfromfilefile_path"><code>Lindera\TokenizerBuilder::fromFile($file_path)</code></a></h4>
+<p>YAML か JSON の<a href="lindera-php/../lindera-analysis/configuration.html">設定ファイル</a>から、新しいビルダーを作成します。static メソッドです。ビルダーに対して呼んでも新しいビルダーを返し、そのビルダーは変わりません。継承したクラスから呼んでも、返すのは <code>Lindera\TokenizerBuilder</code> です。</p>
+<pre><code class="language-php">&lt;?php
+
+$builder = Lindera\TokenizerBuilder::fromFile('config.json');
+</code></pre>
 <h3 id="設定メソッド-3"><a class="header" href="#設定メソッド-3">設定メソッド</a></h3>
+<p>これらのメソッドはどれもビルダーを返すので、呼び出しをつなげて書けます：</p>
+<pre><code class="language-php">$tokenizer = (new Lindera\TokenizerBuilder())
+    -&gt;setMode(Lindera\Mode::normal())
+    -&gt;setDictionary('embedded://ipadic')
+    -&gt;appendTokenFilter('lowercase')
+    -&gt;build();
+</code></pre>
 <h4 id="setmodemode-1"><a class="header" href="#setmodemode-1"><code>setMode($mode)</code></a></h4>
 <p>トークナイズモードを <a href="lindera-php/tokenizer_api.html#mode"><code>Lindera\Mode</code></a> で設定します。</p>
 <ul>
@@ -14910,16 +14923,19 @@ $builder = new Lindera\TokenizerBuilder();
 <pre><code class="language-php">$builder-&gt;setMode(Lindera\Mode::normal());
 $builder-&gt;setMode(Lindera\Mode::decompose(new Lindera\Penalty(kanji_penalty_length_penalty: 0)));
 </code></pre>
-<h4 id="setdictionaryuri"><a class="header" href="#setdictionaryuri"><code>setDictionary($uri)</code></a></h4>
-<p>システム辞書のパスまたは URI を設定します。</p>
+<h4 id="setdictionarypath-1"><a class="header" href="#setdictionarypath-1"><code>setDictionary($path)</code></a></h4>
+<p>システム辞書を設定します。辞書のパスか URI、または読み込んだ <code>Lindera\Dictionary</code> を渡します。前に設定した辞書は置き換わります。</p>
 <pre><code class="language-php">// 埋め込み辞書を使用
 $builder-&gt;setDictionary('embedded://ipadic');
 
 // 外部辞書を使用
 $builder-&gt;setDictionary('/path/to/dictionary');
+
+// 読み込んだ辞書を使用
+$builder-&gt;setDictionary(Lindera\Dictionary::load('/path/to/dictionary'));
 </code></pre>
 <h4 id="setuserdictionaryuri-1"><a class="header" href="#setuserdictionaryuri-1"><code>setUserDictionary($uri)</code></a></h4>
-<p>ユーザー辞書の URI を設定します。</p>
+<p>ユーザー辞書を設定します。ユーザー辞書の URI か、読み込んだ <code>Lindera\UserDictionary</code> を渡します。前に設定したユーザー辞書は置き換わります。</p>
 <pre><code class="language-php">$builder-&gt;setUserDictionary('/path/to/user_dictionary.csv');
 </code></pre>
 <h4 id="setkeepwhitespacekeep-1"><a class="header" href="#setkeepwhitespacekeep-1"><code>setKeepWhitespace($keep)</code></a></h4>
@@ -14979,17 +14995,21 @@ $builder-&gt;setSpacePenalty(null);
 <p>[!NOTE]
 v6.1.0 から、ko-dic では mecab-ko と同じく左側空白ペナルティがデフォルトで適用されます。たとえば <code>검색 이 잘 된다</code> の <code>이</code> は感動詞 <code>IC</code> と解析されます（ペナルティがなければ主格助詞 <code>JKS</code>）。オフにするには <code>$builder-&gt;setSpacePenalty(false)</code> を呼び出してください。<a href="lindera-php/tokenizer_api.html#new-linderatokenizerdictionary-mode-user_dictionary-space_penalty"><code>new Lindera\Tokenizer(...)</code></a> で作成するトークナイザーでは <code>space_penalty: false</code> を渡します。ルールを同梱しているのは Lindera 6.1.0 以降でビルドした ko-dic だけです。v6.0.0 リリースの ko-dic ではペナルティはオフのままで、辞書を再ビルドするまで <code>true</code> はエラーになります。詳しくは <a href="lindera-php/../lindera/segmenter.html#%E5%B7%A6%E5%81%B4%E7%A9%BA%E7%99%BD%E3%83%9A%E3%83%8A%E3%83%AB%E3%83%86%E3%82%A3%E9%9F%93%E5%9B%BD%E8%AA%9E">Segmenter</a> を参照してください。</p>
 </blockquote>
-<h4 id="appendcharacterfilterkind-args-1"><a class="header" href="#appendcharacterfilterkind-args-1"><code>appendCharacterFilter($kind, $args)</code></a></h4>
-<p>前処理パイプラインに文字フィルタを追加します。</p>
+<h4 id="appendcharacterfilterkind-args--null"><a class="header" href="#appendcharacterfilterkind-args--null"><code>appendCharacterFilter($kind, $args = null)</code></a></h4>
+<p>前処理パイプラインに文字フィルターを追加します。フィルターの名前と引数か、<a href="lindera-php/tokenizer_api.html#characterfilter"><code>Lindera\CharacterFilter</code></a> を渡します。</p>
 <pre><code class="language-php">$builder-&gt;appendCharacterFilter('unicode_normalize', ['kind' =&gt; 'nfkc']);
+
+// 同じフィルターをオブジェクトで渡す
+$builder-&gt;appendCharacterFilter(new Lindera\CharacterFilter('unicode_normalize', ['kind' =&gt; 'nfkc']));
 </code></pre>
-<h4 id="appendtokenfilterkind-args-1"><a class="header" href="#appendtokenfilterkind-args-1"><code>appendTokenFilter($kind, $args)</code></a></h4>
-<p>後処理パイプラインにトークンフィルタを追加します。</p>
+<h4 id="appendtokenfilterkind-args--null"><a class="header" href="#appendtokenfilterkind-args--null"><code>appendTokenFilter($kind, $args = null)</code></a></h4>
+<p>後処理パイプラインにトークンフィルターを追加します。フィルターの名前と引数か、<a href="lindera-php/tokenizer_api.html#tokenfilter"><code>Lindera\TokenFilter</code></a> を渡します。フィルターに引数が要らなければ、<code>$args</code> は省略できます。</p>
 <pre><code class="language-php">$builder-&gt;appendTokenFilter('lowercase');
-$builder-&gt;appendTokenFilter('japanese_stop_tags', [
-    'tags' =&gt; ['助詞,格助詞,一般', '助詞,係助詞', '助詞,連体化', '助動詞'],
-]);
+
+// 同じフィルターをオブジェクトで渡す
+$builder-&gt;appendTokenFilter(new Lindera\TokenFilter('lowercase'));
 </code></pre>
+<p>フィルターは、どちらの形で渡しても、追加した順に実行されます。名前で渡したフィルターは <code>build()</code> が作るので、名前や引数の誤りは <code>build()</code> のエラーになります。オブジェクトでは、オブジェクトを作るときのエラーになります。オブジェクトと一緒に <code>$args</code> を渡すと <code>ValueError</code> をスローします。</p>
 <p><code>setSpacePenalty</code>、<code>appendCharacterFilter</code>、<code>appendTokenFilter</code> の引数は、配列の入れ子が 128 段までです。それより深い配列を渡すと <code>ValueError</code> をスローします。</p>
 <h3 id="ビルド-7"><a class="header" href="#ビルド-7">ビルド</a></h3>
 <h4 id="build-4"><a class="header" href="#build-4"><code>build()</code></a></h4>
@@ -15097,12 +15117,18 @@ foreach ($batch as $tokens) {
 </div>
 <h2 id="token-6"><a class="header" href="#token-6">Token</a></h2>
 <p><code>Token</code> は単一の形態素トークンを表します。</p>
+<h3 id="token-の作成-2"><a class="header" href="#token-の作成-2">Token の作成</a></h3>
+<h4 id="new-linderatokensurface-byte_start-byte_end-position-position_length--null-word_id--null-is_unknown--null-details--null-dependency--null"><a class="header" href="#new-linderatokensurface-byte_start-byte_end-position-position_length--null-word_id--null-is_unknown--null-details--null-dependency--null"><code>new Lindera\Token($surface, $byte_start, $byte_end, $position, $position_length = null, $word_id = null, $is_unknown = null, $details = null, $dependency = null)</code></a></h4>
+<p>トークンは、ふだんはトークナイザーが作ります。<a href="lindera-php/tokenizer_api.html#tokenfilter"><code>TokenFilter</code></a> を適用するために、プログラムが自分で作ることもできます。引数は下のプロパティと同じです。省略するか <code>null</code> を渡すと、<code>$position_length</code> は 1、<code>$word_id</code> は 0、<code>$is_unknown</code> は <code>false</code>、<code>$details</code> は空の配列になります。</p>
+<pre><code class="language-php">$token = new Lindera\Token('東京', 0, 6, 0, details: ['名詞', '固有名詞', '地域', '一般']);
+</code></pre>
 <h3 id="token-プロパティ"><a class="header" href="#token-プロパティ">Token プロパティ</a></h3>
 <div class="table-wrapper"><table><thead><tr><th>プロパティ</th><th>型</th><th>説明</th></tr></thead><tbody>
 <tr><td><code>surface</code></td><td><code>string</code></td><td>トークンの表層形</td></tr>
 <tr><td><code>byte_start</code></td><td><code>int</code></td><td>元テキストでの開始バイト位置</td></tr>
 <tr><td><code>byte_end</code></td><td><code>int</code></td><td>元テキストでの終了バイト位置</td></tr>
 <tr><td><code>position</code></td><td><code>int</code></td><td>トークンの位置インデックス</td></tr>
+<tr><td><code>position_length</code></td><td><code>int</code></td><td>トークンが占める位置の数。ふつうは 1 で、トークンフィルターが複数のトークンから作ったトークンでは 2 以上になる</td></tr>
 <tr><td><code>word_id</code></td><td><code>int</code></td><td>辞書の単語 ID</td></tr>
 <tr><td><code>is_unknown</code></td><td><code>bool</code></td><td>辞書に登録されていない単語の場合 <code>true</code></td></tr>
 <tr><td><code>details</code></td><td><code>array&lt;string&gt;</code></td><td>形態素の詳細情報（品詞、読みなど）</td></tr>
@@ -15128,12 +15154,14 @@ $reading = $token-&gt;getDetail(7);    // 例: "トウキョウ"
 独自のエンコーダなしでシリアライズできます。</p>
 <pre><code class="language-php">$data = $tokenizer-&gt;tokenize('東京')[0]-&gt;toArray();
 // ['surface' =&gt; '東京', 'byte_start' =&gt; 0, 'byte_end' =&gt; 6, 'position' =&gt; 0,
-//  'word_id' =&gt; 12345, 'is_unknown' =&gt; false, 'details' =&gt; [...]]
+//  'position_length' =&gt; 1, 'word_id' =&gt; 12345, 'is_unknown' =&gt; false,
+//  'details' =&gt; [...], 'dependency' =&gt; null]
 
 echo json_encode(array_map(fn($t) =&gt; $t-&gt;toArray(), $tokens));
 </code></pre>
-<p><strong>戻り値:</strong> <code>surface</code>、<code>byte_start</code>、<code>byte_end</code>、<code>position</code>、<code>word_id</code>、
-<code>is_unknown</code>、<code>details</code> をキーに持つ <code>array</code>。</p>
+<p><strong>戻り値:</strong> <code>surface</code>、<code>byte_start</code>、<code>byte_end</code>、<code>position</code>、
+<code>position_length</code>、<code>word_id</code>、<code>is_unknown</code>、<code>details</code>、<code>dependency</code> をキーに
+持つ <code>array</code>。</p>
 <blockquote>
 <p>[!NOTE]
 <code>Lindera\Token</code> は <code>JsonSerializable</code> を実装していないため、トークンオブジェクトを
@@ -15179,6 +15207,52 @@ foreach ($tokenizer-&gt;tokenize('彼は赤い花を見た。') as $token) {
 。 3 NULL other
 </code></pre>
 <p><code>TokenDependency::toArray()</code> は 5 つのフィールドを配列で返し、<code>Token::toArray()</code> はそれを <code>dependency</code> というキーに入れます（フィルターなしでは <code>null</code>）。</p>
+<p>プログラムが作る <code>Token</code> には、<code>new Lindera\TokenDependency($sentence, $bunsetsu, $head, $role, $score = null)</code> で係り受けを付けられます。<code>$score</code> を省略すると 0 になります。<code>$role</code> が 4 つのどれでもなければ <code>ValueError</code> をスローします。</p>
+<h2 id="characterfilter-4"><a class="header" href="#characterfilter-4">CharacterFilter</a></h2>
+<p>単独で使える文字フィルターです。ほかの部品との組み合わせ方は、<a href="lindera-php/./text_processing_pipeline.html#%E3%83%95%E3%82%A3%E3%83%AB%E3%82%BF%E3%82%92%E5%8D%98%E7%8B%AC%E3%81%A7%E4%BD%BF%E3%81%86">フィルタを単独で使う</a>を見てください。</p>
+<p>フィルターは、作った後に変わりません。1 つのフィルターを、いくつのテキストにも、複数のビルダーでも使えます。</p>
+<h3 id="new-linderacharacterfilterkind-args--null"><a class="header" href="#new-linderacharacterfilterkind-args--null"><code>new Lindera\CharacterFilter($kind, $args = null)</code></a></h3>
+<p>フィルターを名前と引数から作ります。どちらも <a href="lindera-php/tokenizer_api.html#appendcharacterfilterkind-args--null"><code>appendCharacterFilter</code></a> に渡すものと同じです。文字フィルターに無い名前、そのフィルターが受け取らない引数、128 段より深い配列の入れ子では、<code>ValueError</code> をスローします。<code>$args</code> に入れられる値は、<code>null</code>、<code>bool</code>、<code>int</code>、有限の <code>float</code>、<code>string</code> と、それらの配列です。ほかの値があれば <code>TypeError</code> をスローします。</p>
+<h3 id="characterfilterapplytext-1"><a class="header" href="#characterfilterapplytext-1"><code>CharacterFilter::apply($text)</code></a></h3>
+<p>フィルターをテキストに適用し、<code>FilteredText</code> を返します。</p>
+<pre><code class="language-php">$normalize = new Lindera\CharacterFilter('unicode_normalize', ['kind' =&gt; 'nfkc']);
+$filtered = $normalize-&gt;apply('㍿の本');
+echo $filtered-&gt;text, "\n";
+// 株式会社の本
+echo $filtered-&gt;correctOffset(12), "\n";
+// 3
+</code></pre>
+<h2 id="filteredtext-3"><a class="header" href="#filteredtext-3">FilteredText</a></h2>
+<p>文字フィルターをテキストに適用した結果です。</p>
+<div class="table-wrapper"><table><thead><tr><th>プロパティ</th><th>型</th><th>説明</th></tr></thead><tbody>
+<tr><td><code>text</code></td><td><code>string</code></td><td>フィルターを適用したテキスト</td></tr>
+</tbody></table>
+</div>
+<h3 id="correctoffsetoffset"><a class="header" href="#correctoffsetoffset"><code>correctOffset($offset)</code></a></h3>
+<p>適用した後のテキストでの位置が、適用する前のテキストのどこに当たるかを返します。どちらも <code>Token</code> の <code>byte_start</code>・<code>byte_end</code> と同じく、UTF-8 のバイト単位です。末尾より後ろの位置は、末尾として扱います。負の位置では <code>ValueError</code> をスローします。</p>
+<p>上の例では、<code>株式会社</code> が適用後のテキストの 0〜12 バイト、<code>㍿</code> が適用前のテキストの 0〜3 バイトなので、位置 12 は 3 に直ります。</p>
+<h2 id="tokenfilter-4"><a class="header" href="#tokenfilter-4">TokenFilter</a></h2>
+<p>単独で使えるトークンフィルターです。<code>CharacterFilter</code> と同じく、作った後に変わりません。</p>
+<h3 id="new-linderatokenfilterkind-args--null"><a class="header" href="#new-linderatokenfilterkind-args--null"><code>new Lindera\TokenFilter($kind, $args = null)</code></a></h3>
+<p>フィルターを名前と引数から作ります。どちらも <a href="lindera-php/tokenizer_api.html#appendtokenfilterkind-args--null"><code>appendTokenFilter</code></a> に渡すものと同じです。スローする例外は <code>CharacterFilter</code> と同じです。加えて、<code>japanese_dependency</code> の <code>model</code> のようなファイルを読み込めないときは <code>ValueError</code> になります。</p>
+<h3 id="tokenfilterapplytokens-dictionary-1"><a class="header" href="#tokenfilterapplytokens-dictionary-1"><code>TokenFilter::apply($tokens, $dictionary)</code></a></h3>
+<p>フィルターをテキストのトークンに適用し、適用した後のトークンを返します。渡したトークンは変わりません。</p>
+<pre><code class="language-php">$dictionary = Lindera\Dictionary::load('embedded://ipadic');
+$stopTags = new Lindera\TokenFilter('japanese_stop_tags', ['tags' =&gt; ['助詞,係助詞']]);
+
+$tokens = (new Lindera\Tokenizer($dictionary))-&gt;tokenize('彼は本を読んだ。');
+$tokens = $stopTags-&gt;apply($tokens, $dictionary);
+echo implode(' ', array_map(fn($token) =&gt; $token-&gt;surface, $tokens)), "\n";
+// 彼 本 を 読ん だ 。
+</code></pre>
+<p><strong>パラメータ:</strong></p>
+<div class="table-wrapper"><table><thead><tr><th>名前</th><th>型</th><th>説明</th></tr></thead><tbody>
+<tr><td><code>$tokens</code></td><td><code>array&lt;Lindera\Token&gt;</code></td><td>テキストの順に並べたトークン。トークナイザーが作ったものでも、プログラムが作ったものでもよい。配列のキーは読まない</td></tr>
+<tr><td><code>$dictionary</code></td><td><code>Lindera\Dictionary</code></td><td>トークンの辞書。フィルターは、詳細情報の欄の名前を決めるスキーマと、辞書の名前を読む。単語は引かない</td></tr>
+</tbody></table>
+</div>
+<p><strong>戻り値:</strong> <code>array&lt;Lindera\Token&gt;</code></p>
+<p>終了が開始より前のトークンと、<code>position_length</code> が 0 のトークンでは、<code>ValueError</code> をスローします。<code>Lindera\Token</code> でない要素があれば <code>TypeError</code> をスローします。</p>
 <h2 id="mode-4"><a class="header" href="#mode-4">Mode</a></h2>
 <p><code>Lindera\Mode</code> はトークナイズモードを表します。normal モードか、<a href="lindera-php/tokenizer_api.html#penalty"><code>Lindera\Penalty</code></a> を持つ decompose モードのどちらかです。Rust の <a href="lindera-php/../lindera/segmenter.html#%E3%83%88%E3%83%BC%E3%82%AF%E3%83%8A%E3%82%A4%E3%82%BA%E3%83%A2%E3%83%BC%E3%83%89"><code>lindera::mode::Mode</code></a> に対応するクラスで、<a href="lindera-php/tokenizer_api.html#setmodemode"><code>setMode()</code></a> と <a href="lindera-php/tokenizer_api.html#new-linderatokenizerdictionary-mode-user_dictionary-space_penalty"><code>Tokenizer</code> のコンストラクタ</a> が受け取ります。</p>
 <h3 id="mode-の作成-2"><a class="header" href="#mode-の作成-2">Mode の作成</a></h3>
@@ -15631,6 +15705,45 @@ foreach ($tokens as $token) {
 <li><code>japanese_stop_tags</code> が助詞、助動詞、記号を除去</li>
 <li><code>lowercase</code> がアルファベットを小文字に正規化</li>
 </ol>
+<h2 id="フィルタを単独で使う-3"><a class="header" href="#フィルタを単独で使う-3">フィルタを単独で使う</a></h2>
+<p>フィルタは、<a href="lindera-php/./tokenizer_api.html#characterfilter"><code>Lindera\CharacterFilter</code></a> と <a href="lindera-php/./tokenizer_api.html#tokenfilter"><code>Lindera\TokenFilter</code></a> のオブジェクトとしても作れます。名前と引数はビルダーのメソッドと同じで、ビルダーを使わずに適用できます：</p>
+<pre><code class="language-php">&lt;?php
+
+$dictionary = Lindera\Dictionary::load('embedded://ipadic');
+$normalize = new Lindera\CharacterFilter('unicode_normalize', ['kind' =&gt; 'nfkc']);
+$baseForm = new Lindera\TokenFilter('japanese_base_form');
+$stopTags = new Lindera\TokenFilter('japanese_stop_tags', [
+    'tags' =&gt; ['助詞,連体化', '助詞,格助詞,一般', '助動詞', '記号,句点'],
+]);
+
+$text = '㍿リンデラの本を読んだ。';
+$filtered = $normalize-&gt;apply($text);
+$tokens = (new Lindera\Tokenizer($dictionary))-&gt;tokenize($filtered-&gt;text);
+$tokens = $baseForm-&gt;apply($tokens, $dictionary);
+$tokens = $stopTags-&gt;apply($tokens, $dictionary);
+
+foreach ($tokens as $token) {
+    $start = $filtered-&gt;correctOffset($token-&gt;byte_start);
+    $end = $filtered-&gt;correctOffset($token-&gt;byte_end);
+    echo "{$token-&gt;surface}\t{$start}-{$end}\t", substr($text, $start, $end - $start), "\n";
+}
+</code></pre>
+<pre><code class="language-text">株式会社	0-3	㍿
+リンデラ	3-15	リンデラ
+本	18-21	本
+読む	24-30	読ん
+</code></pre>
+<p>トークンの位置は <code>$filtered-&gt;text</code> での位置です。<code>㍿</code> が <code>株式会社</code> に変わっているので、<code>correctOffset</code> で、フィルタを適用する前のテキストでの位置に直します。位置は、トークンフィルタを適用した後に直してください。文字フィルタが複数あるときは、最後に適用したものから順に直します。</p>
+<p>同じオブジェクトは、名前で指定するフィルタと並べて <code>TokenizerBuilder</code> に追加できます。トークナイザーは追加した順にフィルタを適用し、位置も直すので、上と同じトークンが、元のテキストでの位置で得られます：</p>
+<pre><code class="language-php">$tokenizer = (new Lindera\TokenizerBuilder())
+    -&gt;setDictionary($dictionary)
+    -&gt;appendCharacterFilter($normalize)
+    -&gt;appendTokenFilter($baseForm)
+    -&gt;appendTokenFilter($stopTags)
+    -&gt;build();
+$tokens = $tokenizer-&gt;tokenize($text);
+</code></pre>
+<p>1 つのフィルタは、何度でも、複数のビルダーでも使えます。</p>
 <div style="break-before: page; page-break-before: always;"></div><h1 id="学習-8"><a class="header" href="#学習-8">学習</a></h1>
 <p>Lindera PHP は、アノテーション付きコーパスからカスタム CRF ベースの形態素解析モデルを学習する機能をサポートしています。この機能には <code>train</code> feature が必要です。</p>
 <h2 id="前提条件-11"><a class="header" href="#前提条件-11">前提条件</a></h2>
@@ -16048,7 +16161,7 @@ results.forEach((result, rank) =&gt; {
 builder.setMode(Mode.decompose(new Penalty(undefined, 0)));
 builder.setMode(Mode.fromStr("decompose"));
 </code></pre>
-<h4 id="setdictionaryuri-1"><a class="header" href="#setdictionaryuri-1"><code>setDictionary(uri)</code></a></h4>
+<h4 id="setdictionaryuri"><a class="header" href="#setdictionaryuri"><code>setDictionary(uri)</code></a></h4>
 <p>トークナイズに使用する辞書を設定します。辞書の URI か、読み込んだ <code>Dictionary</code> を渡します。前に設定した辞書は置き換わります。</p>
 <ul>
 <li><strong>パラメータ</strong>: <code>uri</code> (string | Dictionary) -- 辞書の URI（例: <code>"embedded://ipadic"</code>）か、<a href="lindera-wasm/tokenizer_api.html#setdictionaryinstancedictionary"><code>setDictionaryInstance()</code></a> に渡すものと同じ辞書オブジェクト</li>
@@ -16150,7 +16263,7 @@ builder.setSpacePenalty({
 <p>[!NOTE]
 v6.1.0 から、ko-dic では mecab-ko と同じく左側空白ペナルティがデフォルトで適用されます。たとえば <code>검색 이 잘 된다</code> の <code>이</code> は感動詞 <code>IC</code> と解析されます（ペナルティがなければ主格助詞 <code>JKS</code>）。オフにするには <code>builder.setSpacePenalty(false)</code> を呼び出してください。ルールを同梱しているのは Lindera 6.1.0 以降でビルドした ko-dic だけです。v6.0.0 リリースの ko-dic ではペナルティはオフのままで、辞書を再ビルドするまで <code>true</code> はエラーになります。詳しくは <a href="lindera-wasm/../lindera/segmenter.html#%E5%B7%A6%E5%81%B4%E7%A9%BA%E7%99%BD%E3%83%9A%E3%83%8A%E3%83%AB%E3%83%86%E3%82%A3%E9%9F%93%E5%9B%BD%E8%AA%9E">Segmenter</a> を参照してください。</p>
 </blockquote>
-<h4 id="appendcharacterfilterkind-args-2"><a class="header" href="#appendcharacterfilterkind-args-2"><code>appendCharacterFilter(kind, args?)</code></a></h4>
+<h4 id="appendcharacterfilterkind-args-1"><a class="header" href="#appendcharacterfilterkind-args-1"><code>appendCharacterFilter(kind, args?)</code></a></h4>
 <p>前処理パイプラインに文字フィルターを追加します。フィルターの名前と引数か、<a href="lindera-wasm/tokenizer_api.html#characterfilter"><code>CharacterFilter</code></a> を渡します。</p>
 <ul>
 <li><strong>パラメータ</strong>:
@@ -16166,7 +16279,7 @@ v6.1.0 から、ko-dic では mecab-ko と同じく左側空白ペナルティ�
 // 同じフィルターをオブジェクトで渡す
 builder.appendCharacterFilter(new CharacterFilter("unicode_normalize", { kind: "nfkc" }));
 </code></pre>
-<h4 id="appendtokenfilterkind-args-2"><a class="header" href="#appendtokenfilterkind-args-2"><code>appendTokenFilter(kind, args?)</code></a></h4>
+<h4 id="appendtokenfilterkind-args-1"><a class="header" href="#appendtokenfilterkind-args-1"><code>appendTokenFilter(kind, args?)</code></a></h4>
 <p>後処理パイプラインにトークンフィルターを追加します。フィルターの名前と引数か、<a href="lindera-wasm/tokenizer_api.html#tokenfilter"><code>TokenFilter</code></a> を渡します。</p>
 <ul>
 <li><strong>パラメータ</strong>:
@@ -16371,11 +16484,11 @@ const tokenizer = new TokenizerBuilder()
 tokens = tokenizer.tokenize(text);
 </code></pre>
 <p>1 つのフィルターは、何度でも、複数のビルダーでも使えます。フィルターは別のスレッドに送れないので、Web Worker ごとに、トークナイザーと同じようにフィルターも作ってください。トークンは送れます。</p>
-<h2 id="characterfilter-4"><a class="header" href="#characterfilter-4">CharacterFilter</a></h2>
+<h2 id="characterfilter-5"><a class="header" href="#characterfilter-5">CharacterFilter</a></h2>
 <p>単独で使える文字フィルターです。作った後に変わらず、1 つのフィルターを、いくつのテキストにも、複数のビルダーでも使えます。</p>
 <h3 id="new-characterfilterkind-args-1"><a class="header" href="#new-characterfilterkind-args-1"><code>new CharacterFilter(kind, args?)</code></a></h3>
 <p>フィルターを名前と引数から作ります。どちらも <a href="lindera-wasm/tokenizer_api.html#appendcharacterfilterkind-args"><code>appendCharacterFilter()</code></a> に渡すものと同じです。文字フィルターに無い名前や、そのフィルターが受け取らない引数では、エラー文字列が投げられます。</p>
-<h3 id="characterfilterapplytext-1"><a class="header" href="#characterfilterapplytext-1"><code>characterFilter.apply(text)</code></a></h3>
+<h3 id="characterfilterapplytext-2"><a class="header" href="#characterfilterapplytext-2"><code>characterFilter.apply(text)</code></a></h3>
 <p>フィルターをテキストに適用し、<a href="lindera-wasm/tokenizer_api.html#filteredtext"><code>FilteredText</code></a> を返します。</p>
 <ul>
 <li><strong>パラメータ</strong>: <code>text</code> (string) -- テキスト</li>
@@ -16390,7 +16503,7 @@ console.log(text);
 console.log(correctOffset(12));
 // 3
 </code></pre>
-<h2 id="filteredtext-3"><a class="header" href="#filteredtext-3">FilteredText</a></h2>
+<h2 id="filteredtext-4"><a class="header" href="#filteredtext-4">FilteredText</a></h2>
 <p>文字フィルターをテキストに適用した結果です。<a href="lindera-wasm/tokenizer_api.html#token"><code>Token</code></a> と同じくプレーンなオブジェクトなので、Rust のヒープには何も残りません。</p>
 <div class="table-wrapper"><table><thead><tr><th>プロパティ</th><th>型</th><th>説明</th></tr></thead><tbody>
 <tr><td><code>text</code></td><td><code>string</code></td><td>フィルターを適用したテキスト</td></tr>
@@ -16400,11 +16513,11 @@ console.log(correctOffset(12));
 <p>位置は、<code>Token</code> の <code>byteStart</code>・<code>byteEnd</code> と同じく、どちらも UTF-8 のバイト単位です。末尾より後ろの位置は、末尾として扱います。0 以上の整数でない値では、エラー文字列が投げられます。<code>correctOffset</code> は <code>this</code> を使わない関数なので、上の例のようにオブジェクトから取り出しても呼べます。</p>
 <p>上の例では、<code>株式会社</code> が適用後のテキストの 0〜12 バイト、<code>㍿</code> が適用前のテキストの 0〜3 バイトなので、位置 12 は 3 に直ります。</p>
 <p><code>correctOffset</code> は関数なので、<code>JSON.stringify</code> では <code>text</code> だけが残り、<code>structuredClone</code> は例外を投げます。トークンを別のスレッドに送るときは、送る前に位置を直してください。</p>
-<h2 id="tokenfilter-4"><a class="header" href="#tokenfilter-4">TokenFilter</a></h2>
+<h2 id="tokenfilter-5"><a class="header" href="#tokenfilter-5">TokenFilter</a></h2>
 <p>単独で使えるトークンフィルターです。<code>CharacterFilter</code> と同じく、作った後に変わりません。</p>
 <h3 id="new-tokenfilterkind-args-1"><a class="header" href="#new-tokenfilterkind-args-1"><code>new TokenFilter(kind, args?)</code></a></h3>
 <p>フィルターを名前と引数から作ります。どちらも <a href="lindera-wasm/tokenizer_api.html#appendtokenfilterkind-args"><code>appendTokenFilter()</code></a> に渡すものと同じです。投げるエラーは <code>CharacterFilter</code> と同じです。<code>japanese_dependency</code> の <code>model</code> は <code>Uint8Array</code> で渡します（<a href="lindera-wasm/tokenizer_api.html#tokendependency">TokenDependency</a> を参照）。</p>
-<h3 id="tokenfilterapplytokens-dictionary-1"><a class="header" href="#tokenfilterapplytokens-dictionary-1"><code>tokenFilter.apply(tokens, dictionary)</code></a></h3>
+<h3 id="tokenfilterapplytokens-dictionary-2"><a class="header" href="#tokenfilterapplytokens-dictionary-2"><code>tokenFilter.apply(tokens, dictionary)</code></a></h3>
 <p>フィルターをテキストのトークンに適用し、適用した後のトークンを返します。渡したトークンは変わりません。</p>
 <ul>
 <li><strong>パラメータ</strong>:
@@ -22563,7 +22676,7 @@ decompose モードを調整するには <code>Penalty</code> を渡す。実行
 <h2 id="v73-での引数-compound-と-compound_number"><a class="header" href="#v73-での引数-compound-と-compound_number">v7.3 での引数 <code>compound</code> と <code>compound_number</code></a></h2>
 <p><code>japanese_dependency_pair</code> に、引数 <code>compound</code> と <code>compound_number</code> が増えました（<a href="https://github.com/lindera/lindera/issues/1595">#1595</a>。<a href="./lindera-dependency/token_filter.html#%E8%A4%87%E5%90%88%E5%90%8D%E8%A9%9E">複合名詞</a>を参照）。これらを指定しないか、<code>none</code> と <code>keep</code> を指定すると、v7.3 と同じペアを作ります。v7.3 は、これらの引数を断らずに無視し、主辞のペアを作ります。<code>{"form": "word", "compound": "dependent"}</code> で、東西銀行の新宿支店が開業した。 は、v7.4 では <code>東西銀行&gt;支店</code> と <code>新宿支店&gt;開業</code> に、v7.3 ではエラーなしで <code>銀行&gt;支店</code> と <code>支店&gt;開業</code> になります。</p>
 <div style="break-before: page; page-break-before: always;"></div><h1 id="v74-から-v75-への移行"><a class="header" href="#v74-から-v75-への移行">v7.4 から v7.5 への移行</a></h1>
-<p>このガイドは、v7.5.0 で、既存のコードと設定に影響する変更をまとめたものです。v7.5 では、バインディングで文字フィルターとトークンフィルターをオブジェクトとして使えるようになりました（<a href="https://github.com/lindera/lindera/issues/1699">#1699</a>）。フィルターを単独で作って適用することも、名前で指定するフィルターと並べてビルダーに追加することもできます。名前で指定するフィルターは、これまでどおり動きます。</p>
+<p>このガイドは、v7.5.0 で、既存のコードと設定に影響する変更をまとめたものです。v7.5 では、バインディングで文字フィルターとトークンフィルターをオブジェクトとして使えるようになりました（<a href="https://github.com/lindera/lindera/issues/1699">#1699</a>）。フィルターを単独で作って適用することも、名前で指定するフィルターと並べてビルダーに追加することもできます。名前で指定するフィルターは、これまでどおり動きます。最初に確かめるのは、新しいビルダーを返すようになった <a href="migration_v7_4_to_v7_5.html#php">PHP の <code>fromFile()</code></a> です。コードを直さないと、エラーにならないまま、ファイルの設定が効かなくなります。</p>
 <h2 id="概要-9"><a class="header" href="#概要-9">概要</a></h2>
 <div class="table-wrapper"><table><thead><tr><th>変更</th><th>影響を受けるもの</th><th>すること</th></tr></thead><tbody>
 <tr><td><strong>Python の <code>Token.to_dict()</code> に、キー <code>position_length</code> が増えた</strong></td><td>dict の全体を比べる Python のコードや、決まったキーしか受け取らないところに dict を書き出すコード</td><td>このキーがあるものとして扱うか、dict から取り除く</td></tr>
@@ -22571,6 +22684,9 @@ decompose モードを調整するには <code>Penalty</code> を渡す。実行
 <tr><td><strong>WebAssembly のトークンに、プロパティ <code>positionLength</code> が増えた</strong></td><td>トークンの全体を比べる JavaScript のコードや、決まったプロパティしか受け取らないところにトークンを書き出すコード</td><td>このプロパティがあるものとして扱うか、トークンから取り除く</td></tr>
 <tr><td><strong>Ruby の <code>Token#to_h</code> に、キー <code>:position_length</code> が増えた</strong></td><td>Hash の全体を比べる Ruby のコードや、決まったキーしか受け取らないところに Hash を書き出すコード</td><td>このキーがあるものとして扱うか、Hash から取り除く</td></tr>
 <tr><td><strong>Ruby の <code>Lindera::TokenizerBuilder</code> のメソッドが、ビルダーを返す</strong></td><td>これまでの戻り値の <code>nil</code> を使っている Ruby のコード</td><td>戻り値を <code>nil</code> として使わない</td></tr>
+<tr><td><strong>PHP の <code>TokenizerBuilder::fromFile()</code> が、新しいビルダーを返す</strong></td><td><code>$builder-&gt;fromFile($path)</code> を呼び、その後も <code>$builder</code> を使う PHP のコード</td><td>返されたビルダーを使う（<code>$builder = Lindera\TokenizerBuilder::fromFile($path)</code>）</td></tr>
+<tr><td><strong>PHP の <code>Lindera\TokenizerBuilder</code> のメソッドが、ビルダーを返す</strong></td><td>これまでの戻り値の <code>null</code> を使っている PHP のコード。<code>TokenizerBuilder</code> を継承し、これらのメソッドを上書きしている PHP のクラス</td><td>戻り値を <code>null</code> として使わない。上書きするメソッドは、新しい型で宣言する</td></tr>
+<tr><td><strong>PHP の <code>Token::toArray()</code> に、キー <code>position_length</code> が増えた</strong></td><td>配列の全体を比べる PHP のコードや、決まったキーしか受け取らないところに配列を書き出すコード</td><td>このキーがあるものとして扱うか、配列から取り除く</td></tr>
 <tr><td><strong>値の無いフィルターのリストにも、プログラムがフィルターを追加できる</strong></td><td><code>character_filters:</code> や <code>token_filters:</code> の後に何も書いていない設定ファイルを読み込み、そのビルダーに名前でフィルターを追加するプログラム</td><td>トークンをこれまでと同じにするなら、フィルターを追加する呼び出しを消す</td></tr>
 </tbody></table>
 </div>
@@ -22613,6 +22729,41 @@ decompose モードを調整するには <code>Penalty</code> を渡す。実行
 </code></pre>
 <p>上の <code>lowercase</code> のように、フィルターの引数を省略できるようにもなりました。<code>append_token_filter('lowercase', nil)</code> もこれまでどおり動きます。</p>
 <p>新しいオブジェクトについては、<a href="./lindera-ruby/text_processing_pipeline.html#%E3%83%95%E3%82%A3%E3%83%AB%E3%82%BF%E3%82%92%E5%8D%98%E7%8B%AC%E3%81%A7%E4%BD%BF%E3%81%86">フィルタを単独で使う</a>を見てください。</p>
+<h2 id="php"><a class="header" href="#php">PHP</a></h2>
+<p><code>Lindera\TokenizerBuilder::fromFile($path)</code> は、ほかの言語と同じく、新しいビルダーを返す static メソッドになりました（<a href="https://github.com/lindera/lindera/issues/1703">#1703</a>）。v7.4 では、呼んだビルダーを書き換え、何も返さないメソッドでした。</p>
+<div class="table-wrapper"><table><thead><tr><th>v7.4</th><th>v7.5</th></tr></thead><tbody>
+<tr><td><code>$builder = new Lindera\TokenizerBuilder();</code> <code>$builder-&gt;fromFile('config.yml');</code></td><td><code>$builder = Lindera\TokenizerBuilder::fromFile('config.yml');</code></td></tr>
+</tbody></table>
+</div>
+<p><code>$builder-&gt;fromFile($path)</code> は今も呼べて、エラーになりませんが、<code>$builder</code> は変わりません。コードを直さないと、ファイルの設定が入っていないビルダーを使い続けることになります。継承したクラスから呼んでも、新しいビルダーは <code>Lindera\TokenizerBuilder</code> です。継承したクラスのオブジェクトに、ファイルの設定を読み込むことはできなくなりました。</p>
+<p><code>set*</code> と <code>append*Filter</code> は、これまで <code>null</code> を返していました。v7.5 ではビルダーを返すので、呼び出しをつなげて書けます。</p>
+<pre><code class="language-php">$tokenizer = (new Lindera\TokenizerBuilder())
+    -&gt;setDictionary('embedded://ipadic')
+    -&gt;appendTokenFilter('lowercase')
+    -&gt;build();
+</code></pre>
+<p><code>Lindera\TokenizerBuilder</code> を継承し、これらのメソッドを上書きしているクラスは、新しい型で宣言する必要があります。直さないと、PHP はそのクラスを読み込むときに <code>Declaration of ... must be compatible with ...</code> という致命的エラーで止まります。戻り値の型は <code>Lindera\TokenizerBuilder</code> です。<code>appendCharacterFilter</code> と <code>appendTokenFilter</code> の <code>$kind</code>、<code>setDictionary</code> の <code>$path</code>、<code>setUserDictionary</code> の <code>$uri</code> は、オブジェクトも受け取るので <code>mixed</code> になりました。</p>
+<pre><code class="language-php">class MyBuilder extends Lindera\TokenizerBuilder
+{
+    // v7.4: public function setKeepWhitespace(bool $keep_whitespace): void
+    public function setKeepWhitespace(bool $keep_whitespace): Lindera\TokenizerBuilder
+    {
+        return parent::setKeepWhitespace($keep_whitespace);
+    }
+
+    // v7.4: public function setDictionary(string $path): void
+    public function setDictionary(mixed $path): Lindera\TokenizerBuilder
+    {
+        return parent::setDictionary($path);
+    }
+}
+</code></pre>
+<p><code>Lindera\Token</code> に、プロパティ <code>position_length</code> が加わりました。トークンが占める位置の数で、トークンフィルターが複数のトークンから作ったトークンでは 2 以上になります。<code>Token::toArray()</code> にも入ります。</p>
+<div class="table-wrapper"><table><thead><tr><th>v7.4</th><th>v7.5</th></tr></thead><tbody>
+<tr><td><code>['surface' =&gt; '東京', 'byte_start' =&gt; 0, 'byte_end' =&gt; 6, 'position' =&gt; 0, 'word_id' =&gt; 250026, ...]</code></td><td><code>['surface' =&gt; '東京', 'byte_start' =&gt; 0, 'byte_end' =&gt; 6, 'position' =&gt; 0, 'position_length' =&gt; 1, 'word_id' =&gt; 250026, ...]</code></td></tr>
+</tbody></table>
+</div>
+<p>新しいオブジェクトについては、<a href="./lindera-php/text_processing_pipeline.html#%E3%83%95%E3%82%A3%E3%83%AB%E3%82%BF%E3%82%92%E5%8D%98%E7%8B%AC%E3%81%A7%E4%BD%BF%E3%81%86">フィルタを単独で使う</a>を見てください。</p>
 <h2 id="値の無いフィルターのリスト"><a class="header" href="#値の無いフィルターのリスト">値の無いフィルターのリスト</a></h2>
 <p>設定ファイルの値の無いキーは、YAML では <code>null</code> です。</p>
 <pre><code class="language-yaml">segmenter:

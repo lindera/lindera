@@ -177,7 +177,7 @@
                 <div id="content" class="content">
                     <main>
                         <h1 id="migrating-from-v74-to-v75"><a class="header" href="#migrating-from-v74-to-v75">Migrating from v7.4 to v7.5</a></h1>
-<p>This guide lists what v7.5.0 changes for existing code and configurations. v7.5 adds character filters and token filters as objects to the bindings (<a href="https://github.com/lindera/lindera/issues/1699">#1699</a>): a filter can be made and applied on its own, and appended to a builder next to the filters given by their names. The filters given by their names work as before.</p>
+<p>This guide lists what v7.5.0 changes for existing code and configurations. v7.5 adds character filters and token filters as objects to the bindings (<a href="https://github.com/lindera/lindera/issues/1699">#1699</a>): a filter can be made and applied on its own, and appended to a builder next to the filters given by their names. The filters given by their names work as before. Look first at <a href="#php"><code>fromFile()</code> of PHP</a>, which returns a new builder: code that is not changed runs on without an error, but without the settings of the file.</p>
 <h2 id="overview"><a class="header" href="#overview">Overview</a></h2>
 <div class="table-wrapper"><table><thead><tr><th>Change</th><th>Affects</th><th>What you do</th></tr></thead><tbody>
 <tr><td><strong><code>Token.to_dict()</code> of Python has the key <code>position_length</code></strong></td><td>Python code that compares the whole dict, or that writes it where only the known keys are allowed</td><td>Expect the key, or remove it from the dict</td></tr>
@@ -185,6 +185,9 @@
 <tr><td><strong>The tokens of WebAssembly have the property <code>positionLength</code></strong></td><td>JavaScript code that compares whole tokens, or that writes them where only the known properties are allowed</td><td>Expect the property, or remove it from the token</td></tr>
 <tr><td><strong><code>Token#to_h</code> of Ruby has the key <code>:position_length</code></strong></td><td>Ruby code that compares the whole Hash, or that writes it where only the known keys are allowed</td><td>Expect the key, or remove it from the Hash</td></tr>
 <tr><td><strong>The methods of <code>Lindera::TokenizerBuilder</code> of Ruby return the builder</strong></td><td>Ruby code that uses the <code>nil</code> they returned</td><td>Do not use the value as <code>nil</code></td></tr>
+<tr><td><strong><code>TokenizerBuilder::fromFile()</code> of PHP returns a new builder</strong></td><td>PHP code that calls <code>$builder-&gt;fromFile($path)</code> and goes on with <code>$builder</code></td><td>Use the builder it returns: <code>$builder = Lindera\TokenizerBuilder::fromFile($path)</code></td></tr>
+<tr><td><strong>The methods of <code>Lindera\TokenizerBuilder</code> of PHP return the builder</strong></td><td>PHP code that uses the <code>null</code> they returned; a PHP class that extends <code>TokenizerBuilder</code> and overrides one of them</td><td>Do not use the value as <code>null</code>; declare the override with the new types</td></tr>
+<tr><td><strong><code>Token::toArray()</code> of PHP has the key <code>position_length</code></strong></td><td>PHP code that compares the whole array, or that writes it where only the known keys are allowed</td><td>Expect the key, or remove it from the array</td></tr>
 <tr><td><strong>A list of filters without a value takes the filters a program appends</strong></td><td>A program that reads a configuration file with <code>character_filters:</code> or <code>token_filters:</code> and nothing after it, and appends filters to that builder by name</td><td>Remove the calls that append the filters, if the tokens are to stay as they were</td></tr>
 </tbody></table>
 </div>
@@ -227,6 +230,41 @@
 </code></pre>
 <p>The arguments of a filter can be left out, as for <code>lowercase</code> above. <code>append_token_filter('lowercase', nil)</code> works as before.</p>
 <p>See <a href="./lindera-ruby/text_processing_pipeline.html#filters-on-their-own">Filters on Their Own</a> for the new objects.</p>
+<h2 id="php"><a class="header" href="#php">PHP</a></h2>
+<p><code>Lindera\TokenizerBuilder::fromFile($path)</code> is a static method that returns a new builder (<a href="https://github.com/lindera/lindera/issues/1703">#1703</a>), as in the other languages. In v7.4 it was a method that changed its builder and returned nothing.</p>
+<div class="table-wrapper"><table><thead><tr><th>v7.4</th><th>v7.5</th></tr></thead><tbody>
+<tr><td><code>$builder = new Lindera\TokenizerBuilder();</code> <code>$builder-&gt;fromFile('config.yml');</code></td><td><code>$builder = Lindera\TokenizerBuilder::fromFile('config.yml');</code></td></tr>
+</tbody></table>
+</div>
+<p><code>$builder-&gt;fromFile($path)</code> can still be called, without an error, but it leaves <code>$builder</code> as it is. Code that is not changed goes on with a builder without the settings of the file. The new builder is a <code>Lindera\TokenizerBuilder</code> also for a class that extends it, so such a class can no longer load a file into itself.</p>
+<p>The methods <code>set*</code> and <code>append*Filter</code> returned <code>null</code>. They return the builder now, so the calls can be chained:</p>
+<pre><code class="language-php">$tokenizer = (new Lindera\TokenizerBuilder())
+    -&gt;setDictionary('embedded://ipadic')
+    -&gt;appendTokenFilter('lowercase')
+    -&gt;build();
+</code></pre>
+<p>A class that extends <code>Lindera\TokenizerBuilder</code> and overrides one of these methods has to declare the new types, or PHP stops with the fatal error <code>Declaration of ... must be compatible with ...</code> when it loads the class. The return type is <code>Lindera\TokenizerBuilder</code>, and <code>$kind</code> of <code>appendCharacterFilter</code> and <code>appendTokenFilter</code>, <code>$path</code> of <code>setDictionary</code> and <code>$uri</code> of <code>setUserDictionary</code> are <code>mixed</code>, since they also take an object:</p>
+<pre><code class="language-php">class MyBuilder extends Lindera\TokenizerBuilder
+{
+    // v7.4: public function setKeepWhitespace(bool $keep_whitespace): void
+    public function setKeepWhitespace(bool $keep_whitespace): Lindera\TokenizerBuilder
+    {
+        return parent::setKeepWhitespace($keep_whitespace);
+    }
+
+    // v7.4: public function setDictionary(string $path): void
+    public function setDictionary(mixed $path): Lindera\TokenizerBuilder
+    {
+        return parent::setDictionary($path);
+    }
+}
+</code></pre>
+<p><code>Lindera\Token</code> has the property <code>position_length</code>: the number of positions the token spans, which is more than 1 for a token that a token filter made of several. <code>Token::toArray()</code> has it too:</p>
+<div class="table-wrapper"><table><thead><tr><th>v7.4</th><th>v7.5</th></tr></thead><tbody>
+<tr><td><code>['surface' =&gt; '東京', 'byte_start' =&gt; 0, 'byte_end' =&gt; 6, 'position' =&gt; 0, 'word_id' =&gt; 250026, ...]</code></td><td><code>['surface' =&gt; '東京', 'byte_start' =&gt; 0, 'byte_end' =&gt; 6, 'position' =&gt; 0, 'position_length' =&gt; 1, 'word_id' =&gt; 250026, ...]</code></td></tr>
+</tbody></table>
+</div>
+<p>See <a href="./lindera-php/text_processing_pipeline.html#filters-on-their-own">Filters on Their Own</a> for the new objects.</p>
 <h2 id="a-list-of-filters-without-a-value"><a class="header" href="#a-list-of-filters-without-a-value">A list of filters without a value</a></h2>
 <p>In a configuration file, a key without a value is <code>null</code> in YAML:</p>
 <pre><code class="language-yaml">segmenter:

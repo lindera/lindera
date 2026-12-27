@@ -14664,7 +14664,7 @@ tokenizer = builder.build
 <h2 id="features-6"><a class="header" href="#features-6">Features</a></h2>
 <ul>
 <li><strong>Multi-language support</strong>: Tokenize Japanese (IPADIC, IPADIC NEologd, UniDic), Korean (ko-dic), and Chinese (CC-CEDICT, Jieba) text</li>
-<li><strong>Text processing pipeline</strong>: Compose character filters and token filters for flexible preprocessing and postprocessing</li>
+<li><strong>Text processing pipeline</strong>: Compose character filters and token filters for flexible preprocessing and postprocessing, or use a filter on its own</li>
 <li><strong>CRF-based dictionary training</strong>: Train custom morphological analysis models from annotated corpora (requires <code>train</code> feature)</li>
 <li><strong>Multiple tokenization modes</strong>: Normal and decompose modes for different analysis granularity</li>
 <li><strong>N-best tokenization</strong>: Retrieve multiple tokenization candidates ranked by cost</li>
@@ -14692,8 +14692,8 @@ $results = $tokenizer-&gt;tokenizeNbest('東京都', 2, cost_threshold: (int) $t
 // null, or leaving the argument out, selects the default
 $results = $tokenizer-&gt;tokenizeNbest('東京都', 2, cost_threshold: null);
 </code></pre>
-<p>The parameters declared <code>mixed</code>, such as <code>$space_penalty</code> of <code>new Lindera\Tokenizer(...)</code> and <code>$args</code> of the filter methods, are not covered by this rule: they take any PHP value and check it themselves.</p>
-<p>An <code>int</code> parameter also takes only the values its setting can hold, which for most settings is a narrower range than PHP's 64-bit <code>int</code>. <code>$default_word_cost</code> of <code>Lindera\Metadata</code> takes -32768 to 32767, the context IDs 0 to 65535, and the penalties of <code>Lindera\Penalty</code> a 32-bit integer. A count or an index takes 0 or more: the thresholds of <code>Lindera\Penalty</code>, <code>$index</code> of <code>new Lindera\FieldDefinition(...)</code>, <code>Schema::getFieldName()</code> and <code>Token::getDetail()</code>, and <code>$n</code> of <code>tokenizeNbest()</code>. <code>$max_iter</code> and <code>$max_threads</code> of <code>Lindera\Trainer::train()</code> take 1 or more. A value outside the range throws a <code>ValueError</code> that names the parameter and the range; an index past the end still returns <code>null</code>:</p>
+<p>The parameters declared <code>mixed</code>, such as <code>$space_penalty</code> of <code>new Lindera\Tokenizer(...)</code> and the parameters of <code>appendCharacterFilter()</code> and <code>appendTokenFilter()</code>, are not covered by this rule: they take any PHP value and check it themselves.</p>
+<p>An <code>int</code> parameter also takes only the values its setting can hold, which for most settings is a narrower range than PHP's 64-bit <code>int</code>. <code>$default_word_cost</code> of <code>Lindera\Metadata</code> takes -32768 to 32767, the context IDs 0 to 65535, and the penalties of <code>Lindera\Penalty</code> a 32-bit integer. A count or an index takes 0 or more: the thresholds of <code>Lindera\Penalty</code>, <code>$index</code> of <code>new Lindera\FieldDefinition(...)</code>, <code>Schema::getFieldName()</code> and <code>Token::getDetail()</code>, <code>$n</code> of <code>tokenizeNbest()</code>, <code>$offset</code> of <code>FilteredText::correctOffset()</code>, and the integers of <code>new Lindera\Token(...)</code> and <code>new Lindera\TokenDependency(...)</code>. <code>$max_iter</code> and <code>$max_threads</code> of <code>Lindera\Trainer::train()</code> take 1 or more. A value outside the range throws a <code>ValueError</code> that names the parameter and the range; an index past the end still returns <code>null</code>:</p>
 <pre><code class="language-php">&lt;?php
 
 try {
@@ -14718,7 +14718,7 @@ try {
 <ul>
 <li><a href="./lindera-php/installation.html">Installation</a> -- Prerequisites, build instructions, and feature flags</li>
 <li><a href="./lindera-php/quickstart.html">Quick Start</a> -- A minimal example to get started</li>
-<li><a href="./lindera-php/tokenizer_api.html">Tokenizer API</a> -- <code>TokenizerBuilder</code>, <code>Tokenizer</code>, and <code>Token</code> class reference</li>
+<li><a href="./lindera-php/tokenizer_api.html">Tokenizer API</a> -- <code>TokenizerBuilder</code>, <code>Tokenizer</code>, <code>Token</code>, <code>CharacterFilter</code>, and <code>TokenFilter</code> class reference</li>
 <li><a href="./lindera-php/dictionary_management.html">Dictionary Management</a> -- Loading, building, and managing dictionaries</li>
 <li><a href="./lindera-php/text_processing_pipeline.html">Text Processing Pipeline</a> -- Character filters and token filters</li>
 <li><a href="./lindera-php/training.html">Training</a> -- Training custom CRF models and exporting dictionaries</li>
@@ -14917,14 +14917,22 @@ foreach ($results as $result) {
 
 $builder = new Lindera\TokenizerBuilder();
 </code></pre>
-<h4 id="builder-fromfilefile_path"><a class="header" href="#builder-fromfilefile_path"><code>$builder-&gt;fromFile($file_path)</code></a></h4>
-<p>Loads configuration from a JSON file.</p>
+<h4 id="linderatokenizerbuilderfromfilefile_path"><a class="header" href="#linderatokenizerbuilderfromfilefile_path"><code>Lindera\TokenizerBuilder::fromFile($file_path)</code></a></h4>
+<p>Creates a new builder from a <a href="lindera-php/../lindera-analysis/configuration.html">configuration file</a> in YAML or JSON. It is a static method: called on a builder, it returns a new one too, and leaves that builder as it is. The new builder is always a <code>Lindera\TokenizerBuilder</code>, also when the method is called on a class that extends it.</p>
 <pre><code class="language-php">&lt;?php
 
-$builder = new Lindera\TokenizerBuilder();
-$builder-&gt;fromFile('config.json');
+$builder = Lindera\TokenizerBuilder::fromFile('config.json');
 </code></pre>
 <h3 id="configuration-methods-3"><a class="header" href="#configuration-methods-3">Configuration Methods</a></h3>
+<p>Each of these methods returns the builder, so the calls can be chained:</p>
+<pre><code class="language-php">&lt;?php
+
+$tokenizer = (new Lindera\TokenizerBuilder())
+    -&gt;setMode(Lindera\Mode::normal())
+    -&gt;setDictionary('embedded://ipadic')
+    -&gt;appendTokenFilter('lowercase')
+    -&gt;build();
+</code></pre>
 <h4 id="setmodemode-1"><a class="header" href="#setmodemode-1"><code>setMode($mode)</code></a></h4>
 <p>Sets the tokenization mode, a <a href="lindera-php/tokenizer_api.html#mode"><code>Lindera\Mode</code></a>:</p>
 <ul>
@@ -14938,7 +14946,7 @@ $builder-&gt;setMode(Lindera\Mode::normal());
 $builder-&gt;setMode(Lindera\Mode::decompose(new Lindera\Penalty(kanji_penalty_length_penalty: 0)));
 </code></pre>
 <h4 id="setdictionarypath-1"><a class="header" href="#setdictionarypath-1"><code>setDictionary($path)</code></a></h4>
-<p>Sets the system dictionary path or URI.</p>
+<p>Sets the system dictionary: its path or URI, or a loaded <code>Lindera\Dictionary</code>. It takes the place of the one set before.</p>
 <pre><code class="language-php">&lt;?php
 
 // Use an embedded dictionary
@@ -14946,9 +14954,12 @@ $builder-&gt;setDictionary('embedded://ipadic');
 
 // Use an external dictionary
 $builder-&gt;setDictionary('/path/to/dictionary');
+
+// Use a loaded dictionary
+$builder-&gt;setDictionary(Lindera\Dictionary::load('/path/to/dictionary'));
 </code></pre>
 <h4 id="setuserdictionaryuri-1"><a class="header" href="#setuserdictionaryuri-1"><code>setUserDictionary($uri)</code></a></h4>
-<p>Sets the user dictionary URI.</p>
+<p>Sets the user dictionary: its URI, or a loaded <code>Lindera\UserDictionary</code>. It takes the place of the one set before.</p>
 <pre><code class="language-php">&lt;?php
 
 $builder-&gt;setUserDictionary('/path/to/user_dictionary.csv');
@@ -15016,18 +15027,25 @@ $builder-&gt;setSpacePenalty(null);
 <p>[!NOTE]
 Since v6.1.0, ko-dic applies the left-space penalty by default, as mecab-ko does. For example, <code>검색 이 잘 된다</code> reads <code>이</code> as the interjection <code>IC</code>; without the penalty, as the subject particle <code>JKS</code>. Call <code>$builder-&gt;setSpacePenalty(false)</code> to turn it off; for a tokenizer created with <a href="lindera-php/tokenizer_api.html#new-linderatokenizerdictionary-mode-user_dictionary-space_penalty"><code>new Lindera\Tokenizer(...)</code></a>, pass <code>space_penalty: false</code>. Only a ko-dic built by Lindera 6.1.0 or later ships the rules; with a ko-dic from the v6.0.0 release the penalty stays off and <code>true</code> fails until the dictionary is rebuilt. See <a href="lindera-php/../lindera/segmenter.html#left-space-penalty-korean">Segmenter</a> for details.</p>
 </blockquote>
-<h4 id="appendcharacterfilterkind-args-1"><a class="header" href="#appendcharacterfilterkind-args-1"><code>appendCharacterFilter($kind, $args)</code></a></h4>
-<p>Appends a character filter to the preprocessing pipeline.</p>
+<h4 id="appendcharacterfilterkind-args--null"><a class="header" href="#appendcharacterfilterkind-args--null"><code>appendCharacterFilter($kind, $args = null)</code></a></h4>
+<p>Appends a character filter to the preprocessing pipeline: its name with its arguments, or a <a href="lindera-php/tokenizer_api.html#characterfilter"><code>Lindera\CharacterFilter</code></a>.</p>
 <pre><code class="language-php">&lt;?php
 
 $builder-&gt;appendCharacterFilter('unicode_normalize', ['kind' =&gt; 'nfkc']);
+
+// The same filter as an object
+$builder-&gt;appendCharacterFilter(new Lindera\CharacterFilter('unicode_normalize', ['kind' =&gt; 'nfkc']));
 </code></pre>
-<h4 id="appendtokenfilterkind-args-1"><a class="header" href="#appendtokenfilterkind-args-1"><code>appendTokenFilter($kind, $args)</code></a></h4>
-<p>Appends a token filter to the postprocessing pipeline.</p>
+<h4 id="appendtokenfilterkind-args--null"><a class="header" href="#appendtokenfilterkind-args--null"><code>appendTokenFilter($kind, $args = null)</code></a></h4>
+<p>Appends a token filter to the postprocessing pipeline: its name with its arguments, or a <a href="lindera-php/tokenizer_api.html#tokenfilter"><code>Lindera\TokenFilter</code></a>. The <code>$args</code> parameter can be left out if the filter requires no arguments.</p>
 <pre><code class="language-php">&lt;?php
 
 $builder-&gt;appendTokenFilter('lowercase');
+
+// The same filter as an object
+$builder-&gt;appendTokenFilter(new Lindera\TokenFilter('lowercase'));
 </code></pre>
+<p>The filters run in the order they were appended, whichever way each was given. A filter given by its name is made by <code>build()</code>, which throws the error of a wrong name or wrong arguments; an object threw it when it was made. <code>$args</code> next to an object throws a <code>ValueError</code>.</p>
 <p>The arguments of <code>setSpacePenalty</code>, <code>appendCharacterFilter</code> and <code>appendTokenFilter</code> may nest arrays at most 128 levels deep. A deeper array throws a <code>ValueError</code>.</p>
 <h3 id="build-7"><a class="header" href="#build-7">Build</a></h3>
 <h4 id="build-8"><a class="header" href="#build-8"><code>build()</code></a></h4>
@@ -15140,12 +15158,18 @@ foreach ($batch as $tokens) {
 </div>
 <h2 id="token-6"><a class="header" href="#token-6">Token</a></h2>
 <p><code>Lindera\Token</code> represents a single morphological token.</p>
+<h3 id="creating-a-token-2"><a class="header" href="#creating-a-token-2">Creating a Token</a></h3>
+<h4 id="new-linderatokensurface-byte_start-byte_end-position-position_length--null-word_id--null-is_unknown--null-details--null-dependency--null"><a class="header" href="#new-linderatokensurface-byte_start-byte_end-position-position_length--null-word_id--null-is_unknown--null-details--null-dependency--null"><code>new Lindera\Token($surface, $byte_start, $byte_end, $position, $position_length = null, $word_id = null, $is_unknown = null, $details = null, $dependency = null)</code></a></h4>
+<p>A tokenizer makes the tokens. A program can make its own to apply a <a href="lindera-php/tokenizer_api.html#tokenfilter"><code>TokenFilter</code></a> to them. The arguments are the properties below. Left out or <code>null</code>, <code>$position_length</code> is 1, <code>$word_id</code> 0, <code>$is_unknown</code> <code>false</code> and <code>$details</code> an empty array.</p>
+<pre><code class="language-php">$token = new Lindera\Token('東京', 0, 6, 0, details: ['名詞', '固有名詞', '地域', '一般']);
+</code></pre>
 <h3 id="token-properties"><a class="header" href="#token-properties">Token Properties</a></h3>
 <div class="table-wrapper"><table><thead><tr><th>Property</th><th>Type</th><th>Description</th></tr></thead><tbody>
 <tr><td><code>$surface</code></td><td><code>string</code></td><td>Surface form of the token</td></tr>
 <tr><td><code>$byte_start</code></td><td><code>int</code></td><td>Start byte position in the original text</td></tr>
 <tr><td><code>$byte_end</code></td><td><code>int</code></td><td>End byte position in the original text</td></tr>
 <tr><td><code>$position</code></td><td><code>int</code></td><td>Token position index</td></tr>
+<tr><td><code>$position_length</code></td><td><code>int</code></td><td>Number of positions the token spans: 1, or more for a token that a token filter made of several</td></tr>
 <tr><td><code>$word_id</code></td><td><code>int</code></td><td>Dictionary word ID</td></tr>
 <tr><td><code>$is_unknown</code></td><td><code>bool</code></td><td><code>true</code> if the word is not in the dictionary</td></tr>
 <tr><td><code>$details</code></td><td><code>array&lt;string&gt;</code></td><td>Morphological details (part of speech, reading, etc.)</td></tr>
@@ -15175,12 +15199,14 @@ type, so it serializes without a custom encoder.</p>
 
 $data = $tokenizer-&gt;tokenize('東京')[0]-&gt;toArray();
 // ['surface' =&gt; '東京', 'byte_start' =&gt; 0, 'byte_end' =&gt; 6, 'position' =&gt; 0,
-//  'word_id' =&gt; 12345, 'is_unknown' =&gt; false, 'details' =&gt; [...]]
+//  'position_length' =&gt; 1, 'word_id' =&gt; 12345, 'is_unknown' =&gt; false,
+//  'details' =&gt; [...], 'dependency' =&gt; null]
 
 echo json_encode(array_map(fn($t) =&gt; $t-&gt;toArray(), $tokens));
 </code></pre>
 <p><strong>Returns:</strong> <code>array</code> with the keys <code>surface</code>, <code>byte_start</code>, <code>byte_end</code>,
-<code>position</code>, <code>word_id</code>, <code>is_unknown</code>, and <code>details</code>.</p>
+<code>position</code>, <code>position_length</code>, <code>word_id</code>, <code>is_unknown</code>, <code>details</code>, and
+<code>dependency</code>.</p>
 <blockquote>
 <p>[!NOTE]
 <code>Lindera\Token</code> does not implement <code>JsonSerializable</code>, so passing a token
@@ -15226,6 +15252,52 @@ foreach ($tokenizer-&gt;tokenize('彼は赤い花を見た。') as $token) {
 。 3 NULL other
 </code></pre>
 <p><code>TokenDependency::toArray()</code> returns the five fields as an array, and <code>Token::toArray()</code> has it under the key <code>dependency</code> (<code>null</code> without the filter).</p>
+<p><code>new Lindera\TokenDependency($sentence, $bunsetsu, $head, $role, $score = null)</code> makes one for a <code>Token</code> of a program; without a <code>$score</code>, it is 0. A <code>$role</code> that is not one of the four throws a <code>ValueError</code>.</p>
+<h2 id="characterfilter-4"><a class="header" href="#characterfilter-4">CharacterFilter</a></h2>
+<p>A character filter on its own. See <a href="lindera-php/./text_processing_pipeline.html#filters-on-their-own">Filters on Their Own</a> for how the parts go together.</p>
+<p>A filter does not change after it is made. One filter can be used for any number of texts and in several builders.</p>
+<h3 id="new-linderacharacterfilterkind-args--null"><a class="header" href="#new-linderacharacterfilterkind-args--null"><code>new Lindera\CharacterFilter($kind, $args = null)</code></a></h3>
+<p>Makes a filter from its name and its arguments, which are the ones <a href="lindera-php/tokenizer_api.html#appendcharacterfilterkind-args--null"><code>appendCharacterFilter</code></a> takes. A name that is not a character filter and arguments the filter does not take throw a <code>ValueError</code>, and so do arrays nested more than 128 levels deep. A value in <code>$args</code> that is not <code>null</code>, a <code>bool</code>, an <code>int</code>, a finite <code>float</code>, a <code>string</code> or an array of these throws a <code>TypeError</code>.</p>
+<h3 id="characterfilterapplytext-1"><a class="header" href="#characterfilterapplytext-1"><code>CharacterFilter::apply($text)</code></a></h3>
+<p>Applies the filter to a text and returns a <code>FilteredText</code>.</p>
+<pre><code class="language-php">$normalize = new Lindera\CharacterFilter('unicode_normalize', ['kind' =&gt; 'nfkc']);
+$filtered = $normalize-&gt;apply('㍿の本');
+echo $filtered-&gt;text, "\n";
+// 株式会社の本
+echo $filtered-&gt;correctOffset(12), "\n";
+// 3
+</code></pre>
+<h2 id="filteredtext-3"><a class="header" href="#filteredtext-3">FilteredText</a></h2>
+<p>What a character filter made of a text.</p>
+<div class="table-wrapper"><table><thead><tr><th>Property</th><th>Type</th><th>Description</th></tr></thead><tbody>
+<tr><td><code>$text</code></td><td><code>string</code></td><td>The filtered text</td></tr>
+</tbody></table>
+</div>
+<h3 id="correctoffsetoffset"><a class="header" href="#correctoffsetoffset"><code>correctOffset($offset)</code></a></h3>
+<p>Returns where an offset of the filtered text is in the text before the filter. Both are in bytes of UTF-8, as <code>$byte_start</code> and <code>$byte_end</code> of a <code>Token</code> are. An offset past the end is taken as the end. A negative offset throws a <code>ValueError</code>.</p>
+<p>In the example above, <code>株式会社</code> takes the bytes 0 to 12 of the filtered text and <code>㍿</code> the bytes 0 to 3 of the text before it, so the offset 12 is corrected to 3.</p>
+<h2 id="tokenfilter-4"><a class="header" href="#tokenfilter-4">TokenFilter</a></h2>
+<p>A token filter on its own. Like a <code>CharacterFilter</code>, it does not change after it is made.</p>
+<h3 id="new-linderatokenfilterkind-args--null"><a class="header" href="#new-linderatokenfilterkind-args--null"><code>new Lindera\TokenFilter($kind, $args = null)</code></a></h3>
+<p>Makes a filter from its name and its arguments, which are the ones <a href="lindera-php/tokenizer_api.html#appendtokenfilterkind-args--null"><code>appendTokenFilter</code></a> takes. The errors are those of a <code>CharacterFilter</code>, and a <code>ValueError</code> for a file that cannot be read, such as the <code>model</code> of <code>japanese_dependency</code>.</p>
+<h3 id="tokenfilterapplytokens-dictionary-1"><a class="header" href="#tokenfilterapplytokens-dictionary-1"><code>TokenFilter::apply($tokens, $dictionary)</code></a></h3>
+<p>Applies the filter to the tokens of a text and returns the filtered tokens. The tokens given stay as they are.</p>
+<pre><code class="language-php">$dictionary = Lindera\Dictionary::load('embedded://ipadic');
+$stopTags = new Lindera\TokenFilter('japanese_stop_tags', ['tags' =&gt; ['助詞,係助詞']]);
+
+$tokens = (new Lindera\Tokenizer($dictionary))-&gt;tokenize('彼は本を読んだ。');
+$tokens = $stopTags-&gt;apply($tokens, $dictionary);
+echo implode(' ', array_map(fn($token) =&gt; $token-&gt;surface, $tokens)), "\n";
+// 彼 本 を 読ん だ 。
+</code></pre>
+<p><strong>Parameters:</strong></p>
+<div class="table-wrapper"><table><thead><tr><th>Name</th><th>Type</th><th>Description</th></tr></thead><tbody>
+<tr><td><code>$tokens</code></td><td><code>array&lt;Lindera\Token&gt;</code></td><td>The tokens, of a tokenizer or made by the program, in the order of the text. The keys of the array are not read</td></tr>
+<tr><td><code>$dictionary</code></td><td><code>Lindera\Dictionary</code></td><td>The dictionary of the tokens. The filter reads its schema, which names the details of a token, and its name. It does not look a word up</td></tr>
+</tbody></table>
+</div>
+<p><strong>Returns:</strong> <code>array&lt;Lindera\Token&gt;</code></p>
+<p>A token that ends before its start or has a <code>$position_length</code> of 0 throws a <code>ValueError</code>. An element that is not a <code>Lindera\Token</code> throws a <code>TypeError</code>.</p>
 <h2 id="mode-4"><a class="header" href="#mode-4">Mode</a></h2>
 <p><code>Lindera\Mode</code> is the tokenization mode: normal, or decompose with a <a href="lindera-php/tokenizer_api.html#penalty"><code>Lindera\Penalty</code></a>. It is the counterpart of the Rust <a href="lindera-php/../lindera/segmenter.html#tokenization-modes"><code>lindera::mode::Mode</code></a>, and <a href="lindera-php/tokenizer_api.html#setmodemode"><code>setMode()</code></a> and the <a href="lindera-php/tokenizer_api.html#new-linderatokenizerdictionary-mode-user_dictionary-space_penalty"><code>Tokenizer</code> constructor</a> take it.</p>
 <h3 id="creating-a-mode-2"><a class="header" href="#creating-a-mode-2">Creating a Mode</a></h3>
@@ -15723,6 +15795,45 @@ foreach ($tokens as $token) {
 <li><code>japanese_stop_tags</code> removes particles, auxiliary verbs, and symbols</li>
 <li><code>lowercase</code> normalizes alphabetic characters to lowercase</li>
 </ol>
+<h2 id="filters-on-their-own-3"><a class="header" href="#filters-on-their-own-3">Filters on Their Own</a></h2>
+<p>A filter is also an object: a <a href="lindera-php/./tokenizer_api.html#characterfilter"><code>Lindera\CharacterFilter</code></a> or a <a href="lindera-php/./tokenizer_api.html#tokenfilter"><code>Lindera\TokenFilter</code></a>. It takes the same name and arguments as the methods of the builder, and can be applied without them:</p>
+<pre><code class="language-php">&lt;?php
+
+$dictionary = Lindera\Dictionary::load('embedded://ipadic');
+$normalize = new Lindera\CharacterFilter('unicode_normalize', ['kind' =&gt; 'nfkc']);
+$baseForm = new Lindera\TokenFilter('japanese_base_form');
+$stopTags = new Lindera\TokenFilter('japanese_stop_tags', [
+    'tags' =&gt; ['助詞,連体化', '助詞,格助詞,一般', '助動詞', '記号,句点'],
+]);
+
+$text = '㍿リンデラの本を読んだ。';
+$filtered = $normalize-&gt;apply($text);
+$tokens = (new Lindera\Tokenizer($dictionary))-&gt;tokenize($filtered-&gt;text);
+$tokens = $baseForm-&gt;apply($tokens, $dictionary);
+$tokens = $stopTags-&gt;apply($tokens, $dictionary);
+
+foreach ($tokens as $token) {
+    $start = $filtered-&gt;correctOffset($token-&gt;byte_start);
+    $end = $filtered-&gt;correctOffset($token-&gt;byte_end);
+    echo "{$token-&gt;surface}\t{$start}-{$end}\t", substr($text, $start, $end - $start), "\n";
+}
+</code></pre>
+<pre><code class="language-text">株式会社	0-3	㍿
+リンデラ	3-15	リンデラ
+本	18-21	本
+読む	24-30	読ん
+</code></pre>
+<p><code>correctOffset</code> gives the offset in the text before the filter: the offsets of the tokens are those of <code>$filtered-&gt;text</code>, where <code>㍿</code> has become <code>株式会社</code>. Correct them after the token filters, and, with several character filters, by the last one first.</p>
+<p>The same objects go into a <code>TokenizerBuilder</code>, next to filters given by their names. The tokenizer applies them in that order and corrects the offsets, so it gives the tokens above, with the offsets of the original text:</p>
+<pre><code class="language-php">$tokenizer = (new Lindera\TokenizerBuilder())
+    -&gt;setDictionary($dictionary)
+    -&gt;appendCharacterFilter($normalize)
+    -&gt;appendTokenFilter($baseForm)
+    -&gt;appendTokenFilter($stopTags)
+    -&gt;build();
+$tokens = $tokenizer-&gt;tokenize($text);
+</code></pre>
+<p>One filter can be used any number of times and in several builders.</p>
 <div style="break-before: page; page-break-before: always;"></div><h1 id="training-8"><a class="header" href="#training-8">Training</a></h1>
 <p>Lindera PHP supports training custom CRF-based morphological analysis models from annotated corpora. This functionality requires the <code>train</code> feature.</p>
 <h2 id="prerequisites-11"><a class="header" href="#prerequisites-11">Prerequisites</a></h2>
@@ -16283,7 +16394,7 @@ builder.setSpacePenalty({
 <p>[!NOTE]
 Since v6.1.0, ko-dic applies the left-space penalty by default, as mecab-ko does. For example, <code>검색 이 잘 된다</code> reads <code>이</code> as the interjection <code>IC</code>; without the penalty, as the subject particle <code>JKS</code>. Call <code>builder.setSpacePenalty(false)</code> to turn it off. Only a ko-dic built by Lindera 6.1.0 or later ships the rules; with a ko-dic from the v6.0.0 release the penalty stays off and <code>true</code> fails until the dictionary is rebuilt. See <a href="lindera-wasm/../lindera/segmenter.html#left-space-penalty-korean">Segmenter</a> for details.</p>
 </blockquote>
-<h4 id="appendcharacterfilterkind-args-2"><a class="header" href="#appendcharacterfilterkind-args-2"><code>appendCharacterFilter(kind, args?)</code></a></h4>
+<h4 id="appendcharacterfilterkind-args-1"><a class="header" href="#appendcharacterfilterkind-args-1"><code>appendCharacterFilter(kind, args?)</code></a></h4>
 <p>Appends a character filter to the preprocessing pipeline: its name with its arguments, or a <a href="lindera-wasm/tokenizer_api.html#characterfilter"><code>CharacterFilter</code></a>.</p>
 <ul>
 <li><strong>Parameters</strong>:
@@ -16299,7 +16410,7 @@ Since v6.1.0, ko-dic applies the left-space penalty by default, as mecab-ko does
 // The same filter as an object
 builder.appendCharacterFilter(new CharacterFilter("unicode_normalize", { kind: "nfkc" }));
 </code></pre>
-<h4 id="appendtokenfilterkind-args-2"><a class="header" href="#appendtokenfilterkind-args-2"><code>appendTokenFilter(kind, args?)</code></a></h4>
+<h4 id="appendtokenfilterkind-args-1"><a class="header" href="#appendtokenfilterkind-args-1"><code>appendTokenFilter(kind, args?)</code></a></h4>
 <p>Appends a token filter to the postprocessing pipeline: its name with its arguments, or a <a href="lindera-wasm/tokenizer_api.html#tokenfilter"><code>TokenFilter</code></a>.</p>
 <ul>
 <li><strong>Parameters</strong>:
@@ -16464,7 +16575,7 @@ for (const token of tokenizer.tokenize("彼は赤い花を見た。")) {
 。 3 null other
 </code></pre>
 <p>There is no file system in WebAssembly, so the model is given as its bytes, a <code>Uint8Array</code>, where the other bindings take a path. <code>appendTokenFilter("japanese_dependency", { model })</code> does the same as <code>appendDependencyFilter(model)</code> (<code>append_dependency_filter</code> is its snake_case alias), and <code>new TokenFilter("japanese_dependency", { model })</code> makes the filter as an <a href="lindera-wasm/tokenizer_api.html#tokenfilter">object</a>. All three read the model at once, and throw an error string for bytes that are not a model. A path is refused with an error that says to give the bytes. The filter and <code>appendDependencyFilter</code> are in builds with the <code>dependency</code> feature only. A token without the filter has no <code>dependency</code> property.</p>
-<h2 id="filters-on-their-own-3"><a class="header" href="#filters-on-their-own-3">Filters on Their Own</a></h2>
+<h2 id="filters-on-their-own-4"><a class="header" href="#filters-on-their-own-4">Filters on Their Own</a></h2>
 <p>A filter is also an object: a <a href="lindera-wasm/tokenizer_api.html#characterfilter"><code>CharacterFilter</code></a> or a <a href="lindera-wasm/tokenizer_api.html#tokenfilter"><code>TokenFilter</code></a>. It takes the same name and arguments as the methods of the builder, and can be applied without them:</p>
 <pre><code class="language-javascript">import { CharacterFilter, TokenFilter, Tokenizer, loadDictionary } from '@your-scope/lindera-wasm-ipadic';
 
@@ -16507,11 +16618,11 @@ const tokenizer = new TokenizerBuilder()
 tokens = tokenizer.tokenize(text);
 </code></pre>
 <p>One filter can be used any number of times and in several builders. Each Web Worker makes its own filters, as it makes its own tokenizer: a filter cannot be sent to another thread. Tokens can.</p>
-<h2 id="characterfilter-4"><a class="header" href="#characterfilter-4">CharacterFilter</a></h2>
+<h2 id="characterfilter-5"><a class="header" href="#characterfilter-5">CharacterFilter</a></h2>
 <p>A character filter on its own. It does not change after it is made, and one filter can be used for any number of texts and in several builders.</p>
 <h3 id="new-characterfilterkind-args-1"><a class="header" href="#new-characterfilterkind-args-1"><code>new CharacterFilter(kind, args?)</code></a></h3>
 <p>Makes a filter from its name and its arguments, which are the ones <a href="lindera-wasm/tokenizer_api.html#appendcharacterfilterkind-args"><code>appendCharacterFilter()</code></a> takes. It throws an error string for a name that is not a character filter and for arguments the filter does not take.</p>
-<h3 id="characterfilterapplytext-1"><a class="header" href="#characterfilterapplytext-1"><code>characterFilter.apply(text)</code></a></h3>
+<h3 id="characterfilterapplytext-2"><a class="header" href="#characterfilterapplytext-2"><code>characterFilter.apply(text)</code></a></h3>
 <p>Applies the filter to a text and returns a <a href="lindera-wasm/tokenizer_api.html#filteredtext"><code>FilteredText</code></a>.</p>
 <ul>
 <li><strong>Parameters</strong>: <code>text</code> (string) -- The text</li>
@@ -16526,7 +16637,7 @@ console.log(text);
 console.log(correctOffset(12));
 // 3
 </code></pre>
-<h2 id="filteredtext-3"><a class="header" href="#filteredtext-3">FilteredText</a></h2>
+<h2 id="filteredtext-4"><a class="header" href="#filteredtext-4">FilteredText</a></h2>
 <p>What a character filter made of a text. It is a plain object, as a <a href="lindera-wasm/tokenizer_api.html#token"><code>Token</code></a> is, so nothing of it stays on the Rust heap.</p>
 <div class="table-wrapper"><table><thead><tr><th>Property</th><th>Type</th><th>Description</th></tr></thead><tbody>
 <tr><td><code>text</code></td><td><code>string</code></td><td>The filtered text</td></tr>
@@ -16536,11 +16647,11 @@ console.log(correctOffset(12));
 <p>Both offsets are in bytes of UTF-8, as <code>byteStart</code> and <code>byteEnd</code> of a <code>Token</code> are. An offset past the end is taken as the end; one that is not an integer of 0 or more throws an error string. <code>correctOffset</code> is a function that needs no <code>this</code>, so it can be taken out of the object, as above.</p>
 <p>In the example above, <code>株式会社</code> takes the bytes 0 to 12 of the filtered text and <code>㍿</code> the bytes 0 to 3 of the text before it, so the offset 12 is corrected to 3.</p>
 <p><code>JSON.stringify</code> keeps only <code>text</code>, and <code>structuredClone</code> throws, because <code>correctOffset</code> is a function. Correct the offsets of the tokens before they are sent to another thread.</p>
-<h2 id="tokenfilter-4"><a class="header" href="#tokenfilter-4">TokenFilter</a></h2>
+<h2 id="tokenfilter-5"><a class="header" href="#tokenfilter-5">TokenFilter</a></h2>
 <p>A token filter on its own. Like a <code>CharacterFilter</code>, it does not change after it is made.</p>
 <h3 id="new-tokenfilterkind-args-1"><a class="header" href="#new-tokenfilterkind-args-1"><code>new TokenFilter(kind, args?)</code></a></h3>
 <p>Makes a filter from its name and its arguments, which are the ones <a href="lindera-wasm/tokenizer_api.html#appendtokenfilterkind-args"><code>appendTokenFilter()</code></a> takes. The errors are those of a <code>CharacterFilter</code>. The <code>model</code> of <code>japanese_dependency</code> is a <code>Uint8Array</code> (see <a href="lindera-wasm/tokenizer_api.html#tokendependency">TokenDependency</a>).</p>
-<h3 id="tokenfilterapplytokens-dictionary-1"><a class="header" href="#tokenfilterapplytokens-dictionary-1"><code>tokenFilter.apply(tokens, dictionary)</code></a></h3>
+<h3 id="tokenfilterapplytokens-dictionary-2"><a class="header" href="#tokenfilterapplytokens-dictionary-2"><code>tokenFilter.apply(tokens, dictionary)</code></a></h3>
 <p>Applies the filter to the tokens of a text and returns the filtered tokens. The tokens given stay as they are.</p>
 <ul>
 <li><strong>Parameters</strong>:
@@ -23029,7 +23140,7 @@ CLI warning items.</li>
 <h2 id="the-arguments-compound-and-compound_number-with-v73"><a class="header" href="#the-arguments-compound-and-compound_number-with-v73">The arguments <code>compound</code> and <code>compound_number</code> with v7.3</a></h2>
 <p><code>japanese_dependency_pair</code> has two new arguments, <code>compound</code> and <code>compound_number</code> (<a href="https://github.com/lindera/lindera/issues/1595">#1595</a>; see <a href="./lindera-dependency/token_filter.html#compound-nouns">Compound nouns</a>). Without them, or with <code>none</code> and <code>keep</code>, it gives the pairs of v7.3. v7.3 does not refuse them: it ignores them, and gives the pairs of the head words. With <code>{"form": "word", "compound": "dependent"}</code>, 東西銀行の新宿支店が開業した。 gives <code>東西銀行&gt;支店</code> and <code>新宿支店&gt;開業</code> with v7.4, and <code>銀行&gt;支店</code> and <code>支店&gt;開業</code> with v7.3, without an error.</p>
 <div style="break-before: page; page-break-before: always;"></div><h1 id="migrating-from-v74-to-v75"><a class="header" href="#migrating-from-v74-to-v75">Migrating from v7.4 to v7.5</a></h1>
-<p>This guide lists what v7.5.0 changes for existing code and configurations. v7.5 adds character filters and token filters as objects to the bindings (<a href="https://github.com/lindera/lindera/issues/1699">#1699</a>): a filter can be made and applied on its own, and appended to a builder next to the filters given by their names. The filters given by their names work as before.</p>
+<p>This guide lists what v7.5.0 changes for existing code and configurations. v7.5 adds character filters and token filters as objects to the bindings (<a href="https://github.com/lindera/lindera/issues/1699">#1699</a>): a filter can be made and applied on its own, and appended to a builder next to the filters given by their names. The filters given by their names work as before. Look first at <a href="migration_v7_4_to_v7_5.html#php"><code>fromFile()</code> of PHP</a>, which returns a new builder: code that is not changed runs on without an error, but without the settings of the file.</p>
 <h2 id="overview-9"><a class="header" href="#overview-9">Overview</a></h2>
 <div class="table-wrapper"><table><thead><tr><th>Change</th><th>Affects</th><th>What you do</th></tr></thead><tbody>
 <tr><td><strong><code>Token.to_dict()</code> of Python has the key <code>position_length</code></strong></td><td>Python code that compares the whole dict, or that writes it where only the known keys are allowed</td><td>Expect the key, or remove it from the dict</td></tr>
@@ -23037,6 +23148,9 @@ CLI warning items.</li>
 <tr><td><strong>The tokens of WebAssembly have the property <code>positionLength</code></strong></td><td>JavaScript code that compares whole tokens, or that writes them where only the known properties are allowed</td><td>Expect the property, or remove it from the token</td></tr>
 <tr><td><strong><code>Token#to_h</code> of Ruby has the key <code>:position_length</code></strong></td><td>Ruby code that compares the whole Hash, or that writes it where only the known keys are allowed</td><td>Expect the key, or remove it from the Hash</td></tr>
 <tr><td><strong>The methods of <code>Lindera::TokenizerBuilder</code> of Ruby return the builder</strong></td><td>Ruby code that uses the <code>nil</code> they returned</td><td>Do not use the value as <code>nil</code></td></tr>
+<tr><td><strong><code>TokenizerBuilder::fromFile()</code> of PHP returns a new builder</strong></td><td>PHP code that calls <code>$builder-&gt;fromFile($path)</code> and goes on with <code>$builder</code></td><td>Use the builder it returns: <code>$builder = Lindera\TokenizerBuilder::fromFile($path)</code></td></tr>
+<tr><td><strong>The methods of <code>Lindera\TokenizerBuilder</code> of PHP return the builder</strong></td><td>PHP code that uses the <code>null</code> they returned; a PHP class that extends <code>TokenizerBuilder</code> and overrides one of them</td><td>Do not use the value as <code>null</code>; declare the override with the new types</td></tr>
+<tr><td><strong><code>Token::toArray()</code> of PHP has the key <code>position_length</code></strong></td><td>PHP code that compares the whole array, or that writes it where only the known keys are allowed</td><td>Expect the key, or remove it from the array</td></tr>
 <tr><td><strong>A list of filters without a value takes the filters a program appends</strong></td><td>A program that reads a configuration file with <code>character_filters:</code> or <code>token_filters:</code> and nothing after it, and appends filters to that builder by name</td><td>Remove the calls that append the filters, if the tokens are to stay as they were</td></tr>
 </tbody></table>
 </div>
@@ -23079,6 +23193,41 @@ CLI warning items.</li>
 </code></pre>
 <p>The arguments of a filter can be left out, as for <code>lowercase</code> above. <code>append_token_filter('lowercase', nil)</code> works as before.</p>
 <p>See <a href="./lindera-ruby/text_processing_pipeline.html#filters-on-their-own">Filters on Their Own</a> for the new objects.</p>
+<h2 id="php"><a class="header" href="#php">PHP</a></h2>
+<p><code>Lindera\TokenizerBuilder::fromFile($path)</code> is a static method that returns a new builder (<a href="https://github.com/lindera/lindera/issues/1703">#1703</a>), as in the other languages. In v7.4 it was a method that changed its builder and returned nothing.</p>
+<div class="table-wrapper"><table><thead><tr><th>v7.4</th><th>v7.5</th></tr></thead><tbody>
+<tr><td><code>$builder = new Lindera\TokenizerBuilder();</code> <code>$builder-&gt;fromFile('config.yml');</code></td><td><code>$builder = Lindera\TokenizerBuilder::fromFile('config.yml');</code></td></tr>
+</tbody></table>
+</div>
+<p><code>$builder-&gt;fromFile($path)</code> can still be called, without an error, but it leaves <code>$builder</code> as it is. Code that is not changed goes on with a builder without the settings of the file. The new builder is a <code>Lindera\TokenizerBuilder</code> also for a class that extends it, so such a class can no longer load a file into itself.</p>
+<p>The methods <code>set*</code> and <code>append*Filter</code> returned <code>null</code>. They return the builder now, so the calls can be chained:</p>
+<pre><code class="language-php">$tokenizer = (new Lindera\TokenizerBuilder())
+    -&gt;setDictionary('embedded://ipadic')
+    -&gt;appendTokenFilter('lowercase')
+    -&gt;build();
+</code></pre>
+<p>A class that extends <code>Lindera\TokenizerBuilder</code> and overrides one of these methods has to declare the new types, or PHP stops with the fatal error <code>Declaration of ... must be compatible with ...</code> when it loads the class. The return type is <code>Lindera\TokenizerBuilder</code>, and <code>$kind</code> of <code>appendCharacterFilter</code> and <code>appendTokenFilter</code>, <code>$path</code> of <code>setDictionary</code> and <code>$uri</code> of <code>setUserDictionary</code> are <code>mixed</code>, since they also take an object:</p>
+<pre><code class="language-php">class MyBuilder extends Lindera\TokenizerBuilder
+{
+    // v7.4: public function setKeepWhitespace(bool $keep_whitespace): void
+    public function setKeepWhitespace(bool $keep_whitespace): Lindera\TokenizerBuilder
+    {
+        return parent::setKeepWhitespace($keep_whitespace);
+    }
+
+    // v7.4: public function setDictionary(string $path): void
+    public function setDictionary(mixed $path): Lindera\TokenizerBuilder
+    {
+        return parent::setDictionary($path);
+    }
+}
+</code></pre>
+<p><code>Lindera\Token</code> has the property <code>position_length</code>: the number of positions the token spans, which is more than 1 for a token that a token filter made of several. <code>Token::toArray()</code> has it too:</p>
+<div class="table-wrapper"><table><thead><tr><th>v7.4</th><th>v7.5</th></tr></thead><tbody>
+<tr><td><code>['surface' =&gt; '東京', 'byte_start' =&gt; 0, 'byte_end' =&gt; 6, 'position' =&gt; 0, 'word_id' =&gt; 250026, ...]</code></td><td><code>['surface' =&gt; '東京', 'byte_start' =&gt; 0, 'byte_end' =&gt; 6, 'position' =&gt; 0, 'position_length' =&gt; 1, 'word_id' =&gt; 250026, ...]</code></td></tr>
+</tbody></table>
+</div>
+<p>See <a href="./lindera-php/text_processing_pipeline.html#filters-on-their-own">Filters on Their Own</a> for the new objects.</p>
 <h2 id="a-list-of-filters-without-a-value"><a class="header" href="#a-list-of-filters-without-a-value">A list of filters without a value</a></h2>
 <p>In a configuration file, a key without a value is <code>null</code> in YAML:</p>
 <pre><code class="language-yaml">segmenter:

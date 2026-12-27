@@ -181,7 +181,7 @@
 <h2 id="features"><a class="header" href="#features">Features</a></h2>
 <ul>
 <li><strong>Multi-language support</strong>: Tokenize Japanese (IPADIC, IPADIC NEologd, UniDic), Korean (ko-dic), and Chinese (CC-CEDICT, Jieba) text</li>
-<li><strong>Text processing pipeline</strong>: Compose character filters and token filters for flexible preprocessing and postprocessing</li>
+<li><strong>Text processing pipeline</strong>: Compose character filters and token filters for flexible preprocessing and postprocessing, or use a filter on its own</li>
 <li><strong>CRF-based dictionary training</strong>: Train custom morphological analysis models from annotated corpora (requires <code>train</code> feature)</li>
 <li><strong>Multiple tokenization modes</strong>: Normal and decompose modes for different analysis granularity</li>
 <li><strong>N-best tokenization</strong>: Retrieve multiple tokenization candidates ranked by cost</li>
@@ -209,8 +209,8 @@ $results = $tokenizer-&gt;tokenizeNbest('東京都', 2, cost_threshold: (int) $t
 // null, or leaving the argument out, selects the default
 $results = $tokenizer-&gt;tokenizeNbest('東京都', 2, cost_threshold: null);
 </code></pre>
-<p>The parameters declared <code>mixed</code>, such as <code>$space_penalty</code> of <code>new Lindera\Tokenizer(...)</code> and <code>$args</code> of the filter methods, are not covered by this rule: they take any PHP value and check it themselves.</p>
-<p>An <code>int</code> parameter also takes only the values its setting can hold, which for most settings is a narrower range than PHP's 64-bit <code>int</code>. <code>$default_word_cost</code> of <code>Lindera\Metadata</code> takes -32768 to 32767, the context IDs 0 to 65535, and the penalties of <code>Lindera\Penalty</code> a 32-bit integer. A count or an index takes 0 or more: the thresholds of <code>Lindera\Penalty</code>, <code>$index</code> of <code>new Lindera\FieldDefinition(...)</code>, <code>Schema::getFieldName()</code> and <code>Token::getDetail()</code>, and <code>$n</code> of <code>tokenizeNbest()</code>. <code>$max_iter</code> and <code>$max_threads</code> of <code>Lindera\Trainer::train()</code> take 1 or more. A value outside the range throws a <code>ValueError</code> that names the parameter and the range; an index past the end still returns <code>null</code>:</p>
+<p>The parameters declared <code>mixed</code>, such as <code>$space_penalty</code> of <code>new Lindera\Tokenizer(...)</code> and the parameters of <code>appendCharacterFilter()</code> and <code>appendTokenFilter()</code>, are not covered by this rule: they take any PHP value and check it themselves.</p>
+<p>An <code>int</code> parameter also takes only the values its setting can hold, which for most settings is a narrower range than PHP's 64-bit <code>int</code>. <code>$default_word_cost</code> of <code>Lindera\Metadata</code> takes -32768 to 32767, the context IDs 0 to 65535, and the penalties of <code>Lindera\Penalty</code> a 32-bit integer. A count or an index takes 0 or more: the thresholds of <code>Lindera\Penalty</code>, <code>$index</code> of <code>new Lindera\FieldDefinition(...)</code>, <code>Schema::getFieldName()</code> and <code>Token::getDetail()</code>, <code>$n</code> of <code>tokenizeNbest()</code>, <code>$offset</code> of <code>FilteredText::correctOffset()</code>, and the integers of <code>new Lindera\Token(...)</code> and <code>new Lindera\TokenDependency(...)</code>. <code>$max_iter</code> and <code>$max_threads</code> of <code>Lindera\Trainer::train()</code> take 1 or more. A value outside the range throws a <code>ValueError</code> that names the parameter and the range; an index past the end still returns <code>null</code>:</p>
 <pre><code class="language-php">&lt;?php
 
 try {
@@ -235,7 +235,7 @@ try {
 <ul>
 <li><a href="./lindera-php/installation.html">Installation</a> -- Prerequisites, build instructions, and feature flags</li>
 <li><a href="./lindera-php/quickstart.html">Quick Start</a> -- A minimal example to get started</li>
-<li><a href="./lindera-php/tokenizer_api.html">Tokenizer API</a> -- <code>TokenizerBuilder</code>, <code>Tokenizer</code>, and <code>Token</code> class reference</li>
+<li><a href="./lindera-php/tokenizer_api.html">Tokenizer API</a> -- <code>TokenizerBuilder</code>, <code>Tokenizer</code>, <code>Token</code>, <code>CharacterFilter</code>, and <code>TokenFilter</code> class reference</li>
 <li><a href="./lindera-php/dictionary_management.html">Dictionary Management</a> -- Loading, building, and managing dictionaries</li>
 <li><a href="./lindera-php/text_processing_pipeline.html">Text Processing Pipeline</a> -- Character filters and token filters</li>
 <li><a href="./lindera-php/training.html">Training</a> -- Training custom CRF models and exporting dictionaries</li>
