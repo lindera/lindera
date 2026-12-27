@@ -242,19 +242,25 @@ False
 <div class="table-wrapper"><table><thead><tr><th>メソッド</th><th>設定するもの</th></tr></thead><tbody>
 <tr><td><code>SetMode(Mode mode)</code></td><td>モード</td></tr>
 <tr><td><code>SetDictionary(string uri)</code></td><td>辞書。<code>Build</code> が読み込む</td></tr>
+<tr><td><code>SetDictionary(Dictionary dictionary)</code></td><td>読み込んだ辞書。前に設定した辞書を置き換える</td></tr>
 <tr><td><code>SetUserDictionary(string uri)</code></td><td>ユーザー辞書。CSV ファイルかビルド済みのユーザー辞書のパスで、<code>Build</code> が読み込む</td></tr>
-<tr><td><code>SetSpacePenaltyJson(string json)</code></td><td>左の空白のペナルティ（韓国語）を JSON で。<code>false</code> はなし、<code>true</code> は辞書が持つ規則、<code>{"rules":[{"pos":["JKS"],"cost":6000}]}</code> のようなオブジェクトはその規則。<code>null</code> か空の文字列は辞書の既定</td></tr>
+<tr><td><code>SetUserDictionary(UserDictionary userDictionary)</code></td><td>読み込んだユーザー辞書。前に設定したユーザー辞書を置き換える。ビルダーの辞書に合わせて読み込んだものを渡す</td></tr>
+<tr><td><code>SetSpacePenalty(bool enabled)</code>、<code>SetSpacePenalty(IReadOnlyDictionary&lt;string, object?&gt;? penalty)</code></td><td>左の空白のペナルティ（韓国語）。<code>false</code> はなし、<code>true</code> は辞書が持つ規則、値の辞書はプログラムが決める規則（形は下の JSON と同じ）。null は辞書の既定</td></tr>
+<tr><td><code>SetSpacePenaltyJson(string json)</code></td><td>同じ設定を JSON で。<code>false</code>、<code>true</code>、または <code>{"rules":[{"pos":["JKS"],"cost":6000}]}</code> のようなオブジェクト。<code>null</code> か空の文字列は辞書の既定</td></tr>
 <tr><td><code>SetKeepWhitespace(bool keep)</code></td><td>トークンがテキストの空白を残すか</td></tr>
 <tr><td><code>SetSkipWhitespace(bool skip)</code>、<code>ResetSkipWhitespace()</code></td><td>トークナイズの前に空白を飛ばすか（辞書の既定の代わり）</td></tr>
 <tr><td><code>SetBreakCharacters(string characters)</code>、<code>ResetBreakCharacters()</code></td><td>未知語の連なりを区切る文字</td></tr>
 <tr><td><code>AppendCharacterFilter(string kind, string? argsJson = null)</code>、<code>AppendTokenFilter(string kind, string? argsJson = null)</code></td><td>フィルタを名前で足す。引数は JSON のオブジェクト（<a href="./text_processing_pipeline.html">テキスト処理パイプライン</a>）</td></tr>
+<tr><td><code>AppendCharacterFilter(string kind, IReadOnlyDictionary&lt;string, object?&gt; args)</code>、<code>AppendTokenFilter(string kind, IReadOnlyDictionary&lt;string, object?&gt; args)</code></td><td>同じことを、引数を値で渡してする</td></tr>
+<tr><td><code>AppendCharacterFilter(CharacterFilter filter)</code>、<code>AppendTokenFilter(TokenFilter filter)</code></td><td>オブジェクトとして作った<a href="#characterfilter">文字フィルタ</a>か<a href="#tokenfilter">トークンフィルタ</a>を足す</td></tr>
 </tbody></table>
 </div>
+<p>渡したオブジェクトは、ビルダーやトークナイザーより先に破棄しても、ほかのビルダーに渡してもかまいません。</p>
 <h3 id="ビルド"><a class="header" href="#ビルド">ビルド</a></h3>
 <p><code>Build()</code> は、辞書とユーザー辞書を読み込み、フィルタを作り、<code>Tokenizer</code> を返します。ビルダーは、もう一度ビルドすることも、設定を変えることもできます。辞書が未設定、辞書を読み込めない、フィルタをその引数で作れない、のどれも <code>LinderaException</code> になります。</p>
 <h2 id="tokenizer"><a class="header" href="#tokenizer">Tokenizer</a></h2>
 <h3 id="辞書からのトークナイザー"><a class="header" href="#辞書からのトークナイザー">辞書からのトークナイザー</a></h3>
-<p><code>Tokenizer.Create(Dictionary dictionary, TokenizerOptions? options = null)</code> は、読み込んだ辞書からビルダーを使わずにトークナイザーを作ります。オプションは、モード（<code>Mode</code>）、ユーザー辞書（<code>UserDictionary</code>）、左の空白のペナルティ（<code>SpacePenaltyJson</code>）です。トークナイザーは辞書とユーザー辞書から必要なものを取るので、どちらもトークナイザーより先に破棄できます。フィルタは持ちません。フィルタ付きのトークナイザーはビルダーで作ります。</p>
+<p><code>Tokenizer.Create(Dictionary dictionary, TokenizerOptions? options = null)</code> は、読み込んだ辞書からビルダーを使わずにトークナイザーを作ります。オプションは、モード（<code>Mode</code>）、ユーザー辞書（<code>UserDictionary</code>）、左の空白のペナルティ（<code>SpacePenalty</code> か <code>SpacePenaltyJson</code>）です。<code>SpacePenalty</code> には、<code>SetSpacePenalty</code> に渡すものと同じ <code>bool</code> か値の辞書を渡します。2 つを同時には設定できません。トークナイザーは辞書とユーザー辞書から必要なものを取るので、どちらもトークナイザーより先に破棄できます。フィルタは持ちません。フィルタ付きのトークナイザーはビルダーで作ります。</p>
 <pre><code class="language-csharp">using Dictionary dictionary = Dictionary.Load("embedded://ipadic");
 using UserDictionary userDictionary = UserDictionary.LoadFor(userDictionaryFile, dictionary);
 using Tokenizer tokenizer = Tokenizer.Create(dictionary, new TokenizerOptions
@@ -304,12 +310,14 @@ for (int i = 0; i &lt; texts.Length; i++)
 <tr><td><code>Start</code>、<code>End</code></td><td>テキストの中でのトークンの範囲。.NET の文字列の添字（<a href="../lindera-dotnet.html#%E4%BD%8D%E7%BD%AE">位置</a>）</td></tr>
 <tr><td><code>ByteStart</code>、<code>ByteEnd</code></td><td>テキストの UTF-8 の中でのトークンの範囲。ライブラリが返すもの</td></tr>
 <tr><td><code>Position</code></td><td>トークンの中での位置（0 から）</td></tr>
+<tr><td><code>PositionLength</code></td><td>トークンが占める位置の数。1 か、トークンフィルタが複数のトークンから作ったトークンでは 2 以上</td></tr>
 <tr><td><code>Details</code></td><td>辞書での語の項目（品詞、読みなど）。最初に読んだときに文字列になる</td></tr>
 <tr><td><code>WordId</code></td><td>辞書での語の ID</td></tr>
 <tr><td><code>IsUnknown</code></td><td>語が辞書に無いか</td></tr>
 <tr><td><code>Dependency</code></td><td>トークンの文節と係り先。トークンフィルタ <code>japanese_dependency</code> が書かなければ null</td></tr>
 </tbody></table>
 </div>
+<p><a href="#tokenfilter">トークンフィルタ</a>に渡すトークンは、プログラムが作ることもできます。</p>
 <h3 id="surfacetoken-と-nbestresult"><a class="header" href="#surfacetoken-と-nbestresult">SurfaceToken と NBestResult</a></h3>
 <p><code>SurfaceToken</code> は値で、<code>Token</code> と同じ <code>Surface</code>、<code>Start</code>、<code>End</code>、<code>ByteStart</code>、<code>ByteEnd</code> を持ちます。<code>NBestResult</code> は、トークナイズのトークン（<code>Tokens</code>）とコスト（<code>Cost</code>、低いほど良い）を持ちます。各トークナイズのトークンは、自分の詳細のバイト列だけを持ち、ほかのトークナイズのものは持ちません。</p>
 <h3 id="dependency"><a class="header" href="#dependency">Dependency</a></h3>
@@ -323,6 +331,55 @@ for (int i = 0; i &lt; texts.Length; i++)
 </tbody></table>
 </div>
 <p><code>LinderaNames.Of(BunsetsuRole role)</code> は、ライブラリが役割に付ける名前（<code>head</code> など）です。</p>
+<h2 id="characterfilter"><a class="header" href="#characterfilter">CharacterFilter</a></h2>
+<p>単独で使える文字フィルタです。組み合わせて使うプログラムの例は、<a href="./text_processing_pipeline.html#%E3%83%95%E3%82%A3%E3%83%AB%E3%82%BF%E3%82%92%E5%8D%98%E7%8B%AC%E3%81%A7%E4%BD%BF%E3%81%86">フィルタを単独で使う</a>にあります。</p>
+<div class="table-wrapper"><table><thead><tr><th>メンバー</th><th>すること</th></tr></thead><tbody>
+<tr><td><code>new CharacterFilter(string kind, string? argsJson = null)</code>、<code>new CharacterFilter(string kind, IReadOnlyDictionary&lt;string, object?&gt; args)</code></td><td>名前と引数からフィルタを作る。どちらも <code>AppendCharacterFilter</code> に渡すものと同じ</td></tr>
+<tr><td><code>Apply(string text)</code></td><td>フィルタをテキストに適用し、<code>FilteredText</code> を返す</td></tr>
+<tr><td><code>Dispose()</code></td><td>フィルタを解放する</td></tr>
+</tbody></table>
+</div>
+<p>文字フィルタに無い名前と、フィルタが受け取らない引数は、フィルタを作るときに <code>LinderaException</code> になります。</p>
+<p>フィルタは、作った後に変わりません。1 つのフィルタを、いくつのテキストにも、同時に複数のスレッドからも、複数のビルダーでも使えます。</p>
+<h3 id="filteredtext"><a class="header" href="#filteredtext">FilteredText</a></h3>
+<p>文字フィルタをテキストに適用した結果です。.NET の値なので、破棄するものはなく、元のフィルタも必要としません。</p>
+<div class="table-wrapper"><table><thead><tr><th>メンバー</th><th>内容</th></tr></thead><tbody>
+<tr><td><code>Text</code></td><td>フィルタを適用したテキスト</td></tr>
+<tr><td><code>CorrectOffset(int offset)</code></td><td><code>Text</code> での位置が、フィルタを適用する前のテキストのどこに当たるか。トークンの始まりを直すときに使う。どちらも、トークンの <code>Start</code> と <code>End</code> と同じく .NET の文字列の添字。負の位置は 0、末尾より後ろの位置は末尾として扱う</td></tr>
+<tr><td><code>CorrectEndOffset(int offset)</code></td><td>同じことを、トークンの終わりを直すときに使う</td></tr>
+</tbody></table>
+</div>
+<pre><code class="language-csharp">FilteredText filtered = normalize.Apply("㍿の本");
+// The end of 株式会社, and that of ㍿.
+int end = "株式会社".Length;
+Console.WriteLine($"{filtered.Text} {end} {filtered.CorrectEndOffset(end)}");
+</code></pre>
+<p>これは <code>株式会社の本 4 1</code> を表示します。<code>株式会社</code> は適用した後のテキストの最初の 4 文字、<code>㍿</code> は適用する前のテキストの最初の 1 文字です。2 つのメソッドの結果が違うのは、フィルタが 1 文字の代わりに書いた文字の間の位置だけです。<code>株式会社</code> の途中の位置 2 は、<code>CorrectOffset</code> では <code>㍿</code> の始まりの 0、<code>CorrectEndOffset</code> では <code>㍿</code> の終わりの 1 になります。</p>
+<h2 id="tokenfilter"><a class="header" href="#tokenfilter">TokenFilter</a></h2>
+<p>単独で使えるトークンフィルタです。<code>CharacterFilter</code> と同じく、作った後に変わりません。</p>
+<div class="table-wrapper"><table><thead><tr><th>メンバー</th><th>すること</th></tr></thead><tbody>
+<tr><td><code>new TokenFilter(string kind, string? argsJson = null)</code>、<code>new TokenFilter(string kind, IReadOnlyDictionary&lt;string, object?&gt; args)</code></td><td>名前と引数からフィルタを作る。どちらも <code>AppendTokenFilter</code> に渡すものと同じ</td></tr>
+<tr><td><code>Apply(IReadOnlyList&lt;Token&gt; tokens, Dictionary dictionary)</code></td><td>テキストの順に並んだトークンにフィルタを適用し、結果のトークンを返す</td></tr>
+<tr><td><code>Dispose()</code></td><td>フィルタを解放する</td></tr>
+</tbody></table>
+</div>
+<p>トークンフィルタに無い名前と、フィルタが受け取らない引数は、フィルタを作るときに <code>LinderaException</code> になります。<code>japanese_dependency</code> の <code>model</code> のようなファイルを読み込めないときも同じです。</p>
+<p><code>dictionary</code> は、トークンの辞書です。フィルタは、詳細情報のフィールドの名前を決めるスキーマと、辞書の名前を読みます。語は引きません。渡したトークンは変わらず、返されるトークンは、渡したトークンと何も共有しません。</p>
+<p>渡すトークンは、トークナイザーの結果でも、プログラムが作ったトークンでもかまいません：</p>
+<pre><code class="language-csharp">Token[] tokens =
+[
+    new("東京", 0, 2, 0) { Details = ["名詞", "固有名詞", "地域", "一般"] },
+    new("は", 2, 3, 1) { Details = ["助詞", "係助詞", "*", "*"] },
+];
+IReadOnlyList&lt;Token&gt; filtered = stopTags.Apply(tokens, dictionary);
+</code></pre>
+<p><code>stopTags</code> がタグ <code>助詞,係助詞</code> の <code>japanese_stop_tags</code> のとき、<code>東京</code> だけが残ります。プログラムがトークンを作るときの規則は、次のとおりです。</p>
+<ul>
+<li>コンストラクターには、表層形、始まり、終わり、位置を渡す。<code>PositionLength</code>（設定しなければ 1）、<code>Details</code>、<code>WordId</code>、<code>IsUnknown</code>、<code>Dependency</code> は、初期化子で設定できる</li>
+<li>数は負にしない。<code>PositionLength</code> は 1 以上にし、<code>End</code> は <code>Start</code> より小さくしない。フィルタは、位置が表層形の長さと合わなくても、そのまま引き継ぐ</li>
+<li><code>ByteStart</code> と <code>ByteEnd</code> は -1 になる。プログラムが UTF-8 での位置を渡さないためである。そのトークンからフィルタが作ったトークンでも -1 になる</li>
+</ul>
+<p>この規則に反するトークンや、<code>Role</code> が定数のどれでもないトークンがあると、<code>Apply</code> は種類 <code>InvalidArgument</code> の <code>LinderaException</code> を投げます。</p>
 
                     </main>
 

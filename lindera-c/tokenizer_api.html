@@ -480,12 +480,17 @@ size_t lindera_filtered_text_correct_offset(const LinderaFilteredText *filtered_
                                             size_t offset);
 LinderaOffsetCorrections
 lindera_filtered_text_corrections(const LinderaFilteredText *filtered_text);
+LinderaStatus
+lindera_filtered_text_corrections_utf16(const LinderaFilteredText *filtered_text,
+                                        const uint8_t *original, size_t original_len,
+                                        LinderaOffsetCorrections *out, LinderaError **error);
 void lindera_filtered_text_free(LinderaFilteredText *filtered_text);
 </code></pre>
 <div class="table-wrapper"><table><thead><tr><th>Function</th><th>Returns</th></tr></thead><tbody>
 <tr><td><code>lindera_filtered_text_text</code></td><td>The filtered text, valid until the object is freed; no string (<code>ptr</code> is <code>NULL</code>) for <code>NULL</code></td></tr>
 <tr><td><code>lindera_filtered_text_correct_offset</code></td><td>Where an offset of the filtered text is in the text before the filter. Both are in bytes, as <code>byte_start</code> and <code>byte_end</code> of a token are. An offset past the end is taken as the end. 0 for <code>NULL</code></td></tr>
 <tr><td><code>lindera_filtered_text_corrections</code></td><td>The same corrections as a table (below), valid until the object is freed; no entry for <code>NULL</code></td></tr>
+<tr><td><code>lindera_filtered_text_corrections_utf16</code></td><td>A status, and in <code>out</code> the table in code units of UTF-16 (below), valid until the object is freed</td></tr>
 </tbody></table>
 </div>
 <pre><code class="language-c">static const char kind[] = "unicode_normalize";
@@ -505,10 +510,11 @@ lindera_character_filter_apply(normalize, (const uint8_t *)text, strlen(text), &
 <div class="table-wrapper"><table><thead><tr><th>Field of <code>LinderaOffsetCorrection</code></th><th>Type</th><th>What it is</th></tr></thead><tbody>
 <tr><td><code>offset</code></td><td><code>size_t</code></td><td>From which offset of the filtered text on the entry applies</td></tr>
 <tr><td><code>start</code></td><td><code>size_t</code></td><td>That offset in the text before the filter, when a token starts there</td></tr>
-<tr><td><code>end</code></td><td><code>size_t</code></td><td>The same, when a token ends there. In bytes it is always <code>start</code></td></tr>
+<tr><td><code>end</code></td><td><code>size_t</code></td><td>The same, when a token ends there. In bytes it is always <code>start</code>; in UTF-16 it can be more</td></tr>
 </tbody></table>
 </div>
 <p>An offset belongs to the last entry whose <code>offset</code> is not greater, and is corrected to <code>start</code> plus the difference of the two. Take an offset past the end of the filtered text as the end first.</p>
+<p><code>lindera_filtered_text_corrections_utf16</code> gives the table for a program whose strings count UTF-16. <code>original</code> is the text the filter was applied to, which the object does not keep. UTF-16 cannot point inside a character, so where the filter replaced a character by several, a start between these is moved to the start of the character (<code>start</code>), and an end to its end (<code>end</code> plus the difference).</p>
 <h2 id="linderatokenfilter"><a class="header" href="#linderatokenfilter">LinderaTokenFilter</a></h2>
 <p>A token filter on its own. Like a <code>LinderaCharacterFilter</code>, it does not change after it is made.</p>
 <pre><code class="language-c">LinderaStatus lindera_token_filter_new(const uint8_t *kind, size_t kind_len,
@@ -548,6 +554,26 @@ token.details_len = 4;
 /* The token and the strings live until the call returns. */
 lindera_token_filter_apply(filter, &amp;token, 1, dictionary, &amp;result, &amp;tokens, &amp;error);
 </code></pre>
+<h3 id="offsets-in-utf-16"><a class="header" href="#offsets-in-utf-16">Offsets in UTF-16</a></h3>
+<p>A program whose strings count UTF-16, such as a binding for another language, passes the offsets of the tokens in UTF-16 next to those in bytes:</p>
+<pre><code class="language-c">#define LINDERA_NO_OFFSET ~(size_t)0
+
+typedef struct LinderaUtf16Range { size_t start; size_t end; } LinderaUtf16Range;
+typedef struct LinderaUtf16Tokens {
+    LinderaTokens tokens;
+    const LinderaUtf16Range *ranges;
+} LinderaUtf16Tokens;
+
+LinderaStatus lindera_token_filter_apply_utf16(const LinderaTokenFilter *filter,
+                                               const LinderaToken *tokens,
+                                               const LinderaUtf16Range *ranges, size_t tokens_len,
+                                               const LinderaDictionary *dictionary,
+                                               LinderaResult **out_result,
+                                               LinderaUtf16Tokens *out_tokens,
+                                               LinderaError **error);
+</code></pre>
+<p><code>ranges</code> has the offsets of each token, <code>tokens_len</code> of them, and <code>out_tokens-&gt;ranges</code> those of each filtered token. The filter gives what <code>lindera_token_filter_apply</code> gives, and a token keeps both kinds of offsets.</p>
+<p>A token the program made may have no offsets in bytes: its <code>byte_start</code> and its <code>byte_end</code> are <code>LINDERA_NO_OFFSET</code>. The filters then compare its offsets in UTF-16. A filtered token that was made of such a token has no offsets in bytes either. The rule for <code>byte_end</code> above holds for the <code>end</code> of a range too.</p>
 <h2 id="the-layout-of-the-structs"><a class="header" href="#the-layout-of-the-structs">The layout of the structs</a></h2>
 <p>The structs of the header have a fixed layout, which is part of the binary interface: a program in another language reads them by their offsets. A change of a layout changes <code>LINDERA_ABI_VERSION</code>. On a 64-bit system their sizes are:</p>
 <div class="table-wrapper"><table><thead><tr><th>Struct</th><th>Bytes</th></tr></thead><tbody>
@@ -556,6 +582,8 @@ lindera_token_filter_apply(filter, &amp;token, 1, dictionary, &amp;result, &amp;
 <tr><td><code>LinderaTokenDependency</code></td><td>24</td></tr>
 <tr><td><code>LinderaOffsetCorrection</code></td><td>24</td></tr>
 <tr><td><code>LinderaOffsetCorrections</code></td><td>16</td></tr>
+<tr><td><code>LinderaUtf16Range</code></td><td>16</td></tr>
+<tr><td><code>LinderaUtf16Tokens</code></td><td>40</td></tr>
 <tr><td><code>LinderaTokens</code>, <code>LinderaSurface</code>, <code>LinderaSurfaces</code></td><td>32</td></tr>
 <tr><td><code>LinderaNbestResult</code></td><td>40</td></tr>
 <tr><td><code>LinderaNbest</code>, <code>LinderaTokensBatch</code>, <code>LinderaSurfacesBatch</code>, <code>LinderaNbestBatch</code></td><td>16</td></tr>

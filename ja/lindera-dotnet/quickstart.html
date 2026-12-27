@@ -284,7 +284,7 @@ foreach (Token token in tokenizer.Tokenize(text))
 東京 2..4 bytes 4..10
 </code></pre>
 <h2 id="フィルタ"><a class="header" href="#フィルタ">フィルタ</a></h2>
-<p>文字フィルタとトークンフィルタは、名前でビルダーに追加します。引数は JSON のオブジェクトで渡すか、省きます：</p>
+<p>文字フィルタとトークンフィルタは、名前でビルダーに追加します。引数は、JSON のオブジェクトか値の辞書で渡すか、省きます：</p>
 <pre><code class="language-csharp">using TokenizerBuilder builder = new TokenizerBuilder()
     .SetDictionary("embedded://ipadic")
     .AppendCharacterFilter("unicode_normalize", """{"kind": "nfkc"}""")

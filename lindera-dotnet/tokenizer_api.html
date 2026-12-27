@@ -242,19 +242,25 @@ False
 <div class="table-wrapper"><table><thead><tr><th>Method</th><th>What it sets</th></tr></thead><tbody>
 <tr><td><code>SetMode(Mode mode)</code></td><td>The mode</td></tr>
 <tr><td><code>SetDictionary(string uri)</code></td><td>The dictionary, loaded by <code>Build</code></td></tr>
+<tr><td><code>SetDictionary(Dictionary dictionary)</code></td><td>A dictionary that is loaded, in place of the one set before</td></tr>
 <tr><td><code>SetUserDictionary(string uri)</code></td><td>The user dictionary: the path of a CSV file or of a built user dictionary, loaded by <code>Build</code></td></tr>
-<tr><td><code>SetSpacePenaltyJson(string json)</code></td><td>The left-space penalty (Korean), as JSON: <code>false</code> for none, <code>true</code> for the rules the dictionary ships, or an object such as <code>{"rules":[{"pos":["JKS"],"cost":6000}]}</code>; <code>null</code> or an empty text is the default of the dictionary</td></tr>
+<tr><td><code>SetUserDictionary(UserDictionary userDictionary)</code></td><td>A user dictionary that is loaded, in place of the one set before. It is one that was loaded for the dictionary of the builder</td></tr>
+<tr><td><code>SetSpacePenalty(bool enabled)</code>, <code>SetSpacePenalty(IReadOnlyDictionary&lt;string, object?&gt;? penalty)</code></td><td>The left-space penalty (Korean): <code>false</code> for none, <code>true</code> for the rules the dictionary ships, or a dictionary of values with rules of the program, in the form of the JSON below; null is the default of the dictionary</td></tr>
+<tr><td><code>SetSpacePenaltyJson(string json)</code></td><td>The same as JSON: <code>false</code>, <code>true</code>, or an object such as <code>{"rules":[{"pos":["JKS"],"cost":6000}]}</code>; <code>null</code> or an empty text is the default of the dictionary</td></tr>
 <tr><td><code>SetKeepWhitespace(bool keep)</code></td><td>Whether the tokens keep the whitespace of the text</td></tr>
 <tr><td><code>SetSkipWhitespace(bool skip)</code>, <code>ResetSkipWhitespace()</code></td><td>Whether whitespace is skipped before the tokenization, instead of the default of the dictionary</td></tr>
 <tr><td><code>SetBreakCharacters(string characters)</code>, <code>ResetBreakCharacters()</code></td><td>The characters that break a run of unknown words</td></tr>
 <tr><td><code>AppendCharacterFilter(string kind, string? argsJson = null)</code>, <code>AppendTokenFilter(string kind, string? argsJson = null)</code></td><td>A filter, by its name, with its arguments as a JSON object (<a href="./text_processing_pipeline.html">Text Processing Pipeline</a>)</td></tr>
+<tr><td><code>AppendCharacterFilter(string kind, IReadOnlyDictionary&lt;string, object?&gt; args)</code>, <code>AppendTokenFilter(string kind, IReadOnlyDictionary&lt;string, object?&gt; args)</code></td><td>The same, with the arguments as values</td></tr>
+<tr><td><code>AppendCharacterFilter(CharacterFilter filter)</code>, <code>AppendTokenFilter(TokenFilter filter)</code></td><td>A <a href="#characterfilter">character filter</a> or a <a href="#tokenfilter">token filter</a> that was made as an object</td></tr>
 </tbody></table>
 </div>
+<p>The program can dispose an object it passed before the builder and its tokenizers, and pass it to other builders.</p>
 <h3 id="building"><a class="header" href="#building">Building</a></h3>
 <p><code>Build()</code> loads the dictionary and the user dictionary, makes the filters, and returns a <code>Tokenizer</code>. The builder can build again, and be changed. No dictionary, a dictionary that cannot be loaded, and a filter that cannot be made with its arguments are a <code>LinderaException</code>.</p>
 <h2 id="tokenizer"><a class="header" href="#tokenizer">Tokenizer</a></h2>
 <h3 id="a-tokenizer-from-a-dictionary"><a class="header" href="#a-tokenizer-from-a-dictionary">A tokenizer from a dictionary</a></h3>
-<p><code>Tokenizer.Create(Dictionary dictionary, TokenizerOptions? options = null)</code> makes a tokenizer from a dictionary that is loaded, without a builder. The options are the mode (<code>Mode</code>), a user dictionary (<code>UserDictionary</code>) and the left-space penalty (<code>SpacePenaltyJson</code>). The tokenizer takes what it needs of the dictionary and of the user dictionary, which can be disposed before it. It has no filters; a builder makes one with filters.</p>
+<p><code>Tokenizer.Create(Dictionary dictionary, TokenizerOptions? options = null)</code> makes a tokenizer from a dictionary that is loaded, without a builder. The options are the mode (<code>Mode</code>), a user dictionary (<code>UserDictionary</code>) and the left-space penalty (<code>SpacePenalty</code>, a <code>bool</code> or a dictionary of values as <code>SetSpacePenalty</code> takes, or <code>SpacePenaltyJson</code>; only one of the two can be set). The tokenizer takes what it needs of the dictionary and of the user dictionary, which can be disposed before it. It has no filters; a builder makes one with filters.</p>
 <pre><code class="language-csharp">using Dictionary dictionary = Dictionary.Load("embedded://ipadic");
 using UserDictionary userDictionary = UserDictionary.LoadFor(userDictionaryFile, dictionary);
 using Tokenizer tokenizer = Tokenizer.Create(dictionary, new TokenizerOptions
@@ -304,12 +310,14 @@ for (int i = 0; i &lt; texts.Length; i++)
 <tr><td><code>Start</code>, <code>End</code></td><td>The range of the token in the text, as indexes of the .NET string (<a href="../lindera-dotnet.html#offsets">Offsets</a>)</td></tr>
 <tr><td><code>ByteStart</code>, <code>ByteEnd</code></td><td>The range of the token in the UTF-8 of the text, as the library gives it</td></tr>
 <tr><td><code>Position</code></td><td>The position of the token among the tokens, from 0</td></tr>
+<tr><td><code>PositionLength</code></td><td>The number of positions the token spans: 1, or more for a token that a token filter made of several</td></tr>
 <tr><td><code>Details</code></td><td>The fields of the word in the dictionary (the part of speech, the reading and so on), made strings when they are first read</td></tr>
 <tr><td><code>WordId</code></td><td>The ID of the word in the dictionary</td></tr>
 <tr><td><code>IsUnknown</code></td><td>Whether the word is not in the dictionary</td></tr>
 <tr><td><code>Dependency</code></td><td>The bunsetsu of the token and what it depends on, or null unless the token filter <code>japanese_dependency</code> wrote it</td></tr>
 </tbody></table>
 </div>
+<p>A program makes tokens of its own for a <a href="#tokenfilter">token filter</a>.</p>
 <h3 id="surfacetoken-and-nbestresult"><a class="header" href="#surfacetoken-and-nbestresult">SurfaceToken and NBestResult</a></h3>
 <p><code>SurfaceToken</code> is a value with <code>Surface</code>, <code>Start</code>, <code>End</code>, <code>ByteStart</code> and <code>ByteEnd</code>, as a <code>Token</code> has them. <code>NBestResult</code> has the tokens of a tokenization (<code>Tokens</code>) and its cost (<code>Cost</code>): the lower, the better. The tokens of each tokenization keep the bytes of their own details, not those of the others.</p>
 <h3 id="dependency"><a class="header" href="#dependency">Dependency</a></h3>
@@ -323,6 +331,55 @@ for (int i = 0; i &lt; texts.Length; i++)
 </tbody></table>
 </div>
 <p><code>LinderaNames.Of(BunsetsuRole role)</code> is the name the library gives a role, such as <code>head</code>.</p>
+<h2 id="characterfilter"><a class="header" href="#characterfilter">CharacterFilter</a></h2>
+<p>A character filter on its own. See <a href="./text_processing_pipeline.html#filters-on-their-own">Filters on Their Own</a> for a program that puts the parts together.</p>
+<div class="table-wrapper"><table><thead><tr><th>Member</th><th>What it does</th></tr></thead><tbody>
+<tr><td><code>new CharacterFilter(string kind, string? argsJson = null)</code>, <code>new CharacterFilter(string kind, IReadOnlyDictionary&lt;string, object?&gt; args)</code></td><td>Makes a filter from its name and its arguments, which are those <code>AppendCharacterFilter</code> takes</td></tr>
+<tr><td><code>Apply(string text)</code></td><td>Applies the filter to a text, and returns a <code>FilteredText</code></td></tr>
+<tr><td><code>Dispose()</code></td><td>Frees the filter</td></tr>
+</tbody></table>
+</div>
+<p>A name that is no character filter, and arguments the filter does not take, are a <code>LinderaException</code> when the filter is made.</p>
+<p>A filter does not change after it is made. One filter can be used for any number of texts, by several threads at the same time, and in several builders.</p>
+<h3 id="filteredtext"><a class="header" href="#filteredtext">FilteredText</a></h3>
+<p>What a character filter made of a text. It is a .NET value: there is nothing to dispose, and it does not need the filter.</p>
+<div class="table-wrapper"><table><thead><tr><th>Member</th><th>What it is</th></tr></thead><tbody>
+<tr><td><code>Text</code></td><td>The filtered text</td></tr>
+<tr><td><code>CorrectOffset(int offset)</code></td><td>Where an offset of <code>Text</code> is in the text before the filter, for the start of a token. Both are indexes of a .NET string, as <code>Start</code> and <code>End</code> of a token are. A negative offset is taken as 0, and one past the end as the end</td></tr>
+<tr><td><code>CorrectEndOffset(int offset)</code></td><td>The same for the end of a token</td></tr>
+</tbody></table>
+</div>
+<pre><code class="language-csharp">FilteredText filtered = normalize.Apply("㍿の本");
+// The end of 株式会社, and that of ㍿.
+int end = "株式会社".Length;
+Console.WriteLine($"{filtered.Text} {end} {filtered.CorrectEndOffset(end)}");
+</code></pre>
+<p>This prints <code>株式会社の本 4 1</code>: <code>株式会社</code> is the first four characters of the filtered text, and <code>㍿</code> the first character of the text before it. The two methods differ only for an offset between the characters the filter wrote for one character. For the offset 2, inside <code>株式会社</code>, <code>CorrectOffset</code> gives 0, the start of <code>㍿</code>, and <code>CorrectEndOffset</code> 1, its end.</p>
+<h2 id="tokenfilter"><a class="header" href="#tokenfilter">TokenFilter</a></h2>
+<p>A token filter on its own. Like a <code>CharacterFilter</code>, it does not change after it is made.</p>
+<div class="table-wrapper"><table><thead><tr><th>Member</th><th>What it does</th></tr></thead><tbody>
+<tr><td><code>new TokenFilter(string kind, string? argsJson = null)</code>, <code>new TokenFilter(string kind, IReadOnlyDictionary&lt;string, object?&gt; args)</code></td><td>Makes a filter from its name and its arguments, which are those <code>AppendTokenFilter</code> takes</td></tr>
+<tr><td><code>Apply(IReadOnlyList&lt;Token&gt; tokens, Dictionary dictionary)</code></td><td>Applies the filter to tokens, in the order of the text, and returns the filtered tokens</td></tr>
+<tr><td><code>Dispose()</code></td><td>Frees the filter</td></tr>
+</tbody></table>
+</div>
+<p>A name that is no token filter, arguments the filter does not take, and a file that cannot be read, such as the <code>model</code> of <code>japanese_dependency</code>, are a <code>LinderaException</code> when the filter is made.</p>
+<p><code>dictionary</code> is the dictionary of the tokens: the filter reads its schema, which names the details, and its name, and does not look a word up. The tokens passed in stay as they are, and the ones returned share nothing with them.</p>
+<p>The tokens are those of a tokenizer, or tokens the program makes:</p>
+<pre><code class="language-csharp">Token[] tokens =
+[
+    new("東京", 0, 2, 0) { Details = ["名詞", "固有名詞", "地域", "一般"] },
+    new("は", 2, 3, 1) { Details = ["助詞", "係助詞", "*", "*"] },
+];
+IReadOnlyList&lt;Token&gt; filtered = stopTags.Apply(tokens, dictionary);
+</code></pre>
+<p>With a <code>japanese_stop_tags</code> filter of the tag <code>助詞,係助詞</code>, this leaves <code>東京</code>. For the tokens a program makes:</p>
+<ul>
+<li>The constructor takes the surface, the start, the end and the position. The initializer can set <code>PositionLength</code> (1 unless it is set), <code>Details</code>, <code>WordId</code>, <code>IsUnknown</code> and <code>Dependency</code>.</li>
+<li>No number is negative, <code>PositionLength</code> is 1 or more, and <code>End</code> is not less than <code>Start</code>. The filters carry the offsets as they are, also when they do not fit the surface.</li>
+<li><code>ByteStart</code> and <code>ByteEnd</code> are -1, as the program does not give the offsets in UTF-8. They are -1 also in a token that a filter makes of such a token.</li>
+</ul>
+<p><code>Apply</code> throws a <code>LinderaException</code> of the kind <code>InvalidArgument</code> for a token that breaks one of these rules, or has a <code>Role</code> that is none.</p>
 
                     </main>
 

@@ -284,7 +284,7 @@ foreach (Token token in tokenizer.Tokenize(text))
 東京 2..4 bytes 4..10
 </code></pre>
 <h2 id="filters"><a class="header" href="#filters">Filters</a></h2>
-<p>Character filters and token filters are appended to the builder, by name, with their arguments as a JSON object, or without arguments:</p>
+<p>Character filters and token filters are appended to the builder, by name, with their arguments as a JSON object or as a dictionary of values, or without arguments:</p>
 <pre><code class="language-csharp">using TokenizerBuilder builder = new TokenizerBuilder()
     .SetDictionary("embedded://ipadic")
     .AppendCharacterFilter("unicode_normalize", """{"kind": "nfkc"}""")

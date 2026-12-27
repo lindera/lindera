@@ -480,12 +480,17 @@ size_t lindera_filtered_text_correct_offset(const LinderaFilteredText *filtered_
                                             size_t offset);
 LinderaOffsetCorrections
 lindera_filtered_text_corrections(const LinderaFilteredText *filtered_text);
+LinderaStatus
+lindera_filtered_text_corrections_utf16(const LinderaFilteredText *filtered_text,
+                                        const uint8_t *original, size_t original_len,
+                                        LinderaOffsetCorrections *out, LinderaError **error);
 void lindera_filtered_text_free(LinderaFilteredText *filtered_text);
 </code></pre>
 <div class="table-wrapper"><table><thead><tr><th>関数</th><th>戻り値</th></tr></thead><tbody>
 <tr><td><code>lindera_filtered_text_text</code></td><td>フィルタを適用したテキスト。オブジェクトを解放するまで有効。<code>NULL</code> には文字列なし（<code>ptr</code> が <code>NULL</code>）</td></tr>
 <tr><td><code>lindera_filtered_text_correct_offset</code></td><td>フィルタを適用した後のテキストでの位置が、適用する前のテキストのどこに当たるか。どちらも、トークンの <code>byte_start</code> と <code>byte_end</code> と同じくバイト単位。末尾より後ろの位置は、末尾として扱う。<code>NULL</code> には 0</td></tr>
 <tr><td><code>lindera_filtered_text_corrections</code></td><td>同じ対応を表にしたもの（下で説明）。オブジェクトを解放するまで有効。<code>NULL</code> には要素なし</td></tr>
+<tr><td><code>lindera_filtered_text_corrections_utf16</code></td><td>状態。<code>out</code> に、UTF-16 のコード単位の表（下で説明）を書き込む。オブジェクトを解放するまで有効</td></tr>
 </tbody></table>
 </div>
 <pre><code class="language-c">static const char kind[] = "unicode_normalize";
@@ -505,10 +510,11 @@ lindera_character_filter_apply(normalize, (const uint8_t *)text, strlen(text), &
 <div class="table-wrapper"><table><thead><tr><th><code>LinderaOffsetCorrection</code> のフィールド</th><th>型</th><th>内容</th></tr></thead><tbody>
 <tr><td><code>offset</code></td><td><code>size_t</code></td><td>フィルタを適用した後のテキストの、どの位置からこの要素を使うか</td></tr>
 <tr><td><code>start</code></td><td><code>size_t</code></td><td>そこからトークンが始まるときに、適用する前のテキストで当たる位置</td></tr>
-<tr><td><code>end</code></td><td><code>size_t</code></td><td>そこでトークンが終わるときに、適用する前のテキストで当たる位置。バイト単位では、いつも <code>start</code> と同じ</td></tr>
+<tr><td><code>end</code></td><td><code>size_t</code></td><td>そこでトークンが終わるときに、適用する前のテキストで当たる位置。バイト単位では、いつも <code>start</code> と同じ。UTF-16 では、<code>start</code> より大きいことがある</td></tr>
 </tbody></table>
 </div>
 <p>ある位置には、<code>offset</code> がその位置以下の要素のうち、最後のものを使います。直した位置は、<code>start</code> に、位置と <code>offset</code> の差を足したものです。末尾より後ろの位置は、先に末尾に置き換えてください。</p>
+<p><code>lindera_filtered_text_corrections_utf16</code> は、文字列を UTF-16 で数えるプログラムのための表を渡します。<code>original</code> は、フィルタを適用する前のテキストです。オブジェクトはこのテキストを持っていないので、渡す必要があります。UTF-16 では文字の途中を指せません。そのため、フィルタが 1 文字を複数の文字に置き換えたところでは、その文字の間から始まるトークンの始まりを元の文字の始まりに（<code>start</code>）、終わりを元の文字の終わりに（<code>end</code> に差を足したもの）動かします。</p>
 <h2 id="linderatokenfilter"><a class="header" href="#linderatokenfilter">LinderaTokenFilter</a></h2>
 <p>単独で使えるトークンフィルタです。<code>LinderaCharacterFilter</code> と同じく、作った後に変わりません。</p>
 <pre><code class="language-c">LinderaStatus lindera_token_filter_new(const uint8_t *kind, size_t kind_len,
@@ -548,6 +554,26 @@ token.details_len = 4;
 /* トークンと文字列は、呼び出しから戻るまで残しておく */
 lindera_token_filter_apply(filter, &amp;token, 1, dictionary, &amp;result, &amp;tokens, &amp;error);
 </code></pre>
+<h3 id="utf-16-での位置"><a class="header" href="#utf-16-での位置">UTF-16 での位置</a></h3>
+<p>ほかの言語のバインディングのように、文字列を UTF-16 で数えるプログラムは、トークンの UTF-16 での位置を、バイト単位の位置と並べて渡します。</p>
+<pre><code class="language-c">#define LINDERA_NO_OFFSET ~(size_t)0
+
+typedef struct LinderaUtf16Range { size_t start; size_t end; } LinderaUtf16Range;
+typedef struct LinderaUtf16Tokens {
+    LinderaTokens tokens;
+    const LinderaUtf16Range *ranges;
+} LinderaUtf16Tokens;
+
+LinderaStatus lindera_token_filter_apply_utf16(const LinderaTokenFilter *filter,
+                                               const LinderaToken *tokens,
+                                               const LinderaUtf16Range *ranges, size_t tokens_len,
+                                               const LinderaDictionary *dictionary,
+                                               LinderaResult **out_result,
+                                               LinderaUtf16Tokens *out_tokens,
+                                               LinderaError **error);
+</code></pre>
+<p><code>ranges</code> は、各トークンの位置の配列（<code>tokens_len</code> 個）です。<code>out_tokens-&gt;ranges</code> には、結果の各トークンの位置が入ります。フィルタの結果は <code>lindera_token_filter_apply</code> と同じで、トークンはどちらの位置も持ち続けます。</p>
+<p>プログラムが作ったトークンには、バイト単位の位置がなくてもかまいません。<code>byte_start</code> と <code>byte_end</code> を <code>LINDERA_NO_OFFSET</code> にすると、フィルタは UTF-16 での位置を比べます。そのトークンからフィルタが作ったトークンも、バイト単位の位置を持ちません。上の <code>byte_end</code> の規則は、<code>LinderaUtf16Range</code> の <code>end</code> にも当てはまります。</p>
 <h2 id="構造体の配置"><a class="header" href="#構造体の配置">構造体の配置</a></h2>
 <p>ヘッダーの構造体の配置は固定で、バイナリインターフェースの一部です。ほかの言語のプログラムは、これらをオフセットで読みます。配置が変わると、<code>LINDERA_ABI_VERSION</code> が変わります。64 ビットのシステムでの大きさは、次のとおりです。</p>
 <div class="table-wrapper"><table><thead><tr><th>構造体</th><th>バイト</th></tr></thead><tbody>
@@ -556,6 +582,8 @@ lindera_token_filter_apply(filter, &amp;token, 1, dictionary, &amp;result, &amp;
 <tr><td><code>LinderaTokenDependency</code></td><td>24</td></tr>
 <tr><td><code>LinderaOffsetCorrection</code></td><td>24</td></tr>
 <tr><td><code>LinderaOffsetCorrections</code></td><td>16</td></tr>
+<tr><td><code>LinderaUtf16Range</code></td><td>16</td></tr>
+<tr><td><code>LinderaUtf16Tokens</code></td><td>40</td></tr>
 <tr><td><code>LinderaTokens</code>、<code>LinderaSurface</code>、<code>LinderaSurfaces</code></td><td>32</td></tr>
 <tr><td><code>LinderaNbestResult</code></td><td>40</td></tr>
 <tr><td><code>LinderaNbest</code>、<code>LinderaTokensBatch</code>、<code>LinderaSurfacesBatch</code>、<code>LinderaNbestBatch</code></td><td>16</td></tr>

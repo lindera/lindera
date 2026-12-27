@@ -189,7 +189,7 @@
 <li><strong>N-best と一括のトークナイズ</strong>: テキストの上位 N 個のトークナイズと、複数のテキストを 1 回の呼び出しでライブラリのスレッドに任せるトークナイズ</li>
 <li><strong>辞書管理</strong>: 辞書とユーザー辞書をソースファイルからビルドし、辞書のメタデータとスキーマを読む</li>
 <li><strong>学習</strong>: アノテーション付きコーパスから辞書を学習する。設定は <code>lindera dictionary train</code> と同じ。係り受けのモデルの区切りと解析器も学習する</li>
-<li><strong>テキスト処理パイプライン</strong>: 文字フィルタとトークンフィルタを組み合わせる。引数は JSON で渡す</li>
+<li><strong>テキスト処理パイプライン</strong>: 文字フィルタとトークンフィルタを組み合わせる。引数は .NET の値か JSON で渡す。フィルタを単独で適用することもできる</li>
 <li><strong>係り受け解析</strong>: トークンフィルタ <code>japanese_dependency</code> が、各トークンの文節と係り先を書き込む</li>
 <li><strong>.NET の値としてのトークン</strong>: トークナイズの結果はオブジェクトのリストで返り、破棄するものがない。位置は .NET の文字列の添字で引ける</li>
 <li><strong>スレッドでの並列処理</strong>: 複数のスレッドが、1 つのトークナイザーで同時にトークナイズできる</li>
@@ -201,8 +201,8 @@
 <p>パッケージは .NET 10 を対象にし、.NET 10 以降で動きます。</p>
 <h2 id="パッケージの仕組み"><a class="header" href="#パッケージの仕組み">パッケージの仕組み</a></h2>
 <h3 id="寿命"><a class="header" href="#寿命">寿命</a></h3>
-<p><code>Tokenizer</code>、<code>TokenizerBuilder</code>、<code>Dictionary</code>、<code>UserDictionary</code>、<code>Metadata</code>、<code>Schema</code> はライブラリのメモリを持ち、<code>Dispose</code> がそれを解放します。<code>using</code> を使うと、スコープの終わりで破棄されます。破棄しなかったものはガベージコレクターが見つけたときに解放されますが、ガベージコレクターにはライブラリのメモリが見えないので、たくさん作るプログラムは破棄してください。<code>Dispose</code> の後の呼び出しは <code>ObjectDisposedException</code> を投げ、2 回目の <code>Dispose</code> は何もしません。</p>
-<p>結果のトークンは .NET の値です。ライブラリの結果は <code>Tokenize</code> が戻る前に解放されます。トークンの詳細（<code>Details</code>）は、最初に読まれたときに文字列になります。それまでのあいだ、トークンはそのテキストのトークンのバイト列を持ちます。このバイト列は、1 回の呼び出しのトークンで共有します。</p>
+<p><code>Tokenizer</code>、<code>TokenizerBuilder</code>、<code>CharacterFilter</code>、<code>TokenFilter</code>、<code>Dictionary</code>、<code>UserDictionary</code>、<code>Metadata</code>、<code>Schema</code> はライブラリのメモリを持ち、<code>Dispose</code> がそれを解放します。<code>using</code> を使うと、スコープの終わりで破棄されます。破棄しなかったものはガベージコレクターが見つけたときに解放されますが、ガベージコレクターにはライブラリのメモリが見えないので、たくさん作るプログラムは破棄してください。<code>Dispose</code> の後の呼び出しは <code>ObjectDisposedException</code> を投げ、2 回目の <code>Dispose</code> は何もしません。</p>
+<p>結果のトークンは .NET の値です。文字フィルタが返す <code>FilteredText</code> も同じです。ライブラリの結果は <code>Tokenize</code> が戻る前に解放されます。トークンの詳細（<code>Details</code>）は、最初に読まれたときに文字列になります。それまでのあいだ、トークンはそのテキストのトークンのバイト列を持ちます。このバイト列は、1 回の呼び出しのトークンで共有します。</p>
 <h3 id="位置"><a class="header" href="#位置">位置</a></h3>
 <p>トークンの <code>Start</code> と <code>End</code> は .NET の文字列の添字（UTF-16 のコード単位）で、<code>ByteStart</code> と <code>ByteEnd</code> は、ライブラリが返す UTF-8 での位置です。<code>text[token.Start..token.End]</code> は、トークナイズしたテキストの中でのトークンの範囲です。フィルタが表層を書き換えない限り（小文字化、正規化、読みなど）、表層と一致します。文字フィルタが範囲を置き換えると、位置が文字の途中を指すことがあります。そのときは、始まりをその文字の先頭に、終わりをその文字の末尾に動かします。</p>
 <h3 id="エラー"><a class="header" href="#エラー">エラー</a></h3>
@@ -232,7 +232,7 @@ catch (LinderaException e) when (e.Kind == LinderaErrorKind.IO)
 <h3 id="スレッド"><a class="header" href="#スレッド">スレッド</a></h3>
 <p>複数のスレッドが 1 つの <code>Tokenizer</code> で同時にトークナイズでき、呼び出しは並列に進みます。ライブラリのトークナイザーは一度に 1 つの呼び出しにしか応えないので、<code>Tokenizer</code> は、辞書を共有する複製を持ちます。空いている複製が無いときに 1 つ作り、その数はプロセッサーの数（トークナイザーを作ったときの <code>Environment.ProcessorCount</code>）までです。それを超える呼び出しは、複製が空くのを待ちます。トークナイザーを破棄したときに動いている呼び出しは最後まで進み、複製を待っている呼び出しは <code>ObjectDisposedException</code> を投げます。</p>
 <p>複数のテキストを 1 回の呼び出しでトークナイズするメソッド（<code>TokenizeBatch</code> など）は、ライブラリのスレッドで動きます。そのスレッドを持ち続ける最初のライブラリのトークナイザーの上で動くので、1 つのトークナイザーの一括の呼び出しは順番に進みます。</p>
-<p>1 つの <code>Dictionary</code>、1 つの <code>UserDictionary</code>、1 つの <code>Schema</code> は、複数のスレッドから同時に使えます。<code>TokenizerBuilder</code> と <code>Metadata</code> も共有でき、その呼び出しは順番に進みます。<code>Mode</code> と <code>Penalty</code> は値で、ライブラリのものを何も持ちません。</p>
+<p>1 つの <code>Dictionary</code>、1 つの <code>UserDictionary</code>、1 つの <code>Schema</code>、1 つの <code>CharacterFilter</code>、1 つの <code>TokenFilter</code> は、複数のスレッドから同時に使えます。<code>TokenizerBuilder</code> と <code>Metadata</code> も共有でき、その呼び出しは順番に進みます。<code>Mode</code> と <code>Penalty</code> は値で、ライブラリのものを何も持ちません。</p>
 <h3 id="版"><a class="header" href="#版">版</a></h3>
 <p><code>LinderaLibrary.PackageVersion</code> はパッケージの版、<code>LinderaLibrary.Version</code> はプログラムが使うライブラリの版です。ライブラリのオブジェクトを作る最初の呼び出しで、ライブラリがパッケージの前提のインターフェースを持ち、パッケージより古くないことを確かめます。そうでなければ、種類 <code>IncompatibleLibrary</code> の <code>LinderaException</code> を投げます。</p>
 <p><code>LinderaLibrary.HasFeature</code> は、ライブラリがある feature（<code>"train"</code>、<code>"dependency"</code>、<code>"embed-ipadic"</code> など）付きでビルドされたかを返します。</p>

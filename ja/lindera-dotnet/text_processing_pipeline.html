@@ -192,11 +192,11 @@
 </blockquote>
 <h2 id="フィルタの追加"><a class="header" href="#フィルタの追加">フィルタの追加</a></h2>
 <div class="table-wrapper"><table><thead><tr><th><code>TokenizerBuilder</code> のメソッド</th><th>すること</th></tr></thead><tbody>
-<tr><td><code>AppendCharacterFilter(string kind, string? argsJson = null)</code></td><td>文字フィルタを足す</td></tr>
-<tr><td><code>AppendTokenFilter(string kind, string? argsJson = null)</code></td><td>トークンフィルタを足す</td></tr>
+<tr><td><code>AppendCharacterFilter(string kind, string? argsJson = null)</code>、<code>AppendCharacterFilter(string kind, IReadOnlyDictionary&lt;string, object?&gt; args)</code></td><td>文字フィルタを足す</td></tr>
+<tr><td><code>AppendTokenFilter(string kind, string? argsJson = null)</code>、<code>AppendTokenFilter(string kind, IReadOnlyDictionary&lt;string, object?&gt; args)</code></td><td>トークンフィルタを足す</td></tr>
 </tbody></table>
 </div>
-<p><code>kind</code> はフィルタの名前、<code>argsJson</code> は引数の JSON のオブジェクトで、引数が無ければ null です：</p>
+<p><code>kind</code> はフィルタの名前です。引数は、JSON のオブジェクトを文字列で渡すか、引数が無ければ null にします：</p>
 <pre><code class="language-csharp">using TokenizerBuilder builder = new TokenizerBuilder()
     .SetDictionary("embedded://ipadic")
     .AppendTokenFilter("japanese_stop_tags", """{"tags": ["助詞,係助詞", "助動詞"]}""");
@@ -204,18 +204,17 @@ using Tokenizer tokenizer = builder.Build();
 Console.WriteLine(string.Join(" / ", tokenizer.Tokenize("東京は晴れです").Select(t =&gt; t.Surface)));
 </code></pre>
 <p>これは <code>東京 / 晴れ</code> を表示します（<code>embedded://ipadic</code> はライブラリが埋め込んだ辞書を指します。パッケージのライブラリでは、ディレクトリのパスを渡します）。</p>
-<p>プログラムが値で持つ引数は、<code>System.Text.Json</code> で JSON にできます：</p>
-<pre><code class="language-csharp">string args = System.Text.Json.JsonSerializer.Serialize(new Dictionary&lt;string, string[]&gt;
-{
-    ["tags"] = ["助詞,係助詞", "助動詞"],
-});
-using TokenizerBuilder builder = new TokenizerBuilder()
+<p>引数は、値の辞書でも渡せます：</p>
+<pre><code class="language-csharp">using TokenizerBuilder builder = new TokenizerBuilder()
     .SetDictionary("embedded://ipadic")
-    .AppendTokenFilter("japanese_stop_tags", args);
+    .AppendTokenFilter("japanese_stop_tags", new Dictionary&lt;string, object?&gt;
+    {
+        ["tags"] = new[] { "助詞,係助詞", "助動詞" },
+    });
 </code></pre>
-<p>パッケージが .NET の値ではなく JSON の文字列を受けるのは、任意の値を JSON にするには反射が要り、トリミングと Native AOT ではそれが使えないためです。トリミングや Native AOT でビルドするプログラムは、ソース生成の <code>JsonSerializerContext</code> で JSON を作るか、文字列で書きます。</p>
+<p>値にできるのは、文字列、数、真偽値、null と、これらのリストか辞書です。<code>System.Text.Json</code> の <code>JsonElement</code> と <code>JsonNode</code> も渡せます。パッケージはこれらを反射なしで JSON にするので、トリミングや Native AOT でビルドするプログラムでも使えます。プログラムのクラスのオブジェクトなど、ほかの型の値は <code>ArgumentException</code> になります。その場合は、<code>System.Text.Json</code> で JSON にした文字列を渡してください。</p>
 <p>正しくない JSON は、その場で種類 <code>InvalidArgument</code> の <code>LinderaException</code> になります。フィルタではない名前や、フィルタが受けない引数は、<code>Build</code> がトークナイザーを作るときに失敗します。</p>
-<p><a href="./tokenizer_api.html#%E8%BE%9E%E6%9B%B8%E3%81%8B%E3%82%89%E3%81%AE%E3%83%88%E3%83%BC%E3%82%AF%E3%83%8A%E3%82%A4%E3%82%B6%E3%83%BC"><code>Tokenizer.Create</code></a> で作ったトークナイザーはフィルタを持ちません。フィルタ付きのトークナイザーはビルダーで作ります。</p>
+<p><a href="./tokenizer_api.html#%E8%BE%9E%E6%9B%B8%E3%81%8B%E3%82%89%E3%81%AE%E3%83%88%E3%83%BC%E3%82%AF%E3%83%8A%E3%82%A4%E3%82%B6%E3%83%BC"><code>Tokenizer.Create</code></a> で作ったトークナイザーはフィルタを持ちません。フィルタ付きのトークナイザーはビルダーで作ります。フィルタをオブジェクトとして作り、トークナイザーなしで適用することもできます（<a href="#%E3%83%95%E3%82%A3%E3%83%AB%E3%82%BF%E3%82%92%E5%8D%98%E7%8B%AC%E3%81%A7%E4%BD%BF%E3%81%86">フィルタを単独で使う</a>）。</p>
 <h2 id="文字フィルタ"><a class="header" href="#文字フィルタ">文字フィルタ</a></h2>
 <p>文字フィルタは、トークナイズの前にテキストを変えます。最後の列は、IPADIC で、フィルタがテキストをどう変えるかです。</p>
 <div class="table-wrapper"><table><thead><tr><th>フィルタ</th><th>引数</th><th>すること</th><th>例</th></tr></thead><tbody>
@@ -284,6 +283,65 @@ EOS
 <li><code>lowercase</code> がアルファベットを小文字にそろえる</li>
 </ol>
 <p>上のコードはパッケージのテスト（<code>lindera-dotnet/tests/Lindera.Tests/DocsExamplesTests.cs</code> の <code>The_complete_pipeline</code>）で、出力を確かめています。表のフィルタは <code>PipelineTests.cs</code> が確かめています。</p>
+<h2 id="フィルタを単独で使う"><a class="header" href="#フィルタを単独で使う">フィルタを単独で使う</a></h2>
+<p><code>CharacterFilter</code> と <code>TokenFilter</code> は、オブジェクトとしてのフィルタです。1 つずつ適用して途中の結果を見たり、フィルタの間に独自の処理を入れたりできます。同じオブジェクトをビルダーに追加することもできます。</p>
+<pre><code class="language-csharp">using Dictionary dictionary = Dictionary.Load("embedded://ipadic");
+
+using var normalize = new CharacterFilter("unicode_normalize", new Dictionary&lt;string, object?&gt; { ["kind"] = "nfkc" });
+using var baseForm = new TokenFilter("japanese_base_form");
+using var stopTags = new TokenFilter("japanese_stop_tags", new Dictionary&lt;string, object?&gt;
+{
+    ["tags"] = new[] { "助詞,連体化", "助詞,格助詞,一般", "助動詞", "記号,句点" },
+});
+</code></pre>
+<p>フィルタに無い名前と、フィルタが受け取らない引数は、トークナイザーを作るときではなく、ここで失敗します。</p>
+<pre><code class="language-csharp">// The character filter runs on the text, a tokenizer without
+// filters splits it, and the token filters run on the tokens.
+string text = "㍿リンデラの本を読んだ。";
+FilteredText filtered = normalize.Apply(text);
+using Tokenizer tokenizer = Tokenizer.Create(dictionary);
+IReadOnlyList&lt;Token&gt; tokens = tokenizer.Tokenize(filtered.Text);
+tokens = baseForm.Apply(tokens, dictionary);
+tokens = stopTags.Apply(tokens, dictionary);
+
+// The offsets of the tokens are those of the filtered text.
+foreach (Token token in tokens)
+{
+    int start = filtered.CorrectOffset(token.Start);
+    int end = filtered.CorrectEndOffset(token.End);
+    Console.WriteLine($"{token.Surface}\t{start}-{end}\t{text[start..end]}");
+}
+</code></pre>
+<p>期待される出力：</p>
+<pre><code class="language-text">株式会社	0-1	㍿
+リンデラ	1-5	リンデラ
+本	6-7	本
+読む	8-10	読ん
+</code></pre>
+<p>トークンの位置は、フィルタを適用したテキストでの位置です。<code>㍿</code> が <code>株式会社</code> に変わっているので、フィルタを適用する前のテキストでの位置に直します。トークンの始まりは <code>CorrectOffset</code>、終わりは <code>CorrectEndOffset</code> で直します。位置は、トークンフィルタを適用した後に直してください。文字フィルタが複数あるときは、最後に適用したものから順に直します。</p>
+<p><code>TokenFilter.Apply</code> には、トークンの辞書を渡します。フィルタが、詳細情報のフィールドの名前を決めるスキーマを読むためです。<code>Apply</code> は新しいトークンを返し、渡したトークンは変わりません。</p>
+<p>同じオブジェクトをトークナイザーで使います：</p>
+<pre><code class="language-csharp">// The tokenizer corrects the offsets itself.
+using TokenizerBuilder builder = new TokenizerBuilder()
+    .SetDictionary(dictionary)
+    .AppendCharacterFilter(normalize)
+    .AppendTokenFilter(baseForm)
+    .AppendTokenFilter(stopTags);
+using Tokenizer analyzer = builder.Build();
+foreach (Token token in analyzer.Tokenize(text))
+{
+    Console.WriteLine($"{token.Surface}\t{token.Start}-{token.End}");
+}
+</code></pre>
+<p>期待される出力：</p>
+<pre><code class="language-text">株式会社	0-1
+リンデラ	1-5
+本	6-7
+読む	8-10
+</code></pre>
+<p>ビルダーは、オブジェクトを、名前で指定するフィルタと並べて受け取ります。トークナイザーは追加した順にフィルタを適用し、位置も直すので、同じトークンが得られます。</p>
+<p>1 つのフィルタは、何度でも、同時に複数のスレッドからも、複数のビルダーでも使えます。ビルダーとトークナイザーは、渡されたフィルタや辞書をその後は必要としないので、先に破棄してもかまいません。</p>
+<p>上のコードはパッケージのテスト（<code>DocsExamplesTests.cs</code> の <code>Filters_on_their_own</code>）で、出力を確かめています。</p>
 
                     </main>
 

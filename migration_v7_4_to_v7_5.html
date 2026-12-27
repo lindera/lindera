@@ -190,6 +190,8 @@
 <tr><td><strong><code>Token::toArray()</code> of PHP has the key <code>position_length</code></strong></td><td>PHP code that compares the whole array, or that writes it where only the known keys are allowed</td><td>Expect the key, or remove it from the array</td></tr>
 <tr><td><strong><code>LinderaToken</code> of the C API has the field <code>position_length</code></strong>, and <code>LINDERA_ABI_VERSION</code> is 2</td><td>Programs that use <code>lindera.h</code>, and programs in other languages that read the struct by its offsets</td><td>Compile the program again with the header of v7.5; use the <a href="#c">new offsets</a></td></tr>
 <tr><td><strong><code>Token</code> of Go has the field <code>PositionLength</code></strong></td><td>Go code that writes a <code>Token</code> without the names of the fields, or that compares whole tokens with ones it made</td><td>Name the fields (<code>lindera.Token{Surface: "東京"}</code>), and set the new one, which is 1 for most tokens</td></tr>
+<tr><td><strong><code>Token</code> of .NET has the property <code>PositionLength</code></strong></td><td>.NET code that writes whole tokens, for example as JSON, where only the known properties are allowed, or that compares what it wrote</td><td>Expect the property, or leave it out</td></tr>
+<tr><td><strong><code>AppendCharacterFilter</code> and <code>AppendTokenFilter</code> of .NET also take the arguments as values</strong></td><td>F# code, and C# code that is compiled as C# 12 or older, that passes the literal <code>null</code> as the arguments</td><td>Leave the argument out</td></tr>
 <tr><td><strong>A list of filters without a value takes the filters a program appends</strong></td><td>A program that reads a configuration file with <code>character_filters:</code> or <code>token_filters:</code> and nothing after it, and appends filters to that builder by name</td><td>Remove the calls that append the filters, if the tokens are to stay as they were</td></tr>
 </tbody></table>
 </div>
@@ -290,6 +292,11 @@
 </ul>
 <p>The module calls new functions of the C API, so it needs the library of v7.5, as every version of the module needs the library of its own version.</p>
 <p>See <a href="./lindera-go/text_processing_pipeline.html#filters-on-their-own">Filters on Their Own</a> for the new objects.</p>
+<h2 id="net"><a class="header" href="#net">.NET</a></h2>
+<p><code>Token</code> has the property <code>PositionLength</code> (<a href="https://github.com/lindera/lindera/issues/1707">#1707</a>): the number of positions the token spans, which is more than 1 for a token that a token filter made of several. A serializer that writes all the properties of a token, such as <code>System.Text.Json</code>, writes it too.</p>
+<p><code>AppendCharacterFilter</code> and <code>AppendTokenFilter</code> also take the arguments of a filter as a dictionary of values, and <code>SetSpacePenalty</code> takes the left-space penalty as a value. The methods that take JSON work as before, except for one form in F# and in C# 12 and older: <code>AppendTokenFilter("lowercase", null)</code> does not compile any more, as the <code>null</code> could be either kind of arguments. Write <code>AppendTokenFilter("lowercase")</code>. C# 13 and later, which .NET 10 uses unless a project sets <code>LangVersion</code>, takes the <code>null</code> as the JSON.</p>
+<p>The package calls new functions of the C API. A program that uses a library of its own (<code>LINDERA_LIBRARY_FILE</code>) needs the library of v7.5, as every version of the package needs a library that is not older.</p>
+<p>See <a href="./lindera-dotnet/text_processing_pipeline.html#filters-on-their-own">Filters on Their Own</a> for the new objects.</p>
 <h2 id="a-list-of-filters-without-a-value"><a class="header" href="#a-list-of-filters-without-a-value">A list of filters without a value</a></h2>
 <p>In a configuration file, a key without a value is <code>null</code> in YAML:</p>
 <pre><code class="language-yaml">segmenter:

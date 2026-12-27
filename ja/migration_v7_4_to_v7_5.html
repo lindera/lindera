@@ -190,6 +190,8 @@
 <tr><td><strong>PHP の <code>Token::toArray()</code> に、キー <code>position_length</code> が増えた</strong></td><td>配列の全体を比べる PHP のコードや、決まったキーしか受け取らないところに配列を書き出すコード</td><td>このキーがあるものとして扱うか、配列から取り除く</td></tr>
 <tr><td><strong>C の API の <code>LinderaToken</code> に、フィールド <code>position_length</code> が増えた</strong>。<code>LINDERA_ABI_VERSION</code> は 2 になった</td><td><code>lindera.h</code> を使うプログラムと、この構造体をオフセットで読むほかの言語のプログラム</td><td>v7.5 のヘッダーでコンパイルし直す。オフセットは<a href="#c">新しい値</a>を使う</td></tr>
 <tr><td><strong>Go の <code>Token</code> に、フィールド <code>PositionLength</code> が増えた</strong></td><td>フィールド名を書かずに <code>Token</code> を作る Go のコードや、自分で作ったトークンと全体を比べるコード</td><td>フィールド名を書き（<code>lindera.Token{Surface: "東京"}</code>）、新しいフィールドにも値を入れる。ほとんどのトークンで 1</td></tr>
+<tr><td><strong>.NET の <code>Token</code> に、プロパティ <code>PositionLength</code> が増えた</strong></td><td>決まったプロパティしか受け取らないところに、トークンの全体を JSON などで書き出す .NET のコードや、書き出したものを比べるコード</td><td>このプロパティがあるものとして扱うか、書き出さない</td></tr>
+<tr><td><strong>.NET の <code>AppendCharacterFilter</code> と <code>AppendTokenFilter</code> が、引数を値でも受け取る</strong></td><td>引数に <code>null</code> をそのまま書いている F# のコードと、C# 12 以前としてコンパイルする C# のコード</td><td>引数を省く</td></tr>
 <tr><td><strong>値の無いフィルターのリストにも、プログラムがフィルターを追加できる</strong></td><td><code>character_filters:</code> や <code>token_filters:</code> の後に何も書いていない設定ファイルを読み込み、そのビルダーに名前でフィルターを追加するプログラム</td><td>トークンをこれまでと同じにするなら、フィルターを追加する呼び出しを消す</td></tr>
 </tbody></table>
 </div>
@@ -290,6 +292,11 @@
 </ul>
 <p>モジュールは C の API の新しい関数を呼び出すので、v7.5 のライブラリが必要です。どのバージョンのモジュールも、同じバージョンのライブラリと組み合わせて使います。</p>
 <p>新しいオブジェクトについては、<a href="./lindera-go/text_processing_pipeline.html#%E3%83%95%E3%82%A3%E3%83%AB%E3%82%BF%E3%82%92%E5%8D%98%E7%8B%AC%E3%81%A7%E4%BD%BF%E3%81%86">フィルタを単独で使う</a>を見てください。</p>
+<h2 id="net"><a class="header" href="#net">.NET</a></h2>
+<p><code>Token</code> に、プロパティ <code>PositionLength</code> が加わりました（<a href="https://github.com/lindera/lindera/issues/1707">#1707</a>）。トークンが占める位置の数で、トークンフィルターが複数のトークンから作ったトークンでは 2 以上になります。<code>System.Text.Json</code> のように、トークンのプロパティをすべて書き出すシリアライザーは、これも書き出します。</p>
+<p><code>AppendCharacterFilter</code> と <code>AppendTokenFilter</code> は、フィルターの引数を値の辞書でも受け取り、<code>SetSpacePenalty</code> は、左の空白のペナルティーを値で受け取ります。JSON を受け取るメソッドは、1 つの書き方を除いて、これまでどおり動きます。F# と C# 12 以前では、<code>AppendTokenFilter("lowercase", null)</code> をコンパイルできなくなります。<code>null</code> がどちらの引数なのか決まらないためです。<code>AppendTokenFilter("lowercase")</code> と書いてください。C# 13 以降では、<code>null</code> を JSON として扱います。プロジェクトで <code>LangVersion</code> を設定していなければ、.NET 10 は C# 13 以降を使います。</p>
+<p>パッケージは C の API の新しい関数を呼び出します。自前のライブラリ（<code>LINDERA_LIBRARY_FILE</code>）を使うプログラムには、v7.5 のライブラリが必要です。どのバージョンのパッケージも、それより古くないライブラリと組み合わせて使います。</p>
+<p>新しいオブジェクトについては、<a href="./lindera-dotnet/text_processing_pipeline.html#%E3%83%95%E3%82%A3%E3%83%AB%E3%82%BF%E3%82%92%E5%8D%98%E7%8B%AC%E3%81%A7%E4%BD%BF%E3%81%86">フィルタを単独で使う</a>を見てください。</p>
 <h2 id="値の無いフィルターのリスト"><a class="header" href="#値の無いフィルターのリスト">値の無いフィルターのリスト</a></h2>
 <p>設定ファイルの値の無いキーは、YAML では <code>null</code> です。</p>
 <pre><code class="language-yaml">segmenter:

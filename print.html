@@ -6948,12 +6948,17 @@ size_t lindera_filtered_text_correct_offset(const LinderaFilteredText *filtered_
                                             size_t offset);
 LinderaOffsetCorrections
 lindera_filtered_text_corrections(const LinderaFilteredText *filtered_text);
+LinderaStatus
+lindera_filtered_text_corrections_utf16(const LinderaFilteredText *filtered_text,
+                                        const uint8_t *original, size_t original_len,
+                                        LinderaOffsetCorrections *out, LinderaError **error);
 void lindera_filtered_text_free(LinderaFilteredText *filtered_text);
 </code></pre>
 <div class="table-wrapper"><table><thead><tr><th>Function</th><th>Returns</th></tr></thead><tbody>
 <tr><td><code>lindera_filtered_text_text</code></td><td>The filtered text, valid until the object is freed; no string (<code>ptr</code> is <code>NULL</code>) for <code>NULL</code></td></tr>
 <tr><td><code>lindera_filtered_text_correct_offset</code></td><td>Where an offset of the filtered text is in the text before the filter. Both are in bytes, as <code>byte_start</code> and <code>byte_end</code> of a token are. An offset past the end is taken as the end. 0 for <code>NULL</code></td></tr>
 <tr><td><code>lindera_filtered_text_corrections</code></td><td>The same corrections as a table (below), valid until the object is freed; no entry for <code>NULL</code></td></tr>
+<tr><td><code>lindera_filtered_text_corrections_utf16</code></td><td>A status, and in <code>out</code> the table in code units of UTF-16 (below), valid until the object is freed</td></tr>
 </tbody></table>
 </div>
 <pre><code class="language-c">static const char kind[] = "unicode_normalize";
@@ -6973,10 +6978,11 @@ lindera_character_filter_apply(normalize, (const uint8_t *)text, strlen(text), &
 <div class="table-wrapper"><table><thead><tr><th>Field of <code>LinderaOffsetCorrection</code></th><th>Type</th><th>What it is</th></tr></thead><tbody>
 <tr><td><code>offset</code></td><td><code>size_t</code></td><td>From which offset of the filtered text on the entry applies</td></tr>
 <tr><td><code>start</code></td><td><code>size_t</code></td><td>That offset in the text before the filter, when a token starts there</td></tr>
-<tr><td><code>end</code></td><td><code>size_t</code></td><td>The same, when a token ends there. In bytes it is always <code>start</code></td></tr>
+<tr><td><code>end</code></td><td><code>size_t</code></td><td>The same, when a token ends there. In bytes it is always <code>start</code>; in UTF-16 it can be more</td></tr>
 </tbody></table>
 </div>
 <p>An offset belongs to the last entry whose <code>offset</code> is not greater, and is corrected to <code>start</code> plus the difference of the two. Take an offset past the end of the filtered text as the end first.</p>
+<p><code>lindera_filtered_text_corrections_utf16</code> gives the table for a program whose strings count UTF-16. <code>original</code> is the text the filter was applied to, which the object does not keep. UTF-16 cannot point inside a character, so where the filter replaced a character by several, a start between these is moved to the start of the character (<code>start</code>), and an end to its end (<code>end</code> plus the difference).</p>
 <h2 id="linderatokenfilter"><a class="header" href="#linderatokenfilter">LinderaTokenFilter</a></h2>
 <p>A token filter on its own. Like a <code>LinderaCharacterFilter</code>, it does not change after it is made.</p>
 <pre><code class="language-c">LinderaStatus lindera_token_filter_new(const uint8_t *kind, size_t kind_len,
@@ -7016,6 +7022,26 @@ token.details_len = 4;
 /* The token and the strings live until the call returns. */
 lindera_token_filter_apply(filter, &amp;token, 1, dictionary, &amp;result, &amp;tokens, &amp;error);
 </code></pre>
+<h3 id="offsets-in-utf-16"><a class="header" href="#offsets-in-utf-16">Offsets in UTF-16</a></h3>
+<p>A program whose strings count UTF-16, such as a binding for another language, passes the offsets of the tokens in UTF-16 next to those in bytes:</p>
+<pre><code class="language-c">#define LINDERA_NO_OFFSET ~(size_t)0
+
+typedef struct LinderaUtf16Range { size_t start; size_t end; } LinderaUtf16Range;
+typedef struct LinderaUtf16Tokens {
+    LinderaTokens tokens;
+    const LinderaUtf16Range *ranges;
+} LinderaUtf16Tokens;
+
+LinderaStatus lindera_token_filter_apply_utf16(const LinderaTokenFilter *filter,
+                                               const LinderaToken *tokens,
+                                               const LinderaUtf16Range *ranges, size_t tokens_len,
+                                               const LinderaDictionary *dictionary,
+                                               LinderaResult **out_result,
+                                               LinderaUtf16Tokens *out_tokens,
+                                               LinderaError **error);
+</code></pre>
+<p><code>ranges</code> has the offsets of each token, <code>tokens_len</code> of them, and <code>out_tokens-&gt;ranges</code> those of each filtered token. The filter gives what <code>lindera_token_filter_apply</code> gives, and a token keeps both kinds of offsets.</p>
+<p>A token the program made may have no offsets in bytes: its <code>byte_start</code> and its <code>byte_end</code> are <code>LINDERA_NO_OFFSET</code>. The filters then compare its offsets in UTF-16. A filtered token that was made of such a token has no offsets in bytes either. The rule for <code>byte_end</code> above holds for the <code>end</code> of a range too.</p>
 <h2 id="the-layout-of-the-structs"><a class="header" href="#the-layout-of-the-structs">The layout of the structs</a></h2>
 <p>The structs of the header have a fixed layout, which is part of the binary interface: a program in another language reads them by their offsets. A change of a layout changes <code>LINDERA_ABI_VERSION</code>. On a 64-bit system their sizes are:</p>
 <div class="table-wrapper"><table><thead><tr><th>Struct</th><th>Bytes</th></tr></thead><tbody>
@@ -7024,6 +7050,8 @@ lindera_token_filter_apply(filter, &amp;token, 1, dictionary, &amp;result, &amp;
 <tr><td><code>LinderaTokenDependency</code></td><td>24</td></tr>
 <tr><td><code>LinderaOffsetCorrection</code></td><td>24</td></tr>
 <tr><td><code>LinderaOffsetCorrections</code></td><td>16</td></tr>
+<tr><td><code>LinderaUtf16Range</code></td><td>16</td></tr>
+<tr><td><code>LinderaUtf16Tokens</code></td><td>40</td></tr>
 <tr><td><code>LinderaTokens</code>, <code>LinderaSurface</code>, <code>LinderaSurfaces</code></td><td>32</td></tr>
 <tr><td><code>LinderaNbestResult</code></td><td>40</td></tr>
 <tr><td><code>LinderaNbest</code>, <code>LinderaTokensBatch</code>, <code>LinderaSurfacesBatch</code>, <code>LinderaNbestBatch</code></td><td>16</td></tr>
@@ -9650,7 +9678,7 @@ The binding is experimental, as the C API it calls is (<a href="./lindera-c.html
 <li><strong>N-best results and batches</strong>: The N best tokenizations of a text, and several texts in one call, on threads of the library</li>
 <li><strong>Dictionary management</strong>: Build a dictionary and a user dictionary from their source files, and read the metadata and the schema of a dictionary</li>
 <li><strong>Training</strong>: Train a dictionary from an annotated corpus, with the settings of <code>lindera dictionary train</code>, and the chunker and the parser of a dependency model</li>
-<li><strong>Text processing pipeline</strong>: Compose character filters and token filters, with their arguments as JSON</li>
+<li><strong>Text processing pipeline</strong>: Compose character filters and token filters, with their arguments as .NET values or as JSON; they can also be applied on their own</li>
 <li><strong>Dependency analysis</strong>: The token filter <code>japanese_dependency</code> writes the bunsetsu of each token and what it depends on</li>
 <li><strong>Tokens as .NET values</strong>: A tokenization returns a list of objects, with nothing to dispose, and offsets that index the .NET string</li>
 <li><strong>Threads in parallel</strong>: Threads tokenize with one tokenizer at the same time</li>
@@ -9662,8 +9690,8 @@ The binding is experimental, as the C API it calls is (<a href="./lindera-c.html
 <p>The package targets .NET 10, and runs on .NET 10 and later.</p>
 <h2 id="how-the-package-works-1"><a class="header" href="#how-the-package-works-1">How the package works</a></h2>
 <h3 id="lifetimes-1"><a class="header" href="#lifetimes-1">Lifetimes</a></h3>
-<p>A <code>Tokenizer</code>, a <code>TokenizerBuilder</code>, a <code>Dictionary</code>, a <code>UserDictionary</code>, a <code>Metadata</code> and a <code>Schema</code> hold memory of the library, which <code>Dispose</code> frees; <code>using</code> disposes them at the end of a scope. One that is not disposed is freed when the garbage collector finds it, but the garbage collector does not see the memory of the library, so a program that makes many of them disposes them. A call after <code>Dispose</code> throws <code>ObjectDisposedException</code>, and a second <code>Dispose</code> does nothing.</p>
-<p>The tokens of a result are .NET values: the result of the library is freed before <code>Tokenize</code> returns. The details of a token (<code>Details</code>) are made strings when they are first read; until then the token keeps the bytes of the tokens of its text, which the tokens of one call share.</p>
+<p>A <code>Tokenizer</code>, a <code>TokenizerBuilder</code>, a <code>CharacterFilter</code>, a <code>TokenFilter</code>, a <code>Dictionary</code>, a <code>UserDictionary</code>, a <code>Metadata</code> and a <code>Schema</code> hold memory of the library, which <code>Dispose</code> frees; <code>using</code> disposes them at the end of a scope. One that is not disposed is freed when the garbage collector finds it, but the garbage collector does not see the memory of the library, so a program that makes many of them disposes them. A call after <code>Dispose</code> throws <code>ObjectDisposedException</code>, and a second <code>Dispose</code> does nothing.</p>
+<p>The tokens of a result are .NET values, and so is the <code>FilteredText</code> a character filter gives: the result of the library is freed before <code>Tokenize</code> returns. The details of a token (<code>Details</code>) are made strings when they are first read; until then the token keeps the bytes of the tokens of its text, which the tokens of one call share.</p>
 <h3 id="offsets"><a class="header" href="#offsets">Offsets</a></h3>
 <p><code>Start</code> and <code>End</code> of a token are indexes of the .NET string (UTF-16 code units), and <code>ByteStart</code> and <code>ByteEnd</code> the offsets in its UTF-8, as the library gives them. <code>text[token.Start..token.End]</code> is the range of the token in the text that was tokenized, which is its surface unless a filter rewrote the surface (lowercase, normalization, readings). A character filter that replaced a range can make an offset fall inside a character: the start is then moved to the start of that character, and the end to its end.</p>
 <h3 id="errors-4"><a class="header" href="#errors-4">Errors</a></h3>
@@ -9693,7 +9721,7 @@ catch (LinderaException e) when (e.Kind == LinderaErrorKind.IO)
 <h3 id="threads-1"><a class="header" href="#threads-1">Threads</a></h3>
 <p>Threads may tokenize with one <code>Tokenizer</code> at the same time, and their calls run in parallel. A tokenizer of the library serves one call at a time, so the <code>Tokenizer</code> keeps copies of it, which share the dictionary: it makes one when a call finds none free, up to the number of processors (<code>Environment.ProcessorCount</code> when the tokenizer was made), and a call beyond that waits for a copy. A call that runs when the tokenizer is disposed finishes; a call that waits for a copy throws <code>ObjectDisposedException</code>.</p>
 <p>The methods that tokenize several texts in one call (<code>TokenizeBatch</code> and the like) run on threads of the library, on the first tokenizer of the library, which keeps those threads, so the batches of one tokenizer take turns.</p>
-<p>Threads may use one <code>Dictionary</code>, one <code>UserDictionary</code> and one <code>Schema</code> at the same time, and share a <code>TokenizerBuilder</code> and a <code>Metadata</code>, whose calls take turns. A <code>Mode</code> and a <code>Penalty</code> are values, which hold nothing of the library.</p>
+<p>Threads may use one <code>Dictionary</code>, one <code>UserDictionary</code>, one <code>Schema</code>, one <code>CharacterFilter</code> and one <code>TokenFilter</code> at the same time, and share a <code>TokenizerBuilder</code> and a <code>Metadata</code>, whose calls take turns. A <code>Mode</code> and a <code>Penalty</code> are values, which hold nothing of the library.</p>
 <h3 id="versions-2"><a class="header" href="#versions-2">Versions</a></h3>
 <p><code>LinderaLibrary.PackageVersion</code> is the version of the package, and <code>LinderaLibrary.Version</code> the version of the library the program runs with. The first call that makes an object of the library checks that the library has the interface the package is written for and is not older than the package, and throws <code>LinderaException</code> with the kind <code>IncompatibleLibrary</code> otherwise.</p>
 <p><code>LinderaLibrary.HasFeature</code> tells whether the library was built with a feature (<code>"train"</code>, <code>"dependency"</code>, <code>"embed-ipadic"</code> and so on).</p>
@@ -9862,7 +9890,7 @@ foreach (Token token in tokenizer.Tokenize(text))
 東京 2..4 bytes 4..10
 </code></pre>
 <h2 id="filters-4"><a class="header" href="#filters-4">Filters</a></h2>
-<p>Character filters and token filters are appended to the builder, by name, with their arguments as a JSON object, or without arguments:</p>
+<p>Character filters and token filters are appended to the builder, by name, with their arguments as a JSON object or as a dictionary of values, or without arguments:</p>
 <pre><code class="language-csharp">using TokenizerBuilder builder = new TokenizerBuilder()
     .SetDictionary("embedded://ipadic")
     .AppendCharacterFilter("unicode_normalize", """{"kind": "nfkc"}""")
@@ -9946,19 +9974,25 @@ False
 <div class="table-wrapper"><table><thead><tr><th>Method</th><th>What it sets</th></tr></thead><tbody>
 <tr><td><code>SetMode(Mode mode)</code></td><td>The mode</td></tr>
 <tr><td><code>SetDictionary(string uri)</code></td><td>The dictionary, loaded by <code>Build</code></td></tr>
+<tr><td><code>SetDictionary(Dictionary dictionary)</code></td><td>A dictionary that is loaded, in place of the one set before</td></tr>
 <tr><td><code>SetUserDictionary(string uri)</code></td><td>The user dictionary: the path of a CSV file or of a built user dictionary, loaded by <code>Build</code></td></tr>
-<tr><td><code>SetSpacePenaltyJson(string json)</code></td><td>The left-space penalty (Korean), as JSON: <code>false</code> for none, <code>true</code> for the rules the dictionary ships, or an object such as <code>{"rules":[{"pos":["JKS"],"cost":6000}]}</code>; <code>null</code> or an empty text is the default of the dictionary</td></tr>
+<tr><td><code>SetUserDictionary(UserDictionary userDictionary)</code></td><td>A user dictionary that is loaded, in place of the one set before. It is one that was loaded for the dictionary of the builder</td></tr>
+<tr><td><code>SetSpacePenalty(bool enabled)</code>, <code>SetSpacePenalty(IReadOnlyDictionary&lt;string, object?&gt;? penalty)</code></td><td>The left-space penalty (Korean): <code>false</code> for none, <code>true</code> for the rules the dictionary ships, or a dictionary of values with rules of the program, in the form of the JSON below; null is the default of the dictionary</td></tr>
+<tr><td><code>SetSpacePenaltyJson(string json)</code></td><td>The same as JSON: <code>false</code>, <code>true</code>, or an object such as <code>{"rules":[{"pos":["JKS"],"cost":6000}]}</code>; <code>null</code> or an empty text is the default of the dictionary</td></tr>
 <tr><td><code>SetKeepWhitespace(bool keep)</code></td><td>Whether the tokens keep the whitespace of the text</td></tr>
 <tr><td><code>SetSkipWhitespace(bool skip)</code>, <code>ResetSkipWhitespace()</code></td><td>Whether whitespace is skipped before the tokenization, instead of the default of the dictionary</td></tr>
 <tr><td><code>SetBreakCharacters(string characters)</code>, <code>ResetBreakCharacters()</code></td><td>The characters that break a run of unknown words</td></tr>
 <tr><td><code>AppendCharacterFilter(string kind, string? argsJson = null)</code>, <code>AppendTokenFilter(string kind, string? argsJson = null)</code></td><td>A filter, by its name, with its arguments as a JSON object (<a href="lindera-dotnet/./text_processing_pipeline.html">Text Processing Pipeline</a>)</td></tr>
+<tr><td><code>AppendCharacterFilter(string kind, IReadOnlyDictionary&lt;string, object?&gt; args)</code>, <code>AppendTokenFilter(string kind, IReadOnlyDictionary&lt;string, object?&gt; args)</code></td><td>The same, with the arguments as values</td></tr>
+<tr><td><code>AppendCharacterFilter(CharacterFilter filter)</code>, <code>AppendTokenFilter(TokenFilter filter)</code></td><td>A <a href="lindera-dotnet/tokenizer_api.html#characterfilter">character filter</a> or a <a href="lindera-dotnet/tokenizer_api.html#tokenfilter">token filter</a> that was made as an object</td></tr>
 </tbody></table>
 </div>
+<p>The program can dispose an object it passed before the builder and its tokenizers, and pass it to other builders.</p>
 <h3 id="building-3"><a class="header" href="#building-3">Building</a></h3>
 <p><code>Build()</code> loads the dictionary and the user dictionary, makes the filters, and returns a <code>Tokenizer</code>. The builder can build again, and be changed. No dictionary, a dictionary that cannot be loaded, and a filter that cannot be made with its arguments are a <code>LinderaException</code>.</p>
 <h2 id="tokenizer-1"><a class="header" href="#tokenizer-1">Tokenizer</a></h2>
 <h3 id="a-tokenizer-from-a-dictionary-2"><a class="header" href="#a-tokenizer-from-a-dictionary-2">A tokenizer from a dictionary</a></h3>
-<p><code>Tokenizer.Create(Dictionary dictionary, TokenizerOptions? options = null)</code> makes a tokenizer from a dictionary that is loaded, without a builder. The options are the mode (<code>Mode</code>), a user dictionary (<code>UserDictionary</code>) and the left-space penalty (<code>SpacePenaltyJson</code>). The tokenizer takes what it needs of the dictionary and of the user dictionary, which can be disposed before it. It has no filters; a builder makes one with filters.</p>
+<p><code>Tokenizer.Create(Dictionary dictionary, TokenizerOptions? options = null)</code> makes a tokenizer from a dictionary that is loaded, without a builder. The options are the mode (<code>Mode</code>), a user dictionary (<code>UserDictionary</code>) and the left-space penalty (<code>SpacePenalty</code>, a <code>bool</code> or a dictionary of values as <code>SetSpacePenalty</code> takes, or <code>SpacePenaltyJson</code>; only one of the two can be set). The tokenizer takes what it needs of the dictionary and of the user dictionary, which can be disposed before it. It has no filters; a builder makes one with filters.</p>
 <pre><code class="language-csharp">using Dictionary dictionary = Dictionary.Load("embedded://ipadic");
 using UserDictionary userDictionary = UserDictionary.LoadFor(userDictionaryFile, dictionary);
 using Tokenizer tokenizer = Tokenizer.Create(dictionary, new TokenizerOptions
@@ -10008,12 +10042,14 @@ for (int i = 0; i &lt; texts.Length; i++)
 <tr><td><code>Start</code>, <code>End</code></td><td>The range of the token in the text, as indexes of the .NET string (<a href="lindera-dotnet/../lindera-dotnet.html#offsets">Offsets</a>)</td></tr>
 <tr><td><code>ByteStart</code>, <code>ByteEnd</code></td><td>The range of the token in the UTF-8 of the text, as the library gives it</td></tr>
 <tr><td><code>Position</code></td><td>The position of the token among the tokens, from 0</td></tr>
+<tr><td><code>PositionLength</code></td><td>The number of positions the token spans: 1, or more for a token that a token filter made of several</td></tr>
 <tr><td><code>Details</code></td><td>The fields of the word in the dictionary (the part of speech, the reading and so on), made strings when they are first read</td></tr>
 <tr><td><code>WordId</code></td><td>The ID of the word in the dictionary</td></tr>
 <tr><td><code>IsUnknown</code></td><td>Whether the word is not in the dictionary</td></tr>
 <tr><td><code>Dependency</code></td><td>The bunsetsu of the token and what it depends on, or null unless the token filter <code>japanese_dependency</code> wrote it</td></tr>
 </tbody></table>
 </div>
+<p>A program makes tokens of its own for a <a href="lindera-dotnet/tokenizer_api.html#tokenfilter">token filter</a>.</p>
 <h3 id="surfacetoken-and-nbestresult-1"><a class="header" href="#surfacetoken-and-nbestresult-1">SurfaceToken and NBestResult</a></h3>
 <p><code>SurfaceToken</code> is a value with <code>Surface</code>, <code>Start</code>, <code>End</code>, <code>ByteStart</code> and <code>ByteEnd</code>, as a <code>Token</code> has them. <code>NBestResult</code> has the tokens of a tokenization (<code>Tokens</code>) and its cost (<code>Cost</code>): the lower, the better. The tokens of each tokenization keep the bytes of their own details, not those of the others.</p>
 <h3 id="dependency-3"><a class="header" href="#dependency-3">Dependency</a></h3>
@@ -10027,6 +10063,55 @@ for (int i = 0; i &lt; texts.Length; i++)
 </tbody></table>
 </div>
 <p><code>LinderaNames.Of(BunsetsuRole role)</code> is the name the library gives a role, such as <code>head</code>.</p>
+<h2 id="characterfilter-2"><a class="header" href="#characterfilter-2">CharacterFilter</a></h2>
+<p>A character filter on its own. See <a href="lindera-dotnet/./text_processing_pipeline.html#filters-on-their-own">Filters on Their Own</a> for a program that puts the parts together.</p>
+<div class="table-wrapper"><table><thead><tr><th>Member</th><th>What it does</th></tr></thead><tbody>
+<tr><td><code>new CharacterFilter(string kind, string? argsJson = null)</code>, <code>new CharacterFilter(string kind, IReadOnlyDictionary&lt;string, object?&gt; args)</code></td><td>Makes a filter from its name and its arguments, which are those <code>AppendCharacterFilter</code> takes</td></tr>
+<tr><td><code>Apply(string text)</code></td><td>Applies the filter to a text, and returns a <code>FilteredText</code></td></tr>
+<tr><td><code>Dispose()</code></td><td>Frees the filter</td></tr>
+</tbody></table>
+</div>
+<p>A name that is no character filter, and arguments the filter does not take, are a <code>LinderaException</code> when the filter is made.</p>
+<p>A filter does not change after it is made. One filter can be used for any number of texts, by several threads at the same time, and in several builders.</p>
+<h3 id="filteredtext-1"><a class="header" href="#filteredtext-1">FilteredText</a></h3>
+<p>What a character filter made of a text. It is a .NET value: there is nothing to dispose, and it does not need the filter.</p>
+<div class="table-wrapper"><table><thead><tr><th>Member</th><th>What it is</th></tr></thead><tbody>
+<tr><td><code>Text</code></td><td>The filtered text</td></tr>
+<tr><td><code>CorrectOffset(int offset)</code></td><td>Where an offset of <code>Text</code> is in the text before the filter, for the start of a token. Both are indexes of a .NET string, as <code>Start</code> and <code>End</code> of a token are. A negative offset is taken as 0, and one past the end as the end</td></tr>
+<tr><td><code>CorrectEndOffset(int offset)</code></td><td>The same for the end of a token</td></tr>
+</tbody></table>
+</div>
+<pre><code class="language-csharp">FilteredText filtered = normalize.Apply("㍿の本");
+// The end of 株式会社, and that of ㍿.
+int end = "株式会社".Length;
+Console.WriteLine($"{filtered.Text} {end} {filtered.CorrectEndOffset(end)}");
+</code></pre>
+<p>This prints <code>株式会社の本 4 1</code>: <code>株式会社</code> is the first four characters of the filtered text, and <code>㍿</code> the first character of the text before it. The two methods differ only for an offset between the characters the filter wrote for one character. For the offset 2, inside <code>株式会社</code>, <code>CorrectOffset</code> gives 0, the start of <code>㍿</code>, and <code>CorrectEndOffset</code> 1, its end.</p>
+<h2 id="tokenfilter-2"><a class="header" href="#tokenfilter-2">TokenFilter</a></h2>
+<p>A token filter on its own. Like a <code>CharacterFilter</code>, it does not change after it is made.</p>
+<div class="table-wrapper"><table><thead><tr><th>Member</th><th>What it does</th></tr></thead><tbody>
+<tr><td><code>new TokenFilter(string kind, string? argsJson = null)</code>, <code>new TokenFilter(string kind, IReadOnlyDictionary&lt;string, object?&gt; args)</code></td><td>Makes a filter from its name and its arguments, which are those <code>AppendTokenFilter</code> takes</td></tr>
+<tr><td><code>Apply(IReadOnlyList&lt;Token&gt; tokens, Dictionary dictionary)</code></td><td>Applies the filter to tokens, in the order of the text, and returns the filtered tokens</td></tr>
+<tr><td><code>Dispose()</code></td><td>Frees the filter</td></tr>
+</tbody></table>
+</div>
+<p>A name that is no token filter, arguments the filter does not take, and a file that cannot be read, such as the <code>model</code> of <code>japanese_dependency</code>, are a <code>LinderaException</code> when the filter is made.</p>
+<p><code>dictionary</code> is the dictionary of the tokens: the filter reads its schema, which names the details, and its name, and does not look a word up. The tokens passed in stay as they are, and the ones returned share nothing with them.</p>
+<p>The tokens are those of a tokenizer, or tokens the program makes:</p>
+<pre><code class="language-csharp">Token[] tokens =
+[
+    new("東京", 0, 2, 0) { Details = ["名詞", "固有名詞", "地域", "一般"] },
+    new("は", 2, 3, 1) { Details = ["助詞", "係助詞", "*", "*"] },
+];
+IReadOnlyList&lt;Token&gt; filtered = stopTags.Apply(tokens, dictionary);
+</code></pre>
+<p>With a <code>japanese_stop_tags</code> filter of the tag <code>助詞,係助詞</code>, this leaves <code>東京</code>. For the tokens a program makes:</p>
+<ul>
+<li>The constructor takes the surface, the start, the end and the position. The initializer can set <code>PositionLength</code> (1 unless it is set), <code>Details</code>, <code>WordId</code>, <code>IsUnknown</code> and <code>Dependency</code>.</li>
+<li>No number is negative, <code>PositionLength</code> is 1 or more, and <code>End</code> is not less than <code>Start</code>. The filters carry the offsets as they are, also when they do not fit the surface.</li>
+<li><code>ByteStart</code> and <code>ByteEnd</code> are -1, as the program does not give the offsets in UTF-8. They are -1 also in a token that a filter makes of such a token.</li>
+</ul>
+<p><code>Apply</code> throws a <code>LinderaException</code> of the kind <code>InvalidArgument</code> for a token that breaks one of these rules, or has a <code>Role</code> that is none.</p>
 <div style="break-before: page; page-break-before: always;"></div><h1 id="dictionary-management-2"><a class="header" href="#dictionary-management-2">Dictionary Management</a></h1>
 <p>The types of the package <code>Lindera</code> for the dictionaries themselves: building a dictionary and a user dictionary, the metadata of a dictionary, and its schema. Loading a dictionary for a tokenizer is in <a href="lindera-dotnet/./tokenizer_api.html#dictionary">Tokenizer API</a>. What the types share (lifetimes, errors and threads) is in <a href="lindera-dotnet/../lindera-dotnet.html#how-the-package-works">Lindera .NET</a>.</p>
 <h2 id="building-a-dictionary-2"><a class="header" href="#building-a-dictionary-2">Building a dictionary</a></h2>
@@ -10215,11 +10300,11 @@ character and token filter that <code>lindera-analysis</code> ships, including p
 </blockquote>
 <h2 id="appending-a-filter-2"><a class="header" href="#appending-a-filter-2">Appending a filter</a></h2>
 <div class="table-wrapper"><table><thead><tr><th>Method of <code>TokenizerBuilder</code></th><th>What it does</th></tr></thead><tbody>
-<tr><td><code>AppendCharacterFilter(string kind, string? argsJson = null)</code></td><td>Appends a character filter</td></tr>
-<tr><td><code>AppendTokenFilter(string kind, string? argsJson = null)</code></td><td>Appends a token filter</td></tr>
+<tr><td><code>AppendCharacterFilter(string kind, string? argsJson = null)</code>, <code>AppendCharacterFilter(string kind, IReadOnlyDictionary&lt;string, object?&gt; args)</code></td><td>Appends a character filter</td></tr>
+<tr><td><code>AppendTokenFilter(string kind, string? argsJson = null)</code>, <code>AppendTokenFilter(string kind, IReadOnlyDictionary&lt;string, object?&gt; args)</code></td><td>Appends a token filter</td></tr>
 </tbody></table>
 </div>
-<p><code>kind</code> is the name of the filter, and <code>argsJson</code> its arguments as a JSON object, or null for none:</p>
+<p><code>kind</code> is the name of the filter. Its arguments are a JSON object as text, or null for none:</p>
 <pre><code class="language-csharp">using TokenizerBuilder builder = new TokenizerBuilder()
     .SetDictionary("embedded://ipadic")
     .AppendTokenFilter("japanese_stop_tags", """{"tags": ["助詞,係助詞", "助動詞"]}""");
@@ -10227,18 +10312,17 @@ using Tokenizer tokenizer = builder.Build();
 Console.WriteLine(string.Join(" / ", tokenizer.Tokenize("東京は晴れです").Select(t =&gt; t.Surface)));
 </code></pre>
 <p>This prints <code>東京 / 晴れ</code>. (<code>embedded://ipadic</code> names the dictionary a library was built with; with the library of the package it is the path of a directory.)</p>
-<p>Arguments a program has as values can be made JSON with <code>System.Text.Json</code>:</p>
-<pre><code class="language-csharp">string args = System.Text.Json.JsonSerializer.Serialize(new Dictionary&lt;string, string[]&gt;
-{
-    ["tags"] = ["助詞,係助詞", "助動詞"],
-});
-using TokenizerBuilder builder = new TokenizerBuilder()
+<p>They can also be a dictionary of values:</p>
+<pre><code class="language-csharp">using TokenizerBuilder builder = new TokenizerBuilder()
     .SetDictionary("embedded://ipadic")
-    .AppendTokenFilter("japanese_stop_tags", args);
+    .AppendTokenFilter("japanese_stop_tags", new Dictionary&lt;string, object?&gt;
+    {
+        ["tags"] = new[] { "助詞,係助詞", "助動詞" },
+    });
 </code></pre>
-<p>The package takes JSON text and not .NET values: turning any value into JSON needs reflection, which trimming and Native AOT do not allow. A program that is trimmed or compiled with Native AOT makes its JSON with a source-generated <code>JsonSerializerContext</code>, or writes it as text.</p>
+<p>A value is a string, a number, a boolean, null, or a list or a dictionary of these; a <code>JsonElement</code> and a <code>JsonNode</code> of <code>System.Text.Json</code> are values too. The package writes them as JSON without reflection, so this works in a program that is trimmed or compiled with Native AOT. A value of another type, such as an object of a class of the program, is an <code>ArgumentException</code>: make it JSON with <code>System.Text.Json</code>, and pass the text.</p>
 <p>JSON that is not valid is a <code>LinderaException</code> of the kind <code>InvalidArgument</code>, at once. A name that is no filter, and arguments a filter does not take, fail when <code>Build</code> builds the tokenizer.</p>
-<p>A tokenizer made with <a href="lindera-dotnet/./tokenizer_api.html#a-tokenizer-from-a-dictionary"><code>Tokenizer.Create</code></a> has no filters; a builder makes one with filters.</p>
+<p>A tokenizer made with <a href="lindera-dotnet/./tokenizer_api.html#a-tokenizer-from-a-dictionary"><code>Tokenizer.Create</code></a> has no filters; a builder makes one with filters. A filter can also be made as an object, and applied without a tokenizer: see <a href="lindera-dotnet/text_processing_pipeline.html#filters-on-their-own">Filters on Their Own</a>.</p>
 <h2 id="character-filters-4"><a class="header" href="#character-filters-4">Character Filters</a></h2>
 <p>Character filters transform the input text before tokenization. The last column is what the filter does to a text, with IPADIC.</p>
 <div class="table-wrapper"><table><thead><tr><th>Filter</th><th>Arguments</th><th>What it does</th><th>Example</th></tr></thead><tbody>
@@ -10308,6 +10392,65 @@ EOS
 <li><code>lowercase</code> normalizes alphabetic characters to lowercase</li>
 </ol>
 <p>The code above is a test of the package (<code>The_complete_pipeline</code> in <code>lindera-dotnet/tests/Lindera.Tests/DocsExamplesTests.cs</code>), which checks its output; the filters of the tables are checked by <code>PipelineTests.cs</code>.</p>
+<h2 id="filters-on-their-own-2"><a class="header" href="#filters-on-their-own-2">Filters on Their Own</a></h2>
+<p>A <code>CharacterFilter</code> and a <code>TokenFilter</code> are filters as objects. They can be applied one by one, to look at each step or to put something of your own between two of them, and the same objects can be appended to a builder.</p>
+<pre><code class="language-csharp">using Dictionary dictionary = Dictionary.Load("embedded://ipadic");
+
+using var normalize = new CharacterFilter("unicode_normalize", new Dictionary&lt;string, object?&gt; { ["kind"] = "nfkc" });
+using var baseForm = new TokenFilter("japanese_base_form");
+using var stopTags = new TokenFilter("japanese_stop_tags", new Dictionary&lt;string, object?&gt;
+{
+    ["tags"] = new[] { "助詞,連体化", "助詞,格助詞,一般", "助動詞", "記号,句点" },
+});
+</code></pre>
+<p>A name that is no filter, and arguments the filter does not take, fail here, and not when a tokenizer is built.</p>
+<pre><code class="language-csharp">// The character filter runs on the text, a tokenizer without
+// filters splits it, and the token filters run on the tokens.
+string text = "㍿リンデラの本を読んだ。";
+FilteredText filtered = normalize.Apply(text);
+using Tokenizer tokenizer = Tokenizer.Create(dictionary);
+IReadOnlyList&lt;Token&gt; tokens = tokenizer.Tokenize(filtered.Text);
+tokens = baseForm.Apply(tokens, dictionary);
+tokens = stopTags.Apply(tokens, dictionary);
+
+// The offsets of the tokens are those of the filtered text.
+foreach (Token token in tokens)
+{
+    int start = filtered.CorrectOffset(token.Start);
+    int end = filtered.CorrectEndOffset(token.End);
+    Console.WriteLine($"{token.Surface}\t{start}-{end}\t{text[start..end]}");
+}
+</code></pre>
+<p>Expected output:</p>
+<pre><code class="language-text">株式会社	0-1	㍿
+リンデラ	1-5	リンデラ
+本	6-7	本
+読む	8-10	読ん
+</code></pre>
+<p>The offsets of the tokens are those of the filtered text, where <code>㍿</code> has become <code>株式会社</code>. <code>CorrectOffset</code> gives where a token starts in the text before the filter, and <code>CorrectEndOffset</code> where it ends. Correct the offsets after the token filters, and, with several character filters, by the text of the last one first.</p>
+<p><code>TokenFilter.Apply</code> takes the dictionary of the tokens, because the filters read its schema, which names the details. It returns new tokens, and leaves the ones it was given as they are.</p>
+<p>The same objects in a tokenizer:</p>
+<pre><code class="language-csharp">// The tokenizer corrects the offsets itself.
+using TokenizerBuilder builder = new TokenizerBuilder()
+    .SetDictionary(dictionary)
+    .AppendCharacterFilter(normalize)
+    .AppendTokenFilter(baseForm)
+    .AppendTokenFilter(stopTags);
+using Tokenizer analyzer = builder.Build();
+foreach (Token token in analyzer.Tokenize(text))
+{
+    Console.WriteLine($"{token.Surface}\t{token.Start}-{token.End}");
+}
+</code></pre>
+<p>Expected output:</p>
+<pre><code class="language-text">株式会社	0-1
+リンデラ	1-5
+本	6-7
+読む	8-10
+</code></pre>
+<p>The builder takes the objects next to filters given by their names. The tokenizer applies all of them in the order they were appended and corrects the offsets, so it gives the same tokens.</p>
+<p>One filter can be used any number of times, by several threads at the same time, and in several builders. The builder and its tokenizers do not need the filters and the dictionary afterwards, which can be disposed before them.</p>
+<p>The code above is a test of the package (<code>Filters_on_their_own</code> in <code>DocsExamplesTests.cs</code>), which checks its output.</p>
 <div style="break-before: page; page-break-before: always;"></div><h1 id="training-3"><a class="header" href="#training-3">Training</a></h1>
 <p>The types of the package <code>Lindera</code> that train a dictionary from an annotated corpus, as <code>lindera dictionary train</code> and <code>lindera dictionary export</code> do. A training goes in three steps:</p>
 <ol>
@@ -12029,7 +12172,7 @@ for token in tokenizer.tokenize("彼は赤い花を見た。"):
 </code></pre>
 <p><code>TokenDependency.to_dict()</code> returns the five fields as a <code>dict</code>, and <code>Token.to_dict()</code> has it under the key <code>dependency</code> (<code>None</code> without the filter). A <code>TokenDependency</code> cannot be changed.</p>
 <p><code>TokenDependency(sentence, bunsetsu, head, role, score=0.0)</code> makes one for a <code>Token</code> of a program. A <code>role</code> that is not one of the four raises <code>ValueError</code>.</p>
-<h2 id="characterfilter-2"><a class="header" href="#characterfilter-2">CharacterFilter</a></h2>
+<h2 id="characterfilter-3"><a class="header" href="#characterfilter-3">CharacterFilter</a></h2>
 <p>A character filter on its own. See <a href="lindera-python/./text_processing_pipeline.html#filters-on-their-own">Filters on Their Own</a> for how the parts go together.</p>
 <p>A filter does not change after it is made. One filter can be used for any number of texts, by several threads, and in several builders.</p>
 <h3 id="characterfilterkind-argsnone"><a class="header" href="#characterfilterkind-argsnone"><code>CharacterFilter(kind, args=None)</code></a></h3>
@@ -12045,7 +12188,7 @@ print(filtered.text)
 print(filtered.correct_offset(12))
 # 3
 </code></pre>
-<h2 id="filteredtext-1"><a class="header" href="#filteredtext-1">FilteredText</a></h2>
+<h2 id="filteredtext-2"><a class="header" href="#filteredtext-2">FilteredText</a></h2>
 <p>What a character filter made of a text.</p>
 <div class="table-wrapper"><table><thead><tr><th>Property</th><th>Type</th><th>Description</th></tr></thead><tbody>
 <tr><td><code>text</code></td><td><code>str</code></td><td>The filtered text</td></tr>
@@ -12054,7 +12197,7 @@ print(filtered.correct_offset(12))
 <h3 id="correct_offsetoffset"><a class="header" href="#correct_offsetoffset"><code>correct_offset(offset)</code></a></h3>
 <p>Returns where an offset of the filtered text is in the text before the filter. Both are in bytes of UTF-8, as <code>byte_start</code> and <code>byte_end</code> of a <code>Token</code> are. An offset past the end is taken as the end.</p>
 <p>In the example above, <code>株式会社</code> takes the bytes 0 to 12 of the filtered text and <code>㍿</code> the bytes 0 to 3 of the text before it, so the offset 12 is corrected to 3.</p>
-<h2 id="tokenfilter-2"><a class="header" href="#tokenfilter-2">TokenFilter</a></h2>
+<h2 id="tokenfilter-3"><a class="header" href="#tokenfilter-3">TokenFilter</a></h2>
 <p>A token filter on its own. Like a <code>CharacterFilter</code>, it does not change after it is made.</p>
 <h3 id="tokenfilterkind-argsnone"><a class="header" href="#tokenfilterkind-argsnone"><code>TokenFilter(kind, args=None)</code></a></h3>
 <p>Makes a filter from its name and its arguments, which are the ones <a href="lindera-python/tokenizer_api.html#append_token_filterkind-argsnone"><code>append_token_filter</code></a> takes. The errors are those of a <code>CharacterFilter</code>, and <code>IOError</code> for a file that cannot be read, such as the <code>model</code> of <code>japanese_dependency</code>.</p>
@@ -12465,7 +12608,7 @@ for token in tokens:
 <li><code>japanese_stop_tags</code> removes particles, auxiliary verbs, and punctuation</li>
 <li><code>lowercase</code> normalizes alphabetic characters to lowercase</li>
 </ol>
-<h2 id="filters-on-their-own-2"><a class="header" href="#filters-on-their-own-2">Filters on Their Own</a></h2>
+<h2 id="filters-on-their-own-3"><a class="header" href="#filters-on-their-own-3">Filters on Their Own</a></h2>
 <p>A filter is also an object: a <a href="lindera-python/./tokenizer_api.html#characterfilter"><code>CharacterFilter</code></a> or a <a href="lindera-python/./tokenizer_api.html#tokenfilter"><code>TokenFilter</code></a>. It takes the same name and arguments as the methods of the builder, and can be applied without them:</p>
 <pre><code class="language-python">from lindera import CharacterFilter, TokenFilter, Tokenizer, load_dictionary
 
@@ -13183,7 +13326,7 @@ for (const token of tokenizer.tokenize("彼は赤い花を見た。")) {
 。 3 null other
 </code></pre>
 <p><code>TokenDependency</code> is a plain object, a TypeScript <code>interface</code> as <code>Token</code> is, and <code>JSON.stringify</code> of a token keeps it. A token without the filter has no <code>dependency</code> property, and is the object it was before.</p>
-<h2 id="characterfilter-3"><a class="header" href="#characterfilter-3">CharacterFilter</a></h2>
+<h2 id="characterfilter-4"><a class="header" href="#characterfilter-4">CharacterFilter</a></h2>
 <p>A character filter on its own. See <a href="lindera-nodejs/./text_processing_pipeline.html#filters-on-their-own">Filters on Their Own</a> for how the parts go together.</p>
 <p>A filter does not change after it is made. One filter can be used for any number of texts and in several builders. It cannot be sent to a worker, which makes its own.</p>
 <h3 id="new-characterfilterkind-args"><a class="header" href="#new-characterfilterkind-args"><code>new CharacterFilter(kind, args?)</code></a></h3>
@@ -13199,7 +13342,7 @@ console.log(text);
 console.log(correctOffset(12));
 // 3
 </code></pre>
-<h2 id="filteredtext-2"><a class="header" href="#filteredtext-2">FilteredText</a></h2>
+<h2 id="filteredtext-3"><a class="header" href="#filteredtext-3">FilteredText</a></h2>
 <p>What a character filter made of a text. It is a plain object, a TypeScript <code>interface</code> as <a href="lindera-nodejs/tokenizer_api.html#token"><code>Token</code></a> is, so that a loop over many texts does not collect native memory.</p>
 <div class="table-wrapper"><table><thead><tr><th>Property</th><th>Type</th><th>Description</th></tr></thead><tbody>
 <tr><td><code>text</code></td><td><code>string</code></td><td>The filtered text</td></tr>
@@ -13209,7 +13352,7 @@ console.log(correctOffset(12));
 <p>Both offsets are in bytes of UTF-8, as <code>byteStart</code> and <code>byteEnd</code> of a <code>Token</code> are. An offset past the end is taken as the end; one that is not an integer of 0 or more throws an <code>InvalidArg</code> error. <code>correctOffset</code> is a function that needs no <code>this</code>, so it can be taken out of the object, as above.</p>
 <p>In the example above, <code>株式会社</code> takes the bytes 0 to 12 of the filtered text and <code>㍿</code> the bytes 0 to 3 of the text before it, so the offset 12 is corrected to 3.</p>
 <p><code>JSON.stringify</code> keeps only <code>text</code>, and <code>structuredClone</code> throws, because <code>correctOffset</code> is a function. Correct the offsets of the tokens before they are sent to another thread.</p>
-<h2 id="tokenfilter-3"><a class="header" href="#tokenfilter-3">TokenFilter</a></h2>
+<h2 id="tokenfilter-4"><a class="header" href="#tokenfilter-4">TokenFilter</a></h2>
 <p>A token filter on its own. Like a <code>CharacterFilter</code>, it does not change after it is made.</p>
 <h3 id="new-tokenfilterkind-args"><a class="header" href="#new-tokenfilterkind-args"><code>new TokenFilter(kind, args?)</code></a></h3>
 <p>Makes a filter from its name and its arguments, which are the ones <a href="lindera-nodejs/tokenizer_api.html#appendtokenfilterkind-args"><code>appendTokenFilter</code></a> takes. The errors are those of a <code>CharacterFilter</code>, and one for a file that cannot be read, such as the <code>model</code> of <code>japanese_dependency</code>.</p>
@@ -13679,7 +13822,7 @@ for (const token of tokens) {
 <li><code>japanese_stop_tags</code> removes particles, auxiliary verbs, and punctuation</li>
 <li><code>lowercase</code> normalizes alphabetic characters to lowercase</li>
 </ol>
-<h2 id="filters-on-their-own-3"><a class="header" href="#filters-on-their-own-3">Filters on Their Own</a></h2>
+<h2 id="filters-on-their-own-4"><a class="header" href="#filters-on-their-own-4">Filters on Their Own</a></h2>
 <p>A filter is also an object: a <a href="lindera-nodejs/./tokenizer_api.html#characterfilter"><code>CharacterFilter</code></a> or a <a href="lindera-nodejs/./tokenizer_api.html#tokenfilter"><code>TokenFilter</code></a>. It takes the same name and arguments as the methods of the builder, and can be applied without them:</p>
 <pre><code class="language-javascript">const { CharacterFilter, TokenFilter, Tokenizer, loadDictionary } = require("lindera");
 
@@ -14494,7 +14637,7 @@ end
 </code></pre>
 <p><code>TokenDependency#to_h</code> (and <code>to_hash</code>) returns the five fields as a <code>Hash</code> keyed by Symbols, and <code>Token#to_h</code> has it under <code>:dependency</code> (<code>nil</code> without the filter).</p>
 <p><code>Lindera::TokenDependency.new(sentence, bunsetsu, head, role, score = 0.0)</code> makes one for a <code>Token</code> of a program. A <code>role</code> that is not one of the four raises <code>RuntimeError</code>.</p>
-<h2 id="characterfilter-4"><a class="header" href="#characterfilter-4">CharacterFilter</a></h2>
+<h2 id="characterfilter-5"><a class="header" href="#characterfilter-5">CharacterFilter</a></h2>
 <p>A character filter on its own. See <a href="lindera-ruby/./text_processing_pipeline.html#filters-on-their-own">Filters on Their Own</a> for how the parts go together.</p>
 <p>A filter does not change after it is made. One filter can be used for any number of texts, by several threads, and in several builders.</p>
 <h3 id="linderacharacterfilternewkind-args--nil"><a class="header" href="#linderacharacterfilternewkind-args--nil"><code>Lindera::CharacterFilter.new(kind, args = nil)</code></a></h3>
@@ -14508,7 +14651,7 @@ puts filtered.text
 puts filtered.correct_offset(12)
 # 3
 </code></pre>
-<h2 id="filteredtext-3"><a class="header" href="#filteredtext-3">FilteredText</a></h2>
+<h2 id="filteredtext-4"><a class="header" href="#filteredtext-4">FilteredText</a></h2>
 <p>What a character filter made of a text.</p>
 <div class="table-wrapper"><table><thead><tr><th>Property</th><th>Type</th><th>Description</th></tr></thead><tbody>
 <tr><td><code>text</code></td><td><code>String</code></td><td>The filtered text</td></tr>
@@ -14517,7 +14660,7 @@ puts filtered.correct_offset(12)
 <h3 id="correct_offsetoffset-1"><a class="header" href="#correct_offsetoffset-1"><code>correct_offset(offset)</code></a></h3>
 <p>Returns where an offset of the filtered text is in the text before the filter. Both are in bytes of UTF-8, as <code>byte_start</code> and <code>byte_end</code> of a <code>Token</code> are. An offset past the end is taken as the end. A negative offset raises <code>RangeError</code> (see <a href="lindera-ruby/../lindera-ruby.html#integer-arguments">Integer arguments</a>).</p>
 <p>In the example above, <code>株式会社</code> takes the bytes 0 to 12 of the filtered text and <code>㍿</code> the bytes 0 to 3 of the text before it, so the offset 12 is corrected to 3.</p>
-<h2 id="tokenfilter-4"><a class="header" href="#tokenfilter-4">TokenFilter</a></h2>
+<h2 id="tokenfilter-5"><a class="header" href="#tokenfilter-5">TokenFilter</a></h2>
 <p>A token filter on its own. Like a <code>CharacterFilter</code>, it does not change after it is made.</p>
 <h3 id="linderatokenfilternewkind-args--nil"><a class="header" href="#linderatokenfilternewkind-args--nil"><code>Lindera::TokenFilter.new(kind, args = nil)</code></a></h3>
 <p>Makes a filter from its name and its arguments, which are the ones <a href="lindera-ruby/tokenizer_api.html#append_token_filterkind-args--nil"><code>append_token_filter</code></a> takes. The errors are those of a <code>CharacterFilter</code>, and <code>RuntimeError</code> for a file that cannot be read, such as the <code>model</code> of <code>japanese_dependency</code>.</p>
@@ -14900,7 +15043,7 @@ end
 <li><code>japanese_stop_tags</code> removes particles, auxiliary verbs, and punctuation</li>
 <li><code>lowercase</code> normalizes alphabetic characters to lowercase</li>
 </ol>
-<h2 id="filters-on-their-own-4"><a class="header" href="#filters-on-their-own-4">Filters on Their Own</a></h2>
+<h2 id="filters-on-their-own-5"><a class="header" href="#filters-on-their-own-5">Filters on Their Own</a></h2>
 <p>A filter is also an object: a <a href="lindera-ruby/./tokenizer_api.html#characterfilter"><code>Lindera::CharacterFilter</code></a> or a <a href="lindera-ruby/./tokenizer_api.html#tokenfilter"><code>Lindera::TokenFilter</code></a>. It takes the same name and arguments as the methods of the builder, and can be applied without them:</p>
 <pre><code class="language-ruby">require 'lindera'
 
@@ -15708,7 +15851,7 @@ foreach ($tokenizer-&gt;tokenize('彼は赤い花を見た。') as $token) {
 </code></pre>
 <p><code>TokenDependency::toArray()</code> returns the five fields as an array, and <code>Token::toArray()</code> has it under the key <code>dependency</code> (<code>null</code> without the filter).</p>
 <p><code>new Lindera\TokenDependency($sentence, $bunsetsu, $head, $role, $score = null)</code> makes one for a <code>Token</code> of a program; without a <code>$score</code>, it is 0. A <code>$role</code> that is not one of the four throws a <code>ValueError</code>.</p>
-<h2 id="characterfilter-5"><a class="header" href="#characterfilter-5">CharacterFilter</a></h2>
+<h2 id="characterfilter-6"><a class="header" href="#characterfilter-6">CharacterFilter</a></h2>
 <p>A character filter on its own. See <a href="lindera-php/./text_processing_pipeline.html#filters-on-their-own">Filters on Their Own</a> for how the parts go together.</p>
 <p>A filter does not change after it is made. One filter can be used for any number of texts and in several builders.</p>
 <h3 id="new-linderacharacterfilterkind-args--null"><a class="header" href="#new-linderacharacterfilterkind-args--null"><code>new Lindera\CharacterFilter($kind, $args = null)</code></a></h3>
@@ -15722,7 +15865,7 @@ echo $filtered-&gt;text, "\n";
 echo $filtered-&gt;correctOffset(12), "\n";
 // 3
 </code></pre>
-<h2 id="filteredtext-4"><a class="header" href="#filteredtext-4">FilteredText</a></h2>
+<h2 id="filteredtext-5"><a class="header" href="#filteredtext-5">FilteredText</a></h2>
 <p>What a character filter made of a text.</p>
 <div class="table-wrapper"><table><thead><tr><th>Property</th><th>Type</th><th>Description</th></tr></thead><tbody>
 <tr><td><code>$text</code></td><td><code>string</code></td><td>The filtered text</td></tr>
@@ -15731,7 +15874,7 @@ echo $filtered-&gt;correctOffset(12), "\n";
 <h3 id="correctoffsetoffset"><a class="header" href="#correctoffsetoffset"><code>correctOffset($offset)</code></a></h3>
 <p>Returns where an offset of the filtered text is in the text before the filter. Both are in bytes of UTF-8, as <code>$byte_start</code> and <code>$byte_end</code> of a <code>Token</code> are. An offset past the end is taken as the end. A negative offset throws a <code>ValueError</code>.</p>
 <p>In the example above, <code>株式会社</code> takes the bytes 0 to 12 of the filtered text and <code>㍿</code> the bytes 0 to 3 of the text before it, so the offset 12 is corrected to 3.</p>
-<h2 id="tokenfilter-5"><a class="header" href="#tokenfilter-5">TokenFilter</a></h2>
+<h2 id="tokenfilter-6"><a class="header" href="#tokenfilter-6">TokenFilter</a></h2>
 <p>A token filter on its own. Like a <code>CharacterFilter</code>, it does not change after it is made.</p>
 <h3 id="new-linderatokenfilterkind-args--null"><a class="header" href="#new-linderatokenfilterkind-args--null"><code>new Lindera\TokenFilter($kind, $args = null)</code></a></h3>
 <p>Makes a filter from its name and its arguments, which are the ones <a href="lindera-php/tokenizer_api.html#appendtokenfilterkind-args--null"><code>appendTokenFilter</code></a> takes. The errors are those of a <code>CharacterFilter</code>, and a <code>ValueError</code> for a file that cannot be read, such as the <code>model</code> of <code>japanese_dependency</code>.</p>
@@ -16250,7 +16393,7 @@ foreach ($tokens as $token) {
 <li><code>japanese_stop_tags</code> removes particles, auxiliary verbs, and symbols</li>
 <li><code>lowercase</code> normalizes alphabetic characters to lowercase</li>
 </ol>
-<h2 id="filters-on-their-own-5"><a class="header" href="#filters-on-their-own-5">Filters on Their Own</a></h2>
+<h2 id="filters-on-their-own-6"><a class="header" href="#filters-on-their-own-6">Filters on Their Own</a></h2>
 <p>A filter is also an object: a <a href="lindera-php/./tokenizer_api.html#characterfilter"><code>Lindera\CharacterFilter</code></a> or a <a href="lindera-php/./tokenizer_api.html#tokenfilter"><code>Lindera\TokenFilter</code></a>. It takes the same name and arguments as the methods of the builder, and can be applied without them:</p>
 <pre><code class="language-php">&lt;?php
 
@@ -17030,7 +17173,7 @@ for (const token of tokenizer.tokenize("彼は赤い花を見た。")) {
 。 3 null other
 </code></pre>
 <p>There is no file system in WebAssembly, so the model is given as its bytes, a <code>Uint8Array</code>, where the other bindings take a path. <code>appendTokenFilter("japanese_dependency", { model })</code> does the same as <code>appendDependencyFilter(model)</code> (<code>append_dependency_filter</code> is its snake_case alias), and <code>new TokenFilter("japanese_dependency", { model })</code> makes the filter as an <a href="lindera-wasm/tokenizer_api.html#tokenfilter">object</a>. All three read the model at once, and throw an error string for bytes that are not a model. A path is refused with an error that says to give the bytes. The filter and <code>appendDependencyFilter</code> are in builds with the <code>dependency</code> feature only. A token without the filter has no <code>dependency</code> property.</p>
-<h2 id="filters-on-their-own-6"><a class="header" href="#filters-on-their-own-6">Filters on Their Own</a></h2>
+<h2 id="filters-on-their-own-7"><a class="header" href="#filters-on-their-own-7">Filters on Their Own</a></h2>
 <p>A filter is also an object: a <a href="lindera-wasm/tokenizer_api.html#characterfilter"><code>CharacterFilter</code></a> or a <a href="lindera-wasm/tokenizer_api.html#tokenfilter"><code>TokenFilter</code></a>. It takes the same name and arguments as the methods of the builder, and can be applied without them:</p>
 <pre><code class="language-javascript">import { CharacterFilter, TokenFilter, Tokenizer, loadDictionary } from '@your-scope/lindera-wasm-ipadic';
 
@@ -17073,7 +17216,7 @@ const tokenizer = new TokenizerBuilder()
 tokens = tokenizer.tokenize(text);
 </code></pre>
 <p>One filter can be used any number of times and in several builders. Each Web Worker makes its own filters, as it makes its own tokenizer: a filter cannot be sent to another thread. Tokens can.</p>
-<h2 id="characterfilter-6"><a class="header" href="#characterfilter-6">CharacterFilter</a></h2>
+<h2 id="characterfilter-7"><a class="header" href="#characterfilter-7">CharacterFilter</a></h2>
 <p>A character filter on its own. It does not change after it is made, and one filter can be used for any number of texts and in several builders.</p>
 <h3 id="new-characterfilterkind-args-1"><a class="header" href="#new-characterfilterkind-args-1"><code>new CharacterFilter(kind, args?)</code></a></h3>
 <p>Makes a filter from its name and its arguments, which are the ones <a href="lindera-wasm/tokenizer_api.html#appendcharacterfilterkind-args"><code>appendCharacterFilter()</code></a> takes. It throws an error string for a name that is not a character filter and for arguments the filter does not take.</p>
@@ -17092,7 +17235,7 @@ console.log(text);
 console.log(correctOffset(12));
 // 3
 </code></pre>
-<h2 id="filteredtext-5"><a class="header" href="#filteredtext-5">FilteredText</a></h2>
+<h2 id="filteredtext-6"><a class="header" href="#filteredtext-6">FilteredText</a></h2>
 <p>What a character filter made of a text. It is a plain object, as a <a href="lindera-wasm/tokenizer_api.html#token"><code>Token</code></a> is, so nothing of it stays on the Rust heap.</p>
 <div class="table-wrapper"><table><thead><tr><th>Property</th><th>Type</th><th>Description</th></tr></thead><tbody>
 <tr><td><code>text</code></td><td><code>string</code></td><td>The filtered text</td></tr>
@@ -17102,7 +17245,7 @@ console.log(correctOffset(12));
 <p>Both offsets are in bytes of UTF-8, as <code>byteStart</code> and <code>byteEnd</code> of a <code>Token</code> are. An offset past the end is taken as the end; one that is not an integer of 0 or more throws an error string. <code>correctOffset</code> is a function that needs no <code>this</code>, so it can be taken out of the object, as above.</p>
 <p>In the example above, <code>株式会社</code> takes the bytes 0 to 12 of the filtered text and <code>㍿</code> the bytes 0 to 3 of the text before it, so the offset 12 is corrected to 3.</p>
 <p><code>JSON.stringify</code> keeps only <code>text</code>, and <code>structuredClone</code> throws, because <code>correctOffset</code> is a function. Correct the offsets of the tokens before they are sent to another thread.</p>
-<h2 id="tokenfilter-6"><a class="header" href="#tokenfilter-6">TokenFilter</a></h2>
+<h2 id="tokenfilter-7"><a class="header" href="#tokenfilter-7">TokenFilter</a></h2>
 <p>A token filter on its own. Like a <code>CharacterFilter</code>, it does not change after it is made.</p>
 <h3 id="new-tokenfilterkind-args-1"><a class="header" href="#new-tokenfilterkind-args-1"><code>new TokenFilter(kind, args?)</code></a></h3>
 <p>Makes a filter from its name and its arguments, which are the ones <a href="lindera-wasm/tokenizer_api.html#appendtokenfilterkind-args"><code>appendTokenFilter()</code></a> takes. The errors are those of a <code>CharacterFilter</code>. The <code>model</code> of <code>japanese_dependency</code> is a <code>Uint8Array</code> (see <a href="lindera-wasm/tokenizer_api.html#tokendependency">TokenDependency</a>).</p>
@@ -23608,6 +23751,8 @@ CLI warning items.</li>
 <tr><td><strong><code>Token::toArray()</code> of PHP has the key <code>position_length</code></strong></td><td>PHP code that compares the whole array, or that writes it where only the known keys are allowed</td><td>Expect the key, or remove it from the array</td></tr>
 <tr><td><strong><code>LinderaToken</code> of the C API has the field <code>position_length</code></strong>, and <code>LINDERA_ABI_VERSION</code> is 2</td><td>Programs that use <code>lindera.h</code>, and programs in other languages that read the struct by its offsets</td><td>Compile the program again with the header of v7.5; use the <a href="migration_v7_4_to_v7_5.html#c">new offsets</a></td></tr>
 <tr><td><strong><code>Token</code> of Go has the field <code>PositionLength</code></strong></td><td>Go code that writes a <code>Token</code> without the names of the fields, or that compares whole tokens with ones it made</td><td>Name the fields (<code>lindera.Token{Surface: "東京"}</code>), and set the new one, which is 1 for most tokens</td></tr>
+<tr><td><strong><code>Token</code> of .NET has the property <code>PositionLength</code></strong></td><td>.NET code that writes whole tokens, for example as JSON, where only the known properties are allowed, or that compares what it wrote</td><td>Expect the property, or leave it out</td></tr>
+<tr><td><strong><code>AppendCharacterFilter</code> and <code>AppendTokenFilter</code> of .NET also take the arguments as values</strong></td><td>F# code, and C# code that is compiled as C# 12 or older, that passes the literal <code>null</code> as the arguments</td><td>Leave the argument out</td></tr>
 <tr><td><strong>A list of filters without a value takes the filters a program appends</strong></td><td>A program that reads a configuration file with <code>character_filters:</code> or <code>token_filters:</code> and nothing after it, and appends filters to that builder by name</td><td>Remove the calls that append the filters, if the tokens are to stay as they were</td></tr>
 </tbody></table>
 </div>
@@ -23708,6 +23853,11 @@ CLI warning items.</li>
 </ul>
 <p>The module calls new functions of the C API, so it needs the library of v7.5, as every version of the module needs the library of its own version.</p>
 <p>See <a href="./lindera-go/text_processing_pipeline.html#filters-on-their-own">Filters on Their Own</a> for the new objects.</p>
+<h2 id="net"><a class="header" href="#net">.NET</a></h2>
+<p><code>Token</code> has the property <code>PositionLength</code> (<a href="https://github.com/lindera/lindera/issues/1707">#1707</a>): the number of positions the token spans, which is more than 1 for a token that a token filter made of several. A serializer that writes all the properties of a token, such as <code>System.Text.Json</code>, writes it too.</p>
+<p><code>AppendCharacterFilter</code> and <code>AppendTokenFilter</code> also take the arguments of a filter as a dictionary of values, and <code>SetSpacePenalty</code> takes the left-space penalty as a value. The methods that take JSON work as before, except for one form in F# and in C# 12 and older: <code>AppendTokenFilter("lowercase", null)</code> does not compile any more, as the <code>null</code> could be either kind of arguments. Write <code>AppendTokenFilter("lowercase")</code>. C# 13 and later, which .NET 10 uses unless a project sets <code>LangVersion</code>, takes the <code>null</code> as the JSON.</p>
+<p>The package calls new functions of the C API. A program that uses a library of its own (<code>LINDERA_LIBRARY_FILE</code>) needs the library of v7.5, as every version of the package needs a library that is not older.</p>
+<p>See <a href="./lindera-dotnet/text_processing_pipeline.html#filters-on-their-own">Filters on Their Own</a> for the new objects.</p>
 <h2 id="a-list-of-filters-without-a-value"><a class="header" href="#a-list-of-filters-without-a-value">A list of filters without a value</a></h2>
 <p>In a configuration file, a key without a value is <code>null</code> in YAML:</p>
 <pre><code class="language-yaml">segmenter:
