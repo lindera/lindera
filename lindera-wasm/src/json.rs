@@ -16,6 +16,60 @@ use serde::de::{self, DeserializeSeed, MapAccess, SeqAccess, Visitor};
 use serde_json::{Map, Number, Value};
 use wasm_bindgen::JsValue;
 
+/// Converts an optional JS value to JSON.
+///
+/// # Arguments
+///
+/// * `value` - The JS value; `null` and `undefined` both become JSON `null`.
+///
+/// # Returns
+///
+/// The JSON value, or the error of [`json_from_js`].
+pub(crate) fn js_to_json(value: JsValue) -> Result<Value, serde_wasm_bindgen::Error> {
+    if value.is_undefined() || value.is_null() {
+        Ok(Value::Null)
+    } else {
+        json_from_js(value)
+    }
+}
+
+/// Converts the arguments of a filter to JSON.
+///
+/// # Arguments
+///
+/// * `args` - The arguments; `null` or `undefined` mean none.
+///
+/// # Returns
+///
+/// The arguments (an empty object for none), or an error string when they
+/// have no JSON form.
+pub(crate) fn filter_args_from_js(args: JsValue) -> Result<Value, JsValue> {
+    match js_to_json(args).map_err(|e| JsValue::from_str(&e.to_string()))? {
+        Value::Null => Ok(Value::Object(Map::new())),
+        value => Ok(value),
+    }
+}
+
+/// Refuses the arguments given next to a filter object, which already has
+/// its own.
+///
+/// # Arguments
+///
+/// * `args` - The arguments; `null` or `undefined` mean none.
+///
+/// # Returns
+///
+/// `Ok(())` without arguments, or an error string.
+pub(crate) fn no_filter_args(args: &JsValue) -> Result<(), JsValue> {
+    if args.is_null() || args.is_undefined() {
+        Ok(())
+    } else {
+        Err(JsValue::from_str(
+            "args cannot be given with a filter object, which has its own",
+        ))
+    }
+}
+
 /// Converts a JS value to JSON, failing when it nests too deeply.
 ///
 /// # Arguments

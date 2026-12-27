@@ -1,8 +1,6 @@
 use std::rc::Rc;
 use std::sync::Arc;
 
-use wasm_bindgen::JsCast;
-use wasm_bindgen::convert::TryFromJsValue;
 use wasm_bindgen::prelude::*;
 
 use lindera::dictionary::core::character_definition::CharacterDefinition;
@@ -14,6 +12,7 @@ use lindera::dictionary::{
     Dictionary, DictionaryBuilder, UserDictionary, load_dictionary as lindera_load_dictionary,
 };
 
+use crate::argument::{NamedArgument, copy_of};
 use crate::metadata::JsMetadata;
 
 /// A morphological analysis dictionary.
@@ -21,6 +20,10 @@ use crate::metadata::JsMetadata;
 #[derive(Clone)]
 pub struct JsDictionary {
     pub(crate) inner: Dictionary,
+}
+
+impl NamedArgument for JsDictionary {
+    const EXPECTED: &'static str = "uri must be a string or a Dictionary";
 }
 
 #[wasm_bindgen(js_class = "Dictionary")]
@@ -38,6 +41,14 @@ impl JsDictionary {
     #[wasm_bindgen(getter)]
     pub fn metadata(&self) -> JsMetadata {
         JsMetadata::from((*self.inner.metadata).clone())
+    }
+
+    /// Returns a handle sharing the payload of `dictionary`, for
+    /// the arguments that take one and leave it usable; hidden from the
+    /// TypeScript declarations.
+    #[wasm_bindgen(js_name = "__copyOf", skip_typescript)]
+    pub fn copy_of(dictionary: &JsDictionary) -> JsDictionary {
+        dictionary.clone()
     }
 }
 
@@ -89,12 +100,7 @@ impl JsUserDictionary {
 /// wasm-bindgen takes no `Option<&UserDictionary>`, and an
 /// `Option<UserDictionary>` destroys the JS object of the argument, so the
 /// caller could not pass the same `UserDictionary` again. The argument is
-/// taken as a `JsValue` and passed to `UserDictionary.__copyOf` through the
-/// JS glue instead, as [`crate::mode::mode_from_js`] does for a `Mode`, and
-/// only the copy is taken by value. `__copyOf` is found through the
-/// argument's `constructor`, as no `UserDictionary` can be created cheaply to
-/// reach the class from. The copy is checked to be a `UserDictionary`, so a
-/// value of another class with a `__copyOf`, such as a `Mode`, is rejected.
+/// taken as a `JsValue` and copied through its class instead.
 ///
 /// # Arguments
 ///
@@ -110,16 +116,8 @@ pub fn user_dictionary_from_js(value: Option<JsValue>) -> Result<Option<UserDict
     let Some(value) = value.filter(|value| !value.is_null() && !value.is_undefined()) else {
         return Ok(None);
     };
-    let expected = || JsValue::from(js_sys::Error::new("expected instance of UserDictionary"));
-    // `Reflect.get` throws for a value that is not an object, and for one
-    // whose `constructor` is not.
-    let copy_of = js_sys::Reflect::get(&value, &"constructor".into())
-        .and_then(|class| js_sys::Reflect::get(&class, &"__copyOf".into()))
-        .ok()
-        .and_then(|copy_of| copy_of.dyn_into::<js_sys::Function>().ok())
-        .ok_or_else(expected)?;
-    let copy = copy_of.call1(&JsValue::UNDEFINED, &value)?;
-    let user_dictionary = JsUserDictionary::try_from_js_value(copy).map_err(|_| expected())?;
+    let user_dictionary: JsUserDictionary = copy_of(&value)?
+        .ok_or_else(|| js_sys::Error::new("expected instance of UserDictionary"))?;
     Ok(Some(user_dictionary.to_lindera()))
 }
 

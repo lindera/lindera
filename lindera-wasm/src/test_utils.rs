@@ -62,3 +62,47 @@ pub(crate) fn strings(array: &JsValue) -> Vec<String> {
         .map(|value| value.as_string().unwrap_or_else(|| format!("{value:?}")))
         .collect()
 }
+
+/// Evaluates a JS expression, for the values a program writes in JS and
+/// JSON does not have: `undefined`, a getter, half of a surrogate pair.
+///
+/// # Arguments
+///
+/// * `expression` - The expression, such as `{ surface: undefined }`.
+///
+/// # Returns
+///
+/// Its value.
+pub(crate) fn eval(expression: &str) -> JsValue {
+    match js_sys::eval(&format!("({expression})")) {
+        Ok(value) => value,
+        Err(error) => panic!("{expression}: {error:?}"),
+    }
+}
+
+/// Reads a JS value as JSON, as `JSON.stringify` writes it.
+///
+/// # Arguments
+///
+/// * `value` - The value.
+///
+/// # Returns
+///
+/// The JSON value.
+pub(crate) fn to_json(value: &JsValue) -> serde_json::Value {
+    let text: String = js_sys::JSON::stringify(value).unwrap().into();
+    serde_json::from_str(&text).unwrap()
+}
+
+/// Makes the JS value of a JSON value, as `JSON.parse` reads it.
+///
+/// # Arguments
+///
+/// * `value` - The JSON value.
+///
+/// # Returns
+///
+/// The JS value.
+pub(crate) fn from_json(value: &serde_json::Value) -> JsValue {
+    js_sys::JSON::parse(&value.to_string()).unwrap()
+}

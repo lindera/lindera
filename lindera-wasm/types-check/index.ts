@@ -11,12 +11,18 @@
 // fails on such a change. It is never executed; only type-checked.
 
 import {
+  CharacterFilter,
   loadDictionary,
   Mode,
   Tokenizer,
+  TokenFilter,
   Penalty,
   TokenizerBuilder,
   type Dictionary,
+  type FilteredText,
+  type Token,
+  type TokenDependency,
+  type TokenInit,
   type UserDictionary,
 } from "../pkg-node/lindera_wasm.js";
 
@@ -156,4 +162,64 @@ export function checkBreakCharactersForms(): void {
   // @ts-expect-error -- not a string.
   builder.setBreakCharacters(true);
   void builder;
+}
+
+// The filters as objects (#1704), and the plain objects they take and give.
+export function checkFilterObjects(
+  dictionary: Dictionary,
+  userDictionary: UserDictionary,
+  model: Uint8Array,
+): void {
+  const normalize = new CharacterFilter("unicode_normalize", { kind: "nfkc" });
+  const lowercase = new TokenFilter("lowercase");
+  const depend = new TokenFilter("japanese_dependency", { model });
+  const filtered: FilteredText = normalize.apply("㍿");
+  const { text, correctOffset } = filtered;
+  const offset: number = correctOffset(text.length);
+  void offset;
+
+  // The tokens of a tokenizer, or objects with fewer properties.
+  const tokens: Array<Token> = new Tokenizer(dictionary).tokenize(text);
+  const made: Array<TokenInit> = [
+    { surface: "A", byteStart: 0, byteEnd: 1, position: 0 },
+    { ...tokens[0], details: undefined, dependency: undefined },
+  ];
+  const results: Array<Array<Token>> = [
+    lowercase.apply(tokens, dictionary),
+    lowercase.apply(made, dictionary),
+    depend.apply(tokens, dictionary),
+  ];
+  const dependency: TokenDependency | undefined = results[2][0].dependency;
+  const head: number | null | undefined = dependency?.head;
+  void head;
+  // @ts-expect-error -- a token has a surface.
+  lowercase.apply([{ byteStart: 0, byteEnd: 1, position: 0 }], dictionary);
+  // @ts-expect-error -- the dictionary is a Dictionary, not its URI.
+  lowercase.apply(tokens, "embedded://ipadic");
+  // @ts-expect-error -- a token of a program may not have every property.
+  const all: Array<Token> = made;
+  void all;
+  // @ts-expect-error -- the copy function is hidden from TypeScript.
+  TokenFilter.__copyOf(lowercase);
+
+  const builder: TokenizerBuilder = new TokenizerBuilder()
+    .setDictionary("embedded://ipadic")
+    .setDictionary(dictionary)
+    .set_dictionary(dictionary)
+    .setUserDictionary(userDictionary)
+    .set_user_dictionary(userDictionary)
+    .appendCharacterFilter(normalize)
+    .append_character_filter(normalize)
+    .appendCharacterFilter("unicode_normalize", { kind: "nfkc" })
+    .appendTokenFilter(lowercase)
+    .append_token_filter(lowercase)
+    .appendTokenFilter("lowercase")
+    .appendTokenFilter("lowercase", null)
+    .appendTokenFilter("japanese_dependency", { model });
+  // @ts-expect-error -- a token filter is not a character filter.
+  builder.appendCharacterFilter(lowercase);
+  // @ts-expect-error -- a user dictionary is not a dictionary.
+  builder.setDictionary(userDictionary);
+  // @ts-expect-error -- a user dictionary has no URI in WebAssembly.
+  builder.setUserDictionary("user_dict.csv");
 }

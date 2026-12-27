@@ -8,6 +8,7 @@ This guide lists what v7.5.0 changes for existing code and configurations. v7.5 
 | --- | --- | --- |
 | **`Token.to_dict()` of Python has the key `position_length`** | Python code that compares the whole dict, or that writes it where only the known keys are allowed | Expect the key, or remove it from the dict |
 | **The tokens of Node.js have the property `positionLength`** | Node.js code that compares whole tokens, or that writes them where only the known properties are allowed; TypeScript code that makes a `Token` | Expect the property, or remove it from the token |
+| **The tokens of WebAssembly have the property `positionLength`** | JavaScript code that compares whole tokens, or that writes them where only the known properties are allowed | Expect the property, or remove it from the token |
 | **A list of filters without a value takes the filters a program appends** | A program that reads a configuration file with `character_filters:` or `token_filters:` and nothing after it, and appends filters to that builder by name | Remove the calls that append the filters, if the tokens are to stay as they were |
 
 ## Python
@@ -35,6 +36,18 @@ In TypeScript, an object literal of the type `Token` needs the property too. For
 `TokenizerBuilder.fromFile(path)` can be called on the class. `new TokenizerBuilder().fromFile(path)` works as before.
 
 See [Filters on Their Own](./lindera-nodejs/text_processing_pipeline.md#filters-on-their-own) for the new objects.
+
+## WebAssembly
+
+A token has the property `positionLength` ([#1704](https://github.com/lindera/lindera/issues/1704)): the number of positions the token spans, which is more than 1 for a token that a token filter made of several.
+
+| v7.4 | v7.5 |
+| --- | --- |
+| `{ surface: '東京', byteStart: 0, byteEnd: 6, position: 0, wordId: 250026, ... }` | `{ surface: '東京', byteStart: 0, byteEnd: 6, position: 0, positionLength: 1, wordId: 250026, ... }` |
+
+`setDictionary` also takes a loaded `Dictionary`, and `appendTokenFilter("japanese_dependency", { model })` takes the bytes of the model. `setDictionaryInstance`, `setUserDictionaryInstance` and `appendDependencyFilter` work as before.
+
+See [Filters on Their Own](./lindera-wasm/tokenizer_api.md#filters-on-their-own) for the new objects.
 
 ## A list of filters without a value
 
