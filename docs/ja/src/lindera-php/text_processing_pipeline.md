@@ -203,3 +203,53 @@ foreach ($tokens as $token) {
 4. `japanese_katakana_stem` がカタカナ語をステミング
 5. `japanese_stop_tags` が助詞、助動詞、記号を除去
 6. `lowercase` がアルファベットを小文字に正規化
+
+## フィルタを単独で使う
+
+フィルタは、[`Lindera\CharacterFilter`](./tokenizer_api.md#characterfilter) と [`Lindera\TokenFilter`](./tokenizer_api.md#tokenfilter) のオブジェクトとしても作れます。名前と引数はビルダーのメソッドと同じで、ビルダーを使わずに適用できます：
+
+```php
+<?php
+
+$dictionary = Lindera\Dictionary::load('embedded://ipadic');
+$normalize = new Lindera\CharacterFilter('unicode_normalize', ['kind' => 'nfkc']);
+$baseForm = new Lindera\TokenFilter('japanese_base_form');
+$stopTags = new Lindera\TokenFilter('japanese_stop_tags', [
+    'tags' => ['助詞,連体化', '助詞,格助詞,一般', '助動詞', '記号,句点'],
+]);
+
+$text = '㍿リンデラの本を読んだ。';
+$filtered = $normalize->apply($text);
+$tokens = (new Lindera\Tokenizer($dictionary))->tokenize($filtered->text);
+$tokens = $baseForm->apply($tokens, $dictionary);
+$tokens = $stopTags->apply($tokens, $dictionary);
+
+foreach ($tokens as $token) {
+    $start = $filtered->correctOffset($token->byte_start);
+    $end = $filtered->correctOffset($token->byte_end);
+    echo "{$token->surface}\t{$start}-{$end}\t", substr($text, $start, $end - $start), "\n";
+}
+```
+
+```text
+株式会社	0-3	㍿
+リンデラ	3-15	リンデラ
+本	18-21	本
+読む	24-30	読ん
+```
+
+トークンの位置は `$filtered->text` での位置です。`㍿` が `株式会社` に変わっているので、`correctOffset` で、フィルタを適用する前のテキストでの位置に直します。位置は、トークンフィルタを適用した後に直してください。文字フィルタが複数あるときは、最後に適用したものから順に直します。
+
+同じオブジェクトは、名前で指定するフィルタと並べて `TokenizerBuilder` に追加できます。トークナイザーは追加した順にフィルタを適用し、位置も直すので、上と同じトークンが、元のテキストでの位置で得られます：
+
+```php
+$tokenizer = (new Lindera\TokenizerBuilder())
+    ->setDictionary($dictionary)
+    ->appendCharacterFilter($normalize)
+    ->appendTokenFilter($baseForm)
+    ->appendTokenFilter($stopTags)
+    ->build();
+$tokens = $tokenizer->tokenize($text);
+```
+
+1 つのフィルタは、何度でも、複数のビルダーでも使えます。

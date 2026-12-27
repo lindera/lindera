@@ -16,7 +16,27 @@
 $builder = new Lindera\TokenizerBuilder();
 ```
 
+#### `Lindera\TokenizerBuilder::fromFile($file_path)`
+
+YAML か JSON の[設定ファイル](../lindera-analysis/configuration.md)から、新しいビルダーを作成します。static メソッドです。ビルダーに対して呼んでも新しいビルダーを返し、そのビルダーは変わりません。継承したクラスから呼んでも、返すのは `Lindera\TokenizerBuilder` です。
+
+```php
+<?php
+
+$builder = Lindera\TokenizerBuilder::fromFile('config.json');
+```
+
 ### 設定メソッド
+
+これらのメソッドはどれもビルダーを返すので、呼び出しをつなげて書けます：
+
+```php
+$tokenizer = (new Lindera\TokenizerBuilder())
+    ->setMode(Lindera\Mode::normal())
+    ->setDictionary('embedded://ipadic')
+    ->appendTokenFilter('lowercase')
+    ->build();
+```
 
 #### `setMode($mode)`
 
@@ -32,9 +52,9 @@ $builder->setMode(Lindera\Mode::normal());
 $builder->setMode(Lindera\Mode::decompose(new Lindera\Penalty(kanji_penalty_length_penalty: 0)));
 ```
 
-#### `setDictionary($uri)`
+#### `setDictionary($path)`
 
-システム辞書のパスまたは URI を設定します。
+システム辞書を設定します。辞書のパスか URI、または読み込んだ `Lindera\Dictionary` を渡します。前に設定した辞書は置き換わります。
 
 ```php
 // 埋め込み辞書を使用
@@ -42,11 +62,14 @@ $builder->setDictionary('embedded://ipadic');
 
 // 外部辞書を使用
 $builder->setDictionary('/path/to/dictionary');
+
+// 読み込んだ辞書を使用
+$builder->setDictionary(Lindera\Dictionary::load('/path/to/dictionary'));
 ```
 
 #### `setUserDictionary($uri)`
 
-ユーザー辞書の URI を設定します。
+ユーザー辞書を設定します。ユーザー辞書の URI か、読み込んだ `Lindera\UserDictionary` を渡します。前に設定したユーザー辞書は置き換わります。
 
 ```php
 $builder->setUserDictionary('/path/to/user_dictionary.csv');
@@ -126,24 +149,29 @@ $builder->setSpacePenalty(null);
 > [!NOTE]
 > v6.1.0 から、ko-dic では mecab-ko と同じく左側空白ペナルティがデフォルトで適用されます。たとえば `검색 이 잘 된다` の `이` は感動詞 `IC` と解析されます（ペナルティがなければ主格助詞 `JKS`）。オフにするには `$builder->setSpacePenalty(false)` を呼び出してください。[`new Lindera\Tokenizer(...)`](#new-linderatokenizerdictionary-mode-user_dictionary-space_penalty) で作成するトークナイザーでは `space_penalty: false` を渡します。ルールを同梱しているのは Lindera 6.1.0 以降でビルドした ko-dic だけです。v6.0.0 リリースの ko-dic ではペナルティはオフのままで、辞書を再ビルドするまで `true` はエラーになります。詳しくは [Segmenter](../lindera/segmenter.md#左側空白ペナルティ韓国語) を参照してください。
 
-#### `appendCharacterFilter($kind, $args)`
+#### `appendCharacterFilter($kind, $args = null)`
 
-前処理パイプラインに文字フィルタを追加します。
+前処理パイプラインに文字フィルターを追加します。フィルターの名前と引数か、[`Lindera\CharacterFilter`](#characterfilter) を渡します。
 
 ```php
 $builder->appendCharacterFilter('unicode_normalize', ['kind' => 'nfkc']);
+
+// 同じフィルターをオブジェクトで渡す
+$builder->appendCharacterFilter(new Lindera\CharacterFilter('unicode_normalize', ['kind' => 'nfkc']));
 ```
 
-#### `appendTokenFilter($kind, $args)`
+#### `appendTokenFilter($kind, $args = null)`
 
-後処理パイプラインにトークンフィルタを追加します。
+後処理パイプラインにトークンフィルターを追加します。フィルターの名前と引数か、[`Lindera\TokenFilter`](#tokenfilter) を渡します。フィルターに引数が要らなければ、`$args` は省略できます。
 
 ```php
 $builder->appendTokenFilter('lowercase');
-$builder->appendTokenFilter('japanese_stop_tags', [
-    'tags' => ['助詞,格助詞,一般', '助詞,係助詞', '助詞,連体化', '助動詞'],
-]);
+
+// 同じフィルターをオブジェクトで渡す
+$builder->appendTokenFilter(new Lindera\TokenFilter('lowercase'));
 ```
+
+フィルターは、どちらの形で渡しても、追加した順に実行されます。名前で渡したフィルターは `build()` が作るので、名前や引数の誤りは `build()` のエラーになります。オブジェクトでは、オブジェクトを作るときのエラーになります。オブジェクトと一緒に `$args` を渡すと `ValueError` をスローします。
 
 `setSpacePenalty`、`appendCharacterFilter`、`appendTokenFilter` の引数は、配列の入れ子が 128 段までです。それより深い配列を渡すと `ValueError` をスローします。
 
@@ -309,6 +337,16 @@ foreach ($batch as $tokens) {
 
 `Token` は単一の形態素トークンを表します。
 
+### Token の作成
+
+#### `new Lindera\Token($surface, $byte_start, $byte_end, $position, $position_length = null, $word_id = null, $is_unknown = null, $details = null, $dependency = null)`
+
+トークンは、ふだんはトークナイザーが作ります。[`TokenFilter`](#tokenfilter) を適用するために、プログラムが自分で作ることもできます。引数は下のプロパティと同じです。省略するか `null` を渡すと、`$position_length` は 1、`$word_id` は 0、`$is_unknown` は `false`、`$details` は空の配列になります。
+
+```php
+$token = new Lindera\Token('東京', 0, 6, 0, details: ['名詞', '固有名詞', '地域', '一般']);
+```
+
 ### Token プロパティ
 
 | プロパティ | 型 | 説明 |
@@ -317,6 +355,7 @@ foreach ($batch as $tokens) {
 | `byte_start` | `int` | 元テキストでの開始バイト位置 |
 | `byte_end` | `int` | 元テキストでの終了バイト位置 |
 | `position` | `int` | トークンの位置インデックス |
+| `position_length` | `int` | トークンが占める位置の数。ふつうは 1 で、トークンフィルターが複数のトークンから作ったトークンでは 2 以上になる |
 | `word_id` | `int` | 辞書の単語 ID |
 | `is_unknown` | `bool` | 辞書に登録されていない単語の場合 `true` |
 | `details` | `array<string>` | 形態素の詳細情報（品詞、読みなど） |
@@ -351,13 +390,15 @@ $reading = $token->getDetail(7);    // 例: "トウキョウ"
 ```php
 $data = $tokenizer->tokenize('東京')[0]->toArray();
 // ['surface' => '東京', 'byte_start' => 0, 'byte_end' => 6, 'position' => 0,
-//  'word_id' => 12345, 'is_unknown' => false, 'details' => [...]]
+//  'position_length' => 1, 'word_id' => 12345, 'is_unknown' => false,
+//  'details' => [...], 'dependency' => null]
 
 echo json_encode(array_map(fn($t) => $t->toArray(), $tokens));
 ```
 
-**戻り値:** `surface`、`byte_start`、`byte_end`、`position`、`word_id`、
-`is_unknown`、`details` をキーに持つ `array`。
+**戻り値:** `surface`、`byte_start`、`byte_end`、`position`、
+`position_length`、`word_id`、`is_unknown`、`details`、`dependency` をキーに
+持つ `array`。
 
 > [!NOTE]
 > `Lindera\Token` は `JsonSerializable` を実装していないため、トークンオブジェクトを
@@ -410,6 +451,78 @@ foreach ($tokenizer->tokenize('彼は赤い花を見た。') as $token) {
 ```
 
 `TokenDependency::toArray()` は 5 つのフィールドを配列で返し、`Token::toArray()` はそれを `dependency` というキーに入れます（フィルターなしでは `null`）。
+
+プログラムが作る `Token` には、`new Lindera\TokenDependency($sentence, $bunsetsu, $head, $role, $score = null)` で係り受けを付けられます。`$score` を省略すると 0 になります。`$role` が 4 つのどれでもなければ `ValueError` をスローします。
+
+## CharacterFilter
+
+単独で使える文字フィルターです。ほかの部品との組み合わせ方は、[フィルタを単独で使う](./text_processing_pipeline.md#フィルタを単独で使う)を見てください。
+
+フィルターは、作った後に変わりません。1 つのフィルターを、いくつのテキストにも、複数のビルダーでも使えます。
+
+### `new Lindera\CharacterFilter($kind, $args = null)`
+
+フィルターを名前と引数から作ります。どちらも [`appendCharacterFilter`](#appendcharacterfilterkind-args--null) に渡すものと同じです。文字フィルターに無い名前、そのフィルターが受け取らない引数、128 段より深い配列の入れ子では、`ValueError` をスローします。`$args` に入れられる値は、`null`、`bool`、`int`、有限の `float`、`string` と、それらの配列です。ほかの値があれば `TypeError` をスローします。
+
+### `CharacterFilter::apply($text)`
+
+フィルターをテキストに適用し、`FilteredText` を返します。
+
+```php
+$normalize = new Lindera\CharacterFilter('unicode_normalize', ['kind' => 'nfkc']);
+$filtered = $normalize->apply('㍿の本');
+echo $filtered->text, "\n";
+// 株式会社の本
+echo $filtered->correctOffset(12), "\n";
+// 3
+```
+
+## FilteredText
+
+文字フィルターをテキストに適用した結果です。
+
+| プロパティ | 型 | 説明 |
+| --- | --- | --- |
+| `text` | `string` | フィルターを適用したテキスト |
+
+### `correctOffset($offset)`
+
+適用した後のテキストでの位置が、適用する前のテキストのどこに当たるかを返します。どちらも `Token` の `byte_start`・`byte_end` と同じく、UTF-8 のバイト単位です。末尾より後ろの位置は、末尾として扱います。負の位置では `ValueError` をスローします。
+
+上の例では、`株式会社` が適用後のテキストの 0〜12 バイト、`㍿` が適用前のテキストの 0〜3 バイトなので、位置 12 は 3 に直ります。
+
+## TokenFilter
+
+単独で使えるトークンフィルターです。`CharacterFilter` と同じく、作った後に変わりません。
+
+### `new Lindera\TokenFilter($kind, $args = null)`
+
+フィルターを名前と引数から作ります。どちらも [`appendTokenFilter`](#appendtokenfilterkind-args--null) に渡すものと同じです。スローする例外は `CharacterFilter` と同じです。加えて、`japanese_dependency` の `model` のようなファイルを読み込めないときは `ValueError` になります。
+
+### `TokenFilter::apply($tokens, $dictionary)`
+
+フィルターをテキストのトークンに適用し、適用した後のトークンを返します。渡したトークンは変わりません。
+
+```php
+$dictionary = Lindera\Dictionary::load('embedded://ipadic');
+$stopTags = new Lindera\TokenFilter('japanese_stop_tags', ['tags' => ['助詞,係助詞']]);
+
+$tokens = (new Lindera\Tokenizer($dictionary))->tokenize('彼は本を読んだ。');
+$tokens = $stopTags->apply($tokens, $dictionary);
+echo implode(' ', array_map(fn($token) => $token->surface, $tokens)), "\n";
+// 彼 本 を 読ん だ 。
+```
+
+**パラメータ:**
+
+| 名前 | 型 | 説明 |
+| --- | --- | --- |
+| `$tokens` | `array<Lindera\Token>` | テキストの順に並べたトークン。トークナイザーが作ったものでも、プログラムが作ったものでもよい。配列のキーは読まない |
+| `$dictionary` | `Lindera\Dictionary` | トークンの辞書。フィルターは、詳細情報の欄の名前を決めるスキーマと、辞書の名前を読む。単語は引かない |
+
+**戻り値:** `array<Lindera\Token>`
+
+終了が開始より前のトークンと、`position_length` が 0 のトークンでは、`ValueError` をスローします。`Lindera\Token` でない要素があれば `TypeError` をスローします。
 
 ## Mode
 

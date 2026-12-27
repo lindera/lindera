@@ -1,10 +1,13 @@
 //! Utility functions for PHP-Rust data conversion.
 //!
 //! This module provides helper functions for converting between PHP Zval objects
-//! and Rust data structures, particularly for working with JSON-like data, and
-//! [`int_arg`], which checks an `int` argument's range.
+//! and Rust data structures, particularly for working with JSON-like data,
+//! [`int_arg`], which checks an `int` argument's range, and [`NameOr`], an
+//! argument that is a name or an object.
 
+use ext_php_rs::class::PhpClass;
 use ext_php_rs::convert::FromZval;
+use ext_php_rs::error::Error;
 use ext_php_rs::prelude::*;
 use ext_php_rs::types::array::ArrayKey;
 use ext_php_rs::types::{ZendHashTable, Zval};
@@ -13,13 +16,13 @@ use lindera_binding::argument::{
 };
 use serde_json::{Map, Value};
 
-use crate::error::lindera_value_err;
+use crate::error::{lindera_type_err, lindera_value_err};
 
 /// Why a PHP value could not be converted to JSON.
 #[derive(Debug)]
 pub enum ConvertError {
     /// The value, or something inside it, has no JSON form: an object, a
-    /// reference, a non-finite float, and so on.
+    /// non-finite float, and so on.
     Unsupported(&'static str),
     /// The value nests arrays more than [`MAX_ARGUMENT_DEPTH`] levels deep.
     TooDeep,
@@ -75,6 +78,9 @@ pub fn zval_to_value(zval: &Zval) -> Result<Value, ConvertError> {
 /// A `serde_json::Value` representing the PHP value, or the errors of
 /// [`zval_to_value`].
 fn value_at_depth(zval: &Zval, depth: usize) -> Result<Value, ConvertError> {
+    // A loop by reference (`foreach ($tags as &$tag)`) leaves a reference in
+    // the array.
+    let zval = zval.dereference();
     if zval.is_null() {
         Ok(Value::Null)
     } else if zval.is_bool() {
@@ -149,6 +155,109 @@ fn hashtable_to_value(ht: &ZendHashTable, depth: usize) -> Result<Value, Convert
             map.insert(key_str, value_at_depth(val, depth)?);
         }
         Ok(Value::Object(map))
+    }
+}
+
+/// Converts the optional arguments of a filter object into a JSON value.
+///
+/// # Arguments
+///
+/// * `args` - The array, or `None` for no arguments.
+///
+/// # Returns
+///
+/// The JSON value, a `TypeError` for something inside the array that has no
+/// JSON form, or a `ValueError` for an array that nests too deeply.
+pub fn filter_args(args: Option<&ZendHashTable>) -> PhpResult<Value> {
+    let Some(args) = args else {
+        return Ok(Value::Object(Map::new()));
+    };
+    hashtable_to_value(args, 0).map_err(|error| match error {
+        ConvertError::Unsupported(_) => lindera_type_err(
+            "args must hold only null, booleans, integers, finite floats, strings and arrays",
+        ),
+        ConvertError::TooDeep => error.into(),
+    })
+}
+
+/// Names the type of a value in an error message, as `get_debug_type()`
+/// does.
+///
+/// The name of an anonymous class ends at its NUL byte: the path of the
+/// file that declares the class follows.
+///
+/// # Arguments
+///
+/// * `value` - The value.
+///
+/// # Returns
+///
+/// The name of the type, or of the class of an object.
+pub fn type_name(value: &Zval) -> String {
+    let value = value.dereference();
+    if let Some(object) = value.object() {
+        let name = object
+            .get_class_name()
+            .unwrap_or_else(|_| "object".to_string());
+        return name.split('\0').next().unwrap_or_default().to_string();
+    }
+    let name = if value.is_null() {
+        "null"
+    } else if value.is_bool() {
+        "bool"
+    } else if value.is_long() {
+        "int"
+    } else if value.is_double() {
+        "float"
+    } else if value.is_string() {
+        "string"
+    } else if value.is_array() {
+        "array"
+    } else {
+        "resource"
+    };
+    name.to_string()
+}
+
+/// An argument that is a name, or an object of `T` made before: the type of
+/// a filter or a filter, the path of a dictionary or a dictionary.
+///
+/// The methods take such an argument as a raw value, which PHP sees as
+/// `mixed`: ext-php-rs cannot declare a union of `string` and a class.
+pub enum NameOr<'a, T> {
+    /// The name.
+    Name(&'a str),
+    /// The object.
+    Object(ClassRef<'a, T>),
+}
+
+impl<'a, T: PhpClass> NameOr<'a, T> {
+    /// Reads the argument.
+    ///
+    /// # Arguments
+    ///
+    /// * `value` - The PHP argument.
+    ///
+    /// # Returns
+    ///
+    /// The name or the object, or a `TypeError` that names both types.
+    pub fn from_argument(value: &'a Zval) -> PhpResult<Self> {
+        if value.is_string() {
+            return value
+                .str()
+                .map(Self::Name)
+                .ok_or_else(|| lindera_type_err("expected a string in UTF-8"));
+        }
+        value.try_extract().map(Self::Object).map_err(|error| {
+            if matches!(error, Error::Borrow(_)) {
+                return error.into();
+            }
+            lindera_type_err(format!(
+                "expected a string or a {}, got {}",
+                T::CLASS_NAME,
+                type_name(value)
+            ))
+        })
     }
 }
 

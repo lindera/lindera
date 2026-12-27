@@ -229,6 +229,33 @@ class LinderaTest extends TestCase
         $this->assertSame($array, json_decode($json, true));
     }
 
+    // toArray() can be called for millions of tokens, so its arrays share
+    // their keys, as the arrays of a PHP program do.
+    public function testTokenToArraySharesItsKeys(): void
+    {
+        $dependency = new Lindera\TokenDependency(0, 0, 1, 'head');
+        $token = new Lindera\Token('', 0, 0, 0, dependency: $dependency);
+        $used = static function (callable $make): int {
+            $arrays = [];
+            $before = memory_get_usage();
+            for ($i = 0; $i < 1000; $i++) {
+                $arrays[] = $make($i);
+            }
+
+            return intdiv(memory_get_usage() - $before, 1000);
+        };
+        $written = static fn(int $i): array => [
+            'surface' => '', 'byte_start' => $i, 'byte_end' => 0, 'position' => 0, 'position_length' => 1,
+            'word_id' => 0, 'is_unknown' => false, 'details' => [],
+            'dependency' => ['sentence' => $i, 'bunsetsu' => 0, 'head' => 1, 'role' => str_repeat('a', 4), 'score' => 0.0],
+        ];
+        $this->assertSame(array_keys($written(0)), array_keys($token->toArray()));
+        $this->assertSame(array_keys($written(0)['dependency']), array_keys($dependency->toArray()));
+
+        // 14 keys of their own would take 32 bytes or more each.
+        $this->assertLessThan($used($written) + 200, $used(static fn() => $token->toArray()));
+    }
+
     public function testTokenizerBuilderSetMode(): void
     {
         $builder = new Lindera\TokenizerBuilder();
@@ -263,7 +290,7 @@ class LinderaTest extends TestCase
             $builder = new Lindera\TokenizerBuilder();
             $builder->setDictionary('embedded://ipadic');
             foreach ($values as $value) {
-                $this->assertNull($builder->setSkipWhitespace($value));
+                $this->assertSame($builder, $builder->setSkipWhitespace($value));
             }
             foreach ($builder->build()->tokenize('Google が 新しい') as $token) {
                 if ($token->surface === 'が') {
@@ -331,7 +358,7 @@ class LinderaTest extends TestCase
             $builder = new Lindera\TokenizerBuilder();
             $builder->setDictionary('embedded://ipadic');
             foreach ($values as $value) {
-                $this->assertNull($builder->setBreakCharacters($value));
+                $this->assertSame($builder, $builder->setBreakCharacters($value));
             }
 
             return $builder->build()->tokenizeSurfaces('レノン・ジョン');

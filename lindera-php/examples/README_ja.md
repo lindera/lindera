@@ -56,6 +56,14 @@ php -d extension=../target/debug/liblindera_php.so examples/tokenize_with_filter
 
 `TokenizerBuilder` API を使用し、文字フィルター（`unicode_normalize`、`japanese_iteration_mark`、`mapping`）とトークンフィルター（`japanese_katakana_stem`、`japanese_stop_tags`、`lowercase`、`japanese_base_form`）を適用するデモです。
 
+### オブジェクトとしてのフィルター
+
+```bash
+php -d extension=../target/debug/liblindera_php.so examples/tokenize_with_filter_objects.php
+```
+
+`Lindera\CharacterFilter` 1 つと `Lindera\TokenFilter` 2 つを、フィルターの無いトークナイザーの前後で 1 つずつ適用します。その後で、同じオブジェクトを `TokenizerBuilder` に組み込みます。どちらも同じトークンを表示します。
+
 ### ユーザー辞書
 
 ```bash

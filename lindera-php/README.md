@@ -73,7 +73,8 @@ natural PHP type, so it serializes without a custom encoder:
 ```php
 $data = $tokens[0]->toArray();
 // ['surface' => ..., 'byte_start' => 0, 'byte_end' => 9, 'position' => 0,
-//  'word_id' => 12345, 'is_unknown' => false, 'details' => [...]]
+//  'position_length' => 1, 'word_id' => 12345, 'is_unknown' => false,
+//  'details' => [...], 'dependency' => null]
 
 echo json_encode(array_map(fn($t) => $t->toArray(), $tokens));
 ```
@@ -103,6 +104,29 @@ $builder->appendTokenFilter('japanese_stop_tags', ['tags' => ['助詞,格助詞,
 $tokenizer = $builder->build();
 ```
 
+### Using Filters on Their Own
+
+A filter is also an object, which can be applied without a tokenizer and appended to a builder:
+
+```php
+$dictionary = Lindera\Dictionary::load('/path/to/lindera-ipadic');
+$normalize = new Lindera\CharacterFilter('unicode_normalize', ['kind' => 'nfkc']);
+$stopTags = new Lindera\TokenFilter('japanese_stop_tags', ['tags' => ['助詞,係助詞']]);
+
+// One by one
+$filtered = $normalize->apply('㍿は本を読んだ。');
+$tokens = (new Lindera\Tokenizer($dictionary))->tokenize($filtered->text);
+$tokens = $stopTags->apply($tokens, $dictionary);
+echo $filtered->correctOffset($tokens[0]->byte_end); // 3: the end of ㍿ in the text before the filter
+
+// In a tokenizer
+$tokenizer = (new Lindera\TokenizerBuilder())
+    ->setDictionary($dictionary)
+    ->appendCharacterFilter($normalize)
+    ->appendTokenFilter($stopTags)
+    ->build();
+```
+
 ### N-Best Tokenization
 
 ```php
@@ -127,6 +151,9 @@ All classes live in the `Lindera` namespace; the extension registers no function
 | `Lindera\Tokenizer` | Morphological analyzer |
 | `Lindera\Token` | Analysis result token |
 | `Lindera\NbestResult` | N-best tokenization result |
+| `Lindera\CharacterFilter` | A character filter on its own |
+| `Lindera\FilteredText` | What a character filter made of a text |
+| `Lindera\TokenFilter` | A token filter on its own |
 | `Lindera\Dictionary` | Morphological dictionary: `load()`, `loadUser()`, `loadUserFor()`, `build()`, `buildUser()`, `buildUserFor()`, `version()` |
 | `Lindera\UserDictionary` | User-defined dictionary |
 | `Lindera\Mode` | Tokenization mode: `normal()`, `decompose()`, `fromStr()` |

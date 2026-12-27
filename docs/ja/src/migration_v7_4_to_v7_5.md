@@ -1,6 +1,6 @@
 # v7.4 から v7.5 への移行
 
-このガイドは、v7.5.0 で、既存のコードと設定に影響する変更をまとめたものです。v7.5 では、バインディングで文字フィルターとトークンフィルターをオブジェクトとして使えるようになりました（[#1699](https://github.com/lindera/lindera/issues/1699)）。フィルターを単独で作って適用することも、名前で指定するフィルターと並べてビルダーに追加することもできます。名前で指定するフィルターは、これまでどおり動きます。
+このガイドは、v7.5.0 で、既存のコードと設定に影響する変更をまとめたものです。v7.5 では、バインディングで文字フィルターとトークンフィルターをオブジェクトとして使えるようになりました（[#1699](https://github.com/lindera/lindera/issues/1699)）。フィルターを単独で作って適用することも、名前で指定するフィルターと並べてビルダーに追加することもできます。名前で指定するフィルターは、これまでどおり動きます。最初に確かめるのは、新しいビルダーを返すようになった [PHP の `fromFile()`](#php) です。コードを直さないと、エラーにならないまま、ファイルの設定が効かなくなります。
 
 ## 概要
 
@@ -11,6 +11,9 @@
 | **WebAssembly のトークンに、プロパティ `positionLength` が増えた** | トークンの全体を比べる JavaScript のコードや、決まったプロパティしか受け取らないところにトークンを書き出すコード | このプロパティがあるものとして扱うか、トークンから取り除く |
 | **Ruby の `Token#to_h` に、キー `:position_length` が増えた** | Hash の全体を比べる Ruby のコードや、決まったキーしか受け取らないところに Hash を書き出すコード | このキーがあるものとして扱うか、Hash から取り除く |
 | **Ruby の `Lindera::TokenizerBuilder` のメソッドが、ビルダーを返す** | これまでの戻り値の `nil` を使っている Ruby のコード | 戻り値を `nil` として使わない |
+| **PHP の `TokenizerBuilder::fromFile()` が、新しいビルダーを返す** | `$builder->fromFile($path)` を呼び、その後も `$builder` を使う PHP のコード | 返されたビルダーを使う（`$builder = Lindera\TokenizerBuilder::fromFile($path)`） |
+| **PHP の `Lindera\TokenizerBuilder` のメソッドが、ビルダーを返す** | これまでの戻り値の `null` を使っている PHP のコード。`TokenizerBuilder` を継承し、これらのメソッドを上書きしている PHP のクラス | 戻り値を `null` として使わない。上書きするメソッドは、新しい型で宣言する |
+| **PHP の `Token::toArray()` に、キー `position_length` が増えた** | 配列の全体を比べる PHP のコードや、決まったキーしか受け取らないところに配列を書き出すコード | このキーがあるものとして扱うか、配列から取り除く |
 | **値の無いフィルターのリストにも、プログラムがフィルターを追加できる** | `character_filters:` や `token_filters:` の後に何も書いていない設定ファイルを読み込み、そのビルダーに名前でフィルターを追加するプログラム | トークンをこれまでと同じにするなら、フィルターを追加する呼び出しを消す |
 
 ## Python
@@ -71,6 +74,52 @@ tokenizer = Lindera::TokenizerBuilder.new
 上の `lowercase` のように、フィルターの引数を省略できるようにもなりました。`append_token_filter('lowercase', nil)` もこれまでどおり動きます。
 
 新しいオブジェクトについては、[フィルタを単独で使う](./lindera-ruby/text_processing_pipeline.md#フィルタを単独で使う)を見てください。
+
+## PHP
+
+`Lindera\TokenizerBuilder::fromFile($path)` は、ほかの言語と同じく、新しいビルダーを返す static メソッドになりました（[#1703](https://github.com/lindera/lindera/issues/1703)）。v7.4 では、呼んだビルダーを書き換え、何も返さないメソッドでした。
+
+| v7.4 | v7.5 |
+| --- | --- |
+| `$builder = new Lindera\TokenizerBuilder();` `$builder->fromFile('config.yml');` | `$builder = Lindera\TokenizerBuilder::fromFile('config.yml');` |
+
+`$builder->fromFile($path)` は今も呼べて、エラーになりませんが、`$builder` は変わりません。コードを直さないと、ファイルの設定が入っていないビルダーを使い続けることになります。継承したクラスから呼んでも、新しいビルダーは `Lindera\TokenizerBuilder` です。継承したクラスのオブジェクトに、ファイルの設定を読み込むことはできなくなりました。
+
+`set*` と `append*Filter` は、これまで `null` を返していました。v7.5 ではビルダーを返すので、呼び出しをつなげて書けます。
+
+```php
+$tokenizer = (new Lindera\TokenizerBuilder())
+    ->setDictionary('embedded://ipadic')
+    ->appendTokenFilter('lowercase')
+    ->build();
+```
+
+`Lindera\TokenizerBuilder` を継承し、これらのメソッドを上書きしているクラスは、新しい型で宣言する必要があります。直さないと、PHP はそのクラスを読み込むときに `Declaration of ... must be compatible with ...` という致命的エラーで止まります。戻り値の型は `Lindera\TokenizerBuilder` です。`appendCharacterFilter` と `appendTokenFilter` の `$kind`、`setDictionary` の `$path`、`setUserDictionary` の `$uri` は、オブジェクトも受け取るので `mixed` になりました。
+
+```php
+class MyBuilder extends Lindera\TokenizerBuilder
+{
+    // v7.4: public function setKeepWhitespace(bool $keep_whitespace): void
+    public function setKeepWhitespace(bool $keep_whitespace): Lindera\TokenizerBuilder
+    {
+        return parent::setKeepWhitespace($keep_whitespace);
+    }
+
+    // v7.4: public function setDictionary(string $path): void
+    public function setDictionary(mixed $path): Lindera\TokenizerBuilder
+    {
+        return parent::setDictionary($path);
+    }
+}
+```
+
+`Lindera\Token` に、プロパティ `position_length` が加わりました。トークンが占める位置の数で、トークンフィルターが複数のトークンから作ったトークンでは 2 以上になります。`Token::toArray()` にも入ります。
+
+| v7.4 | v7.5 |
+| --- | --- |
+| `['surface' => '東京', 'byte_start' => 0, 'byte_end' => 6, 'position' => 0, 'word_id' => 250026, ...]` | `['surface' => '東京', 'byte_start' => 0, 'byte_end' => 6, 'position' => 0, 'position_length' => 1, 'word_id' => 250026, ...]` |
+
+新しいオブジェクトについては、[フィルタを単独で使う](./lindera-php/text_processing_pipeline.md#フィルタを単独で使う)を見てください。
 
 ## 値の無いフィルターのリスト
 

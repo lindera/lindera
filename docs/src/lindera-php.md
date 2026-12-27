@@ -5,7 +5,7 @@ Lindera PHP provides PHP bindings for the Lindera morphological analysis engine,
 ## Features
 
 - **Multi-language support**: Tokenize Japanese (IPADIC, IPADIC NEologd, UniDic), Korean (ko-dic), and Chinese (CC-CEDICT, Jieba) text
-- **Text processing pipeline**: Compose character filters and token filters for flexible preprocessing and postprocessing
+- **Text processing pipeline**: Compose character filters and token filters for flexible preprocessing and postprocessing, or use a filter on its own
 - **CRF-based dictionary training**: Train custom morphological analysis models from annotated corpora (requires `train` feature)
 - **Multiple tokenization modes**: Normal and decompose modes for different analysis granularity
 - **N-best tokenization**: Retrieve multiple tokenization candidates ranked by cost
@@ -37,9 +37,9 @@ $results = $tokenizer->tokenizeNbest('東京都', 2, cost_threshold: (int) $thre
 $results = $tokenizer->tokenizeNbest('東京都', 2, cost_threshold: null);
 ```
 
-The parameters declared `mixed`, such as `$space_penalty` of `new Lindera\Tokenizer(...)` and `$args` of the filter methods, are not covered by this rule: they take any PHP value and check it themselves.
+The parameters declared `mixed`, such as `$space_penalty` of `new Lindera\Tokenizer(...)` and the parameters of `appendCharacterFilter()` and `appendTokenFilter()`, are not covered by this rule: they take any PHP value and check it themselves.
 
-An `int` parameter also takes only the values its setting can hold, which for most settings is a narrower range than PHP's 64-bit `int`. `$default_word_cost` of `Lindera\Metadata` takes -32768 to 32767, the context IDs 0 to 65535, and the penalties of `Lindera\Penalty` a 32-bit integer. A count or an index takes 0 or more: the thresholds of `Lindera\Penalty`, `$index` of `new Lindera\FieldDefinition(...)`, `Schema::getFieldName()` and `Token::getDetail()`, and `$n` of `tokenizeNbest()`. `$max_iter` and `$max_threads` of `Lindera\Trainer::train()` take 1 or more. A value outside the range throws a `ValueError` that names the parameter and the range; an index past the end still returns `null`:
+An `int` parameter also takes only the values its setting can hold, which for most settings is a narrower range than PHP's 64-bit `int`. `$default_word_cost` of `Lindera\Metadata` takes -32768 to 32767, the context IDs 0 to 65535, and the penalties of `Lindera\Penalty` a 32-bit integer. A count or an index takes 0 or more: the thresholds of `Lindera\Penalty`, `$index` of `new Lindera\FieldDefinition(...)`, `Schema::getFieldName()` and `Token::getDetail()`, `$n` of `tokenizeNbest()`, `$offset` of `FilteredText::correctOffset()`, and the integers of `new Lindera\Token(...)` and `new Lindera\TokenDependency(...)`. `$max_iter` and `$max_threads` of `Lindera\Trainer::train()` take 1 or more. A value outside the range throws a `ValueError` that names the parameter and the range; an index past the end still returns `null`:
 
 ```php
 <?php
@@ -68,7 +68,7 @@ The float settings of `Lindera\Trainer::train()` are checked the same way, befor
 
 - [Installation](./lindera-php/installation.md) -- Prerequisites, build instructions, and feature flags
 - [Quick Start](./lindera-php/quickstart.md) -- A minimal example to get started
-- [Tokenizer API](./lindera-php/tokenizer_api.md) -- `TokenizerBuilder`, `Tokenizer`, and `Token` class reference
+- [Tokenizer API](./lindera-php/tokenizer_api.md) -- `TokenizerBuilder`, `Tokenizer`, `Token`, `CharacterFilter`, and `TokenFilter` class reference
 - [Dictionary Management](./lindera-php/dictionary_management.md) -- Loading, building, and managing dictionaries
 - [Text Processing Pipeline](./lindera-php/text_processing_pipeline.md) -- Character filters and token filters
 - [Training](./lindera-php/training.md) -- Training custom CRF models and exporting dictionaries

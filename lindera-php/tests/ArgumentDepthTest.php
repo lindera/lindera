@@ -97,14 +97,23 @@ class ArgumentDepthTest extends TestCase
         $this->addToAssertionCount(1);
     }
 
-    public function testAReferenceCycleIsStillAnUnsupportedValue(): void
+    public function testAReferenceCycleIsTooDeep(): void
     {
-        // PHP needs a reference to build a cycle, and the converter rejects
-        // references before any depth is reached.
+        // PHP needs a reference to build a cycle, and the converter follows
+        // references, so a cycle ends at the limit.
         $value = ['rules' => []];
         $value['self'] = &$value;
-        $this->expectException(\Exception::class);
-        $this->expectExceptionMessage('Unsupported PHP value type');
-        (new Lindera\TokenizerBuilder())->appendTokenFilter('lowercase', $value);
+        $calls = [
+            static fn() => (new Lindera\TokenizerBuilder())->appendTokenFilter('lowercase', $value),
+            static fn() => new Lindera\TokenFilter('lowercase', $value),
+        ];
+        foreach ($calls as $call) {
+            try {
+                $call();
+                $this->fail('a value that contains itself was accepted');
+            } catch (\ValueError $e) {
+                $this->assertStringContainsString(self::TOO_DEEP, $e->getMessage());
+            }
+        }
     }
 }

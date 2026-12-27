@@ -71,7 +71,8 @@ foreach ($tokens as $token) {
 ```php
 $data = $tokens[0]->toArray();
 // ['surface' => ..., 'byte_start' => 0, 'byte_end' => 9, 'position' => 0,
-//  'word_id' => 12345, 'is_unknown' => false, 'details' => [...]]
+//  'position_length' => 1, 'word_id' => 12345, 'is_unknown' => false,
+//  'details' => [...], 'dependency' => null]
 
 echo json_encode(array_map(fn($t) => $t->toArray(), $tokens));
 ```
@@ -103,6 +104,29 @@ $builder->appendTokenFilter('japanese_stop_tags', [
 $tokenizer = $builder->build();
 ```
 
+### フィルターを単独で使う
+
+フィルターはオブジェクトとしても作れます。トークナイザーなしで適用することも、ビルダーに追加することもできます:
+
+```php
+$dictionary = Lindera\Dictionary::load('/path/to/lindera-ipadic');
+$normalize = new Lindera\CharacterFilter('unicode_normalize', ['kind' => 'nfkc']);
+$stopTags = new Lindera\TokenFilter('japanese_stop_tags', ['tags' => ['助詞,係助詞']]);
+
+// 1 つずつ適用する
+$filtered = $normalize->apply('㍿は本を読んだ。');
+$tokens = (new Lindera\Tokenizer($dictionary))->tokenize($filtered->text);
+$tokens = $stopTags->apply($tokens, $dictionary);
+echo $filtered->correctOffset($tokens[0]->byte_end); // 3: フィルターを適用する前のテキストでの ㍿ の終わり
+
+// トークナイザーに組み込む
+$tokenizer = (new Lindera\TokenizerBuilder())
+    ->setDictionary($dictionary)
+    ->appendCharacterFilter($normalize)
+    ->appendTokenFilter($stopTags)
+    ->build();
+```
+
 ### N-Best トークナイズ
 
 ```php
@@ -127,6 +151,9 @@ foreach ($results as $result) {
 | `Lindera\Tokenizer` | 形態素解析器 |
 | `Lindera\Token` | 解析結果のトークン |
 | `Lindera\NbestResult` | N-Best トークナイズ結果 |
+| `Lindera\CharacterFilter` | 単独で使える文字フィルター |
+| `Lindera\FilteredText` | 文字フィルターをテキストに適用した結果 |
+| `Lindera\TokenFilter` | 単独で使えるトークンフィルター |
 | `Lindera\Dictionary` | 形態素辞書: `load()`、`loadUser()`、`loadUserFor()`、`build()`、`buildUser()`、`buildUserFor()`、`version()` |
 | `Lindera\UserDictionary` | ユーザー定義辞書 |
 | `Lindera\Mode` | トークナイズモード: `normal()`、`decompose()`、`fromStr()` |
