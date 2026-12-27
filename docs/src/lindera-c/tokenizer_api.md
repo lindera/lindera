@@ -405,6 +405,8 @@ What a character filter made of a text. It needs neither the filter nor the text
 LinderaStr lindera_filtered_text_text(const LinderaFilteredText *filtered_text);
 size_t lindera_filtered_text_correct_offset(const LinderaFilteredText *filtered_text,
                                             size_t offset);
+LinderaOffsetCorrections
+lindera_filtered_text_corrections(const LinderaFilteredText *filtered_text);
 void lindera_filtered_text_free(LinderaFilteredText *filtered_text);
 ```
 
@@ -412,6 +414,7 @@ void lindera_filtered_text_free(LinderaFilteredText *filtered_text);
 | --- | --- |
 | `lindera_filtered_text_text` | The filtered text, valid until the object is freed; no string (`ptr` is `NULL`) for `NULL` |
 | `lindera_filtered_text_correct_offset` | Where an offset of the filtered text is in the text before the filter. Both are in bytes, as `byte_start` and `byte_end` of a token are. An offset past the end is taken as the end. 0 for `NULL` |
+| `lindera_filtered_text_corrections` | The same corrections as a table (below), valid until the object is freed; no entry for `NULL` |
 
 ```c
 static const char kind[] = "unicode_normalize";
@@ -428,6 +431,16 @@ lindera_character_filter_apply(normalize, (const uint8_t *)text, strlen(text), &
 ```
 
 `株式会社` takes the bytes 0 to 12 of the filtered text, and `㍿` the bytes 0 to 3 of the text before it, so the offset 12 is corrected to 3.
+
+The table is for a program that copies the filtered text out of the library, such as a binding for another language, and corrects offsets without it. `LinderaOffsetCorrections` has the entries (`corrections`) and their number (`len`):
+
+| Field of `LinderaOffsetCorrection` | Type | What it is |
+| --- | --- | --- |
+| `offset` | `size_t` | From which offset of the filtered text on the entry applies |
+| `start` | `size_t` | That offset in the text before the filter, when a token starts there |
+| `end` | `size_t` | The same, when a token ends there. In bytes it is always `start` |
+
+An offset belongs to the last entry whose `offset` is not greater, and is corrected to `start` plus the difference of the two. Take an offset past the end of the filtered text as the end first.
 
 ## LinderaTokenFilter
 
@@ -486,6 +499,8 @@ The structs of the header have a fixed layout, which is part of the binary inter
 | `LinderaStr` | 16 |
 | `LinderaToken` | 80 |
 | `LinderaTokenDependency` | 24 |
+| `LinderaOffsetCorrection` | 24 |
+| `LinderaOffsetCorrections` | 16 |
 | `LinderaTokens`, `LinderaSurface`, `LinderaSurfaces` | 32 |
 | `LinderaNbestResult` | 40 |
 | `LinderaNbest`, `LinderaTokensBatch`, `LinderaSurfacesBatch`, `LinderaNbestBatch` | 16 |

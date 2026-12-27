@@ -5,7 +5,8 @@ import "C"
 
 import "unsafe"
 
-// Token is a token of a text.
+// Token is a token of a text. A tokenizer gives the tokens of a text, and a
+// program can make one for [TokenFilter.Apply].
 //
 // Its strings are parts of one copy of the bytes of the result they came
 // from, so a string that is kept keeps the bytes of the whole text alive.
@@ -20,6 +21,11 @@ type Token struct {
 	ByteEnd int
 	// Position is the position of the token among the tokens, from 0.
 	Position int
+	// PositionLength is the number of positions the token spans: 1, or
+	// more for a token that a token filter made of several. The tokens
+	// the package gives have at least 1; in a token a program makes, 0
+	// is taken as 1.
+	PositionLength int
 	// Details are the fields of the word in the dictionary: the part of
 	// speech, the reading and so on.
 	Details []string
@@ -213,13 +219,14 @@ func tokensOf(list C.LinderaTokens) ([]Token, error) {
 		}
 		next += count
 		tokens[i] = Token{
-			Surface:   copied.part(c.surface),
-			ByteStart: int(c.byte_start),
-			ByteEnd:   int(c.byte_end),
-			Position:  int(c.position),
-			Details:   own,
-			WordID:    uint32(c.word_id),
-			Unknown:   c.flags&C.LINDERA_TOKEN_FLAG_UNKNOWN != 0,
+			Surface:        copied.part(c.surface),
+			ByteStart:      int(c.byte_start),
+			ByteEnd:        int(c.byte_end),
+			Position:       int(c.position),
+			PositionLength: int(c.position_length),
+			Details:        own,
+			WordID:         uint32(c.word_id),
+			Unknown:        c.flags&C.LINDERA_TOKEN_FLAG_UNKNOWN != 0,
 		}
 		if c.dependency != nil {
 			allDependencies = append(allDependencies, dependencyOf(c.dependency))

@@ -389,6 +389,138 @@ func Example_pipeline() {
 	// EOS
 }
 
+// Filters as objects: they are applied one after the other, and then the same
+// objects are appended to a builder, whose tokenizer gives the same tokens.
+func Example_filters() {
+	dictionary, err := lindera.LoadDictionary("embedded://ipadic")
+	if err != nil {
+		log.Fatal(err)
+	}
+	defer dictionary.Close()
+
+	normalize, err := lindera.NewCharacterFilter("unicode_normalize", map[string]any{"kind": "nfkc"})
+	if err != nil {
+		log.Fatal(err)
+	}
+	defer normalize.Close()
+	baseForm, err := lindera.NewTokenFilter("japanese_base_form", nil)
+	if err != nil {
+		log.Fatal(err)
+	}
+	defer baseForm.Close()
+	stopTags, err := lindera.NewTokenFilter("japanese_stop_tags", map[string]any{
+		"tags": []string{"助詞,連体化", "助詞,格助詞,一般", "助動詞", "記号,句点"},
+	})
+	if err != nil {
+		log.Fatal(err)
+	}
+	defer stopTags.Close()
+
+	// The character filter runs on the text, a tokenizer without filters
+	// splits it, and the token filters run on the tokens.
+	text := "㍿リンデラの本を読んだ。"
+	filtered, err := normalize.Apply(text)
+	if err != nil {
+		log.Fatal(err)
+	}
+	tokenizer, err := lindera.NewTokenizer(dictionary)
+	if err != nil {
+		log.Fatal(err)
+	}
+	defer tokenizer.Close()
+	tokens, err := tokenizer.Tokenize(filtered.Text)
+	if err != nil {
+		log.Fatal(err)
+	}
+	for _, filter := range []*lindera.TokenFilter{baseForm, stopTags} {
+		tokens, err = filter.Apply(tokens, dictionary)
+		if err != nil {
+			log.Fatal(err)
+		}
+	}
+	// The offsets of the tokens are those of the filtered text.
+	for _, token := range tokens {
+		start, end := filtered.CorrectOffset(token.ByteStart), filtered.CorrectOffset(token.ByteEnd)
+		fmt.Printf("%s\t%d-%d\t%s\n", token.Surface, start, end, text[start:end])
+	}
+
+	// The tokenizer corrects the offsets itself.
+	analyzer, err := lindera.NewTokenizerBuilder().
+		SetDictionaryInstance(dictionary).
+		AppendCharacterFilterInstance(normalize).
+		AppendTokenFilterInstance(baseForm).
+		AppendTokenFilterInstance(stopTags).
+		Build()
+	if err != nil {
+		log.Fatal(err)
+	}
+	defer analyzer.Close()
+	tokens, err = analyzer.Tokenize(text)
+	if err != nil {
+		log.Fatal(err)
+	}
+	for _, token := range tokens {
+		fmt.Printf("%s\t%d-%d\n", token.Surface, token.ByteStart, token.ByteEnd)
+	}
+	// Output:
+	// 株式会社	0-3	㍿
+	// リンデラ	3-15	リンデラ
+	// 本	18-21	本
+	// 読む	24-30	読ん
+	// 株式会社	0-3
+	// リンデラ	3-15
+	// 本	18-21
+	// 読む	24-30
+}
+
+// A character filter gives the text and says where its offsets are in the
+// text before the filter.
+func ExampleCharacterFilter_Apply() {
+	normalize, err := lindera.NewCharacterFilter("unicode_normalize", map[string]any{"kind": "nfkc"})
+	if err != nil {
+		log.Fatal(err)
+	}
+	defer normalize.Close()
+
+	filtered, err := normalize.Apply("㍿の本")
+	if err != nil {
+		log.Fatal(err)
+	}
+	// The end of 株式会社, and that of ㍿.
+	end := len("株式会社")
+	fmt.Println(filtered.Text, end, filtered.CorrectOffset(end))
+	// Output:
+	// 株式会社の本 12 3
+}
+
+// A token filter also takes tokens a program made itself.
+func ExampleTokenFilter_Apply() {
+	dictionary, err := lindera.LoadDictionary("embedded://ipadic")
+	if err != nil {
+		log.Fatal(err)
+	}
+	defer dictionary.Close()
+	stopTags, err := lindera.NewTokenFilter("japanese_stop_tags", map[string]any{"tags": []string{"助詞,係助詞"}})
+	if err != nil {
+		log.Fatal(err)
+	}
+	defer stopTags.Close()
+
+	tokens := []lindera.Token{
+		{Surface: "東京", ByteStart: 0, ByteEnd: 6, Position: 0, Details: []string{"名詞", "固有名詞", "地域", "一般"}},
+		{Surface: "は", ByteStart: 6, ByteEnd: 9, Position: 1, Details: []string{"助詞", "係助詞", "*", "*"}},
+	}
+	tokens, err = stopTags.Apply(tokens, dictionary)
+	if err != nil {
+		log.Fatal(err)
+	}
+	for _, token := range tokens {
+		fmt.Println(token.Surface, token.PositionLength)
+	}
+	// Output:
+	// 東京 1
+}
+
 // Builds a dictionary from its source files, as `lindera dictionary build`
 // does, loads it, and tokenizes a text with it.
 func ExampleBuildDictionary() {

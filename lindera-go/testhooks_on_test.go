@@ -25,3 +25,9 @@ func testBatchThatPanics(t testing.TB, tokenizer *Tokenizer, texts []string) {
 	}()
 	_ = batchThatPanics(tokenizer, texts)
 }
+
+// testSpoiledMemory leaves bytes that are not 0 in C memory of a size, which
+// is free after the call.
+func testSpoiledMemory(_ testing.TB, size int) {
+	spoilMemory(size)
+}

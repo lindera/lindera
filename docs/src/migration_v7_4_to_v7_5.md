@@ -15,6 +15,7 @@ This guide lists what v7.5.0 changes for existing code and configurations. v7.5 
 | **The methods of `Lindera\TokenizerBuilder` of PHP return the builder** | PHP code that uses the `null` they returned; a PHP class that extends `TokenizerBuilder` and overrides one of them | Do not use the value as `null`; declare the override with the new types |
 | **`Token::toArray()` of PHP has the key `position_length`** | PHP code that compares the whole array, or that writes it where only the known keys are allowed | Expect the key, or remove it from the array |
 | **`LinderaToken` of the C API has the field `position_length`**, and `LINDERA_ABI_VERSION` is 2 | Programs that use `lindera.h`, and programs in other languages that read the struct by its offsets | Compile the program again with the header of v7.5; use the [new offsets](#c) |
+| **`Token` of Go has the field `PositionLength`** | Go code that writes a `Token` without the names of the fields, or that compares whole tokens with ones it made | Name the fields (`lindera.Token{Surface: "東京"}`), and set the new one, which is 1 for most tokens |
 | **A list of filters without a value takes the filters a program appends** | A program that reads a configuration file with `character_filters:` or `token_filters:` and nothing after it, and appends filters to that builder by name | Remove the calls that append the filters, if the tokens are to stay as they were |
 
 ## Python
@@ -140,6 +141,17 @@ See [Filters on Their Own](./lindera-php/text_processing_pipeline.md#filters-on-
 Compile a program again with the header of v7.5. Its source needs no change. A program that was compiled with the header of v7.4 must not run with the library of v7.5, as it would read the tokens at the wrong places. `lindera_abi_version()` returns another value than the `LINDERA_ABI_VERSION` of that header, so a program that compares the two when it starts, as the one of the [quick start](./lindera-c/quickstart.md) does, stops there.
 
 See [Filters on Their Own](./lindera-c/text_processing_pipeline.md#filters-on-their-own) for the new objects.
+
+## Go
+
+`Token` has the field `PositionLength` ([#1706](https://github.com/lindera/lindera/issues/1706)): the number of positions the token spans, which is more than 1 for a token that a token filter made of several. It comes after `Position`.
+
+- A `Token` that is written without the names of its fields does not compile any more. Write the names.
+- `reflect.DeepEqual` of a token of a tokenizer and one that was made without the field is false, as the field is 1 in the first and 0 in the second. Set it to 1.
+
+The module calls new functions of the C API, so it needs the library of v7.5, as every version of the module needs the library of its own version.
+
+See [Filters on Their Own](./lindera-go/text_processing_pipeline.md#filters-on-their-own) for the new objects.
 
 ## A list of filters without a value
 

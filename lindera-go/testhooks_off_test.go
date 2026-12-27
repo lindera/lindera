@@ -21,3 +21,9 @@ func testPanic(t testing.TB) error {
 func testBatchThatPanics(t testing.TB, _ *Tokenizer, _ []string) {
 	t.Skip("the build tag lindera_test_library is not set")
 }
+
+// testSpoiledMemory skips the test: the function that leaves bytes in C
+// memory is in a file of the build tag lindera_test_library.
+func testSpoiledMemory(t testing.TB, _ int) {
+	t.Skip("the build tag lindera_test_library is not set")
+}

@@ -39,7 +39,7 @@ tokenizer, err := lindera.NewTokenizerBuilder().
 
 メソッドはビルダーを返します。ビルダーは最初のエラーを保持し、`Build` がそのエラーを返します。JSON にできない引数と、JSON のオブジェクトでない引数は、そのようなエラーになり、種類は `KindInvalidArgument` です。フィルタでない名前と、フィルタが受け取らない引数は、`Build` がトークナイザーを作るときに失敗します。
 
-[`NewTokenizer`](./tokenizer_api.md#辞書からのトークナイザー) で作ったトークナイザーにはフィルタがありません。フィルタ付きのトークナイザーは、ビルダーで作ります。
+[`NewTokenizer`](./tokenizer_api.md#辞書からのトークナイザー) で作ったトークナイザーにはフィルタがありません。フィルタ付きのトークナイザーは、ビルダーで作ります。フィルタをオブジェクトとして作り、トークナイザーなしで適用することもできます（[フィルタを単独で使う](#フィルタを単独で使う)）。
 
 ## 文字フィルタ
 
@@ -123,3 +123,116 @@ EOS
 5. `lowercase` がアルファベットを小文字に正規化
 
 上のコードは、パッケージの Example（`lindera-go/example_test.go` の `Example_pipeline`）です。`go test` がこれを実行し、出力を照合します。
+
+## フィルタを単独で使う
+
+`CharacterFilter` と `TokenFilter` は、オブジェクトとしてのフィルタです。1 つずつ適用して途中の結果を見たり、フィルタの間に独自の処理を入れたりできます。同じオブジェクトをビルダーに追加することもできます。
+
+```go
+dictionary, err := lindera.LoadDictionary("embedded://ipadic")
+if err != nil {
+	log.Fatal(err)
+}
+defer dictionary.Close()
+
+normalize, err := lindera.NewCharacterFilter("unicode_normalize", map[string]any{"kind": "nfkc"})
+if err != nil {
+	log.Fatal(err)
+}
+defer normalize.Close()
+baseForm, err := lindera.NewTokenFilter("japanese_base_form", nil)
+if err != nil {
+	log.Fatal(err)
+}
+defer baseForm.Close()
+stopTags, err := lindera.NewTokenFilter("japanese_stop_tags", map[string]any{
+	"tags": []string{"助詞,連体化", "助詞,格助詞,一般", "助動詞", "記号,句点"},
+})
+if err != nil {
+	log.Fatal(err)
+}
+defer stopTags.Close()
+```
+
+フィルタに無い名前と、フィルタが受け取らない引数は、トークナイザーを作るときではなく、ここで失敗します。
+
+```go
+// The character filter runs on the text, a tokenizer without filters
+// splits it, and the token filters run on the tokens.
+text := "㍿リンデラの本を読んだ。"
+filtered, err := normalize.Apply(text)
+if err != nil {
+	log.Fatal(err)
+}
+tokenizer, err := lindera.NewTokenizer(dictionary)
+if err != nil {
+	log.Fatal(err)
+}
+defer tokenizer.Close()
+tokens, err := tokenizer.Tokenize(filtered.Text)
+if err != nil {
+	log.Fatal(err)
+}
+for _, filter := range []*lindera.TokenFilter{baseForm, stopTags} {
+	tokens, err = filter.Apply(tokens, dictionary)
+	if err != nil {
+		log.Fatal(err)
+	}
+}
+// The offsets of the tokens are those of the filtered text.
+for _, token := range tokens {
+	start, end := filtered.CorrectOffset(token.ByteStart), filtered.CorrectOffset(token.ByteEnd)
+	fmt.Printf("%s\t%d-%d\t%s\n", token.Surface, start, end, text[start:end])
+}
+```
+
+期待される出力：
+
+```text
+株式会社	0-3	㍿
+リンデラ	3-15	リンデラ
+本	18-21	本
+読む	24-30	読ん
+```
+
+トークンの位置は、フィルタを適用したテキストでの位置です。`㍿` が `株式会社` に変わっているので、`CorrectOffset` で、フィルタを適用する前のテキストでの位置に直します。位置は、トークンフィルタを適用した後に直してください。文字フィルタが複数あるときは、最後に適用したものから順に直します。
+
+`TokenFilter.Apply` には、トークンの辞書を渡します。フィルタが、詳細情報のフィールドの名前を決めるスキーマを読むためです。`Apply` は新しいトークンを返し、渡したトークンは変わりません。
+
+同じオブジェクトをトークナイザーで使います。
+
+```go
+// The tokenizer corrects the offsets itself.
+analyzer, err := lindera.NewTokenizerBuilder().
+	SetDictionaryInstance(dictionary).
+	AppendCharacterFilterInstance(normalize).
+	AppendTokenFilterInstance(baseForm).
+	AppendTokenFilterInstance(stopTags).
+	Build()
+if err != nil {
+	log.Fatal(err)
+}
+defer analyzer.Close()
+tokens, err = analyzer.Tokenize(text)
+if err != nil {
+	log.Fatal(err)
+}
+for _, token := range tokens {
+	fmt.Printf("%s\t%d-%d\n", token.Surface, token.ByteStart, token.ByteEnd)
+}
+```
+
+期待される出力：
+
+```text
+株式会社	0-3
+リンデラ	3-15
+本	18-21
+読む	24-30
+```
+
+`AppendCharacterFilterInstance` と `AppendTokenFilterInstance` は、オブジェクトを、名前で指定するフィルタと並べてビルダーに追加します。トークナイザーは追加した順にフィルタを適用し、位置も直すので、同じトークンが得られます。
+
+1 つのフィルタは、何度でも、同時に複数の goroutine からも、複数のビルダーでも使えます。ビルダーとトークナイザーは、渡されたフィルタや辞書をその後は必要としないので、先に閉じてもかまいません。
+
+上のコードは、パッケージの Example（`lindera-go/example_test.go` の `Example_filters`）です。`go test` がこれを実行し、出力を照合します。

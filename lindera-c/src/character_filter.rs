@@ -1,6 +1,10 @@
 //! The character filters as objects of their own, and the text they give.
 
-use lindera_binding::{CoreCharacterFilter, CoreError, CoreFilteredText, CoreResult};
+use std::sync::OnceLock;
+
+use lindera_binding::{
+    CoreCharacterFilter, CoreError, CoreFilteredText, CoreResult, OffsetCorrection, OffsetUnit,
+};
 
 use crate::error::{LinderaError, LinderaStatus};
 use crate::string::{LinderaStr, text_arg};
@@ -31,7 +35,79 @@ impl LinderaCharacterFilter {
 pub struct LinderaFilteredText {
     /// The filtered text of lindera-binding.
     inner: CoreFilteredText,
+    /// What `lindera_filtered_text_corrections` lends, made by the first call.
+    corrections: OnceLock<Vec<LinderaOffsetCorrection>>,
 }
+
+impl LinderaFilteredText {
+    /// The correction of every offset, in bytes.
+    ///
+    /// # Returns
+    ///
+    /// The entries, by their offsets. The first is for the offset 0.
+    fn corrections(&self) -> &[LinderaOffsetCorrection] {
+        self.corrections.get_or_init(|| {
+            // In bytes the table does not depend on the text before the
+            // filter, which the object does not have.
+            self.inner
+                .corrections("", OffsetUnit::Utf8)
+                .into_iter()
+                .map(LinderaOffsetCorrection::from)
+                .collect()
+        })
+    }
+}
+
+/// From where on the offsets of a filtered text are corrected by one
+/// difference: an entry of `lindera_filtered_text_corrections`.
+#[repr(C)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct LinderaOffsetCorrection {
+    /// An offset in the filtered text.
+    pub offset: usize,
+    /// That offset in the text before the filter, for the start of a token.
+    pub start: usize,
+    /// The same for the end of a token. In bytes it is `start`.
+    pub end: usize,
+}
+
+impl From<OffsetCorrection> for LinderaOffsetCorrection {
+    fn from(correction: OffsetCorrection) -> Self {
+        Self {
+            offset: correction.offset,
+            start: correction.start,
+            end: correction.end,
+        }
+    }
+}
+
+/// How the offsets of a filtered text are corrected: `len` entries at
+/// `corrections`, by their offsets. They are valid until the filtered text
+/// is freed.
+#[repr(C)]
+#[derive(Clone, Copy, Debug)]
+pub struct LinderaOffsetCorrections {
+    /// The first entry, whose `offset` is 0, or null when there is none.
+    pub corrections: *const LinderaOffsetCorrection,
+    /// The number of entries.
+    pub len: usize,
+}
+
+impl LinderaOffsetCorrections {
+    /// The value that stands for no entries.
+    const NONE: Self = Self {
+        corrections: std::ptr::null(),
+        len: 0,
+    };
+}
+
+// The layout is part of the binary interface: a change needs a new
+// `LINDERA_ABI_VERSION`.
+#[cfg(target_pointer_width = "64")]
+const _: () = {
+    assert!(size_of::<LinderaOffsetCorrection>() == 24);
+    assert!(size_of::<LinderaOffsetCorrections>() == 16);
+};
 
 /// Borrows the character filter behind a pointer.
 ///
@@ -139,6 +215,7 @@ pub unsafe extern "C" fn lindera_character_filter_apply(
         let text = unsafe { text_arg("text", text, text_len) }?;
         let filtered = LinderaFilteredText {
             inner: filter.inner.apply(text)?,
+            corrections: OnceLock::new(),
         };
         // SAFETY: `out` is not null and, by the contract of this function,
         // may be written through.
@@ -189,8 +266,41 @@ pub unsafe extern "C" fn lindera_filtered_text_correct_offset(
     })
 }
 
-/// Frees a filtered text, and with it the string that was read from it. Null
-/// does nothing.
+/// How `lindera_filtered_text_correct_offset` corrects every offset, as a
+/// table: for a program that copies the filtered text out of the library and
+/// corrects offsets without it.
+///
+/// An offset in the filtered text belongs to the last entry whose `offset` is
+/// not greater. With `distance` as the difference of the two, the offset is
+/// `start + distance` in the text before the filter. An offset past the end
+/// of the filtered text has to be taken as the end first: the table does not
+/// know where that is.
+///
+/// The first entry has the `offset` 0. A filter that changed no offset gives
+/// that entry alone, with a `start` of 0. The entries are valid until the
+/// object is freed. For null there is no entry.
+///
+/// # Safety
+///
+/// `filtered_text` is null or a filtered text that was not freed.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn lindera_filtered_text_corrections(
+    filtered_text: *const LinderaFilteredText,
+) -> LinderaOffsetCorrections {
+    guard_or!(LinderaOffsetCorrections::NONE, {
+        // SAFETY: by the contract of this function.
+        unsafe { filtered_text.as_ref() }.map_or(LinderaOffsetCorrections::NONE, |filtered_text| {
+            let corrections = filtered_text.corrections();
+            LinderaOffsetCorrections {
+                corrections: corrections.as_ptr(),
+                len: corrections.len(),
+            }
+        })
+    })
+}
+
+/// Frees a filtered text, and with it what was read from it: the string and
+/// the corrections. Null does nothing.
 ///
 /// # Safety
 ///
@@ -268,6 +378,69 @@ mod tests {
             }
             lindera_filtered_text_free(filtered);
         }
+    }
+
+    /// The entries a filtered text lends.
+    fn corrections(filtered: *const LinderaFilteredText) -> &'static [LinderaOffsetCorrection] {
+        // SAFETY: the filtered text is alive, and the caller reads the
+        // entries before it frees it.
+        unsafe {
+            let lent = lindera_filtered_text_corrections(filtered);
+            std::slice::from_raw_parts(lent.corrections, lent.len)
+        }
+    }
+
+    #[test]
+    fn the_corrections_correct_every_offset() {
+        // A longer replacement at the start, a shorter one after it, a
+        // character that is removed, and one of as many bytes at the end.
+        let filter = new_filter(
+            "mapping",
+            r#"{"mapping":{"㍿":"株式会社","リンデラ":"L","、":"","!":"."}}"#,
+        );
+        let input = "㍿のリンデラ、本!";
+        let filtered = apply(filter, input);
+        // SAFETY: the objects are alive, and freed once each.
+        unsafe {
+            lindera_character_filter_free(filter);
+            let length = lindera_filtered_text_text(filtered).len;
+            let entries = corrections(filtered);
+            assert!(entries.len() > 3, "{entries:?}");
+            assert_eq!((entries[0].offset, entries[0].start), (0, 0));
+            // The entries are made once: the same are lent again.
+            assert!(std::ptr::eq(entries, corrections(filtered)));
+            for offset in 0..=length {
+                let entry = entries
+                    .iter()
+                    .rfind(|entry| entry.offset <= offset)
+                    .expect("the first entry is for the offset 0");
+                let expected = lindera_filtered_text_correct_offset(filtered, offset);
+                assert_eq!(entry.start + (offset - entry.offset), expected, "{offset}");
+                assert_eq!(entry.start, entry.end, "{offset}");
+            }
+            lindera_filtered_text_free(filtered);
+        }
+    }
+
+    #[test]
+    fn a_filter_that_changes_no_offset_gives_one_correction() {
+        let filter = new_filter("mapping", r#"{"mapping":{"a":"b"}}"#);
+        for input in ["", "リンデラ", "banana"] {
+            let filtered = apply(filter, input);
+            assert_eq!(
+                corrections(filtered),
+                [LinderaOffsetCorrection {
+                    offset: 0,
+                    start: 0,
+                    end: 0
+                }],
+                "{input}"
+            );
+            // SAFETY: the filtered text is freed once.
+            unsafe { lindera_filtered_text_free(filtered) };
+        }
+        // SAFETY: the filter is freed once.
+        unsafe { lindera_character_filter_free(filter) };
     }
 
     #[test]
@@ -417,6 +590,8 @@ mod tests {
 
             assert!(lindera_filtered_text_text(std::ptr::null()).ptr.is_null());
             assert_eq!(lindera_filtered_text_correct_offset(std::ptr::null(), 3), 0);
+            let none = lindera_filtered_text_corrections(std::ptr::null());
+            assert!(none.corrections.is_null() && none.len == 0);
             lindera_filtered_text_free(std::ptr::null_mut());
             lindera_character_filter_free(std::ptr::null_mut());
             lindera_character_filter_free(filter);

@@ -10,9 +10,9 @@ import (
 )
 
 // A metadata and a schema have no Close: a cleanup frees them when they are
-// no longer reachable. These tests make many of them, and fail when the
-// memory of the process has grown by what they would take if none were
-// freed.
+// no longer reachable, as it frees a filter that is not closed. These tests
+// make many of them, and fail when the memory of the process has grown by
+// what they would take if none were freed.
 //
 // They are not built under the race detector, which keeps memory of its own
 // for each cleanup: the memory then grows by a fourth of what the objects
@@ -116,5 +116,22 @@ func TestMetadataThatAreReadAreFreedWhenUnreachable(t *testing.T) {
 	t.Logf("the memory grew by %.1f MiB over %d rounds", float64(grown)/mebibyte, calls)
 	if grown > 32*mebibyte {
 		t.Errorf("the memory grew by %.1f MiB over %d rounds: the metadata are not freed", float64(grown)/mebibyte, calls)
+	}
+}
+
+// A filter that is not closed is freed when it is no longer reachable.
+func TestFiltersAreFreedWhenUnreachable(t *testing.T) {
+	const calls = 3000
+	grown := growthWhileCollecting(t, calls, func() {
+		if _, err := largeCharacterFilter(); err != nil {
+			t.Fatal(err)
+		}
+		if _, err := largeTokenFilter(); err != nil {
+			t.Fatal(err)
+		}
+	})
+	t.Logf("the memory grew by %.1f MiB over %d rounds", float64(grown)/mebibyte, calls)
+	if grown > 32*mebibyte {
+		t.Errorf("the memory grew by %.1f MiB over %d rounds: the filters are not freed", float64(grown)/mebibyte, calls)
 	}
 }

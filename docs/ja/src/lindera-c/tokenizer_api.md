@@ -405,6 +405,8 @@ void lindera_character_filter_free(LinderaCharacterFilter *filter);
 LinderaStr lindera_filtered_text_text(const LinderaFilteredText *filtered_text);
 size_t lindera_filtered_text_correct_offset(const LinderaFilteredText *filtered_text,
                                             size_t offset);
+LinderaOffsetCorrections
+lindera_filtered_text_corrections(const LinderaFilteredText *filtered_text);
 void lindera_filtered_text_free(LinderaFilteredText *filtered_text);
 ```
 
@@ -412,6 +414,7 @@ void lindera_filtered_text_free(LinderaFilteredText *filtered_text);
 | --- | --- |
 | `lindera_filtered_text_text` | フィルタを適用したテキスト。オブジェクトを解放するまで有効。`NULL` には文字列なし（`ptr` が `NULL`） |
 | `lindera_filtered_text_correct_offset` | フィルタを適用した後のテキストでの位置が、適用する前のテキストのどこに当たるか。どちらも、トークンの `byte_start` と `byte_end` と同じくバイト単位。末尾より後ろの位置は、末尾として扱う。`NULL` には 0 |
+| `lindera_filtered_text_corrections` | 同じ対応を表にしたもの（下で説明）。オブジェクトを解放するまで有効。`NULL` には要素なし |
 
 ```c
 static const char kind[] = "unicode_normalize";
@@ -428,6 +431,16 @@ lindera_character_filter_apply(normalize, (const uint8_t *)text, strlen(text), &
 ```
 
 `株式会社` は適用した後のテキストの 0〜12 バイト、`㍿` は適用する前のテキストの 0〜3 バイトなので、位置 12 は 3 に直ります。
+
+表は、ほかの言語のバインディングのように、結果のテキストをライブラリの外にコピーし、位置をライブラリなしで直すプログラムのためのものです。`LinderaOffsetCorrections` は、要素の配列（`corrections`）と要素の数（`len`）を持ちます。
+
+| `LinderaOffsetCorrection` のフィールド | 型 | 内容 |
+| --- | --- | --- |
+| `offset` | `size_t` | フィルタを適用した後のテキストの、どの位置からこの要素を使うか |
+| `start` | `size_t` | そこからトークンが始まるときに、適用する前のテキストで当たる位置 |
+| `end` | `size_t` | そこでトークンが終わるときに、適用する前のテキストで当たる位置。バイト単位では、いつも `start` と同じ |
+
+ある位置には、`offset` がその位置以下の要素のうち、最後のものを使います。直した位置は、`start` に、位置と `offset` の差を足したものです。末尾より後ろの位置は、先に末尾に置き換えてください。
 
 ## LinderaTokenFilter
 
@@ -486,6 +499,8 @@ lindera_token_filter_apply(filter, &token, 1, dictionary, &result, &tokens, &err
 | `LinderaStr` | 16 |
 | `LinderaToken` | 80 |
 | `LinderaTokenDependency` | 24 |
+| `LinderaOffsetCorrection` | 24 |
+| `LinderaOffsetCorrections` | 16 |
 | `LinderaTokens`、`LinderaSurface`、`LinderaSurfaces` | 32 |
 | `LinderaNbestResult` | 40 |
 | `LinderaNbest`、`LinderaTokensBatch`、`LinderaSurfacesBatch`、`LinderaNbestBatch` | 16 |

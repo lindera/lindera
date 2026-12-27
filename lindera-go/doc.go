@@ -30,6 +30,16 @@
 // ([Tokenizer.TokenizeNBest]), and the tokens of several texts in one call
 // ([Tokenizer.TokenizeBatch]).
 //
+// # Filters
+//
+// The filters of a builder are appended by their names
+// ([TokenizerBuilder.AppendCharacterFilter],
+// [TokenizerBuilder.AppendTokenFilter]). A [CharacterFilter] and a
+// [TokenFilter] are filters as objects, which are applied on their own, to a
+// text and to tokens, or appended to builders. A [FilteredText] is what a
+// character filter gives: the text, and where its offsets are in the text
+// before the filter.
+//
 // # Dictionaries
 //
 // [BuildDictionary] builds a dictionary from its source files, with a
@@ -40,18 +50,20 @@
 //
 // # Lifetimes
 //
-// A [Dictionary], a [UserDictionary] and a [Tokenizer] hold memory of the
-// library, which Close frees. One that is no longer reachable is freed when
-// the garbage collector finds it, but a program that makes many of them
-// should close them. A [Metadata] and a [Schema] have no Close. The tokens
-// of a result are Go values, and need no Close.
+// A [Dictionary], a [UserDictionary], a [Tokenizer], a [TokenizerBuilder], a
+// [CharacterFilter] and a [TokenFilter] hold memory of the library, which
+// Close frees. One that is no longer reachable is freed when the garbage
+// collector finds it, but a program that makes many of them should close
+// them. A [Metadata] and a [Schema] have no Close. The tokens of a result
+// and a [FilteredText] are Go values, and need no Close.
 //
 // # Goroutines
 //
 // Goroutines may tokenize with one [Tokenizer] at the same time, and their
 // calls run in parallel: the tokenizer keeps a copy of itself for each call
-// that runs, up to the number of CPUs the program uses. A [TokenizerBuilder]
-// is for one goroutine at a time.
+// that runs, up to the number of CPUs the program uses. They may also apply
+// one filter at the same time. A [TokenizerBuilder] is for one goroutine at
+// a time.
 //
 // # Errors
 //
