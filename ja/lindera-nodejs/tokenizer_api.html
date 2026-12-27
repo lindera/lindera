@@ -186,9 +186,9 @@
 
 const builder = new TokenizerBuilder();
 </code></pre>
-<h4 id="new-tokenizerbuilderfromfilefilepath"><a class="header" href="#new-tokenizerbuilderfromfilefilepath"><code>new TokenizerBuilder().fromFile(filePath)</code></a></h4>
+<h4 id="tokenizerbuilderfromfilefilepath"><a class="header" href="#tokenizerbuilderfromfilefilepath"><code>TokenizerBuilder.fromFile(filePath)</code></a></h4>
 <p>YAML ファイルから設定を読み込み、新しいビルダーを返します。</p>
-<pre><code class="language-javascript">const builder = new TokenizerBuilder().fromFile("lindera.yml");
+<pre><code class="language-javascript">const builder = TokenizerBuilder.fromFile("lindera.yml");
 </code></pre>
 <p>辞書、文字フィルタ、トークンフィルタの設定を含む完全な設定ファイルの例は
 <a href="https://github.com/lindera/lindera/blob/main/lindera-nodejs/resources/lindera.yml"><code>lindera-nodejs/resources/lindera.yml</code></a>
@@ -209,15 +209,20 @@ builder.setMode(Mode.decompose({ kanjiPenaltyLengthPenalty: 0 }));
 builder.setMode(Mode.fromStr("decompose"));
 </code></pre>
 <h4 id="setdictionarypath"><a class="header" href="#setdictionarypath"><code>setDictionary(path)</code></a></h4>
-<p>システム辞書のパスまたは URI を設定します。</p>
-<pre><code class="language-javascript">// 埋め込み辞書を使用
+<p>システム辞書を設定します。辞書のパスか URI、または読み込んだ <code>Dictionary</code> を渡します。前に設定した辞書は置き換わります。</p>
+<pre><code class="language-javascript">const { loadDictionary } = require("lindera");
+
+// 埋め込み辞書を使用
 builder.setDictionary("embedded://ipadic");
 
 // 外部辞書を使用
 builder.setDictionary("/path/to/dictionary");
+
+// 読み込んだ辞書を使用
+builder.setDictionary(loadDictionary("/path/to/dictionary"));
 </code></pre>
 <h4 id="setuserdictionaryuri"><a class="header" href="#setuserdictionaryuri"><code>setUserDictionary(uri)</code></a></h4>
-<p>ユーザー辞書の URI を設定します。</p>
+<p>ユーザー辞書を設定します。ユーザー辞書の URI か、読み込んだ <code>UserDictionary</code> を渡します。前に設定したユーザー辞書は置き換わります。</p>
 <pre><code class="language-javascript">builder.setUserDictionary("/path/to/user_dictionary.csv");
 </code></pre>
 <h4 id="setkeepwhitespacekeep"><a class="header" href="#setkeepwhitespacekeep"><code>setKeepWhitespace(keep)</code></a></h4>
@@ -281,13 +286,24 @@ builder.setSpacePenalty(null);
 v6.1.0 以降、ko-dic では左側空白ペナルティがデフォルトで適用されます。ko-dic の <code>metadata.json</code> が mecab-ko-dic のルールを同梱しているためです。これにより韓国語の出力が変わります（例: <code>검색 이 잘 된다</code> の <code>이</code> は、ペナルティがあると感動詞 <code>IC</code>、なければ主格助詞 <code>JKS</code> になる）。オフにするには <code>setSpacePenalty(false)</code> を呼び出してください。直接作成する <code>Tokenizer</code> では、4 番目の引数に <code>false</code> を渡します（<code>new Tokenizer(dictionary, Mode.normal(), null, false)</code>）。v6.0.0 リリースからダウンロードした ko-dic はルールを同梱していないため、その辞書ではペナルティはオフのままで、<code>setSpacePenalty(true)</code> を指定すると <code>build()</code> が例外を投げます。詳細は <a href="../lindera/segmenter.html#%E5%B7%A6%E5%81%B4%E7%A9%BA%E7%99%BD%E3%83%9A%E3%83%8A%E3%83%AB%E3%83%86%E3%82%A3%E9%9F%93%E5%9B%BD%E8%AA%9E">Segmenter</a> を参照してください。</p>
 </blockquote>
 <h4 id="appendcharacterfilterkind-args"><a class="header" href="#appendcharacterfilterkind-args"><code>appendCharacterFilter(kind, args?)</code></a></h4>
-<p>前処理パイプラインに文字フィルタを追加します。</p>
-<pre><code class="language-javascript">builder.appendCharacterFilter("unicode_normalize", { kind: "nfkc" });
+<p>前処理パイプラインに文字フィルターを追加します。フィルターの名前と引数か、<a href="#characterfilter"><code>CharacterFilter</code></a> を渡します。</p>
+<pre><code class="language-javascript">const { CharacterFilter } = require("lindera");
+
+builder.appendCharacterFilter("unicode_normalize", { kind: "nfkc" });
+
+// 同じフィルターをオブジェクトで渡す
+builder.appendCharacterFilter(new CharacterFilter("unicode_normalize", { kind: "nfkc" }));
 </code></pre>
 <h4 id="appendtokenfilterkind-args"><a class="header" href="#appendtokenfilterkind-args"><code>appendTokenFilter(kind, args?)</code></a></h4>
-<p>後処理パイプラインにトークンフィルタを追加します。</p>
-<pre><code class="language-javascript">builder.appendTokenFilter("lowercase", {});
+<p>後処理パイプラインにトークンフィルターを追加します。フィルターの名前と引数か、<a href="#tokenfilter"><code>TokenFilter</code></a> を渡します。</p>
+<pre><code class="language-javascript">const { TokenFilter } = require("lindera");
+
+builder.appendTokenFilter("lowercase", {});
+
+// 同じフィルターをオブジェクトで渡す
+builder.appendTokenFilter(new TokenFilter("lowercase"));
 </code></pre>
+<p>フィルターは、どちらの形で渡しても、追加した順に実行されます。名前で渡したフィルターは <code>build()</code> が作るので、名前や引数の誤りは <code>build()</code> のエラーになります。オブジェクトでは、オブジェクトを作るときのエラーになります。オブジェクトと一緒に <code>args</code> を渡すと、<code>InvalidArg</code> のエラーを投げます。</p>
 <p><code>setSpacePenalty</code>、<code>appendCharacterFilter</code>、<code>appendTokenFilter</code> の引数は、配列とオブジェクトの入れ子が 128 段までです。それより深い値や、自分自身を含む値を渡すと <code>Error</code> を投げます。</p>
 <h3 id="ビルド"><a class="header" href="#ビルド">ビルド</a></h3>
 <h4 id="build"><a class="header" href="#build"><code>build()</code></a></h4>
@@ -404,6 +420,7 @@ TypeScript の <code>interface</code> であり、メソッドもプロトタイ
 <tr><td><code>byteStart</code></td><td><code>number</code></td><td>元テキストでの開始バイト位置</td></tr>
 <tr><td><code>byteEnd</code></td><td><code>number</code></td><td>元テキストでの終了バイト位置</td></tr>
 <tr><td><code>position</code></td><td><code>number</code></td><td>トークンの位置インデックス</td></tr>
+<tr><td><code>positionLength</code></td><td><code>number</code></td><td>トークンが占める位置の数。ふつうは 1 で、トークンフィルターが複数のトークンから作ったトークンでは 2 以上になる</td></tr>
 <tr><td><code>wordId</code></td><td><code>number</code></td><td>辞書の単語 ID</td></tr>
 <tr><td><code>isUnknown</code></td><td><code>boolean</code></td><td>辞書に登録されていない単語の場合 <code>true</code></td></tr>
 <tr><td><code>details</code></td><td><code>string[]</code></td><td>形態素の詳細情報（品詞、読みなど）</td></tr>
@@ -455,6 +472,76 @@ for (const token of tokenizer.tokenize("彼は赤い花を見た。")) {
 。 3 null other
 </code></pre>
 <p><code>TokenDependency</code> は、<code>Token</code> と同じくプレーンなオブジェクト（TypeScript の <code>interface</code>）で、トークンを <code>JSON.stringify</code> してもそのまま残ります。フィルターを使わないトークンに <code>dependency</code> プロパティは無く、これまでと同じオブジェクトです。</p>
+<h2 id="characterfilter"><a class="header" href="#characterfilter">CharacterFilter</a></h2>
+<p>単独で使える文字フィルターです。ほかの部品との組み合わせ方は、<a href="./text_processing_pipeline.html#%E3%83%95%E3%82%A3%E3%83%AB%E3%82%BF%E3%82%92%E5%8D%98%E7%8B%AC%E3%81%A7%E4%BD%BF%E3%81%86">フィルタを単独で使う</a>を見てください。</p>
+<p>フィルターは、作った後に変わりません。1 つのフィルターを、いくつのテキストにも、複数のビルダーでも使えます。worker には送れないので、worker ごとに作ってください。</p>
+<h3 id="new-characterfilterkind-args"><a class="header" href="#new-characterfilterkind-args"><code>new CharacterFilter(kind, args?)</code></a></h3>
+<p>フィルターを名前と引数から作ります。どちらも <a href="#appendcharacterfilterkind-args"><code>appendCharacterFilter</code></a> に渡すものと同じです。文字フィルターに無い名前や、そのフィルターが受け取らない引数では、<code>Error</code> を投げます。</p>
+<h3 id="characterfilterapplytext"><a class="header" href="#characterfilterapplytext"><code>characterFilter.apply(text)</code></a></h3>
+<p>フィルターをテキストに適用し、<a href="#filteredtext"><code>FilteredText</code></a> を返します。</p>
+<pre><code class="language-javascript">const { CharacterFilter } = require("lindera");
+
+const normalize = new CharacterFilter("unicode_normalize", { kind: "nfkc" });
+const { text, correctOffset } = normalize.apply("㍿の本");
+console.log(text);
+// 株式会社の本
+console.log(correctOffset(12));
+// 3
+</code></pre>
+<h2 id="filteredtext"><a class="header" href="#filteredtext">FilteredText</a></h2>
+<p>文字フィルターをテキストに適用した結果です。<a href="#token"><code>Token</code></a> と同じくプレーンなオブジェクト（TypeScript の <code>interface</code>）なので、多くのテキストを処理するループでもネイティブメモリはたまりません。</p>
+<div class="table-wrapper"><table><thead><tr><th>プロパティ</th><th>型</th><th>説明</th></tr></thead><tbody>
+<tr><td><code>text</code></td><td><code>string</code></td><td>フィルターを適用したテキスト</td></tr>
+<tr><td><code>correctOffset</code></td><td><code>(offset: number) =&gt; number</code></td><td>適用した後のテキストでの位置が、適用する前のテキストのどこに当たるかを返す</td></tr>
+</tbody></table>
+</div>
+<p>位置は、<code>Token</code> の <code>byteStart</code>・<code>byteEnd</code> と同じく、どちらも UTF-8 のバイト単位です。末尾より後ろの位置は、末尾として扱います。0 以上の整数でない値では、<code>InvalidArg</code> のエラーを投げます。<code>correctOffset</code> は <code>this</code> を使わない関数なので、上の例のようにオブジェクトから取り出しても呼べます。</p>
+<p>上の例では、<code>株式会社</code> が適用後のテキストの 0〜12 バイト、<code>㍿</code> が適用前のテキストの 0〜3 バイトなので、位置 12 は 3 に直ります。</p>
+<p><code>correctOffset</code> は関数なので、<code>JSON.stringify</code> では <code>text</code> だけが残り、<code>structuredClone</code> は例外を投げます。トークンを別のスレッドに送るときは、送る前に位置を直してください。</p>
+<h2 id="tokenfilter"><a class="header" href="#tokenfilter">TokenFilter</a></h2>
+<p>単独で使えるトークンフィルターです。<code>CharacterFilter</code> と同じく、作った後に変わりません。</p>
+<h3 id="new-tokenfilterkind-args"><a class="header" href="#new-tokenfilterkind-args"><code>new TokenFilter(kind, args?)</code></a></h3>
+<p>フィルターを名前と引数から作ります。どちらも <a href="#appendtokenfilterkind-args"><code>appendTokenFilter</code></a> に渡すものと同じです。投げるエラーは <code>CharacterFilter</code> と同じです。加えて、<code>japanese_dependency</code> の <code>model</code> のようなファイルを読み込めないときもエラーになります。</p>
+<h3 id="tokenfilterapplytokens-dictionary"><a class="header" href="#tokenfilterapplytokens-dictionary"><code>tokenFilter.apply(tokens, dictionary)</code></a></h3>
+<p>フィルターをテキストのトークンに適用し、適用した後のトークンを返します。渡したトークンは変わりません。</p>
+<pre><code class="language-javascript">const { TokenFilter, Tokenizer, loadDictionary } = require("lindera");
+
+const dictionary = loadDictionary("embedded://ipadic");
+const stopTags = new TokenFilter("japanese_stop_tags", { tags: ["助詞,係助詞"] });
+
+const tokens = new Tokenizer(dictionary).tokenize("彼は本を読んだ。");
+console.log(stopTags.apply(tokens, dictionary).map((token) =&gt; token.surface));
+// [ '彼', '本', 'を', '読ん', 'だ', '。' ]
+</code></pre>
+<p><strong>パラメータ:</strong></p>
+<div class="table-wrapper"><table><thead><tr><th>名前</th><th>型</th><th>説明</th></tr></thead><tbody>
+<tr><td><code>tokens</code></td><td><code>TokenInit[]</code></td><td>テキストの順に並べたトークン。トークナイザーが作ったものでも、プログラムが作ったものでもよい</td></tr>
+<tr><td><code>dictionary</code></td><td><code>Dictionary</code></td><td>トークンの辞書。フィルターは、詳細情報の欄の名前を決めるスキーマと、辞書の名前を読む。単語は引かない</td></tr>
+</tbody></table>
+</div>
+<p><strong>戻り値:</strong> <code>Token[]</code></p>
+<p>終了が開始より前のトークンと、<code>positionLength</code> が 0 のトークンでは、<code>Error</code> を投げます。プロパティの値が誤っているときのエラーは、<code>tokens[1].byteStart must be an integer between 0 and 4294967295, got -1</code> のように、誤りのある場所を示します。<code>code</code> は、ほかの引数と同じです（<a href="../lindera-nodejs.html#%E3%82%A8%E3%83%A9%E3%83%BC">エラー</a>）。</p>
+<h3 id="tokeninit"><a class="header" href="#tokeninit"><code>TokenInit</code></a></h3>
+<p>プログラムが <code>apply</code> に渡すトークンです。<a href="#token"><code>Token</code></a> と同じプロパティを持つプレーンなオブジェクトで、省けないのは <code>surface</code>、<code>byteStart</code>、<code>byteEnd</code>、<code>position</code> だけです。<code>Token</code> はすべて <code>TokenInit</code> として渡せます。</p>
+<div class="table-wrapper"><table><thead><tr><th>プロパティ</th><th>省いたとき、または <code>undefined</code> のとき</th></tr></thead><tbody>
+<tr><td><code>positionLength</code></td><td><code>1</code></td></tr>
+<tr><td><code>wordId</code></td><td><code>0</code></td></tr>
+<tr><td><code>isUnknown</code></td><td><code>false</code></td></tr>
+<tr><td><code>details</code></td><td><code>[]</code></td></tr>
+<tr><td><code>dependency</code></td><td>係り受けの無いトークンになる</td></tr>
+</tbody></table>
+</div>
+<pre><code class="language-javascript">const { TokenFilter, loadDictionary } = require("lindera");
+
+const tokens = [
+  { surface: "TOKYO", byteStart: 0, byteEnd: 5, position: 0 },
+  { surface: "東京", byteStart: 5, byteEnd: 11, position: 1, details: ["名詞", "固有名詞"] },
+];
+const lowercase = new TokenFilter("lowercase");
+const filtered = lowercase.apply(tokens, loadDictionary("embedded://ipadic"));
+console.log(filtered.map((token) =&gt; token.surface));
+// [ 'tokyo', '東京' ]
+</code></pre>
 <h2 id="mode-と-penalty"><a class="header" href="#mode-と-penalty">Mode と Penalty</a></h2>
 <p><code>TokenizerBuilder.setMode()</code> と <code>Tokenizer</code> のコンストラクタは、モードを <a href="#mode"><code>Mode</code></a> で受け取ります。decompose モードのペナルティは、<code>Mode</code> が <a href="#penalty"><code>Penalty</code></a> として保持します。</p>
 <h3 id="mode"><a class="header" href="#mode"><code>Mode</code></a></h3>

@@ -12444,9 +12444,9 @@ for (const token of tokens) {
 
 const builder = new TokenizerBuilder();
 </code></pre>
-<h4 id="new-tokenizerbuilderfromfilefilepath"><a class="header" href="#new-tokenizerbuilderfromfilefilepath"><code>new TokenizerBuilder().fromFile(filePath)</code></a></h4>
+<h4 id="tokenizerbuilderfromfilefilepath"><a class="header" href="#tokenizerbuilderfromfilefilepath"><code>TokenizerBuilder.fromFile(filePath)</code></a></h4>
 <p>Loads configuration from a YAML file and returns a new builder.</p>
-<pre><code class="language-javascript">const builder = new TokenizerBuilder().fromFile("lindera.yml");
+<pre><code class="language-javascript">const builder = TokenizerBuilder.fromFile("lindera.yml");
 </code></pre>
 <p>See <a href="https://github.com/lindera/lindera/blob/main/lindera-nodejs/resources/lindera.yml"><code>lindera-nodejs/resources/lindera.yml</code></a> for a complete example configuration file, including dictionary, character filter, and token filter settings.</p>
 <h3 id="configuration-methods-1"><a class="header" href="#configuration-methods-1">Configuration Methods</a></h3>
@@ -12465,15 +12465,20 @@ builder.setMode(Mode.decompose({ kanjiPenaltyLengthPenalty: 0 }));
 builder.setMode(Mode.fromStr("decompose"));
 </code></pre>
 <h4 id="setdictionarypath"><a class="header" href="#setdictionarypath"><code>setDictionary(path)</code></a></h4>
-<p>Sets the system dictionary path or URI.</p>
-<pre><code class="language-javascript">// Use an embedded dictionary
+<p>Sets the system dictionary: its path or URI, or a loaded <code>Dictionary</code>. It takes the place of the one set before.</p>
+<pre><code class="language-javascript">const { loadDictionary } = require("lindera");
+
+// Use an embedded dictionary
 builder.setDictionary("embedded://ipadic");
 
 // Use an external dictionary
 builder.setDictionary("/path/to/dictionary");
+
+// Use a loaded dictionary
+builder.setDictionary(loadDictionary("/path/to/dictionary"));
 </code></pre>
 <h4 id="setuserdictionaryuri"><a class="header" href="#setuserdictionaryuri"><code>setUserDictionary(uri)</code></a></h4>
-<p>Sets the user dictionary URI.</p>
+<p>Sets the user dictionary: its URI, or a loaded <code>UserDictionary</code>. It takes the place of the one set before.</p>
 <pre><code class="language-javascript">builder.setUserDictionary("/path/to/user_dictionary.csv");
 </code></pre>
 <h4 id="setkeepwhitespacekeep"><a class="header" href="#setkeepwhitespacekeep"><code>setKeepWhitespace(keep)</code></a></h4>
@@ -12537,13 +12542,24 @@ builder.setSpacePenalty(null);
 Since v6.1.0, ko-dic applies the left-space penalty by default, because its <code>metadata.json</code> ships mecab-ko-dic's rules. This changes the Korean output (for example, <code>이</code> in <code>검색 이 잘 된다</code> is the interjection <code>IC</code> with the penalty and the subject particle <code>JKS</code> without it). Call <code>setSpacePenalty(false)</code> to turn it off. For a <code>Tokenizer</code> created directly, pass <code>false</code> as the fourth argument: <code>new Tokenizer(dictionary, Mode.normal(), null, false)</code>. A ko-dic downloaded from the v6.0.0 release ships no rules, so with it the penalty stays off and <code>setSpacePenalty(true)</code> makes <code>build()</code> throw. See <a href="lindera-nodejs/../lindera/segmenter.html#left-space-penalty-korean">Segmenter</a> for details.</p>
 </blockquote>
 <h4 id="appendcharacterfilterkind-args"><a class="header" href="#appendcharacterfilterkind-args"><code>appendCharacterFilter(kind, args?)</code></a></h4>
-<p>Appends a character filter to the preprocessing pipeline.</p>
-<pre><code class="language-javascript">builder.appendCharacterFilter("unicode_normalize", { kind: "nfkc" });
+<p>Appends a character filter to the preprocessing pipeline: its name with its arguments, or a <a href="lindera-nodejs/tokenizer_api.html#characterfilter"><code>CharacterFilter</code></a>.</p>
+<pre><code class="language-javascript">const { CharacterFilter } = require("lindera");
+
+builder.appendCharacterFilter("unicode_normalize", { kind: "nfkc" });
+
+// The same filter as an object
+builder.appendCharacterFilter(new CharacterFilter("unicode_normalize", { kind: "nfkc" }));
 </code></pre>
 <h4 id="appendtokenfilterkind-args"><a class="header" href="#appendtokenfilterkind-args"><code>appendTokenFilter(kind, args?)</code></a></h4>
-<p>Appends a token filter to the postprocessing pipeline.</p>
-<pre><code class="language-javascript">builder.appendTokenFilter("lowercase", {});
+<p>Appends a token filter to the postprocessing pipeline: its name with its arguments, or a <a href="lindera-nodejs/tokenizer_api.html#tokenfilter"><code>TokenFilter</code></a>.</p>
+<pre><code class="language-javascript">const { TokenFilter } = require("lindera");
+
+builder.appendTokenFilter("lowercase", {});
+
+// The same filter as an object
+builder.appendTokenFilter(new TokenFilter("lowercase"));
 </code></pre>
+<p>The filters run in the order they were appended, whichever way each was given. A filter given by its name is made by <code>build()</code>, which throws the error of a wrong name or wrong arguments; an object threw it when it was made. <code>args</code> next to an object throws an <code>InvalidArg</code> error.</p>
 <p>The arguments of <code>setSpacePenalty</code>, <code>appendCharacterFilter</code> and <code>appendTokenFilter</code> may nest arrays and objects at most 128 levels deep. A deeper value, or one that contains itself, throws an <code>Error</code>.</p>
 <h3 id="build-3"><a class="header" href="#build-3">Build</a></h3>
 <h4 id="build-4"><a class="header" href="#build-4"><code>build()</code></a></h4>
@@ -12660,6 +12676,7 @@ every field is read directly.</p>
 <tr><td><code>byteStart</code></td><td><code>number</code></td><td>Start byte position in the original text</td></tr>
 <tr><td><code>byteEnd</code></td><td><code>number</code></td><td>End byte position in the original text</td></tr>
 <tr><td><code>position</code></td><td><code>number</code></td><td>Token position index</td></tr>
+<tr><td><code>positionLength</code></td><td><code>number</code></td><td>Number of positions the token spans: 1, or more for a token that a token filter made of several</td></tr>
 <tr><td><code>wordId</code></td><td><code>number</code></td><td>Dictionary word ID</td></tr>
 <tr><td><code>isUnknown</code></td><td><code>boolean</code></td><td><code>true</code> if the word is not in the dictionary</td></tr>
 <tr><td><code>details</code></td><td><code>string[]</code></td><td>Morphological details (part of speech, reading, etc.)</td></tr>
@@ -12711,6 +12728,76 @@ for (const token of tokenizer.tokenize("彼は赤い花を見た。")) {
 。 3 null other
 </code></pre>
 <p><code>TokenDependency</code> is a plain object, a TypeScript <code>interface</code> as <code>Token</code> is, and <code>JSON.stringify</code> of a token keeps it. A token without the filter has no <code>dependency</code> property, and is the object it was before.</p>
+<h2 id="characterfilter-2"><a class="header" href="#characterfilter-2">CharacterFilter</a></h2>
+<p>A character filter on its own. See <a href="lindera-nodejs/./text_processing_pipeline.html#filters-on-their-own">Filters on Their Own</a> for how the parts go together.</p>
+<p>A filter does not change after it is made. One filter can be used for any number of texts and in several builders. It cannot be sent to a worker, which makes its own.</p>
+<h3 id="new-characterfilterkind-args"><a class="header" href="#new-characterfilterkind-args"><code>new CharacterFilter(kind, args?)</code></a></h3>
+<p>Makes a filter from its name and its arguments, which are the ones <a href="lindera-nodejs/tokenizer_api.html#appendcharacterfilterkind-args"><code>appendCharacterFilter</code></a> takes. It throws an <code>Error</code> for a name that is not a character filter and for arguments the filter does not take.</p>
+<h3 id="characterfilterapplytext"><a class="header" href="#characterfilterapplytext"><code>characterFilter.apply(text)</code></a></h3>
+<p>Applies the filter to a text and returns a <a href="lindera-nodejs/tokenizer_api.html#filteredtext"><code>FilteredText</code></a>.</p>
+<pre><code class="language-javascript">const { CharacterFilter } = require("lindera");
+
+const normalize = new CharacterFilter("unicode_normalize", { kind: "nfkc" });
+const { text, correctOffset } = normalize.apply("㍿の本");
+console.log(text);
+// 株式会社の本
+console.log(correctOffset(12));
+// 3
+</code></pre>
+<h2 id="filteredtext-1"><a class="header" href="#filteredtext-1">FilteredText</a></h2>
+<p>What a character filter made of a text. It is a plain object, a TypeScript <code>interface</code> as <a href="lindera-nodejs/tokenizer_api.html#token"><code>Token</code></a> is, so that a loop over many texts does not collect native memory.</p>
+<div class="table-wrapper"><table><thead><tr><th>Property</th><th>Type</th><th>Description</th></tr></thead><tbody>
+<tr><td><code>text</code></td><td><code>string</code></td><td>The filtered text</td></tr>
+<tr><td><code>correctOffset</code></td><td><code>(offset: number) =&gt; number</code></td><td>Where an offset of the filtered text is in the text before the filter</td></tr>
+</tbody></table>
+</div>
+<p>Both offsets are in bytes of UTF-8, as <code>byteStart</code> and <code>byteEnd</code> of a <code>Token</code> are. An offset past the end is taken as the end; one that is not an integer of 0 or more throws an <code>InvalidArg</code> error. <code>correctOffset</code> is a function that needs no <code>this</code>, so it can be taken out of the object, as above.</p>
+<p>In the example above, <code>株式会社</code> takes the bytes 0 to 12 of the filtered text and <code>㍿</code> the bytes 0 to 3 of the text before it, so the offset 12 is corrected to 3.</p>
+<p><code>JSON.stringify</code> keeps only <code>text</code>, and <code>structuredClone</code> throws, because <code>correctOffset</code> is a function. Correct the offsets of the tokens before they are sent to another thread.</p>
+<h2 id="tokenfilter-2"><a class="header" href="#tokenfilter-2">TokenFilter</a></h2>
+<p>A token filter on its own. Like a <code>CharacterFilter</code>, it does not change after it is made.</p>
+<h3 id="new-tokenfilterkind-args"><a class="header" href="#new-tokenfilterkind-args"><code>new TokenFilter(kind, args?)</code></a></h3>
+<p>Makes a filter from its name and its arguments, which are the ones <a href="lindera-nodejs/tokenizer_api.html#appendtokenfilterkind-args"><code>appendTokenFilter</code></a> takes. The errors are those of a <code>CharacterFilter</code>, and one for a file that cannot be read, such as the <code>model</code> of <code>japanese_dependency</code>.</p>
+<h3 id="tokenfilterapplytokens-dictionary"><a class="header" href="#tokenfilterapplytokens-dictionary"><code>tokenFilter.apply(tokens, dictionary)</code></a></h3>
+<p>Applies the filter to the tokens of a text and returns the filtered tokens. The tokens given stay as they are.</p>
+<pre><code class="language-javascript">const { TokenFilter, Tokenizer, loadDictionary } = require("lindera");
+
+const dictionary = loadDictionary("embedded://ipadic");
+const stopTags = new TokenFilter("japanese_stop_tags", { tags: ["助詞,係助詞"] });
+
+const tokens = new Tokenizer(dictionary).tokenize("彼は本を読んだ。");
+console.log(stopTags.apply(tokens, dictionary).map((token) =&gt; token.surface));
+// [ '彼', '本', 'を', '読ん', 'だ', '。' ]
+</code></pre>
+<p><strong>Parameters:</strong></p>
+<div class="table-wrapper"><table><thead><tr><th>Name</th><th>Type</th><th>Description</th></tr></thead><tbody>
+<tr><td><code>tokens</code></td><td><code>TokenInit[]</code></td><td>The tokens, of a tokenizer or made by the program, in the order of the text</td></tr>
+<tr><td><code>dictionary</code></td><td><code>Dictionary</code></td><td>The dictionary of the tokens. The filter reads its schema, which names the details of a token, and its name. It does not look a word up</td></tr>
+</tbody></table>
+</div>
+<p><strong>Returns:</strong> <code>Token[]</code></p>
+<p>A token that ends before its start or has a <code>positionLength</code> of 0 throws an <code>Error</code>. The error of a property with a wrong value says where it is, such as <code>tokens[1].byteStart must be an integer between 0 and 4294967295, got -1</code>; its <code>code</code> is as for every argument (see <a href="lindera-nodejs/../lindera-nodejs.html#errors">Errors</a>).</p>
+<h3 id="tokeninit"><a class="header" href="#tokeninit"><code>TokenInit</code></a></h3>
+<p>A token a program gives to <code>apply</code>: a plain object with the properties of a <a href="lindera-nodejs/tokenizer_api.html#token"><code>Token</code></a>, of which only <code>surface</code>, <code>byteStart</code>, <code>byteEnd</code> and <code>position</code> are required. Every <code>Token</code> is a <code>TokenInit</code>.</p>
+<div class="table-wrapper"><table><thead><tr><th>Property</th><th>When left out or <code>undefined</code></th></tr></thead><tbody>
+<tr><td><code>positionLength</code></td><td><code>1</code></td></tr>
+<tr><td><code>wordId</code></td><td><code>0</code></td></tr>
+<tr><td><code>isUnknown</code></td><td><code>false</code></td></tr>
+<tr><td><code>details</code></td><td><code>[]</code></td></tr>
+<tr><td><code>dependency</code></td><td>The token has none</td></tr>
+</tbody></table>
+</div>
+<pre><code class="language-javascript">const { TokenFilter, loadDictionary } = require("lindera");
+
+const tokens = [
+  { surface: "TOKYO", byteStart: 0, byteEnd: 5, position: 0 },
+  { surface: "東京", byteStart: 5, byteEnd: 11, position: 1, details: ["名詞", "固有名詞"] },
+];
+const lowercase = new TokenFilter("lowercase");
+const filtered = lowercase.apply(tokens, loadDictionary("embedded://ipadic"));
+console.log(filtered.map((token) =&gt; token.surface));
+// [ 'tokyo', '東京' ]
+</code></pre>
 <h2 id="mode-and-penalty"><a class="header" href="#mode-and-penalty">Mode and Penalty</a></h2>
 <p><code>TokenizerBuilder.setMode()</code> and the <code>Tokenizer</code> constructor take the mode as a <a href="lindera-nodejs/tokenizer_api.html#mode"><code>Mode</code></a>, which holds the penalty of decompose mode as a <a href="lindera-nodejs/tokenizer_api.html#penalty"><code>Penalty</code></a>.</p>
 <h3 id="mode-2"><a class="header" href="#mode-2"><code>Mode</code></a></h3>
@@ -13137,6 +13224,48 @@ for (const token of tokens) {
 <li><code>japanese_stop_tags</code> removes particles, auxiliary verbs, and punctuation</li>
 <li><code>lowercase</code> normalizes alphabetic characters to lowercase</li>
 </ol>
+<h2 id="filters-on-their-own-1"><a class="header" href="#filters-on-their-own-1">Filters on Their Own</a></h2>
+<p>A filter is also an object: a <a href="lindera-nodejs/./tokenizer_api.html#characterfilter"><code>CharacterFilter</code></a> or a <a href="lindera-nodejs/./tokenizer_api.html#tokenfilter"><code>TokenFilter</code></a>. It takes the same name and arguments as the methods of the builder, and can be applied without them:</p>
+<pre><code class="language-javascript">const { CharacterFilter, TokenFilter, Tokenizer, loadDictionary } = require("lindera");
+
+const dictionary = loadDictionary("embedded://ipadic");
+const normalize = new CharacterFilter("unicode_normalize", { kind: "nfkc" });
+const baseForm = new TokenFilter("japanese_base_form");
+const stopTags = new TokenFilter("japanese_stop_tags", {
+  tags: ["助詞,連体化", "助詞,格助詞,一般", "助動詞", "記号,句点"],
+});
+
+const text = "㍿リンデラの本を読んだ。";
+const filtered = normalize.apply(text);
+let tokens = new Tokenizer(dictionary).tokenize(filtered.text);
+tokens = baseForm.apply(tokens, dictionary);
+tokens = stopTags.apply(tokens, dictionary);
+
+const original = Buffer.from(text);
+for (const token of tokens) {
+  const start = filtered.correctOffset(token.byteStart);
+  const end = filtered.correctOffset(token.byteEnd);
+  console.log(`${token.surface}\t${start}-${end}\t${original.subarray(start, end)}`);
+}
+</code></pre>
+<pre><code class="language-text">株式会社	0-3	㍿
+リンデラ	3-15	リンデラ
+本	18-21	本
+読む	24-30	読ん
+</code></pre>
+<p><code>correctOffset</code> gives the offset in the text before the filter: the offsets of the tokens are those of <code>filtered.text</code>, where <code>㍿</code> has become <code>株式会社</code>. Correct them after the token filters, and, with several character filters, by the last one first.</p>
+<p>The same objects go into a <code>TokenizerBuilder</code>, next to filters given by their names. The tokenizer applies them in that order and corrects the offsets, so it gives the tokens above, with the offsets of the original text:</p>
+<pre><code class="language-javascript">const { TokenizerBuilder } = require("lindera");
+
+const tokenizer = new TokenizerBuilder()
+  .setDictionary(dictionary)
+  .appendCharacterFilter(normalize)
+  .appendTokenFilter(baseForm)
+  .appendTokenFilter(stopTags)
+  .build();
+tokens = tokenizer.tokenize(text);
+</code></pre>
+<p>One filter can be used any number of times and in several builders. Each worker makes its own filters, as it makes its own tokenizer: a filter cannot be sent to another thread. Tokens can.</p>
 <div style="break-before: page; page-break-before: always;"></div><h1 id="training-6"><a class="header" href="#training-6">Training</a></h1>
 <p>Lindera Node.js supports training custom CRF-based morphological analysis models from annotated corpora. This functionality requires the <code>train</code> feature.</p>
 <h2 id="prerequisites-7"><a class="header" href="#prerequisites-7">Prerequisites</a></h2>
@@ -22657,6 +22786,7 @@ CLI warning items.</li>
 <h2 id="overview-9"><a class="header" href="#overview-9">Overview</a></h2>
 <div class="table-wrapper"><table><thead><tr><th>Change</th><th>Affects</th><th>What you do</th></tr></thead><tbody>
 <tr><td><strong><code>Token.to_dict()</code> of Python has the key <code>position_length</code></strong></td><td>Python code that compares the whole dict, or that writes it where only the known keys are allowed</td><td>Expect the key, or remove it from the dict</td></tr>
+<tr><td><strong>The tokens of Node.js have the property <code>positionLength</code></strong></td><td>Node.js code that compares whole tokens, or that writes them where only the known properties are allowed; TypeScript code that makes a <code>Token</code></td><td>Expect the property, or remove it from the token</td></tr>
 <tr><td><strong>A list of filters without a value takes the filters a program appends</strong></td><td>A program that reads a configuration file with <code>character_filters:</code> or <code>token_filters:</code> and nothing after it, and appends filters to that builder by name</td><td>Remove the calls that append the filters, if the tokens are to stay as they were</td></tr>
 </tbody></table>
 </div>
@@ -22668,6 +22798,15 @@ CLI warning items.</li>
 </div>
 <p><code>TokenizerBuilder.from_file(path)</code> can be called on the class. <code>TokenizerBuilder().from_file(path)</code> works as before.</p>
 <p>See <a href="./lindera-python/text_processing_pipeline.html#filters-on-their-own">Filters on Their Own</a> for the new objects.</p>
+<h2 id="nodejs-1"><a class="header" href="#nodejs-1">Node.js</a></h2>
+<p>A token has the property <code>positionLength</code> (<a href="https://github.com/lindera/lindera/issues/1701">#1701</a>): the number of positions the token spans, which is more than 1 for a token that a token filter made of several.</p>
+<div class="table-wrapper"><table><thead><tr><th>v7.4</th><th>v7.5</th></tr></thead><tbody>
+<tr><td><code>{ surface: '東京', byteStart: 0, byteEnd: 6, position: 0, wordId: 250026, ... }</code></td><td><code>{ surface: '東京', byteStart: 0, byteEnd: 6, position: 0, positionLength: 1, wordId: 250026, ... }</code></td></tr>
+</tbody></table>
+</div>
+<p>In TypeScript, an object literal of the type <code>Token</code> needs the property too. For a token that a program makes, the type <code>TokenInit</code> requires only <code>surface</code>, <code>byteStart</code>, <code>byteEnd</code> and <code>position</code>.</p>
+<p><code>TokenizerBuilder.fromFile(path)</code> can be called on the class. <code>new TokenizerBuilder().fromFile(path)</code> works as before.</p>
+<p>See <a href="./lindera-nodejs/text_processing_pipeline.html#filters-on-their-own">Filters on Their Own</a> for the new objects.</p>
 <h2 id="a-list-of-filters-without-a-value"><a class="header" href="#a-list-of-filters-without-a-value">A list of filters without a value</a></h2>
 <p>In a configuration file, a key without a value is <code>null</code> in YAML:</p>
 <pre><code class="language-yaml">segmenter:

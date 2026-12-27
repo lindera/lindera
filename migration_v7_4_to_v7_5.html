@@ -181,6 +181,7 @@
 <h2 id="overview"><a class="header" href="#overview">Overview</a></h2>
 <div class="table-wrapper"><table><thead><tr><th>Change</th><th>Affects</th><th>What you do</th></tr></thead><tbody>
 <tr><td><strong><code>Token.to_dict()</code> of Python has the key <code>position_length</code></strong></td><td>Python code that compares the whole dict, or that writes it where only the known keys are allowed</td><td>Expect the key, or remove it from the dict</td></tr>
+<tr><td><strong>The tokens of Node.js have the property <code>positionLength</code></strong></td><td>Node.js code that compares whole tokens, or that writes them where only the known properties are allowed; TypeScript code that makes a <code>Token</code></td><td>Expect the property, or remove it from the token</td></tr>
 <tr><td><strong>A list of filters without a value takes the filters a program appends</strong></td><td>A program that reads a configuration file with <code>character_filters:</code> or <code>token_filters:</code> and nothing after it, and appends filters to that builder by name</td><td>Remove the calls that append the filters, if the tokens are to stay as they were</td></tr>
 </tbody></table>
 </div>
@@ -192,6 +193,15 @@
 </div>
 <p><code>TokenizerBuilder.from_file(path)</code> can be called on the class. <code>TokenizerBuilder().from_file(path)</code> works as before.</p>
 <p>See <a href="./lindera-python/text_processing_pipeline.html#filters-on-their-own">Filters on Their Own</a> for the new objects.</p>
+<h2 id="nodejs"><a class="header" href="#nodejs">Node.js</a></h2>
+<p>A token has the property <code>positionLength</code> (<a href="https://github.com/lindera/lindera/issues/1701">#1701</a>): the number of positions the token spans, which is more than 1 for a token that a token filter made of several.</p>
+<div class="table-wrapper"><table><thead><tr><th>v7.4</th><th>v7.5</th></tr></thead><tbody>
+<tr><td><code>{ surface: '東京', byteStart: 0, byteEnd: 6, position: 0, wordId: 250026, ... }</code></td><td><code>{ surface: '東京', byteStart: 0, byteEnd: 6, position: 0, positionLength: 1, wordId: 250026, ... }</code></td></tr>
+</tbody></table>
+</div>
+<p>In TypeScript, an object literal of the type <code>Token</code> needs the property too. For a token that a program makes, the type <code>TokenInit</code> requires only <code>surface</code>, <code>byteStart</code>, <code>byteEnd</code> and <code>position</code>.</p>
+<p><code>TokenizerBuilder.fromFile(path)</code> can be called on the class. <code>new TokenizerBuilder().fromFile(path)</code> works as before.</p>
+<p>See <a href="./lindera-nodejs/text_processing_pipeline.html#filters-on-their-own">Filters on Their Own</a> for the new objects.</p>
 <h2 id="a-list-of-filters-without-a-value"><a class="header" href="#a-list-of-filters-without-a-value">A list of filters without a value</a></h2>
 <p>In a configuration file, a key without a value is <code>null</code> in YAML:</p>
 <pre><code class="language-yaml">segmenter:
