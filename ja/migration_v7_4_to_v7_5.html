@@ -188,6 +188,7 @@
 <tr><td><strong>PHP の <code>TokenizerBuilder::fromFile()</code> が、新しいビルダーを返す</strong></td><td><code>$builder-&gt;fromFile($path)</code> を呼び、その後も <code>$builder</code> を使う PHP のコード</td><td>返されたビルダーを使う（<code>$builder = Lindera\TokenizerBuilder::fromFile($path)</code>）</td></tr>
 <tr><td><strong>PHP の <code>Lindera\TokenizerBuilder</code> のメソッドが、ビルダーを返す</strong></td><td>これまでの戻り値の <code>null</code> を使っている PHP のコード。<code>TokenizerBuilder</code> を継承し、これらのメソッドを上書きしている PHP のクラス</td><td>戻り値を <code>null</code> として使わない。上書きするメソッドは、新しい型で宣言する</td></tr>
 <tr><td><strong>PHP の <code>Token::toArray()</code> に、キー <code>position_length</code> が増えた</strong></td><td>配列の全体を比べる PHP のコードや、決まったキーしか受け取らないところに配列を書き出すコード</td><td>このキーがあるものとして扱うか、配列から取り除く</td></tr>
+<tr><td><strong>C の API の <code>LinderaToken</code> に、フィールド <code>position_length</code> が増えた</strong>。<code>LINDERA_ABI_VERSION</code> は 2 になった</td><td><code>lindera.h</code> を使うプログラムと、この構造体をオフセットで読むほかの言語のプログラム</td><td>v7.5 のヘッダーでコンパイルし直す。オフセットは<a href="#c">新しい値</a>を使う</td></tr>
 <tr><td><strong>値の無いフィルターのリストにも、プログラムがフィルターを追加できる</strong></td><td><code>character_filters:</code> や <code>token_filters:</code> の後に何も書いていない設定ファイルを読み込み、そのビルダーに名前でフィルターを追加するプログラム</td><td>トークンをこれまでと同じにするなら、フィルターを追加する呼び出しを消す</td></tr>
 </tbody></table>
 </div>
@@ -265,6 +266,21 @@
 </tbody></table>
 </div>
 <p>新しいオブジェクトについては、<a href="./lindera-php/text_processing_pipeline.html#%E3%83%95%E3%82%A3%E3%83%AB%E3%82%BF%E3%82%92%E5%8D%98%E7%8B%AC%E3%81%A7%E4%BD%BF%E3%81%86">フィルタを単独で使う</a>を見てください。</p>
+<h2 id="c"><a class="header" href="#c">C</a></h2>
+<p><code>LinderaToken</code> に、フィールド <code>position_length</code> が加わりました（<a href="https://github.com/lindera/lindera/issues/1705">#1705</a>）。トークンが占める位置の数で、トークンフィルターが複数のトークンから作ったトークンでは 2 以上になります。<code>position</code> の後に入ったので、それより後のフィールドのオフセットが変わりました。64 ビットのシステムでは、次のとおりです。</p>
+<div class="table-wrapper"><table><thead><tr><th></th><th>v7.4</th><th>v7.5</th></tr></thead><tbody>
+<tr><td><code>LINDERA_ABI_VERSION</code></td><td>1</td><td>2</td></tr>
+<tr><td><code>position_length</code></td><td></td><td>40</td></tr>
+<tr><td><code>details</code></td><td>40</td><td>48</td></tr>
+<tr><td><code>details_len</code></td><td>48</td><td>56</td></tr>
+<tr><td><code>dependency</code></td><td>56</td><td>64</td></tr>
+<tr><td><code>word_id</code></td><td>64</td><td>72</td></tr>
+<tr><td><code>flags</code></td><td>68</td><td>76</td></tr>
+<tr><td><code>LinderaToken</code> の大きさ</td><td>72</td><td>80</td></tr>
+</tbody></table>
+</div>
+<p>プログラムは、v7.5 のヘッダーでコンパイルし直してください。ソースコードの変更は要りません。v7.4 のヘッダーでコンパイルしたプログラムを、v7.5 のライブラリで動かしてはいけません。トークンを誤った場所から読んでしまいます。<code>lindera_abi_version()</code> は、そのヘッダーの <code>LINDERA_ABI_VERSION</code> と違う値を返します。<a href="./lindera-c/quickstart.html">クイックスタート</a>のプログラムのように、起動時に 2 つを比べるプログラムは、そこで止まります。</p>
+<p>新しいオブジェクトについては、<a href="./lindera-c/text_processing_pipeline.html#%E3%83%95%E3%82%A3%E3%83%AB%E3%82%BF%E3%82%92%E5%8D%98%E7%8B%AC%E3%81%A7%E4%BD%BF%E3%81%86">フィルタを単独で使う</a>を見てください。</p>
 <h2 id="値の無いフィルターのリスト"><a class="header" href="#値の無いフィルターのリスト">値の無いフィルターのリスト</a></h2>
 <p>設定ファイルの値の無いキーは、YAML では <code>null</code> です。</p>
 <pre><code class="language-yaml">segmenter:

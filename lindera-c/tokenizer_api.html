@@ -177,7 +177,7 @@
                 <div id="content" class="content">
                     <main>
                         <h1 id="tokenizer-api"><a class="header" href="#tokenizer-api">Tokenizer API</a></h1>
-<p>The functions and the types of <code>lindera.h</code> for tokenizing: the dictionary and the user dictionary, the mode, the builder, the tokenizer and the tokens. The rules they share (who frees an object, how an error is returned, how text is passed, which thread may call what) are in <a href="../lindera-c.html#the-rules-of-the-api">Lindera C</a>.</p>
+<p>The functions and the types of <code>lindera.h</code> for tokenizing: the dictionary and the user dictionary, the mode, the builder, the tokenizer, the tokens, and the filters on their own. The rules they share (who frees an object, how an error is returned, how text is passed, which thread may call what) are in <a href="../lindera-c.html#the-rules-of-the-api">Lindera C</a>.</p>
 <p>In the prototypes below, text is a pair of arguments, <code>const uint8_t *ptr, size_t len</code>: <code>len</code> bytes of UTF-8, with no NUL needed at the end.</p>
 <h2 id="versions-and-features"><a class="header" href="#versions-and-features">Versions and features</a></h2>
 <pre><code class="language-c">const char *lindera_version(void);
@@ -215,7 +215,7 @@ LinderaStr lindera_dictionary_metadata_encoding(const LinderaDictionary *diction
 </code></pre>
 <p><code>lindera_dictionary_load</code> loads the dictionary at <code>uri</code>: the path of a directory that holds a built dictionary, or <code>embedded://&lt;name&gt;</code> (for example <code>embedded://ipadic</code>) for a dictionary the library was built with. It fails with <code>LINDERA_STATUS_IO</code> when the path does not exist, and with <code>LINDERA_STATUS_DICTIONARY</code> when the library was not built with the embedded dictionary.</p>
 <p><code>lindera_dictionary_metadata_name</code> and <code>lindera_dictionary_metadata_encoding</code> return the name (<code>"ipadic"</code>) and the character encoding (<code>"UTF-8"</code>) the metadata of the dictionary records. The strings are valid until the dictionary is freed.</p>
-<p>A dictionary that is loaded makes a tokenizer with <a href="#a-tokenizer-from-a-dictionary"><code>lindera_tokenizer_new</code></a>, and a user dictionary is loaded for it. The whole metadata of a dictionary (<code>lindera_dictionary_metadata</code>), with its schema, and building a dictionary are in <a href="./dictionary_management.html">Dictionary Management</a>.</p>
+<p>A dictionary that is loaded makes a tokenizer with <a href="#a-tokenizer-from-a-dictionary"><code>lindera_tokenizer_new</code></a> or, through a <a href="#settings">builder</a>, one with filters, and a user dictionary is loaded for it. The whole metadata of a dictionary (<code>lindera_dictionary_metadata</code>), with its schema, and building a dictionary are in <a href="./dictionary_management.html">Dictionary Management</a>.</p>
 <h2 id="linderauserdictionary"><a class="header" href="#linderauserdictionary">LinderaUserDictionary</a></h2>
 <p>A user dictionary: words a program adds to those of a dictionary.</p>
 <pre><code class="language-c">LinderaStatus lindera_user_dictionary_load_for(const uint8_t *uri, size_t uri_len,
@@ -279,8 +279,10 @@ void lindera_tokenizer_builder_free(LinderaTokenizerBuilder *builder);
 <p>Each of these functions returns a <code>LinderaStatus</code> and takes <code>LinderaError **error</code> as its last argument.</p>
 <div class="table-wrapper"><table><thead><tr><th>Function</th><th>Arguments</th><th>What it sets</th></tr></thead><tbody>
 <tr><td><code>lindera_tokenizer_builder_set_dictionary</code></td><td><code>uri</code></td><td>The dictionary: a path, or <code>embedded://&lt;name&gt;</code>. It is loaded when the tokenizer is built</td></tr>
+<tr><td><code>lindera_tokenizer_builder_set_dictionary_instance</code></td><td><code>const LinderaDictionary *dictionary</code></td><td>A dictionary that is loaded, in place of the one set before</td></tr>
 <tr><td><code>lindera_tokenizer_builder_set_mode</code></td><td><code>const LinderaMode *mode</code></td><td>The mode, of which the builder takes a copy. The default is the normal mode</td></tr>
 <tr><td><code>lindera_tokenizer_builder_set_user_dictionary</code></td><td><code>uri</code></td><td>The user dictionary: the path of a <code>.csv</code> or of a <code>.bin</code> file. It is loaded when the tokenizer is built</td></tr>
+<tr><td><code>lindera_tokenizer_builder_set_user_dictionary_instance</code></td><td><code>const LinderaUserDictionary *user_dictionary</code></td><td>A user dictionary that is loaded, in place of the one set before</td></tr>
 <tr><td><code>lindera_tokenizer_builder_set_space_penalty</code></td><td><code>json</code></td><td>The left-space penalty (Korean), as JSON text: <code>null</code> or an empty text for the default (the rules the dictionary ships, if any), <code>false</code> for no penalty, <code>true</code> for the rules of the dictionary, which must ship some, or an object such as <code>{"rules":[{"pos":["JKS"],"cost":6000}]}</code></td></tr>
 <tr><td><code>lindera_tokenizer_builder_set_keep_whitespace</code></td><td><code>bool keep_whitespace</code></td><td>Whether whitespace tokens are in the output. Kept whitespace also stays in the lattice, so the other tokens can differ from those of the default output</td></tr>
 <tr><td><code>lindera_tokenizer_builder_set_skip_whitespace</code></td><td><code>bool skip_whitespace</code></td><td>Whether whitespace is skipped in the lattice: <code>true</code> connects the words on either side directly, as MeCab does; <code>false</code> keeps the whitespace as a node of its own, which is still left out of the output. It has no effect while whitespace tokens are kept</td></tr>
@@ -288,10 +290,13 @@ void lindera_tokenizer_builder_free(LinderaTokenizerBuilder *builder);
 <tr><td><code>lindera_tokenizer_builder_set_break_characters</code></td><td><code>break_characters</code></td><td>The break characters: no unknown word, nor, in decompose mode, any word of the dictionary, crosses a boundary between one of them and another character. An empty text turns the rule off, which gives the segmentation of MeCab</td></tr>
 <tr><td><code>lindera_tokenizer_builder_reset_break_characters</code></td><td></td><td>Removes that setting, so that the default (<code>・</code>) applies</td></tr>
 <tr><td><code>lindera_tokenizer_builder_append_character_filter</code></td><td><code>kind</code>, <code>args_json</code></td><td>Appends a character filter</td></tr>
+<tr><td><code>lindera_tokenizer_builder_append_character_filter_instance</code></td><td><code>const LinderaCharacterFilter *filter</code></td><td>Appends a character filter that is already made</td></tr>
 <tr><td><code>lindera_tokenizer_builder_append_token_filter</code></td><td><code>kind</code>, <code>args_json</code></td><td>Appends a token filter</td></tr>
+<tr><td><code>lindera_tokenizer_builder_append_token_filter_instance</code></td><td><code>const LinderaTokenFilter *filter</code></td><td>Appends a token filter that is already made</td></tr>
 </tbody></table>
 </div>
 <p><code>kind</code> is the name of a filter, and <code>args_json</code> its arguments as a JSON object; an empty text (<code>NULL, 0</code>) is no arguments. Text that is not a JSON object is <code>LINDERA_STATUS_INVALID_ARGUMENT</code>. The filters run in the order they were appended. A name or arguments a filter does not accept are reported when the tokenizer is built. <a href="./text_processing_pipeline.html">Text Processing Pipeline</a> shows the filters at work, and all of them are listed with their arguments in <a href="../lindera-analysis/filters.html">Filters</a>.</p>
+<p>The functions that end with <code>_instance</code> take an object the program made (<a href="#linderadictionary"><code>LinderaDictionary</code></a>, <a href="#linderauserdictionary"><code>LinderaUserDictionary</code></a>, <a href="#linderacharacterfilter"><code>LinderaCharacterFilter</code></a>, <a href="#linderatokenfilter"><code>LinderaTokenFilter</code></a>). The builder takes what it needs of it: the program still frees the object, before or after the builder and its tokenizers. A dictionary is not loaded again.</p>
 <p>With IPADIC, the break characters and the skipping of whitespace give:</p>
 <div class="table-wrapper"><table><thead><tr><th>Text</th><th>Setting</th><th>Tokens</th></tr></thead><tbody>
 <tr><td><code>レノン・ジョン</code></td><td>Default (<code>・</code> is a break character)</td><td><code>レノン</code> / <code>・</code> / <code>ジョン</code></td></tr>
@@ -412,6 +417,7 @@ if (lindera_tokenizer_tokenize_batch(tokenizer, texts, 2, 0, &amp;result, &amp;b
 <tr><td><code>byte_start</code></td><td><code>size_t</code></td><td>Where the token starts in the text, in bytes</td></tr>
 <tr><td><code>byte_end</code></td><td><code>size_t</code></td><td>Where the token ends in the text (exclusive), in bytes</td></tr>
 <tr><td><code>position</code></td><td><code>size_t</code></td><td>The position of the token among the tokens, from 0</td></tr>
+<tr><td><code>position_length</code></td><td><code>size_t</code></td><td>The number of positions the token spans: 1, or more for a token that a token filter made of several</td></tr>
 <tr><td><code>details</code></td><td><code>const LinderaStr *</code></td><td>The details: the fields of the word in the dictionary (the part of speech, the reading and so on)</td></tr>
 <tr><td><code>details_len</code></td><td><code>size_t</code></td><td>The number of details</td></tr>
 <tr><td><code>dependency</code></td><td><code>const LinderaTokenDependency *</code></td><td>The dependency of the token, or <code>NULL</code> unless the token filter <code>japanese_dependency</code> wrote one</td></tr>
@@ -455,11 +461,87 @@ static const char args[] = "{\"model\":\"/path/to/ipadic.model\"}";
 lindera_tokenizer_builder_append_token_filter(builder, (const uint8_t *)kind, strlen(kind),
                                               (const uint8_t *)args, strlen(args), &amp;error);
 </code></pre>
+<h2 id="linderacharacterfilter"><a class="header" href="#linderacharacterfilter">LinderaCharacterFilter</a></h2>
+<p>A character filter on its own. See <a href="./text_processing_pipeline.html#filters-on-their-own">Filters on Their Own</a> for a program that puts the parts together.</p>
+<pre><code class="language-c">LinderaStatus lindera_character_filter_new(const uint8_t *kind, size_t kind_len,
+                                           const uint8_t *args_json, size_t args_json_len,
+                                           LinderaCharacterFilter **out, LinderaError **error);
+LinderaStatus lindera_character_filter_apply(const LinderaCharacterFilter *filter,
+                                             const uint8_t *text, size_t text_len,
+                                             LinderaFilteredText **out, LinderaError **error);
+void lindera_character_filter_free(LinderaCharacterFilter *filter);
+</code></pre>
+<p><code>lindera_character_filter_new</code> makes a filter from its name and its arguments, which are those <code>lindera_tokenizer_builder_append_character_filter</code> takes. A name that is no character filter and arguments the filter does not take fail here. <code>lindera_character_filter_apply</code> applies the filter to a text and stores a filtered text in <code>out</code>.</p>
+<p>A filter does not change after it is made. One filter can be used for any number of texts, by several threads at the same time, and in several builders.</p>
+<h2 id="linderafilteredtext"><a class="header" href="#linderafilteredtext">LinderaFilteredText</a></h2>
+<p>What a character filter made of a text. It needs neither the filter nor the text it was made from.</p>
+<pre><code class="language-c">LinderaStr lindera_filtered_text_text(const LinderaFilteredText *filtered_text);
+size_t lindera_filtered_text_correct_offset(const LinderaFilteredText *filtered_text,
+                                            size_t offset);
+void lindera_filtered_text_free(LinderaFilteredText *filtered_text);
+</code></pre>
+<div class="table-wrapper"><table><thead><tr><th>Function</th><th>Returns</th></tr></thead><tbody>
+<tr><td><code>lindera_filtered_text_text</code></td><td>The filtered text, valid until the object is freed; no string (<code>ptr</code> is <code>NULL</code>) for <code>NULL</code></td></tr>
+<tr><td><code>lindera_filtered_text_correct_offset</code></td><td>Where an offset of the filtered text is in the text before the filter. Both are in bytes, as <code>byte_start</code> and <code>byte_end</code> of a token are. An offset past the end is taken as the end. 0 for <code>NULL</code></td></tr>
+</tbody></table>
+</div>
+<pre><code class="language-c">static const char kind[] = "unicode_normalize";
+static const char args[] = "{\"kind\":\"nfkc\"}";
+static const char text[] = "㍿の本";
+LinderaCharacterFilter *normalize = NULL;
+LinderaFilteredText *filtered = NULL;
+
+lindera_character_filter_new((const uint8_t *)kind, strlen(kind), (const uint8_t *)args, strlen(args),
+                             &amp;normalize, &amp;error);
+lindera_character_filter_apply(normalize, (const uint8_t *)text, strlen(text), &amp;filtered, &amp;error);
+/* lindera_filtered_text_text(filtered) is 株式会社の本, and
+ * lindera_filtered_text_correct_offset(filtered, 12) is 3. */
+</code></pre>
+<p><code>株式会社</code> takes the bytes 0 to 12 of the filtered text, and <code>㍿</code> the bytes 0 to 3 of the text before it, so the offset 12 is corrected to 3.</p>
+<h2 id="linderatokenfilter"><a class="header" href="#linderatokenfilter">LinderaTokenFilter</a></h2>
+<p>A token filter on its own. Like a <code>LinderaCharacterFilter</code>, it does not change after it is made.</p>
+<pre><code class="language-c">LinderaStatus lindera_token_filter_new(const uint8_t *kind, size_t kind_len,
+                                       const uint8_t *args_json, size_t args_json_len,
+                                       LinderaTokenFilter **out, LinderaError **error);
+LinderaStatus lindera_token_filter_apply(const LinderaTokenFilter *filter,
+                                         const LinderaToken *tokens, size_t tokens_len,
+                                         const LinderaDictionary *dictionary,
+                                         LinderaResult **out_result, LinderaTokens *out_tokens,
+                                         LinderaError **error);
+void lindera_token_filter_free(LinderaTokenFilter *filter);
+</code></pre>
+<p><code>lindera_token_filter_new</code> makes a filter from its name and its arguments, which are those <code>lindera_tokenizer_builder_append_token_filter</code> takes. A name that is no token filter, arguments the filter does not take, and a file that cannot be read, such as the <code>model</code> of <code>japanese_dependency</code>, fail here.</p>
+<p><code>lindera_token_filter_apply</code> applies the filter to <code>tokens_len</code> tokens, in the order of the text, and stores a result and its tokens as <code>lindera_tokenizer_tokenize</code> does. <code>dictionary</code> is the dictionary of the tokens: the filter reads its schema, which names the details, and its name, and does not look a word up. The tokens passed in, and what they point to, are read during the call and stay as they are. The new result has copies of all it holds, so it does not need them afterwards.</p>
+<p>The tokens are those of a result (<code>tokens.tokens</code>, <code>tokens.len</code>), or tokens the program fills itself. For the program's own tokens:</p>
+<ul>
+<li><code>position_length</code> is 1 or more. Every other field may be 0 or <code>NULL</code>.</li>
+<li>A string is UTF-8, without a NUL at its end, and <code>flags</code> is 0 or <code>LINDERA_TOKEN_FLAG_UNKNOWN</code>.</li>
+<li><code>byte_end</code> is not less than <code>byte_start</code>. The filters carry the offsets as they are, also when they do not fit the surface.</li>
+</ul>
+<p>A token that breaks one of these rules, or has a <code>role</code> that is none, fails the call with <code>LINDERA_STATUS_INVALID_ARGUMENT</code>, and the message has the index of the token.</p>
+<pre><code class="language-c">LinderaStr details[4] = {
+    {(const uint8_t *)"名詞", 6}, {(const uint8_t *)"数", 3},
+    {(const uint8_t *)"*", 1},    {(const uint8_t *)"*", 1},
+};
+LinderaToken token;
+
+/* Everything the program does not set is 0 or NULL. */
+memset(&amp;token, 0, sizeof(token));
+token.surface.ptr = (const uint8_t *)"一〇";
+token.surface.len = 6;
+token.byte_end = 6;
+token.position_length = 1;
+token.details = details;
+token.details_len = 4;
+
+/* The token and the strings live until the call returns. */
+lindera_token_filter_apply(filter, &amp;token, 1, dictionary, &amp;result, &amp;tokens, &amp;error);
+</code></pre>
 <h2 id="the-layout-of-the-structs"><a class="header" href="#the-layout-of-the-structs">The layout of the structs</a></h2>
 <p>The structs of the header have a fixed layout, which is part of the binary interface: a program in another language reads them by their offsets. A change of a layout changes <code>LINDERA_ABI_VERSION</code>. On a 64-bit system their sizes are:</p>
 <div class="table-wrapper"><table><thead><tr><th>Struct</th><th>Bytes</th></tr></thead><tbody>
 <tr><td><code>LinderaStr</code></td><td>16</td></tr>
-<tr><td><code>LinderaToken</code></td><td>72</td></tr>
+<tr><td><code>LinderaToken</code></td><td>80</td></tr>
 <tr><td><code>LinderaTokenDependency</code></td><td>24</td></tr>
 <tr><td><code>LinderaTokens</code>, <code>LinderaSurface</code>, <code>LinderaSurfaces</code></td><td>32</td></tr>
 <tr><td><code>LinderaNbestResult</code></td><td>40</td></tr>

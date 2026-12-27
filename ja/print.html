@@ -6317,7 +6317,7 @@ EOS
 <h2 id="特徴"><a class="header" href="#特徴">特徴</a></h2>
 <ul>
 <li><strong>多言語対応</strong>: 日本語（IPADIC、IPADIC NEologd、UniDic、JUMAN、SudachiDict）、韓国語（ko-dic）、中国語（CC-CEDICT、Jieba）のテキストをトークナイズ</li>
-<li><strong>テキスト処理パイプライン</strong>: 文字フィルタとトークンフィルタを組み合わせる。引数は JSON で渡す</li>
+<li><strong>テキスト処理パイプライン</strong>: 文字フィルタとトークンフィルタを組み合わせる。引数は JSON で渡す。単独でも適用できる</li>
 <li><strong>複数のトークナイズモード</strong>: Normal モードと Decompose モード。Decompose モードのペナルティも設定できる</li>
 <li><strong>N-best トークナイズ</strong>: コスト順に並んだ複数のトークナイズ候補を取得</li>
 <li><strong>ユーザー辞書</strong>: CSV ファイルの語で辞書を拡張</li>
@@ -6339,7 +6339,7 @@ EOS
 <h2 id="api-の規則"><a class="header" href="#api-の規則">API の規則</a></h2>
 <p>すべての関数が同じ規則に従います。同じ規則が <code>lindera.h</code> の冒頭にも書かれています。</p>
 <h3 id="オブジェクト"><a class="header" href="#オブジェクト">オブジェクト</a></h3>
-<p>オブジェクト（辞書、ユーザー辞書、メタデータ、スキーマ、フィールドの定義、モード、ペナルティ、ビルダー、トークナイザー、結果、学習の設定、区切りと解析器の学習の設定、エラー）は、中身を公開しない構造体で、ポインターを通して扱います。オブジェクトへのポインターを返す関数と、<code>out</code> の引数を通してポインターを書き込む関数は、オブジェクトを作ります。作られたオブジェクトは、呼び出し側が <code>lindera_&lt;type&gt;_free</code> で解放します。<code>lindera_dictionary_load</code> や <code>lindera_tokenizer_builder_build</code> のほか、<code>lindera_mode_penalty</code> や <code>lindera_dictionary_metadata</code> のようにコピーを返す関数も、オブジェクトを作ります。<code>NULL</code> の解放は何もしません。それ以外の関数が引数の所有権を取ることはありません。プログラムが作ったオブジェクトは、プログラムが 1 回だけ解放します。</p>
+<p>オブジェクト（辞書、ユーザー辞書、メタデータ、スキーマ、フィールドの定義、モード、ペナルティ、ビルダー、トークナイザー、文字フィルタ、その結果のテキスト、トークンフィルタ、結果、学習の設定、区切りと解析器の学習の設定、エラー）は、中身を公開しない構造体で、ポインターを通して扱います。オブジェクトへのポインターを返す関数と、<code>out</code> の引数を通してポインターを書き込む関数は、オブジェクトを作ります。作られたオブジェクトは、呼び出し側が <code>lindera_&lt;type&gt;_free</code> で解放します。<code>lindera_dictionary_load</code> や <code>lindera_tokenizer_builder_build</code> のほか、<code>lindera_mode_penalty</code> や <code>lindera_dictionary_metadata</code> のようにコピーを返す関数も、オブジェクトを作ります。<code>NULL</code> の解放は何もしません。それ以外の関数が引数の所有権を取ることはありません。プログラムが作ったオブジェクトは、プログラムが 1 回だけ解放します。</p>
 <h3 id="エラー-1"><a class="header" href="#エラー-1">エラー</a></h3>
 <p>失敗しうる関数は <code>LinderaStatus</code> を返し、最後の引数に <code>LinderaError **error</code> を取ります。</p>
 <div class="table-wrapper"><table><thead><tr><th>状態</th><th>値</th><th>意味</th></tr></thead><tbody>
@@ -6388,7 +6388,7 @@ if (status != LINDERA_STATUS_OK) {
 <ul>
 <li><a href="./lindera-c/installation.html">インストール</a> -- ライブラリのビルドと、ライブラリを使うプログラムのコンパイル</li>
 <li><a href="./lindera-c/quickstart.html">クイックスタート</a> -- トークナイズするプログラム</li>
-<li><a href="./lindera-c/tokenizer_api.html">トークナイザー API</a> -- 辞書、ビルダー、トークナイザー、トークン</li>
+<li><a href="./lindera-c/tokenizer_api.html">トークナイザー API</a> -- 辞書、ビルダー、トークナイザー、トークン、フィルタ</li>
 <li><a href="./lindera-c/dictionary_management.html">辞書管理</a> -- 辞書のビルド、メタデータ、スキーマ</li>
 <li><a href="./lindera-c/text_processing_pipeline.html">テキスト処理パイプライン</a> -- 文字フィルタとトークンフィルタ</li>
 <li><a href="./lindera-c/training.html">学習</a> -- モデルの学習と、モデルからの辞書の書き出し、係り受けのモデルの学習</li>
@@ -6649,7 +6649,7 @@ lindera_tokenizer_builder_append_token_filter(builder, (const uint8_t *)lowercas
 </code></pre>
 <p>この 2 つを追加すると、<code>ＬＩＮＤＥＲＡ</code> は 1 つのトークン <code>lindera</code> になります。ビルダーの関数は<a href="lindera-c/./tokenizer_api.html">トークナイザー API</a>を参照してください。</p>
 <div style="break-before: page; page-break-before: always;"></div><h1 id="トークナイザー-api"><a class="header" href="#トークナイザー-api">トークナイザー API</a></h1>
-<p><code>lindera.h</code> の、トークナイズのための関数と型です。辞書とユーザー辞書、モード、ビルダー、トークナイザー、トークンを扱います。これらに共通する規則（オブジェクトを誰が解放するか、エラーをどう返すか、テキストをどう渡すか、どのスレッドから何を呼べるか）は、<a href="lindera-c/../lindera-c.html#api-%E3%81%AE%E8%A6%8F%E5%89%87">Lindera C</a> にあります。</p>
+<p><code>lindera.h</code> の、トークナイズのための関数と型です。辞書とユーザー辞書、モード、ビルダー、トークナイザー、トークン、単独で使うフィルタを扱います。これらに共通する規則（オブジェクトを誰が解放するか、エラーをどう返すか、テキストをどう渡すか、どのスレッドから何を呼べるか）は、<a href="lindera-c/../lindera-c.html#api-%E3%81%AE%E8%A6%8F%E5%89%87">Lindera C</a> にあります。</p>
 <p>以下のプロトタイプでは、テキストは 2 つの引数 <code>const uint8_t *ptr, size_t len</code> の組です。<code>len</code> バイトの UTF-8 で、末尾に NUL は要りません。</p>
 <h2 id="バージョンと-feature"><a class="header" href="#バージョンと-feature">バージョンと feature</a></h2>
 <pre><code class="language-c">const char *lindera_version(void);
@@ -6687,7 +6687,7 @@ LinderaStr lindera_dictionary_metadata_encoding(const LinderaDictionary *diction
 </code></pre>
 <p><code>lindera_dictionary_load</code> は、<code>uri</code> の辞書を読み込みます。指定できるのは、ビルド済み辞書のディレクトリのパスか、ライブラリに埋め込まれた辞書を指す <code>embedded://&lt;name&gt;</code>（たとえば <code>embedded://ipadic</code>）です。パスが存在しないときは <code>LINDERA_STATUS_IO</code> で、ライブラリがその埋め込みの辞書付きでビルドされていないときは <code>LINDERA_STATUS_DICTIONARY</code> で失敗します。</p>
 <p><code>lindera_dictionary_metadata_name</code> と <code>lindera_dictionary_metadata_encoding</code> は、辞書のメタデータに記録された名前（<code>"ipadic"</code>）と文字エンコーディング（<code>"UTF-8"</code>）を返します。文字列は、辞書を解放するまで有効です。</p>
-<p>読み込んだ辞書からは、<a href="lindera-c/tokenizer_api.html#%E8%BE%9E%E6%9B%B8%E3%81%8B%E3%82%89%E3%81%AE%E3%83%88%E3%83%BC%E3%82%AF%E3%83%8A%E3%82%A4%E3%82%B6%E3%83%BC"><code>lindera_tokenizer_new</code></a> でトークナイザーを作れます。ユーザー辞書も、読み込んだ辞書に対して読み込みます。辞書のメタデータの全体（<code>lindera_dictionary_metadata</code>）とスキーマ、辞書のビルドは、<a href="lindera-c/./dictionary_management.html">辞書管理</a> にあります。</p>
+<p>読み込んだ辞書からは、<a href="lindera-c/tokenizer_api.html#%E8%BE%9E%E6%9B%B8%E3%81%8B%E3%82%89%E3%81%AE%E3%83%88%E3%83%BC%E3%82%AF%E3%83%8A%E3%82%A4%E3%82%B6%E3%83%BC"><code>lindera_tokenizer_new</code></a> でトークナイザーを作れます。<a href="lindera-c/tokenizer_api.html#%E8%A8%AD%E5%AE%9A">ビルダー</a>に渡せば、フィルタ付きのトークナイザーも作れます。ユーザー辞書も、読み込んだ辞書に対して読み込みます。辞書のメタデータの全体（<code>lindera_dictionary_metadata</code>）とスキーマ、辞書のビルドは、<a href="lindera-c/./dictionary_management.html">辞書管理</a> にあります。</p>
 <h2 id="linderauserdictionary"><a class="header" href="#linderauserdictionary">LinderaUserDictionary</a></h2>
 <p>ユーザー辞書です。辞書の語に、プログラムが語を足します。</p>
 <pre><code class="language-c">LinderaStatus lindera_user_dictionary_load_for(const uint8_t *uri, size_t uri_len,
@@ -6751,8 +6751,10 @@ void lindera_tokenizer_builder_free(LinderaTokenizerBuilder *builder);
 <p>次の関数はどれも <code>LinderaStatus</code> を返し、最後の引数に <code>LinderaError **error</code> を取ります。</p>
 <div class="table-wrapper"><table><thead><tr><th>関数</th><th>引数</th><th>設定する内容</th></tr></thead><tbody>
 <tr><td><code>lindera_tokenizer_builder_set_dictionary</code></td><td><code>uri</code></td><td>辞書。パスか <code>embedded://&lt;name&gt;</code>。トークナイザーを作るときに読み込まれる</td></tr>
+<tr><td><code>lindera_tokenizer_builder_set_dictionary_instance</code></td><td><code>const LinderaDictionary *dictionary</code></td><td>読み込んだ辞書。先に設定した辞書と入れ替わる</td></tr>
 <tr><td><code>lindera_tokenizer_builder_set_mode</code></td><td><code>const LinderaMode *mode</code></td><td>モード。ビルダーがコピーを持つ。デフォルトは normal モード</td></tr>
 <tr><td><code>lindera_tokenizer_builder_set_user_dictionary</code></td><td><code>uri</code></td><td>ユーザー辞書。<code>.csv</code> か <code>.bin</code> のファイルのパス。トークナイザーを作るときに読み込まれる</td></tr>
+<tr><td><code>lindera_tokenizer_builder_set_user_dictionary_instance</code></td><td><code>const LinderaUserDictionary *user_dictionary</code></td><td>読み込んだユーザー辞書。先に設定したユーザー辞書と入れ替わる</td></tr>
 <tr><td><code>lindera_tokenizer_builder_set_space_penalty</code></td><td><code>json</code></td><td>左側空白ペナルティ（韓国語）を表す JSON のテキスト。<code>null</code> か空のテキストはデフォルト（辞書が同梱するルールがあれば、それ）、<code>false</code> はペナルティなし、<code>true</code> は辞書のルール（辞書が同梱している必要がある）、<code>{"rules":[{"pos":["JKS"],"cost":6000}]}</code> のようなオブジェクトは、そのルール</td></tr>
 <tr><td><code>lindera_tokenizer_builder_set_keep_whitespace</code></td><td><code>bool keep_whitespace</code></td><td>出力に空白トークンを含めるか。残した空白はラティスにも残るため、ほかのトークンがデフォルトの出力と変わることがある</td></tr>
 <tr><td><code>lindera_tokenizer_builder_set_skip_whitespace</code></td><td><code>bool skip_whitespace</code></td><td>空白をラティス上で読み飛ばすか。<code>true</code> は、MeCab と同様に空白の前後の語を直接接続する。<code>false</code> は、空白を独立したノードとしてラティスに残す（出力からは引き続き除外される）。空白トークンを残すときは効果がない</td></tr>
@@ -6760,10 +6762,13 @@ void lindera_tokenizer_builder_free(LinderaTokenizerBuilder *builder);
 <tr><td><code>lindera_tokenizer_builder_set_break_characters</code></td><td><code>break_characters</code></td><td>区切り文字。未知語は区切り文字とほかの文字の境目をまたがず、decompose モードでは辞書の語もまたがない。空のテキストはこの規則を無効にし、MeCab と同じ分割になる</td></tr>
 <tr><td><code>lindera_tokenizer_builder_reset_break_characters</code></td><td></td><td>その設定を取り消し、デフォルト（<code>・</code>）に戻す</td></tr>
 <tr><td><code>lindera_tokenizer_builder_append_character_filter</code></td><td><code>kind</code>、<code>args_json</code></td><td>文字フィルタを追加する</td></tr>
+<tr><td><code>lindera_tokenizer_builder_append_character_filter_instance</code></td><td><code>const LinderaCharacterFilter *filter</code></td><td>作成済みの文字フィルタを追加する</td></tr>
 <tr><td><code>lindera_tokenizer_builder_append_token_filter</code></td><td><code>kind</code>、<code>args_json</code></td><td>トークンフィルタを追加する</td></tr>
+<tr><td><code>lindera_tokenizer_builder_append_token_filter_instance</code></td><td><code>const LinderaTokenFilter *filter</code></td><td>作成済みのトークンフィルタを追加する</td></tr>
 </tbody></table>
 </div>
 <p><code>kind</code> はフィルタの名前で、<code>args_json</code> はその引数を表す JSON のオブジェクトです。空のテキスト（<code>NULL, 0</code>）は、引数なしを表します。JSON のオブジェクトでないテキストは <code>LINDERA_STATUS_INVALID_ARGUMENT</code> になります。フィルタは、追加した順に実行されます。フィルタが受け付けない名前や引数は、トークナイザーを作るときに報告されます。フィルタの使い方の例は<a href="lindera-c/./text_processing_pipeline.html">テキスト処理パイプライン</a>に、すべてのフィルタとその引数の一覧は<a href="lindera-c/../lindera-analysis/filters.html">フィルタ</a>にあります。</p>
+<p><code>_instance</code> で終わる関数は、プログラムが作ったオブジェクト（<a href="lindera-c/tokenizer_api.html#linderadictionary"><code>LinderaDictionary</code></a>、<a href="lindera-c/tokenizer_api.html#linderauserdictionary"><code>LinderaUserDictionary</code></a>、<a href="lindera-c/tokenizer_api.html#linderacharacterfilter"><code>LinderaCharacterFilter</code></a>、<a href="lindera-c/tokenizer_api.html#linderatokenfilter"><code>LinderaTokenFilter</code></a>）を受け取ります。ビルダーは、オブジェクトから必要なものを受け取ります。オブジェクトは、ビルダーとトークナイザーの解放の前でも後でも、プログラムが解放します。辞書がもう一度読み込まれることはありません。</p>
 <p>IPADIC では、区切り文字と空白の読み飛ばしは次のように働きます。</p>
 <div class="table-wrapper"><table><thead><tr><th>テキスト</th><th>設定</th><th>トークン</th></tr></thead><tbody>
 <tr><td><code>レノン・ジョン</code></td><td>デフォルト（<code>・</code> が区切り文字）</td><td><code>レノン</code> / <code>・</code> / <code>ジョン</code></td></tr>
@@ -6884,6 +6889,7 @@ if (lindera_tokenizer_tokenize_batch(tokenizer, texts, 2, 0, &amp;result, &amp;b
 <tr><td><code>byte_start</code></td><td><code>size_t</code></td><td>テキストでの開始バイト位置</td></tr>
 <tr><td><code>byte_end</code></td><td><code>size_t</code></td><td>テキストでの終了バイト位置（この位置を含まない）</td></tr>
 <tr><td><code>position</code></td><td><code>size_t</code></td><td>トークンの並びの中での位置。0 から</td></tr>
+<tr><td><code>position_length</code></td><td><code>size_t</code></td><td>トークンが占める位置の数。1 か、トークンフィルタが複数のトークンから作ったトークンでは 2 以上</td></tr>
 <tr><td><code>details</code></td><td><code>const LinderaStr *</code></td><td>詳細情報。辞書でのその語のフィールド（品詞、読みなど）</td></tr>
 <tr><td><code>details_len</code></td><td><code>size_t</code></td><td>詳細情報の数</td></tr>
 <tr><td><code>dependency</code></td><td><code>const LinderaTokenDependency *</code></td><td>トークンの係り受け。トークンフィルタ <code>japanese_dependency</code> が書き込んでいなければ <code>NULL</code></td></tr>
@@ -6927,11 +6933,87 @@ static const char args[] = "{\"model\":\"/path/to/ipadic.model\"}";
 lindera_tokenizer_builder_append_token_filter(builder, (const uint8_t *)kind, strlen(kind),
                                               (const uint8_t *)args, strlen(args), &amp;error);
 </code></pre>
+<h2 id="linderacharacterfilter"><a class="header" href="#linderacharacterfilter">LinderaCharacterFilter</a></h2>
+<p>単独で使える文字フィルタです。部品を組み合わせたプログラムは、<a href="lindera-c/./text_processing_pipeline.html#%E3%83%95%E3%82%A3%E3%83%AB%E3%82%BF%E3%82%92%E5%8D%98%E7%8B%AC%E3%81%A7%E4%BD%BF%E3%81%86">フィルタを単独で使う</a>にあります。</p>
+<pre><code class="language-c">LinderaStatus lindera_character_filter_new(const uint8_t *kind, size_t kind_len,
+                                           const uint8_t *args_json, size_t args_json_len,
+                                           LinderaCharacterFilter **out, LinderaError **error);
+LinderaStatus lindera_character_filter_apply(const LinderaCharacterFilter *filter,
+                                             const uint8_t *text, size_t text_len,
+                                             LinderaFilteredText **out, LinderaError **error);
+void lindera_character_filter_free(LinderaCharacterFilter *filter);
+</code></pre>
+<p><code>lindera_character_filter_new</code> は、名前と引数からフィルタを作ります。どちらも <code>lindera_tokenizer_builder_append_character_filter</code> に渡すものと同じです。文字フィルタに無い名前と、フィルタが受け取らない引数は、ここで失敗します。<code>lindera_character_filter_apply</code> は、フィルタをテキストに適用し、結果のテキストのオブジェクトを <code>out</code> に書き込みます。</p>
+<p>フィルタは、作った後に変わりません。1 つのフィルタを、いくつのテキストにも、同時に複数のスレッドからも、複数のビルダーでも使えます。</p>
+<h2 id="linderafilteredtext"><a class="header" href="#linderafilteredtext">LinderaFilteredText</a></h2>
+<p>文字フィルタをテキストに適用した結果です。元のフィルタもテキストも、その後は必要としません。</p>
+<pre><code class="language-c">LinderaStr lindera_filtered_text_text(const LinderaFilteredText *filtered_text);
+size_t lindera_filtered_text_correct_offset(const LinderaFilteredText *filtered_text,
+                                            size_t offset);
+void lindera_filtered_text_free(LinderaFilteredText *filtered_text);
+</code></pre>
+<div class="table-wrapper"><table><thead><tr><th>関数</th><th>戻り値</th></tr></thead><tbody>
+<tr><td><code>lindera_filtered_text_text</code></td><td>フィルタを適用したテキスト。オブジェクトを解放するまで有効。<code>NULL</code> には文字列なし（<code>ptr</code> が <code>NULL</code>）</td></tr>
+<tr><td><code>lindera_filtered_text_correct_offset</code></td><td>フィルタを適用した後のテキストでの位置が、適用する前のテキストのどこに当たるか。どちらも、トークンの <code>byte_start</code> と <code>byte_end</code> と同じくバイト単位。末尾より後ろの位置は、末尾として扱う。<code>NULL</code> には 0</td></tr>
+</tbody></table>
+</div>
+<pre><code class="language-c">static const char kind[] = "unicode_normalize";
+static const char args[] = "{\"kind\":\"nfkc\"}";
+static const char text[] = "㍿の本";
+LinderaCharacterFilter *normalize = NULL;
+LinderaFilteredText *filtered = NULL;
+
+lindera_character_filter_new((const uint8_t *)kind, strlen(kind), (const uint8_t *)args, strlen(args),
+                             &amp;normalize, &amp;error);
+lindera_character_filter_apply(normalize, (const uint8_t *)text, strlen(text), &amp;filtered, &amp;error);
+/* lindera_filtered_text_text(filtered) は 株式会社の本、
+ * lindera_filtered_text_correct_offset(filtered, 12) は 3 */
+</code></pre>
+<p><code>株式会社</code> は適用した後のテキストの 0〜12 バイト、<code>㍿</code> は適用する前のテキストの 0〜3 バイトなので、位置 12 は 3 に直ります。</p>
+<h2 id="linderatokenfilter"><a class="header" href="#linderatokenfilter">LinderaTokenFilter</a></h2>
+<p>単独で使えるトークンフィルタです。<code>LinderaCharacterFilter</code> と同じく、作った後に変わりません。</p>
+<pre><code class="language-c">LinderaStatus lindera_token_filter_new(const uint8_t *kind, size_t kind_len,
+                                       const uint8_t *args_json, size_t args_json_len,
+                                       LinderaTokenFilter **out, LinderaError **error);
+LinderaStatus lindera_token_filter_apply(const LinderaTokenFilter *filter,
+                                         const LinderaToken *tokens, size_t tokens_len,
+                                         const LinderaDictionary *dictionary,
+                                         LinderaResult **out_result, LinderaTokens *out_tokens,
+                                         LinderaError **error);
+void lindera_token_filter_free(LinderaTokenFilter *filter);
+</code></pre>
+<p><code>lindera_token_filter_new</code> は、名前と引数からフィルタを作ります。どちらも <code>lindera_tokenizer_builder_append_token_filter</code> に渡すものと同じです。トークンフィルタに無い名前と、フィルタが受け取らない引数は、ここで失敗します。<code>japanese_dependency</code> の <code>model</code> のようなファイルを読み込めないときも、ここで失敗します。</p>
+<p><code>lindera_token_filter_apply</code> は、テキストの順に並んだ <code>tokens_len</code> 個のトークンにフィルタを適用し、<code>lindera_tokenizer_tokenize</code> と同じように、結果とそのトークンを書き込みます。<code>dictionary</code> は、トークンの辞書です。フィルタは、詳細情報のフィールドの名前を決めるスキーマと、辞書の名前を読みます。語は引きません。渡したトークンと、それが指すものは、呼び出しの間だけ読まれ、変わりません。新しい結果は、持っているものをすべてコピーとして持つので、呼び出しの後は、渡したトークンを必要としません。</p>
+<p>渡すトークンは、結果のトークン（<code>tokens.tokens</code> と <code>tokens.len</code>）でも、プログラムが値を入れたトークンでもかまいません。プログラムが値を入れるときの規則は、次のとおりです。</p>
+<ul>
+<li><code>position_length</code> は 1 以上にする。ほかのフィールドは、0 か <code>NULL</code> のままでもよい</li>
+<li>文字列は UTF-8 で、末尾の NUL は要らない。<code>flags</code> は 0 か <code>LINDERA_TOKEN_FLAG_UNKNOWN</code> にする</li>
+<li><code>byte_end</code> は <code>byte_start</code> より小さくしない。フィルタは、位置が表層形の長さと合わなくても、そのまま引き継ぐ</li>
+</ul>
+<p>この規則に反するトークンや、<code>role</code> が定数のどれでもないトークンがあると、<code>LINDERA_STATUS_INVALID_ARGUMENT</code> で失敗します。メッセージには、そのトークンの番号が入ります。</p>
+<pre><code class="language-c">LinderaStr details[4] = {
+    {(const uint8_t *)"名詞", 6}, {(const uint8_t *)"数", 3},
+    {(const uint8_t *)"*", 1},    {(const uint8_t *)"*", 1},
+};
+LinderaToken token;
+
+/* 値を入れないフィールドは、0 か NULL になる */
+memset(&amp;token, 0, sizeof(token));
+token.surface.ptr = (const uint8_t *)"一〇";
+token.surface.len = 6;
+token.byte_end = 6;
+token.position_length = 1;
+token.details = details;
+token.details_len = 4;
+
+/* トークンと文字列は、呼び出しから戻るまで残しておく */
+lindera_token_filter_apply(filter, &amp;token, 1, dictionary, &amp;result, &amp;tokens, &amp;error);
+</code></pre>
 <h2 id="構造体の配置"><a class="header" href="#構造体の配置">構造体の配置</a></h2>
 <p>ヘッダーの構造体の配置は固定で、バイナリインターフェースの一部です。ほかの言語のプログラムは、これらをオフセットで読みます。配置が変わると、<code>LINDERA_ABI_VERSION</code> が変わります。64 ビットのシステムでの大きさは、次のとおりです。</p>
 <div class="table-wrapper"><table><thead><tr><th>構造体</th><th>バイト</th></tr></thead><tbody>
 <tr><td><code>LinderaStr</code></td><td>16</td></tr>
-<tr><td><code>LinderaToken</code></td><td>72</td></tr>
+<tr><td><code>LinderaToken</code></td><td>80</td></tr>
 <tr><td><code>LinderaTokenDependency</code></td><td>24</td></tr>
 <tr><td><code>LinderaTokens</code>、<code>LinderaSurface</code>、<code>LinderaSurfaces</code></td><td>32</td></tr>
 <tr><td><code>LinderaNbestResult</code></td><td>40</td></tr>
@@ -7251,6 +7333,7 @@ lindera_tokenizer_builder_append_token_filter(builder, (const uint8_t *)"lowerca
 </code></pre>
 <p>JSON のオブジェクトでない引数は、その場で <code>LINDERA_STATUS_INVALID_ARGUMENT</code> で失敗します。フィルタでない名前と、フィルタが受け取らない引数は、<code>lindera_tokenizer_builder_build</code> がトークナイザーを作るときに失敗します。</p>
 <p><a href="lindera-c/./tokenizer_api.html#%E8%BE%9E%E6%9B%B8%E3%81%8B%E3%82%89%E3%81%AE%E3%83%88%E3%83%BC%E3%82%AF%E3%83%8A%E3%82%A4%E3%82%B6%E3%83%BC"><code>lindera_tokenizer_new</code></a> で作ったトークナイザーにはフィルタがありません。フィルタ付きのトークナイザーは、ビルダーで作ります。</p>
+<p>フィルタは、オブジェクトとしても作れます。オブジェクトは、トークナイザーなしで適用することも、ビルダーに追加することもできます。<a href="lindera-c/text_processing_pipeline.html#%E3%83%95%E3%82%A3%E3%83%AB%E3%82%BF%E3%82%92%E5%8D%98%E7%8B%AC%E3%81%A7%E4%BD%BF%E3%81%86">フィルタを単独で使う</a>を参照してください。</p>
 <h2 id="文字フィルタ-2"><a class="header" href="#文字フィルタ-2">文字フィルタ</a></h2>
 <p>文字フィルタはトークナイズ前に入力テキストを変換します。最後の列は、IPADIC で、フィルタがテキストをどう変えるかの例です。</p>
 <div class="table-wrapper"><table><thead><tr><th>フィルタ</th><th>引数</th><th>内容</th><th>例</th></tr></thead><tbody>
@@ -7419,6 +7502,213 @@ EOS
 <li><code>japanese_stop_tags</code> が助詞（格助詞・係助詞・連体化）・助動詞・句読点を除去</li>
 <li><code>lowercase</code> がアルファベットを小文字に正規化</li>
 </ol>
+<h2 id="フィルタを単独で使う"><a class="header" href="#フィルタを単独で使う">フィルタを単独で使う</a></h2>
+<p>フィルタは、<a href="lindera-c/./tokenizer_api.html#linderacharacterfilter"><code>LinderaCharacterFilter</code></a> と <a href="lindera-c/./tokenizer_api.html#linderatokenfilter"><code>LinderaTokenFilter</code></a> のオブジェクトとしても作れます。名前と引数はビルダーの関数と同じで、ビルダーを使わずに適用できます。次のプログラムは、リポジトリの <code>lindera-c/examples/filters.c</code> です。3 つのフィルタを順に適用し、続けて、同じ 3 つを持つトークナイザーでトークナイズします。<code>filters.c</code> という名前で保存します：</p>
+<pre><code class="language-c">/* Makes filters as objects, applies them one after the other, and appends the
+ * same objects to a builder, whose tokenizer gives the same tokens.
+ *
+ *     filters [&lt;dictionary&gt; [&lt;text&gt;]]
+ *
+ * &lt;dictionary&gt; is the path of a directory that holds a built dictionary, or
+ * `embedded://&lt;name&gt;` for a dictionary the library was built with. The
+ * default is `embedded://ipadic`. &lt;text&gt; is UTF-8. The filters are for a
+ * dictionary with the parts of speech of IPADIC.
+ */
+
+#include &lt;stdio.h&gt;
+#include &lt;string.h&gt;
+
+#include "lindera.h"
+
+/* The filters, and the dictionary of the tokens they are applied to. */
+typedef struct Filters {
+    LinderaDictionary *dictionary;
+    LinderaCharacterFilter *normalize;
+    LinderaTokenFilter *base_form;
+    LinderaTokenFilter *stop_tags;
+} Filters;
+
+/* Loads the dictionary and makes the filters. */
+static LinderaStatus make_filters(const char *dictionary, Filters *filters, LinderaError **error) {
+    static const char nfkc[] = "{\"kind\":\"nfkc\"}";
+    static const char tags[] = "{\"tags\":[\"助詞,連体化\",\"助詞,格助詞,一般\",\"助動詞\",\"記号,句点\"]}";
+    LinderaStatus status;
+
+    status = lindera_dictionary_load((const uint8_t *)dictionary, strlen(dictionary),
+                                     &amp;filters-&gt;dictionary, error);
+    /* A name that is no filter, or arguments a filter does not take, fail
+     * here. */
+    if (status == LINDERA_STATUS_OK) {
+        status = lindera_character_filter_new((const uint8_t *)"unicode_normalize", 17,
+                                              (const uint8_t *)nfkc, strlen(nfkc),
+                                              &amp;filters-&gt;normalize, error);
+    }
+    /* The empty text (NULL, 0) is no arguments. */
+    if (status == LINDERA_STATUS_OK) {
+        status = lindera_token_filter_new((const uint8_t *)"japanese_base_form", 18, NULL, 0,
+                                          &amp;filters-&gt;base_form, error);
+    }
+    if (status == LINDERA_STATUS_OK) {
+        status = lindera_token_filter_new((const uint8_t *)"japanese_stop_tags", 18,
+                                          (const uint8_t *)tags, strlen(tags), &amp;filters-&gt;stop_tags,
+                                          error);
+    }
+    return status;
+}
+
+/* Prints a token, where it is in the text, and what the text has there. */
+static void print_token(const LinderaToken *token, const char *text, size_t start, size_t end) {
+    printf("%.*s\t%lu-%lu\t%.*s\n", (int)token-&gt;surface.len, (const char *)token-&gt;surface.ptr,
+           (unsigned long)start, (unsigned long)end, (int)(end - start), text + start);
+}
+
+/* Applies the filters without a builder: the character filter to the text,
+ * and the token filters to the tokens of a tokenizer without filters. */
+static LinderaStatus apply_alone(const Filters *filters, const char *text, LinderaError **error) {
+    LinderaFilteredText *filtered = NULL;
+    LinderaTokenizer *tokenizer = NULL;
+    LinderaResult *words = NULL;
+    LinderaResult *base_forms = NULL;
+    LinderaResult *kept = NULL;
+    LinderaTokens tokens = {NULL, 0, {NULL, 0}};
+    LinderaStatus status;
+    size_t i;
+
+    status = lindera_character_filter_apply(filters-&gt;normalize, (const uint8_t *)text, strlen(text),
+                                            &amp;filtered, error);
+    if (status == LINDERA_STATUS_OK) {
+        status = lindera_tokenizer_new(filters-&gt;dictionary, NULL, NULL, NULL, 0, &amp;tokenizer, error);
+    }
+    if (status == LINDERA_STATUS_OK) {
+        LinderaStr input = lindera_filtered_text_text(filtered);
+
+        status = lindera_tokenizer_tokenize(tokenizer, input.ptr, input.len, &amp;words, &amp;tokens, error);
+    }
+    /* Each call gives a result of its own, in a variable of its own. */
+    if (status == LINDERA_STATUS_OK) {
+        status = lindera_token_filter_apply(filters-&gt;base_form, tokens.tokens, tokens.len,
+                                            filters-&gt;dictionary, &amp;base_forms, &amp;tokens, error);
+    }
+    if (status == LINDERA_STATUS_OK) {
+        status = lindera_token_filter_apply(filters-&gt;stop_tags, tokens.tokens, tokens.len,
+                                            filters-&gt;dictionary, &amp;kept, &amp;tokens, error);
+    }
+
+    /* The offsets of the tokens are those of the filtered text. After the
+     * token filters they are corrected to those of the text. */
+    for (i = 0; status == LINDERA_STATUS_OK &amp;&amp; i &lt; tokens.len; i++) {
+        const LinderaToken *token = &amp;tokens.tokens[i];
+
+        print_token(token, text, lindera_filtered_text_correct_offset(filtered, token-&gt;byte_start),
+                    lindera_filtered_text_correct_offset(filtered, token-&gt;byte_end));
+    }
+
+    lindera_result_free(kept);
+    lindera_result_free(base_forms);
+    lindera_result_free(words);
+    lindera_tokenizer_free(tokenizer);
+    lindera_filtered_text_free(filtered);
+    return status;
+}
+
+/* Tokenizes with a tokenizer that has the filters, which run in the order
+ * they were appended. It corrects the offsets itself. */
+static LinderaStatus apply_in_a_tokenizer(const Filters *filters, const char *text, LinderaError **error) {
+    LinderaTokenizerBuilder *builder = NULL;
+    LinderaTokenizer *tokenizer = NULL;
+    LinderaResult *result = NULL;
+    LinderaTokens tokens = {NULL, 0, {NULL, 0}};
+    LinderaStatus status;
+    size_t i;
+
+    status = lindera_tokenizer_builder_new(&amp;builder, error);
+    if (status == LINDERA_STATUS_OK) {
+        status = lindera_tokenizer_builder_set_dictionary_instance(builder, filters-&gt;dictionary, error);
+    }
+    if (status == LINDERA_STATUS_OK) {
+        status = lindera_tokenizer_builder_append_character_filter_instance(builder, filters-&gt;normalize,
+                                                                            error);
+    }
+    if (status == LINDERA_STATUS_OK) {
+        status = lindera_tokenizer_builder_append_token_filter_instance(builder, filters-&gt;base_form, error);
+    }
+    if (status == LINDERA_STATUS_OK) {
+        status = lindera_tokenizer_builder_append_token_filter_instance(builder, filters-&gt;stop_tags, error);
+    }
+    if (status == LINDERA_STATUS_OK) {
+        status = lindera_tokenizer_builder_build(builder, &amp;tokenizer, error);
+    }
+    if (status == LINDERA_STATUS_OK) {
+        status = lindera_tokenizer_tokenize(tokenizer, (const uint8_t *)text, strlen(text), &amp;result,
+                                            &amp;tokens, error);
+    }
+
+    for (i = 0; status == LINDERA_STATUS_OK &amp;&amp; i &lt; tokens.len; i++) {
+        const LinderaToken *token = &amp;tokens.tokens[i];
+
+        print_token(token, text, token-&gt;byte_start, token-&gt;byte_end);
+    }
+
+    lindera_result_free(result);
+    lindera_tokenizer_free(tokenizer);
+    lindera_tokenizer_builder_free(builder);
+    return status;
+}
+
+int main(int argc, char **argv) {
+    const char *dictionary = argc &gt; 1 ? argv[1] : "embedded://ipadic";
+    const char *text = argc &gt; 2 ? argv[2] : "㍿リンデラの本を読んだ。";
+    Filters filters = {NULL, NULL, NULL, NULL};
+    LinderaError *error = NULL;
+    LinderaStatus status;
+
+    status = make_filters(dictionary, &amp;filters, &amp;error);
+    if (status == LINDERA_STATUS_OK) {
+        printf("The filters alone:\n");
+        status = apply_alone(&amp;filters, text, &amp;error);
+    }
+    if (status == LINDERA_STATUS_OK) {
+        printf("The filters in a tokenizer:\n");
+        status = apply_in_a_tokenizer(&amp;filters, text, &amp;error);
+    }
+
+    /* Freeing NULL does nothing, so what was not made needs no check. */
+    lindera_token_filter_free(filters.stop_tags);
+    lindera_token_filter_free(filters.base_form);
+    lindera_character_filter_free(filters.normalize);
+    lindera_dictionary_free(filters.dictionary);
+    if (status != LINDERA_STATUS_OK) {
+        LinderaStr message = lindera_error_message(error);
+
+        fprintf(stderr, "%s: %.*s\n", lindera_status_name(status), (int)message.len,
+                (const char *)message.ptr);
+        lindera_error_free(error);
+        return 1;
+    }
+    return 0;
+}
+</code></pre>
+<p>コンパイルし、辞書のパスを指定して実行します：</p>
+<pre><code class="language-bash">export PKG_CONFIG_PATH="$PWD/dist/lib/pkgconfig"
+cc -o filters filters.c $(pkg-config --cflags --libs lindera)
+LD_LIBRARY_PATH="$PWD/dist/lib" ./filters /path/to/lindera-ipadic
+</code></pre>
+<p>期待される出力：</p>
+<pre><code class="language-text">The filters alone:
+株式会社	0-3	㍿
+リンデラ	3-15	リンデラ
+本	18-21	本
+読む	24-30	読ん
+The filters in a tokenizer:
+株式会社	0-3	㍿
+リンデラ	3-15	リンデラ
+本	18-21	本
+読む	24-30	読ん
+</code></pre>
+<p>トークンの位置は、フィルタを適用したテキストでの位置です。<code>㍿</code> が <code>株式会社</code> に変わっているので、<code>lindera_filtered_text_correct_offset</code> で、フィルタを適用する前のテキストでの位置に直します。位置は、トークンフィルタを適用した後に直してください。文字フィルタが複数あるときは、最後に適用したものから順に直します。</p>
+<p><code>lindera_tokenizer_builder_append_character_filter_instance</code> と <code>lindera_tokenizer_builder_append_token_filter_instance</code> は、オブジェクトを、名前で指定するフィルタと並べてビルダーに追加します。トークナイザーは追加した順にフィルタを適用し、位置も直すので、同じトークンが得られます。</p>
+<p><code>lindera_token_filter_apply</code> は、呼び出すたびに新しい結果を作ります。結果は、持っているものをすべてコピーとして持つので、1 つ前の結果は、すぐに解放しても、このプログラムのように最後に解放してもかまいません。結果を受け取る変数は、呼び出しごとに分けてください。1 つ前の結果の変数に書き込むと、その結果を解放できなくなります。</p>
+<p>1 つのフィルタは、何度でも、同時に複数のスレッドからも、複数のビルダーでも使えます。ビルダーとトークナイザーは、渡されたフィルタや辞書をその後は必要としないので、プログラムはいつでも解放できます。</p>
 <div style="break-before: page; page-break-before: always;"></div><h1 id="学習-1"><a class="header" href="#学習-1">学習</a></h1>
 <p><code>lindera.h</code> の、アノテーション付きコーパスから辞書を学習する関数です。<code>lindera dictionary train</code> と <code>lindera dictionary export</code> にあたります。学習は 3 つの手順で進みます。</p>
 <ol>
@@ -12000,7 +12290,7 @@ for token in tokens:
 <li><code>japanese_stop_tags</code> が助詞（格助詞・係助詞・連体化）・助動詞・句読点を除去</li>
 <li><code>lowercase</code> がアルファベットを小文字に正規化</li>
 </ol>
-<h2 id="フィルタを単独で使う"><a class="header" href="#フィルタを単独で使う">フィルタを単独で使う</a></h2>
+<h2 id="フィルタを単独で使う-1"><a class="header" href="#フィルタを単独で使う-1">フィルタを単独で使う</a></h2>
 <p>フィルタは、<a href="lindera-python/./tokenizer_api.html#characterfilter"><code>CharacterFilter</code></a> と <a href="lindera-python/./tokenizer_api.html#tokenfilter"><code>TokenFilter</code></a> のオブジェクトとしても作れます。名前と引数はビルダーのメソッドと同じで、ビルダーを使わずに適用できます：</p>
 <pre><code class="language-python">from lindera import CharacterFilter, TokenFilter, Tokenizer, load_dictionary
 
@@ -13206,7 +13496,7 @@ for (const token of tokens) {
 <li><code>japanese_stop_tags</code> が助詞（格助詞・係助詞・連体化）・助動詞・句読点を除去</li>
 <li><code>lowercase</code> がアルファベットを小文字に正規化</li>
 </ol>
-<h2 id="フィルタを単独で使う-1"><a class="header" href="#フィルタを単独で使う-1">フィルタを単独で使う</a></h2>
+<h2 id="フィルタを単独で使う-2"><a class="header" href="#フィルタを単独で使う-2">フィルタを単独で使う</a></h2>
 <p>フィルタは、<a href="lindera-nodejs/./tokenizer_api.html#characterfilter"><code>CharacterFilter</code></a> と <a href="lindera-nodejs/./tokenizer_api.html#tokenfilter"><code>TokenFilter</code></a> のオブジェクトとしても作れます。名前と引数はビルダーのメソッドと同じで、ビルダーを使わずに適用できます：</p>
 <pre><code class="language-javascript">const { CharacterFilter, TokenFilter, Tokenizer, loadDictionary } = require("lindera");
 
@@ -14418,7 +14708,7 @@ end
 <li><code>japanese_stop_tags</code> が助詞（格助詞・係助詞・連体化）・助動詞・句読点を除去</li>
 <li><code>lowercase</code> がアルファベットを小文字に正規化</li>
 </ol>
-<h2 id="フィルタを単独で使う-2"><a class="header" href="#フィルタを単独で使う-2">フィルタを単独で使う</a></h2>
+<h2 id="フィルタを単独で使う-3"><a class="header" href="#フィルタを単独で使う-3">フィルタを単独で使う</a></h2>
 <p>フィルタは、<a href="lindera-ruby/./tokenizer_api.html#characterfilter"><code>Lindera::CharacterFilter</code></a> と <a href="lindera-ruby/./tokenizer_api.html#tokenfilter"><code>Lindera::TokenFilter</code></a> のオブジェクトとしても作れます。名前と引数はビルダーのメソッドと同じで、ビルダーを使わずに適用できます：</p>
 <pre><code class="language-ruby">require 'lindera'
 
@@ -15705,7 +15995,7 @@ foreach ($tokens as $token) {
 <li><code>japanese_stop_tags</code> が助詞、助動詞、記号を除去</li>
 <li><code>lowercase</code> がアルファベットを小文字に正規化</li>
 </ol>
-<h2 id="フィルタを単独で使う-3"><a class="header" href="#フィルタを単独で使う-3">フィルタを単独で使う</a></h2>
+<h2 id="フィルタを単独で使う-4"><a class="header" href="#フィルタを単独で使う-4">フィルタを単独で使う</a></h2>
 <p>フィルタは、<a href="lindera-php/./tokenizer_api.html#characterfilter"><code>Lindera\CharacterFilter</code></a> と <a href="lindera-php/./tokenizer_api.html#tokenfilter"><code>Lindera\TokenFilter</code></a> のオブジェクトとしても作れます。名前と引数はビルダーのメソッドと同じで、ビルダーを使わずに適用できます：</p>
 <pre><code class="language-php">&lt;?php
 
@@ -22687,6 +22977,7 @@ decompose モードを調整するには <code>Penalty</code> を渡す。実行
 <tr><td><strong>PHP の <code>TokenizerBuilder::fromFile()</code> が、新しいビルダーを返す</strong></td><td><code>$builder-&gt;fromFile($path)</code> を呼び、その後も <code>$builder</code> を使う PHP のコード</td><td>返されたビルダーを使う（<code>$builder = Lindera\TokenizerBuilder::fromFile($path)</code>）</td></tr>
 <tr><td><strong>PHP の <code>Lindera\TokenizerBuilder</code> のメソッドが、ビルダーを返す</strong></td><td>これまでの戻り値の <code>null</code> を使っている PHP のコード。<code>TokenizerBuilder</code> を継承し、これらのメソッドを上書きしている PHP のクラス</td><td>戻り値を <code>null</code> として使わない。上書きするメソッドは、新しい型で宣言する</td></tr>
 <tr><td><strong>PHP の <code>Token::toArray()</code> に、キー <code>position_length</code> が増えた</strong></td><td>配列の全体を比べる PHP のコードや、決まったキーしか受け取らないところに配列を書き出すコード</td><td>このキーがあるものとして扱うか、配列から取り除く</td></tr>
+<tr><td><strong>C の API の <code>LinderaToken</code> に、フィールド <code>position_length</code> が増えた</strong>。<code>LINDERA_ABI_VERSION</code> は 2 になった</td><td><code>lindera.h</code> を使うプログラムと、この構造体をオフセットで読むほかの言語のプログラム</td><td>v7.5 のヘッダーでコンパイルし直す。オフセットは<a href="migration_v7_4_to_v7_5.html#c">新しい値</a>を使う</td></tr>
 <tr><td><strong>値の無いフィルターのリストにも、プログラムがフィルターを追加できる</strong></td><td><code>character_filters:</code> や <code>token_filters:</code> の後に何も書いていない設定ファイルを読み込み、そのビルダーに名前でフィルターを追加するプログラム</td><td>トークンをこれまでと同じにするなら、フィルターを追加する呼び出しを消す</td></tr>
 </tbody></table>
 </div>
@@ -22764,6 +23055,21 @@ decompose モードを調整するには <code>Penalty</code> を渡す。実行
 </tbody></table>
 </div>
 <p>新しいオブジェクトについては、<a href="./lindera-php/text_processing_pipeline.html#%E3%83%95%E3%82%A3%E3%83%AB%E3%82%BF%E3%82%92%E5%8D%98%E7%8B%AC%E3%81%A7%E4%BD%BF%E3%81%86">フィルタを単独で使う</a>を見てください。</p>
+<h2 id="c"><a class="header" href="#c">C</a></h2>
+<p><code>LinderaToken</code> に、フィールド <code>position_length</code> が加わりました（<a href="https://github.com/lindera/lindera/issues/1705">#1705</a>）。トークンが占める位置の数で、トークンフィルターが複数のトークンから作ったトークンでは 2 以上になります。<code>position</code> の後に入ったので、それより後のフィールドのオフセットが変わりました。64 ビットのシステムでは、次のとおりです。</p>
+<div class="table-wrapper"><table><thead><tr><th></th><th>v7.4</th><th>v7.5</th></tr></thead><tbody>
+<tr><td><code>LINDERA_ABI_VERSION</code></td><td>1</td><td>2</td></tr>
+<tr><td><code>position_length</code></td><td></td><td>40</td></tr>
+<tr><td><code>details</code></td><td>40</td><td>48</td></tr>
+<tr><td><code>details_len</code></td><td>48</td><td>56</td></tr>
+<tr><td><code>dependency</code></td><td>56</td><td>64</td></tr>
+<tr><td><code>word_id</code></td><td>64</td><td>72</td></tr>
+<tr><td><code>flags</code></td><td>68</td><td>76</td></tr>
+<tr><td><code>LinderaToken</code> の大きさ</td><td>72</td><td>80</td></tr>
+</tbody></table>
+</div>
+<p>プログラムは、v7.5 のヘッダーでコンパイルし直してください。ソースコードの変更は要りません。v7.4 のヘッダーでコンパイルしたプログラムを、v7.5 のライブラリで動かしてはいけません。トークンを誤った場所から読んでしまいます。<code>lindera_abi_version()</code> は、そのヘッダーの <code>LINDERA_ABI_VERSION</code> と違う値を返します。<a href="./lindera-c/quickstart.html">クイックスタート</a>のプログラムのように、起動時に 2 つを比べるプログラムは、そこで止まります。</p>
+<p>新しいオブジェクトについては、<a href="./lindera-c/text_processing_pipeline.html#%E3%83%95%E3%82%A3%E3%83%AB%E3%82%BF%E3%82%92%E5%8D%98%E7%8B%AC%E3%81%A7%E4%BD%BF%E3%81%86">フィルタを単独で使う</a>を見てください。</p>
 <h2 id="値の無いフィルターのリスト"><a class="header" href="#値の無いフィルターのリスト">値の無いフィルターのリスト</a></h2>
 <p>設定ファイルの値の無いキーは、YAML では <code>null</code> です。</p>
 <pre><code class="language-yaml">segmenter:

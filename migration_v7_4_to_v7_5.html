@@ -188,6 +188,7 @@
 <tr><td><strong><code>TokenizerBuilder::fromFile()</code> of PHP returns a new builder</strong></td><td>PHP code that calls <code>$builder-&gt;fromFile($path)</code> and goes on with <code>$builder</code></td><td>Use the builder it returns: <code>$builder = Lindera\TokenizerBuilder::fromFile($path)</code></td></tr>
 <tr><td><strong>The methods of <code>Lindera\TokenizerBuilder</code> of PHP return the builder</strong></td><td>PHP code that uses the <code>null</code> they returned; a PHP class that extends <code>TokenizerBuilder</code> and overrides one of them</td><td>Do not use the value as <code>null</code>; declare the override with the new types</td></tr>
 <tr><td><strong><code>Token::toArray()</code> of PHP has the key <code>position_length</code></strong></td><td>PHP code that compares the whole array, or that writes it where only the known keys are allowed</td><td>Expect the key, or remove it from the array</td></tr>
+<tr><td><strong><code>LinderaToken</code> of the C API has the field <code>position_length</code></strong>, and <code>LINDERA_ABI_VERSION</code> is 2</td><td>Programs that use <code>lindera.h</code>, and programs in other languages that read the struct by its offsets</td><td>Compile the program again with the header of v7.5; use the <a href="#c">new offsets</a></td></tr>
 <tr><td><strong>A list of filters without a value takes the filters a program appends</strong></td><td>A program that reads a configuration file with <code>character_filters:</code> or <code>token_filters:</code> and nothing after it, and appends filters to that builder by name</td><td>Remove the calls that append the filters, if the tokens are to stay as they were</td></tr>
 </tbody></table>
 </div>
@@ -265,6 +266,21 @@
 </tbody></table>
 </div>
 <p>See <a href="./lindera-php/text_processing_pipeline.html#filters-on-their-own">Filters on Their Own</a> for the new objects.</p>
+<h2 id="c"><a class="header" href="#c">C</a></h2>
+<p><code>LinderaToken</code> has the field <code>position_length</code> (<a href="https://github.com/lindera/lindera/issues/1705">#1705</a>): the number of positions the token spans, which is more than 1 for a token that a token filter made of several. It comes after <code>position</code>, so the fields after it have other offsets. On a 64-bit system:</p>
+<div class="table-wrapper"><table><thead><tr><th></th><th>v7.4</th><th>v7.5</th></tr></thead><tbody>
+<tr><td><code>LINDERA_ABI_VERSION</code></td><td>1</td><td>2</td></tr>
+<tr><td><code>position_length</code></td><td></td><td>40</td></tr>
+<tr><td><code>details</code></td><td>40</td><td>48</td></tr>
+<tr><td><code>details_len</code></td><td>48</td><td>56</td></tr>
+<tr><td><code>dependency</code></td><td>56</td><td>64</td></tr>
+<tr><td><code>word_id</code></td><td>64</td><td>72</td></tr>
+<tr><td><code>flags</code></td><td>68</td><td>76</td></tr>
+<tr><td>The size of <code>LinderaToken</code></td><td>72</td><td>80</td></tr>
+</tbody></table>
+</div>
+<p>Compile a program again with the header of v7.5. Its source needs no change. A program that was compiled with the header of v7.4 must not run with the library of v7.5, as it would read the tokens at the wrong places. <code>lindera_abi_version()</code> returns another value than the <code>LINDERA_ABI_VERSION</code> of that header, so a program that compares the two when it starts, as the one of the <a href="./lindera-c/quickstart.html">quick start</a> does, stops there.</p>
+<p>See <a href="./lindera-c/text_processing_pipeline.html#filters-on-their-own">Filters on Their Own</a> for the new objects.</p>
 <h2 id="a-list-of-filters-without-a-value"><a class="header" href="#a-list-of-filters-without-a-value">A list of filters without a value</a></h2>
 <p>In a configuration file, a key without a value is <code>null</code> in YAML:</p>
 <pre><code class="language-yaml">segmenter:
