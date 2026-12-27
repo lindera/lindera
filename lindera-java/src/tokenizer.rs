@@ -12,7 +12,9 @@ use jni::Env;
 use jni::objects::{JByteArray, JClass, JIntArray, JObjectArray};
 use jni::sys::{jboolean, jint, jlong};
 use lindera::dictionary::{Dictionary, UserDictionary};
-use lindera_binding::{CoreError, CoreTokenizer, CoreTokenizerBuilder};
+use lindera_binding::{
+    CoreCharacterFilter, CoreError, CoreTokenFilter, CoreTokenizer, CoreTokenizerBuilder,
+};
 use serde_json::Value;
 
 use crate::error::{NativeError, NativeResult, code};
@@ -22,7 +24,7 @@ use crate::pack::Packer;
 use crate::text::utf8;
 
 /// The arguments of a filter: a JSON object, or nothing for none.
-fn filter_args(text: &str) -> Result<Value, CoreError> {
+pub(crate) fn filter_args(text: &str) -> Result<Value, CoreError> {
     if text.is_empty() {
         return Ok(Value::Object(serde_json::Map::new()));
     }
@@ -98,6 +100,21 @@ pub(crate) fn builder_set_dictionary<'local>(
     Ok(())
 }
 
+/// `Native.builderSetDictionaryInstance(long, long)`: a dictionary that is
+/// loaded, which the builder shares.
+pub(crate) fn builder_set_dictionary_instance<'local>(
+    _env: &mut Env<'local>,
+    _class: JClass<'local>,
+    handle: jlong,
+    dictionary: jlong,
+) -> NativeResult<()> {
+    // SAFETY: the Java library passes the address of a live dictionary.
+    let dictionary = unsafe { borrow::<Dictionary>(dictionary, "dictionary") }?;
+    // SAFETY: the Java library holds the lock of the builder.
+    unsafe { builder(handle) }?.set_dictionary_instance(dictionary.clone());
+    Ok(())
+}
+
 /// `Native.builderSetMode(long, int[])`: the mode, as five `int`s
 /// ([`crate::mode`]).
 pub(crate) fn builder_set_mode<'local>(
@@ -123,6 +140,21 @@ pub(crate) fn builder_set_user_dictionary<'local>(
     let uri = utf8(env, &uri, "uri")?;
     // SAFETY: the Java library holds the lock of the builder.
     unsafe { builder(handle) }?.set_user_dictionary(&uri);
+    Ok(())
+}
+
+/// `Native.builderSetUserDictionaryInstance(long, long)`: a user dictionary
+/// that is loaded, which the builder copies.
+pub(crate) fn builder_set_user_dictionary_instance<'local>(
+    _env: &mut Env<'local>,
+    _class: JClass<'local>,
+    handle: jlong,
+    user_dictionary: jlong,
+) -> NativeResult<()> {
+    // SAFETY: the Java library passes the address of a live user dictionary.
+    let user_dictionary = unsafe { borrow::<UserDictionary>(user_dictionary, "user dictionary") }?;
+    // SAFETY: the Java library holds the lock of the builder.
+    unsafe { builder(handle) }?.set_user_dictionary_instance(user_dictionary.clone());
     Ok(())
 }
 
@@ -214,6 +246,21 @@ pub(crate) fn builder_append_character_filter<'local>(
     Ok(())
 }
 
+/// `Native.builderAppendCharacterFilterInstance(long, long)`: a character
+/// filter that is an object, of which the builder takes a copy.
+pub(crate) fn builder_append_character_filter_instance<'local>(
+    _env: &mut Env<'local>,
+    _class: JClass<'local>,
+    handle: jlong,
+    filter: jlong,
+) -> NativeResult<()> {
+    // SAFETY: the Java library passes the address of a live filter.
+    let filter = unsafe { borrow::<CoreCharacterFilter>(filter, "character filter") }?;
+    // SAFETY: the Java library holds the lock of the builder.
+    unsafe { builder(handle) }?.append_character_filter_instance(filter.instance());
+    Ok(())
+}
+
 /// `Native.builderAppendTokenFilter(long, byte[], byte[])`.
 pub(crate) fn builder_append_token_filter<'local>(
     env: &mut Env<'local>,
@@ -226,6 +273,21 @@ pub(crate) fn builder_append_token_filter<'local>(
     let args = filter_args(&utf8(env, &args, "args")?)?;
     // SAFETY: the Java library holds the lock of the builder.
     unsafe { builder(handle) }?.append_token_filter(&kind, &args);
+    Ok(())
+}
+
+/// `Native.builderAppendTokenFilterInstance(long, long)`: a token filter
+/// that is an object, of which the builder takes a copy.
+pub(crate) fn builder_append_token_filter_instance<'local>(
+    _env: &mut Env<'local>,
+    _class: JClass<'local>,
+    handle: jlong,
+    filter: jlong,
+) -> NativeResult<()> {
+    // SAFETY: the Java library passes the address of a live filter.
+    let filter = unsafe { borrow::<CoreTokenFilter>(filter, "token filter") }?;
+    // SAFETY: the Java library holds the lock of the builder.
+    unsafe { builder(handle) }?.append_token_filter_instance(filter.instance());
     Ok(())
 }
 

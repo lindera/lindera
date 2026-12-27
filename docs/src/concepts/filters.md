@@ -20,7 +20,7 @@ Token filters postprocess the list of tokens produced by the segmenter. They're 
 
 ## Configuring filters
 
-Every filter -- character or token -- is identified by a `kind` string and configured with a JSON `args` object of filter-specific parameters. Filters run in the order they're added, and there are two ways to add them:
+Every filter -- character or token -- is identified by a `kind` string and configured with a JSON `args` object of filter-specific parameters. Filters run in the order they're added, and there are three ways to add them:
 
 - **YAML configuration file**: list filters under the `character_filters` and `token_filters` keys.
 
@@ -43,6 +43,8 @@ Every filter -- character or token -- is identified by a `kind` string and confi
       .append_character_filter(BoxCharacterFilter::from(unicode_normalize_char_filter))
       .append_token_filter(BoxTokenFilter::from(japanese_base_form_filter));
   ```
+
+- **The bindings**: append filters to a tokenizer builder, by their names or as objects. A filter can also be applied on its own. See [Filters in Each Language](./filters_in_each_language.md).
 
 ## Available filters
 

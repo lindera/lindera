@@ -9,6 +9,7 @@ import java.io.IOException;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.OptionalInt;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
@@ -109,6 +110,40 @@ public class TokenizerTest {
                 .appendTokenFilter("lowercase");
         Tokenizer tokenizer = builder.build()) {
       assertEquals(List.of("lindera", "読む"), surfaces(tokenizer.tokenize("Ｌｉｎｄｅｒａを読んだ。")));
+    }
+  }
+
+  @Test
+  public void theFiltersOnTheirOwn() throws IOException {
+    Map<String, Object> nfkc = Map.of("kind", "nfkc");
+    Map<String, Object> tags = Map.of("tags", new String[] {"助詞,格助詞,一般", "助動詞", "記号,句点"});
+    String text = "㍿Ｌｉｎｄｅｒａを読んだ。";
+    try (Dictionary dictionary = Dictionary.load(TestFiles.dictionary().toString());
+        Tokenizer plain = Tokenizer.create(dictionary);
+        CharacterFilter normalize = CharacterFilter.create("unicode_normalize", nfkc);
+        TokenFilter stopTags = TokenFilter.create("japanese_stop_tags", tags);
+        TokenizerBuilder builder =
+            new TokenizerBuilder()
+                .setDictionary(dictionary)
+                .appendCharacterFilter(normalize)
+                .appendTokenFilter(stopTags);
+        Tokenizer tokenizer = builder.build()) {
+      FilteredText filtered = normalize.apply(text);
+      assertEquals("株式会社Linderaを読んだ。", filtered.text());
+      List<Token> tokens = stopTags.apply(plain.tokenize(filtered.text()), dictionary);
+      assertEquals(List.of("株式会社", "Lindera", "読ん"), surfaces(tokens));
+      // With the offsets corrected, they are the tokens of a tokenizer with the two filters.
+      List<Token> expected = tokenizer.tokenize(text);
+      assertEquals(surfaces(expected), surfaces(tokens));
+      for (int i = 0; i < tokens.size(); i++) {
+        Token token = tokens.get(i);
+        assertEquals(expected.get(i).start(), filtered.correctOffset(token.start()));
+        assertEquals(expected.get(i).end(), filtered.correctEndOffset(token.end()));
+        assertEquals(expected.get(i).details(), token.details());
+      }
+
+      Token made = Token.builder("を", 0, 1, 0).details(List.of("助詞", "格助詞", "一般", "*")).build();
+      assertEquals(List.of(), stopTags.apply(List.of(made), dictionary));
     }
   }
 

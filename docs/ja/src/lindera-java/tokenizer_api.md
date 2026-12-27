@@ -47,14 +47,22 @@ try (TokenizerBuilder builder = new TokenizerBuilder()
 
 | セッター | 設定するもの |
 | --- | --- |
-| `setDictionary(String uri)` | 辞書 |
+| `setDictionary(String uri)` | 辞書。`build` が読み込む |
+| `setDictionary(Dictionary dictionary)` | 読み込んだ辞書。前に設定したものを置き換える |
 | `setUserDictionary(String uri)` | ユーザー辞書。トークナイザーが、辞書のメタデータで読み込む |
+| `setUserDictionary(UserDictionary userDictionary)` | 読み込んだユーザー辞書。前に設定したものを置き換える。ビルダーの辞書のために読み込んだものを渡す |
 | `setMode(Mode mode)` | モード |
 | `setKeepWhitespace(boolean)` | 空白をトークンとして残すか |
 | `setSkipWhitespace(boolean)`、`resetSkipWhitespace()` | 語の間の空白を飛ばすか、または辞書の既定 |
 | `setBreakCharacters(String)`、`resetBreakCharacters()` | 語を区切る文字、または辞書の既定 |
-| `setSpacePenaltyJson(String json)` | 空白のペナルティの JSON。`true`、`false`、`null`、規則を持つオブジェクト |
-| `appendCharacterFilter(...)`、`appendTokenFilter(...)` | フィルター（[テキスト処理パイプライン](./text_processing_pipeline.md)） |
+| `setSpacePenalty(boolean enabled)`、`setSpacePenalty(@Nullable Map<String, ?> penalty)` | 空白のペナルティ（韓国語）。`false` はなし、`true` は辞書が持つ規則、`Map` はプログラムの規則で、下の JSON と同じ形。null は辞書の既定 |
+| `setSpacePenaltyJson(String json)` | 同じものを JSON で。`true`、`false`、`{"rules":[{"pos":["JKS"],"cost":6000}]}` のようなオブジェクト。`null` と空のテキストは辞書の既定 |
+| `appendCharacterFilter(String kind)`、`appendTokenFilter(String kind)` | 引数のないフィルターを、名前で足す（[テキスト処理パイプライン](./text_processing_pipeline.md)） |
+| `appendCharacterFilter(String kind, String argsJson)`、`appendTokenFilter(String kind, String argsJson)` | 同じことを、引数の JSON のオブジェクトを付けて |
+| `appendCharacterFilter(String kind, Map<String, ?> args)`、`appendTokenFilter(String kind, Map<String, ?> args)` | 同じことを、引数の値を付けて |
+| `appendCharacterFilter(CharacterFilter filter)`、`appendTokenFilter(TokenFilter filter)` | オブジェクトとして作った[文字フィルター](#characterfilter)か[トークンフィルター](#tokenfilter)を足す |
+
+渡したオブジェクトは、ビルダーやトークナイザーより先に閉じても、ほかのビルダーに渡してもかまいません。
 
 ### 組み立て
 
@@ -64,7 +72,7 @@ try (TokenizerBuilder builder = new TokenizerBuilder()
 
 ### 辞書からのトークナイザー
 
-`Tokenizer.create(Dictionary)` と `Tokenizer.create(Dictionary, TokenizerOptions)` は、読み込んだ辞書からフィルターのないトークナイザーを作ります。`TokenizerOptions.builder()` で、モード、ユーザー辞書、空白のペナルティを設定します。
+`Tokenizer.create(Dictionary)` と `Tokenizer.create(Dictionary, TokenizerOptions)` は、読み込んだ辞書からフィルターのないトークナイザーを作ります。`TokenizerOptions.builder()` で、モード、ユーザー辞書、空白のペナルティ（`setSpacePenalty` と同じ値を取る `spacePenalty` か、`spacePenaltyJson`。最後に設定したものが有効）を設定します。
 
 ```java
 try (Dictionary dictionary = Dictionary.load("/path/to/lindera-ipadic");
@@ -107,6 +115,7 @@ try (Dictionary dictionary = Dictionary.load("/path/to/lindera-ipadic");
 | `isUnknown()` | 辞書がその語を持たないか |
 | `details()` | 辞書の語の詳細 |
 | `dependency()` | トークンフィルター `japanese_dependency` が書いたもの、または空 |
+| `static Builder builder(String surface, int start, int end, int position)` | プログラムがトークンを作るビルダー。[トークンフィルター](#tokenfilter)に渡すときに使う |
 
 ### SurfaceToken と NBestResult
 
@@ -115,3 +124,67 @@ try (Dictionary dictionary = Dictionary.load("/path/to/lindera-ipadic");
 ### Dependency
 
 `Dependency` は、文の番号、文の中でのトークンの文節の番号、係り先の文節の番号（文の最後の文節では空）、文節の中でのトークンの役割（`BunsetsuRole`: `HEAD`、`FUNCTION`、`HEAD_FUNCTION`、`OTHER`）、判断のスコアのレコードです。
+
+## CharacterFilter
+
+単独で使える文字フィルターです。組み合わせて使うプログラムの例は、[フィルターを単独で使う](./text_processing_pipeline.md#フィルターを単独で使う)にあります。
+
+| メンバー | すること |
+| --- | --- |
+| `static CharacterFilter create(String kind)`、`create(String kind, String argsJson)`、`create(String kind, Map<String, ?> args)` | 名前と引数からフィルターを作る。どちらも `appendCharacterFilter` に渡すものと同じ |
+| `FilteredText apply(String text)` | フィルターをテキストに適用する |
+| `void close()` | フィルターを解放する |
+
+文字フィルターでない名前と、フィルターが受け付けない引数は、フィルターを作るときに `LinderaException` になります。
+
+フィルターは、作った後に変わりません。1 つのフィルターを、いくつのテキストにも、同時に複数のスレッドからも、複数のビルダーでも使えます。
+
+### FilteredText
+
+文字フィルターをテキストに適用した結果です。Java の値なので、閉じるものはなく、元のフィルターも必要としません。
+
+| メンバー | 中身 |
+| --- | --- |
+| `text()` | フィルターを適用したテキスト |
+| `correctOffset(int offset)` | `text()` での位置が、フィルターを適用する前のテキストのどこに当たるか。トークンの始まりを直すときに使う。どちらも、トークンの `start()` と `end()` と同じく Java の文字列の添字。負の位置は 0、末尾より後ろの位置は末尾として扱う |
+| `correctEndOffset(int offset)` | 同じことを、トークンの終わりを直すときに使う |
+
+```java
+FilteredText filtered = normalize.apply("㍿の本");
+// The end of 株式会社, and that of ㍿.
+int end = "株式会社".length();
+System.out.println(filtered.text() + " " + end + " " + filtered.correctEndOffset(end));
+```
+
+これは `株式会社の本 4 1` を出力します。`株式会社` は適用した後のテキストの最初の 4 文字、`㍿` は適用する前のテキストの最初の 1 文字です。2 つのメソッドの結果が違うのは、フィルターが 1 文字の代わりに書いた文字の間の位置だけです。`株式会社` の途中の位置 2 は、`correctOffset` では `㍿` の始まりの 0、`correctEndOffset` では `㍿` の終わりの 1 になります。
+
+## TokenFilter
+
+単独で使えるトークンフィルターです。`CharacterFilter` と同じく、作った後に変わりません。
+
+| メンバー | すること |
+| --- | --- |
+| `static TokenFilter create(String kind)`、`create(String kind, String argsJson)`、`create(String kind, Map<String, ?> args)` | 名前と引数からフィルターを作る。どちらも `appendTokenFilter` に渡すものと同じ |
+| `List<Token> apply(List<Token> tokens, Dictionary dictionary)` | テキストの順に並んだトークンにフィルターを適用し、結果のトークンを返す |
+| `void close()` | フィルターを解放する |
+
+トークンフィルターでない名前と、フィルターが受け付けない引数は、フィルターを作るときに `LinderaException` になります。`japanese_dependency` の `model` のようなファイルを読み込めないときも同じです。
+
+`dictionary` は、トークンの辞書です。フィルターは、詳細の欄の名前を決めるスキーマと、辞書の名前を読みます。語は引きません。渡したトークンは変わらず、返されるトークンは、渡したトークンと何も共有しません。
+
+渡すトークンは、トークナイザーの結果でも、プログラムが作ったトークンでもかまいません。
+
+```java
+List<Token> tokens = List.of(
+    Token.builder("東京", 0, 2, 0).details(List.of("名詞", "固有名詞", "地域", "一般")).build(),
+    Token.builder("は", 2, 3, 1).details(List.of("助詞", "係助詞", "*", "*")).build());
+List<Token> filtered = stopTags.apply(tokens, dictionary);
+```
+
+`stopTags` がタグ `助詞,係助詞` の `japanese_stop_tags` のとき、`東京` だけが残ります。プログラムがトークンを作るときの規則は、次のとおりです。
+
+- `Token.builder` には、表層、始まり、終わり、位置を渡す。`positionLength`（設定しなければ 1）、`details`、`wordId`、`unknown`、`dependency` は、ビルダーで設定できる
+- 数は負にしない。`positionLength` は 1 以上にし、終わりは始まりより小さくしない。フィルターは、位置が表層の長さと合わなくても、そのまま引き継ぐ
+- `byteStart()` と `byteEnd()` は -1 になる。プログラムが UTF-8 での位置を渡さないためである。そのトークンからフィルターが作ったトークンでも -1 になる
+
+この規則に反するトークンがあると、`apply` は種類 `INVALID_ARGUMENT` の `LinderaException` を投げます。ビルダーの `wordId` は、符号なし 32 ビットに入らない数に `IllegalArgumentException` を投げます。

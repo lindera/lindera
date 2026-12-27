@@ -19,10 +19,10 @@ Input Text
 
 | `TokenizerBuilder` のメソッド | すること |
 | --- | --- |
-| `appendCharacterFilter(String kind)`、`appendCharacterFilter(String kind, String argsJson)` | 文字フィルターを足す |
-| `appendTokenFilter(String kind)`、`appendTokenFilter(String kind, String argsJson)` | トークンフィルターを足す |
+| `appendCharacterFilter(String kind)`、`appendCharacterFilter(String kind, String argsJson)`、`appendCharacterFilter(String kind, Map<String, ?> args)` | 文字フィルターを足す |
+| `appendTokenFilter(String kind)`、`appendTokenFilter(String kind, String argsJson)`、`appendTokenFilter(String kind, Map<String, ?> args)` | トークンフィルターを足す |
 
-`kind` はフィルターの名前で、`argsJson` は引数の JSON のオブジェクトです。
+`kind` はフィルターの名前です。引数は、JSON のオブジェクトのテキストで渡します。
 
 ```java
 try (TokenizerBuilder builder = new TokenizerBuilder()
@@ -44,9 +44,17 @@ Java のテキストブロックを使うと、引用符をエスケープせず
     """)
 ```
 
-jar は JSON のテキストを受け取るので、JSON のライブラリを必要としません。引数を値として持つプログラムは、使っているライブラリ（Jackson、Gson）で JSON にします。正しくない JSON や、オブジェクトでない JSON は、その場で種類 `INVALID_ARGUMENT` の `LinderaException` になります。フィルターでない名前や、フィルターが受け付けない引数は、`build` がトークナイザーを作るときに失敗します。
+値の `Map` で渡すこともできます。
 
-[`Tokenizer.create`](./tokenizer_api.md#辞書からのトークナイザー) で作ったトークナイザーにはフィルターがありません。フィルターのあるトークナイザーはビルダーで作ります。
+```java
+.appendTokenFilter("japanese_stop_tags", Map.of("tags", List.of("助詞,係助詞", "助動詞")))
+```
+
+値には、文字列、数、真偽値、null と、これらのリスト、配列、`Map` を使えます。jar が自分で JSON に書くので、JSON のライブラリは要りません。プログラムのクラスのオブジェクトなど、ほかの型の値は `IllegalArgumentException` になります。そのときは、使っているライブラリ（Jackson、Gson）で JSON にして、テキストで渡してください。
+
+正しくない JSON や、オブジェクトでない JSON は、その場で種類 `INVALID_ARGUMENT` の `LinderaException` になります。フィルターでない名前や、フィルターが受け付けない引数は、`build` がトークナイザーを作るときに失敗します。
+
+[`Tokenizer.create`](./tokenizer_api.md#辞書からのトークナイザー) で作ったトークナイザーにはフィルターがありません。フィルターのあるトークナイザーはビルダーで作ります。フィルターをオブジェクトとして作り、トークナイザーなしで適用することもできます。[フィルターを単独で使う](#フィルターを単独で使う)を参照してください。
 
 ## 文字フィルター
 
@@ -130,3 +138,80 @@ EOS
 5. `lowercase` がアルファベットを小文字にそろえます
 
 上のコードは jar のテスト（`lindera-java/src/test/java/dev/lindera/PipelineTest.java` の `theCompletePipeline`）で、その出力を確かめています。表のフィルターも、同じテストのクラスで確かめています。
+
+## フィルターを単独で使う
+
+`CharacterFilter` と `TokenFilter` は、オブジェクトとしてのフィルターです。1 つずつ適用して途中の結果を見たり、フィルターの間に独自の処理を入れたりできます。同じオブジェクトをビルダーに足すこともできます。
+
+```java
+String text = "㍿リンデラの本を読んだ。";
+try (Dictionary dictionary = Dictionary.load("embedded://ipadic");
+    Tokenizer tokenizer = Tokenizer.create(dictionary);
+    CharacterFilter normalize =
+        CharacterFilter.create("unicode_normalize", Map.of("kind", "nfkc"));
+    TokenFilter baseForm = TokenFilter.create("japanese_base_form");
+    TokenFilter stopTags = TokenFilter.create(
+        "japanese_stop_tags",
+        Map.of("tags", List.of("助詞,連体化", "助詞,格助詞,一般", "助動詞", "記号,句点")))) {
+  // The character filter runs on the text, a tokenizer without
+  // filters splits it, and the token filters run on the tokens.
+  FilteredText filtered = normalize.apply(text);
+  List<Token> tokens = tokenizer.tokenize(filtered.text());
+  tokens = baseForm.apply(tokens, dictionary);
+  tokens = stopTags.apply(tokens, dictionary);
+
+  // The offsets of the tokens are those of the filtered text.
+  for (Token token : tokens) {
+    int start = filtered.correctOffset(token.start());
+    int end = filtered.correctEndOffset(token.end());
+    System.out.println(
+        token.surface() + "\t" + start + "-" + end + "\t" + text.substring(start, end));
+  }
+}
+```
+
+期待される出力:
+
+```text
+株式会社	0-1	㍿
+リンデラ	1-5	リンデラ
+本	6-7	本
+読む	8-10	読ん
+```
+
+フィルターでない名前や、フィルターが受け付けない引数は、トークナイザーを作るときではなく、フィルターを作るときに失敗します。
+
+トークンの位置は、フィルターを適用したテキストでの位置です。`㍿` が `株式会社` に変わっているので、フィルターを適用する前のテキストでの位置に直します。トークンの始まりは `correctOffset`、終わりは `correctEndOffset` で直します。位置は、トークンフィルターを適用した後に直してください。文字フィルターが複数あるときは、最後に適用したものから順に直します。
+
+`TokenFilter.apply` には、トークンの辞書を渡します。フィルターが、詳細の欄の名前を決めるスキーマを読むためです。`apply` は新しいトークンを返し、渡したトークンは変わりません。
+
+同じオブジェクトをトークナイザーで使います。
+
+```java
+// The tokenizer corrects the offsets itself.
+try (TokenizerBuilder builder = new TokenizerBuilder()
+        .setDictionary(dictionary)
+        .appendCharacterFilter(normalize)
+        .appendTokenFilter(baseForm)
+        .appendTokenFilter(stopTags);
+    Tokenizer analyzer = builder.build()) {
+  for (Token token : analyzer.tokenize(text)) {
+    System.out.println(token.surface() + "\t" + token.start() + "-" + token.end());
+  }
+}
+```
+
+期待される出力:
+
+```text
+株式会社	0-1
+リンデラ	1-5
+本	6-7
+読む	8-10
+```
+
+ビルダーは、オブジェクトを、名前で指定するフィルターと並べて受け取ります。トークナイザーは足した順にフィルターを適用し、位置も直すので、同じトークンが得られます。
+
+1 つのフィルターは、何度でも、同時に複数のスレッドからも、複数のビルダーでも使えます。ビルダーとトークナイザーは、渡されたフィルターや辞書をその後は必要としないので、先に閉じてもかまいません。
+
+上のコードは jar のテスト（`PipelineTest.java` の `filtersOnTheirOwn`）で、その出力を確かめています。ほかの言語での名前は、[各言語のフィルタ](../concepts/filters_in_each_language.md)にあります。

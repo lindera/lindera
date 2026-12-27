@@ -14,8 +14,10 @@ import org.jspecify.annotations.Nullable;
  * lindera-java/src/pack.rs}).
  */
 final class TokenReader {
-  private static final int UNKNOWN = 1;
-  private static final int DEPENDENCY = 2;
+  /** The flags of a token. */
+  static final int UNKNOWN = 1;
+
+  static final int DEPENDENCY = 2;
 
   private TokenReader() {}
 
@@ -41,6 +43,28 @@ final class TokenReader {
       tokens[i] = token(buffer, bytes);
     }
     return List.of(tokens);
+  }
+
+  /**
+   * What a character filter made of a text: the filtered text, then the number of the corrections
+   * of its offsets and three numbers each, the offset and what it is as a start and as an end.
+   */
+  static FilteredText filteredText(byte @Nullable [] bytes) {
+    if (bytes == null) {
+      throw new LinderaException(LinderaException.Kind.RUNTIME, "The library gave no text");
+    }
+    ByteBuffer buffer = ByteBuffer.wrap(bytes).order(ByteOrder.LITTLE_ENDIAN);
+    String text = text(buffer, bytes);
+    int count = buffer.getInt();
+    int[] offsets = new int[count];
+    int[] starts = new int[count];
+    int[] ends = new int[count];
+    for (int i = 0; i < count; i++) {
+      offsets[i] = buffer.getInt();
+      starts[i] = buffer.getInt();
+      ends[i] = buffer.getInt();
+    }
+    return new FilteredText(text, offsets, starts, ends);
   }
 
   /** The surfaces of the tokens of a text. */

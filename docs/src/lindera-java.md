@@ -3,7 +3,7 @@
 Lindera Java is the Java binding of the Lindera morphological analysis engine: the artifact `dev.lindera:lindera` on Maven Central, whose package `dev.lindera` calls Lindera through a native library of its own, with JNI. Java, Kotlin and the other languages of the JVM use it.
 
 > [!NOTE]
-> The binding is experimental. It has what the C API has: it tokenizes (with a builder or from a dictionary that is loaded, with modes, user dictionaries, character filters and token filters, and as the surfaces alone, the N best tokenizations, or several texts in one call), reads and writes the metadata and the schema of a dictionary, builds dictionaries, trains a dictionary from a corpus, and trains dependency models. The jar is on Maven Central from 7.4.0.
+> The binding is experimental. It has what the C API has: it tokenizes (with a builder or from a dictionary that is loaded, with modes, user dictionaries, character filters and token filters, which can also be applied on their own, and as the surfaces alone, the N best tokenizations, or several texts in one call), reads and writes the metadata and the schema of a dictionary, builds dictionaries, trains a dictionary from a corpus, and trains dependency models. The jar is on Maven Central from 7.4.0.
 
 ## The jar and the native library
 
@@ -23,9 +23,9 @@ A library that cannot be loaded is an `UnsatisfiedLinkError` that names the libr
 
 ### Lifetimes
 
-A `Tokenizer`, a `TokenizerBuilder` and a `Dictionary` hold memory of the native library, which `close` frees; they are `AutoCloseable`, so that `try` with resources (and `use` in Kotlin) closes them. One that is not closed is freed by a `Cleaner` when the garbage collector finds it unreachable, but the garbage collector does not see the memory of the library, so a program that makes many of them closes them. A call after `close` throws `IllegalStateException`, and a second `close` does nothing.
+A `Tokenizer`, a `TokenizerBuilder`, a `CharacterFilter`, a `TokenFilter`, a `Dictionary` and a `UserDictionary` hold memory of the native library, which `close` frees; they are `AutoCloseable`, so that `try` with resources (and `use` in Kotlin) closes them. One that is not closed is freed by a `Cleaner` when the garbage collector finds it unreachable, but the garbage collector does not see the memory of the library, so a program that makes many of them closes them. A call after `close` throws `IllegalStateException`, and a second `close` does nothing.
 
-The tokens of a result are Java values: the result of the library is freed before `tokenize` returns. The details of a token (`details()`) are made strings when they are first read; until then the token keeps the bytes of the tokens of its text, which the tokens of one call share.
+The tokens of a result are Java values, and so is the `FilteredText` a character filter gives: the result of the library is freed before `tokenize` returns. The details of a token (`details()`) are made strings when they are first read; until then the token keeps the bytes of the tokens of its text, which the tokens of one call share.
 
 ### Offsets
 
@@ -39,7 +39,7 @@ Threads may tokenize with one `Tokenizer` at the same time, and their calls run 
 
 The methods that tokenize several texts in one call (`tokenizeBatch` and the like) run on threads of the library, on the first tokenizer of the library, which keeps those threads, so the batches of one tokenizer take turns.
 
-Threads may use one `Dictionary` and one `UserDictionary` at the same time, and share a `TokenizerBuilder`, whose calls take turns. A `Mode`, a `Penalty` and the options are values, which hold nothing of the library.
+Threads may use one `Dictionary`, one `UserDictionary`, one `CharacterFilter` and one `TokenFilter` at the same time, and share a `TokenizerBuilder`, whose calls take turns. A `Mode`, a `Penalty` and the options are values, which hold nothing of the library.
 
 ### Versions and features
 
@@ -70,7 +70,7 @@ A failure of the library is a `LinderaException`, an unchecked exception with th
 | `PANIC` | The library panicked, which is a bug of the library |
 | `INCOMPATIBLE_LIBRARY` | The library that was loaded is not the one of the Java library |
 
-What Java can tell before it calls the library throws the exceptions of Java: `NullPointerException` for a null argument, `IllegalArgumentException` for a string with a lone surrogate (which has no UTF-8), and `IllegalStateException` for an object that is closed.
+What Java can tell before it calls the library throws the exceptions of Java: `NullPointerException` for a null argument, `IllegalArgumentException` for a string with a lone surrogate (which has no UTF-8) and for a value of a map of arguments that has no JSON, and `IllegalStateException` for an object that is closed.
 
 ### Null
 

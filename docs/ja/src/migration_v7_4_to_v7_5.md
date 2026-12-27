@@ -18,6 +18,7 @@
 | **Go の `Token` に、フィールド `PositionLength` が増えた** | フィールド名を書かずに `Token` を作る Go のコードや、自分で作ったトークンと全体を比べるコード | フィールド名を書き（`lindera.Token{Surface: "東京"}`）、新しいフィールドにも値を入れる。ほとんどのトークンで 1 |
 | **.NET の `Token` に、プロパティ `PositionLength` が増えた** | 決まったプロパティしか受け取らないところに、トークンの全体を JSON などで書き出す .NET のコードや、書き出したものを比べるコード | このプロパティがあるものとして扱うか、書き出さない |
 | **.NET の `AppendCharacterFilter` と `AppendTokenFilter` が、引数を値でも受け取る** | 引数に `null` をそのまま書いている F# のコードと、C# 12 以前としてコンパイルする C# のコード | 引数を省く |
+| **Java の `TokenizerBuilder` のメソッドに、オーバーロードが増えた** | `setDictionary`、`setUserDictionary`、フィルターを追加するメソッドを、呼び出さずに参照する（`builder::setDictionary`）Java と Kotlin のコードのうち、引数の型がほかから決まらないもの | 引数の型が決まるラムダ式で書く |
 | **値の無いフィルターのリストにも、プログラムがフィルターを追加できる** | `character_filters:` や `token_filters:` の後に何も書いていない設定ファイルを読み込み、そのビルダーに名前でフィルターを追加するプログラム | トークンをこれまでと同じにするなら、フィルターを追加する呼び出しを消す |
 
 ## Python
@@ -164,6 +165,18 @@ class MyBuilder extends Lindera\TokenizerBuilder
 パッケージは C の API の新しい関数を呼び出します。自前のライブラリ（`LINDERA_LIBRARY_FILE`）を使うプログラムには、v7.5 のライブラリが必要です。どのバージョンのパッケージも、それより古くないライブラリと組み合わせて使います。
 
 新しいオブジェクトについては、[フィルタを単独で使う](./lindera-dotnet/text_processing_pipeline.md#フィルタを単独で使う)を見てください。
+
+## Java
+
+`TokenizerBuilder` の `setDictionary` と `setUserDictionary` は、読み込んだ辞書も受け取ります。`appendCharacterFilter` と `appendTokenFilter` は、オブジェクトとして作ったフィルターと、`Map` で渡す引数も受け取ります（[#1698](https://github.com/lindera/lindera/issues/1698)）。これらのメソッドの呼び出しは、これまでどおり動きます。ただし、コンパイラーが引数の型をメソッドから決めていたところでは、メソッドの参照をコンパイルできなくなります。Kotlin の `val set = builder::setDictionary` や、Java でジェネリックなメソッドの引数に渡す `builder::setDictionary` です。同じ名前のメソッドが 2 つになり、どちらなのか決まらないためです。型が決まるラムダ式で書いてください。
+
+```java
+Consumer<String> set = uri -> builder.setDictionary(uri);
+```
+
+`Function<String, TokenizerBuilder>` のような型に渡す参照は、これまでどおりコンパイルできます。
+
+新しいオブジェクトについては、[フィルターを単独で使う](./lindera-java/text_processing_pipeline.md#フィルターを単独で使う)を見てください。Android のライブラリにも入っています。
 
 ## 値の無いフィルターのリスト
 

@@ -35,4 +35,21 @@ class KotlinTest {
         assertEquals("名詞", details[0])
         assertEquals(null, tokens[0].dependency().orElse(null))
     }
+
+    @Test
+    fun filtersOnTheirOwn() {
+        // A map of Kotlin is the arguments, and `use` closes a filter.
+        CharacterFilter.create("unicode_normalize", mapOf("kind" to "nfkc")).use { normalize ->
+            val filtered: FilteredText = normalize.apply("㍿の")
+            assertEquals("株式会社の", filtered.text())
+            assertEquals(1, filtered.correctOffset(4))
+        }
+        Dictionary.load("embedded://ipadic").use { dictionary ->
+            TokenFilter.create("japanese_stop_tags", mapOf("tags" to listOf("助詞,係助詞"))).use { stopTags ->
+                val particle = Token.builder("は", 2, 3, 1).details(listOf("助詞", "係助詞", "*", "*")).build()
+                val tokens = listOf(Token.builder("東京", 0, 2, 0).build(), particle)
+                assertEquals(listOf("東京"), stopTags.apply(tokens, dictionary).map { it.surface() })
+            }
+        }
+    }
 }

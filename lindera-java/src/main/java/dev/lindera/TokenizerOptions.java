@@ -1,5 +1,6 @@
 package dev.lindera;
 
+import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import org.jspecify.annotations.Nullable;
@@ -106,6 +107,29 @@ public final class TokenizerOptions {
     public Builder spacePenaltyJson(@Nullable String spacePenaltyJson) {
       this.spacePenaltyJson = spacePenaltyJson;
       return this;
+    }
+
+    /**
+     * Whether the space penalty applies, as {@link TokenizerBuilder#setSpacePenalty(boolean)} takes
+     * it. The space penalty that is set last counts, as JSON or as values.
+     *
+     * @param enabled whether it applies
+     * @return this builder
+     */
+    public Builder spacePenalty(boolean enabled) {
+      return spacePenaltyJson(String.valueOf(enabled));
+    }
+
+    /**
+     * The rules of the space penalty, as {@link TokenizerBuilder#setSpacePenalty(Map)} takes them.
+     * The space penalty that is set last counts, as JSON or as values.
+     *
+     * @param penalty the rules, or null for the default
+     * @return this builder
+     * @throws IllegalArgumentException a value has no JSON
+     */
+    public Builder spacePenalty(@Nullable Map<String, ?> penalty) {
+      return spacePenaltyJson(penalty == null ? null : JsonWriter.text(penalty, "penalty"));
     }
 
     /**

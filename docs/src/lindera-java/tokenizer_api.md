@@ -47,14 +47,22 @@ Each setter returns the builder:
 
 | Setter | What it sets |
 | --- | --- |
-| `setDictionary(String uri)` | The dictionary |
+| `setDictionary(String uri)` | The dictionary, loaded by `build` |
+| `setDictionary(Dictionary dictionary)` | A dictionary that is loaded, in place of the one set before |
 | `setUserDictionary(String uri)` | A user dictionary, which the tokenizer loads with the metadata of its dictionary |
+| `setUserDictionary(UserDictionary userDictionary)` | A user dictionary that is loaded, in place of the one set before. It is one that was loaded for the dictionary of the builder |
 | `setMode(Mode mode)` | The mode |
 | `setKeepWhitespace(boolean)` | Whether whitespace is kept as tokens |
 | `setSkipWhitespace(boolean)`, `resetSkipWhitespace()` | Whether whitespace between words is skipped, or the default of the dictionary |
 | `setBreakCharacters(String)`, `resetBreakCharacters()` | The characters that break a word, or the default of the dictionary |
-| `setSpacePenaltyJson(String json)` | The space penalty, as JSON: `true`, `false`, `null` or an object with the rules |
-| `appendCharacterFilter(...)`, `appendTokenFilter(...)` | A filter ([Text Processing Pipeline](./text_processing_pipeline.md)) |
+| `setSpacePenalty(boolean enabled)`, `setSpacePenalty(@Nullable Map<String, ?> penalty)` | The space penalty (Korean): `false` for none, `true` for the rules the dictionary ships, or a map with rules of the program, in the form of the JSON below; null is the default of the dictionary |
+| `setSpacePenaltyJson(String json)` | The same as JSON: `true`, `false`, or an object such as `{"rules":[{"pos":["JKS"],"cost":6000}]}`; `null` or an empty text is the default of the dictionary |
+| `appendCharacterFilter(String kind)`, `appendTokenFilter(String kind)` | A filter, by its name, without arguments ([Text Processing Pipeline](./text_processing_pipeline.md)) |
+| `appendCharacterFilter(String kind, String argsJson)`, `appendTokenFilter(String kind, String argsJson)` | The same, with the arguments as a JSON object |
+| `appendCharacterFilter(String kind, Map<String, ?> args)`, `appendTokenFilter(String kind, Map<String, ?> args)` | The same, with the arguments as values |
+| `appendCharacterFilter(CharacterFilter filter)`, `appendTokenFilter(TokenFilter filter)` | A [character filter](#characterfilter) or a [token filter](#tokenfilter) that was made as an object |
+
+The program can close an object it passed before the builder and its tokenizers, and pass it to other builders.
 
 ### Building
 
@@ -64,7 +72,7 @@ Each setter returns the builder:
 
 ### A tokenizer from a dictionary
 
-`Tokenizer.create(Dictionary)` and `Tokenizer.create(Dictionary, TokenizerOptions)` make a tokenizer of a dictionary that is loaded, with no filter. `TokenizerOptions.builder()` sets the mode, a user dictionary and the space penalty:
+`Tokenizer.create(Dictionary)` and `Tokenizer.create(Dictionary, TokenizerOptions)` make a tokenizer of a dictionary that is loaded, with no filter. `TokenizerOptions.builder()` sets the mode, a user dictionary and the space penalty (`spacePenalty`, as `setSpacePenalty` takes it, or `spacePenaltyJson`; the one that is set last counts):
 
 ```java
 try (Dictionary dictionary = Dictionary.load("/path/to/lindera-ipadic");
@@ -107,6 +115,7 @@ The threads of a batch tokenize the texts and pack the tokens of each text into 
 | `isUnknown()` | Whether the dictionary does not have the word |
 | `details()` | The details of the word from the dictionary |
 | `dependency()` | What the token filter `japanese_dependency` wrote, or empty |
+| `static Builder builder(String surface, int start, int end, int position)` | A builder of a token of the program, for a [token filter](#tokenfilter) |
 
 ### SurfaceToken and NBestResult
 
@@ -115,3 +124,67 @@ The threads of a batch tokenize the texts and pack the tokens of each text into 
 ### Dependency
 
 `Dependency` is a record of the number of the sentence, the number of the bunsetsu of the token in its sentence, the number of the bunsetsu it depends on (empty for the last bunsetsu of a sentence), the role of the token in its bunsetsu (`BunsetsuRole`: `HEAD`, `FUNCTION`, `HEAD_FUNCTION` or `OTHER`), and the score of the decision.
+
+## CharacterFilter
+
+A character filter on its own. See [Filters on Their Own](./text_processing_pipeline.md#filters-on-their-own) for a program that puts the parts together.
+
+| Member | What it does |
+| --- | --- |
+| `static CharacterFilter create(String kind)`, `create(String kind, String argsJson)`, `create(String kind, Map<String, ?> args)` | Makes a filter from its name and its arguments, which are those `appendCharacterFilter` takes |
+| `FilteredText apply(String text)` | Applies the filter to a text |
+| `void close()` | Frees the filter |
+
+A name that is no character filter, and arguments the filter does not take, are a `LinderaException` when the filter is made.
+
+A filter does not change after it is made. One filter can be used for any number of texts, by several threads at the same time, and in several builders.
+
+### FilteredText
+
+What a character filter made of a text. It is a Java value: there is nothing to close, and it does not need the filter.
+
+| Member | What it is |
+| --- | --- |
+| `text()` | The filtered text |
+| `correctOffset(int offset)` | Where an offset of `text()` is in the text before the filter, for the start of a token. Both are indexes of a Java string, as `start()` and `end()` of a token are. A negative offset is taken as 0, and one past the end as the end |
+| `correctEndOffset(int offset)` | The same for the end of a token |
+
+```java
+FilteredText filtered = normalize.apply("㍿の本");
+// The end of 株式会社, and that of ㍿.
+int end = "株式会社".length();
+System.out.println(filtered.text() + " " + end + " " + filtered.correctEndOffset(end));
+```
+
+This prints `株式会社の本 4 1`: `株式会社` is the first four characters of the filtered text, and `㍿` the first character of the text before it. The two methods differ only for an offset between the characters the filter wrote for one character. For the offset 2, inside `株式会社`, `correctOffset` gives 0, the start of `㍿`, and `correctEndOffset` 1, its end.
+
+## TokenFilter
+
+A token filter on its own. Like a `CharacterFilter`, it does not change after it is made.
+
+| Member | What it does |
+| --- | --- |
+| `static TokenFilter create(String kind)`, `create(String kind, String argsJson)`, `create(String kind, Map<String, ?> args)` | Makes a filter from its name and its arguments, which are those `appendTokenFilter` takes |
+| `List<Token> apply(List<Token> tokens, Dictionary dictionary)` | Applies the filter to tokens, in the order of the text, and returns the filtered tokens |
+| `void close()` | Frees the filter |
+
+A name that is no token filter, arguments the filter does not take, and a file that cannot be read, such as the `model` of `japanese_dependency`, are a `LinderaException` when the filter is made.
+
+`dictionary` is the dictionary of the tokens: the filter reads its schema, which names the details, and its name, and does not look a word up. The tokens passed in stay as they are, and the ones returned share nothing with them.
+
+The tokens are those of a tokenizer, or tokens the program makes:
+
+```java
+List<Token> tokens = List.of(
+    Token.builder("東京", 0, 2, 0).details(List.of("名詞", "固有名詞", "地域", "一般")).build(),
+    Token.builder("は", 2, 3, 1).details(List.of("助詞", "係助詞", "*", "*")).build());
+List<Token> filtered = stopTags.apply(tokens, dictionary);
+```
+
+With a `japanese_stop_tags` filter of the tag `助詞,係助詞`, this leaves `東京`. For the tokens a program makes:
+
+- `Token.builder` takes the surface, the start, the end and the position. The builder can set `positionLength` (1 unless it is set), `details`, `wordId`, `unknown` and `dependency`.
+- No number is negative, `positionLength` is 1 or more, and the end is not less than the start. The filters carry the offsets as they are, also when they do not fit the surface.
+- `byteStart()` and `byteEnd()` are -1, as the program does not give the offsets in UTF-8. They are -1 also in a token that a filter makes of such a token.
+
+`apply` throws a `LinderaException` of the kind `INVALID_ARGUMENT` for a token that breaks one of these rules. `wordId` of the builder throws `IllegalArgumentException` for a number that is not an unsigned 32-bit one.

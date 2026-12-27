@@ -20,7 +20,7 @@ Input Text
 
 ## フィルタの設定方法
 
-文字フィルタ・トークンフィルタのいずれも、`kind`文字列で識別され、フィルタ固有のパラメータを持つJSONの`args`オブジェクトで設定します。フィルタは追加された順序で実行され、追加方法は2通りあります。
+文字フィルタ・トークンフィルタのいずれも、`kind`文字列で識別され、フィルタ固有のパラメータを持つJSONの`args`オブジェクトで設定します。フィルタは追加された順序で実行され、追加方法は3通りあります。
 
 - **YAML設定ファイル**: `character_filters`キーと`token_filters`キーの下にフィルタを列挙する。
 
@@ -43,6 +43,8 @@ Input Text
       .append_character_filter(BoxCharacterFilter::from(unicode_normalize_char_filter))
       .append_token_filter(BoxTokenFilter::from(japanese_base_form_filter));
   ```
+
+- **バインディング**: トークナイザービルダーに、名前かオブジェクトでフィルタを追加する。フィルタを単独で適用することもできる。[各言語のフィルタ](./filters_in_each_language.md)を参照。
 
 ## 利用可能なフィルタ
 

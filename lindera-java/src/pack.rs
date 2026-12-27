@@ -1,6 +1,8 @@
 //! The tokens of a text as one `byte[]`, which the Java library reads
 //! (`dev.lindera.TokenReader`): one array per text, rather than a Java
 //! object per token made through JNI, which takes two to three times as long.
+//! The tokens a program gives to a token filter come from Java in the same
+//! format (`dev.lindera.TokenWriter`), which [`GivenTokens::read`] reads.
 //!
 //! The format, in little-endian order:
 //!
@@ -8,7 +10,9 @@
 //! i32 count
 //! count times:
 //!   i32 start, end            UTF-16 offsets in the text (Utf16Offsets)
-//!   i32 byte_start, byte_end  UTF-8 offsets in the text, as Lindera gives them
+//!   i32 byte_start, byte_end  UTF-8 offsets in the text, as Lindera gives
+//!                             them; -1 for a token that has none, which a
+//!                             program made
 //!   i32 position, position_length
 //!   i32 word_id               the bits of the u32
 //!   u8  flags                 1: unknown, 2: a dependency follows
@@ -33,6 +37,7 @@
 //! `i32::MAX` bytes, fails: Java cannot index it.
 
 use lindera::token::{BunsetsuRole, Token, TokenDependency};
+use lindera_binding::{DependencyView, NO_OFFSET, OffsetCorrection, TokenView, Utf16Range};
 
 use crate::error::{NativeError, NativeResult, code};
 
@@ -129,6 +134,16 @@ impl<'a> Utf16Offsets<'a> {
     }
 }
 
+/// The UTF-16 offsets of each token of a text, for [`Packer::token_list`].
+///
+/// The packing of a text and that of its N best results share it, so that
+/// the loop over the tokens is compiled once for the two.
+fn offsets_in<'o>(
+    offsets: &'o mut Utf16Offsets<'_>,
+) -> impl FnMut(usize, &Token<'_>) -> (usize, usize) + 'o {
+    |_, token| offsets.range(token.byte_start, token.byte_end)
+}
+
 /// An `i32` of a number, or the failure that names it.
 fn int(value: usize, what: &str) -> NativeResult<i32> {
     i32::try_from(value).map_err(|_| {
@@ -184,6 +199,18 @@ impl Packer {
         Ok(())
     }
 
+    /// A byte offset, which a token that a program made does not have.
+    fn put_byte_offset(&mut self, offset: usize) -> NativeResult<()> {
+        // Every token of a text goes through here: the test for the one that
+        // has none comes after the one that `put_usize` makes.
+        match i32::try_from(offset) {
+            Ok(offset) => self.put_i32(offset),
+            Err(_) if offset == NO_OFFSET => self.put_i32(-1),
+            Err(_) => self.put_usize(offset, "byte offset")?,
+        }
+        Ok(())
+    }
+
     fn put_text(&mut self, text: &str, what: &str) -> NativeResult<()> {
         self.put_usize(text.len(), what)?;
         self.bytes.extend_from_slice(text.as_bytes());
@@ -224,7 +251,55 @@ impl Packer {
     #[inline(never)]
     pub(crate) fn tokens(text: &str, tokens: Vec<Token<'_>>) -> NativeResult<Vec<u8>> {
         let mut packer = Self::with_capacity(4 + tokens.len() * 96);
-        packer.token_list(&mut Utf16Offsets::new(text), tokens)?;
+        packer.token_list(tokens, offsets_in(&mut Utf16Offsets::new(text)))?;
+        packer.finish()
+    }
+
+    /// The tokens a token filter gave, with their UTF-16 offsets
+    /// (`CoreTokenFilter::apply_utf16`).
+    ///
+    /// # Arguments
+    ///
+    /// * `tokens` - The tokens, whose byte offsets can be [`NO_OFFSET`].
+    /// * `ranges` - The UTF-16 offsets of each.
+    ///
+    /// # Returns
+    ///
+    /// The bytes, or the failure of a number Java cannot hold.
+    pub(crate) fn filtered(
+        tokens: Vec<Token<'_>>,
+        ranges: Vec<Utf16Range>,
+    ) -> NativeResult<Vec<u8>> {
+        let mut packer = Self::with_capacity(4 + tokens.len() * 96);
+        packer.token_list(tokens, |index, _| (ranges[index].start, ranges[index].end))?;
+        packer.finish()
+    }
+
+    /// What a character filter made of a text: the filtered text, as an
+    /// `i32` length and UTF-8, then the corrections of its UTF-16 offsets
+    /// (`CoreFilteredText::corrections`), as an `i32` count and three `i32`
+    /// each (`offset`, `start`, `end`).
+    ///
+    /// # Arguments
+    ///
+    /// * `text` - The filtered text.
+    /// * `corrections` - The corrections.
+    ///
+    /// # Returns
+    ///
+    /// The bytes, or the failure of a number Java cannot hold.
+    pub(crate) fn filtered_text(
+        text: &str,
+        corrections: &[OffsetCorrection],
+    ) -> NativeResult<Vec<u8>> {
+        let mut packer = Self::with_capacity(8 + text.len() + corrections.len() * 12);
+        packer.put_text(text, "length of the text")?;
+        packer.put_usize(corrections.len(), "number of corrections")?;
+        for correction in corrections {
+            packer.put_usize(correction.offset, "offset")?;
+            packer.put_usize(correction.start, "offset")?;
+            packer.put_usize(correction.end, "offset")?;
+        }
         packer.finish()
     }
 
@@ -249,7 +324,7 @@ impl Packer {
         for (tokens, cost) in results {
             let length = packer.room();
             packer.bytes.extend_from_slice(&cost.to_le_bytes());
-            packer.token_list(&mut offsets, tokens)?;
+            packer.token_list(tokens, offsets_in(&mut offsets))?;
             let written = packer.bytes.len() - length - 4;
             packer.fill(length, written, "length of a result")?;
         }
@@ -282,14 +357,15 @@ impl Packer {
         packer.finish()
     }
 
-    /// The number of tokens, then each token.
+    /// The number of tokens, then each token, with the UTF-16 offsets that
+    /// `range` gives for it and its index.
     fn token_list(
         &mut self,
-        offsets: &mut Utf16Offsets<'_>,
         tokens: Vec<Token<'_>>,
+        mut range: impl FnMut(usize, &Token<'_>) -> (usize, usize),
     ) -> NativeResult<()> {
         self.put_usize(tokens.len(), "number of tokens")?;
-        for mut token in tokens {
+        for (index, mut token) in tokens.into_iter().enumerate() {
             let head = TokenHead {
                 byte_start: token.byte_start,
                 byte_end: token.byte_end,
@@ -299,7 +375,7 @@ impl Packer {
                 unknown: token.word_id.is_unknown(),
                 dependency: token.dependency(),
             };
-            self.head(&head, &token.surface, offsets)?;
+            self.head(&head, &token.surface, range(index, &token))?;
             // The details are read after the surface is written: reading
             // them borrows the token mutably.
             self.details(token.details_iter())?;
@@ -328,13 +404,12 @@ impl Packer {
         &mut self,
         head: &TokenHead<'_>,
         surface: &str,
-        offsets: &mut Utf16Offsets<'_>,
+        (start, end): (usize, usize),
     ) -> NativeResult<()> {
-        let (start, end) = offsets.range(head.byte_start, head.byte_end);
         self.put_usize(start, "offset")?;
         self.put_usize(end, "offset")?;
-        self.put_usize(head.byte_start, "byte offset")?;
-        self.put_usize(head.byte_end, "byte offset")?;
+        self.put_byte_offset(head.byte_start)?;
+        self.put_byte_offset(head.byte_end)?;
         self.put_usize(head.position, "position")?;
         self.put_usize(head.position_length, "position length")?;
         self.put_i32(head.word_id as i32);
@@ -395,6 +470,165 @@ fn role_code(role: BunsetsuRole) -> u8 {
         BunsetsuRole::Function => 1,
         BunsetsuRole::HeadAndFunction => 2,
         BunsetsuRole::Other => 3,
+    }
+}
+
+/// The role of a code of [`role_code`].
+fn role_of(code: u8) -> Option<BunsetsuRole> {
+    [
+        BunsetsuRole::Head,
+        BunsetsuRole::Function,
+        BunsetsuRole::HeadAndFunction,
+        BunsetsuRole::Other,
+    ]
+    .into_iter()
+    .find(|role| role_code(*role) == code)
+}
+
+/// The tokens a program gives to a token filter.
+#[derive(Debug)]
+pub(crate) struct GivenTokens {
+    /// The tokens, whose byte offsets are [`NO_OFFSET`] when they have none.
+    pub(crate) tokens: Vec<TokenView>,
+    /// Their UTF-16 offsets.
+    pub(crate) ranges: Vec<Utf16Range>,
+}
+
+impl GivenTokens {
+    /// Reads the tokens the Java library packed.
+    ///
+    /// # Arguments
+    ///
+    /// * `bytes` - The bytes, in the format of this module.
+    ///
+    /// # Returns
+    ///
+    /// The tokens, or a failure for bytes that are not in the format. The
+    /// Java library writes none, as it refuses the numbers that a token
+    /// cannot have.
+    pub(crate) fn read(bytes: &[u8]) -> NativeResult<Self> {
+        let mut unpacker = Unpacker { bytes };
+        let count = unpacker.index("number of tokens")?;
+        // Not reserved from the count alone: each token takes some bytes.
+        let capacity = count.min(bytes.len() / MIN_TOKEN_LENGTH);
+        let mut given = Self {
+            tokens: Vec::with_capacity(capacity),
+            ranges: Vec::with_capacity(capacity),
+        };
+        // The details of the token at hand.
+        let mut details = Vec::new();
+        for _ in 0..count {
+            let range = Utf16Range {
+                start: unpacker.index("offset")?,
+                end: unpacker.index("offset")?,
+            };
+            let (byte_start, byte_end) = (unpacker.byte_offset()?, unpacker.byte_offset()?);
+            let position = unpacker.index("position")?;
+            let position_length = unpacker.index("position length")?;
+            let word_id = unpacker.i32()? as u32;
+            let flags = unpacker.u8()?;
+            let dependency = if flags & DEPENDENCY != 0 {
+                Some(unpacker.dependency()?)
+            } else {
+                None
+            };
+            let surface = unpacker.text()?;
+            let details_count = unpacker.index("number of details")?;
+            unpacker.index("length of the details")?;
+            details.clear();
+            for _ in 0..details_count {
+                details.push(unpacker.text()?);
+            }
+            let mut token = TokenView::from_strings(surface, details.iter().copied());
+            token.byte_start = byte_start;
+            token.byte_end = byte_end;
+            token.position = position;
+            token.position_length = position_length;
+            token.word_id = word_id;
+            token.is_unknown = flags & UNKNOWN != 0;
+            token.dependency = dependency;
+            given.tokens.push(token);
+            given.ranges.push(range);
+        }
+        if !unpacker.bytes.is_empty() {
+            return Err(not_tokens("there are bytes after the last token"));
+        }
+        Ok(given)
+    }
+}
+
+/// The bytes a token takes in the format, without a dependency and with
+/// empty strings.
+const MIN_TOKEN_LENGTH: usize = 7 * 4 + 1 + 3 * 4;
+
+/// The failure of bytes that are not in the format.
+fn not_tokens(what: impl std::fmt::Display) -> NativeError {
+    NativeError::new(
+        code::RUNTIME,
+        format!("the tokens of the Java library cannot be read: {what}"),
+    )
+}
+
+/// Reads the bytes from the front.
+struct Unpacker<'a> {
+    /// The bytes that were not read.
+    bytes: &'a [u8],
+}
+
+impl<'a> Unpacker<'a> {
+    /// The next `length` bytes.
+    fn take(&mut self, length: usize) -> NativeResult<&'a [u8]> {
+        let (taken, rest) = self
+            .bytes
+            .split_at_checked(length)
+            .ok_or_else(|| not_tokens("they end too early"))?;
+        self.bytes = rest;
+        Ok(taken)
+    }
+
+    fn array<const N: usize>(&mut self) -> NativeResult<[u8; N]> {
+        let mut array = [0; N];
+        array.copy_from_slice(self.take(N)?);
+        Ok(array)
+    }
+
+    fn u8(&mut self) -> NativeResult<u8> {
+        Ok(self.array::<1>()?[0])
+    }
+
+    fn i32(&mut self) -> NativeResult<i32> {
+        Ok(i32::from_le_bytes(self.array()?))
+    }
+
+    /// A number that is not negative.
+    fn index(&mut self, what: &str) -> NativeResult<usize> {
+        let value = self.i32()?;
+        usize::try_from(value).map_err(|_| not_tokens(format_args!("the {what} is {value}")))
+    }
+
+    /// A byte offset, or [`NO_OFFSET`] for -1.
+    fn byte_offset(&mut self) -> NativeResult<usize> {
+        Ok(usize::try_from(self.i32()?).unwrap_or(NO_OFFSET))
+    }
+
+    fn text(&mut self) -> NativeResult<&'a str> {
+        let length = self.index("length of a string")?;
+        std::str::from_utf8(self.take(length)?).map_err(not_tokens)
+    }
+
+    fn dependency(&mut self) -> NativeResult<DependencyView> {
+        let sentence = self.i32()? as u32;
+        let bunsetsu = self.i32()? as u32;
+        let head = u32::try_from(self.i32()?).ok();
+        let role = self.u8()?;
+        let role = role_of(role).ok_or_else(|| not_tokens(format_args!("the role is {role}")))?;
+        Ok(DependencyView {
+            sentence,
+            bunsetsu,
+            head,
+            role,
+            score: f64::from_le_bytes(self.array()?),
+        })
     }
 }
 
@@ -491,7 +725,8 @@ pub(crate) mod tests {
         let mut offsets = Utf16Offsets::new(text);
         packer.put_usize(tokens.len(), "number of tokens").unwrap();
         for (surface, head, details) in tokens {
-            packer.head(head, surface, &mut offsets).unwrap();
+            let range = offsets.range(head.byte_start, head.byte_end);
+            packer.head(head, surface, range).unwrap();
             packer.details(details.iter().copied()).unwrap();
         }
         packer.finish().unwrap()
@@ -574,6 +809,164 @@ pub(crate) mod tests {
         assert_eq!(reader.at, bytes.len());
     }
 
+    /// The bytes of a token of the format, without details.
+    fn token_bytes(numbers: [i32; 7], flags: u8, dependency: &[u8], surface: &str) -> Vec<u8> {
+        let mut bytes: Vec<u8> = numbers.iter().flat_map(|n| n.to_le_bytes()).collect();
+        bytes.push(flags);
+        bytes.extend_from_slice(dependency);
+        bytes.extend_from_slice(&(surface.len() as i32).to_le_bytes());
+        bytes.extend_from_slice(surface.as_bytes());
+        bytes.extend_from_slice(&[0; 8]);
+        bytes
+    }
+
+    #[test]
+    fn the_tokens_of_java_are_read_in_the_format_they_are_packed_in() {
+        let text = "𠮷野家";
+        let dependency = TokenDependency {
+            sentence: 1,
+            bunsetsu: 2,
+            head: Some(3),
+            role: BunsetsuRole::Function,
+            score: -0.25,
+        };
+        let second = TokenHead {
+            unknown: false,
+            dependency: Some(&dependency),
+            ..head(4, "野家")
+        };
+        let bytes = pack(
+            text,
+            &[("𠮷", head(0, "𠮷"), &["名詞", ""]), ("野家", second, &[])],
+        );
+        let given = GivenTokens::read(&bytes).unwrap();
+        let ranges: Vec<_> = given.ranges.iter().map(|r| (r.start, r.end)).collect();
+        assert_eq!(ranges, vec![(0, 2), (2, 4)]);
+        let [first, second] = &given.tokens[..] else {
+            panic!("{} tokens", given.tokens.len());
+        };
+        assert_eq!(first.surface(), "𠮷");
+        assert_eq!(first.details().collect::<Vec<_>>(), vec!["名詞", ""]);
+        assert_eq!((first.byte_start, first.byte_end), (0, 4));
+        assert_eq!((first.position, first.position_length), (7, 2));
+        assert_eq!((first.word_id, first.is_unknown), (u32::MAX - 1, true));
+        assert!(first.dependency.is_none());
+        assert_eq!((second.surface(), second.details_len()), ("野家", 0));
+        assert_eq!((second.byte_start, second.byte_end), (4, 10));
+        assert!(!second.is_unknown);
+        let read = second.dependency.as_ref().unwrap();
+        assert_eq!((read.sentence, read.bunsetsu), (1, 2));
+        assert_eq!((read.head, read.role()), (Some(3), "function"));
+        assert_eq!(read.score, -0.25);
+        assert!(
+            GivenTokens::read(&0i32.to_le_bytes())
+                .unwrap()
+                .tokens
+                .is_empty()
+        );
+    }
+
+    #[test]
+    fn a_bunsetsu_that_depends_on_none_has_no_head() {
+        let mut dependency: Vec<u8> = [0i32, 0, -1].iter().flat_map(|n| n.to_le_bytes()).collect();
+        dependency.push(role_code(BunsetsuRole::Head));
+        dependency.extend(1.0f64.to_le_bytes());
+        let mut bytes = 1i32.to_le_bytes().to_vec();
+        bytes.extend(token_bytes(
+            [0, 1, 0, 1, 0, 1, 0],
+            DEPENDENCY,
+            &dependency,
+            "a",
+        ));
+        let given = GivenTokens::read(&bytes).unwrap();
+        let read = given.tokens[0].dependency.as_ref().unwrap();
+        assert_eq!((read.head, read.role(), read.score), (None, "head", 1.0));
+    }
+
+    #[test]
+    fn a_token_without_byte_offsets_has_none_after_a_filter() {
+        let mut bytes = 1i32.to_le_bytes().to_vec();
+        bytes.extend(token_bytes([3, 4, -1, -1, 0, 1, 0], 0, &[], "a"));
+        let given = GivenTokens::read(&bytes).unwrap();
+        let token = &given.tokens[0];
+        assert_eq!((token.byte_start, token.byte_end), (NO_OFFSET, NO_OFFSET));
+
+        let mut packer = Packer::with_capacity(0);
+        packer.put_byte_offset(NO_OFFSET).unwrap();
+        packer.put_byte_offset(5).unwrap();
+        let packed = packer.finish().unwrap();
+        assert_eq!(packed, [(-1i32).to_le_bytes(), 5i32.to_le_bytes()].concat());
+    }
+
+    #[test]
+    fn bytes_that_are_not_tokens_are_refused() {
+        let one = 1i32.to_le_bytes();
+        let good = token_bytes([0, 1, 0, 1, 0, 1, 0], 0, &[], "a");
+        let whole = [&one[..], &good].concat();
+        assert_eq!(GivenTokens::read(&whole).unwrap().tokens.len(), 1);
+        for end in 0..whole.len() {
+            assert!(GivenTokens::read(&whole[..end]).is_err(), "{end} bytes");
+        }
+        // A role that is none, after the sentence, the bunsetsu and the head.
+        let mut dependency = [0; 21];
+        dependency[12] = 4;
+        for (what, bytes) in [
+            ("bytes after the last token", [&whole[..], &[0]].concat()),
+            ("a negative count", (-1i32).to_le_bytes().to_vec()),
+            ("a count without tokens", i32::MAX.to_le_bytes().to_vec()),
+            (
+                "a negative start",
+                [&one[..], &token_bytes([-1, 1, 0, 1, 0, 1, 0], 0, &[], "a")].concat(),
+            ),
+            (
+                "a role that is none",
+                [
+                    &one[..],
+                    &token_bytes([0, 1, 0, 1, 0, 1, 0], DEPENDENCY, &dependency, "a"),
+                ]
+                .concat(),
+            ),
+            (
+                "a surface that is not UTF-8",
+                whole
+                    .iter()
+                    .map(|b| if *b == b'a' { 0xff } else { *b })
+                    .collect(),
+            ),
+        ] {
+            let error = GivenTokens::read(&bytes).unwrap_err().to_string();
+            assert!(
+                error.contains("the tokens of the Java library cannot be read"),
+                "{what}: {error}"
+            );
+        }
+    }
+
+    #[test]
+    fn a_filtered_text_has_its_corrections() {
+        let corrections = [
+            OffsetCorrection {
+                offset: 0,
+                start: 0,
+                end: 0,
+            },
+            OffsetCorrection {
+                offset: 4,
+                start: 1,
+                end: 2,
+            },
+        ];
+        let bytes = Packer::filtered_text("株式", &corrections).unwrap();
+        let mut reader = Reader {
+            bytes: &bytes,
+            at: 0,
+        };
+        assert_eq!(reader.text(), "株式");
+        let ints: Vec<i32> = (0..7).map(|_| reader.i32()).collect();
+        assert_eq!(ints, vec![2, 0, 0, 0, 4, 1, 2]);
+        assert_eq!(reader.at, bytes.len());
+    }
+
     #[test]
     fn each_role_has_the_ordinal_of_java() {
         let roles = [
@@ -584,6 +977,10 @@ pub(crate) mod tests {
         ];
         let codes: Vec<u8> = roles.into_iter().map(role_code).collect();
         assert_eq!(codes, vec![0, 1, 2, 3]);
+        let back: Vec<_> = (0..5).map(role_of).collect();
+        let mut expected: Vec<_> = roles.into_iter().map(Some).collect();
+        expected.push(None);
+        assert_eq!(back, expected);
     }
 
     #[test]

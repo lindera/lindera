@@ -1,9 +1,11 @@
 package dev.lindera;
 
 import java.nio.file.Path;
+import java.util.Map;
 import java.util.Objects;
 import java.util.concurrent.locks.ReentrantLock;
 import java.util.function.LongConsumer;
+import org.jspecify.annotations.Nullable;
 
 /**
  * The settings of a tokenizer: the dictionary, the treatment of whitespace, and the character
@@ -54,6 +56,23 @@ public final class TokenizerBuilder implements AutoCloseable {
     return new TokenizerBuilder(Native.builderFromFile(Utf8.encode(path.toString(), "path")));
   }
 
+  /** Calls the library with the builder and an object it takes a copy of, by its owner. */
+  private TokenizerBuilder give(Object owner, NativeHandle object, Giver giver) {
+    try {
+      return change(address -> object.accept(given -> giver.give(address, given)));
+    } finally {
+      // A call that waits for its turn must not see the object closed by the cleaner because the
+      // program does not hold it any more.
+      Cleaners.keepReachable(owner);
+    }
+  }
+
+  /** Gives an object of the library to a builder. */
+  @FunctionalInterface
+  private interface Giver {
+    void give(long builder, long object);
+  }
+
   private TokenizerBuilder change(LongConsumer call) {
     lock.lock();
     try {
@@ -73,6 +92,20 @@ public final class TokenizerBuilder implements AutoCloseable {
   public TokenizerBuilder setDictionary(String uri) {
     byte[] bytes = Utf8.encode(Objects.requireNonNull(uri, "uri"), "uri");
     return change(address -> Native.builderSetDictionary(address, bytes));
+  }
+
+  /**
+   * A dictionary that is loaded, instead of the path of one. The dictionary that is set last
+   * counts.
+   *
+   * @param dictionary the dictionary, which the builder shares: it may be closed after, and be set
+   *     on several builders
+   * @return this builder
+   * @throws IllegalStateException the builder or the dictionary is closed
+   */
+  public TokenizerBuilder setDictionary(Dictionary dictionary) {
+    Objects.requireNonNull(dictionary, "dictionary");
+    return give(dictionary, dictionary.handle(), Native::builderSetDictionaryInstance);
   }
 
   /**
@@ -96,6 +129,20 @@ public final class TokenizerBuilder implements AutoCloseable {
   public TokenizerBuilder setUserDictionary(String uri) {
     byte[] bytes = Utf8.encode(Objects.requireNonNull(uri, "uri"), "uri");
     return change(address -> Native.builderSetUserDictionary(address, bytes));
+  }
+
+  /**
+   * A user dictionary that is loaded, instead of the path of one. The user dictionary that is set
+   * last counts.
+   *
+   * @param userDictionary the user dictionary, which the builder copies: it may be closed after,
+   *     and be set on several builders
+   * @return this builder
+   * @throws IllegalStateException the builder or the user dictionary is closed
+   */
+  public TokenizerBuilder setUserDictionary(UserDictionary userDictionary) {
+    Objects.requireNonNull(userDictionary, "userDictionary");
+    return give(userDictionary, userDictionary.handle(), Native::builderSetUserDictionaryInstance);
   }
 
   /**
@@ -157,8 +204,34 @@ public final class TokenizerBuilder implements AutoCloseable {
    * @throws LinderaException the JSON is not valid, or not a space penalty
    */
   public TokenizerBuilder setSpacePenaltyJson(String json) {
-    byte[] bytes = Utf8.encode(Objects.requireNonNull(json, "json"), "json");
-    return change(address -> Native.builderSetSpacePenalty(address, bytes));
+    return setSpacePenalty(Utf8.encode(Objects.requireNonNull(json, "json"), "json"));
+  }
+
+  private TokenizerBuilder setSpacePenalty(byte[] json) {
+    return change(address -> Native.builderSetSpacePenalty(address, json));
+  }
+
+  /**
+   * Whether the space penalty applies.
+   *
+   * @param enabled true for the rules of the dictionary, which must have some, and false for none
+   * @return this builder
+   */
+  public TokenizerBuilder setSpacePenalty(boolean enabled) {
+    return setSpacePenaltyJson(String.valueOf(enabled));
+  }
+
+  /**
+   * The rules of the space penalty, as values: a list {@code rules} of maps with {@code pos} and
+   * {@code cost}.
+   *
+   * @param penalty the rules, or null for the default: those of the dictionary, if it has any
+   * @return this builder
+   * @throws IllegalArgumentException a value has no JSON
+   * @throws LinderaException the values are not a space penalty
+   */
+  public TokenizerBuilder setSpacePenalty(@Nullable Map<String, ?> penalty) {
+    return setSpacePenalty(penalty == null ? new byte[0] : JsonWriter.object(penalty, "penalty"));
   }
 
   /**
@@ -180,9 +253,41 @@ public final class TokenizerBuilder implements AutoCloseable {
    * @throws LinderaException the arguments are not a JSON object
    */
   public TokenizerBuilder appendCharacterFilter(String kind, String argsJson) {
+    return appendCharacterFilter(
+        kind, Utf8.encode(Objects.requireNonNull(argsJson, "argsJson"), "argsJson"));
+  }
+
+  /**
+   * Appends a character filter, with its arguments as values. The kind and the arguments are
+   * checked when the tokenizer is built.
+   *
+   * @param kind the kind of the filter, such as {@code unicode_normalize}
+   * @param args its arguments, by their names: strings, numbers, booleans, null, and collections,
+   *     arrays and maps of these
+   * @return this builder
+   * @throws IllegalArgumentException an argument has no JSON
+   */
+  public TokenizerBuilder appendCharacterFilter(String kind, Map<String, ?> args) {
+    return appendCharacterFilter(kind, JsonWriter.object(args, "args"));
+  }
+
+  private TokenizerBuilder appendCharacterFilter(String kind, byte[] args) {
     byte[] kindBytes = Utf8.encode(Objects.requireNonNull(kind, "kind"), "kind");
-    byte[] args = Utf8.encode(Objects.requireNonNull(argsJson, "argsJson"), "argsJson");
     return change(address -> Native.builderAppendCharacterFilter(address, kindBytes, args));
+  }
+
+  /**
+   * Appends a character filter that is an object. It runs where it was appended, among those that
+   * were appended by their names.
+   *
+   * @param filter the filter, of which the builder takes a copy: it may be closed after, and be
+   *     appended to several builders
+   * @return this builder
+   * @throws IllegalStateException the builder or the filter is closed
+   */
+  public TokenizerBuilder appendCharacterFilter(CharacterFilter filter) {
+    Objects.requireNonNull(filter, "filter");
+    return give(filter, filter.handle(), Native::builderAppendCharacterFilterInstance);
   }
 
   /**
@@ -204,9 +309,41 @@ public final class TokenizerBuilder implements AutoCloseable {
    * @throws LinderaException the arguments are not a JSON object
    */
   public TokenizerBuilder appendTokenFilter(String kind, String argsJson) {
+    return appendTokenFilter(
+        kind, Utf8.encode(Objects.requireNonNull(argsJson, "argsJson"), "argsJson"));
+  }
+
+  /**
+   * Appends a token filter, with its arguments as values. The kind and the arguments are checked
+   * when the tokenizer is built.
+   *
+   * @param kind the kind of the filter, such as {@code japanese_stop_tags}
+   * @param args its arguments, by their names: strings, numbers, booleans, null, and collections,
+   *     arrays and maps of these
+   * @return this builder
+   * @throws IllegalArgumentException an argument has no JSON
+   */
+  public TokenizerBuilder appendTokenFilter(String kind, Map<String, ?> args) {
+    return appendTokenFilter(kind, JsonWriter.object(args, "args"));
+  }
+
+  private TokenizerBuilder appendTokenFilter(String kind, byte[] args) {
     byte[] kindBytes = Utf8.encode(Objects.requireNonNull(kind, "kind"), "kind");
-    byte[] args = Utf8.encode(Objects.requireNonNull(argsJson, "argsJson"), "argsJson");
     return change(address -> Native.builderAppendTokenFilter(address, kindBytes, args));
+  }
+
+  /**
+   * Appends a token filter that is an object. It runs where it was appended, among those that were
+   * appended by their names.
+   *
+   * @param filter the filter, of which the builder takes a copy: it may be closed after, and be
+   *     appended to several builders
+   * @return this builder
+   * @throws IllegalStateException the builder or the filter is closed
+   */
+  public TokenizerBuilder appendTokenFilter(TokenFilter filter) {
+    Objects.requireNonNull(filter, "filter");
+    return give(filter, filter.handle(), Native::builderAppendTokenFilterInstance);
   }
 
   /**

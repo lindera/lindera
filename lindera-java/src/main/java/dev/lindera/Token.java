@@ -1,11 +1,14 @@
 package dev.lindera;
 
 import java.util.List;
+import java.util.Objects;
 import java.util.Optional;
 import org.jspecify.annotations.Nullable;
 
 /**
- * A token of a text: its surface, where it is in the text, and its details from the dictionary.
+ * A token of a text: its surface, where it is in the text, and its details from the dictionary. A
+ * {@link Tokenizer} gives them, and a program can make them itself ({@link #builder}), for a {@link
+ * TokenFilter}.
  *
  * <p>A token is a value of Java: it holds nothing of the native library. Its details are made
  * strings when they are first read; until then the token keeps the bytes of the tokens of its text,
@@ -23,7 +26,10 @@ public final class Token {
   private final boolean unknown;
   private final @Nullable Dependency dependency;
 
-  /** The bytes of the tokens of the text, until the details are read; then null. */
+  /**
+   * The bytes of the tokens of the text, until the details are read; then null, as for a token a
+   * program made.
+   */
   private byte @Nullable [] bytes;
 
   private final int detailsAt;
@@ -59,6 +65,39 @@ public final class Token {
     this.detailsCount = detailsCount;
   }
 
+  private Token(Builder builder) {
+    surface = builder.surface;
+    start = builder.start;
+    end = builder.end;
+    byteStart = -1;
+    byteEnd = -1;
+    position = builder.position;
+    positionLength = builder.positionLength;
+    wordId = (int) builder.wordId;
+    unknown = builder.unknown;
+    dependency = builder.dependency;
+    details = builder.details;
+    detailsAt = 0;
+    detailsCount = 0;
+  }
+
+  /**
+   * A builder of a token that a program makes itself: from the tokens of another analyzer, for
+   * example. Such a token has no offsets in UTF-8 ({@link #byteStart} and {@link #byteEnd} are -1).
+   *
+   * <p>The numbers are checked when a token filter is applied to the token, not here.
+   *
+   * @param surface the surface
+   * @param start the start in the text, as an index of the Java string
+   * @param end the end in the text (exclusive), as an index of the Java string
+   * @param position the position of the token in the text, from 0
+   * @return the builder, for a token of one position with the word ID 0, a known word, with no
+   *     details and no dependency
+   */
+  public static Builder builder(String surface, int start, int end, int position) {
+    return new Builder(Objects.requireNonNull(surface, "surface"), start, end, position);
+  }
+
   /**
    * The surface of the token: its text, as the filters left it.
    *
@@ -92,7 +131,8 @@ public final class Token {
   /**
    * The start of the token in the UTF-8 of the text, as the library gives it.
    *
-   * @return the byte offset of the start
+   * @return the byte offset of the start, or -1 when it is not known: for a token a program made,
+   *     and one a token filter made from it
    */
   public int byteStart() {
     return byteStart;
@@ -101,7 +141,7 @@ public final class Token {
   /**
    * The end of the token in the UTF-8 of the text (exclusive).
    *
-   * @return the byte offset of the end
+   * @return the byte offset of the end, or -1 when it is not known, as {@link #byteStart}
    */
   public int byteEnd() {
     return byteEnd;
@@ -178,9 +218,118 @@ public final class Token {
     return Optional.ofNullable(dependency);
   }
 
+  /**
+   * The bytes that hold the details while nothing has read them, in the format of {@link
+   * TokenReader}, or null when {@link #details} has them.
+   */
+  byte @Nullable [] unreadDetails() {
+    if (details != null) {
+      return null;
+    }
+    synchronized (this) {
+      return bytes;
+    }
+  }
+
+  /** Where the first detail starts in {@link #unreadDetails}. */
+  int detailsAt() {
+    return detailsAt;
+  }
+
   /** The surface. */
   @Override
   public String toString() {
     return surface;
+  }
+
+  /** A builder of a {@link Token}. */
+  public static final class Builder {
+    private static final long MAX_WORD_ID = 0xFFFF_FFFFL;
+
+    private final String surface;
+    private final int start;
+    private final int end;
+    private final int position;
+    private int positionLength = 1;
+    private long wordId;
+    private boolean unknown;
+    private List<String> details = List.of();
+    private @Nullable Dependency dependency;
+
+    private Builder(String surface, int start, int end, int position) {
+      this.surface = surface;
+      this.start = start;
+      this.end = end;
+      this.position = position;
+    }
+
+    /**
+     * The number of positions the token spans.
+     *
+     * @param positionLength the number of positions; 1 by default
+     * @return this builder
+     */
+    public Builder positionLength(int positionLength) {
+      this.positionLength = positionLength;
+      return this;
+    }
+
+    /**
+     * The ID of the word in the dictionary.
+     *
+     * @param wordId the ID, an unsigned 32-bit number; 0 by default
+     * @return this builder
+     * @throws IllegalArgumentException the ID is not an unsigned 32-bit number
+     */
+    public Builder wordId(long wordId) {
+      if (wordId < 0 || wordId > MAX_WORD_ID) {
+        throw new IllegalArgumentException("wordId is not between 0 and 4294967295: " + wordId);
+      }
+      this.wordId = wordId;
+      return this;
+    }
+
+    /**
+     * Whether the dictionary does not have the word.
+     *
+     * @param unknown whether the word is unknown; false by default
+     * @return this builder
+     */
+    public Builder unknown(boolean unknown) {
+      this.unknown = unknown;
+      return this;
+    }
+
+    /**
+     * The details of the word, in the order of the schema of the dictionary.
+     *
+     * @param details the details, which are copied; none by default
+     * @return this builder
+     */
+    public Builder details(List<String> details) {
+      this.details = List.copyOf(Objects.requireNonNull(details, "details"));
+      return this;
+    }
+
+    /**
+     * The bunsetsu of the token and what it depends on, which the token filter {@code
+     * japanese_dependency_pair} reads.
+     *
+     * @param dependency the dependency, or null for none
+     * @return this builder
+     */
+    public Builder dependency(@Nullable Dependency dependency) {
+      this.dependency = dependency;
+      return this;
+    }
+
+    /**
+     * The token.
+     *
+     * @return the token
+     */
+    public Token build() {
+      return new Token(this);
+    }
   }
 }
