@@ -7,11 +7,11 @@ This page describes how to build the SudachiDict dictionary from source files.
 Download the SudachiDict source archive and build the dictionary:
 
 ```shell
-% curl -L -o /tmp/sudachidict-0.1.0-20260723.tar.gz "https://lindera.dev/sudachidict-0.1.0-20260723.tar.gz"
-% tar zxvf /tmp/sudachidict-0.1.0-20260723.tar.gz -C /tmp
+% curl -L -o /tmp/sudachidict-0.1.0-20261015.tar.gz "https://lindera.dev/sudachidict-0.1.0-20261015.tar.gz"
+% tar zxvf /tmp/sudachidict-0.1.0-20261015.tar.gz -C /tmp
 
 % lindera dictionary build \
-  --src /tmp/sudachidict-0.1.0-20260723 \
+  --src /tmp/sudachidict-0.1.0-20261015 \
   --dest /tmp/lindera-sudachidict \
   --metadata ./lindera-sudachidict/metadata.json
 ```

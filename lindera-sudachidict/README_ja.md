@@ -4,7 +4,7 @@
 
 ## 辞書バージョン
 
-このリポジトリには [SudachiDict](https://github.com/lindera/sudachidict) 20260723（small + core + notcore）が含まれています。
+このリポジトリには [SudachiDict](https://github.com/lindera/sudachidict) 20261015（small + core + notcore）が含まれています。
 
 ## 辞書フォーマット
 

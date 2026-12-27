@@ -25,14 +25,14 @@
 従来の MeCab フォーマットの辞書（IPADIC、UniDic 2.1.2）は、語彙の更新が
 何年も前に止まっています。SudachiDict は年に数回更新されており、MeCab 互換の raw CSV
 フォーマットで配布されているため、汎用ビルダーでそのままコンパイルできます。
-公式の `lindera-sudachidict` クレートは `20260723` リリースを同梱しています。この
+公式の `lindera-sudachidict` クレートは `20261015` リリースを同梱しています。この
 レシピを使って上流の raw 配布物からビルドすれば、より新しいリリースを自分で
-取り込むことができます。`20260723` リリースでは:
+取り込むことができます。`20261015` リリースでは:
 
 - `令和` が単一の固有名詞になります（IPADIC と UniDic 2.1.2 は `令|和` に分割します）
 - `スマホ`、`テレワーク`、`推し活`、`コロナ禍` が語彙に含まれます
-- 1905 年の 321K 文字の小説では、未知語トークンの割合が 2.00%（IPADIC）から
-  0.51% に下がります
+- 1905 年の小説『吾輩は猫である』（318K 文字）では、未知語トークンの割合が
+  1.08%（IPADIC）から 0.34% に下がります
 
 ## ソースファイル
 
@@ -44,7 +44,7 @@ SudachiDict の raw 辞書ファイル（最新の日付は
 % mkdir -p /tmp/sudachidict-src
 % cd /tmp/sudachidict-src
 % for f in small_lex core_lex notcore_lex; do
-    curl -LO "http://sudachi.s3-website-ap-northeast-1.amazonaws.com/sudachidict-raw/20260723/${f}.zip"
+    curl -LO "http://sudachi.s3-website-ap-northeast-1.amazonaws.com/sudachidict-raw/20261015/${f}.zip"
     unzip -o "${f}.zip" && rm "${f}.zip"
   done
 ```
@@ -141,7 +141,7 @@ Sudachi と同じく `DEFAULT` の 1 文字の未知語を置きます。指定�
 を書くのに使うエスケープを、Sudachi の辞書ビルダーと同じく復号します。たとえば語彙は、
 語 `http://` を `http:\u002f\u002f`、`1,2塁` を `1\u002c2塁` と書いて
 います。すべての欄を復号するので、詳細も復号され、この辞書に対して組む user
-dictionary の行も同じく復号されます。指定しないと、2026-07-23 の語彙の 3,723 件の
+dictionary の行も同じく復号されます。指定しないと、2026-10-15 の語彙の 3,678 件の
 エントリはエスケープを残したままになり、本文に一致しません（[`lindera dictionary build`](./lindera-cli/commands.md#語彙の形式)
 と [#1389](https://github.com/lindera/lindera/issues/1389) を参照）。
 
@@ -154,7 +154,7 @@ dictionary の行も同じく復号されます。指定しないと、2026-07-2
   --metadata ./sudachidict-metadata.json
 ```
 
-small + core + notcore（2026-07-23）のビルドは Lindera v6 で約 10 秒、生成される辞書は
+small + core + notcore（2026-10-15）のビルドは Lindera v7 で約 10 秒、生成される辞書は
 約 570MB です。なお、Lindera のリリース間でオンディスク辞書フォーマットのバージョンが
 変わった場合、ビルド済み辞書は再ビルドが必要です
 （[v5 から v6 への移行](./migration_v5_to_v6.md) を参照）。
