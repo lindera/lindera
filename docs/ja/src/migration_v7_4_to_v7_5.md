@@ -14,6 +14,7 @@
 | **PHP の `TokenizerBuilder::fromFile()` が、新しいビルダーを返す** | `$builder->fromFile($path)` を呼び、その後も `$builder` を使う PHP のコード | 返されたビルダーを使う（`$builder = Lindera\TokenizerBuilder::fromFile($path)`） |
 | **PHP の `Lindera\TokenizerBuilder` のメソッドが、ビルダーを返す** | これまでの戻り値の `null` を使っている PHP のコード。`TokenizerBuilder` を継承し、これらのメソッドを上書きしている PHP のクラス | 戻り値を `null` として使わない。上書きするメソッドは、新しい型で宣言する |
 | **PHP の `Token::toArray()` に、キー `position_length` が増えた** | 配列の全体を比べる PHP のコードや、決まったキーしか受け取らないところに配列を書き出すコード | このキーがあるものとして扱うか、配列から取り除く |
+| **C の API の `LinderaToken` に、フィールド `position_length` が増えた**。`LINDERA_ABI_VERSION` は 2 になった | `lindera.h` を使うプログラムと、この構造体をオフセットで読むほかの言語のプログラム | v7.5 のヘッダーでコンパイルし直す。オフセットは[新しい値](#c)を使う |
 | **値の無いフィルターのリストにも、プログラムがフィルターを追加できる** | `character_filters:` や `token_filters:` の後に何も書いていない設定ファイルを読み込み、そのビルダーに名前でフィルターを追加するプログラム | トークンをこれまでと同じにするなら、フィルターを追加する呼び出しを消す |
 
 ## Python
@@ -120,6 +121,25 @@ class MyBuilder extends Lindera\TokenizerBuilder
 | `['surface' => '東京', 'byte_start' => 0, 'byte_end' => 6, 'position' => 0, 'word_id' => 250026, ...]` | `['surface' => '東京', 'byte_start' => 0, 'byte_end' => 6, 'position' => 0, 'position_length' => 1, 'word_id' => 250026, ...]` |
 
 新しいオブジェクトについては、[フィルタを単独で使う](./lindera-php/text_processing_pipeline.md#フィルタを単独で使う)を見てください。
+
+## C
+
+`LinderaToken` に、フィールド `position_length` が加わりました（[#1705](https://github.com/lindera/lindera/issues/1705)）。トークンが占める位置の数で、トークンフィルターが複数のトークンから作ったトークンでは 2 以上になります。`position` の後に入ったので、それより後のフィールドのオフセットが変わりました。64 ビットのシステムでは、次のとおりです。
+
+| | v7.4 | v7.5 |
+| --- | --- | --- |
+| `LINDERA_ABI_VERSION` | 1 | 2 |
+| `position_length` | | 40 |
+| `details` | 40 | 48 |
+| `details_len` | 48 | 56 |
+| `dependency` | 56 | 64 |
+| `word_id` | 64 | 72 |
+| `flags` | 68 | 76 |
+| `LinderaToken` の大きさ | 72 | 80 |
+
+プログラムは、v7.5 のヘッダーでコンパイルし直してください。ソースコードの変更は要りません。v7.4 のヘッダーでコンパイルしたプログラムを、v7.5 のライブラリで動かしてはいけません。トークンを誤った場所から読んでしまいます。`lindera_abi_version()` は、そのヘッダーの `LINDERA_ABI_VERSION` と違う値を返します。[クイックスタート](./lindera-c/quickstart.md)のプログラムのように、起動時に 2 つを比べるプログラムは、そこで止まります。
+
+新しいオブジェクトについては、[フィルタを単独で使う](./lindera-c/text_processing_pipeline.md#フィルタを単独で使う)を見てください。
 
 ## 値の無いフィルターのリスト
 

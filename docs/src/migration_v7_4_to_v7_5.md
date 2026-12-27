@@ -14,6 +14,7 @@ This guide lists what v7.5.0 changes for existing code and configurations. v7.5 
 | **`TokenizerBuilder::fromFile()` of PHP returns a new builder** | PHP code that calls `$builder->fromFile($path)` and goes on with `$builder` | Use the builder it returns: `$builder = Lindera\TokenizerBuilder::fromFile($path)` |
 | **The methods of `Lindera\TokenizerBuilder` of PHP return the builder** | PHP code that uses the `null` they returned; a PHP class that extends `TokenizerBuilder` and overrides one of them | Do not use the value as `null`; declare the override with the new types |
 | **`Token::toArray()` of PHP has the key `position_length`** | PHP code that compares the whole array, or that writes it where only the known keys are allowed | Expect the key, or remove it from the array |
+| **`LinderaToken` of the C API has the field `position_length`**, and `LINDERA_ABI_VERSION` is 2 | Programs that use `lindera.h`, and programs in other languages that read the struct by its offsets | Compile the program again with the header of v7.5; use the [new offsets](#c) |
 | **A list of filters without a value takes the filters a program appends** | A program that reads a configuration file with `character_filters:` or `token_filters:` and nothing after it, and appends filters to that builder by name | Remove the calls that append the filters, if the tokens are to stay as they were |
 
 ## Python
@@ -120,6 +121,25 @@ class MyBuilder extends Lindera\TokenizerBuilder
 | `['surface' => '東京', 'byte_start' => 0, 'byte_end' => 6, 'position' => 0, 'word_id' => 250026, ...]` | `['surface' => '東京', 'byte_start' => 0, 'byte_end' => 6, 'position' => 0, 'position_length' => 1, 'word_id' => 250026, ...]` |
 
 See [Filters on Their Own](./lindera-php/text_processing_pipeline.md#filters-on-their-own) for the new objects.
+
+## C
+
+`LinderaToken` has the field `position_length` ([#1705](https://github.com/lindera/lindera/issues/1705)): the number of positions the token spans, which is more than 1 for a token that a token filter made of several. It comes after `position`, so the fields after it have other offsets. On a 64-bit system:
+
+| | v7.4 | v7.5 |
+| --- | --- | --- |
+| `LINDERA_ABI_VERSION` | 1 | 2 |
+| `position_length` | | 40 |
+| `details` | 40 | 48 |
+| `details_len` | 48 | 56 |
+| `dependency` | 56 | 64 |
+| `word_id` | 64 | 72 |
+| `flags` | 68 | 76 |
+| The size of `LinderaToken` | 72 | 80 |
+
+Compile a program again with the header of v7.5. Its source needs no change. A program that was compiled with the header of v7.4 must not run with the library of v7.5, as it would read the tokens at the wrong places. `lindera_abi_version()` returns another value than the `LINDERA_ABI_VERSION` of that header, so a program that compares the two when it starts, as the one of the [quick start](./lindera-c/quickstart.md) does, stops there.
+
+See [Filters on Their Own](./lindera-c/text_processing_pipeline.md#filters-on-their-own) for the new objects.
 
 ## A list of filters without a value
 

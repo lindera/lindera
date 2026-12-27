@@ -1,14 +1,16 @@
 //! Strings at the boundary: text the caller passes, and text the library
 //! lends.
 
+use std::fmt::Display;
+
 use lindera_binding::{CoreError, CoreResult};
 
 /// A string: `len` bytes of UTF-8 at `ptr`, with no NUL at the end.
 ///
 /// One the library gives is lent: it is valid until the object it was read
 /// from is freed, and `ptr` is null, with a `len` of 0, when there is no
-/// string. One a caller passes (the texts of a batch) is read during the call
-/// alone.
+/// string. One a caller passes (the texts of a batch, the strings of a token)
+/// is read during the call alone.
 #[repr(C)]
 #[derive(Clone, Copy, Debug)]
 pub struct LinderaStr {
@@ -108,7 +110,11 @@ const _: () = assert!(size_of::<LinderaStrs>() == 16 && align_of::<LinderaStrs>(
 ///
 /// When `ptr` is not null, it points to `len` bytes that are readable and
 /// not written for as long as the result is used.
-pub(crate) unsafe fn text_arg<'a>(name: &str, ptr: *const u8, len: usize) -> CoreResult<&'a str> {
+pub(crate) unsafe fn text_arg<'a>(
+    name: impl Display,
+    ptr: *const u8,
+    len: usize,
+) -> CoreResult<&'a str> {
     if ptr.is_null() {
         if len == 0 {
             return Ok("");
@@ -129,8 +135,48 @@ pub(crate) unsafe fn text_arg<'a>(name: &str, ptr: *const u8, len: usize) -> Cor
         .map_err(|err| CoreError::invalid_argument(format!("{name} is not valid UTF-8: {err}")))
 }
 
+/// Reads the array a caller passed as a pointer and a length.
+///
+/// # Arguments
+///
+/// * `name` - The name of the argument, for the message of an error.
+/// * `ptr` - The first of `len` values. Null is no value when `len` is 0.
+/// * `len` - The number of values.
+///
+/// # Returns
+///
+/// The values, or an invalid-argument error when `ptr` is null with a `len`
+/// that is not 0, or when the values would take more than `isize::MAX` bytes.
+///
+/// # Safety
+///
+/// When `ptr` is not null, it is aligned and points to `len` values that are
+/// readable and not written for as long as the result is used.
+pub(crate) unsafe fn slice_arg<'a, T>(
+    name: impl Display,
+    ptr: *const T,
+    len: usize,
+) -> CoreResult<&'a [T]> {
+    if ptr.is_null() {
+        if len == 0 {
+            return Ok(&[]);
+        }
+        return Err(CoreError::invalid_argument(format!(
+            "{name} is null with a length of {len}"
+        )));
+    }
+    if len > isize::MAX as usize / size_of::<T>() {
+        return Err(CoreError::invalid_argument(format!(
+            "the number of {name} is too large: {len}"
+        )));
+    }
+    // SAFETY: `ptr` is not null and, by the contract of this function, points
+    // to `len` readable values; the length was checked above.
+    Ok(unsafe { std::slice::from_raw_parts(ptr, len) })
+}
+
 /// Reads the strings a caller passed as an array: the texts of a batch, the
-/// fields of a schema, the values of a record.
+/// fields of a schema, the values of a record, the details of a token.
 ///
 /// # Arguments
 ///
@@ -140,9 +186,9 @@ pub(crate) unsafe fn text_arg<'a>(name: &str, ptr: *const u8, len: usize) -> Cor
 ///
 /// # Returns
 ///
-/// The strings, or an invalid-argument error when `strs` is null with a
-/// `len` that is not 0, or when a string is not valid (see [`text_arg`]),
-/// with its index in the message.
+/// The strings, or an invalid-argument error when the array is not valid (see
+/// [`slice_arg`]) or a string is not (see [`text_arg`]), with its index in
+/// the message.
 ///
 /// # Safety
 ///
@@ -150,31 +196,17 @@ pub(crate) unsafe fn text_arg<'a>(name: &str, ptr: *const u8, len: usize) -> Cor
 /// which is null with a length of 0 or points to that many readable bytes,
 /// for as long as the result is used.
 pub(crate) unsafe fn strs_arg<'a>(
-    name: &str,
+    name: impl Display,
     strs: *const LinderaStr,
     len: usize,
 ) -> CoreResult<Vec<&'a str>> {
-    if strs.is_null() {
-        if len == 0 {
-            return Ok(Vec::new());
-        }
-        return Err(CoreError::invalid_argument(format!(
-            "{name} is null with a length of {len}"
-        )));
-    }
-    if len > isize::MAX as usize / size_of::<LinderaStr>() {
-        return Err(CoreError::invalid_argument(format!(
-            "the number of {name} is too large: {len}"
-        )));
-    }
-    // SAFETY: `strs` is not null and, by the contract of this function,
-    // points to `len` readable strings; the length was checked above.
-    let strs = unsafe { std::slice::from_raw_parts(strs, len) };
-    strs.iter()
+    // SAFETY: by the contract of this function.
+    unsafe { slice_arg(&name, strs, len) }?
+        .iter()
         .enumerate()
         .map(|(index, text)| {
             // SAFETY: by the contract of this function.
-            unsafe { text_arg(&format!("{name}[{index}]"), text.ptr, text.len) }
+            unsafe { text_arg(format_args!("{name}[{index}]"), text.ptr, text.len) }
         })
         .collect()
 }

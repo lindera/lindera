@@ -46,8 +46,12 @@ pub struct LinderaTokenDependency {
     pub role: LinderaBunsetsuRole,
 }
 
-/// A token. Its pointers are into the result it was read from, and are valid
-/// until that result is freed.
+/// A token.
+///
+/// The pointers of one the library gives are into the result it was read
+/// from, and are valid until that result is freed. A program can also fill
+/// one, or change a copy of one, for `lindera_token_filter_apply`, which
+/// reads what it points to during the call alone.
 #[repr(C)]
 #[derive(Clone, Copy, Debug)]
 pub struct LinderaToken {
@@ -59,6 +63,9 @@ pub struct LinderaToken {
     pub byte_end: usize,
     /// The position of the token among the tokens, from 0.
     pub position: usize,
+    /// The number of positions the token spans: 1, or more for a token that a
+    /// token filter made of several. Never 0.
+    pub position_length: usize,
     /// The details: the fields of the word in the dictionary (the part of
     /// speech, the reading and so on), `details_len` of them.
     pub details: *const LinderaStr,
@@ -241,7 +248,7 @@ impl LinderaNbestBatch {
 const _: () = {
     assert!(size_of::<LinderaStr>() == 16 && align_of::<LinderaStr>() == 8);
     assert!(size_of::<LinderaTokenDependency>() == 24 && align_of::<LinderaTokenDependency>() == 8);
-    assert!(size_of::<LinderaToken>() == 72 && align_of::<LinderaToken>() == 8);
+    assert!(size_of::<LinderaToken>() == 80 && align_of::<LinderaToken>() == 8);
     assert!(size_of::<LinderaTokens>() == 32 && align_of::<LinderaTokens>() == 8);
     assert!(size_of::<LinderaSurface>() == 32 && align_of::<LinderaSurface>() == 8);
     assert!(size_of::<LinderaSurfaces>() == 32 && align_of::<LinderaSurfaces>() == 8);
@@ -253,7 +260,8 @@ const _: () = {
 };
 
 /// What owns the memory of one call that tokenizes (one text or a batch,
-/// with details or surfaces alone, the best tokenization or the N best).
+/// with details or surfaces alone, the best tokenization or the N best) or
+/// that applies a token filter.
 /// `lindera_result_free` frees it, and with it every array and string the
 /// call gave.
 ///
@@ -320,6 +328,25 @@ pub(crate) fn role_of(role: BunsetsuRole) -> LinderaBunsetsuRole {
         BunsetsuRole::Function => LINDERA_BUNSETSU_ROLE_FUNCTION,
         BunsetsuRole::HeadAndFunction => LINDERA_BUNSETSU_ROLE_HEAD_FUNCTION,
         BunsetsuRole::Other => LINDERA_BUNSETSU_ROLE_OTHER,
+    }
+}
+
+/// The role a constant stands for.
+///
+/// # Arguments
+///
+/// * `role` - One of the `LINDERA_BUNSETSU_ROLE_*` constants.
+///
+/// # Returns
+///
+/// The role, or `None` for a value that is no role.
+pub(crate) fn role_from(role: LinderaBunsetsuRole) -> Option<BunsetsuRole> {
+    match role {
+        LINDERA_BUNSETSU_ROLE_HEAD => Some(BunsetsuRole::Head),
+        LINDERA_BUNSETSU_ROLE_FUNCTION => Some(BunsetsuRole::Function),
+        LINDERA_BUNSETSU_ROLE_HEAD_FUNCTION => Some(BunsetsuRole::HeadAndFunction),
+        LINDERA_BUNSETSU_ROLE_OTHER => Some(BunsetsuRole::Other),
+        _ => None,
     }
 }
 
@@ -468,6 +495,7 @@ impl LinderaResult {
                 byte_start: token.byte_start,
                 byte_end: token.byte_end,
                 position: token.position,
+                position_length: token.position_length,
                 details: token_details,
                 details_len: token.details_len,
                 dependency,
@@ -752,6 +780,8 @@ mod tests {
         view.byte_start = start;
         view.byte_end = start + surface.len();
         view.position = position;
+        // A value of its own for each token, which a filter would write.
+        view.position_length = position + 1;
         view.word_id = 100 + position as u32;
         view
     }
@@ -763,6 +793,7 @@ mod tests {
                 byte_start: view.byte_start,
                 byte_end: view.byte_end,
                 position: view.position,
+                position_length: view.position_length,
                 word_id: view.word_id,
                 unknown: view.is_unknown,
                 dependency: view
@@ -845,6 +876,7 @@ mod tests {
             assert_eq!(token.byte_start, view.byte_start);
             assert_eq!(token.byte_end, view.byte_end);
             assert_eq!(token.position, view.position);
+            assert_eq!(token.position_length, view.position_length);
             assert_eq!(token.word_id, view.word_id);
             assert_eq!(
                 token.flags & LINDERA_TOKEN_FLAG_UNKNOWN != 0,

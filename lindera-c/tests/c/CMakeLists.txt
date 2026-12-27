@@ -129,6 +129,7 @@ lindera_add_test(tokenize)
 lindera_add_test(modes)
 lindera_add_test(forms)
 lindera_add_test(pipeline)
+lindera_add_test(filters)
 lindera_add_test(metadata)
 lindera_add_test(build)
 lindera_add_test(training)
@@ -261,5 +262,26 @@ else()
 endif()
 if(LINDERA_SANITIZE)
     set_tests_properties(example.pipeline PROPERTIES
+        ENVIRONMENT "ASAN_OPTIONS=detect_leaks=1;UBSAN_OPTIONS=halt_on_error=1")
+endif()
+
+# lindera-c/examples/filters.c is the program of the section of the same page
+# on filters on their own: it applies filters without a builder, and in a
+# tokenizer. Its exit code and what it prints are two tests, as for the other
+# examples.
+add_executable(example_filters ../../examples/filters.c)
+target_link_libraries(example_filters PRIVATE lindera_shared)
+add_test(NAME example.filters
+    COMMAND ${LINDERA_TEST_LAUNCHER} $<TARGET_FILE:example_filters> embedded://ipadic)
+if(WIN32)
+    set_tests_properties(example.filters PROPERTIES
+        ENVIRONMENT_MODIFICATION "PATH=path_list_prepend:${LINDERA_PREFIX}/bin")
+else()
+    add_test(NAME example.filters.output COMMAND example_filters embedded://ipadic)
+    set_tests_properties(example.filters.output PROPERTIES PASS_REGULAR_EXPRESSION
+        "^The filters alone:\n株式会社\t0-3\t㍿\nリンデラ\t3-15\tリンデラ\n本\t18-21\t本\n読む\t24-30\t読ん\nThe filters in a tokenizer:\n株式会社\t0-3\t㍿\nリンデラ\t3-15\tリンデラ\n本\t18-21\t本\n読む\t24-30\t読ん\n$")
+endif()
+if(LINDERA_SANITIZE)
+    set_tests_properties(example.filters PROPERTIES
         ENVIRONMENT "ASAN_OPTIONS=detect_leaks=1;UBSAN_OPTIONS=halt_on_error=1")
 endif()

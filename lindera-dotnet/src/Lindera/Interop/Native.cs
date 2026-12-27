@@ -18,7 +18,7 @@ internal static unsafe partial class Native
     internal const string Library = "lindera";
 
     /// <summary>The interface of the C API this layer is written for (<c>LINDERA_ABI_VERSION</c>).</summary>
-    internal const uint AbiVersion = 1;
+    internal const uint AbiVersion = 2;
 
     /// <summary>The value of <c>LINDERA_NO_HEAD</c>: the head of the last bunsetsu of a sentence.</summary>
     internal const uint NoHead = uint.MaxValue;

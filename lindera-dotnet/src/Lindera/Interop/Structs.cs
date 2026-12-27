@@ -37,6 +37,7 @@ internal unsafe struct LinderaToken
     public nuint ByteStart;
     public nuint ByteEnd;
     public nuint Position;
+    public nuint PositionLength;
     public LinderaStr* Details;
     public nuint DetailsLen;
     public LinderaTokenDependency* Dependency;

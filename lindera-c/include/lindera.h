@@ -69,7 +69,17 @@
  * changes when a function is removed or changes its arguments, or when a
  * struct or a constant of the header changes.
  */
-#define LINDERA_ABI_VERSION 1
+#define LINDERA_ABI_VERSION 2
+
+/**
+ * A character filter on its own. `lindera_character_filter_new` makes one
+ * and `lindera_character_filter_free` frees it.
+ *
+ * A filter does not change after it is made: several threads may apply one
+ * filter at the same time, and one filter can be appended to several
+ * builders (`lindera_tokenizer_builder_append_character_filter_instance`).
+ */
+typedef struct LinderaCharacterFilter LinderaCharacterFilter;
 
 /**
  * The settings of the training of the chunker of a dependency model.
@@ -97,6 +107,14 @@ typedef struct LinderaError LinderaError;
  * `lindera_field_definition_free` frees it.
  */
 typedef struct LinderaFieldDefinition LinderaFieldDefinition;
+
+/**
+ * What a character filter made of a text, with the offsets of that text.
+ * `lindera_character_filter_apply` gives one and
+ * `lindera_filtered_text_free` frees it. It needs neither the filter nor the
+ * text it was made from.
+ */
+typedef struct LinderaFilteredText LinderaFilteredText;
 
 /**
  * The metadata of a dictionary: what its `metadata.json` holds.
@@ -138,7 +156,8 @@ typedef struct LinderaPenalty LinderaPenalty;
 
 /**
  * What owns the memory of one call that tokenizes (one text or a batch,
- * with details or surfaces alone, the best tokenization or the N best).
+ * with details or surfaces alone, the best tokenization or the N best) or
+ * that applies a token filter.
  * `lindera_result_free` frees it, and with it every array and string the
  * call gave.
  *
@@ -162,6 +181,16 @@ typedef struct LinderaResult LinderaResult;
  * `lindera_schema_free` frees it. A schema does not change once it is made.
  */
 typedef struct LinderaSchema LinderaSchema;
+
+/**
+ * A token filter on its own. `lindera_token_filter_new` makes one and
+ * `lindera_token_filter_free` frees it.
+ *
+ * A filter does not change after it is made: several threads may apply one
+ * filter at the same time, and one filter can be appended to several
+ * builders (`lindera_tokenizer_builder_append_token_filter_instance`).
+ */
+typedef struct LinderaTokenFilter LinderaTokenFilter;
 
 /**
  * A tokenizer. `lindera_tokenizer_builder_build` gives one and
@@ -211,8 +240,8 @@ typedef uint32_t LinderaStatus;
  *
  * One the library gives is lent: it is valid until the object it was read
  * from is freed, and `ptr` is null, with a `len` of 0, when there is no
- * string. One a caller passes (the texts of a batch) is read during the call
- * alone.
+ * string. One a caller passes (the texts of a batch, the strings of a token)
+ * is read during the call alone.
  */
 typedef struct LinderaStr {
     /**
@@ -282,8 +311,12 @@ typedef struct LinderaTokenDependency {
 } LinderaTokenDependency;
 
 /**
- * A token. Its pointers are into the result it was read from, and are valid
- * until that result is freed.
+ * A token.
+ *
+ * The pointers of one the library gives are into the result it was read
+ * from, and are valid until that result is freed. A program can also fill
+ * one, or change a copy of one, for `lindera_token_filter_apply`, which
+ * reads what it points to during the call alone.
  */
 typedef struct LinderaToken {
     /**
@@ -302,6 +335,11 @@ typedef struct LinderaToken {
      * The position of the token among the tokens, from 0.
      */
     size_t position;
+    /**
+     * The number of positions the token spans: 1, or more for a token that a
+     * token filter made of several. Never 0.
+     */
+    size_t position_length;
     /**
      * The details: the fields of the word in the dictionary (the part of
      * speech, the reading and so on), `details_len` of them.
@@ -572,6 +610,94 @@ typedef struct LinderaNbestBatch {
 #ifdef __cplusplus
 extern "C" {
 #endif // __cplusplus
+
+/**
+ * Makes a character filter, and stores it in `out`. `kind` (`kind_len`
+ * bytes of UTF-8) is the name of the filter, for example
+ * `unicode_normalize`, and `args_json` (`args_json_len` bytes) its arguments
+ * as a JSON object, for example `{"kind":"nfkc"}`; an empty text is no
+ * arguments.
+ *
+ * Fails when the name is not that of a character filter, and when the filter
+ * does not take the arguments.
+ *
+ * # Safety
+ *
+ * `kind` and `args_json` are null with a length of 0, or point to that many
+ * readable bytes. `out` and `error` are null or pointers the function may
+ * write a pointer through.
+ */
+LinderaStatus lindera_character_filter_new(const uint8_t *kind,
+                                           size_t kind_len,
+                                           const uint8_t *args_json,
+                                           size_t args_json_len,
+                                           struct LinderaCharacterFilter **out,
+                                           struct LinderaError **error);
+
+/**
+ * Frees a character filter. Null does nothing. The texts it gave and the
+ * builders it was appended to do not need it.
+ *
+ * # Safety
+ *
+ * `filter` is null or a character filter a function of this library gave,
+ * which was not freed before and which no other call is using.
+ */
+void lindera_character_filter_free(struct LinderaCharacterFilter *filter);
+
+/**
+ * Applies a character filter to `text` (`text_len` bytes of UTF-8), and
+ * stores the filtered text in `out`, which the caller frees with
+ * `lindera_filtered_text_free`.
+ *
+ * # Safety
+ *
+ * `filter` is null or a character filter that was not freed. `text` is null
+ * with a `text_len` of 0, or points to `text_len` readable bytes. `out` and
+ * `error` are null or pointers the function may write a pointer through.
+ */
+LinderaStatus lindera_character_filter_apply(const struct LinderaCharacterFilter *filter,
+                                             const uint8_t *text,
+                                             size_t text_len,
+                                             struct LinderaFilteredText **out,
+                                             struct LinderaError **error);
+
+/**
+ * The filtered text. It is valid until the object is freed. For null it is
+ * no string.
+ *
+ * # Safety
+ *
+ * `filtered_text` is null or a filtered text that was not freed.
+ */
+struct LinderaStr lindera_filtered_text_text(const struct LinderaFilteredText *filtered_text);
+
+/**
+ * Where an offset of the filtered text is in the text before the filter, as
+ * a tokenizer with the filter corrects the offsets of its tokens. Both are
+ * in bytes, as `byte_start` and `byte_end` of a token are.
+ *
+ * `offset` is an offset in the filtered text; one past the end is taken as
+ * the end. After several character filters, correct an offset with the text
+ * of the last one first. For null it is 0.
+ *
+ * # Safety
+ *
+ * `filtered_text` is null or a filtered text that was not freed.
+ */
+size_t lindera_filtered_text_correct_offset(const struct LinderaFilteredText *filtered_text,
+                                            size_t offset);
+
+/**
+ * Frees a filtered text, and with it the string that was read from it. Null
+ * does nothing.
+ *
+ * # Safety
+ *
+ * `filtered_text` is null or a filtered text a function of this library
+ * gave, which was not freed before and which no other call is using.
+ */
+void lindera_filtered_text_free(struct LinderaFilteredText *filtered_text);
 
 /**
  * Makes the settings of the training of a chunker, with the default values
@@ -2119,6 +2245,78 @@ struct LinderaStr lindera_field_definition_description(const struct LinderaField
 const char *lindera_field_type_name(LinderaFieldType field_type);
 
 /**
+ * Makes a token filter, and stores it in `out`. `kind` (`kind_len` bytes of
+ * UTF-8) is the name of the filter, for example `japanese_stop_tags`, and
+ * `args_json` (`args_json_len` bytes) its arguments as a JSON object, for
+ * example `{"tags":["助動詞"]}`; an empty text is no arguments.
+ *
+ * Fails when the name is not that of a token filter, when the filter does
+ * not take the arguments, and when a file they name cannot be read.
+ *
+ * # Safety
+ *
+ * `kind` and `args_json` are null with a length of 0, or point to that many
+ * readable bytes. `out` and `error` are null or pointers the function may
+ * write a pointer through.
+ */
+LinderaStatus lindera_token_filter_new(const uint8_t *kind,
+                                       size_t kind_len,
+                                       const uint8_t *args_json,
+                                       size_t args_json_len,
+                                       struct LinderaTokenFilter **out,
+                                       struct LinderaError **error);
+
+/**
+ * Frees a token filter. Null does nothing. The results it gave and the
+ * builders it was appended to do not need it.
+ *
+ * # Safety
+ *
+ * `filter` is null or a token filter a function of this library gave, which
+ * was not freed before and which no other call is using.
+ */
+void lindera_token_filter_free(struct LinderaTokenFilter *filter);
+
+/**
+ * Applies a token filter to `tokens_len` tokens, in the order of the text:
+ * those of a result, or tokens a program filled itself.
+ *
+ * The tokens and what they point to are read during the call and are not
+ * changed. `dictionary` is the dictionary the tokens are from: the filters
+ * read its name and its schema, which names the details. The details of the
+ * tokens are taken as they are, and a word is never looked up again.
+ *
+ * On success it stores a result in `out_result` and fills `out_tokens` with
+ * the filtered tokens, as `lindera_tokenizer_tokenize` does. The result has
+ * copies of all it gives: the tokens passed in, and the result they are
+ * from, can be freed before it. `out_result` must not be the variable that
+ * holds that result, which could not be freed any more.
+ *
+ * Fails with `LINDERA_STATUS_INVALID_ARGUMENT` when a token cannot be one:
+ * `byte_end` is less than `byte_start`, `position_length` is 0, a string is
+ * not UTF-8, or `flags` or the role of the dependency has another value than
+ * the constants of this header. On a failure, `*out_result` is null and
+ * `out_tokens->len` is 0.
+ *
+ * # Safety
+ *
+ * `filter` is null or a token filter that was not freed. `tokens` is null
+ * with a `tokens_len` of 0, or points to `tokens_len` readable tokens; the
+ * strings of each, and its `details`, are null with a length of 0 or point
+ * to that much readable memory, and its `dependency` is null or points to a
+ * readable dependency. `dictionary` is null or a dictionary that was not
+ * freed. `out_result`, `out_tokens` and `error` are null or pointers the
+ * function may write through.
+ */
+LinderaStatus lindera_token_filter_apply(const struct LinderaTokenFilter *filter,
+                                         const struct LinderaToken *tokens,
+                                         size_t tokens_len,
+                                         const struct LinderaDictionary *dictionary,
+                                         struct LinderaResult **out_result,
+                                         struct LinderaTokens *out_tokens,
+                                         struct LinderaError **error);
+
+/**
  * Makes a builder with the default settings, and stores it in `out`.
  *
  * # Safety
@@ -2172,6 +2370,22 @@ LinderaStatus lindera_tokenizer_builder_set_dictionary(struct LinderaTokenizerBu
                                                        const uint8_t *uri,
                                                        size_t uri_len,
                                                        struct LinderaError **error);
+
+/**
+ * Sets a dictionary that is loaded, in place of the one set before, of
+ * either kind. The builder and its tokenizers share the data of the
+ * dictionary, which is not loaded again: the caller still frees
+ * `dictionary`, before or after them.
+ *
+ * # Safety
+ *
+ * `builder` is null or a builder that was not freed. `dictionary` is null or
+ * a dictionary that was not freed. `error` is null or a pointer the function
+ * may write a pointer through.
+ */
+LinderaStatus lindera_tokenizer_builder_set_dictionary_instance(struct LinderaTokenizerBuilder *builder,
+                                                                const struct LinderaDictionary *dictionary,
+                                                                struct LinderaError **error);
 
 /**
  * Sets whether whitespace tokens are in the output. Kept whitespace also
@@ -2271,6 +2485,22 @@ LinderaStatus lindera_tokenizer_builder_append_character_filter(struct LinderaTo
                                                                 struct LinderaError **error);
 
 /**
+ * Appends a character filter that `lindera_character_filter_new` made. It
+ * runs where it was appended, before or after the filters appended by their
+ * names. The builder does not need `filter` afterwards: the caller still
+ * frees it, and can append it to other builders.
+ *
+ * # Safety
+ *
+ * `builder` is null or a builder that was not freed. `filter` is null or a
+ * character filter that was not freed. `error` is null or a pointer the
+ * function may write a pointer through.
+ */
+LinderaStatus lindera_tokenizer_builder_append_character_filter_instance(struct LinderaTokenizerBuilder *builder,
+                                                                         const struct LinderaCharacterFilter *filter,
+                                                                         struct LinderaError **error);
+
+/**
  * Appends a token filter. `kind` (`kind_len` bytes of UTF-8) is the name of
  * the filter, for example `lowercase`, and `args_json` (`args_json_len`
  * bytes) its arguments as a JSON object, for example `{"min":2}` for
@@ -2290,6 +2520,22 @@ LinderaStatus lindera_tokenizer_builder_append_token_filter(struct LinderaTokeni
                                                             const uint8_t *args_json,
                                                             size_t args_json_len,
                                                             struct LinderaError **error);
+
+/**
+ * Appends a token filter that `lindera_token_filter_new` made. It runs
+ * where it was appended, before or after the filters appended by their
+ * names. The builder does not need `filter` afterwards: the caller still
+ * frees it, and can append it to other builders.
+ *
+ * # Safety
+ *
+ * `builder` is null or a builder that was not freed. `filter` is null or a
+ * token filter that was not freed. `error` is null or a pointer the
+ * function may write a pointer through.
+ */
+LinderaStatus lindera_tokenizer_builder_append_token_filter_instance(struct LinderaTokenizerBuilder *builder,
+                                                                     const struct LinderaTokenFilter *filter,
+                                                                     struct LinderaError **error);
 
 /**
  * Sets the mode, of which the builder takes a copy: the normal mode, or the
@@ -2321,6 +2567,22 @@ LinderaStatus lindera_tokenizer_builder_set_user_dictionary(struct LinderaTokeni
                                                             const uint8_t *uri,
                                                             size_t uri_len,
                                                             struct LinderaError **error);
+
+/**
+ * Sets a user dictionary that is loaded, in place of the one set before, of
+ * either kind. It is one that was loaded for the dictionary of the builder.
+ * The builder takes a copy: the caller still frees `user_dictionary`, before
+ * or after the builder and its tokenizers.
+ *
+ * # Safety
+ *
+ * `builder` is null or a builder that was not freed. `user_dictionary` is
+ * null or a user dictionary that was not freed. `error` is null or a pointer
+ * the function may write a pointer through.
+ */
+LinderaStatus lindera_tokenizer_builder_set_user_dictionary_instance(struct LinderaTokenizerBuilder *builder,
+                                                                     const struct LinderaUserDictionary *user_dictionary,
+                                                                     struct LinderaError **error);
 
 /**
  * Sets the left-space penalty (Korean), from JSON text (`json_len` bytes of

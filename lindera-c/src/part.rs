@@ -29,6 +29,8 @@ pub(crate) struct PartToken {
     pub(crate) byte_end: usize,
     /// The position of the token among the tokens.
     pub(crate) position: usize,
+    /// The number of positions the token spans.
+    pub(crate) position_length: usize,
     /// The number of details, which follow the surface.
     pub(crate) details_len: usize,
     /// The ID of the word in the dictionary.
@@ -48,6 +50,8 @@ pub(crate) struct NewToken {
     pub(crate) byte_end: usize,
     /// The position of the token among the tokens.
     pub(crate) position: usize,
+    /// The number of positions the token spans.
+    pub(crate) position_length: usize,
     /// The ID of the word in the dictionary.
     pub(crate) word_id: u32,
     /// Whether the word is unknown to the dictionary.
@@ -146,6 +150,7 @@ impl TokensPart {
             byte_start: token.byte_start,
             byte_end: token.byte_end,
             position: token.position,
+            position_length: token.position_length,
             details_len: self.detail_lens.len() - first_detail,
             word_id: token.word_id,
             flags: if token.unknown {
@@ -181,6 +186,7 @@ impl TokensPart {
                 byte_start: token.byte_start,
                 byte_end: token.byte_end,
                 position: token.position,
+                position_length: token.position_length,
                 word_id: token.word_id.id(),
                 unknown: token.word_id.is_unknown(),
                 dependency: token.dependency().map(dependency_of),
@@ -390,6 +396,7 @@ mod tests {
             byte_start: 0,
             byte_end: 6,
             position: 0,
+            position_length: 1,
             word_id: 7,
             unknown: true,
             dependency: None,

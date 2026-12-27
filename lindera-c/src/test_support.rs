@@ -1,5 +1,5 @@
-//! What the unit tests of the schema, of the metadata and of the builds
-//! share: reading what the library lends, and the error of a call.
+//! What the unit tests of the schema, of the metadata, of the builds and of
+//! the filters share: reading what the library lends, and the error of a call.
 
 use crate::error::{
     LINDERA_STATUS_OK, LinderaError, LinderaStatus, lindera_error_free, lindera_error_message,

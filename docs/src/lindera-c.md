@@ -8,7 +8,7 @@ Lindera C is a C API for the Lindera morphological analysis engine: a header (`l
 ## Features
 
 - **Multi-language support**: Tokenize Japanese (IPADIC, IPADIC NEologd, UniDic, JUMAN, SudachiDict), Korean (ko-dic), and Chinese (CC-CEDICT, Jieba) text
-- **Text processing pipeline**: Compose character filters and token filters, with their arguments as JSON
+- **Text processing pipeline**: Compose character filters and token filters, with their arguments as JSON, or apply them on their own
 - **Multiple tokenization modes**: Normal and decompose modes, with the penalty of decompose mode
 - **N-best tokenization**: Retrieve several tokenization candidates ranked by cost
 - **User dictionaries**: Extend a dictionary with the words of a CSV file
@@ -34,7 +34,7 @@ Every function follows the same rules, which the top of `lindera.h` repeats.
 
 ### Objects
 
-An object (a dictionary, a user dictionary, a metadata, a schema, the definition of a field, a mode, a penalty, a builder, a tokenizer, a result, the settings of a training, those of the training of a chunker or of a parser, an error) is an opaque struct behind a pointer. A function that returns such a pointer, or stores one through its `out` argument, makes an object, which the caller frees with `lindera_<type>_free`: `lindera_dictionary_load` and `lindera_tokenizer_builder_build` make one, and so does a function that gives a copy, such as `lindera_mode_penalty` or `lindera_dictionary_metadata`. Freeing `NULL` does nothing. No other function takes the ownership of an argument: what a program made, it frees, once.
+An object (a dictionary, a user dictionary, a metadata, a schema, the definition of a field, a mode, a penalty, a builder, a tokenizer, a character filter, a filtered text, a token filter, a result, the settings of a training, those of the training of a chunker or of a parser, an error) is an opaque struct behind a pointer. A function that returns such a pointer, or stores one through its `out` argument, makes an object, which the caller frees with `lindera_<type>_free`: `lindera_dictionary_load` and `lindera_tokenizer_builder_build` make one, and so does a function that gives a copy, such as `lindera_mode_penalty` or `lindera_dictionary_metadata`. Freeing `NULL` does nothing. No other function takes the ownership of an argument: what a program made, it frees, once.
 
 ### Errors
 
@@ -101,7 +101,7 @@ The library has the same functions in every build. `lindera_has_feature` tells w
 
 - [Installation](./lindera-c/installation.md) -- Building the library, and compiling a program with it
 - [Quick Start](./lindera-c/quickstart.md) -- A program that tokenizes
-- [Tokenizer API](./lindera-c/tokenizer_api.md) -- The dictionary, the builder, the tokenizer and the tokens
+- [Tokenizer API](./lindera-c/tokenizer_api.md) -- The dictionary, the builder, the tokenizer, the tokens and the filters
 - [Dictionary Management](./lindera-c/dictionary_management.md) -- Building dictionaries, the metadata and the schema
 - [Text Processing Pipeline](./lindera-c/text_processing_pipeline.md) -- Character filters and token filters
 - [Training](./lindera-c/training.md) -- Training a model and exporting a dictionary from it, and training a dependency model

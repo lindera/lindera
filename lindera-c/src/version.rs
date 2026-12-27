@@ -14,7 +14,7 @@ pub const LINDERA_VERSION_PATCH: u32 = 3;
 /// agrees with the header when `lindera_abi_version` returns this value. It
 /// changes when a function is removed or changes its arguments, or when a
 /// struct or a constant of the header changes.
-pub const LINDERA_ABI_VERSION: u32 = 1;
+pub const LINDERA_ABI_VERSION: u32 = 2;
 
 /// Reads a decimal number at compile time.
 ///
