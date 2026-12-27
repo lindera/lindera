@@ -15,9 +15,9 @@ public class FiltersTests
     // ── The shared cases ────────────────────────────────────────────────────
 
     /// <summary>The file of the cases, with the paths of this checkout.</summary>
-    private static readonly JsonElement Shared = JsonDocument.Parse(
+    private static readonly JsonElement Shared = JsonElement.Parse(
         File.ReadAllText(TestSupport.RepositoryFile("lindera-binding", "tests", "filter_cases.json"))
-            .Replace("$ROOT", TestSupport.RepositoryRoot.TrimEnd('/', '\\').Replace('\\', '/'), StringComparison.Ordinal)).RootElement;
+            .Replace("$ROOT", TestSupport.RepositoryRoot.TrimEnd('/', '\\').Replace('\\', '/'), StringComparison.Ordinal));
 
     /// <summary>The cases for IPADIC, by their names: those of ko-dic need a dictionary the library of the tests does not have.</summary>
     private static readonly Dictionary<string, JsonElement> CasesByName = Shared.GetProperty("cases").EnumerateArray()
@@ -207,7 +207,7 @@ public class FiltersTests
         { "a list", new List<string>(Tags) },
         { "a list of objects", new List<object?>(Tags) },
         { "a set", new HashSet<string>(Tags) },
-        { "an element of a JSON document", JsonDocument.Parse("""["助詞,係助詞"]""").RootElement },
+        { "an element of a JSON document", JsonElement.Parse("""["助詞,係助詞"]""") },
         { "a JSON node", JsonNode.Parse("""["助詞,係助詞"]""")! },
         { "an enumerable", Tags.Where(t => t.Length > 0) },
     };
@@ -236,7 +236,7 @@ public class FiltersTests
             ["objects"] = new Dictionary<string, object?> { ["c"] = new[] { 1, 2 } },
             ["frozen"] = new Dictionary<string, int> { ["d"] = 1 }.ToFrozenDictionary(),
             ["node"] = JsonNode.Parse("""{"e": ["f", 1.5, null, {"g": true}]}"""),
-            ["element"] = JsonDocument.Parse("""{"h": ["i", 2]}""").RootElement,
+            ["element"] = JsonElement.Parse("""{"h": ["i", 2]}"""),
         };
         JsonNode? expected = JsonNode.Parse(
             """
@@ -262,8 +262,8 @@ public class FiltersTests
         {
             new(), double.NaN, float.PositiveInfinity, DateTime.UnixEpoch, 'a', "\uD800", new[] { "\uDC00" }, default(JsonElement),
             new Dictionary<int, string> { [1] = "a" }, new Dictionary<string, string> { ["\uD800"] = "a" }, loop, list,
-            JsonDocument.Parse("""["\uD800"]""").RootElement, JsonNode.Parse("""["\uD800"]"""), JsonValue.Create("\uD800"), new JsonObject { ["\uD800"] = 1 },
-            JsonDocument.Parse(deep, new JsonDocumentOptions { MaxDepth = 200 }).RootElement,
+            JsonElement.Parse("""["\uD800"]"""), JsonNode.Parse("""["\uD800"]"""), JsonValue.Create("\uD800"), new JsonObject { ["\uD800"] = 1 },
+            JsonElement.Parse(deep, new JsonDocumentOptions { MaxDepth = 200 }),
             JsonNode.Parse(deep, documentOptions: new JsonDocumentOptions { MaxDepth = 200 }),
         })
         {
