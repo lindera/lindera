@@ -200,12 +200,15 @@ builder.setMode(Mode.decompose(new Penalty(undefined, 0)));
 builder.setMode(Mode.fromStr("decompose"));
 </code></pre>
 <h4 id="setdictionaryuri"><a class="header" href="#setdictionaryuri"><code>setDictionary(uri)</code></a></h4>
-<p>トークナイズに使用する辞書を設定します。<code>setDictionaryInstance()</code> で設定した辞書は、この辞書に置き換わります。</p>
+<p>トークナイズに使用する辞書を設定します。辞書の URI か、読み込んだ <code>Dictionary</code> を渡します。前に設定した辞書は置き換わります。</p>
 <ul>
-<li><strong>パラメータ</strong>: <code>uri</code> (string) -- 辞書の URI（例: <code>"embedded://ipadic"</code>）</li>
+<li><strong>パラメータ</strong>: <code>uri</code> (string | Dictionary) -- 辞書の URI（例: <code>"embedded://ipadic"</code>）か、<a href="#setdictionaryinstancedictionary"><code>setDictionaryInstance()</code></a> に渡すものと同じ辞書オブジェクト</li>
 <li><strong>戻り値</strong>: <code>TokenizerBuilder</code></li>
 </ul>
 <pre><code class="language-javascript">builder.setDictionary("embedded://ipadic");
+
+// 読み込んだ辞書
+builder.setDictionary(loadDictionary("embedded://ipadic"));
 </code></pre>
 <h4 id="setdictionaryinstancedictionary"><a class="header" href="#setdictionaryinstancedictionary"><code>setDictionaryInstance(dictionary)</code></a></h4>
 <p>読み込み済みの辞書インスタンスをトークナイズに設定します。
@@ -231,6 +234,12 @@ builder.setDictionaryInstance(dictionary);
 <p>読み込み済みのユーザー辞書インスタンスを設定します。<code>loadUserDictionaryFromBytesFor()</code> か <code>loadUserDictionaryFromBytes()</code>（CSV）、または <code>loadUserDictionaryBinFromBytes()</code>（ビルド済み <code>.bin</code>）でバイト列から読み込んでください。WebAssembly では URI ベースのユーザー辞書は使用できません。ユーザー辞書は、<code>setDictionary()</code> と <code>setDictionaryInstance()</code> のどちらで設定した辞書にも適用されます。</p>
 <ul>
 <li><strong>パラメータ</strong>: <code>userDictionary</code> (UserDictionary) -- 読み込み済みのユーザー辞書オブジェクト。渡したユーザー辞書はそのまま使えるので、同じものを複数のトークナイザーやビルダーに渡せます。</li>
+<li><strong>戻り値</strong>: <code>TokenizerBuilder</code></li>
+</ul>
+<h4 id="setuserdictionaryuserdictionary"><a class="header" href="#setuserdictionaryuserdictionary"><code>setUserDictionary(userDictionary)</code></a></h4>
+<p><code>setUserDictionaryInstance()</code> と同じです。ほかのバインディングでのメソッドの名前に合わせてあります。ほかのバインディングは URI も受け取りますが、ここで文字列を渡すと、ユーザー辞書を読み込む関数の名前を示すエラーを投げます。</p>
+<ul>
+<li><strong>パラメータ</strong>: <code>userDictionary</code> (UserDictionary) -- <code>setUserDictionaryInstance()</code> と同じ</li>
 <li><strong>戻り値</strong>: <code>TokenizerBuilder</code></li>
 </ul>
 <h4 id="setkeepwhitespacekeep"><a class="header" href="#setkeepwhitespacekeep"><code>setKeepWhitespace(keep)</code></a></h4>
@@ -292,26 +301,29 @@ builder.setSpacePenalty({
 <p>[!NOTE]
 v6.1.0 から、ko-dic では mecab-ko と同じく左側空白ペナルティがデフォルトで適用されます。たとえば <code>검색 이 잘 된다</code> の <code>이</code> は感動詞 <code>IC</code> と解析されます（ペナルティがなければ主格助詞 <code>JKS</code>）。オフにするには <code>builder.setSpacePenalty(false)</code> を呼び出してください。ルールを同梱しているのは Lindera 6.1.0 以降でビルドした ko-dic だけです。v6.0.0 リリースの ko-dic ではペナルティはオフのままで、辞書を再ビルドするまで <code>true</code> はエラーになります。詳しくは <a href="../lindera/segmenter.html#%E5%B7%A6%E5%81%B4%E7%A9%BA%E7%99%BD%E3%83%9A%E3%83%8A%E3%83%AB%E3%83%86%E3%82%A3%E9%9F%93%E5%9B%BD%E8%AA%9E">Segmenter</a> を参照してください。</p>
 </blockquote>
-<h4 id="appendcharacterfiltername-args"><a class="header" href="#appendcharacterfiltername-args"><code>appendCharacterFilter(name, args)</code></a></h4>
-<p>前処理パイプラインに文字フィルタを追加します。</p>
+<h4 id="appendcharacterfilterkind-args"><a class="header" href="#appendcharacterfilterkind-args"><code>appendCharacterFilter(kind, args?)</code></a></h4>
+<p>前処理パイプラインに文字フィルターを追加します。フィルターの名前と引数か、<a href="#characterfilter"><code>CharacterFilter</code></a> を渡します。</p>
 <ul>
 <li><strong>パラメータ</strong>:
 <ul>
-<li><code>name</code> (string) -- フィルタ名（例: <code>"unicode_normalize"</code>、<code>"japanese_iteration_mark"</code>）</li>
-<li><code>args</code> (object, 省略可) -- フィルタの設定</li>
+<li><code>kind</code> (string | CharacterFilter) -- フィルターの名前（例: <code>"unicode_normalize"</code>、<code>"japanese_iteration_mark"</code>）か、フィルターのオブジェクト。渡したオブジェクトはそのまま使えます</li>
+<li><code>args</code> (object, 省略可) -- フィルターの設定。名前で渡すときだけ指定できます</li>
 </ul>
 </li>
 <li><strong>戻り値</strong>: <code>TokenizerBuilder</code></li>
 </ul>
 <pre><code class="language-javascript">builder.appendCharacterFilter("unicode_normalize", { kind: "nfkc" });
+
+// 同じフィルターをオブジェクトで渡す
+builder.appendCharacterFilter(new CharacterFilter("unicode_normalize", { kind: "nfkc" }));
 </code></pre>
-<h4 id="appendtokenfiltername-args"><a class="header" href="#appendtokenfiltername-args"><code>appendTokenFilter(name, args)</code></a></h4>
-<p>後処理パイプラインにトークンフィルタを追加します。</p>
+<h4 id="appendtokenfilterkind-args"><a class="header" href="#appendtokenfilterkind-args"><code>appendTokenFilter(kind, args?)</code></a></h4>
+<p>後処理パイプラインにトークンフィルターを追加します。フィルターの名前と引数か、<a href="#tokenfilter"><code>TokenFilter</code></a> を渡します。</p>
 <ul>
 <li><strong>パラメータ</strong>:
 <ul>
-<li><code>name</code> (string) -- フィルタ名（例: <code>"japanese_stop_tags"</code>、<code>"lowercase"</code>）</li>
-<li><code>args</code> (object, 省略可) -- フィルタの設定</li>
+<li><code>kind</code> (string | TokenFilter) -- フィルターの名前（例: <code>"japanese_stop_tags"</code>、<code>"lowercase"</code>）か、フィルターのオブジェクト。渡したオブジェクトはそのまま使えます</li>
+<li><code>args</code> (object, 省略可) -- フィルターの設定。名前で渡すときだけ指定できます</li>
 </ul>
 </li>
 <li><strong>戻り値</strong>: <code>TokenizerBuilder</code></li>
@@ -319,7 +331,11 @@ v6.1.0 から、ko-dic では mecab-ko と同じく左側空白ペナルティ�
 <pre><code class="language-javascript">builder.appendTokenFilter("japanese_stop_tags", {
     tags: ["助詞,格助詞,一般", "助詞,係助詞", "助詞,連体化", "助動詞", "記号,句点", "記号,読点"]
 });
+
+// フィルターをオブジェクトで渡す
+builder.appendTokenFilter(new TokenFilter("lowercase"));
 </code></pre>
+<p>フィルターは、どちらの形で渡しても、追加した順に実行されます。名前で渡したフィルターは <code>build()</code> が作るので、名前や引数の誤りは <code>build()</code> のエラーになります。オブジェクトでは、オブジェクトを作るときのエラーになります。オブジェクトと一緒に <code>args</code> を渡すと、エラー文字列が投げられます。</p>
 <p><code>setSpacePenalty</code>、<code>appendCharacterFilter</code>、<code>appendTokenFilter</code> の引数は、配列、オブジェクト、<code>Map</code> の入れ子が 128 段までです。それより深い値や、自分自身を含む値を渡すと、エラー文字列が投げられます。</p>
 <h4 id="build"><a class="header" href="#build"><code>build()</code></a></h4>
 <p>設定済みの <code>Tokenizer</code> インスタンスをビルドして返します。辞書を <code>setDictionary()</code> と <code>setDictionaryInstance()</code> のどちらで設定しても、すべての設定が適用されます。ビルド後もビルダーはそのまま使えるため、同じ設定から複数のトークナイザーをビルドできます。</p>
@@ -412,6 +428,7 @@ const resultsWithThreshold = tokenizer.tokenizeNbest("すももももももも�
 <tr><td><code>byteStart</code></td><td><code>number</code></td><td>元テキストでの開始バイトオフセット</td></tr>
 <tr><td><code>byteEnd</code></td><td><code>number</code></td><td>元テキストでの終了バイトオフセット</td></tr>
 <tr><td><code>position</code></td><td><code>number</code></td><td>トークンの位置インデックス</td></tr>
+<tr><td><code>positionLength</code></td><td><code>number</code></td><td>トークンが占める位置の数。ふつうは 1 で、トークンフィルターが複数のトークンから作ったトークンでは 2 以上になる</td></tr>
 <tr><td><code>wordId</code></td><td><code>number</code></td><td>辞書内の単語 ID</td></tr>
 <tr><td><code>isUnknown</code></td><td><code>boolean</code></td><td>未知語かどうか</td></tr>
 <tr><td><code>details</code></td><td><code>string[]</code></td><td>形態素の詳細フィールド</td></tr>
@@ -461,7 +478,126 @@ for (const token of tokenizer.tokenize("彼は赤い花を見た。")) {
 た 3 null function
 。 3 null other
 </code></pre>
-<p>WebAssembly にはファイルシステムが無いので、モデルはバイト列で <code>appendDependencyFilter(model)</code> に渡します（snake_case の別名は <code>append_dependency_filter</code>）。ほかのバインディングは、<code>appendTokenFilter</code> にパスを渡します。<code>appendTokenFilter("japanese_dependency", ...)</code> は、このメソッドの名前を示すエラーで断ります。このメソッドは、<code>dependency</code> feature を付けたビルドにだけあります。フィルターを使わないトークンに <code>dependency</code> プロパティはありません。</p>
+<p>WebAssembly にはファイルシステムが無いので、モデルはパスではなくバイト列（<code>Uint8Array</code>）で渡します。<code>appendTokenFilter("japanese_dependency", { model })</code> は <code>appendDependencyFilter(model)</code>（snake_case の別名は <code>append_dependency_filter</code>）と同じ働きをし、<code>new TokenFilter("japanese_dependency", { model })</code> はフィルターを<a href="#tokenfilter">オブジェクト</a>として作ります。3 つともその場でモデルを読み込み、モデルでないバイト列にはエラー文字列を投げます。パスを渡すと、バイト列を渡すように伝えるエラーになります。このフィルターと <code>appendDependencyFilter</code> は、<code>dependency</code> feature を付けたビルドにだけあります。フィルターを使わないトークンに <code>dependency</code> プロパティはありません。</p>
+<h2 id="フィルターを単独で使う"><a class="header" href="#フィルターを単独で使う">フィルターを単独で使う</a></h2>
+<p>フィルターは、<a href="#characterfilter"><code>CharacterFilter</code></a> と <a href="#tokenfilter"><code>TokenFilter</code></a> のオブジェクトとしても作れます。名前と引数はビルダーのメソッドと同じで、ビルダーを使わずに適用できます。</p>
+<pre><code class="language-javascript">import { CharacterFilter, TokenFilter, Tokenizer, loadDictionary } from '@your-scope/lindera-wasm-ipadic';
+
+const dictionary = loadDictionary("embedded://ipadic");
+const normalize = new CharacterFilter("unicode_normalize", { kind: "nfkc" });
+const baseForm = new TokenFilter("japanese_base_form");
+const stopTags = new TokenFilter("japanese_stop_tags", {
+    tags: ["助詞,連体化", "助詞,格助詞,一般", "助動詞", "記号,句点"]
+});
+
+const text = "㍿リンデラの本を読んだ。";
+const filtered = normalize.apply(text);
+let tokens = new Tokenizer(dictionary).tokenize(filtered.text);
+tokens = baseForm.apply(tokens, dictionary);
+tokens = stopTags.apply(tokens, dictionary);
+
+const original = new TextEncoder().encode(text);
+for (const token of tokens) {
+    const start = filtered.correctOffset(token.byteStart);
+    const end = filtered.correctOffset(token.byteEnd);
+    const range = new TextDecoder().decode(original.subarray(start, end));
+    console.log(`${token.surface}\t${start}-${end}\t${range}`);
+}
+</code></pre>
+<pre><code class="language-text">株式会社	0-3	㍿
+リンデラ	3-15	リンデラ
+本	18-21	本
+読む	24-30	読ん
+</code></pre>
+<p>トークンの位置は <code>filtered.text</code> での位置です。<code>㍿</code> が <code>株式会社</code> に変わっているので、<code>correctOffset</code> で、フィルターを適用する前のテキストでの位置に直します。位置は、トークンフィルターを適用した後に直してください。文字フィルターが複数あるときは、最後に適用したものから順に直します。</p>
+<p>同じオブジェクトは、名前で指定するフィルターと並べて <code>TokenizerBuilder</code> に追加できます。トークナイザーは追加した順にフィルターを適用し、位置も直すので、上と同じトークンが、元のテキストでの位置で得られます。</p>
+<pre><code class="language-javascript">import { TokenizerBuilder } from '@your-scope/lindera-wasm-ipadic';
+
+const tokenizer = new TokenizerBuilder()
+    .setDictionary(dictionary)
+    .appendCharacterFilter(normalize)
+    .appendTokenFilter(baseForm)
+    .appendTokenFilter(stopTags)
+    .build();
+tokens = tokenizer.tokenize(text);
+</code></pre>
+<p>1 つのフィルターは、何度でも、複数のビルダーでも使えます。フィルターは別のスレッドに送れないので、Web Worker ごとに、トークナイザーと同じようにフィルターも作ってください。トークンは送れます。</p>
+<h2 id="characterfilter"><a class="header" href="#characterfilter">CharacterFilter</a></h2>
+<p>単独で使える文字フィルターです。作った後に変わらず、1 つのフィルターを、いくつのテキストにも、複数のビルダーでも使えます。</p>
+<h3 id="new-characterfilterkind-args"><a class="header" href="#new-characterfilterkind-args"><code>new CharacterFilter(kind, args?)</code></a></h3>
+<p>フィルターを名前と引数から作ります。どちらも <a href="#appendcharacterfilterkind-args"><code>appendCharacterFilter()</code></a> に渡すものと同じです。文字フィルターに無い名前や、そのフィルターが受け取らない引数では、エラー文字列が投げられます。</p>
+<h3 id="characterfilterapplytext"><a class="header" href="#characterfilterapplytext"><code>characterFilter.apply(text)</code></a></h3>
+<p>フィルターをテキストに適用し、<a href="#filteredtext"><code>FilteredText</code></a> を返します。</p>
+<ul>
+<li><strong>パラメータ</strong>: <code>text</code> (string) -- テキスト</li>
+<li><strong>戻り値</strong>: <code>FilteredText</code></li>
+</ul>
+<pre><code class="language-javascript">import { CharacterFilter } from 'lindera-wasm';
+
+const normalize = new CharacterFilter("unicode_normalize", { kind: "nfkc" });
+const { text, correctOffset } = normalize.apply("㍿の本");
+console.log(text);
+// 株式会社の本
+console.log(correctOffset(12));
+// 3
+</code></pre>
+<h2 id="filteredtext"><a class="header" href="#filteredtext">FilteredText</a></h2>
+<p>文字フィルターをテキストに適用した結果です。<a href="#token"><code>Token</code></a> と同じくプレーンなオブジェクトなので、Rust のヒープには何も残りません。</p>
+<div class="table-wrapper"><table><thead><tr><th>プロパティ</th><th>型</th><th>説明</th></tr></thead><tbody>
+<tr><td><code>text</code></td><td><code>string</code></td><td>フィルターを適用したテキスト</td></tr>
+<tr><td><code>correctOffset</code></td><td><code>(offset: number) =&gt; number</code></td><td>適用した後のテキストでの位置が、適用する前のテキストのどこに当たるかを返す</td></tr>
+</tbody></table>
+</div>
+<p>位置は、<code>Token</code> の <code>byteStart</code>・<code>byteEnd</code> と同じく、どちらも UTF-8 のバイト単位です。末尾より後ろの位置は、末尾として扱います。0 以上の整数でない値では、エラー文字列が投げられます。<code>correctOffset</code> は <code>this</code> を使わない関数なので、上の例のようにオブジェクトから取り出しても呼べます。</p>
+<p>上の例では、<code>株式会社</code> が適用後のテキストの 0〜12 バイト、<code>㍿</code> が適用前のテキストの 0〜3 バイトなので、位置 12 は 3 に直ります。</p>
+<p><code>correctOffset</code> は関数なので、<code>JSON.stringify</code> では <code>text</code> だけが残り、<code>structuredClone</code> は例外を投げます。トークンを別のスレッドに送るときは、送る前に位置を直してください。</p>
+<h2 id="tokenfilter"><a class="header" href="#tokenfilter">TokenFilter</a></h2>
+<p>単独で使えるトークンフィルターです。<code>CharacterFilter</code> と同じく、作った後に変わりません。</p>
+<h3 id="new-tokenfilterkind-args"><a class="header" href="#new-tokenfilterkind-args"><code>new TokenFilter(kind, args?)</code></a></h3>
+<p>フィルターを名前と引数から作ります。どちらも <a href="#appendtokenfilterkind-args"><code>appendTokenFilter()</code></a> に渡すものと同じです。投げるエラーは <code>CharacterFilter</code> と同じです。<code>japanese_dependency</code> の <code>model</code> は <code>Uint8Array</code> で渡します（<a href="#tokendependency">TokenDependency</a> を参照）。</p>
+<h3 id="tokenfilterapplytokens-dictionary"><a class="header" href="#tokenfilterapplytokens-dictionary"><code>tokenFilter.apply(tokens, dictionary)</code></a></h3>
+<p>フィルターをテキストのトークンに適用し、適用した後のトークンを返します。渡したトークンは変わりません。</p>
+<ul>
+<li><strong>パラメータ</strong>:
+<ul>
+<li><code>tokens</code> (TokenInit[]) -- テキストの順に並べたトークン。トークナイザーが作ったものでも、プログラムが作ったものでもかまいません</li>
+<li><code>dictionary</code> (Dictionary) -- トークンの辞書。フィルターは、詳細情報の欄の名前を決めるスキーマと、辞書の名前を読みます。単語は引きません</li>
+</ul>
+</li>
+<li><strong>戻り値</strong>: <code>Token[]</code></li>
+</ul>
+<pre><code class="language-javascript">import { TokenFilter, Tokenizer, loadDictionary } from '@your-scope/lindera-wasm-ipadic';
+
+const dictionary = loadDictionary("embedded://ipadic");
+const stopTags = new TokenFilter("japanese_stop_tags", { tags: ["助詞,係助詞"] });
+
+const tokens = new Tokenizer(dictionary).tokenize("彼は本を読んだ。");
+console.log(stopTags.apply(tokens, dictionary).map((token) =&gt; token.surface));
+// [ '彼', '本', 'を', '読ん', 'だ', '。' ]
+</code></pre>
+<p>終了が開始より前のトークンと、<code>positionLength</code> が 0 のトークンでは、エラー文字列が投げられます。プロパティの値が誤っているときのエラーは、<code>tokens[1].byteStart must be an integer between 0 and 4294967295, got -1</code> のように、誤りのある場所を示します。</p>
+<h3 id="tokeninit"><a class="header" href="#tokeninit"><code>TokenInit</code></a></h3>
+<p>プログラムが <code>apply</code> に渡すトークンです。<a href="#token"><code>Token</code></a> と同じプロパティを持つプレーンなオブジェクトで、省けないのは <code>surface</code>、<code>byteStart</code>、<code>byteEnd</code>、<code>position</code> だけです。<code>Token</code> はすべて <code>TokenInit</code> として渡せます。</p>
+<div class="table-wrapper"><table><thead><tr><th>プロパティ</th><th>省いたとき、または <code>undefined</code> のとき</th></tr></thead><tbody>
+<tr><td><code>positionLength</code></td><td><code>1</code></td></tr>
+<tr><td><code>wordId</code></td><td><code>0</code></td></tr>
+<tr><td><code>isUnknown</code></td><td><code>false</code></td></tr>
+<tr><td><code>details</code></td><td><code>[]</code></td></tr>
+<tr><td><code>dependency</code></td><td>係り受けの無いトークンになる</td></tr>
+</tbody></table>
+</div>
+<pre><code class="language-javascript">import { TokenFilter, loadDictionary } from '@your-scope/lindera-wasm-ipadic';
+
+const tokens = [
+    { surface: "TOKYO", byteStart: 0, byteEnd: 5, position: 0 },
+    { surface: "東京", byteStart: 5, byteEnd: 11, position: 1, details: ["名詞", "固有名詞"] },
+];
+const lowercase = new TokenFilter("lowercase");
+const filtered = lowercase.apply(tokens, loadDictionary("embedded://ipadic"));
+console.log(filtered.map((token) =&gt; token.surface));
+// [ 'tokyo', '東京' ]
+</code></pre>
+<p>TypeScript の宣言では、<code>Token</code>、<code>TokenDependency</code>、<code>TokenInit</code>、<code>FilteredText</code> が interface です。</p>
 <h2 id="ヘルパー関数"><a class="header" href="#ヘルパー関数">ヘルパー関数</a></h2>
 <blockquote>
 <p>[!NOTE]
@@ -605,12 +741,14 @@ console.log(error.toString()); // "message"
 <tr><td><code>setDictionary()</code></td><td><code>set_dictionary()</code></td></tr>
 <tr><td><code>setDictionaryInstance()</code></td><td><code>set_dictionary_instance()</code></td></tr>
 <tr><td><code>setUserDictionaryInstance()</code></td><td><code>set_user_dictionary_instance()</code></td></tr>
+<tr><td><code>setUserDictionary()</code></td><td><code>set_user_dictionary()</code></td></tr>
 <tr><td><code>setKeepWhitespace()</code></td><td><code>set_keep_whitespace()</code></td></tr>
 <tr><td><code>setSkipWhitespace()</code></td><td><code>set_skip_whitespace()</code></td></tr>
 <tr><td><code>setBreakCharacters()</code></td><td><code>set_break_characters()</code></td></tr>
 <tr><td><code>setSpacePenalty()</code></td><td><code>set_space_penalty()</code></td></tr>
 <tr><td><code>appendCharacterFilter()</code></td><td><code>append_character_filter()</code></td></tr>
 <tr><td><code>appendTokenFilter()</code></td><td><code>append_token_filter()</code></td></tr>
+<tr><td><code>appendDependencyFilter()</code></td><td><code>append_dependency_filter()</code></td></tr>
 <tr><td><code>tokenizeSurfaces()</code></td><td><code>tokenize_surfaces()</code></td></tr>
 <tr><td><code>tokenizeNbest()</code></td><td><code>tokenize_nbest()</code></td></tr>
 <tr><td><code>tokenizeBatch()</code></td><td><code>tokenize_batch()</code></td></tr>
@@ -623,7 +761,7 @@ console.log(error.toString()); // "message"
 <tr><td><code>loadUserDictionaryBinFromBytes()</code></td><td><code>load_user_dictionary_bin_from_bytes()</code></td></tr>
 </tbody></table>
 </div>
-<p><code>Mode</code> のメソッド（<code>fromStr()</code>、<code>isNormal()</code>、<code>isDecompose()</code>）には snake_case のエイリアスはありません。</p>
+<p><code>Mode</code> のメソッド（<code>fromStr()</code>、<code>isNormal()</code>、<code>isDecompose()</code>）には snake_case のエイリアスはありません。フィルターのオブジェクト、<code>FilteredText</code>、トークンの名前にもありません。</p>
 
                     </main>
 

@@ -201,12 +201,15 @@ builder.setMode(Mode.decompose(new Penalty(undefined, 0)));
 builder.setMode(Mode.fromStr("decompose"));
 </code></pre>
 <h4 id="setdictionaryuri"><a class="header" href="#setdictionaryuri"><code>setDictionary(uri)</code></a></h4>
-<p>Sets the dictionary to use for tokenization. It replaces a dictionary set with <code>setDictionaryInstance()</code>.</p>
+<p>Sets the dictionary to use for tokenization: its URI, or a loaded <code>Dictionary</code>. It takes the place of the one set before.</p>
 <ul>
-<li><strong>Parameters</strong>: <code>uri</code> (string) -- Dictionary URI (e.g., <code>"embedded://ipadic"</code>)</li>
+<li><strong>Parameters</strong>: <code>uri</code> (string | Dictionary) -- Dictionary URI (e.g., <code>"embedded://ipadic"</code>), or a dictionary object as <a href="#setdictionaryinstancedictionary"><code>setDictionaryInstance()</code></a> takes it</li>
 <li><strong>Returns</strong>: <code>TokenizerBuilder</code></li>
 </ul>
 <pre><code class="language-javascript">builder.setDictionary("embedded://ipadic");
+
+// A loaded dictionary
+builder.setDictionary(loadDictionary("embedded://ipadic"));
 </code></pre>
 <h4 id="setdictionaryinstancedictionary"><a class="header" href="#setdictionaryinstancedictionary"><code>setDictionaryInstance(dictionary)</code></a></h4>
 <p>Sets a pre-loaded dictionary instance for tokenization.
@@ -231,6 +234,12 @@ builder.setDictionaryInstance(dictionary);
 <p>Sets a pre-loaded user dictionary instance. Load one from bytes with <code>loadUserDictionaryFromBytesFor()</code> or <code>loadUserDictionaryFromBytes()</code> (CSV) or <code>loadUserDictionaryBinFromBytes()</code> (prebuilt <code>.bin</code>); URI-based user dictionaries are not available on WebAssembly. The user dictionary applies to a dictionary set with either <code>setDictionary()</code> or <code>setDictionaryInstance()</code>.</p>
 <ul>
 <li><strong>Parameters</strong>: <code>userDictionary</code> (UserDictionary) -- A loaded user dictionary object. It stays usable, so the same one can be passed to several tokenizers and builders.</li>
+<li><strong>Returns</strong>: <code>TokenizerBuilder</code></li>
+</ul>
+<h4 id="setuserdictionaryuserdictionary"><a class="header" href="#setuserdictionaryuserdictionary"><code>setUserDictionary(userDictionary)</code></a></h4>
+<p>The same as <code>setUserDictionaryInstance()</code>, by the name the method has in the other bindings. Those take a URI too. Here a string throws an error that names the functions which load a user dictionary.</p>
+<ul>
+<li><strong>Parameters</strong>: <code>userDictionary</code> (UserDictionary) -- As <code>setUserDictionaryInstance()</code></li>
 <li><strong>Returns</strong>: <code>TokenizerBuilder</code></li>
 </ul>
 <h4 id="setkeepwhitespacekeep"><a class="header" href="#setkeepwhitespacekeep"><code>setKeepWhitespace(keep)</code></a></h4>
@@ -292,26 +301,29 @@ builder.setSpacePenalty({
 <p>[!NOTE]
 Since v6.1.0, ko-dic applies the left-space penalty by default, as mecab-ko does. For example, <code>검색 이 잘 된다</code> reads <code>이</code> as the interjection <code>IC</code>; without the penalty, as the subject particle <code>JKS</code>. Call <code>builder.setSpacePenalty(false)</code> to turn it off. Only a ko-dic built by Lindera 6.1.0 or later ships the rules; with a ko-dic from the v6.0.0 release the penalty stays off and <code>true</code> fails until the dictionary is rebuilt. See <a href="../lindera/segmenter.html#left-space-penalty-korean">Segmenter</a> for details.</p>
 </blockquote>
-<h4 id="appendcharacterfiltername-args"><a class="header" href="#appendcharacterfiltername-args"><code>appendCharacterFilter(name, args)</code></a></h4>
-<p>Appends a character filter to the preprocessing pipeline.</p>
+<h4 id="appendcharacterfilterkind-args"><a class="header" href="#appendcharacterfilterkind-args"><code>appendCharacterFilter(kind, args?)</code></a></h4>
+<p>Appends a character filter to the preprocessing pipeline: its name with its arguments, or a <a href="#characterfilter"><code>CharacterFilter</code></a>.</p>
 <ul>
 <li><strong>Parameters</strong>:
 <ul>
-<li><code>name</code> (string) -- Filter name (e.g., <code>"unicode_normalize"</code>, <code>"japanese_iteration_mark"</code>)</li>
-<li><code>args</code> (object, optional) -- Filter configuration</li>
+<li><code>kind</code> (string | CharacterFilter) -- Filter name (e.g., <code>"unicode_normalize"</code>, <code>"japanese_iteration_mark"</code>), or a filter object, which stays usable</li>
+<li><code>args</code> (object, optional) -- Filter configuration, only with a name</li>
 </ul>
 </li>
 <li><strong>Returns</strong>: <code>TokenizerBuilder</code></li>
 </ul>
 <pre><code class="language-javascript">builder.appendCharacterFilter("unicode_normalize", { kind: "nfkc" });
+
+// The same filter as an object
+builder.appendCharacterFilter(new CharacterFilter("unicode_normalize", { kind: "nfkc" }));
 </code></pre>
-<h4 id="appendtokenfiltername-args"><a class="header" href="#appendtokenfiltername-args"><code>appendTokenFilter(name, args)</code></a></h4>
-<p>Appends a token filter to the postprocessing pipeline.</p>
+<h4 id="appendtokenfilterkind-args"><a class="header" href="#appendtokenfilterkind-args"><code>appendTokenFilter(kind, args?)</code></a></h4>
+<p>Appends a token filter to the postprocessing pipeline: its name with its arguments, or a <a href="#tokenfilter"><code>TokenFilter</code></a>.</p>
 <ul>
 <li><strong>Parameters</strong>:
 <ul>
-<li><code>name</code> (string) -- Filter name (e.g., <code>"japanese_stop_tags"</code>, <code>"lowercase"</code>)</li>
-<li><code>args</code> (object, optional) -- Filter configuration</li>
+<li><code>kind</code> (string | TokenFilter) -- Filter name (e.g., <code>"japanese_stop_tags"</code>, <code>"lowercase"</code>), or a filter object, which stays usable</li>
+<li><code>args</code> (object, optional) -- Filter configuration, only with a name</li>
 </ul>
 </li>
 <li><strong>Returns</strong>: <code>TokenizerBuilder</code></li>
@@ -319,7 +331,11 @@ Since v6.1.0, ko-dic applies the left-space penalty by default, as mecab-ko does
 <pre><code class="language-javascript">builder.appendTokenFilter("japanese_stop_tags", {
     tags: ["助詞,格助詞,一般", "助詞,係助詞", "助詞,連体化", "助動詞", "記号,句点", "記号,読点"]
 });
+
+// A filter as an object
+builder.appendTokenFilter(new TokenFilter("lowercase"));
 </code></pre>
+<p>The filters run in the order they were appended, whichever way each was given. A filter given by its name is made by <code>build()</code>, which throws the error of a wrong name or wrong arguments; an object threw it when it was made. <code>args</code> next to an object throws an error string.</p>
 <p>The arguments of <code>setSpacePenalty</code>, <code>appendCharacterFilter</code> and <code>appendTokenFilter</code> may nest arrays, objects and <code>Map</code>s at most 128 levels deep. A deeper value, or one that contains itself, throws an error string.</p>
 <h4 id="build"><a class="header" href="#build"><code>build()</code></a></h4>
 <p>Builds and returns a configured <code>Tokenizer</code> instance. Every setting applies
@@ -415,6 +431,7 @@ const resultsWithThreshold = tokenizer.tokenizeNbest("すももももももも�
 <tr><td><code>byteStart</code></td><td><code>number</code></td><td>Start byte offset in the original text</td></tr>
 <tr><td><code>byteEnd</code></td><td><code>number</code></td><td>End byte offset in the original text</td></tr>
 <tr><td><code>position</code></td><td><code>number</code></td><td>Position index of the token</td></tr>
+<tr><td><code>positionLength</code></td><td><code>number</code></td><td>Number of positions the token spans: 1, or more for a token that a token filter made of several</td></tr>
 <tr><td><code>wordId</code></td><td><code>number</code></td><td>Word ID in the dictionary</td></tr>
 <tr><td><code>isUnknown</code></td><td><code>boolean</code></td><td>Whether the token is an unknown word</td></tr>
 <tr><td><code>details</code></td><td><code>string[]</code></td><td>Morphological detail fields</td></tr>
@@ -464,7 +481,126 @@ for (const token of tokenizer.tokenize("彼は赤い花を見た。")) {
 た 3 null function
 。 3 null other
 </code></pre>
-<p>There is no file system in WebAssembly, so the model is given as its bytes to <code>appendDependencyFilter(model)</code> (<code>append_dependency_filter</code> is its snake_case alias), where the other bindings give a path to <code>appendTokenFilter</code>. <code>appendTokenFilter("japanese_dependency", ...)</code> is refused with an error that names this method. The method is in builds with the <code>dependency</code> feature only. A token without the filter has no <code>dependency</code> property.</p>
+<p>There is no file system in WebAssembly, so the model is given as its bytes, a <code>Uint8Array</code>, where the other bindings take a path. <code>appendTokenFilter("japanese_dependency", { model })</code> does the same as <code>appendDependencyFilter(model)</code> (<code>append_dependency_filter</code> is its snake_case alias), and <code>new TokenFilter("japanese_dependency", { model })</code> makes the filter as an <a href="#tokenfilter">object</a>. All three read the model at once, and throw an error string for bytes that are not a model. A path is refused with an error that says to give the bytes. The filter and <code>appendDependencyFilter</code> are in builds with the <code>dependency</code> feature only. A token without the filter has no <code>dependency</code> property.</p>
+<h2 id="filters-on-their-own"><a class="header" href="#filters-on-their-own">Filters on Their Own</a></h2>
+<p>A filter is also an object: a <a href="#characterfilter"><code>CharacterFilter</code></a> or a <a href="#tokenfilter"><code>TokenFilter</code></a>. It takes the same name and arguments as the methods of the builder, and can be applied without them:</p>
+<pre><code class="language-javascript">import { CharacterFilter, TokenFilter, Tokenizer, loadDictionary } from '@your-scope/lindera-wasm-ipadic';
+
+const dictionary = loadDictionary("embedded://ipadic");
+const normalize = new CharacterFilter("unicode_normalize", { kind: "nfkc" });
+const baseForm = new TokenFilter("japanese_base_form");
+const stopTags = new TokenFilter("japanese_stop_tags", {
+    tags: ["助詞,連体化", "助詞,格助詞,一般", "助動詞", "記号,句点"]
+});
+
+const text = "㍿リンデラの本を読んだ。";
+const filtered = normalize.apply(text);
+let tokens = new Tokenizer(dictionary).tokenize(filtered.text);
+tokens = baseForm.apply(tokens, dictionary);
+tokens = stopTags.apply(tokens, dictionary);
+
+const original = new TextEncoder().encode(text);
+for (const token of tokens) {
+    const start = filtered.correctOffset(token.byteStart);
+    const end = filtered.correctOffset(token.byteEnd);
+    const range = new TextDecoder().decode(original.subarray(start, end));
+    console.log(`${token.surface}\t${start}-${end}\t${range}`);
+}
+</code></pre>
+<pre><code class="language-text">株式会社	0-3	㍿
+リンデラ	3-15	リンデラ
+本	18-21	本
+読む	24-30	読ん
+</code></pre>
+<p><code>correctOffset</code> gives the offset in the text before the filter: the offsets of the tokens are those of <code>filtered.text</code>, where <code>㍿</code> has become <code>株式会社</code>. Correct them after the token filters, and, with several character filters, by the last one first.</p>
+<p>The same objects go into a <code>TokenizerBuilder</code>, next to filters given by their names. The tokenizer applies them in that order and corrects the offsets, so it gives the tokens above, with the offsets of the original text:</p>
+<pre><code class="language-javascript">import { TokenizerBuilder } from '@your-scope/lindera-wasm-ipadic';
+
+const tokenizer = new TokenizerBuilder()
+    .setDictionary(dictionary)
+    .appendCharacterFilter(normalize)
+    .appendTokenFilter(baseForm)
+    .appendTokenFilter(stopTags)
+    .build();
+tokens = tokenizer.tokenize(text);
+</code></pre>
+<p>One filter can be used any number of times and in several builders. Each Web Worker makes its own filters, as it makes its own tokenizer: a filter cannot be sent to another thread. Tokens can.</p>
+<h2 id="characterfilter"><a class="header" href="#characterfilter">CharacterFilter</a></h2>
+<p>A character filter on its own. It does not change after it is made, and one filter can be used for any number of texts and in several builders.</p>
+<h3 id="new-characterfilterkind-args"><a class="header" href="#new-characterfilterkind-args"><code>new CharacterFilter(kind, args?)</code></a></h3>
+<p>Makes a filter from its name and its arguments, which are the ones <a href="#appendcharacterfilterkind-args"><code>appendCharacterFilter()</code></a> takes. It throws an error string for a name that is not a character filter and for arguments the filter does not take.</p>
+<h3 id="characterfilterapplytext"><a class="header" href="#characterfilterapplytext"><code>characterFilter.apply(text)</code></a></h3>
+<p>Applies the filter to a text and returns a <a href="#filteredtext"><code>FilteredText</code></a>.</p>
+<ul>
+<li><strong>Parameters</strong>: <code>text</code> (string) -- The text</li>
+<li><strong>Returns</strong>: <code>FilteredText</code></li>
+</ul>
+<pre><code class="language-javascript">import { CharacterFilter } from 'lindera-wasm';
+
+const normalize = new CharacterFilter("unicode_normalize", { kind: "nfkc" });
+const { text, correctOffset } = normalize.apply("㍿の本");
+console.log(text);
+// 株式会社の本
+console.log(correctOffset(12));
+// 3
+</code></pre>
+<h2 id="filteredtext"><a class="header" href="#filteredtext">FilteredText</a></h2>
+<p>What a character filter made of a text. It is a plain object, as a <a href="#token"><code>Token</code></a> is, so nothing of it stays on the Rust heap.</p>
+<div class="table-wrapper"><table><thead><tr><th>Property</th><th>Type</th><th>Description</th></tr></thead><tbody>
+<tr><td><code>text</code></td><td><code>string</code></td><td>The filtered text</td></tr>
+<tr><td><code>correctOffset</code></td><td><code>(offset: number) =&gt; number</code></td><td>Where an offset of the filtered text is in the text before the filter</td></tr>
+</tbody></table>
+</div>
+<p>Both offsets are in bytes of UTF-8, as <code>byteStart</code> and <code>byteEnd</code> of a <code>Token</code> are. An offset past the end is taken as the end; one that is not an integer of 0 or more throws an error string. <code>correctOffset</code> is a function that needs no <code>this</code>, so it can be taken out of the object, as above.</p>
+<p>In the example above, <code>株式会社</code> takes the bytes 0 to 12 of the filtered text and <code>㍿</code> the bytes 0 to 3 of the text before it, so the offset 12 is corrected to 3.</p>
+<p><code>JSON.stringify</code> keeps only <code>text</code>, and <code>structuredClone</code> throws, because <code>correctOffset</code> is a function. Correct the offsets of the tokens before they are sent to another thread.</p>
+<h2 id="tokenfilter"><a class="header" href="#tokenfilter">TokenFilter</a></h2>
+<p>A token filter on its own. Like a <code>CharacterFilter</code>, it does not change after it is made.</p>
+<h3 id="new-tokenfilterkind-args"><a class="header" href="#new-tokenfilterkind-args"><code>new TokenFilter(kind, args?)</code></a></h3>
+<p>Makes a filter from its name and its arguments, which are the ones <a href="#appendtokenfilterkind-args"><code>appendTokenFilter()</code></a> takes. The errors are those of a <code>CharacterFilter</code>. The <code>model</code> of <code>japanese_dependency</code> is a <code>Uint8Array</code> (see <a href="#tokendependency">TokenDependency</a>).</p>
+<h3 id="tokenfilterapplytokens-dictionary"><a class="header" href="#tokenfilterapplytokens-dictionary"><code>tokenFilter.apply(tokens, dictionary)</code></a></h3>
+<p>Applies the filter to the tokens of a text and returns the filtered tokens. The tokens given stay as they are.</p>
+<ul>
+<li><strong>Parameters</strong>:
+<ul>
+<li><code>tokens</code> (TokenInit[]) -- The tokens, of a tokenizer or made by the program, in the order of the text</li>
+<li><code>dictionary</code> (Dictionary) -- The dictionary of the tokens. The filter reads its schema, which names the details of a token, and its name. It does not look a word up</li>
+</ul>
+</li>
+<li><strong>Returns</strong>: <code>Token[]</code></li>
+</ul>
+<pre><code class="language-javascript">import { TokenFilter, Tokenizer, loadDictionary } from '@your-scope/lindera-wasm-ipadic';
+
+const dictionary = loadDictionary("embedded://ipadic");
+const stopTags = new TokenFilter("japanese_stop_tags", { tags: ["助詞,係助詞"] });
+
+const tokens = new Tokenizer(dictionary).tokenize("彼は本を読んだ。");
+console.log(stopTags.apply(tokens, dictionary).map((token) =&gt; token.surface));
+// [ '彼', '本', 'を', '読ん', 'だ', '。' ]
+</code></pre>
+<p>A token that ends before its start or has a <code>positionLength</code> of 0 throws an error string. The error of a property with a wrong value says where it is, such as <code>tokens[1].byteStart must be an integer between 0 and 4294967295, got -1</code>.</p>
+<h3 id="tokeninit"><a class="header" href="#tokeninit"><code>TokenInit</code></a></h3>
+<p>A token a program gives to <code>apply</code>: a plain object with the properties of a <a href="#token"><code>Token</code></a>, of which only <code>surface</code>, <code>byteStart</code>, <code>byteEnd</code> and <code>position</code> are required. Every <code>Token</code> is a <code>TokenInit</code>.</p>
+<div class="table-wrapper"><table><thead><tr><th>Property</th><th>When left out or <code>undefined</code></th></tr></thead><tbody>
+<tr><td><code>positionLength</code></td><td><code>1</code></td></tr>
+<tr><td><code>wordId</code></td><td><code>0</code></td></tr>
+<tr><td><code>isUnknown</code></td><td><code>false</code></td></tr>
+<tr><td><code>details</code></td><td><code>[]</code></td></tr>
+<tr><td><code>dependency</code></td><td>The token has none</td></tr>
+</tbody></table>
+</div>
+<pre><code class="language-javascript">import { TokenFilter, loadDictionary } from '@your-scope/lindera-wasm-ipadic';
+
+const tokens = [
+    { surface: "TOKYO", byteStart: 0, byteEnd: 5, position: 0 },
+    { surface: "東京", byteStart: 5, byteEnd: 11, position: 1, details: ["名詞", "固有名詞"] },
+];
+const lowercase = new TokenFilter("lowercase");
+const filtered = lowercase.apply(tokens, loadDictionary("embedded://ipadic"));
+console.log(filtered.map((token) =&gt; token.surface));
+// [ 'tokyo', '東京' ]
+</code></pre>
+<p>The TypeScript declarations have <code>Token</code>, <code>TokenDependency</code>, <code>TokenInit</code> and <code>FilteredText</code> as interfaces.</p>
 <h2 id="helper-functions"><a class="header" href="#helper-functions">Helper Functions</a></h2>
 <blockquote>
 <p>[!NOTE]
@@ -608,12 +744,14 @@ console.log(error.toString()); // "message"
 <tr><td><code>setDictionary()</code></td><td><code>set_dictionary()</code></td></tr>
 <tr><td><code>setDictionaryInstance()</code></td><td><code>set_dictionary_instance()</code></td></tr>
 <tr><td><code>setUserDictionaryInstance()</code></td><td><code>set_user_dictionary_instance()</code></td></tr>
+<tr><td><code>setUserDictionary()</code></td><td><code>set_user_dictionary()</code></td></tr>
 <tr><td><code>setKeepWhitespace()</code></td><td><code>set_keep_whitespace()</code></td></tr>
 <tr><td><code>setSkipWhitespace()</code></td><td><code>set_skip_whitespace()</code></td></tr>
 <tr><td><code>setBreakCharacters()</code></td><td><code>set_break_characters()</code></td></tr>
 <tr><td><code>setSpacePenalty()</code></td><td><code>set_space_penalty()</code></td></tr>
 <tr><td><code>appendCharacterFilter()</code></td><td><code>append_character_filter()</code></td></tr>
 <tr><td><code>appendTokenFilter()</code></td><td><code>append_token_filter()</code></td></tr>
+<tr><td><code>appendDependencyFilter()</code></td><td><code>append_dependency_filter()</code></td></tr>
 <tr><td><code>tokenizeSurfaces()</code></td><td><code>tokenize_surfaces()</code></td></tr>
 <tr><td><code>tokenizeNbest()</code></td><td><code>tokenize_nbest()</code></td></tr>
 <tr><td><code>tokenizeBatch()</code></td><td><code>tokenize_batch()</code></td></tr>
@@ -626,7 +764,7 @@ console.log(error.toString()); // "message"
 <tr><td><code>loadUserDictionaryBinFromBytes()</code></td><td><code>load_user_dictionary_bin_from_bytes()</code></td></tr>
 </tbody></table>
 </div>
-<p>The methods of <code>Mode</code> (<code>fromStr()</code>, <code>isNormal()</code>, <code>isDecompose()</code>) have no snake_case aliases.</p>
+<p>The methods of <code>Mode</code> (<code>fromStr()</code>, <code>isNormal()</code>, <code>isDecompose()</code>) have no snake_case aliases. Neither have the names of the filter objects, of a <code>FilteredText</code> and of a token.</p>
 
                     </main>
 

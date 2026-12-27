@@ -182,6 +182,7 @@
 <div class="table-wrapper"><table><thead><tr><th>変更</th><th>影響を受けるもの</th><th>すること</th></tr></thead><tbody>
 <tr><td><strong>Python の <code>Token.to_dict()</code> に、キー <code>position_length</code> が増えた</strong></td><td>dict の全体を比べる Python のコードや、決まったキーしか受け取らないところに dict を書き出すコード</td><td>このキーがあるものとして扱うか、dict から取り除く</td></tr>
 <tr><td><strong>Node.js のトークンに、プロパティ <code>positionLength</code> が増えた</strong></td><td>トークンの全体を比べる Node.js のコードや、決まったプロパティしか受け取らないところにトークンを書き出すコード。<code>Token</code> を作る TypeScript のコード</td><td>このプロパティがあるものとして扱うか、トークンから取り除く</td></tr>
+<tr><td><strong>WebAssembly のトークンに、プロパティ <code>positionLength</code> が増えた</strong></td><td>トークンの全体を比べる JavaScript のコードや、決まったプロパティしか受け取らないところにトークンを書き出すコード</td><td>このプロパティがあるものとして扱うか、トークンから取り除く</td></tr>
 <tr><td><strong>値の無いフィルターのリストにも、プログラムがフィルターを追加できる</strong></td><td><code>character_filters:</code> や <code>token_filters:</code> の後に何も書いていない設定ファイルを読み込み、そのビルダーに名前でフィルターを追加するプログラム</td><td>トークンをこれまでと同じにするなら、フィルターを追加する呼び出しを消す</td></tr>
 </tbody></table>
 </div>
@@ -202,6 +203,14 @@
 <p>TypeScript では、型 <code>Token</code> のオブジェクトリテラルにもこのプロパティが要ります。プログラムが作るトークンには、<code>surface</code>、<code>byteStart</code>、<code>byteEnd</code>、<code>position</code> だけが必須の型 <code>TokenInit</code> を使えます。</p>
 <p><code>TokenizerBuilder.fromFile(path)</code> を、クラスから直接呼べるようになりました。<code>new TokenizerBuilder().fromFile(path)</code> もこれまでどおり動きます。</p>
 <p>新しいオブジェクトについては、<a href="./lindera-nodejs/text_processing_pipeline.html#%E3%83%95%E3%82%A3%E3%83%AB%E3%82%BF%E3%82%92%E5%8D%98%E7%8B%AC%E3%81%A7%E4%BD%BF%E3%81%86">フィルタを単独で使う</a>を見てください。</p>
+<h2 id="webassembly"><a class="header" href="#webassembly">WebAssembly</a></h2>
+<p>トークンに、プロパティ <code>positionLength</code> が加わりました（<a href="https://github.com/lindera/lindera/issues/1704">#1704</a>）。トークンが占める位置の数で、トークンフィルターが複数のトークンから作ったトークンでは 2 以上になります。</p>
+<div class="table-wrapper"><table><thead><tr><th>v7.4</th><th>v7.5</th></tr></thead><tbody>
+<tr><td><code>{ surface: '東京', byteStart: 0, byteEnd: 6, position: 0, wordId: 250026, ... }</code></td><td><code>{ surface: '東京', byteStart: 0, byteEnd: 6, position: 0, positionLength: 1, wordId: 250026, ... }</code></td></tr>
+</tbody></table>
+</div>
+<p><code>setDictionary</code> に、読み込んだ <code>Dictionary</code> も渡せるようになりました。<code>appendTokenFilter("japanese_dependency", { model })</code> には、モデルのバイト列を渡せます。<code>setDictionaryInstance</code>、<code>setUserDictionaryInstance</code>、<code>appendDependencyFilter</code> もこれまでどおり動きます。</p>
+<p>新しいオブジェクトについては、<a href="./lindera-wasm/tokenizer_api.html#%E3%83%95%E3%82%A3%E3%83%AB%E3%82%BF%E3%83%BC%E3%82%92%E5%8D%98%E7%8B%AC%E3%81%A7%E4%BD%BF%E3%81%86">フィルターを単独で使う</a>を見てください。</p>
 <h2 id="値の無いフィルターのリスト"><a class="header" href="#値の無いフィルターのリスト">値の無いフィルターのリスト</a></h2>
 <p>設定ファイルの値の無いキーは、YAML では <code>null</code> です。</p>
 <pre><code class="language-yaml">segmenter:
