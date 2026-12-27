@@ -205,14 +205,14 @@ before relying on it.</p>
 receiving vocabulary updates years ago. SudachiDict is updated several times a
 year and is distributed in a MeCab-compatible raw CSV format, which the
 generic builder can compile directly. The official <code>lindera-sudachidict</code>
-crate bundles the <code>20260723</code> release; building from the upstream raw
+crate bundles the <code>20261015</code> release; building from the upstream raw
 distribution with this recipe lets you pick up newer releases yourself.
-With the <code>20260723</code> release:</p>
+With the <code>20261015</code> release:</p>
 <ul>
 <li><code>令和</code> is a single proper noun (IPADIC and UniDic 2.1.2 split it into <code>令|和</code>)</li>
 <li><code>スマホ</code>, <code>テレワーク</code>, <code>推し活</code>, <code>コロナ禍</code> are in-vocabulary</li>
-<li>On a 321K-character novel from 1905, the unknown-token rate drops from
-2.00% (IPADIC) to 0.51%</li>
+<li>On 吾輩は猫である, a novel from 1905 with 318K characters, the unknown-token
+rate drops from 1.08% (IPADIC) to 0.34%</li>
 </ul>
 <h2 id="sources"><a class="header" href="#sources">Sources</a></h2>
 <p>SudachiDict raw lexicons (check
@@ -221,7 +221,7 @@ for the latest date):</p>
 <pre><code class="language-shell">% mkdir -p /tmp/sudachidict-src
 % cd /tmp/sudachidict-src
 % for f in small_lex core_lex notcore_lex; do
-    curl -LO "http://sudachi.s3-website-ap-northeast-1.amazonaws.com/sudachidict-raw/20260723/${f}.zip"
+    curl -LO "http://sudachi.s3-website-ap-northeast-1.amazonaws.com/sudachidict-raw/20261015/${f}.zip"
     unzip -o "${f}.zip" &amp;&amp; rm "${f}.zip"
   done
 </code></pre>
@@ -304,7 +304,7 @@ write for <code>(</code>, <code>)</code>, <code>/</code>, <code>,</code>, <code>
 does: the lexicon writes the word <code>http://</code> as <code>http:\u002f\u002f</code>
 and <code>1,2塁</code> as <code>1\u002c2塁</code>. Every field is decoded, so the details are
 too, and so are the rows of a user dictionary built for this dictionary.
-Without it, 3,723 entries of the 2026-07-23 lexicons keep their escapes and
+Without it, 3,678 entries of the 2026-10-15 lexicons keep their escapes and
 never match text (see
 <a href="./lindera-cli/commands.html#lexicon-format"><code>lindera dictionary build</code></a> and
 <a href="https://github.com/lindera/lindera/issues/1389">#1389</a>).</p>
@@ -314,7 +314,7 @@ never match text (see
   --dest /tmp/lindera-sudachidict \
   --metadata ./sudachidict-metadata.json
 </code></pre>
-<p>Building small + core + notcore (2026-07-23) with Lindera v6 takes about
+<p>Building small + core + notcore (2026-10-15) with Lindera v7 takes about
 10 seconds and produces a ~570MB dictionary. Note that built dictionaries
 must be rebuilt when the on-disk dictionary format version changes across
 Lindera releases (see <a href="./migration_v5_to_v6.html">Migration v5 to v6</a>).</p>

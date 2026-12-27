@@ -18999,7 +18999,7 @@ fn main() -&gt; LinderaResult&lt;()&gt; {
 }</code></pre></pre>
 <div style="break-before: page; page-break-before: always;"></div><h1 id="lindera-sudachidict"><a class="header" href="#lindera-sudachidict">Lindera SudachiDict</a></h1>
 <p>Lindera SudachiDict は、Sudachi 形態素解析器が使用する、活発にメンテナンスされている辞書 <a href="https://github.com/WorksApplications/SudachiDict">SudachiDict</a> に基づく日本語辞書クレートです。上流で年に数回更新されているため、最近の語彙（<code>令和</code>、<code>スマホ</code>、<code>推し活</code>、...）が語彙に含まれます。各エントリは 19 フィールドを持ち、正規化表記・分割情報・同義語グループ ID といった SudachiDict 固有のカラムを含みます。</p>
-<p>辞書のソースファイルは <a href="https://github.com/lindera/sudachidict">lindera/sudachidict</a> にミラーされています。同梱バージョンは <code>20260723</code>（small + core + notcore レキシコン）で、Sudachi 自身の <code>char.def</code>（sudachi.rs <code>v0.7.0</code>）を加えたミラーのタグ <code>0.1.0-20260723</code> から取ります。</p>
+<p>辞書のソースファイルは <a href="https://github.com/lindera/sudachidict">lindera/sudachidict</a> にミラーされています。同梱バージョンは <code>20261015</code>（small + core + notcore レキシコン）で、Sudachi 自身の <code>char.def</code>（sudachi.rs <code>v0.7.0</code>）を加えたミラーのタグ <code>0.1.0-20261015</code> から取ります。</p>
 <blockquote>
 <p>[!NOTE]
 この辞書は SudachiDict の語彙とラティスの挙動を再現し、Sudachi 自身の <code>char.def</code> を Sudachi と同じ規則で読みます。ただし、Sudachi のエンジンプラグイン（カタカナ・数詞の連結、入力正規化、A/B/C 分割モード）と、いくつかのエンジンの規則は再現しません。詳細は <a href="./sudachidict.html#sudachi-%E3%81%A8%E3%81%AE%E6%8C%99%E5%8B%95%E3%81%AE%E9%81%95%E3%81%84">Sudachi との挙動の違い</a>を参照してください。</p>
@@ -19016,7 +19016,7 @@ fn main() -&gt; LinderaResult&lt;()&gt; {
 </ul>
 <div style="break-before: page; page-break-before: always;"></div><h1 id="lindera-sudachidict-1"><a class="header" href="#lindera-sudachidict-1">Lindera SudachiDict</a></h1>
 <h2 id="辞書バージョン-5"><a class="header" href="#辞書バージョン-5">辞書バージョン</a></h2>
-<p>このリポジトリには <a href="https://github.com/lindera/sudachidict">SudachiDict</a> 20260723（small + core + notcore レキシコン）が含まれています。ミラーのタグ <code>0.1.0-20260723</code> から取り、Sudachi 自身の <code>char.def</code>（sudachi.rs <code>v0.7.0</code>）を、<code>metadata.json</code> の <code>"char_def_format": "sudachi"</code> で Sudachi と同じ規則で読みます。<code>"lexicon_format": "sudachi"</code> は、レキシコンのエスケープ（<code>(</code>・<code>)</code>・<code>/</code>・<code>,</code>・<code>|</code>・<code>"</code> を書くのに使う、バックスラッシュ・<code>u</code>・16 進数）を、Sudachi と同じくすべての欄で復号します。user dictionary も同じです。</p>
+<p>このリポジトリには <a href="https://github.com/lindera/sudachidict">SudachiDict</a> 20261015（small + core + notcore レキシコン）が含まれています。ミラーのタグ <code>0.1.0-20261015</code> から取り、Sudachi 自身の <code>char.def</code>（sudachi.rs <code>v0.7.0</code>）を、<code>metadata.json</code> の <code>"char_def_format": "sudachi"</code> で Sudachi と同じ規則で読みます。<code>"lexicon_format": "sudachi"</code> は、レキシコンのエスケープ（<code>(</code>・<code>)</code>・<code>/</code>・<code>,</code>・<code>|</code>・<code>"</code> を書くのに使う、バックスラッシュ・<code>u</code>・16 進数）を、Sudachi と同じくすべての欄で復号します。user dictionary も同じです。</p>
 <h2 id="辞書フォーマット-5"><a class="header" href="#辞書フォーマット-5">辞書フォーマット</a></h2>
 <p>辞書フォーマットおよび品詞タグの詳細については、<a href="https://github.com/WorksApplications/SudachiDict">SudachiDict のドキュメント</a>を参照してください。</p>
 <div class="table-wrapper"><table><thead><tr><th>Index</th><th>Name (Japanese)</th><th>Name (English)</th><th>Notes</th></tr></thead><tbody>
@@ -19077,11 +19077,11 @@ UniDic と同様にこの辞書でも一致します。詳細は
 <p>このページでは、ソースファイルから SudachiDict 辞書をビルドする方法を説明します。</p>
 <h2 id="システム辞書のビルド-9"><a class="header" href="#システム辞書のビルド-9">システム辞書のビルド</a></h2>
 <p>SudachiDict のソースアーカイブをダウンロードし、辞書をビルドします:</p>
-<pre><code class="language-shell">% curl -L -o /tmp/sudachidict-0.1.0-20260723.tar.gz "https://lindera.dev/sudachidict-0.1.0-20260723.tar.gz"
-% tar zxvf /tmp/sudachidict-0.1.0-20260723.tar.gz -C /tmp
+<pre><code class="language-shell">% curl -L -o /tmp/sudachidict-0.1.0-20261015.tar.gz "https://lindera.dev/sudachidict-0.1.0-20261015.tar.gz"
+% tar zxvf /tmp/sudachidict-0.1.0-20261015.tar.gz -C /tmp
 
 % lindera dictionary build \
-  --src /tmp/sudachidict-0.1.0-20260723 \
+  --src /tmp/sudachidict-0.1.0-20261015 \
   --dest /tmp/lindera-sudachidict \
   --metadata ./lindera-sudachidict/metadata.json
 </code></pre>
@@ -19121,12 +19121,12 @@ UniDic と同様にこの辞書でも一致します。詳細は
 五	五,名詞,数詞,*,*,*,*,ゴ,五,*,A,*,*,*,017040
 年	年,名詞,普通名詞,助数詞可能,*,*,*,ネン,年,*,A,*,*,*,*
 に	に,助詞,格助詞,*,*,*,*,ニ,に,*,A,*,*,*,*
-始まっ	始まっ,動詞,一般,*,*,五段-ラ行,連用形-促音便,ハジマッ,始まる,380965,A,*,*,*,000378
+始まっ	始まっ,動詞,一般,*,*,五段-ラ行,連用形-促音便,ハジマッ,始まる,380966,A,*,*,*,000378
 た	た,助動詞,*,*,*,助動詞-タ,終止形-一般,タ,た,83558,A,*,*,*,*
 。	。,補助記号,句点,*,*,*,*,。,。,*,A,*,*,*,*
 推し活	推し活,名詞,普通名詞,一般,*,*,*,オシカツ,推し活,*,A,*,*,*,*
 が	が,助詞,格助詞,*,*,*,*,ガ,が,*,A,*,*,*,*
-楽しい	楽しい,形容詞,一般,*,*,形容詞,終止形-一般,タノシイ,楽しい,519727,A,*,*,*,*
+楽しい	楽しい,形容詞,一般,*,*,形容詞,終止形-一般,タノシイ,楽しい,519729,A,*,*,*,*
 。	。,補助記号,句点,*,*,*,*,。,。,*,A,*,*,*,*
 EOS
 </code></pre>
@@ -19810,14 +19810,14 @@ Sudachi のエンジンプラグインと、いくつかのエンジンの規則
 <p>従来の MeCab フォーマットの辞書（IPADIC、UniDic 2.1.2）は、語彙の更新が
 何年も前に止まっています。SudachiDict は年に数回更新されており、MeCab 互換の raw CSV
 フォーマットで配布されているため、汎用ビルダーでそのままコンパイルできます。
-公式の <code>lindera-sudachidict</code> クレートは <code>20260723</code> リリースを同梱しています。この
+公式の <code>lindera-sudachidict</code> クレートは <code>20261015</code> リリースを同梱しています。この
 レシピを使って上流の raw 配布物からビルドすれば、より新しいリリースを自分で
-取り込むことができます。<code>20260723</code> リリースでは:</p>
+取り込むことができます。<code>20261015</code> リリースでは:</p>
 <ul>
 <li><code>令和</code> が単一の固有名詞になります（IPADIC と UniDic 2.1.2 は <code>令|和</code> に分割します）</li>
 <li><code>スマホ</code>、<code>テレワーク</code>、<code>推し活</code>、<code>コロナ禍</code> が語彙に含まれます</li>
-<li>1905 年の 321K 文字の小説では、未知語トークンの割合が 2.00%（IPADIC）から
-0.51% に下がります</li>
+<li>1905 年の小説『吾輩は猫である』（318K 文字）では、未知語トークンの割合が
+1.08%（IPADIC）から 0.34% に下がります</li>
 </ul>
 <h2 id="ソースファイル"><a class="header" href="#ソースファイル">ソースファイル</a></h2>
 <p>SudachiDict の raw 辞書ファイル（最新の日付は
@@ -19826,7 +19826,7 @@ Sudachi のエンジンプラグインと、いくつかのエンジンの規則
 <pre><code class="language-shell">% mkdir -p /tmp/sudachidict-src
 % cd /tmp/sudachidict-src
 % for f in small_lex core_lex notcore_lex; do
-    curl -LO "http://sudachi.s3-website-ap-northeast-1.amazonaws.com/sudachidict-raw/20260723/${f}.zip"
+    curl -LO "http://sudachi.s3-website-ap-northeast-1.amazonaws.com/sudachidict-raw/20261015/${f}.zip"
     unzip -o "${f}.zip" &amp;&amp; rm "${f}.zip"
   done
 </code></pre>
@@ -19906,7 +19906,7 @@ Sudachi と同じく <code>DEFAULT</code> の 1 文字の未知語を置きま�
 を書くのに使うエスケープを、Sudachi の辞書ビルダーと同じく復号します。たとえば語彙は、
 語 <code>http://</code> を <code>http:\u002f\u002f</code>、<code>1,2塁</code> を <code>1\u002c2塁</code> と書いて
 います。すべての欄を復号するので、詳細も復号され、この辞書に対して組む user
-dictionary の行も同じく復号されます。指定しないと、2026-07-23 の語彙の 3,723 件の
+dictionary の行も同じく復号されます。指定しないと、2026-10-15 の語彙の 3,678 件の
 エントリはエスケープを残したままになり、本文に一致しません（<a href="./lindera-cli/commands.html#%E8%AA%9E%E5%BD%99%E3%81%AE%E5%BD%A2%E5%BC%8F"><code>lindera dictionary build</code></a>
 と <a href="https://github.com/lindera/lindera/issues/1389">#1389</a> を参照）。</p>
 <h2 id="ビルドと確認"><a class="header" href="#ビルドと確認">ビルドと確認</a></h2>
@@ -19915,7 +19915,7 @@ dictionary の行も同じく復号されます。指定しないと、2026-07-2
   --dest /tmp/lindera-sudachidict \
   --metadata ./sudachidict-metadata.json
 </code></pre>
-<p>small + core + notcore（2026-07-23）のビルドは Lindera v6 で約 10 秒、生成される辞書は
+<p>small + core + notcore（2026-10-15）のビルドは Lindera v7 で約 10 秒、生成される辞書は
 約 570MB です。なお、Lindera のリリース間でオンディスク辞書フォーマットのバージョンが
 変わった場合、ビルド済み辞書は再ビルドが必要です
 （<a href="./migration_v5_to_v6.html">v5 から v6 への移行</a> を参照）。</p>
@@ -23510,6 +23510,7 @@ decompose モードを調整するには <code>Penalty</code> を渡す。実行
 <tr><td><strong>.NET の <code>AppendCharacterFilter</code> と <code>AppendTokenFilter</code> が、引数を値でも受け取る</strong></td><td>引数に <code>null</code> をそのまま書いている F# のコードと、C# 12 以前としてコンパイルする C# のコード</td><td>引数を省く</td></tr>
 <tr><td><strong>Java の <code>TokenizerBuilder</code> のメソッドに、オーバーロードが増えた</strong></td><td><code>setDictionary</code>、<code>setUserDictionary</code>、フィルターを追加するメソッドを、呼び出さずに参照する（<code>builder::setDictionary</code>）Java と Kotlin のコードのうち、引数の型がほかから決まらないもの</td><td>引数の型が決まるラムダ式で書く</td></tr>
 <tr><td><strong>値の無いフィルターのリストにも、プログラムがフィルターを追加できる</strong></td><td><code>character_filters:</code> や <code>token_filters:</code> の後に何も書いていない設定ファイルを読み込み、そのビルダーに名前でフィルターを追加するプログラム</td><td>トークンをこれまでと同じにするなら、フィルターを追加する呼び出しを消す</td></tr>
+<tr><td><strong>SudachiDict が 2026-10-15 のリリースになった</strong></td><td>SudachiDict を使い、検索のインデックスなどにトークンを保存しているプログラム</td><td>インデックスを作り直す。変わるところは <a href="migration_v7_4_to_v7_5.html#sudachidict">SudachiDict</a> を参照</td></tr>
 </tbody></table>
 </div>
 <h2 id="python"><a class="header" href="#python">Python</a></h2>
@@ -23631,6 +23632,18 @@ character_filters:
 token_filters:
 </code></pre>
 <p>v7.4 は、これをフィルターの無いリストとして扱いましたが、プログラムが名前で追加したフィルターを、エラーを出さずに捨てていました。v7.5 では、追加したフィルターが実行されます。Rust でも、設定ファイルを読み込むバインディングでも同じです。</p>
+<h2 id="sudachidict"><a class="header" href="#sudachidict">SudachiDict</a></h2>
+<p>SudachiDict を 2026-10-15 のリリースから組むようになりました（<a href="https://github.com/lindera/lindera/issues/1709">#1709</a>）。v7.4 は 2026-07-23 のリリースを使っていました。新しいリリースでは、語の追加と削除があり、品詞・読み・正規化表記・文脈 ID・コストが変わった語もあります。</p>
+<div class="table-wrapper"><table><thead><tr><th>入力（SudachiDict）</th><th>v7.4</th><th>v7.5</th></tr></thead><tbody>
+<tr><td><code>防災庁が発足した。</code></td><td><code>防災 / 庁 / が / 発足 / し / た / 。</code></td><td><code>防災庁 / が / 発足 / し / た / 。</code></td></tr>
+<tr><td><code>この本が気に入った。</code></td><td><code>この / 本 / が / 気 / に / 入っ / た / 。</code></td><td><code>この / 本 / が / 気に入っ / た / 。</code></td></tr>
+<tr><td><code>それは大間違いだ。</code></td><td><code>それ / は / 大 / 間違い / だ / 。</code></td><td><code>それ / は / 大間違い / だ / 。</code></td></tr>
+<tr><td><code>10月1日に始まる。</code></td><td><code>1 / 0 / 月 / 1日 / に / 始まる / 。</code></td><td><code>1 / 0 / 月 / 1 / 日 / に / 始まる / 。</code></td></tr>
+</tbody></table>
+</div>
+<p>ツイタチと読む <code>一日</code>・<code>1日</code>・<code>ついたち</code> は、本文に一致する語ではなくなりました。<code>存じ</code> の正規化表記は <code>存ずる</code> から <code>存じる</code> に変わり、同じ種類のほかの動詞（<code>弁じる</code>、<code>念じる</code>）も同様です。『坊っちゃん』（<code>resources/bocchan.txt</code>）の 505 行のうち、表層か品詞が変わるのは 8 行で、読みと正規化表記も数えると 32 行です。</p>
+<p>詳細の <code>dictionary_form_id</code>・<code>split_a</code>・<code>split_b</code>・<code>word_structure</code> は語彙の行番号なので、ほかに変わったところのない語でも変わります。トークンの単語 ID も同じです。v7.4 での値と比べないでください。</p>
+<p>v7.4 の SudachiDict で組んだユーザー辞書は、新しい SudachiDict でも使えます。ただし、システム辞書のエントリと置き換えるために、その文脈 ID とコストを写した詳細形式のエントリ（<a href="./concepts/user_dictionary.html#%E5%90%8C%E7%82%B9%E3%81%AE%E8%A6%8B%E5%87%BA%E3%81%97%E8%AA%9E">同点の見出し語</a>を参照）は確かめてください。新しいリリースでこれらの値が変わっていると、同点にならず、エラーも出ないままシステム辞書のエントリが選ばれることがあります。たとえば <code>へそ天</code> のコストは 18162 から 10000 に変わりました。新しい語彙から値を写し、ユーザー辞書を組み直してください。</p>
 <h2 id="rust"><a class="header" href="#rust">Rust</a></h2>
 <p><code>WordId::new</code> に渡す <code>LexType</code> を、<code>lindera::dictionary</code> が公開するようになりました。未知語の単語 ID を、クレート <code>lindera</code> だけで作れます。</p>
 <div style="break-before: page; page-break-before: always;"></div><h1 id="開発ガイド"><a class="header" href="#開発ガイド">開発ガイド</a></h1>

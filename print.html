@@ -19133,7 +19133,7 @@ fn main() -&gt; LinderaResult&lt;()&gt; {
 }</code></pre></pre>
 <div style="break-before: page; page-break-before: always;"></div><h1 id="lindera-sudachidict"><a class="header" href="#lindera-sudachidict">Lindera SudachiDict</a></h1>
 <p>Lindera SudachiDict is a Japanese dictionary crate based on <a href="https://github.com/WorksApplications/SudachiDict">SudachiDict</a>, the actively maintained dictionary used by the Sudachi morphological analyzer. It is updated several times a year upstream, so recent vocabulary (<code>令和</code>, <code>スマホ</code>, <code>推し活</code>, ...) is in-vocabulary. Each entry has 19 fields, including SudachiDict-specific columns such as the normalized form, split references, and synonym group IDs.</p>
-<p>The dictionary source files are mirrored at <a href="https://github.com/lindera/sudachidict">lindera/sudachidict</a>. The bundled version is <code>20260723</code> (small + core + notcore lexicons), from the mirror's tag <code>0.1.0-20260723</code>, which adds Sudachi's own <code>char.def</code> (sudachi.rs <code>v0.7.0</code>).</p>
+<p>The dictionary source files are mirrored at <a href="https://github.com/lindera/sudachidict">lindera/sudachidict</a>. The bundled version is <code>20261015</code> (small + core + notcore lexicons), from the mirror's tag <code>0.1.0-20261015</code>, which adds Sudachi's own <code>char.def</code> (sudachi.rs <code>v0.7.0</code>).</p>
 <blockquote>
 <p>[!NOTE]
 This dictionary reproduces SudachiDict's vocabulary and lattice behavior, and reads Sudachi's own <code>char.def</code> as Sudachi does, but not the Sudachi engine plugins (katakana/numeric joining, input normalization, A/B/C split modes) or a few engine rules. See <a href="./sudachidict.html#behavioral-differences-from-sudachi">Behavioral differences from Sudachi</a> for details.</p>
@@ -19150,7 +19150,7 @@ This dictionary reproduces SudachiDict's vocabulary and lattice behavior, and re
 </ul>
 <div style="break-before: page; page-break-before: always;"></div><h1 id="lindera-sudachidict-1"><a class="header" href="#lindera-sudachidict-1">Lindera SudachiDict</a></h1>
 <h2 id="dictionary-version-5"><a class="header" href="#dictionary-version-5">Dictionary version</a></h2>
-<p>This repository contains <a href="https://github.com/lindera/sudachidict">SudachiDict</a> 20260723 (small + core + notcore lexicons), from the mirror's tag <code>0.1.0-20260723</code>, with Sudachi's own <code>char.def</code> (sudachi.rs <code>v0.7.0</code>), which <code>"char_def_format": "sudachi"</code> in <code>metadata.json</code> reads as Sudachi does. <code>"lexicon_format": "sudachi"</code> decodes the escapes of the lexicons (a backslash, <code>u</code> and hex digits, which they write for <code>(</code>, <code>)</code>, <code>/</code>, <code>,</code>, <code>|</code> and <code>"</code>) in every field, as Sudachi does, in user dictionaries too.</p>
+<p>This repository contains <a href="https://github.com/lindera/sudachidict">SudachiDict</a> 20261015 (small + core + notcore lexicons), from the mirror's tag <code>0.1.0-20261015</code>, with Sudachi's own <code>char.def</code> (sudachi.rs <code>v0.7.0</code>), which <code>"char_def_format": "sudachi"</code> in <code>metadata.json</code> reads as Sudachi does. <code>"lexicon_format": "sudachi"</code> decodes the escapes of the lexicons (a backslash, <code>u</code> and hex digits, which they write for <code>(</code>, <code>)</code>, <code>/</code>, <code>,</code>, <code>|</code> and <code>"</code>) in every field, as Sudachi does, in user dictionaries too.</p>
 <h2 id="dictionary-format-5"><a class="header" href="#dictionary-format-5">Dictionary format</a></h2>
 <p>Refer to the <a href="https://github.com/WorksApplications/SudachiDict">SudachiDict documentation</a> for details on the dictionary format and part-of-speech tags.</p>
 <div class="table-wrapper"><table><thead><tr><th>Index</th><th>Name (Japanese)</th><th>Name (English)</th><th>Notes</th></tr></thead><tbody>
@@ -19212,11 +19212,11 @@ dictionary the same way they match IPADIC or UniDic (see
 <p>This page describes how to build the SudachiDict dictionary from source files.</p>
 <h2 id="build-system-dictionary-5"><a class="header" href="#build-system-dictionary-5">Build system dictionary</a></h2>
 <p>Download the SudachiDict source archive and build the dictionary:</p>
-<pre><code class="language-shell">% curl -L -o /tmp/sudachidict-0.1.0-20260723.tar.gz "https://lindera.dev/sudachidict-0.1.0-20260723.tar.gz"
-% tar zxvf /tmp/sudachidict-0.1.0-20260723.tar.gz -C /tmp
+<pre><code class="language-shell">% curl -L -o /tmp/sudachidict-0.1.0-20261015.tar.gz "https://lindera.dev/sudachidict-0.1.0-20261015.tar.gz"
+% tar zxvf /tmp/sudachidict-0.1.0-20261015.tar.gz -C /tmp
 
 % lindera dictionary build \
-  --src /tmp/sudachidict-0.1.0-20260723 \
+  --src /tmp/sudachidict-0.1.0-20261015 \
   --dest /tmp/lindera-sudachidict \
   --metadata ./lindera-sudachidict/metadata.json
 </code></pre>
@@ -19257,12 +19257,12 @@ loading it by path.</p>
 五	五,名詞,数詞,*,*,*,*,ゴ,五,*,A,*,*,*,017040
 年	年,名詞,普通名詞,助数詞可能,*,*,*,ネン,年,*,A,*,*,*,*
 に	に,助詞,格助詞,*,*,*,*,ニ,に,*,A,*,*,*,*
-始まっ	始まっ,動詞,一般,*,*,五段-ラ行,連用形-促音便,ハジマッ,始まる,380965,A,*,*,*,000378
+始まっ	始まっ,動詞,一般,*,*,五段-ラ行,連用形-促音便,ハジマッ,始まる,380966,A,*,*,*,000378
 た	た,助動詞,*,*,*,助動詞-タ,終止形-一般,タ,た,83558,A,*,*,*,*
 。	。,補助記号,句点,*,*,*,*,。,。,*,A,*,*,*,*
 推し活	推し活,名詞,普通名詞,一般,*,*,*,オシカツ,推し活,*,A,*,*,*,*
 が	が,助詞,格助詞,*,*,*,*,ガ,が,*,A,*,*,*,*
-楽しい	楽しい,形容詞,一般,*,*,形容詞,終止形-一般,タノシイ,楽しい,519727,A,*,*,*,*
+楽しい	楽しい,形容詞,一般,*,*,形容詞,終止形-一般,タノシイ,楽しい,519729,A,*,*,*,*
 。	。,補助記号,句点,*,*,*,*,。,。,*,A,*,*,*,*
 EOS
 </code></pre>
@@ -19951,14 +19951,14 @@ before relying on it.</p>
 receiving vocabulary updates years ago. SudachiDict is updated several times a
 year and is distributed in a MeCab-compatible raw CSV format, which the
 generic builder can compile directly. The official <code>lindera-sudachidict</code>
-crate bundles the <code>20260723</code> release; building from the upstream raw
+crate bundles the <code>20261015</code> release; building from the upstream raw
 distribution with this recipe lets you pick up newer releases yourself.
-With the <code>20260723</code> release:</p>
+With the <code>20261015</code> release:</p>
 <ul>
 <li><code>令和</code> is a single proper noun (IPADIC and UniDic 2.1.2 split it into <code>令|和</code>)</li>
 <li><code>スマホ</code>, <code>テレワーク</code>, <code>推し活</code>, <code>コロナ禍</code> are in-vocabulary</li>
-<li>On a 321K-character novel from 1905, the unknown-token rate drops from
-2.00% (IPADIC) to 0.51%</li>
+<li>On 吾輩は猫である, a novel from 1905 with 318K characters, the unknown-token
+rate drops from 1.08% (IPADIC) to 0.34%</li>
 </ul>
 <h2 id="sources"><a class="header" href="#sources">Sources</a></h2>
 <p>SudachiDict raw lexicons (check
@@ -19967,7 +19967,7 @@ for the latest date):</p>
 <pre><code class="language-shell">% mkdir -p /tmp/sudachidict-src
 % cd /tmp/sudachidict-src
 % for f in small_lex core_lex notcore_lex; do
-    curl -LO "http://sudachi.s3-website-ap-northeast-1.amazonaws.com/sudachidict-raw/20260723/${f}.zip"
+    curl -LO "http://sudachi.s3-website-ap-northeast-1.amazonaws.com/sudachidict-raw/20261015/${f}.zip"
     unzip -o "${f}.zip" &amp;&amp; rm "${f}.zip"
   done
 </code></pre>
@@ -20050,7 +20050,7 @@ write for <code>(</code>, <code>)</code>, <code>/</code>, <code>,</code>, <code>
 does: the lexicon writes the word <code>http://</code> as <code>http:\u002f\u002f</code>
 and <code>1,2塁</code> as <code>1\u002c2塁</code>. Every field is decoded, so the details are
 too, and so are the rows of a user dictionary built for this dictionary.
-Without it, 3,723 entries of the 2026-07-23 lexicons keep their escapes and
+Without it, 3,678 entries of the 2026-10-15 lexicons keep their escapes and
 never match text (see
 <a href="./lindera-cli/commands.html#lexicon-format"><code>lindera dictionary build</code></a> and
 <a href="https://github.com/lindera/lindera/issues/1389">#1389</a>).</p>
@@ -20060,7 +20060,7 @@ never match text (see
   --dest /tmp/lindera-sudachidict \
   --metadata ./sudachidict-metadata.json
 </code></pre>
-<p>Building small + core + notcore (2026-07-23) with Lindera v6 takes about
+<p>Building small + core + notcore (2026-10-15) with Lindera v7 takes about
 10 seconds and produces a ~570MB dictionary. Note that built dictionaries
 must be rebuilt when the on-disk dictionary format version changes across
 Lindera releases (see <a href="./migration_v5_to_v6.html">Migration v5 to v6</a>).</p>
@@ -23974,6 +23974,7 @@ CLI warning items.</li>
 <tr><td><strong><code>AppendCharacterFilter</code> and <code>AppendTokenFilter</code> of .NET also take the arguments as values</strong></td><td>F# code, and C# code that is compiled as C# 12 or older, that passes the literal <code>null</code> as the arguments</td><td>Leave the argument out</td></tr>
 <tr><td><strong>Methods of <code>TokenizerBuilder</code> of Java have more overloads</strong></td><td>Java and Kotlin code that refers to <code>setDictionary</code>, <code>setUserDictionary</code> or a method that appends a filter without a call (<code>builder::setDictionary</code>), where nothing else gives the type of the argument</td><td>Write a lambda with the type of its argument</td></tr>
 <tr><td><strong>A list of filters without a value takes the filters a program appends</strong></td><td>A program that reads a configuration file with <code>character_filters:</code> or <code>token_filters:</code> and nothing after it, and appends filters to that builder by name</td><td>Remove the calls that append the filters, if the tokens are to stay as they were</td></tr>
+<tr><td><strong>SudachiDict is the release of 2026-10-15</strong></td><td>Programs that use SudachiDict and keep its tokens, for example in a search index</td><td>Build the index again. See <a href="migration_v7_4_to_v7_5.html#sudachidict">SudachiDict</a> for what changes</td></tr>
 </tbody></table>
 </div>
 <h2 id="python-1"><a class="header" href="#python-1">Python</a></h2>
@@ -24095,6 +24096,18 @@ character_filters:
 token_filters:
 </code></pre>
 <p>v7.4 took it as a list without filters, but dropped the filters that a program appended to it by name, without an error. v7.5 runs them. This is the same for Rust and for the bindings that read a configuration file.</p>
+<h2 id="sudachidict"><a class="header" href="#sudachidict">SudachiDict</a></h2>
+<p>SudachiDict is built from the release of 2026-10-15 (<a href="https://github.com/lindera/lindera/issues/1709">#1709</a>). v7.4 used the release of 2026-07-23. The new release adds words, removes words, and changes the part of speech, the reading, the normalized form, the context IDs or the cost of some words:</p>
+<div class="table-wrapper"><table><thead><tr><th>Input (SudachiDict)</th><th>v7.4</th><th>v7.5</th></tr></thead><tbody>
+<tr><td><code>防災庁が発足した。</code></td><td><code>防災 / 庁 / が / 発足 / し / た / 。</code></td><td><code>防災庁 / が / 発足 / し / た / 。</code></td></tr>
+<tr><td><code>この本が気に入った。</code></td><td><code>この / 本 / が / 気 / に / 入っ / た / 。</code></td><td><code>この / 本 / が / 気に入っ / た / 。</code></td></tr>
+<tr><td><code>それは大間違いだ。</code></td><td><code>それ / は / 大 / 間違い / だ / 。</code></td><td><code>それ / は / 大間違い / だ / 。</code></td></tr>
+<tr><td><code>10月1日に始まる。</code></td><td><code>1 / 0 / 月 / 1日 / に / 始まる / 。</code></td><td><code>1 / 0 / 月 / 1 / 日 / に / 始まる / 。</code></td></tr>
+</tbody></table>
+</div>
+<p><code>一日</code>, <code>1日</code> and <code>ついたち</code>, read ツイタチ, are no longer words that text can match. The normalized form of <code>存じ</code> is <code>存じる</code>, which was <code>存ずる</code>, and so for other verbs of this kind (<code>弁じる</code>, <code>念じる</code>). On <em>Botchan</em> (<code>resources/bocchan.txt</code>), the surfaces or the parts of speech change on 8 of its 505 lines, and on 32 lines when the readings and the normalized forms count too.</p>
+<p>The details <code>dictionary_form_id</code>, <code>split_a</code>, <code>split_b</code> and <code>word_structure</code> hold row numbers of the lexicons, so they also change for words that are otherwise the same. So does the word ID of a token. Do not compare them with values from v7.4.</p>
+<p>A user dictionary built with the SudachiDict of v7.4 can be used with the new one. Check the detailed entries that copy the context IDs and the cost of a system entry to take its place (see <a href="./concepts/user_dictionary.html#tied-entries">Tied entries</a>). If the new release changed those values, the entry no longer ties with the system entry, and the system entry can be chosen without an error: the cost of <code>へそ天</code> was 18162 and is 10000. Copy the values from the new lexicons, and build the user dictionary again.</p>
 <h2 id="rust"><a class="header" href="#rust">Rust</a></h2>
 <p><code>lindera::dictionary</code> exports <code>LexType</code>, which <code>WordId::new</code> takes, so a program can make the word ID of an unknown word with the crate <code>lindera</code> alone.</p>
 <div style="break-before: page; page-break-before: always;"></div><h1 id="development-guide"><a class="header" href="#development-guide">Development Guide</a></h1>

@@ -201,14 +201,14 @@ Sudachi のエンジンプラグインと、いくつかのエンジンの規則
 <p>従来の MeCab フォーマットの辞書（IPADIC、UniDic 2.1.2）は、語彙の更新が
 何年も前に止まっています。SudachiDict は年に数回更新されており、MeCab 互換の raw CSV
 フォーマットで配布されているため、汎用ビルダーでそのままコンパイルできます。
-公式の <code>lindera-sudachidict</code> クレートは <code>20260723</code> リリースを同梱しています。この
+公式の <code>lindera-sudachidict</code> クレートは <code>20261015</code> リリースを同梱しています。この
 レシピを使って上流の raw 配布物からビルドすれば、より新しいリリースを自分で
-取り込むことができます。<code>20260723</code> リリースでは:</p>
+取り込むことができます。<code>20261015</code> リリースでは:</p>
 <ul>
 <li><code>令和</code> が単一の固有名詞になります（IPADIC と UniDic 2.1.2 は <code>令|和</code> に分割します）</li>
 <li><code>スマホ</code>、<code>テレワーク</code>、<code>推し活</code>、<code>コロナ禍</code> が語彙に含まれます</li>
-<li>1905 年の 321K 文字の小説では、未知語トークンの割合が 2.00%（IPADIC）から
-0.51% に下がります</li>
+<li>1905 年の小説『吾輩は猫である』（318K 文字）では、未知語トークンの割合が
+1.08%（IPADIC）から 0.34% に下がります</li>
 </ul>
 <h2 id="ソースファイル"><a class="header" href="#ソースファイル">ソースファイル</a></h2>
 <p>SudachiDict の raw 辞書ファイル（最新の日付は
@@ -217,7 +217,7 @@ Sudachi のエンジンプラグインと、いくつかのエンジンの規則
 <pre><code class="language-shell">% mkdir -p /tmp/sudachidict-src
 % cd /tmp/sudachidict-src
 % for f in small_lex core_lex notcore_lex; do
-    curl -LO "http://sudachi.s3-website-ap-northeast-1.amazonaws.com/sudachidict-raw/20260723/${f}.zip"
+    curl -LO "http://sudachi.s3-website-ap-northeast-1.amazonaws.com/sudachidict-raw/20261015/${f}.zip"
     unzip -o "${f}.zip" &amp;&amp; rm "${f}.zip"
   done
 </code></pre>
@@ -297,7 +297,7 @@ Sudachi と同じく <code>DEFAULT</code> の 1 文字の未知語を置きま�
 を書くのに使うエスケープを、Sudachi の辞書ビルダーと同じく復号します。たとえば語彙は、
 語 <code>http://</code> を <code>http:\u002f\u002f</code>、<code>1,2塁</code> を <code>1\u002c2塁</code> と書いて
 います。すべての欄を復号するので、詳細も復号され、この辞書に対して組む user
-dictionary の行も同じく復号されます。指定しないと、2026-07-23 の語彙の 3,723 件の
+dictionary の行も同じく復号されます。指定しないと、2026-10-15 の語彙の 3,678 件の
 エントリはエスケープを残したままになり、本文に一致しません（<a href="./lindera-cli/commands.html#%E8%AA%9E%E5%BD%99%E3%81%AE%E5%BD%A2%E5%BC%8F"><code>lindera dictionary build</code></a>
 と <a href="https://github.com/lindera/lindera/issues/1389">#1389</a> を参照）。</p>
 <h2 id="ビルドと確認"><a class="header" href="#ビルドと確認">ビルドと確認</a></h2>
@@ -306,7 +306,7 @@ dictionary の行も同じく復号されます。指定しないと、2026-07-2
   --dest /tmp/lindera-sudachidict \
   --metadata ./sudachidict-metadata.json
 </code></pre>
-<p>small + core + notcore（2026-07-23）のビルドは Lindera v6 で約 10 秒、生成される辞書は
+<p>small + core + notcore（2026-10-15）のビルドは Lindera v7 で約 10 秒、生成される辞書は
 約 570MB です。なお、Lindera のリリース間でオンディスク辞書フォーマットのバージョンが
 変わった場合、ビルド済み辞書は再ビルドが必要です
 （<a href="./migration_v5_to_v6.html">v5 から v6 への移行</a> を参照）。</p>
