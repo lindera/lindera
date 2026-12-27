@@ -20,6 +20,7 @@ This guide lists what v7.5.0 changes for existing code and configurations. v7.5 
 | **`AppendCharacterFilter` and `AppendTokenFilter` of .NET also take the arguments as values** | F# code, and C# code that is compiled as C# 12 or older, that passes the literal `null` as the arguments | Leave the argument out |
 | **Methods of `TokenizerBuilder` of Java have more overloads** | Java and Kotlin code that refers to `setDictionary`, `setUserDictionary` or a method that appends a filter without a call (`builder::setDictionary`), where nothing else gives the type of the argument | Write a lambda with the type of its argument |
 | **A list of filters without a value takes the filters a program appends** | A program that reads a configuration file with `character_filters:` or `token_filters:` and nothing after it, and appends filters to that builder by name | Remove the calls that append the filters, if the tokens are to stay as they were |
+| **SudachiDict is the release of 2026-10-15** | Programs that use SudachiDict and keep its tokens, for example in a search index | Build the index again. See [SudachiDict](#sudachidict) for what changes |
 
 ## Python
 
@@ -193,6 +194,23 @@ token_filters:
 ```
 
 v7.4 took it as a list without filters, but dropped the filters that a program appended to it by name, without an error. v7.5 runs them. This is the same for Rust and for the bindings that read a configuration file.
+
+## SudachiDict
+
+SudachiDict is built from the release of 2026-10-15 ([#1709](https://github.com/lindera/lindera/issues/1709)). v7.4 used the release of 2026-07-23. The new release adds words, removes words, and changes the part of speech, the reading, the normalized form, the context IDs or the cost of some words:
+
+| Input (SudachiDict) | v7.4 | v7.5 |
+| --- | --- | --- |
+| `防災庁が発足した。` | `防災 / 庁 / が / 発足 / し / た / 。` | `防災庁 / が / 発足 / し / た / 。` |
+| `この本が気に入った。` | `この / 本 / が / 気 / に / 入っ / た / 。` | `この / 本 / が / 気に入っ / た / 。` |
+| `それは大間違いだ。` | `それ / は / 大 / 間違い / だ / 。` | `それ / は / 大間違い / だ / 。` |
+| `10月1日に始まる。` | `1 / 0 / 月 / 1日 / に / 始まる / 。` | `1 / 0 / 月 / 1 / 日 / に / 始まる / 。` |
+
+`一日`, `1日` and `ついたち`, read ツイタチ, are no longer words that text can match. The normalized form of `存じ` is `存じる`, which was `存ずる`, and so for other verbs of this kind (`弁じる`, `念じる`). On *Botchan* (`resources/bocchan.txt`), the surfaces or the parts of speech change on 8 of its 505 lines, and on 32 lines when the readings and the normalized forms count too.
+
+The details `dictionary_form_id`, `split_a`, `split_b` and `word_structure` hold row numbers of the lexicons, so they also change for words that are otherwise the same. So does the word ID of a token. Do not compare them with values from v7.4.
+
+A user dictionary built with the SudachiDict of v7.4 can be used with the new one. Check the detailed entries that copy the context IDs and the cost of a system entry to take its place (see [Tied entries](./concepts/user_dictionary.md#tied-entries)). If the new release changed those values, the entry no longer ties with the system entry, and the system entry can be chosen without an error: the cost of `へそ天` was 18162 and is 10000. Copy the values from the new lexicons, and build the user dictionary again.
 
 ## Rust
 

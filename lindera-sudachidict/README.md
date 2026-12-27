@@ -4,7 +4,7 @@
 
 ## Dictionary version
 
-This repository contains [SudachiDict](https://github.com/lindera/sudachidict) 20260723 (small + core + notcore lexicons).
+This repository contains [SudachiDict](https://github.com/lindera/sudachidict) 20261015 (small + core + notcore lexicons).
 
 ## Dictionary format
 

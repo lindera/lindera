@@ -29,14 +29,14 @@ The classic MeCab-format dictionaries (IPADIC, UniDic 2.1.2) stopped
 receiving vocabulary updates years ago. SudachiDict is updated several times a
 year and is distributed in a MeCab-compatible raw CSV format, which the
 generic builder can compile directly. The official `lindera-sudachidict`
-crate bundles the `20260723` release; building from the upstream raw
+crate bundles the `20261015` release; building from the upstream raw
 distribution with this recipe lets you pick up newer releases yourself.
-With the `20260723` release:
+With the `20261015` release:
 
 - `令和` is a single proper noun (IPADIC and UniDic 2.1.2 split it into `令|和`)
 - `スマホ`, `テレワーク`, `推し活`, `コロナ禍` are in-vocabulary
-- On a 321K-character novel from 1905, the unknown-token rate drops from
-  2.00% (IPADIC) to 0.51%
+- On 吾輩は猫である, a novel from 1905 with 318K characters, the unknown-token
+  rate drops from 1.08% (IPADIC) to 0.34%
 
 ## Sources
 
@@ -48,7 +48,7 @@ for the latest date):
 % mkdir -p /tmp/sudachidict-src
 % cd /tmp/sudachidict-src
 % for f in small_lex core_lex notcore_lex; do
-    curl -LO "http://sudachi.s3-website-ap-northeast-1.amazonaws.com/sudachidict-raw/20260723/${f}.zip"
+    curl -LO "http://sudachi.s3-website-ap-northeast-1.amazonaws.com/sudachidict-raw/20261015/${f}.zip"
     unzip -o "${f}.zip" && rm "${f}.zip"
   done
 ```
@@ -148,7 +148,7 @@ write for `(`, `)`, `/`, `,`, `|` and `"`, as Sudachi's dictionary builder
 does: the lexicon writes the word `http://` as `http:\u002f\u002f`
 and `1,2塁` as `1\u002c2塁`. Every field is decoded, so the details are
 too, and so are the rows of a user dictionary built for this dictionary.
-Without it, 3,723 entries of the 2026-07-23 lexicons keep their escapes and
+Without it, 3,678 entries of the 2026-10-15 lexicons keep their escapes and
 never match text (see
 [`lindera dictionary build`](./lindera-cli/commands.md#lexicon-format) and
 [#1389](https://github.com/lindera/lindera/issues/1389)).
@@ -162,7 +162,7 @@ never match text (see
   --metadata ./sudachidict-metadata.json
 ```
 
-Building small + core + notcore (2026-07-23) with Lindera v6 takes about
+Building small + core + notcore (2026-10-15) with Lindera v7 takes about
 10 seconds and produces a ~570MB dictionary. Note that built dictionaries
 must be rebuilt when the on-disk dictionary format version changes across
 Lindera releases (see [Migration v5 to v6](./migration_v5_to_v6.md)).
