@@ -478,11 +478,14 @@ void lindera_character_filter_free(LinderaCharacterFilter *filter);
 <pre><code class="language-c">LinderaStr lindera_filtered_text_text(const LinderaFilteredText *filtered_text);
 size_t lindera_filtered_text_correct_offset(const LinderaFilteredText *filtered_text,
                                             size_t offset);
+LinderaOffsetCorrections
+lindera_filtered_text_corrections(const LinderaFilteredText *filtered_text);
 void lindera_filtered_text_free(LinderaFilteredText *filtered_text);
 </code></pre>
 <div class="table-wrapper"><table><thead><tr><th>Function</th><th>Returns</th></tr></thead><tbody>
 <tr><td><code>lindera_filtered_text_text</code></td><td>The filtered text, valid until the object is freed; no string (<code>ptr</code> is <code>NULL</code>) for <code>NULL</code></td></tr>
 <tr><td><code>lindera_filtered_text_correct_offset</code></td><td>Where an offset of the filtered text is in the text before the filter. Both are in bytes, as <code>byte_start</code> and <code>byte_end</code> of a token are. An offset past the end is taken as the end. 0 for <code>NULL</code></td></tr>
+<tr><td><code>lindera_filtered_text_corrections</code></td><td>The same corrections as a table (below), valid until the object is freed; no entry for <code>NULL</code></td></tr>
 </tbody></table>
 </div>
 <pre><code class="language-c">static const char kind[] = "unicode_normalize";
@@ -498,6 +501,14 @@ lindera_character_filter_apply(normalize, (const uint8_t *)text, strlen(text), &
  * lindera_filtered_text_correct_offset(filtered, 12) is 3. */
 </code></pre>
 <p><code>株式会社</code> takes the bytes 0 to 12 of the filtered text, and <code>㍿</code> the bytes 0 to 3 of the text before it, so the offset 12 is corrected to 3.</p>
+<p>The table is for a program that copies the filtered text out of the library, such as a binding for another language, and corrects offsets without it. <code>LinderaOffsetCorrections</code> has the entries (<code>corrections</code>) and their number (<code>len</code>):</p>
+<div class="table-wrapper"><table><thead><tr><th>Field of <code>LinderaOffsetCorrection</code></th><th>Type</th><th>What it is</th></tr></thead><tbody>
+<tr><td><code>offset</code></td><td><code>size_t</code></td><td>From which offset of the filtered text on the entry applies</td></tr>
+<tr><td><code>start</code></td><td><code>size_t</code></td><td>That offset in the text before the filter, when a token starts there</td></tr>
+<tr><td><code>end</code></td><td><code>size_t</code></td><td>The same, when a token ends there. In bytes it is always <code>start</code></td></tr>
+</tbody></table>
+</div>
+<p>An offset belongs to the last entry whose <code>offset</code> is not greater, and is corrected to <code>start</code> plus the difference of the two. Take an offset past the end of the filtered text as the end first.</p>
 <h2 id="linderatokenfilter"><a class="header" href="#linderatokenfilter">LinderaTokenFilter</a></h2>
 <p>A token filter on its own. Like a <code>LinderaCharacterFilter</code>, it does not change after it is made.</p>
 <pre><code class="language-c">LinderaStatus lindera_token_filter_new(const uint8_t *kind, size_t kind_len,
@@ -543,6 +554,8 @@ lindera_token_filter_apply(filter, &amp;token, 1, dictionary, &amp;result, &amp;
 <tr><td><code>LinderaStr</code></td><td>16</td></tr>
 <tr><td><code>LinderaToken</code></td><td>80</td></tr>
 <tr><td><code>LinderaTokenDependency</code></td><td>24</td></tr>
+<tr><td><code>LinderaOffsetCorrection</code></td><td>24</td></tr>
+<tr><td><code>LinderaOffsetCorrections</code></td><td>16</td></tr>
 <tr><td><code>LinderaTokens</code>, <code>LinderaSurface</code>, <code>LinderaSurfaces</code></td><td>32</td></tr>
 <tr><td><code>LinderaNbestResult</code></td><td>40</td></tr>
 <tr><td><code>LinderaNbest</code>, <code>LinderaTokensBatch</code>, <code>LinderaSurfacesBatch</code>, <code>LinderaNbestBatch</code></td><td>16</td></tr>

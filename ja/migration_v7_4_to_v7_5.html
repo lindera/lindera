@@ -189,6 +189,7 @@
 <tr><td><strong>PHP の <code>Lindera\TokenizerBuilder</code> のメソッドが、ビルダーを返す</strong></td><td>これまでの戻り値の <code>null</code> を使っている PHP のコード。<code>TokenizerBuilder</code> を継承し、これらのメソッドを上書きしている PHP のクラス</td><td>戻り値を <code>null</code> として使わない。上書きするメソッドは、新しい型で宣言する</td></tr>
 <tr><td><strong>PHP の <code>Token::toArray()</code> に、キー <code>position_length</code> が増えた</strong></td><td>配列の全体を比べる PHP のコードや、決まったキーしか受け取らないところに配列を書き出すコード</td><td>このキーがあるものとして扱うか、配列から取り除く</td></tr>
 <tr><td><strong>C の API の <code>LinderaToken</code> に、フィールド <code>position_length</code> が増えた</strong>。<code>LINDERA_ABI_VERSION</code> は 2 になった</td><td><code>lindera.h</code> を使うプログラムと、この構造体をオフセットで読むほかの言語のプログラム</td><td>v7.5 のヘッダーでコンパイルし直す。オフセットは<a href="#c">新しい値</a>を使う</td></tr>
+<tr><td><strong>Go の <code>Token</code> に、フィールド <code>PositionLength</code> が増えた</strong></td><td>フィールド名を書かずに <code>Token</code> を作る Go のコードや、自分で作ったトークンと全体を比べるコード</td><td>フィールド名を書き（<code>lindera.Token{Surface: "東京"}</code>）、新しいフィールドにも値を入れる。ほとんどのトークンで 1</td></tr>
 <tr><td><strong>値の無いフィルターのリストにも、プログラムがフィルターを追加できる</strong></td><td><code>character_filters:</code> や <code>token_filters:</code> の後に何も書いていない設定ファイルを読み込み、そのビルダーに名前でフィルターを追加するプログラム</td><td>トークンをこれまでと同じにするなら、フィルターを追加する呼び出しを消す</td></tr>
 </tbody></table>
 </div>
@@ -281,6 +282,14 @@
 </div>
 <p>プログラムは、v7.5 のヘッダーでコンパイルし直してください。ソースコードの変更は要りません。v7.4 のヘッダーでコンパイルしたプログラムを、v7.5 のライブラリで動かしてはいけません。トークンを誤った場所から読んでしまいます。<code>lindera_abi_version()</code> は、そのヘッダーの <code>LINDERA_ABI_VERSION</code> と違う値を返します。<a href="./lindera-c/quickstart.html">クイックスタート</a>のプログラムのように、起動時に 2 つを比べるプログラムは、そこで止まります。</p>
 <p>新しいオブジェクトについては、<a href="./lindera-c/text_processing_pipeline.html#%E3%83%95%E3%82%A3%E3%83%AB%E3%82%BF%E3%82%92%E5%8D%98%E7%8B%AC%E3%81%A7%E4%BD%BF%E3%81%86">フィルタを単独で使う</a>を見てください。</p>
+<h2 id="go"><a class="header" href="#go">Go</a></h2>
+<p><code>Token</code> に、フィールド <code>PositionLength</code> が加わりました（<a href="https://github.com/lindera/lindera/issues/1706">#1706</a>）。トークンが占める位置の数で、トークンフィルターが複数のトークンから作ったトークンでは 2 以上になります。<code>Position</code> の後に入りました。</p>
+<ul>
+<li>フィールド名を書かずに <code>Token</code> を作るコードは、コンパイルできなくなります。フィールド名を書いてください。</li>
+<li>トークナイザーのトークンと、このフィールドを書かずに作ったトークンを <code>reflect.DeepEqual</code> で比べると、false になります。前者では 1、後者では 0 だからです。1 を入れてください。</li>
+</ul>
+<p>モジュールは C の API の新しい関数を呼び出すので、v7.5 のライブラリが必要です。どのバージョンのモジュールも、同じバージョンのライブラリと組み合わせて使います。</p>
+<p>新しいオブジェクトについては、<a href="./lindera-go/text_processing_pipeline.html#%E3%83%95%E3%82%A3%E3%83%AB%E3%82%BF%E3%82%92%E5%8D%98%E7%8B%AC%E3%81%A7%E4%BD%BF%E3%81%86">フィルタを単独で使う</a>を見てください。</p>
 <h2 id="値の無いフィルターのリスト"><a class="header" href="#値の無いフィルターのリスト">値の無いフィルターのリスト</a></h2>
 <p>設定ファイルの値の無いキーは、YAML では <code>null</code> です。</p>
 <pre><code class="language-yaml">segmenter:

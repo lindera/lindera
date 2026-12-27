@@ -314,9 +314,12 @@ tokenizer, err := lindera.NewTokenizerBuilder().
 <p>Each of these methods returns the builder, so that the calls can be chained. None returns an error: the builder keeps the first one, does nothing after it, and <code>Build</code> returns it.</p>
 <div class="table-wrapper"><table><thead><tr><th>Method</th><th>What it sets</th></tr></thead><tbody>
 <tr><td><code>SetDictionary(uri string)</code></td><td>The dictionary: a path, or <code>embedded://&lt;name&gt;</code>. It is loaded when the tokenizer is built</td></tr>
+<tr><td><code>SetDictionaryInstance(dictionary *Dictionary)</code></td><td>A dictionary that is loaded, in place of the one set before</td></tr>
 <tr><td><code>SetMode(mode Mode)</code></td><td>The mode. The default is the normal mode</td></tr>
 <tr><td><code>SetUserDictionary(uri string)</code></td><td>The user dictionary: the path of a <code>.csv</code> or of a <code>.bin</code> file. It is loaded when the tokenizer is built</td></tr>
-<tr><td><code>SetSpacePenaltyJSON(text string)</code></td><td>The left-space penalty (Korean), as JSON text: <code>null</code> or an empty text for the default (the rules the dictionary ships, if any), <code>false</code> for no penalty, <code>true</code> for the rules of the dictionary, which must ship some, or an object such as <code>{"rules":[{"pos":["JKS"],"cost":6000}]}</code></td></tr>
+<tr><td><code>SetUserDictionaryInstance(userDictionary *UserDictionary)</code></td><td>A user dictionary that is loaded, in place of the one set before. It is one that was loaded for the dictionary of the builder</td></tr>
+<tr><td><code>SetSpacePenalty(penalty any)</code></td><td>The left-space penalty (Korean): <code>nil</code> for the default (the rules the dictionary ships, if any), <code>false</code> for no penalty, <code>true</code> for the rules of the dictionary, which must ship some, or a value that <code>encoding/json</code> encodes as an object such as <code>{"rules":[{"pos":["JKS"],"cost":6000}]}</code></td></tr>
+<tr><td><code>SetSpacePenaltyJSON(text string)</code></td><td>The same as JSON text. <code>null</code> and an empty text are the default</td></tr>
 <tr><td><code>SetKeepWhitespace(keep bool)</code></td><td>Whether whitespace tokens are in the output. Kept whitespace also stays in the lattice, so the other tokens can differ from those of the default output</td></tr>
 <tr><td><code>SetSkipWhitespace(skip bool)</code></td><td>Whether whitespace is skipped in the lattice: <code>true</code> connects the words on either side directly, as MeCab does; <code>false</code> keeps the whitespace as a node of its own, which is still left out of the output. It has no effect while whitespace tokens are kept</td></tr>
 <tr><td><code>ResetSkipWhitespace()</code></td><td>Removes that setting, so that the default of the dictionary applies (skipping, except with SudachiDict)</td></tr>
@@ -324,9 +327,12 @@ tokenizer, err := lindera.NewTokenizerBuilder().
 <tr><td><code>ResetBreakCharacters()</code></td><td>Removes that setting, so that the default (<code>・</code>) applies</td></tr>
 <tr><td><code>AppendCharacterFilter(kind string, args any)</code></td><td>Appends a character filter</td></tr>
 <tr><td><code>AppendTokenFilter(kind string, args any)</code></td><td>Appends a token filter</td></tr>
+<tr><td><code>AppendCharacterFilterInstance(filter *CharacterFilter)</code></td><td>Appends a <a href="#characterfilter">character filter</a> that was made as an object</td></tr>
+<tr><td><code>AppendTokenFilterInstance(filter *TokenFilter)</code></td><td>Appends a <a href="#tokenfilter">token filter</a> that was made as an object</td></tr>
 </tbody></table>
 </div>
 <p><code>kind</code> is the name of a filter, and <code>args</code> its arguments: <code>nil</code> for none, or a Go value that <code>encoding/json</code> encodes as a JSON object (a map, or a struct with <code>json</code> tags). The filters run in the order they were appended. A name or arguments a filter does not accept are reported when the tokenizer is built. <a href="./text_processing_pipeline.html">Text Processing Pipeline</a> shows the filters at work, and all of them are listed with their arguments in <a href="../lindera-analysis/filters.html">Filters</a>.</p>
+<p>The methods whose names end in <code>Instance</code> take an object the program made. The program can close it before the builder and its tokenizers, and pass it to other builders. For no object (<code>nil</code>) the error of the builder is of the kind <code>KindInvalidArgument</code>, and for a closed one it is <code>ErrClosed</code>.</p>
 <p>With IPADIC, the break characters and the skipping of whitespace give:</p>
 <div class="table-wrapper"><table><thead><tr><th>Text</th><th>Setting</th><th>Tokens</th></tr></thead><tbody>
 <tr><td><code>レノン・ジョン</code></td><td>Default (<code>・</code> is a break character)</td><td><code>レノン</code> / <code>・</code> / <code>ジョン</code></td></tr>
@@ -348,7 +354,8 @@ tokenizer, err := lindera.NewTokenizerBuilder().
 <div class="table-wrapper"><table><thead><tr><th>Option</th><th>What it sets</th></tr></thead><tbody>
 <tr><td><code>WithMode(mode Mode)</code></td><td>The mode. The default is the normal mode</td></tr>
 <tr><td><code>WithUserDictionary(userDictionary *UserDictionary)</code></td><td>A user dictionary. <code>nil</code>, which is the default, is none</td></tr>
-<tr><td><code>WithSpacePenaltyJSON(text string)</code></td><td>The left-space penalty, in the forms <code>SetSpacePenaltyJSON</code> takes. The default is the rules the dictionary ships, if any</td></tr>
+<tr><td><code>WithSpacePenalty(penalty any)</code></td><td>The left-space penalty, in the forms <code>SetSpacePenalty</code> takes. The default is the rules the dictionary ships, if any</td></tr>
+<tr><td><code>WithSpacePenaltyJSON(text string)</code></td><td>The same as JSON text, in the forms <code>SetSpacePenaltyJSON</code> takes</td></tr>
 </tbody></table>
 </div>
 <p>The tokenizer takes what it needs of the dictionary and of the user dictionary, which the program still closes, before or after the tokenizer.</p>
@@ -453,6 +460,7 @@ for i, tokens := range batch {
 <tr><td><code>ByteStart</code></td><td><code>int</code></td><td>Where the token starts in the text, in bytes</td></tr>
 <tr><td><code>ByteEnd</code></td><td><code>int</code></td><td>Where the token ends in the text (exclusive), in bytes</td></tr>
 <tr><td><code>Position</code></td><td><code>int</code></td><td>The position of the token among the tokens, from 0</td></tr>
+<tr><td><code>PositionLength</code></td><td><code>int</code></td><td>The number of positions the token spans: 1, or more for a token that a token filter made of several</td></tr>
 <tr><td><code>Details</code></td><td><code>[]string</code></td><td>The details: the fields of the word in the dictionary (the part of speech, the reading and so on)</td></tr>
 <tr><td><code>WordID</code></td><td><code>uint32</code></td><td>The ID of the word in the dictionary</td></tr>
 <tr><td><code>Unknown</code></td><td><code>bool</code></td><td>Whether the word is not in the dictionary</td></tr>
@@ -484,6 +492,58 @@ for i, tokens := range batch {
 </div>
 <p>The <code>String</code> method of a <code>BunsetsuRole</code> returns the name of the role: <code>"head"</code>, <code>"function"</code>, <code>"head_function"</code> or <code>"other"</code>.</p>
 <p>The filter takes the path of a model file as its argument: <code>AppendTokenFilter("japanese_dependency", map[string]any{"model": "/path/to/ipadic.model"})</code>.</p>
+<h2 id="characterfilter"><a class="header" href="#characterfilter">CharacterFilter</a></h2>
+<p>A character filter on its own. See <a href="./text_processing_pipeline.html#filters-on-their-own">Filters on Their Own</a> for a program that puts the parts together.</p>
+<div class="table-wrapper"><table><thead><tr><th>Function or method</th><th>What it does</th></tr></thead><tbody>
+<tr><td><code>NewCharacterFilter(kind string, args any) (*CharacterFilter, error)</code></td><td>Makes a filter from its name and its arguments, which are those <code>AppendCharacterFilter</code> takes</td></tr>
+<tr><td><code>(*CharacterFilter).Apply(text string) (FilteredText, error)</code></td><td>Applies the filter to a text</td></tr>
+<tr><td><code>(*CharacterFilter).Close() error</code></td><td>Frees the filter. It waits for the calls that are using it</td></tr>
+</tbody></table>
+</div>
+<p><code>NewCharacterFilter</code> fails for a name that is no character filter and for arguments the filter does not take. <code>Apply</code> fails with an error of the kind <code>KindInvalidArgument</code> for a text that is not UTF-8, and with <code>ErrClosed</code> after <code>Close</code>.</p>
+<p>A filter does not change after it is made. One filter can be used for any number of texts, by several goroutines at the same time, and in several builders.</p>
+<h3 id="filteredtext"><a class="header" href="#filteredtext">FilteredText</a></h3>
+<p>What a character filter made of a text. It is a Go value: there is nothing to close, and it does not need the filter.</p>
+<div class="table-wrapper"><table><thead><tr><th>Field or method</th><th>Type</th><th>What it is</th></tr></thead><tbody>
+<tr><td><code>Text</code></td><td><code>string</code></td><td>The filtered text</td></tr>
+<tr><td><code>CorrectOffset(offset int)</code></td><td><code>int</code></td><td>Where an offset of <code>Text</code> is in the text before the filter. Both are in bytes, as <code>ByteStart</code> and <code>ByteEnd</code> of a token are. A negative offset is taken as 0, and one past the end as the end</td></tr>
+</tbody></table>
+</div>
+<pre><code class="language-go">filtered, err := normalize.Apply("㍿の本")
+if err != nil {
+	log.Fatal(err)
+}
+// The end of 株式会社, and that of ㍿.
+end := len("株式会社")
+fmt.Println(filtered.Text, end, filtered.CorrectOffset(end))
+</code></pre>
+<p>This prints <code>株式会社の本 12 3</code>: <code>株式会社</code> takes the bytes 0 to 12 of the filtered text, and <code>㍿</code> the bytes 0 to 3 of the text before it.</p>
+<h2 id="tokenfilter"><a class="header" href="#tokenfilter">TokenFilter</a></h2>
+<p>A token filter on its own. Like a <code>CharacterFilter</code>, it does not change after it is made.</p>
+<div class="table-wrapper"><table><thead><tr><th>Function or method</th><th>What it does</th></tr></thead><tbody>
+<tr><td><code>NewTokenFilter(kind string, args any) (*TokenFilter, error)</code></td><td>Makes a filter from its name and its arguments, which are those <code>AppendTokenFilter</code> takes</td></tr>
+<tr><td><code>(*TokenFilter).Apply(tokens []Token, dictionary *Dictionary) ([]Token, error)</code></td><td>Applies the filter to tokens, in the order of the text, and returns the filtered tokens</td></tr>
+<tr><td><code>(*TokenFilter).Close() error</code></td><td>Frees the filter. It waits for the calls that are using it</td></tr>
+</tbody></table>
+</div>
+<p><code>NewTokenFilter</code> fails for a name that is no token filter, for arguments the filter does not take, and for a file that cannot be read, such as the <code>model</code> of <code>japanese_dependency</code>.</p>
+<p><code>dictionary</code> is the dictionary of the tokens: the filter reads its schema, which names the details, and its name, and does not look a word up. The tokens passed in stay as they are, and the ones returned share nothing with them.</p>
+<p>The tokens are those of a tokenizer, or tokens the program makes:</p>
+<pre><code class="language-go">tokens := []lindera.Token{
+	{Surface: "東京", ByteStart: 0, ByteEnd: 6, Position: 0, Details: []string{"名詞", "固有名詞", "地域", "一般"}},
+	{Surface: "は", ByteStart: 6, ByteEnd: 9, Position: 1, Details: []string{"助詞", "係助詞", "*", "*"}},
+}
+tokens, err = stopTags.Apply(tokens, dictionary)
+if err != nil {
+	log.Fatal(err)
+}
+</code></pre>
+<p>With a <code>japanese_stop_tags</code> filter of the tag <code>助詞,係助詞</code>, this leaves <code>東京</code>. For the tokens a program makes:</p>
+<ul>
+<li>A field that is left out is its zero value. A <code>PositionLength</code> of 0 is taken as 1.</li>
+<li>The strings are UTF-8, no number is negative (except <code>NoHead</code> as the <code>Head</code> of a dependency), and <code>ByteEnd</code> is not less than <code>ByteStart</code>. The filters carry the offsets as they are, also when they do not fit the surface.</li>
+</ul>
+<p>A token that breaks one of these rules, or has a <code>Role</code> that is none, fails the call with an error of the kind <code>KindInvalidArgument</code>. So does no dictionary (<code>nil</code>). A closed filter or a closed dictionary is <code>ErrClosed</code>.</p>
 
                     </main>
 

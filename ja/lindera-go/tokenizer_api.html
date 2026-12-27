@@ -314,9 +314,12 @@ tokenizer, err := lindera.NewTokenizerBuilder().
 <p>次のメソッドはどれも、呼び出しを続けて書けるように、ビルダーを返します。エラーは返しません。ビルダーは最初のエラーを保持し、その後のメソッドは何もせず、<code>Build</code> がそのエラーを返します。</p>
 <div class="table-wrapper"><table><thead><tr><th>メソッド</th><th>設定する内容</th></tr></thead><tbody>
 <tr><td><code>SetDictionary(uri string)</code></td><td>辞書。パスか <code>embedded://&lt;name&gt;</code>。トークナイザーを作るときに読み込まれる</td></tr>
+<tr><td><code>SetDictionaryInstance(dictionary *Dictionary)</code></td><td>読み込んだ辞書。前に設定した辞書を置き換える</td></tr>
 <tr><td><code>SetMode(mode Mode)</code></td><td>モード。デフォルトは normal モード</td></tr>
 <tr><td><code>SetUserDictionary(uri string)</code></td><td>ユーザー辞書。<code>.csv</code> か <code>.bin</code> のファイルのパス。トークナイザーを作るときに読み込まれる</td></tr>
-<tr><td><code>SetSpacePenaltyJSON(text string)</code></td><td>左側空白ペナルティ（韓国語）を表す JSON のテキスト。<code>null</code> か空のテキストはデフォルト（辞書が同梱するルールがあれば、それ）、<code>false</code> はペナルティなし、<code>true</code> は辞書のルール（辞書が同梱している必要がある）、<code>{"rules":[{"pos":["JKS"],"cost":6000}]}</code> のようなオブジェクトは、そのルール</td></tr>
+<tr><td><code>SetUserDictionaryInstance(userDictionary *UserDictionary)</code></td><td>読み込んだユーザー辞書。前に設定したユーザー辞書を置き換える。ビルダーの辞書に合わせて読み込んだものを渡す</td></tr>
+<tr><td><code>SetSpacePenalty(penalty any)</code></td><td>左側空白ペナルティ（韓国語）。<code>nil</code> はデフォルト（辞書が同梱するルールがあれば、それ）、<code>false</code> はペナルティなし、<code>true</code> は辞書のルール（辞書が同梱している必要がある）、<code>encoding/json</code> が <code>{"rules":[{"pos":["JKS"],"cost":6000}]}</code> のようなオブジェクトにする値は、そのルール</td></tr>
+<tr><td><code>SetSpacePenaltyJSON(text string)</code></td><td>同じ設定を JSON のテキストで渡す。<code>null</code> と空のテキストはデフォルト</td></tr>
 <tr><td><code>SetKeepWhitespace(keep bool)</code></td><td>出力に空白トークンを含めるか。残した空白はラティスにも残るため、ほかのトークンがデフォルトの出力と変わることがある</td></tr>
 <tr><td><code>SetSkipWhitespace(skip bool)</code></td><td>空白をラティス上で読み飛ばすか。<code>true</code> は、MeCab と同様に空白の前後の語を直接接続する。<code>false</code> は、空白を独立したノードとしてラティスに残す（出力からは引き続き除外される）。空白トークンを残すときは効果がない</td></tr>
 <tr><td><code>ResetSkipWhitespace()</code></td><td>その設定を取り消し、辞書のデフォルト（SudachiDict 以外は読み飛ばす）に戻す</td></tr>
@@ -324,9 +327,12 @@ tokenizer, err := lindera.NewTokenizerBuilder().
 <tr><td><code>ResetBreakCharacters()</code></td><td>その設定を取り消し、デフォルト（<code>・</code>）に戻す</td></tr>
 <tr><td><code>AppendCharacterFilter(kind string, args any)</code></td><td>文字フィルタを追加する</td></tr>
 <tr><td><code>AppendTokenFilter(kind string, args any)</code></td><td>トークンフィルタを追加する</td></tr>
+<tr><td><code>AppendCharacterFilterInstance(filter *CharacterFilter)</code></td><td>オブジェクトとして作った<a href="#characterfilter">文字フィルタ</a>を追加する</td></tr>
+<tr><td><code>AppendTokenFilterInstance(filter *TokenFilter)</code></td><td>オブジェクトとして作った<a href="#tokenfilter">トークンフィルタ</a>を追加する</td></tr>
 </tbody></table>
 </div>
 <p><code>kind</code> はフィルタの名前で、<code>args</code> はその引数です。引数なしは <code>nil</code> で、引数があるときは、<code>encoding/json</code> が JSON のオブジェクトにする Go の値（マップか、<code>json</code> タグ付きの構造体）を渡します。フィルタは、追加した順に実行されます。フィルタが受け付けない名前や引数は、トークナイザーを作るときに報告されます。フィルタの使い方の例は<a href="./text_processing_pipeline.html">テキスト処理パイプライン</a>に、すべてのフィルタとその引数の一覧は<a href="../lindera-analysis/filters.html">フィルタ</a>にあります。</p>
+<p>名前が <code>Instance</code> で終わるメソッドは、プログラムが作ったオブジェクトを受け取ります。オブジェクトは、ビルダーやトークナイザーより先に閉じても、ほかのビルダーに渡してもかまいません。オブジェクトがない（<code>nil</code>）ときは種類 <code>KindInvalidArgument</code> のエラーが、閉じたオブジェクトのときは <code>ErrClosed</code> が、ビルダーのエラーになります。</p>
 <p>IPADIC では、区切り文字と空白の読み飛ばしは次のように働きます。</p>
 <div class="table-wrapper"><table><thead><tr><th>テキスト</th><th>設定</th><th>トークン</th></tr></thead><tbody>
 <tr><td><code>レノン・ジョン</code></td><td>デフォルト（<code>・</code> が区切り文字）</td><td><code>レノン</code> / <code>・</code> / <code>ジョン</code></td></tr>
@@ -348,7 +354,8 @@ tokenizer, err := lindera.NewTokenizerBuilder().
 <div class="table-wrapper"><table><thead><tr><th>オプション</th><th>設定する内容</th></tr></thead><tbody>
 <tr><td><code>WithMode(mode Mode)</code></td><td>モード。デフォルトは normal モード</td></tr>
 <tr><td><code>WithUserDictionary(userDictionary *UserDictionary)</code></td><td>ユーザー辞書。<code>nil</code> はユーザー辞書なしで、これがデフォルト</td></tr>
-<tr><td><code>WithSpacePenaltyJSON(text string)</code></td><td>左側空白ペナルティ。<code>SetSpacePenaltyJSON</code> と同じ形式で渡す。デフォルトは、辞書が同梱するルールがあれば、それ</td></tr>
+<tr><td><code>WithSpacePenalty(penalty any)</code></td><td>左側空白ペナルティ。<code>SetSpacePenalty</code> と同じ形式で渡す。デフォルトは、辞書が同梱するルールがあれば、それ</td></tr>
+<tr><td><code>WithSpacePenaltyJSON(text string)</code></td><td>同じ設定を JSON のテキストで渡す。形式は <code>SetSpacePenaltyJSON</code> と同じ</td></tr>
 </tbody></table>
 </div>
 <p>トークナイザーは、辞書とユーザー辞書から必要なものを受け取ります。プログラムは、トークナイザーを閉じる前でも後でも、これらを閉じられます。</p>
@@ -453,6 +460,7 @@ for i, tokens := range batch {
 <tr><td><code>ByteStart</code></td><td><code>int</code></td><td>テキストでの開始バイト位置</td></tr>
 <tr><td><code>ByteEnd</code></td><td><code>int</code></td><td>テキストでの終了バイト位置（この位置を含まない）</td></tr>
 <tr><td><code>Position</code></td><td><code>int</code></td><td>トークンの並びの中での位置。0 から</td></tr>
+<tr><td><code>PositionLength</code></td><td><code>int</code></td><td>トークンが占める位置の数。1 か、トークンフィルタが複数のトークンから作ったトークンでは 2 以上</td></tr>
 <tr><td><code>Details</code></td><td><code>[]string</code></td><td>詳細情報。辞書でのその語のフィールド（品詞、読みなど）</td></tr>
 <tr><td><code>WordID</code></td><td><code>uint32</code></td><td>辞書での語の ID</td></tr>
 <tr><td><code>Unknown</code></td><td><code>bool</code></td><td>語が辞書に無いかどうか</td></tr>
@@ -484,6 +492,58 @@ for i, tokens := range batch {
 </div>
 <p><code>BunsetsuRole</code> の <code>String</code> メソッドは、役割の名前を返します。<code>"head"</code>、<code>"function"</code>、<code>"head_function"</code>、<code>"other"</code> のどれかです。</p>
 <p>フィルタは、モデルファイルのパスを引数に取ります。<code>AppendTokenFilter("japanese_dependency", map[string]any{"model": "/path/to/ipadic.model"})</code> のように渡します。</p>
+<h2 id="characterfilter"><a class="header" href="#characterfilter">CharacterFilter</a></h2>
+<p>単独で使える文字フィルタです。組み合わせて使うプログラムの例は、<a href="./text_processing_pipeline.html#%E3%83%95%E3%82%A3%E3%83%AB%E3%82%BF%E3%82%92%E5%8D%98%E7%8B%AC%E3%81%A7%E4%BD%BF%E3%81%86">フィルタを単独で使う</a>にあります。</p>
+<div class="table-wrapper"><table><thead><tr><th>関数・メソッド</th><th>内容</th></tr></thead><tbody>
+<tr><td><code>NewCharacterFilter(kind string, args any) (*CharacterFilter, error)</code></td><td>名前と引数からフィルタを作る。どちらも <code>AppendCharacterFilter</code> に渡すものと同じ</td></tr>
+<tr><td><code>(*CharacterFilter).Apply(text string) (FilteredText, error)</code></td><td>フィルタをテキストに適用する</td></tr>
+<tr><td><code>(*CharacterFilter).Close() error</code></td><td>フィルタを解放する。使用中の呼び出しが終わるのを待つ</td></tr>
+</tbody></table>
+</div>
+<p><code>NewCharacterFilter</code> は、文字フィルタに無い名前と、フィルタが受け取らない引数で失敗します。<code>Apply</code> は、UTF-8 でないテキストでは種類 <code>KindInvalidArgument</code> のエラーで、<code>Close</code> の後では <code>ErrClosed</code> で失敗します。</p>
+<p>フィルタは、作った後に変わりません。1 つのフィルタを、いくつのテキストにも、同時に複数の goroutine からも、複数のビルダーでも使えます。</p>
+<h3 id="filteredtext"><a class="header" href="#filteredtext">FilteredText</a></h3>
+<p>文字フィルタをテキストに適用した結果です。Go の値なので、閉じる必要はなく、元のフィルタも必要としません。</p>
+<div class="table-wrapper"><table><thead><tr><th>フィールド・メソッド</th><th>型</th><th>内容</th></tr></thead><tbody>
+<tr><td><code>Text</code></td><td><code>string</code></td><td>フィルタを適用したテキスト</td></tr>
+<tr><td><code>CorrectOffset(offset int)</code></td><td><code>int</code></td><td><code>Text</code> での位置が、フィルタを適用する前のテキストのどこに当たるか。どちらも、トークンの <code>ByteStart</code> と <code>ByteEnd</code> と同じくバイト単位。負の位置は 0、末尾より後ろの位置は末尾として扱う</td></tr>
+</tbody></table>
+</div>
+<pre><code class="language-go">filtered, err := normalize.Apply("㍿の本")
+if err != nil {
+	log.Fatal(err)
+}
+// The end of 株式会社, and that of ㍿.
+end := len("株式会社")
+fmt.Println(filtered.Text, end, filtered.CorrectOffset(end))
+</code></pre>
+<p>これは <code>株式会社の本 12 3</code> を出力します。<code>株式会社</code> は適用した後のテキストの 0〜12 バイト、<code>㍿</code> は適用する前のテキストの 0〜3 バイトです。</p>
+<h2 id="tokenfilter"><a class="header" href="#tokenfilter">TokenFilter</a></h2>
+<p>単独で使えるトークンフィルタです。<code>CharacterFilter</code> と同じく、作った後に変わりません。</p>
+<div class="table-wrapper"><table><thead><tr><th>関数・メソッド</th><th>内容</th></tr></thead><tbody>
+<tr><td><code>NewTokenFilter(kind string, args any) (*TokenFilter, error)</code></td><td>名前と引数からフィルタを作る。どちらも <code>AppendTokenFilter</code> に渡すものと同じ</td></tr>
+<tr><td><code>(*TokenFilter).Apply(tokens []Token, dictionary *Dictionary) ([]Token, error)</code></td><td>テキストの順に並んだトークンにフィルタを適用し、結果のトークンを返す</td></tr>
+<tr><td><code>(*TokenFilter).Close() error</code></td><td>フィルタを解放する。使用中の呼び出しが終わるのを待つ</td></tr>
+</tbody></table>
+</div>
+<p><code>NewTokenFilter</code> は、トークンフィルタに無い名前と、フィルタが受け取らない引数で失敗します。<code>japanese_dependency</code> の <code>model</code> のようなファイルを読み込めないときも失敗します。</p>
+<p><code>dictionary</code> は、トークンの辞書です。フィルタは、詳細情報のフィールドの名前を決めるスキーマと、辞書の名前を読みます。語は引きません。渡したトークンは変わらず、返されるトークンは、渡したトークンと何も共有しません。</p>
+<p>渡すトークンは、トークナイザーの結果でも、プログラムが作ったトークンでもかまいません。</p>
+<pre><code class="language-go">tokens := []lindera.Token{
+	{Surface: "東京", ByteStart: 0, ByteEnd: 6, Position: 0, Details: []string{"名詞", "固有名詞", "地域", "一般"}},
+	{Surface: "は", ByteStart: 6, ByteEnd: 9, Position: 1, Details: []string{"助詞", "係助詞", "*", "*"}},
+}
+tokens, err = stopTags.Apply(tokens, dictionary)
+if err != nil {
+	log.Fatal(err)
+}
+</code></pre>
+<p><code>stopTags</code> がタグ <code>助詞,係助詞</code> の <code>japanese_stop_tags</code> のとき、<code>東京</code> だけが残ります。プログラムがトークンを作るときの規則は、次のとおりです。</p>
+<ul>
+<li>書かなかったフィールドは、ゼロ値になる。<code>PositionLength</code> の 0 は、1 として扱う</li>
+<li>文字列は UTF-8 にし、数は負にしない（係り受けの <code>Head</code> に入れる <code>NoHead</code> を除く）。<code>ByteEnd</code> は <code>ByteStart</code> より小さくしない。フィルタは、位置が表層形の長さと合わなくても、そのまま引き継ぐ</li>
+</ul>
+<p>この規則に反するトークンや、<code>Role</code> が定数のどれでもないトークンがあると、種類 <code>KindInvalidArgument</code> のエラーで失敗します。辞書がない（<code>nil</code>）ときも同じです。閉じたフィルタと閉じた辞書では、<code>ErrClosed</code> で失敗します。</p>
 
                     </main>
 

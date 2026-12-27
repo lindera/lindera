@@ -478,11 +478,14 @@ void lindera_character_filter_free(LinderaCharacterFilter *filter);
 <pre><code class="language-c">LinderaStr lindera_filtered_text_text(const LinderaFilteredText *filtered_text);
 size_t lindera_filtered_text_correct_offset(const LinderaFilteredText *filtered_text,
                                             size_t offset);
+LinderaOffsetCorrections
+lindera_filtered_text_corrections(const LinderaFilteredText *filtered_text);
 void lindera_filtered_text_free(LinderaFilteredText *filtered_text);
 </code></pre>
 <div class="table-wrapper"><table><thead><tr><th>関数</th><th>戻り値</th></tr></thead><tbody>
 <tr><td><code>lindera_filtered_text_text</code></td><td>フィルタを適用したテキスト。オブジェクトを解放するまで有効。<code>NULL</code> には文字列なし（<code>ptr</code> が <code>NULL</code>）</td></tr>
 <tr><td><code>lindera_filtered_text_correct_offset</code></td><td>フィルタを適用した後のテキストでの位置が、適用する前のテキストのどこに当たるか。どちらも、トークンの <code>byte_start</code> と <code>byte_end</code> と同じくバイト単位。末尾より後ろの位置は、末尾として扱う。<code>NULL</code> には 0</td></tr>
+<tr><td><code>lindera_filtered_text_corrections</code></td><td>同じ対応を表にしたもの（下で説明）。オブジェクトを解放するまで有効。<code>NULL</code> には要素なし</td></tr>
 </tbody></table>
 </div>
 <pre><code class="language-c">static const char kind[] = "unicode_normalize";
@@ -498,6 +501,14 @@ lindera_character_filter_apply(normalize, (const uint8_t *)text, strlen(text), &
  * lindera_filtered_text_correct_offset(filtered, 12) は 3 */
 </code></pre>
 <p><code>株式会社</code> は適用した後のテキストの 0〜12 バイト、<code>㍿</code> は適用する前のテキストの 0〜3 バイトなので、位置 12 は 3 に直ります。</p>
+<p>表は、ほかの言語のバインディングのように、結果のテキストをライブラリの外にコピーし、位置をライブラリなしで直すプログラムのためのものです。<code>LinderaOffsetCorrections</code> は、要素の配列（<code>corrections</code>）と要素の数（<code>len</code>）を持ちます。</p>
+<div class="table-wrapper"><table><thead><tr><th><code>LinderaOffsetCorrection</code> のフィールド</th><th>型</th><th>内容</th></tr></thead><tbody>
+<tr><td><code>offset</code></td><td><code>size_t</code></td><td>フィルタを適用した後のテキストの、どの位置からこの要素を使うか</td></tr>
+<tr><td><code>start</code></td><td><code>size_t</code></td><td>そこからトークンが始まるときに、適用する前のテキストで当たる位置</td></tr>
+<tr><td><code>end</code></td><td><code>size_t</code></td><td>そこでトークンが終わるときに、適用する前のテキストで当たる位置。バイト単位では、いつも <code>start</code> と同じ</td></tr>
+</tbody></table>
+</div>
+<p>ある位置には、<code>offset</code> がその位置以下の要素のうち、最後のものを使います。直した位置は、<code>start</code> に、位置と <code>offset</code> の差を足したものです。末尾より後ろの位置は、先に末尾に置き換えてください。</p>
 <h2 id="linderatokenfilter"><a class="header" href="#linderatokenfilter">LinderaTokenFilter</a></h2>
 <p>単独で使えるトークンフィルタです。<code>LinderaCharacterFilter</code> と同じく、作った後に変わりません。</p>
 <pre><code class="language-c">LinderaStatus lindera_token_filter_new(const uint8_t *kind, size_t kind_len,
@@ -543,6 +554,8 @@ lindera_token_filter_apply(filter, &amp;token, 1, dictionary, &amp;result, &amp;
 <tr><td><code>LinderaStr</code></td><td>16</td></tr>
 <tr><td><code>LinderaToken</code></td><td>80</td></tr>
 <tr><td><code>LinderaTokenDependency</code></td><td>24</td></tr>
+<tr><td><code>LinderaOffsetCorrection</code></td><td>24</td></tr>
+<tr><td><code>LinderaOffsetCorrections</code></td><td>16</td></tr>
 <tr><td><code>LinderaTokens</code>、<code>LinderaSurface</code>、<code>LinderaSurfaces</code></td><td>32</td></tr>
 <tr><td><code>LinderaNbestResult</code></td><td>40</td></tr>
 <tr><td><code>LinderaNbest</code>、<code>LinderaTokensBatch</code>、<code>LinderaSurfacesBatch</code>、<code>LinderaNbestBatch</code></td><td>16</td></tr>
