@@ -46,6 +46,8 @@ Arguments that are no JSON object fail at once, with `LINDERA_STATUS_INVALID_ARG
 
 A tokenizer made with [`lindera_tokenizer_new`](./tokenizer_api.md#a-tokenizer-from-a-dictionary) has no filters; a builder makes one with filters.
 
+A filter can also be made as an object, which is applied without a tokenizer or appended to a builder: see [Filters on Their Own](#filters-on-their-own).
+
 ## Character Filters
 
 Character filters transform the input text before tokenization. The last column is what the filter does to a text, with IPADIC.
@@ -229,3 +231,224 @@ In this pipeline:
 3. `japanese_base_form` converts inflected tokens to base form
 4. `japanese_stop_tags` removes particles, auxiliary verbs, and punctuation
 5. `lowercase` normalizes alphabetic characters to lowercase
+
+## Filters on Their Own
+
+A filter is also an object: a [`LinderaCharacterFilter`](./tokenizer_api.md#linderacharacterfilter) or a [`LinderaTokenFilter`](./tokenizer_api.md#linderatokenfilter). It takes the same name and arguments as the functions of the builder, and can be applied without a builder. The program below is `lindera-c/examples/filters.c` in the repository. It applies three filters one after the other, and then tokenizes with a tokenizer that has the same three. Save it as `filters.c`:
+
+```c
+/* Makes filters as objects, applies them one after the other, and appends the
+ * same objects to a builder, whose tokenizer gives the same tokens.
+ *
+ *     filters [<dictionary> [<text>]]
+ *
+ * <dictionary> is the path of a directory that holds a built dictionary, or
+ * `embedded://<name>` for a dictionary the library was built with. The
+ * default is `embedded://ipadic`. <text> is UTF-8. The filters are for a
+ * dictionary with the parts of speech of IPADIC.
+ */
+
+#include <stdio.h>
+#include <string.h>
+
+#include "lindera.h"
+
+/* The filters, and the dictionary of the tokens they are applied to. */
+typedef struct Filters {
+    LinderaDictionary *dictionary;
+    LinderaCharacterFilter *normalize;
+    LinderaTokenFilter *base_form;
+    LinderaTokenFilter *stop_tags;
+} Filters;
+
+/* Loads the dictionary and makes the filters. */
+static LinderaStatus make_filters(const char *dictionary, Filters *filters, LinderaError **error) {
+    static const char nfkc[] = "{\"kind\":\"nfkc\"}";
+    static const char tags[] = "{\"tags\":[\"助詞,連体化\",\"助詞,格助詞,一般\",\"助動詞\",\"記号,句点\"]}";
+    LinderaStatus status;
+
+    status = lindera_dictionary_load((const uint8_t *)dictionary, strlen(dictionary),
+                                     &filters->dictionary, error);
+    /* A name that is no filter, or arguments a filter does not take, fail
+     * here. */
+    if (status == LINDERA_STATUS_OK) {
+        status = lindera_character_filter_new((const uint8_t *)"unicode_normalize", 17,
+                                              (const uint8_t *)nfkc, strlen(nfkc),
+                                              &filters->normalize, error);
+    }
+    /* The empty text (NULL, 0) is no arguments. */
+    if (status == LINDERA_STATUS_OK) {
+        status = lindera_token_filter_new((const uint8_t *)"japanese_base_form", 18, NULL, 0,
+                                          &filters->base_form, error);
+    }
+    if (status == LINDERA_STATUS_OK) {
+        status = lindera_token_filter_new((const uint8_t *)"japanese_stop_tags", 18,
+                                          (const uint8_t *)tags, strlen(tags), &filters->stop_tags,
+                                          error);
+    }
+    return status;
+}
+
+/* Prints a token, where it is in the text, and what the text has there. */
+static void print_token(const LinderaToken *token, const char *text, size_t start, size_t end) {
+    printf("%.*s\t%lu-%lu\t%.*s\n", (int)token->surface.len, (const char *)token->surface.ptr,
+           (unsigned long)start, (unsigned long)end, (int)(end - start), text + start);
+}
+
+/* Applies the filters without a builder: the character filter to the text,
+ * and the token filters to the tokens of a tokenizer without filters. */
+static LinderaStatus apply_alone(const Filters *filters, const char *text, LinderaError **error) {
+    LinderaFilteredText *filtered = NULL;
+    LinderaTokenizer *tokenizer = NULL;
+    LinderaResult *words = NULL;
+    LinderaResult *base_forms = NULL;
+    LinderaResult *kept = NULL;
+    LinderaTokens tokens = {NULL, 0, {NULL, 0}};
+    LinderaStatus status;
+    size_t i;
+
+    status = lindera_character_filter_apply(filters->normalize, (const uint8_t *)text, strlen(text),
+                                            &filtered, error);
+    if (status == LINDERA_STATUS_OK) {
+        status = lindera_tokenizer_new(filters->dictionary, NULL, NULL, NULL, 0, &tokenizer, error);
+    }
+    if (status == LINDERA_STATUS_OK) {
+        LinderaStr input = lindera_filtered_text_text(filtered);
+
+        status = lindera_tokenizer_tokenize(tokenizer, input.ptr, input.len, &words, &tokens, error);
+    }
+    /* Each call gives a result of its own, in a variable of its own. */
+    if (status == LINDERA_STATUS_OK) {
+        status = lindera_token_filter_apply(filters->base_form, tokens.tokens, tokens.len,
+                                            filters->dictionary, &base_forms, &tokens, error);
+    }
+    if (status == LINDERA_STATUS_OK) {
+        status = lindera_token_filter_apply(filters->stop_tags, tokens.tokens, tokens.len,
+                                            filters->dictionary, &kept, &tokens, error);
+    }
+
+    /* The offsets of the tokens are those of the filtered text. After the
+     * token filters they are corrected to those of the text. */
+    for (i = 0; status == LINDERA_STATUS_OK && i < tokens.len; i++) {
+        const LinderaToken *token = &tokens.tokens[i];
+
+        print_token(token, text, lindera_filtered_text_correct_offset(filtered, token->byte_start),
+                    lindera_filtered_text_correct_offset(filtered, token->byte_end));
+    }
+
+    lindera_result_free(kept);
+    lindera_result_free(base_forms);
+    lindera_result_free(words);
+    lindera_tokenizer_free(tokenizer);
+    lindera_filtered_text_free(filtered);
+    return status;
+}
+
+/* Tokenizes with a tokenizer that has the filters, which run in the order
+ * they were appended. It corrects the offsets itself. */
+static LinderaStatus apply_in_a_tokenizer(const Filters *filters, const char *text, LinderaError **error) {
+    LinderaTokenizerBuilder *builder = NULL;
+    LinderaTokenizer *tokenizer = NULL;
+    LinderaResult *result = NULL;
+    LinderaTokens tokens = {NULL, 0, {NULL, 0}};
+    LinderaStatus status;
+    size_t i;
+
+    status = lindera_tokenizer_builder_new(&builder, error);
+    if (status == LINDERA_STATUS_OK) {
+        status = lindera_tokenizer_builder_set_dictionary_instance(builder, filters->dictionary, error);
+    }
+    if (status == LINDERA_STATUS_OK) {
+        status = lindera_tokenizer_builder_append_character_filter_instance(builder, filters->normalize,
+                                                                            error);
+    }
+    if (status == LINDERA_STATUS_OK) {
+        status = lindera_tokenizer_builder_append_token_filter_instance(builder, filters->base_form, error);
+    }
+    if (status == LINDERA_STATUS_OK) {
+        status = lindera_tokenizer_builder_append_token_filter_instance(builder, filters->stop_tags, error);
+    }
+    if (status == LINDERA_STATUS_OK) {
+        status = lindera_tokenizer_builder_build(builder, &tokenizer, error);
+    }
+    if (status == LINDERA_STATUS_OK) {
+        status = lindera_tokenizer_tokenize(tokenizer, (const uint8_t *)text, strlen(text), &result,
+                                            &tokens, error);
+    }
+
+    for (i = 0; status == LINDERA_STATUS_OK && i < tokens.len; i++) {
+        const LinderaToken *token = &tokens.tokens[i];
+
+        print_token(token, text, token->byte_start, token->byte_end);
+    }
+
+    lindera_result_free(result);
+    lindera_tokenizer_free(tokenizer);
+    lindera_tokenizer_builder_free(builder);
+    return status;
+}
+
+int main(int argc, char **argv) {
+    const char *dictionary = argc > 1 ? argv[1] : "embedded://ipadic";
+    const char *text = argc > 2 ? argv[2] : "㍿リンデラの本を読んだ。";
+    Filters filters = {NULL, NULL, NULL, NULL};
+    LinderaError *error = NULL;
+    LinderaStatus status;
+
+    status = make_filters(dictionary, &filters, &error);
+    if (status == LINDERA_STATUS_OK) {
+        printf("The filters alone:\n");
+        status = apply_alone(&filters, text, &error);
+    }
+    if (status == LINDERA_STATUS_OK) {
+        printf("The filters in a tokenizer:\n");
+        status = apply_in_a_tokenizer(&filters, text, &error);
+    }
+
+    /* Freeing NULL does nothing, so what was not made needs no check. */
+    lindera_token_filter_free(filters.stop_tags);
+    lindera_token_filter_free(filters.base_form);
+    lindera_character_filter_free(filters.normalize);
+    lindera_dictionary_free(filters.dictionary);
+    if (status != LINDERA_STATUS_OK) {
+        LinderaStr message = lindera_error_message(error);
+
+        fprintf(stderr, "%s: %.*s\n", lindera_status_name(status), (int)message.len,
+                (const char *)message.ptr);
+        lindera_error_free(error);
+        return 1;
+    }
+    return 0;
+}
+```
+
+Compile it and run it with the path of a dictionary:
+
+```bash
+export PKG_CONFIG_PATH="$PWD/dist/lib/pkgconfig"
+cc -o filters filters.c $(pkg-config --cflags --libs lindera)
+LD_LIBRARY_PATH="$PWD/dist/lib" ./filters /path/to/lindera-ipadic
+```
+
+Expected output:
+
+```text
+The filters alone:
+株式会社	0-3	㍿
+リンデラ	3-15	リンデラ
+本	18-21	本
+読む	24-30	読ん
+The filters in a tokenizer:
+株式会社	0-3	㍿
+リンデラ	3-15	リンデラ
+本	18-21	本
+読む	24-30	読ん
+```
+
+The offsets of the tokens are those of the filtered text, where `㍿` has become `株式会社`. `lindera_filtered_text_correct_offset` gives the offset in the text before the filter. Correct the offsets after the token filters, and, with several character filters, by the text of the last one first.
+
+`lindera_tokenizer_builder_append_character_filter_instance` and `lindera_tokenizer_builder_append_token_filter_instance` append the objects to a builder, next to filters given by their names. The tokenizer applies all of them in the order they were appended and corrects the offsets, so it gives the same tokens.
+
+Each call of `lindera_token_filter_apply` gives a result of its own, with copies of all it holds. The result of the call before can be freed at once, or at the end, as in the program. Give each result a variable of its own: a call that stores its result in the variable of the one before leaves nothing to free that one with.
+
+One filter can be used any number of times, by several threads at the same time, and in several builders. The builder and its tokenizers do not need the filters and the dictionary the program gave them, which the program frees when it likes.

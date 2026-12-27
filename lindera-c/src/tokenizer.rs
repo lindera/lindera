@@ -7,6 +7,7 @@ use lindera::mode::Mode;
 use lindera_binding::{CoreError, CoreResult, CoreTokenizer, CoreTokenizerBuilder};
 use serde_json::Value;
 
+use crate::character_filter::{LinderaCharacterFilter, character_filter_ref};
 use crate::dictionary::{LinderaDictionary, LinderaUserDictionary};
 use crate::error::{LinderaError, LinderaStatus};
 use crate::mode::LinderaMode;
@@ -16,6 +17,7 @@ use crate::result::{
     LinderaTokens, LinderaTokensBatch,
 };
 use crate::string::{LinderaStr, strs_arg, text_arg};
+use crate::token_filter::{LinderaTokenFilter, token_filter_ref};
 
 /// A builder of a tokenizer: it collects the settings, and
 /// `lindera_tokenizer_builder_build` builds a tokenizer from them.
@@ -72,7 +74,7 @@ unsafe fn builder_mut<'a>(
 ///
 /// The object, which is empty for an empty text, or an invalid-argument
 /// error when the text is not JSON or is not a JSON object.
-fn filter_args(text: &str) -> CoreResult<Value> {
+pub(crate) fn filter_args(text: &str) -> CoreResult<Value> {
     if text.is_empty() {
         return Ok(Value::Object(serde_json::Map::new()));
     }
@@ -121,8 +123,8 @@ fn threads_arg(max_threads: usize) -> Option<NonZeroUsize> {
     NonZeroUsize::new(max_threads)
 }
 
-/// Runs a tokenization and stores what it gives: the result in
-/// `out_result`, and in `out` what the caller reads the result through.
+/// Runs a tokenization, or a token filter, and stores what it gives: the
+/// result in `out_result`, and in `out` what the caller reads the result through.
 /// Before anything can fail, both are given the values a failure leaves
 /// behind (null, and `empty`).
 ///
@@ -133,23 +135,23 @@ fn threads_arg(max_threads: usize) -> Option<NonZeroUsize> {
 /// * `out_name` - The name of the argument `out`, for the message of an
 ///   error.
 /// * `empty` - The value of `out` after a failure.
-/// * `tokenize` - Tokenizes and packs the result.
+/// * `run` - Tokenizes, or applies the filter, and packs the result.
 /// * `read` - What the caller reads the result through.
 ///
 /// # Returns
 ///
 /// `Ok(())`, an invalid-argument error when `out_result` or `out` is null,
-/// or the error of `tokenize`.
+/// or the error of `run`.
 ///
 /// # Safety
 ///
 /// `out_result` and `out` are null or pointers that may be written through.
-unsafe fn store_result<T>(
+pub(crate) unsafe fn store_result<T>(
     out_result: *mut *mut LinderaResult,
     out: *mut T,
     out_name: &str,
     empty: T,
-    tokenize: impl FnOnce() -> CoreResult<LinderaResult>,
+    run: impl FnOnce() -> CoreResult<LinderaResult>,
     read: impl FnOnce(&LinderaResult) -> T,
 ) -> CoreResult<()> {
     if !out_result.is_null() {
@@ -167,7 +169,7 @@ unsafe fn store_result<T>(
         return Err(CoreError::invalid_argument(format!("{out_name} is null")));
     }
 
-    let result = Box::new(tokenize()?);
+    let result = Box::new(run()?);
     // The arrays are in buffers of their own (see `LinderaResult`), so the
     // pointers taken here stay valid when the result moves into its raw
     // pointer.
@@ -299,6 +301,35 @@ pub unsafe extern "C" fn lindera_tokenizer_builder_set_dictionary(
         // SAFETY: by the contract of this function.
         let uri = unsafe { text_arg("uri", uri, uri_len) }?;
         builder.inner.set_dictionary(uri);
+        Ok(())
+    })
+}
+
+/// Sets a dictionary that is loaded, in place of the one set before, of
+/// either kind. The builder and its tokenizers share the data of the
+/// dictionary, which is not loaded again: the caller still frees
+/// `dictionary`, before or after them.
+///
+/// # Safety
+///
+/// `builder` is null or a builder that was not freed. `dictionary` is null or
+/// a dictionary that was not freed. `error` is null or a pointer the function
+/// may write a pointer through.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn lindera_tokenizer_builder_set_dictionary_instance(
+    builder: *mut LinderaTokenizerBuilder,
+    dictionary: *const LinderaDictionary,
+    error: *mut *mut LinderaError,
+) -> LinderaStatus {
+    guard_status!(error, {
+        // SAFETY: by the contract of this function.
+        let builder = unsafe { builder_mut(builder) }?;
+        // SAFETY: by the contract of this function.
+        let dictionary = unsafe { dictionary.as_ref() }
+            .ok_or_else(|| CoreError::invalid_argument("dictionary is null"))?;
+        builder
+            .inner
+            .set_dictionary_instance(dictionary.inner().clone());
         Ok(())
     })
 }
@@ -455,6 +486,34 @@ pub unsafe extern "C" fn lindera_tokenizer_builder_append_character_filter(
     })
 }
 
+/// Appends a character filter that `lindera_character_filter_new` made. It
+/// runs where it was appended, before or after the filters appended by their
+/// names. The builder does not need `filter` afterwards: the caller still
+/// frees it, and can append it to other builders.
+///
+/// # Safety
+///
+/// `builder` is null or a builder that was not freed. `filter` is null or a
+/// character filter that was not freed. `error` is null or a pointer the
+/// function may write a pointer through.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn lindera_tokenizer_builder_append_character_filter_instance(
+    builder: *mut LinderaTokenizerBuilder,
+    filter: *const LinderaCharacterFilter,
+    error: *mut *mut LinderaError,
+) -> LinderaStatus {
+    guard_status!(error, {
+        // SAFETY: by the contract of this function.
+        let builder = unsafe { builder_mut(builder) }?;
+        // SAFETY: by the contract of this function.
+        let filter = unsafe { character_filter_ref(filter) }?;
+        builder
+            .inner
+            .append_character_filter_instance(filter.inner().instance());
+        Ok(())
+    })
+}
+
 /// Appends a token filter. `kind` (`kind_len` bytes of UTF-8) is the name of
 /// the filter, for example `lowercase`, and `args_json` (`args_json_len`
 /// bytes) its arguments as a JSON object, for example `{"min":2}` for
@@ -484,6 +543,34 @@ pub unsafe extern "C" fn lindera_tokenizer_builder_append_token_filter(
         // SAFETY: by the contract of this function.
         let args = filter_args(unsafe { text_arg("args_json", args_json, args_json_len) }?)?;
         builder.inner.append_token_filter(kind, &args);
+        Ok(())
+    })
+}
+
+/// Appends a token filter that `lindera_token_filter_new` made. It runs
+/// where it was appended, before or after the filters appended by their
+/// names. The builder does not need `filter` afterwards: the caller still
+/// frees it, and can append it to other builders.
+///
+/// # Safety
+///
+/// `builder` is null or a builder that was not freed. `filter` is null or a
+/// token filter that was not freed. `error` is null or a pointer the
+/// function may write a pointer through.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn lindera_tokenizer_builder_append_token_filter_instance(
+    builder: *mut LinderaTokenizerBuilder,
+    filter: *const LinderaTokenFilter,
+    error: *mut *mut LinderaError,
+) -> LinderaStatus {
+    guard_status!(error, {
+        // SAFETY: by the contract of this function.
+        let builder = unsafe { builder_mut(builder) }?;
+        // SAFETY: by the contract of this function.
+        let filter = unsafe { token_filter_ref(filter) }?;
+        builder
+            .inner
+            .append_token_filter_instance(filter.inner().instance());
         Ok(())
     })
 }
@@ -536,6 +623,35 @@ pub unsafe extern "C" fn lindera_tokenizer_builder_set_user_dictionary(
         // SAFETY: by the contract of this function.
         let uri = unsafe { text_arg("uri", uri, uri_len) }?;
         builder.inner.set_user_dictionary(uri);
+        Ok(())
+    })
+}
+
+/// Sets a user dictionary that is loaded, in place of the one set before, of
+/// either kind. It is one that was loaded for the dictionary of the builder.
+/// The builder takes a copy: the caller still frees `user_dictionary`, before
+/// or after the builder and its tokenizers.
+///
+/// # Safety
+///
+/// `builder` is null or a builder that was not freed. `user_dictionary` is
+/// null or a user dictionary that was not freed. `error` is null or a pointer
+/// the function may write a pointer through.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn lindera_tokenizer_builder_set_user_dictionary_instance(
+    builder: *mut LinderaTokenizerBuilder,
+    user_dictionary: *const LinderaUserDictionary,
+    error: *mut *mut LinderaError,
+) -> LinderaStatus {
+    guard_status!(error, {
+        // SAFETY: by the contract of this function.
+        let builder = unsafe { builder_mut(builder) }?;
+        // SAFETY: by the contract of this function.
+        let user_dictionary = unsafe { user_dictionary.as_ref() }
+            .ok_or_else(|| CoreError::invalid_argument("user_dictionary is null"))?;
+        builder
+            .inner
+            .set_user_dictionary_instance(user_dictionary.inner().clone());
         Ok(())
     })
 }
@@ -1052,11 +1168,13 @@ pub unsafe extern "C" fn lindera_tokenizer_tokenize_nbest_batch(
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::character_filter::LinderaFilteredText;
     use crate::error::{
         LINDERA_STATUS_INVALID_ARGUMENT, LINDERA_STATUS_OK, lindera_error_free,
         lindera_error_message, lindera_error_status,
     };
     use crate::result::lindera_result_free;
+    use crate::test_support::outcome;
 
     /// The message of an error the library gave, which is freed; `None`
     /// for null.
@@ -1123,7 +1241,7 @@ mod tests {
         // SAFETY: the builder is null, which every function refuses; the
         // text pointers are valid.
         let statuses = unsafe {
-            let mut errors = [std::ptr::null_mut::<LinderaError>(); 8];
+            let mut errors = [std::ptr::null_mut::<LinderaError>(); 12];
             let statuses = [
                 lindera_tokenizer_builder_set_dictionary(null, text.as_ptr(), 1, &mut errors[0]),
                 lindera_tokenizer_builder_set_keep_whitespace(null, true, &mut errors[1]),
@@ -1152,13 +1270,33 @@ mod tests {
                     0,
                     &mut errors[7],
                 ),
+                lindera_tokenizer_builder_set_dictionary_instance(
+                    null,
+                    std::ptr::null(),
+                    &mut errors[8],
+                ),
+                lindera_tokenizer_builder_set_user_dictionary_instance(
+                    null,
+                    std::ptr::null(),
+                    &mut errors[9],
+                ),
+                lindera_tokenizer_builder_append_character_filter_instance(
+                    null,
+                    std::ptr::null(),
+                    &mut errors[10],
+                ),
+                lindera_tokenizer_builder_append_token_filter_instance(
+                    null,
+                    std::ptr::null(),
+                    &mut errors[11],
+                ),
             ];
             for error in errors {
                 assert_eq!(take_message(error).as_deref(), Some("builder is null"));
             }
             statuses
         };
-        assert_eq!(statuses, [LINDERA_STATUS_INVALID_ARGUMENT; 8]);
+        assert_eq!(statuses, [LINDERA_STATUS_INVALID_ARGUMENT; 12]);
 
         let mut tokenizer = std::ptr::null_mut();
         let mut error = std::ptr::null_mut();
@@ -1167,6 +1305,61 @@ mod tests {
         assert_eq!(status, LINDERA_STATUS_INVALID_ARGUMENT);
         assert!(tokenizer.is_null());
         assert_eq!(take_message(error).as_deref(), Some("builder is null"));
+    }
+
+    #[test]
+    fn a_null_object_is_an_invalid_argument_for_the_builder() {
+        let builder = new_builder();
+        // SAFETY: the builder is live and freed once; the null objects are
+        // refused.
+        unsafe {
+            for ((status, message), expected) in [
+                (
+                    outcome(|error| {
+                        lindera_tokenizer_builder_set_dictionary_instance(
+                            builder,
+                            std::ptr::null(),
+                            error,
+                        )
+                    }),
+                    "dictionary is null",
+                ),
+                (
+                    outcome(|error| {
+                        lindera_tokenizer_builder_set_user_dictionary_instance(
+                            builder,
+                            std::ptr::null(),
+                            error,
+                        )
+                    }),
+                    "user_dictionary is null",
+                ),
+                (
+                    outcome(|error| {
+                        lindera_tokenizer_builder_append_character_filter_instance(
+                            builder,
+                            std::ptr::null(),
+                            error,
+                        )
+                    }),
+                    "filter is null",
+                ),
+                (
+                    outcome(|error| {
+                        lindera_tokenizer_builder_append_token_filter_instance(
+                            builder,
+                            std::ptr::null(),
+                            error,
+                        )
+                    }),
+                    "filter is null",
+                ),
+            ] {
+                assert_eq!(status, LINDERA_STATUS_INVALID_ARGUMENT);
+                assert_eq!(message, expected);
+            }
+            lindera_tokenizer_builder_free(builder);
+        }
     }
 
     #[test]
@@ -1372,9 +1565,13 @@ mod tests {
     fn the_handles_can_cross_threads() {
         fn assert_send_sync<T: Send + Sync>() {}
         fn assert_send<T: Send>() {}
-        // A tokenizer is used through a `const` pointer from several
-        // threads; a builder is changed by one thread at a time.
+        // A tokenizer, a filter and a filtered text are used through a
+        // `const` pointer from several threads; a builder is changed by one
+        // thread at a time.
         assert_send_sync::<LinderaTokenizer>();
+        assert_send_sync::<LinderaCharacterFilter>();
+        assert_send_sync::<LinderaFilteredText>();
+        assert_send_sync::<LinderaTokenFilter>();
         assert_send::<LinderaTokenizerBuilder>();
     }
 
@@ -1886,8 +2083,6 @@ mod tests {
                                 .iter()
                                 .map(|detail| read(*detail))
                                 .collect();
-                        // The C API does not give the position length: the
-                        // view keeps its default, one position.
                         let mut view = TokenView::from_strings(
                             &read(token.surface),
                             details.iter().map(String::as_str),
@@ -1895,6 +2090,7 @@ mod tests {
                         view.byte_start = token.byte_start;
                         view.byte_end = token.byte_end;
                         view.position = token.position;
+                        view.position_length = token.position_length;
                         view.word_id = token.word_id;
                         view.is_unknown = token.flags & LINDERA_TOKEN_FLAG_UNKNOWN != 0;
                         view
@@ -1920,6 +2116,7 @@ mod tests {
                 assert_eq!(given.byte_start, expected.byte_start, "{text}");
                 assert_eq!(given.byte_end, expected.byte_end, "{text}");
                 assert_eq!(given.position, expected.position, "{text}");
+                assert_eq!(given.position_length, expected.position_length, "{text}");
                 assert_eq!(given.word_id, expected.word_id, "{text}");
                 assert_eq!(given.is_unknown, expected.is_unknown, "{text}");
                 assert!(given.details().eq(expected.details()), "{text}");
@@ -2357,8 +2554,6 @@ mod tests {
                                 .iter()
                                 .map(|detail| read(*detail))
                                 .collect();
-                        // The C API does not give the position length: the
-                        // view keeps its default, one position.
                         let mut view = TokenView::from_strings(
                             &read(token.surface),
                             details.iter().map(String::as_str),
@@ -2366,6 +2561,7 @@ mod tests {
                         view.byte_start = token.byte_start;
                         view.byte_end = token.byte_end;
                         view.position = token.position;
+                        view.position_length = token.position_length;
                         view.word_id = token.word_id;
                         view.is_unknown = token.flags & LINDERA_TOKEN_FLAG_UNKNOWN != 0;
                         view

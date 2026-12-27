@@ -26,16 +26,17 @@ _Static_assert(offsetof(LinderaTokenDependency, bunsetsu) == 12, "LinderaTokenDe
 _Static_assert(offsetof(LinderaTokenDependency, head) == 16, "LinderaTokenDependency.head");
 _Static_assert(offsetof(LinderaTokenDependency, role) == 20, "LinderaTokenDependency.role");
 
-_Static_assert(sizeof(LinderaToken) == 72, "LinderaToken");
+_Static_assert(sizeof(LinderaToken) == 80, "LinderaToken");
 _Static_assert(offsetof(LinderaToken, surface) == 0, "LinderaToken.surface");
 _Static_assert(offsetof(LinderaToken, byte_start) == 16, "LinderaToken.byte_start");
 _Static_assert(offsetof(LinderaToken, byte_end) == 24, "LinderaToken.byte_end");
 _Static_assert(offsetof(LinderaToken, position) == 32, "LinderaToken.position");
-_Static_assert(offsetof(LinderaToken, details) == 40, "LinderaToken.details");
-_Static_assert(offsetof(LinderaToken, details_len) == 48, "LinderaToken.details_len");
-_Static_assert(offsetof(LinderaToken, dependency) == 56, "LinderaToken.dependency");
-_Static_assert(offsetof(LinderaToken, word_id) == 64, "LinderaToken.word_id");
-_Static_assert(offsetof(LinderaToken, flags) == 68, "LinderaToken.flags");
+_Static_assert(offsetof(LinderaToken, position_length) == 40, "LinderaToken.position_length");
+_Static_assert(offsetof(LinderaToken, details) == 48, "LinderaToken.details");
+_Static_assert(offsetof(LinderaToken, details_len) == 56, "LinderaToken.details_len");
+_Static_assert(offsetof(LinderaToken, dependency) == 64, "LinderaToken.dependency");
+_Static_assert(offsetof(LinderaToken, word_id) == 72, "LinderaToken.word_id");
+_Static_assert(offsetof(LinderaToken, flags) == 76, "LinderaToken.flags");
 
 _Static_assert(sizeof(LinderaTokens) == 32, "LinderaTokens");
 _Static_assert(offsetof(LinderaTokens, tokens) == 0, "LinderaTokens.tokens");

@@ -52,6 +52,7 @@ compile_error!(
 #[macro_use]
 mod guard;
 
+pub mod character_filter;
 pub mod dependency_trainer;
 pub mod dictionary;
 pub mod error;
@@ -64,6 +65,7 @@ mod string;
 /// cbindgen:ignore
 #[cfg(feature = "test-hooks")]
 pub mod test_hooks;
+pub mod token_filter;
 pub mod tokenizer;
 pub mod trainer;
 pub mod version;

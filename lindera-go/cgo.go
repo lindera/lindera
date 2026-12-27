@@ -12,7 +12,7 @@ package lindera
 #define LINDERA_GO_VERSION_MINOR 4
 #define LINDERA_GO_VERSION_PATCH 3
 
-#if LINDERA_ABI_VERSION != 1
+#if LINDERA_ABI_VERSION != 2
 #error "lindera-go: lindera.h is of another interface (LINDERA_ABI_VERSION) than this version of the module was written for. Install the C library of the release of Lindera with the version of the module (lindera-c-<target>-<version>.zip)."
 #endif
 #if LINDERA_VERSION_MAJOR != LINDERA_GO_VERSION_MAJOR || \

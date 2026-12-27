@@ -7,7 +7,7 @@ A C API for [Lindera](https://github.com/lindera/lindera), a morphological analy
 lindera-c is a header (`lindera.h`) and a library over the Lindera morphological analysis engine, for C and C++ and for the languages that call C, such as Go (cgo) and C# (P/Invoke).
 
 - **Multi-language Support**: Japanese (IPADIC, IPADIC-NEologd, UniDic, JUMAN, SudachiDict), Korean (ko-dic), Chinese (CC-CEDICT, Jieba)
-- **Character Filters and Token Filters**: appended to a builder by name, with their arguments as JSON
+- **Character Filters and Token Filters**: appended to a builder by name, with their arguments as JSON, or made as objects, which can also be applied without a tokenizer
 - **Modes, N-best and User Dictionaries**: normal and decompose modes with their penalty, the N best tokenizations with their costs, and the words of a CSV file
 - **Batches**: several texts in one call, on several threads
 - **Dependency Analysis**: the token filter `japanese_dependency` writes the bunsetsu of each token and what it depends on
