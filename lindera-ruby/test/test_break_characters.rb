@@ -20,10 +20,10 @@ class TestBreakCharacters < Minitest::Test
     builder.build.tokenize(TEXT).map(&:surface)
   end
 
-  def test_set_break_characters_returns_nil
+  def test_set_break_characters_returns_the_builder
     builder = Lindera::TokenizerBuilder.new
     ['・', '', nil].each do |value|
-      assert_nil builder.set_break_characters(value), "value #{value.inspect}"
+      assert_same builder, builder.set_break_characters(value), "value #{value.inspect}"
     end
   end
 

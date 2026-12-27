@@ -11,20 +11,26 @@ use std::path::Path;
 
 use magnus::prelude::*;
 use magnus::scan_args::{get_kwargs, scan_args};
+use magnus::typed_data::Obj;
 use magnus::{Error, Integer, RArray, RHash, Ruby, Value, function, method};
 
 use lindera_binding::argument::Positive;
-use lindera_binding::{CoreTokenizer, CoreTokenizerBuilder, TokenView};
+use lindera_binding::{CoreTokenizer, CoreTokenizerBuilder};
 
+use crate::character_filter::RbCharacterFilter;
 use crate::dictionary::{RbDictionary, RbUserDictionary};
 use crate::error::to_magnus_error;
 use crate::mode::RbMode;
-use crate::token::RbToken;
-use crate::util::{integer_arg, optional_integer_arg, rb_hash_to_json, rb_value_to_json};
+use crate::token::token_array;
+use crate::token_filter::RbTokenFilter;
+use crate::util::{
+    NameOr, filter_args, integer_arg, no_filter_args, optional_integer_arg, rb_value_to_json,
+};
 
 /// Builder for creating a `Tokenizer` with custom configuration.
 ///
-/// The builder pattern allows for fluent configuration of tokenizer parameters.
+/// The builder pattern allows for fluent configuration of tokenizer parameters:
+/// the methods that change the configuration return the builder itself.
 /// Uses `RefCell` for interior mutability since Magnus `method!` requires `&self`.
 #[magnus::wrap(class = "Lindera::TokenizerBuilder", free_immediately, size)]
 pub struct RbTokenizerBuilder {
@@ -72,27 +78,57 @@ impl RbTokenizerBuilder {
     ///
     /// # Arguments
     ///
+    /// * `rb_self` - The builder.
     /// * `mode` - The `Lindera::Mode`, with its penalty for decompose mode.
-    fn set_mode(&self, mode: &RbMode) {
-        self.inner.borrow_mut().set_mode(mode.as_lindera());
+    ///
+    /// # Returns
+    ///
+    /// The builder.
+    fn set_mode(rb_self: Obj<Self>, mode: &RbMode) -> Obj<Self> {
+        rb_self.inner.borrow_mut().set_mode(mode.as_lindera());
+        rb_self
     }
 
-    /// Sets the dictionary path.
+    /// Sets the dictionary, in place of the one set before.
     ///
     /// # Arguments
     ///
-    /// * `path` - Path to the dictionary directory.
-    fn set_dictionary(&self, path: String) {
-        self.inner.borrow_mut().set_dictionary(&path);
+    /// * `rb_self` - The builder.
+    /// * `path` - Path to the dictionary directory, or a loaded
+    ///   `Dictionary`. Another value raises a `TypeError`.
+    ///
+    /// # Returns
+    ///
+    /// The builder.
+    fn set_dictionary(rb_self: Obj<Self>, path: NameOr<RbDictionary>) -> Obj<Self> {
+        let mut inner = rb_self.inner.borrow_mut();
+        match path {
+            NameOr::Name(path) => inner.set_dictionary(&path),
+            NameOr::Object(dictionary) => inner.set_dictionary_instance(dictionary.inner.clone()),
+        };
+        rb_self
     }
 
-    /// Sets the user dictionary URI.
+    /// Sets the user dictionary, in place of the one set before.
     ///
     /// # Arguments
     ///
-    /// * `uri` - URI to the user dictionary.
-    fn set_user_dictionary(&self, uri: String) {
-        self.inner.borrow_mut().set_user_dictionary(&uri);
+    /// * `rb_self` - The builder.
+    /// * `uri` - URI to the user dictionary, or a loaded `UserDictionary`.
+    ///   Another value raises a `TypeError`.
+    ///
+    /// # Returns
+    ///
+    /// The builder.
+    fn set_user_dictionary(rb_self: Obj<Self>, uri: NameOr<RbUserDictionary>) -> Obj<Self> {
+        let mut inner = rb_self.inner.borrow_mut();
+        match uri {
+            NameOr::Name(uri) => inner.set_user_dictionary(&uri),
+            NameOr::Object(user_dictionary) => {
+                inner.set_user_dictionary_instance(user_dictionary.inner.clone())
+            }
+        };
+        rb_self
     }
 
     /// Sets whether to keep whitespace in tokenization results.
@@ -103,9 +139,18 @@ impl RbTokenizerBuilder {
     ///
     /// # Arguments
     ///
+    /// * `rb_self` - The builder.
     /// * `keep_whitespace` - If true, whitespace tokens will be included.
-    fn set_keep_whitespace(&self, keep_whitespace: bool) {
-        self.inner.borrow_mut().set_keep_whitespace(keep_whitespace);
+    ///
+    /// # Returns
+    ///
+    /// The builder.
+    fn set_keep_whitespace(rb_self: Obj<Self>, keep_whitespace: bool) -> Obj<Self> {
+        rb_self
+            .inner
+            .borrow_mut()
+            .set_keep_whitespace(keep_whitespace);
+        rb_self
     }
 
     /// Sets whether whitespace is skipped in the lattice, with the same
@@ -120,11 +165,20 @@ impl RbTokenizerBuilder {
     ///
     /// # Arguments
     ///
+    /// * `rb_self` - The builder.
     /// * `skip_whitespace` - The setting, or `nil` for the dictionary's
     ///   default. Any other value counts by Ruby truthiness, as for
     ///   `set_keep_whitespace`.
-    fn set_skip_whitespace(&self, skip_whitespace: Option<bool>) {
-        self.inner.borrow_mut().set_skip_whitespace(skip_whitespace);
+    ///
+    /// # Returns
+    ///
+    /// The builder.
+    fn set_skip_whitespace(rb_self: Obj<Self>, skip_whitespace: Option<bool>) -> Obj<Self> {
+        rb_self
+            .inner
+            .borrow_mut()
+            .set_skip_whitespace(skip_whitespace);
+        rb_self
     }
 
     /// Sets the break characters, with the same meaning as
@@ -138,12 +192,19 @@ impl RbTokenizerBuilder {
     ///
     /// # Arguments
     ///
+    /// * `rb_self` - The builder.
     /// * `break_characters` - The break characters, or `nil` for the
     ///   default. A value that is not a string raises a `TypeError`.
-    fn set_break_characters(&self, break_characters: Option<String>) {
-        self.inner
+    ///
+    /// # Returns
+    ///
+    /// The builder.
+    fn set_break_characters(rb_self: Obj<Self>, break_characters: Option<String>) -> Obj<Self> {
+        rb_self
+            .inner
             .borrow_mut()
             .set_break_characters(break_characters.as_deref());
+        rb_self
     }
 
     /// Sets the left-space penalty (Korean), with the same meaning as
@@ -164,56 +225,116 @@ impl RbTokenizerBuilder {
     ///
     /// # Returns
     ///
-    /// `Ok(())` on success, a `TypeError` when `value` holds something that
+    /// The builder, a `TypeError` when `value` holds something that
     /// cannot be converted to JSON (such as a Symbol or a non-finite Float),
     /// or a `RuntimeError` when it converts but is not one of the forms
     /// above.
-    fn set_space_penalty(ruby: &Ruby, rb_self: &Self, value: Value) -> Result<(), Error> {
+    fn set_space_penalty(
+        ruby: &Ruby,
+        rb_self: Obj<Self>,
+        value: Value,
+    ) -> Result<Obj<Self>, Error> {
         let setting = rb_value_to_json(ruby, value)?;
         rb_self
             .inner
             .borrow_mut()
             .set_space_penalty(&setting)
             .map_err(|err| to_magnus_error(ruby, err.to_string()))?;
-        Ok(())
+        Ok(rb_self)
     }
 
-    /// Appends a character filter to the filter pipeline.
+    /// Appends a character filter to the filter pipeline:
+    /// `append_character_filter(kind, args = nil)`.
     ///
     /// # Arguments
     ///
-    /// * `kind` - Type of character filter to add.
-    /// * `args` - Optional hash of filter arguments.
-    fn append_character_filter(&self, kind: String, args: Option<RHash>) -> Result<(), Error> {
-        let ruby = Ruby::get().expect("Ruby runtime not initialized");
-        let filter_args = if let Some(hash) = args {
-            rb_hash_to_json(&ruby, hash)?
-        } else {
-            serde_json::Value::Object(serde_json::Map::new())
-        };
-        self.inner
-            .borrow_mut()
-            .append_character_filter(&kind, &filter_args);
-        Ok(())
+    /// * `ruby` - Ruby runtime handle (passed by magnus, not by the caller).
+    /// * `rb_self` - The builder.
+    /// * `args` - The Ruby arguments:
+    ///   * `kind` - Type of character filter to add, or a `CharacterFilter`.
+    ///   * `args` - Optional hash of filter arguments, only with a type.
+    ///
+    /// # Returns
+    ///
+    /// The builder, a `TypeError` for a `kind` of another type and for a
+    /// value of `args` that cannot be converted, or an `ArgumentError` for
+    /// arguments next to a `CharacterFilter` and for a wrong number of
+    /// arguments.
+    fn append_character_filter(
+        ruby: &Ruby,
+        rb_self: Obj<Self>,
+        args: &[Value],
+    ) -> Result<Obj<Self>, Error> {
+        let args =
+            scan_args::<(NameOr<RbCharacterFilter>,), (Option<Option<RHash>>,), (), (), (), ()>(
+                args,
+            )?;
+        let (kind,) = args.required;
+        let (filter_arguments,) = args.optional;
+        let filter_arguments = filter_arguments.flatten();
+        match kind {
+            NameOr::Name(kind) => {
+                let filter_arguments = filter_args(ruby, filter_arguments)?;
+                rb_self
+                    .inner
+                    .borrow_mut()
+                    .append_character_filter(&kind, &filter_arguments);
+            }
+            NameOr::Object(filter) => {
+                no_filter_args(ruby, filter_arguments)?;
+                rb_self
+                    .inner
+                    .borrow_mut()
+                    .append_character_filter_instance(filter.inner.instance());
+            }
+        }
+        Ok(rb_self)
     }
 
-    /// Appends a token filter to the filter pipeline.
+    /// Appends a token filter to the filter pipeline:
+    /// `append_token_filter(kind, args = nil)`.
     ///
     /// # Arguments
     ///
-    /// * `kind` - Type of token filter to add.
-    /// * `args` - Optional hash of filter arguments.
-    fn append_token_filter(&self, kind: String, args: Option<RHash>) -> Result<(), Error> {
-        let ruby = Ruby::get().expect("Ruby runtime not initialized");
-        let filter_args = if let Some(hash) = args {
-            rb_hash_to_json(&ruby, hash)?
-        } else {
-            serde_json::Value::Object(serde_json::Map::new())
-        };
-        self.inner
-            .borrow_mut()
-            .append_token_filter(&kind, &filter_args);
-        Ok(())
+    /// * `ruby` - Ruby runtime handle (passed by magnus, not by the caller).
+    /// * `rb_self` - The builder.
+    /// * `args` - The Ruby arguments:
+    ///   * `kind` - Type of token filter to add, or a `TokenFilter`.
+    ///   * `args` - Optional hash of filter arguments, only with a type.
+    ///
+    /// # Returns
+    ///
+    /// The builder, a `TypeError` for a `kind` of another type and for a
+    /// value of `args` that cannot be converted, or an `ArgumentError` for
+    /// arguments next to a `TokenFilter` and for a wrong number of
+    /// arguments.
+    fn append_token_filter(
+        ruby: &Ruby,
+        rb_self: Obj<Self>,
+        args: &[Value],
+    ) -> Result<Obj<Self>, Error> {
+        let args =
+            scan_args::<(NameOr<RbTokenFilter>,), (Option<Option<RHash>>,), (), (), (), ()>(args)?;
+        let (kind,) = args.required;
+        let (filter_arguments,) = args.optional;
+        let filter_arguments = filter_arguments.flatten();
+        match kind {
+            NameOr::Name(kind) => {
+                let filter_arguments = filter_args(ruby, filter_arguments)?;
+                rb_self
+                    .inner
+                    .borrow_mut()
+                    .append_token_filter(&kind, &filter_arguments);
+            }
+            NameOr::Object(filter) => {
+                no_filter_args(ruby, filter_arguments)?;
+                rb_self
+                    .inner
+                    .borrow_mut()
+                    .append_token_filter_instance(filter.inner.instance());
+            }
+        }
+        Ok(rb_self)
     }
 
     /// Builds the tokenizer with the configured settings.
@@ -316,11 +437,7 @@ impl RbTokenizer {
             .tokenize(&text)
             .map_err(|err| to_magnus_error(&ruby, err.to_string()))?;
 
-        let arr = ruby.ary_new_capa(views.len());
-        for view in views {
-            arr.push(ruby.into_value(RbToken::from_view(view)))?;
-        }
-        Ok(arr)
+        token_array(&ruby, views)
     }
 
     /// Tokenizes the given text and returns only the token surfaces.
@@ -383,12 +500,8 @@ impl RbTokenizer {
 
         let rb_results = ruby.ary_new_capa(results.len());
         for (views, cost) in results {
-            let token_arr = ruby.ary_new_capa(views.len());
-            for view in views {
-                token_arr.push(ruby.into_value(RbToken::from_view(view)))?;
-            }
             let pair = ruby.ary_new_capa(2);
-            pair.push(token_arr)?;
+            pair.push(token_array(ruby, views)?)?;
             pair.push(cost)?;
             rb_results.push(pair)?;
         }
@@ -532,24 +645,6 @@ impl RbTokenizer {
     }
 }
 
-/// Makes the Token objects of one text into an array.
-///
-/// # Arguments
-///
-/// * `ruby` - Ruby runtime handle.
-/// * `views` - The tokens of the text.
-///
-/// # Returns
-///
-/// The array of Token objects.
-fn token_array(ruby: &Ruby, views: Vec<TokenView>) -> Result<RArray, Error> {
-    let arr = ruby.ary_new_capa(views.len());
-    for view in views {
-        arr.push(ruby.into_value(RbToken::from_view(view)))?;
-    }
-    Ok(arr)
-}
-
 /// Converts the `max_threads` argument of the batch methods, as `train`
 /// checks its own.
 ///
@@ -610,11 +705,11 @@ pub fn define(ruby: &Ruby, module: &magnus::RModule) -> Result<(), Error> {
     )?;
     builder_class.define_method(
         "append_character_filter",
-        method!(RbTokenizerBuilder::append_character_filter, 2),
+        method!(RbTokenizerBuilder::append_character_filter, -1),
     )?;
     builder_class.define_method(
         "append_token_filter",
-        method!(RbTokenizerBuilder::append_token_filter, 2),
+        method!(RbTokenizerBuilder::append_token_filter, -1),
     )?;
     builder_class.define_method("build", method!(RbTokenizerBuilder::build, 0))?;
 

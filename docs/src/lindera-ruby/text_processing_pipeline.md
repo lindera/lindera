@@ -175,3 +175,53 @@ In this pipeline:
 3. `japanese_base_form` converts inflected tokens to base form
 4. `japanese_stop_tags` removes particles, auxiliary verbs, and punctuation
 5. `lowercase` normalizes alphabetic characters to lowercase
+
+## Filters on Their Own
+
+A filter is also an object: a [`Lindera::CharacterFilter`](./tokenizer_api.md#characterfilter) or a [`Lindera::TokenFilter`](./tokenizer_api.md#tokenfilter). It takes the same name and arguments as the methods of the builder, and can be applied without them:
+
+```ruby
+require 'lindera'
+
+dictionary = Lindera.load_dictionary('embedded://ipadic')
+normalize = Lindera::CharacterFilter.new('unicode_normalize', { 'kind' => 'nfkc' })
+base_form = Lindera::TokenFilter.new('japanese_base_form')
+stop_tags = Lindera::TokenFilter.new('japanese_stop_tags', {
+  'tags' => ['助詞,連体化', '助詞,格助詞,一般', '助動詞', '記号,句点']
+})
+
+text = '㍿リンデラの本を読んだ。'
+filtered = normalize.apply(text)
+tokens = Lindera::Tokenizer.new(dictionary).tokenize(filtered.text)
+tokens = base_form.apply(tokens, dictionary)
+tokens = stop_tags.apply(tokens, dictionary)
+
+tokens.each do |token|
+  first = filtered.correct_offset(token.byte_start)
+  last = filtered.correct_offset(token.byte_end)
+  puts "#{token.surface}\t#{first}-#{last}\t#{text.byteslice(first...last)}"
+end
+```
+
+```text
+株式会社	0-3	㍿
+リンデラ	3-15	リンデラ
+本	18-21	本
+読む	24-30	読ん
+```
+
+`correct_offset` gives the offset in the text before the filter: the offsets of the tokens are those of `filtered.text`, where `㍿` has become `株式会社`. Correct them after the token filters, and, with several character filters, by the last one first.
+
+The same objects go into a `TokenizerBuilder`, next to filters given by their names. The tokenizer applies them in that order and corrects the offsets, so it gives the tokens above, with the offsets of the original text:
+
+```ruby
+tokenizer = Lindera::TokenizerBuilder.new
+                                     .set_dictionary(dictionary)
+                                     .append_character_filter(normalize)
+                                     .append_token_filter(base_form)
+                                     .append_token_filter(stop_tags)
+                                     .build
+tokens = tokenizer.tokenize(text)
+```
+
+One filter can be used any number of times, by several threads, and in several builders.

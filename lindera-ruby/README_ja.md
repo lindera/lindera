@@ -76,7 +76,8 @@ require 'json'
 
 data = tokens.first.to_h
 # {surface: ..., byte_start: 0, byte_end: 9, position: 0,
-#  word_id: 12345, is_unknown: false, details: [...]}
+#  position_length: 1, word_id: 12345, is_unknown: false,
+#  details: [...], dependency: nil}
 
 JSON.generate(tokens.map(&:to_h))
 ```
@@ -92,10 +93,35 @@ builder.set_dictionary("/path/to/ipadic")
 
 # Add filters
 builder.append_character_filter("unicode_normalize", { "kind" => "nfkc" })
-builder.append_token_filter("lowercase", nil)
+builder.append_token_filter("lowercase")
 
 tokenizer = builder.build
 tokens = tokenizer.tokenize("テスト")
+```
+
+### フィルターを単独で使う
+
+フィルターはオブジェクトとしても作れます。トークナイザーなしで適用することも、ビルダーに追加することもできます:
+
+```ruby
+require "lindera"
+
+dictionary = Lindera.load_dictionary("/path/to/lindera-ipadic")
+normalize = Lindera::CharacterFilter.new("unicode_normalize", { "kind" => "nfkc" })
+stop_tags = Lindera::TokenFilter.new("japanese_stop_tags", { "tags" => ["助詞,係助詞"] })
+
+# 1 つずつ適用する
+filtered = normalize.apply("㍿は本を読んだ。")
+tokens = Lindera::Tokenizer.new(dictionary).tokenize(filtered.text)
+tokens = stop_tags.apply(tokens, dictionary)
+puts filtered.correct_offset(tokens[0].byte_end) # 3: フィルターを適用する前のテキストでの ㍿ の終わり
+
+# トークナイザーに組み込む
+tokenizer = Lindera::TokenizerBuilder.new
+                                     .set_dictionary(dictionary)
+                                     .append_character_filter(normalize)
+                                     .append_token_filter(stop_tags)
+                                     .build
 ```
 
 ## テスト

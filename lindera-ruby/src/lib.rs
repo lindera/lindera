@@ -11,7 +11,7 @@
 //!
 //! - **Dictionary management**: Build, load, and use custom dictionaries
 //! - **Tokenization**: Multiple tokenization modes (normal, decompose)
-//! - **Filters**: Character and token filtering pipeline
+//! - **Filters**: Character and token filters, on their own or in the pipeline of a tokenizer
 //! - **Training**: Train custom morphological models (with `train` feature)
 //! - **User dictionaries**: Support for custom user dictionaries
 //!
@@ -80,6 +80,12 @@ fn init(ruby: &Ruby) -> Result<(), Error> {
 
     // Dictionary / UserDictionary + load/build functions
     dictionary::define(ruby, &module)?;
+
+    // CharacterFilter / FilteredText
+    character_filter::define(ruby, &module)?;
+
+    // TokenFilter
+    token_filter::define(ruby, &module)?;
 
     // TokenizerBuilder / Tokenizer
     tokenizer::define(ruby, &module)?;
