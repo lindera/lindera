@@ -51,6 +51,14 @@ class ArgumentTypesTest extends TestCase
             'Metadata::__construct($flexible_csv)' => static fn(mixed $v) => new Lindera\Metadata(flexible_csv: $v),
             'Metadata::__construct($skip_invalid_cost_or_id)' => static fn(mixed $v) => new Lindera\Metadata(skip_invalid_cost_or_id: $v),
             'FieldDefinition::__construct($description)' => static fn(mixed $v) => new Lindera\FieldDefinition(0, 'surface', 'surface', $v),
+            'CharacterFilter::__construct($args)' => static fn(mixed $v) => new Lindera\CharacterFilter('unicode_normalize', $v ?? ['kind' => 'nfkc']),
+            'TokenFilter::__construct($args)' => static fn(mixed $v) => new Lindera\TokenFilter('lowercase', $v),
+            'Token::__construct($position_length)' => static fn(mixed $v) => new Lindera\Token('東京', 0, 6, 0, position_length: $v),
+            'Token::__construct($word_id)' => static fn(mixed $v) => new Lindera\Token('東京', 0, 6, 0, word_id: $v),
+            'Token::__construct($is_unknown)' => static fn(mixed $v) => new Lindera\Token('東京', 0, 6, 0, is_unknown: $v),
+            'Token::__construct($details)' => static fn(mixed $v) => new Lindera\Token('東京', 0, 6, 0, details: $v),
+            'Token::__construct($dependency)' => static fn(mixed $v) => new Lindera\Token('東京', 0, 6, 0, dependency: $v),
+            'TokenDependency::__construct($score)' => static fn(mixed $v) => new Lindera\TokenDependency(0, 0, null, 'head', $v),
             'Tokenizer::__construct($mode)' => static fn(mixed $v) => new Lindera\Tokenizer(self::dictionary(), mode: $v),
             'Tokenizer::__construct($user_dictionary)' => static fn(mixed $v) => new Lindera\Tokenizer(self::dictionary(), user_dictionary: $v),
             'Tokenizer::tokenizeNbest($unique)' => static fn(mixed $v) => (new Lindera\Tokenizer(self::dictionary()))->tokenizeNbest('東京都', 2, unique: $v),
@@ -142,6 +150,7 @@ class ArgumentTypesTest extends TestCase
             'int' => ['1', 1.5, true],
             'string' => [1, true, []],
             'bool' => [1, 'true'],
+            'array' => ['x', 1, new stdClass()],
             // An int is not wrong for a float: PHP widens it.
             'float' => ['0.5', true],
             default => [

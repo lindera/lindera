@@ -54,6 +54,9 @@ final class StubGenerator
         'Lindera\FieldType' => [
             'value' => 'string',
         ],
+        'Lindera\FilteredText' => [
+            'text' => 'string',
+        ],
         'Lindera\Metadata' => [
             'default_field_value' => 'string',
             'default_left_context_id' => 'int',
@@ -90,6 +93,7 @@ final class StubGenerator
             'details' => 'list<string>',
             'is_unknown' => 'bool',
             'position' => 'int',
+            'position_length' => 'int',
             'surface' => 'string',
             'word_id' => 'int',
         ],
@@ -100,6 +104,24 @@ final class StubGenerator
             'score' => 'float',
             'sentence' => 'int',
         ],
+    ];
+
+    /**
+     * The parameter of a method that takes a name or an object, with its
+     * PHPDoc type.
+     *
+     * ext-php-rs cannot declare a union of `string` and a class, so these
+     * parameters are `mixed` in the extension, and their types are written as
+     * `@param` tags. Generation fails when an entry names a parameter that no
+     * longer exists.
+     *
+     * @var array<string, array{string, string}>
+     */
+    private const PARAMETER_TYPES = [
+        'Lindera\TokenizerBuilder::appendCharacterFilter' => ['kind', 'string|CharacterFilter'],
+        'Lindera\TokenizerBuilder::appendTokenFilter' => ['kind', 'string|TokenFilter'],
+        'Lindera\TokenizerBuilder::setDictionary' => ['path', 'string|Dictionary'],
+        'Lindera\TokenizerBuilder::setUserDictionary' => ['uri', 'string|UserDictionary'],
     ];
 
     /**
@@ -156,6 +178,15 @@ final class StubGenerator
         foreach (array_keys(self::PROPERTY_TYPES) as $class) {
             if (!isset($classes[$class])) {
                 throw new \LogicException("PROPERTY_TYPES lists {$class}, which the extension no longer registers.");
+            }
+        }
+        foreach (self::PARAMETER_TYPES as $method => [$parameter]) {
+            $names = array_map(
+                static fn(ReflectionParameter $p): string => $p->getName(),
+                ReflectionMethod::createFromMethodName($method)->getParameters(),
+            );
+            if (!in_array($parameter, $names, true)) {
+                throw new \LogicException("PARAMETER_TYPES lists {$method}(\${$parameter}), which the extension no longer has.");
             }
         }
         foreach ($this->sortClasses($classes) as $class) {
@@ -340,6 +371,10 @@ final class StubGenerator
             $modifiers = array_values(array_diff($modifiers, ['public', 'protected']));
             array_unshift($modifiers, 'private');
             $doc = '/** Not constructible from PHP: instances come from the extension. */';
+        }
+        [$parameter, $type] = self::PARAMETER_TYPES["{$method->class}::{$method->name}"] ?? [null, null];
+        if ($parameter !== null) {
+            $doc = "/** @param {$type} \${$parameter} */";
         }
         $line = '    ' . implode(' ', $modifiers) . ' function ' . $method->getName()
             . $this->renderSignature($method);

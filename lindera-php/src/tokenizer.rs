@@ -5,22 +5,22 @@
 //! [`lindera_binding::CoreTokenizerBuilder`] / [`lindera_binding::CoreTokenizer`];
 //! this module only adds the ext-php-rs wrappers and the Zval conversion.
 
-use std::cell::RefCell;
 use std::num::NonZeroUsize;
 use std::path::Path;
 
 use ext_php_rs::prelude::*;
-use ext_php_rs::types::Zval;
-use ext_php_rs::zend::ce;
+use ext_php_rs::types::{ZendClassObject, Zval};
 
 use lindera_binding::argument::Positive;
 use lindera_binding::{CoreTokenizer, CoreTokenizerBuilder};
 
-use crate::convert::{ConvertError, int_arg, nullable_int_arg, zval_to_value};
+use crate::character_filter::PhpCharacterFilter;
+use crate::convert::{ConvertError, NameOr, int_arg, nullable_int_arg, zval_to_value};
 use crate::dictionary::{PhpDictionary, PhpUserDictionary};
-use crate::error::lindera_value_err;
+use crate::error::{lindera_type_err, lindera_value_err};
 use crate::mode::PhpMode;
 use crate::token::PhpToken;
+use crate::token_filter::PhpTokenFilter;
 
 /// Converts a left-space penalty setting from PHP to JSON.
 ///
@@ -63,13 +63,10 @@ fn break_characters_value(value: &Zval) -> PhpResult<Option<String>> {
     if value.is_null() {
         return Ok(None);
     }
-    value.string().map(Some).ok_or_else(|| {
-        PhpException::new(
-            "break_characters must be null or a string".to_string(),
-            0,
-            ce::type_error(),
-        )
-    })
+    value
+        .string()
+        .map(Some)
+        .ok_or_else(|| lindera_type_err("break_characters must be null or a string"))
 }
 
 /// Converts a whitespace-skipping setting from PHP.
@@ -92,25 +89,64 @@ fn skip_whitespace_value(value: &Zval) -> PhpResult<Option<bool>> {
     if value.is_null() {
         return Ok(None);
     }
-    value.bool().map(Some).ok_or_else(|| {
-        PhpException::new(
-            "skip_whitespace must be null or a boolean".to_string(),
-            0,
-            ce::type_error(),
-        )
-    })
+    value
+        .bool()
+        .map(Some)
+        .ok_or_else(|| lindera_type_err("skip_whitespace must be null or a boolean"))
+}
+
+/// Converts the `args` that a builder method takes next to the name of a
+/// filter.
+///
+/// # Arguments
+///
+/// * `args` - The argument: an associative array, `null`, or omitted.
+///
+/// # Returns
+///
+/// The JSON value, or the exception of a [`ConvertError`].
+fn named_filter_args(args: Option<&Zval>) -> PhpResult<serde_json::Value> {
+    match args {
+        Some(args) => Ok(zval_to_value(args)?),
+        None => Ok(serde_json::Value::Object(serde_json::Map::new())),
+    }
+}
+
+/// Checks that no `args` are given next to a filter object, which has its
+/// own.
+///
+/// # Arguments
+///
+/// * `args` - The argument, which may be `null` or omitted.
+///
+/// # Returns
+///
+/// Nothing, or a `ValueError`.
+fn no_filter_args(args: Option<&Zval>) -> PhpResult<()> {
+    if args.is_some_and(|args| !args.is_null()) {
+        return Err(lindera_value_err(
+            "args cannot be given with a filter object, which has its own",
+        ));
+    }
+    Ok(())
 }
 
 /// Builder for creating a Tokenizer with custom configuration.
 ///
-/// The builder allows configuration of dictionaries, modes, and filter pipelines.
-/// Methods mutate internal state; call build() to create the Tokenizer.
+/// The builder allows configuration of dictionaries, modes, and filter
+/// pipelines. The methods that change the configuration return the builder
+/// itself, so the calls can be chained; call `build()` to create the
+/// Tokenizer.
 #[php_class]
 #[php(name = "Lindera\\TokenizerBuilder")]
 pub struct PhpTokenizerBuilder {
-    /// The inner builder (wrapped in RefCell for interior mutability).
-    inner: RefCell<CoreTokenizerBuilder>,
+    /// The inner lindera-binding builder.
+    inner: CoreTokenizerBuilder,
 }
+
+/// The PHP object of a builder. A method that returns the one it is called on
+/// returns `$this`.
+type Builder = ZendClassObject<PhpTokenizerBuilder>;
 
 #[php_impl]
 impl PhpTokenizerBuilder {
@@ -121,21 +157,25 @@ impl PhpTokenizerBuilder {
     /// A new TokenizerBuilder instance.
     pub fn __construct() -> PhpResult<Self> {
         let inner = CoreTokenizerBuilder::new().map_err(lindera_value_err)?;
-        Ok(Self {
-            inner: RefCell::new(inner),
-        })
+        Ok(Self { inner })
     }
 
-    /// Loads configuration from a file.
+    /// Creates a TokenizerBuilder with the configuration of a file. Exposed
+    /// to PHP as the static method `fromFile`.
     ///
     /// # Arguments
     ///
     /// * `file_path` - Path to the configuration file.
-    pub fn from_file(&self, file_path: String) -> PhpResult<()> {
-        let builder =
+    ///
+    /// # Returns
+    ///
+    /// A new TokenizerBuilder instance, or a `ValueError` for a file that
+    /// cannot be read. A call on a builder (`$builder->fromFile()`) leaves
+    /// that builder as it is.
+    pub fn from_file(file_path: String) -> PhpResult<Self> {
+        let inner =
             CoreTokenizerBuilder::from_file(Path::new(&file_path)).map_err(lindera_value_err)?;
-        *self.inner.borrow_mut() = builder;
-        Ok(())
+        Ok(Self { inner })
     }
 
     /// Sets the tokenization mode.
@@ -144,28 +184,55 @@ impl PhpTokenizerBuilder {
     ///
     /// * `mode` - The `Lindera\Mode`, with its penalty for decompose mode.
     ///   A value of another type throws a `TypeError`.
-    pub fn set_mode(&self, mode: &PhpMode) {
-        self.inner.borrow_mut().set_mode(mode.as_lindera());
+    ///
+    /// # Returns
+    ///
+    /// The builder.
+    pub fn set_mode<'a>(self_: &'a Builder, mode: &PhpMode) -> PhpResult<&'a Builder> {
+        self_.try_borrow_mut()?.inner.set_mode(mode.as_lindera());
+        Ok(self_)
     }
 
-    /// Sets the dictionary path.
+    /// Sets the dictionary: a path, or a loaded `Lindera\Dictionary`.
     ///
     /// # Arguments
     ///
-    /// * `path` - Path to the dictionary directory or embedded dictionary name.
-    pub fn set_dictionary(&self, path: String) -> PhpResult<()> {
-        self.inner.borrow_mut().set_dictionary(&path);
-        Ok(())
+    /// * `path` - Path to the dictionary directory, embedded dictionary
+    ///   name, or `Lindera\Dictionary`.
+    ///
+    /// # Returns
+    ///
+    /// The builder, or a `TypeError` for a value of another type.
+    pub fn set_dictionary<'a>(self_: &'a Builder, path: &Zval) -> PhpResult<&'a Builder> {
+        let dictionary = NameOr::<PhpDictionary>::from_argument(path)?;
+        let builder = &mut self_.try_borrow_mut()?.inner;
+        match dictionary {
+            NameOr::Name(path) => builder.set_dictionary(path),
+            NameOr::Object(dictionary) => builder.set_dictionary_instance(dictionary.inner.clone()),
+        };
+        Ok(self_)
     }
 
-    /// Sets the user dictionary URI.
+    /// Sets the user dictionary: a URI, or a loaded
+    /// `Lindera\UserDictionary`.
     ///
     /// # Arguments
     ///
-    /// * `uri` - URI to the user dictionary.
-    pub fn set_user_dictionary(&self, uri: String) -> PhpResult<()> {
-        self.inner.borrow_mut().set_user_dictionary(&uri);
-        Ok(())
+    /// * `uri` - URI to the user dictionary, or `Lindera\UserDictionary`.
+    ///
+    /// # Returns
+    ///
+    /// The builder, or a `TypeError` for a value of another type.
+    pub fn set_user_dictionary<'a>(self_: &'a Builder, uri: &Zval) -> PhpResult<&'a Builder> {
+        let dictionary = NameOr::<PhpUserDictionary>::from_argument(uri)?;
+        let builder = &mut self_.try_borrow_mut()?.inner;
+        match dictionary {
+            NameOr::Name(uri) => builder.set_user_dictionary(uri),
+            NameOr::Object(dictionary) => {
+                builder.set_user_dictionary_instance(dictionary.inner.clone())
+            }
+        };
+        Ok(self_)
     }
 
     /// Sets whether to keep whitespace in tokenization results.
@@ -177,9 +244,16 @@ impl PhpTokenizerBuilder {
     /// # Arguments
     ///
     /// * `keep_whitespace` - If true, whitespace tokens will be included.
-    pub fn set_keep_whitespace(&self, keep_whitespace: bool) -> PhpResult<()> {
-        self.inner.borrow_mut().set_keep_whitespace(keep_whitespace);
-        Ok(())
+    ///
+    /// # Returns
+    ///
+    /// The builder.
+    pub fn set_keep_whitespace(self_: &Builder, keep_whitespace: bool) -> PhpResult<&Builder> {
+        self_
+            .try_borrow_mut()?
+            .inner
+            .set_keep_whitespace(keep_whitespace);
+        Ok(self_)
     }
 
     /// Sets whether whitespace is skipped in the lattice, with the same
@@ -200,11 +274,17 @@ impl PhpTokenizerBuilder {
     ///
     /// # Returns
     ///
-    /// Nothing on success; throws `TypeError` for a value of any other type.
-    pub fn set_skip_whitespace(&self, skip_whitespace: &Zval) -> PhpResult<()> {
+    /// The builder, or a `TypeError` for a value of any other type.
+    pub fn set_skip_whitespace<'a>(
+        self_: &'a Builder,
+        skip_whitespace: &Zval,
+    ) -> PhpResult<&'a Builder> {
         let skip_whitespace = skip_whitespace_value(skip_whitespace)?;
-        self.inner.borrow_mut().set_skip_whitespace(skip_whitespace);
-        Ok(())
+        self_
+            .try_borrow_mut()?
+            .inner
+            .set_skip_whitespace(skip_whitespace);
+        Ok(self_)
     }
 
     /// Sets the break characters, with the same meaning as
@@ -224,13 +304,17 @@ impl PhpTokenizerBuilder {
     ///
     /// # Returns
     ///
-    /// Nothing on success; throws `TypeError` for a value of any other type.
-    pub fn set_break_characters(&self, break_characters: &Zval) -> PhpResult<()> {
+    /// The builder, or a `TypeError` for a value of any other type.
+    pub fn set_break_characters<'a>(
+        self_: &'a Builder,
+        break_characters: &Zval,
+    ) -> PhpResult<&'a Builder> {
         let break_characters = break_characters_value(break_characters)?;
-        self.inner
-            .borrow_mut()
+        self_
+            .try_borrow_mut()?
+            .inner
             .set_break_characters(break_characters.as_deref());
-        Ok(())
+        Ok(self_)
     }
 
     /// Sets the left-space penalty (Korean), with the same meaning as
@@ -253,54 +337,90 @@ impl PhpTokenizerBuilder {
     ///
     /// # Returns
     ///
-    /// Nothing on success; throws `ValueError` when `value` is not one of the
-    /// forms above, including when it holds an object or a non-finite float
+    /// The builder, or a `ValueError` when `value` is not one of the forms
+    /// above, including when it holds an object or a non-finite float
     /// anywhere inside, or when it nests arrays more than 128 levels deep.
-    pub fn set_space_penalty(&self, value: &Zval) -> PhpResult<()> {
+    pub fn set_space_penalty<'a>(self_: &'a Builder, value: &Zval) -> PhpResult<&'a Builder> {
         let value = space_penalty_value(value)?;
-        self.inner
-            .borrow_mut()
+        self_
+            .try_borrow_mut()?
+            .inner
             .set_space_penalty(&value)
             .map_err(lindera_value_err)?;
-        Ok(())
+        Ok(self_)
     }
 
     /// Appends a character filter to the filter pipeline.
     ///
     /// # Arguments
     ///
-    /// * `kind` - Type of character filter to add.
-    /// * `args` - Optional Zval containing filter arguments (associative array).
-    pub fn append_character_filter(&self, kind: String, args: Option<&Zval>) -> PhpResult<()> {
-        let filter_args = if let Some(zval) = args {
-            zval_to_value(zval)?
-        } else {
-            serde_json::Value::Object(serde_json::Map::new())
-        };
-
-        self.inner
-            .borrow_mut()
-            .append_character_filter(&kind, &filter_args);
-        Ok(())
+    /// * `kind` - Type of character filter to add, or a
+    ///   `Lindera\CharacterFilter`.
+    /// * `args` - Optional associative array of filter arguments, only with a
+    ///   type.
+    ///
+    /// # Returns
+    ///
+    /// The builder, a `TypeError` for a `kind` of another type, or a
+    /// `ValueError` for `args` next to a `Lindera\CharacterFilter`.
+    pub fn append_character_filter<'a>(
+        self_: &'a Builder,
+        kind: &Zval,
+        args: Option<&Zval>,
+    ) -> PhpResult<&'a Builder> {
+        match NameOr::<PhpCharacterFilter>::from_argument(kind)? {
+            NameOr::Name(kind) => {
+                let args = named_filter_args(args)?;
+                self_
+                    .try_borrow_mut()?
+                    .inner
+                    .append_character_filter(kind, &args);
+            }
+            NameOr::Object(filter) => {
+                no_filter_args(args)?;
+                self_
+                    .try_borrow_mut()?
+                    .inner
+                    .append_character_filter_instance(filter.inner.instance());
+            }
+        }
+        Ok(self_)
     }
 
     /// Appends a token filter to the filter pipeline.
     ///
     /// # Arguments
     ///
-    /// * `kind` - Type of token filter to add.
-    /// * `args` - Optional Zval containing filter arguments (associative array).
-    pub fn append_token_filter(&self, kind: String, args: Option<&Zval>) -> PhpResult<()> {
-        let filter_args = if let Some(zval) = args {
-            zval_to_value(zval)?
-        } else {
-            serde_json::Value::Object(serde_json::Map::new())
-        };
-
-        self.inner
-            .borrow_mut()
-            .append_token_filter(&kind, &filter_args);
-        Ok(())
+    /// * `kind` - Type of token filter to add, or a `Lindera\TokenFilter`.
+    /// * `args` - Optional associative array of filter arguments, only with a
+    ///   type.
+    ///
+    /// # Returns
+    ///
+    /// The builder, a `TypeError` for a `kind` of another type, or a
+    /// `ValueError` for `args` next to a `Lindera\TokenFilter`.
+    pub fn append_token_filter<'a>(
+        self_: &'a Builder,
+        kind: &Zval,
+        args: Option<&Zval>,
+    ) -> PhpResult<&'a Builder> {
+        match NameOr::<PhpTokenFilter>::from_argument(kind)? {
+            NameOr::Name(kind) => {
+                let args = named_filter_args(args)?;
+                self_
+                    .try_borrow_mut()?
+                    .inner
+                    .append_token_filter(kind, &args);
+            }
+            NameOr::Object(filter) => {
+                no_filter_args(args)?;
+                self_
+                    .try_borrow_mut()?
+                    .inner
+                    .append_token_filter_instance(filter.inner.instance());
+            }
+        }
+        Ok(self_)
     }
 
     /// Builds the tokenizer with the configured settings.
@@ -309,7 +429,7 @@ impl PhpTokenizerBuilder {
     ///
     /// A configured Tokenizer instance ready for use.
     pub fn build(&self) -> PhpResult<PhpTokenizer> {
-        let inner = self.inner.borrow().build().map_err(lindera_value_err)?;
+        let inner = self.inner.build().map_err(lindera_value_err)?;
         Ok(PhpTokenizer { inner })
     }
 }

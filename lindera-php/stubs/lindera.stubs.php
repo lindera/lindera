@@ -13,6 +13,13 @@
 
 namespace Lindera;
 
+class CharacterFilter
+{
+    public function __construct(string $kind, ?array $args = null) {}
+
+    public function apply(string $text): FilteredText {}
+}
+
 class Dictionary implements \Stringable
 {
     /** Not constructible from PHP: instances come from the extension. */
@@ -68,6 +75,19 @@ class FieldType implements \Stringable
     public function __construct(string $value) {}
 
     public function __toString(): string {}
+}
+
+class FilteredText implements \Stringable
+{
+    /** @var string */
+    public $text;
+
+    /** Not constructible from PHP: instances come from the extension. */
+    private function __construct() {}
+
+    public function __toString(): string {}
+
+    public function correctOffset(int $offset): int {}
 }
 
 class Metadata implements \Stringable
@@ -216,14 +236,16 @@ class Token implements \Stringable
     /** @var int */
     public $position;
 
+    /** @var int */
+    public $position_length;
+
     /** @var string */
     public $surface;
 
     /** @var int */
     public $word_id;
 
-    /** Not constructible from PHP: instances come from the extension. */
-    private function __construct() {}
+    public function __construct(string $surface, int $byte_start, int $byte_end, int $position, ?int $position_length = null, ?int $word_id = null, ?bool $is_unknown = null, ?array $details = null, ?TokenDependency $dependency = null) {}
 
     public function __toString(): string {}
 
@@ -249,12 +271,18 @@ class TokenDependency implements \Stringable
     /** @var int */
     public $sentence;
 
-    /** Not constructible from PHP: instances come from the extension. */
-    private function __construct() {}
+    public function __construct(int $sentence, int $bunsetsu, ?int $head, string $role, ?float $score = null) {}
 
     public function __toString(): string {}
 
     public function toArray(): array {}
+}
+
+class TokenFilter
+{
+    public function __construct(string $kind, ?array $args = null) {}
+
+    public function apply(array $tokens, Dictionary $dictionary): array {}
 }
 
 class Tokenizer
@@ -278,27 +306,31 @@ class TokenizerBuilder
 {
     public function __construct() {}
 
-    public function appendCharacterFilter(string $kind, mixed $args = null): void {}
+    /** @param string|CharacterFilter $kind */
+    public function appendCharacterFilter(mixed $kind, mixed $args = null): TokenizerBuilder {}
 
-    public function appendTokenFilter(string $kind, mixed $args = null): void {}
+    /** @param string|TokenFilter $kind */
+    public function appendTokenFilter(mixed $kind, mixed $args = null): TokenizerBuilder {}
 
     public function build(): Tokenizer {}
 
-    public function fromFile(string $file_path): void {}
+    public static function fromFile(string $file_path): TokenizerBuilder {}
 
-    public function setBreakCharacters(mixed $break_characters): void {}
+    public function setBreakCharacters(mixed $break_characters): TokenizerBuilder {}
 
-    public function setDictionary(string $path): void {}
+    /** @param string|Dictionary $path */
+    public function setDictionary(mixed $path): TokenizerBuilder {}
 
-    public function setKeepWhitespace(bool $keep_whitespace): void {}
+    public function setKeepWhitespace(bool $keep_whitespace): TokenizerBuilder {}
 
-    public function setMode(Mode $mode): void {}
+    public function setMode(Mode $mode): TokenizerBuilder {}
 
-    public function setSkipWhitespace(mixed $skip_whitespace): void {}
+    public function setSkipWhitespace(mixed $skip_whitespace): TokenizerBuilder {}
 
-    public function setSpacePenalty(mixed $value): void {}
+    public function setSpacePenalty(mixed $value): TokenizerBuilder {}
 
-    public function setUserDictionary(string $uri): void {}
+    /** @param string|UserDictionary $uri */
+    public function setUserDictionary(mixed $uri): TokenizerBuilder {}
 }
 
 class Trainer

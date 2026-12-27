@@ -1,6 +1,6 @@
 # Migrating from v7.4 to v7.5
 
-This guide lists what v7.5.0 changes for existing code and configurations. v7.5 adds character filters and token filters as objects to the bindings ([#1699](https://github.com/lindera/lindera/issues/1699)): a filter can be made and applied on its own, and appended to a builder next to the filters given by their names. The filters given by their names work as before.
+This guide lists what v7.5.0 changes for existing code and configurations. v7.5 adds character filters and token filters as objects to the bindings ([#1699](https://github.com/lindera/lindera/issues/1699)): a filter can be made and applied on its own, and appended to a builder next to the filters given by their names. The filters given by their names work as before. Look first at [`fromFile()` of PHP](#php), which returns a new builder: code that is not changed runs on without an error, but without the settings of the file.
 
 ## Overview
 
@@ -11,6 +11,9 @@ This guide lists what v7.5.0 changes for existing code and configurations. v7.5 
 | **The tokens of WebAssembly have the property `positionLength`** | JavaScript code that compares whole tokens, or that writes them where only the known properties are allowed | Expect the property, or remove it from the token |
 | **`Token#to_h` of Ruby has the key `:position_length`** | Ruby code that compares the whole Hash, or that writes it where only the known keys are allowed | Expect the key, or remove it from the Hash |
 | **The methods of `Lindera::TokenizerBuilder` of Ruby return the builder** | Ruby code that uses the `nil` they returned | Do not use the value as `nil` |
+| **`TokenizerBuilder::fromFile()` of PHP returns a new builder** | PHP code that calls `$builder->fromFile($path)` and goes on with `$builder` | Use the builder it returns: `$builder = Lindera\TokenizerBuilder::fromFile($path)` |
+| **The methods of `Lindera\TokenizerBuilder` of PHP return the builder** | PHP code that uses the `null` they returned; a PHP class that extends `TokenizerBuilder` and overrides one of them | Do not use the value as `null`; declare the override with the new types |
+| **`Token::toArray()` of PHP has the key `position_length`** | PHP code that compares the whole array, or that writes it where only the known keys are allowed | Expect the key, or remove it from the array |
 | **A list of filters without a value takes the filters a program appends** | A program that reads a configuration file with `character_filters:` or `token_filters:` and nothing after it, and appends filters to that builder by name | Remove the calls that append the filters, if the tokens are to stay as they were |
 
 ## Python
@@ -71,6 +74,52 @@ tokenizer = Lindera::TokenizerBuilder.new
 The arguments of a filter can be left out, as for `lowercase` above. `append_token_filter('lowercase', nil)` works as before.
 
 See [Filters on Their Own](./lindera-ruby/text_processing_pipeline.md#filters-on-their-own) for the new objects.
+
+## PHP
+
+`Lindera\TokenizerBuilder::fromFile($path)` is a static method that returns a new builder ([#1703](https://github.com/lindera/lindera/issues/1703)), as in the other languages. In v7.4 it was a method that changed its builder and returned nothing.
+
+| v7.4 | v7.5 |
+| --- | --- |
+| `$builder = new Lindera\TokenizerBuilder();` `$builder->fromFile('config.yml');` | `$builder = Lindera\TokenizerBuilder::fromFile('config.yml');` |
+
+`$builder->fromFile($path)` can still be called, without an error, but it leaves `$builder` as it is. Code that is not changed goes on with a builder without the settings of the file. The new builder is a `Lindera\TokenizerBuilder` also for a class that extends it, so such a class can no longer load a file into itself.
+
+The methods `set*` and `append*Filter` returned `null`. They return the builder now, so the calls can be chained:
+
+```php
+$tokenizer = (new Lindera\TokenizerBuilder())
+    ->setDictionary('embedded://ipadic')
+    ->appendTokenFilter('lowercase')
+    ->build();
+```
+
+A class that extends `Lindera\TokenizerBuilder` and overrides one of these methods has to declare the new types, or PHP stops with the fatal error `Declaration of ... must be compatible with ...` when it loads the class. The return type is `Lindera\TokenizerBuilder`, and `$kind` of `appendCharacterFilter` and `appendTokenFilter`, `$path` of `setDictionary` and `$uri` of `setUserDictionary` are `mixed`, since they also take an object:
+
+```php
+class MyBuilder extends Lindera\TokenizerBuilder
+{
+    // v7.4: public function setKeepWhitespace(bool $keep_whitespace): void
+    public function setKeepWhitespace(bool $keep_whitespace): Lindera\TokenizerBuilder
+    {
+        return parent::setKeepWhitespace($keep_whitespace);
+    }
+
+    // v7.4: public function setDictionary(string $path): void
+    public function setDictionary(mixed $path): Lindera\TokenizerBuilder
+    {
+        return parent::setDictionary($path);
+    }
+}
+```
+
+`Lindera\Token` has the property `position_length`: the number of positions the token spans, which is more than 1 for a token that a token filter made of several. `Token::toArray()` has it too:
+
+| v7.4 | v7.5 |
+| --- | --- |
+| `['surface' => '東京', 'byte_start' => 0, 'byte_end' => 6, 'position' => 0, 'word_id' => 250026, ...]` | `['surface' => '東京', 'byte_start' => 0, 'byte_end' => 6, 'position' => 0, 'position_length' => 1, 'word_id' => 250026, ...]` |
+
+See [Filters on Their Own](./lindera-php/text_processing_pipeline.md#filters-on-their-own) for the new objects.
 
 ## A list of filters without a value
 

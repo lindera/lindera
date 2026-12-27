@@ -16,18 +16,29 @@ Creates a new builder with default configuration.
 $builder = new Lindera\TokenizerBuilder();
 ```
 
-#### `$builder->fromFile($file_path)`
+#### `Lindera\TokenizerBuilder::fromFile($file_path)`
 
-Loads configuration from a JSON file.
+Creates a new builder from a [configuration file](../lindera-analysis/configuration.md) in YAML or JSON. It is a static method: called on a builder, it returns a new one too, and leaves that builder as it is. The new builder is always a `Lindera\TokenizerBuilder`, also when the method is called on a class that extends it.
 
 ```php
 <?php
 
-$builder = new Lindera\TokenizerBuilder();
-$builder->fromFile('config.json');
+$builder = Lindera\TokenizerBuilder::fromFile('config.json');
 ```
 
 ### Configuration Methods
+
+Each of these methods returns the builder, so the calls can be chained:
+
+```php
+<?php
+
+$tokenizer = (new Lindera\TokenizerBuilder())
+    ->setMode(Lindera\Mode::normal())
+    ->setDictionary('embedded://ipadic')
+    ->appendTokenFilter('lowercase')
+    ->build();
+```
 
 #### `setMode($mode)`
 
@@ -47,7 +58,7 @@ $builder->setMode(Lindera\Mode::decompose(new Lindera\Penalty(kanji_penalty_leng
 
 #### `setDictionary($path)`
 
-Sets the system dictionary path or URI.
+Sets the system dictionary: its path or URI, or a loaded `Lindera\Dictionary`. It takes the place of the one set before.
 
 ```php
 <?php
@@ -57,11 +68,14 @@ $builder->setDictionary('embedded://ipadic');
 
 // Use an external dictionary
 $builder->setDictionary('/path/to/dictionary');
+
+// Use a loaded dictionary
+$builder->setDictionary(Lindera\Dictionary::load('/path/to/dictionary'));
 ```
 
 #### `setUserDictionary($uri)`
 
-Sets the user dictionary URI.
+Sets the user dictionary: its URI, or a loaded `Lindera\UserDictionary`. It takes the place of the one set before.
 
 ```php
 <?php
@@ -149,25 +163,33 @@ $builder->setSpacePenalty(null);
 > [!NOTE]
 > Since v6.1.0, ko-dic applies the left-space penalty by default, as mecab-ko does. For example, `검색 이 잘 된다` reads `이` as the interjection `IC`; without the penalty, as the subject particle `JKS`. Call `$builder->setSpacePenalty(false)` to turn it off; for a tokenizer created with [`new Lindera\Tokenizer(...)`](#new-linderatokenizerdictionary-mode-user_dictionary-space_penalty), pass `space_penalty: false`. Only a ko-dic built by Lindera 6.1.0 or later ships the rules; with a ko-dic from the v6.0.0 release the penalty stays off and `true` fails until the dictionary is rebuilt. See [Segmenter](../lindera/segmenter.md#left-space-penalty-korean) for details.
 
-#### `appendCharacterFilter($kind, $args)`
+#### `appendCharacterFilter($kind, $args = null)`
 
-Appends a character filter to the preprocessing pipeline.
+Appends a character filter to the preprocessing pipeline: its name with its arguments, or a [`Lindera\CharacterFilter`](#characterfilter).
 
 ```php
 <?php
 
 $builder->appendCharacterFilter('unicode_normalize', ['kind' => 'nfkc']);
+
+// The same filter as an object
+$builder->appendCharacterFilter(new Lindera\CharacterFilter('unicode_normalize', ['kind' => 'nfkc']));
 ```
 
-#### `appendTokenFilter($kind, $args)`
+#### `appendTokenFilter($kind, $args = null)`
 
-Appends a token filter to the postprocessing pipeline.
+Appends a token filter to the postprocessing pipeline: its name with its arguments, or a [`Lindera\TokenFilter`](#tokenfilter). The `$args` parameter can be left out if the filter requires no arguments.
 
 ```php
 <?php
 
 $builder->appendTokenFilter('lowercase');
+
+// The same filter as an object
+$builder->appendTokenFilter(new Lindera\TokenFilter('lowercase'));
 ```
+
+The filters run in the order they were appended, whichever way each was given. A filter given by its name is made by `build()`, which throws the error of a wrong name or wrong arguments; an object threw it when it was made. `$args` next to an object throws a `ValueError`.
 
 The arguments of `setSpacePenalty`, `appendCharacterFilter` and `appendTokenFilter` may nest arrays at most 128 levels deep. A deeper array throws a `ValueError`.
 
@@ -338,6 +360,16 @@ Tokenizes every text of an array as `tokenizeNbest` does, on up to `$max_threads
 
 `Lindera\Token` represents a single morphological token.
 
+### Creating a Token
+
+#### `new Lindera\Token($surface, $byte_start, $byte_end, $position, $position_length = null, $word_id = null, $is_unknown = null, $details = null, $dependency = null)`
+
+A tokenizer makes the tokens. A program can make its own to apply a [`TokenFilter`](#tokenfilter) to them. The arguments are the properties below. Left out or `null`, `$position_length` is 1, `$word_id` 0, `$is_unknown` `false` and `$details` an empty array.
+
+```php
+$token = new Lindera\Token('東京', 0, 6, 0, details: ['名詞', '固有名詞', '地域', '一般']);
+```
+
 ### Token Properties
 
 | Property | Type | Description |
@@ -346,6 +378,7 @@ Tokenizes every text of an array as `tokenizeNbest` does, on up to `$max_threads
 | `$byte_start` | `int` | Start byte position in the original text |
 | `$byte_end` | `int` | End byte position in the original text |
 | `$position` | `int` | Token position index |
+| `$position_length` | `int` | Number of positions the token spans: 1, or more for a token that a token filter made of several |
 | `$word_id` | `int` | Dictionary word ID |
 | `$is_unknown` | `bool` | `true` if the word is not in the dictionary |
 | `$details` | `array<string>` | Morphological details (part of speech, reading, etc.) |
@@ -384,13 +417,15 @@ type, so it serializes without a custom encoder.
 
 $data = $tokenizer->tokenize('東京')[0]->toArray();
 // ['surface' => '東京', 'byte_start' => 0, 'byte_end' => 6, 'position' => 0,
-//  'word_id' => 12345, 'is_unknown' => false, 'details' => [...]]
+//  'position_length' => 1, 'word_id' => 12345, 'is_unknown' => false,
+//  'details' => [...], 'dependency' => null]
 
 echo json_encode(array_map(fn($t) => $t->toArray(), $tokens));
 ```
 
 **Returns:** `array` with the keys `surface`, `byte_start`, `byte_end`,
-`position`, `word_id`, `is_unknown`, and `details`.
+`position`, `position_length`, `word_id`, `is_unknown`, `details`, and
+`dependency`.
 
 > [!NOTE]
 > `Lindera\Token` does not implement `JsonSerializable`, so passing a token
@@ -443,6 +478,78 @@ foreach ($tokenizer->tokenize('彼は赤い花を見た。') as $token) {
 ```
 
 `TokenDependency::toArray()` returns the five fields as an array, and `Token::toArray()` has it under the key `dependency` (`null` without the filter).
+
+`new Lindera\TokenDependency($sentence, $bunsetsu, $head, $role, $score = null)` makes one for a `Token` of a program; without a `$score`, it is 0. A `$role` that is not one of the four throws a `ValueError`.
+
+## CharacterFilter
+
+A character filter on its own. See [Filters on Their Own](./text_processing_pipeline.md#filters-on-their-own) for how the parts go together.
+
+A filter does not change after it is made. One filter can be used for any number of texts and in several builders.
+
+### `new Lindera\CharacterFilter($kind, $args = null)`
+
+Makes a filter from its name and its arguments, which are the ones [`appendCharacterFilter`](#appendcharacterfilterkind-args--null) takes. A name that is not a character filter and arguments the filter does not take throw a `ValueError`, and so do arrays nested more than 128 levels deep. A value in `$args` that is not `null`, a `bool`, an `int`, a finite `float`, a `string` or an array of these throws a `TypeError`.
+
+### `CharacterFilter::apply($text)`
+
+Applies the filter to a text and returns a `FilteredText`.
+
+```php
+$normalize = new Lindera\CharacterFilter('unicode_normalize', ['kind' => 'nfkc']);
+$filtered = $normalize->apply('㍿の本');
+echo $filtered->text, "\n";
+// 株式会社の本
+echo $filtered->correctOffset(12), "\n";
+// 3
+```
+
+## FilteredText
+
+What a character filter made of a text.
+
+| Property | Type | Description |
+| --- | --- | --- |
+| `$text` | `string` | The filtered text |
+
+### `correctOffset($offset)`
+
+Returns where an offset of the filtered text is in the text before the filter. Both are in bytes of UTF-8, as `$byte_start` and `$byte_end` of a `Token` are. An offset past the end is taken as the end. A negative offset throws a `ValueError`.
+
+In the example above, `株式会社` takes the bytes 0 to 12 of the filtered text and `㍿` the bytes 0 to 3 of the text before it, so the offset 12 is corrected to 3.
+
+## TokenFilter
+
+A token filter on its own. Like a `CharacterFilter`, it does not change after it is made.
+
+### `new Lindera\TokenFilter($kind, $args = null)`
+
+Makes a filter from its name and its arguments, which are the ones [`appendTokenFilter`](#appendtokenfilterkind-args--null) takes. The errors are those of a `CharacterFilter`, and a `ValueError` for a file that cannot be read, such as the `model` of `japanese_dependency`.
+
+### `TokenFilter::apply($tokens, $dictionary)`
+
+Applies the filter to the tokens of a text and returns the filtered tokens. The tokens given stay as they are.
+
+```php
+$dictionary = Lindera\Dictionary::load('embedded://ipadic');
+$stopTags = new Lindera\TokenFilter('japanese_stop_tags', ['tags' => ['助詞,係助詞']]);
+
+$tokens = (new Lindera\Tokenizer($dictionary))->tokenize('彼は本を読んだ。');
+$tokens = $stopTags->apply($tokens, $dictionary);
+echo implode(' ', array_map(fn($token) => $token->surface, $tokens)), "\n";
+// 彼 本 を 読ん だ 。
+```
+
+**Parameters:**
+
+| Name | Type | Description |
+| --- | --- | --- |
+| `$tokens` | `array<Lindera\Token>` | The tokens, of a tokenizer or made by the program, in the order of the text. The keys of the array are not read |
+| `$dictionary` | `Lindera\Dictionary` | The dictionary of the tokens. The filter reads its schema, which names the details of a token, and its name. It does not look a word up |
+
+**Returns:** `array<Lindera\Token>`
+
+A token that ends before its start or has a `$position_length` of 0 throws a `ValueError`. An element that is not a `Lindera\Token` throws a `TypeError`.
 
 ## Mode
 

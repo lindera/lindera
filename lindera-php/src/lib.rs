@@ -11,17 +11,20 @@
 //!
 //! - **Dictionary management**: Build, load, and use custom dictionaries
 //! - **Tokenization**: Multiple tokenization modes (normal, decompose)
-//! - **Filters**: Character and token filtering pipeline
+//! - **Filters**: Character and token filters, on their own or in the pipeline of a tokenizer
 //! - **Training**: Train custom morphological models (with `train` feature)
 //! - **User dictionaries**: Support for custom user dictionaries
 
+pub mod character_filter;
 pub mod convert;
 pub mod dictionary;
 pub mod error;
+pub mod key;
 pub mod metadata;
 pub mod mode;
 pub mod schema;
 pub mod token;
+pub mod token_filter;
 pub mod tokenizer;
 
 #[cfg(feature = "train")]
@@ -51,6 +54,7 @@ use ext_php_rs::prelude::*;
 pub fn get_module(module: ModuleBuilder) -> ModuleBuilder {
     let module = module
         .name("lindera")
+        .startup_function(key::share)
         // Token
         .class::<token::PhpToken>()
         .class::<token::PhpTokenDependency>()
@@ -66,6 +70,10 @@ pub fn get_module(module: ModuleBuilder) -> ModuleBuilder {
         // Dictionary types
         .class::<dictionary::PhpDictionary>()
         .class::<dictionary::PhpUserDictionary>()
+        // Filters
+        .class::<character_filter::PhpCharacterFilter>()
+        .class::<character_filter::PhpFilteredText>()
+        .class::<token_filter::PhpTokenFilter>()
         // Tokenizer types
         .class::<tokenizer::PhpTokenizerBuilder>()
         .class::<tokenizer::PhpTokenizer>()
