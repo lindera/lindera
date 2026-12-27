@@ -13443,14 +13443,14 @@ const tokenizer = new lindera.TokenizerBuilder()
 <h2 id="特徴-5"><a class="header" href="#特徴-5">特徴</a></h2>
 <ul>
 <li><strong>多言語対応</strong>: 日本語（IPADIC、IPADIC NEologd、UniDic）、韓国語（ko-dic）、中国語（CC-CEDICT、Jieba）のテキストをトークナイズ</li>
-<li><strong>テキスト処理パイプライン</strong>: 文字フィルタとトークンフィルタを組み合わせて、柔軟な前処理・後処理が可能</li>
+<li><strong>テキスト処理パイプライン</strong>: 文字フィルタとトークンフィルタを組み合わせて、柔軟な前処理・後処理が可能。フィルタを単独で使うこともできる</li>
 <li><strong>CRF ベースの辞書学習</strong>: アノテーション付きコーパスからカスタム形態素解析モデルを学習（<code>train</code> feature が必要）</li>
 <li><strong>複数のトークナイズモード</strong>: 解析粒度に応じた Normal モードと Decompose モード</li>
 <li><strong>N-best トークナイズ</strong>: コスト順にランク付けされた複数のトークナイズ候補を取得</li>
 <li><strong>ユーザー辞書</strong>: システム辞書をカスタム語彙で拡張</li>
 </ul>
 <h2 id="整数の引数"><a class="header" href="#整数の引数">整数の引数</a></h2>
-<p>整数の引数は、その設定が保持できる値だけを受け付けます。<code>Lindera::Metadata.new</code> の <code>default_word_cost</code> は -32768 から 32767、文脈 ID は 0 から 65535、<code>Lindera::Penalty.new</code> のペナルティは 32 ビットの整数を受け付けます。個数や位置は 0 以上を受け付けます。該当するのは、<code>Lindera::Penalty.new</code> のしきい値、<code>Schema#get_field_name</code> と <code>Token#get_detail</code> の <code>index</code>、<code>Tokenizer#tokenize_nbest</code> の <code>n</code> です。<code>Lindera.train</code> の <code>max_iter</code> と <code>max_threads</code> は 1 以上を受け付けます。<code>Tokenizer#tokenize_nbest</code> の <code>cost_threshold</code> は 64 ビットの整数を受け付けます。範囲外の値は、引数の名前と範囲を含む <code>RangeError</code> を投げます。末尾より先の位置は、これまでどおり <code>nil</code> を返します。</p>
+<p>整数の引数は、その設定が保持できる値だけを受け付けます。<code>Lindera::Metadata.new</code> の <code>default_word_cost</code> は -32768 から 32767、文脈 ID は 0 から 65535、<code>Lindera::Penalty.new</code> のペナルティは 32 ビットの整数を受け付けます。個数や位置は 0 以上を受け付けます。該当するのは、<code>Lindera::Penalty.new</code> のしきい値、<code>Schema#get_field_name</code> と <code>Token#get_detail</code> の <code>index</code>、<code>Tokenizer#tokenize_nbest</code> の <code>n</code>、<code>FilteredText#correct_offset</code> の <code>offset</code>、<code>Lindera::Token.new</code> と <code>Lindera::TokenDependency.new</code> の整数の引数です。<code>Lindera.train</code> の <code>max_iter</code> と <code>max_threads</code> は 1 以上を受け付けます。<code>Tokenizer#tokenize_nbest</code> の <code>cost_threshold</code> は 64 ビットの整数を受け付けます。範囲外の値は、引数の名前と範囲を含む <code>RangeError</code> を投げます。末尾より先の位置は、これまでどおり <code>nil</code> を返します。</p>
 <pre><code class="language-ruby">require 'lindera'
 
 begin
@@ -13474,7 +13474,7 @@ end
 <ul>
 <li><a href="./lindera-ruby/installation.html">インストール</a> -- 前提条件、ビルド手順、feature フラグ</li>
 <li><a href="./lindera-ruby/quickstart.html">クイックスタート</a> -- 最小限の使用例</li>
-<li><a href="./lindera-ruby/tokenizer_api.html">Tokenizer API</a> -- <code>TokenizerBuilder</code>、<code>Tokenizer</code>、<code>Token</code> クラスリファレンス</li>
+<li><a href="./lindera-ruby/tokenizer_api.html">Tokenizer API</a> -- <code>TokenizerBuilder</code>、<code>Tokenizer</code>、<code>Token</code>、<code>CharacterFilter</code>、<code>TokenFilter</code> クラスリファレンス</li>
 <li><a href="./lindera-ruby/dictionary_management.html">辞書管理</a> -- 辞書の読み込み、ビルド、管理</li>
 <li><a href="./lindera-ruby/text_processing_pipeline.html">テキスト処理パイプライン</a> -- 文字フィルタとトークンフィルタ</li>
 <li><a href="./lindera-ruby/training.html">学習</a> -- カスタム CRF モデルの学習と辞書のエクスポート</li>
@@ -13657,6 +13657,13 @@ builder = Lindera::TokenizerBuilder.new
 <pre><code class="language-ruby">builder = Lindera::TokenizerBuilder.from_file('config.json')
 </code></pre>
 <h3 id="設定メソッド-2"><a class="header" href="#設定メソッド-2">設定メソッド</a></h3>
+<p>これらのメソッドはどれもビルダーを返すので、呼び出しをつなげて書けます：</p>
+<pre><code class="language-ruby">tokenizer = Lindera::TokenizerBuilder.new
+                                     .set_mode(Lindera::Mode.normal)
+                                     .set_dictionary('embedded://ipadic')
+                                     .append_token_filter('lowercase')
+                                     .build
+</code></pre>
 <h4 id="set_modemode-1"><a class="header" href="#set_modemode-1"><code>set_mode(mode)</code></a></h4>
 <p>トークナイズモードを設定します。<code>mode</code> には <a href="lindera-ruby/tokenizer_api.html#mode"><code>Lindera::Mode</code></a> を渡します：</p>
 <ul>
@@ -13668,15 +13675,18 @@ builder = Lindera::TokenizerBuilder.new
 builder.set_mode(Lindera::Mode.decompose(Lindera::Penalty.new(nil, 0, nil, nil)))
 </code></pre>
 <h4 id="set_dictionarypath-1"><a class="header" href="#set_dictionarypath-1"><code>set_dictionary(path)</code></a></h4>
-<p>システム辞書のパスまたは URI を設定します。</p>
+<p>システム辞書を設定します。辞書のパスか URI、または読み込んだ <code>Lindera::Dictionary</code> を渡します。前に設定した辞書は置き換わります。</p>
 <pre><code class="language-ruby"># 埋め込み辞書を使用
 builder.set_dictionary('embedded://ipadic')
 
 # 外部辞書を使用
 builder.set_dictionary('/path/to/dictionary')
+
+# 読み込んだ辞書を使用
+builder.set_dictionary(Lindera.load_dictionary('/path/to/dictionary'))
 </code></pre>
 <h4 id="set_user_dictionaryuri-1"><a class="header" href="#set_user_dictionaryuri-1"><code>set_user_dictionary(uri)</code></a></h4>
-<p>ユーザー辞書の URI を設定します。</p>
+<p>ユーザー辞書を設定します。ユーザー辞書の URI か、読み込んだ <code>Lindera::UserDictionary</code> を渡します。前に設定したユーザー辞書は置き換わります。</p>
 <pre><code class="language-ruby">builder.set_user_dictionary('/path/to/user_dictionary.csv')
 </code></pre>
 <h4 id="set_keep_whitespacekeep-1"><a class="header" href="#set_keep_whitespacekeep-1"><code>set_keep_whitespace(keep)</code></a></h4>
@@ -13731,14 +13741,21 @@ builder.set_space_penalty({
 <p>[!NOTE]
 v6.1.0 から、ko-dic では mecab-ko と同じく左側空白ペナルティがデフォルトで適用されます。たとえば <code>검색 이 잘 된다</code> の <code>이</code> は感動詞 <code>IC</code> と解析されます（ペナルティがなければ主格助詞 <code>JKS</code>）。オフにするには <code>builder.set_space_penalty(false)</code> を呼び出してください。<code>Lindera::Tokenizer.new(dictionary, ...)</code> で直接作成したトークナイザーは常にデフォルトを使うため、オフにするには <code>TokenizerBuilder</code> を使ってください。ルールを同梱しているのは Lindera 6.1.0 以降でビルドした ko-dic だけです。v6.0.0 リリースの ko-dic ではペナルティはオフのままで、辞書を再ビルドするまで <code>true</code> はエラーになります。詳しくは <a href="lindera-ruby/../lindera/segmenter.html#%E5%B7%A6%E5%81%B4%E7%A9%BA%E7%99%BD%E3%83%9A%E3%83%8A%E3%83%AB%E3%83%86%E3%82%A3%E9%9F%93%E5%9B%BD%E8%AA%9E">Segmenter</a> を参照してください。</p>
 </blockquote>
-<h4 id="append_character_filterkind-args"><a class="header" href="#append_character_filterkind-args"><code>append_character_filter(kind, args)</code></a></h4>
-<p>前処理パイプラインに文字フィルタを追加します。</p>
+<h4 id="append_character_filterkind-args--nil"><a class="header" href="#append_character_filterkind-args--nil"><code>append_character_filter(kind, args = nil)</code></a></h4>
+<p>前処理パイプラインに文字フィルターを追加します。フィルターの名前と引数か、<a href="lindera-ruby/tokenizer_api.html#characterfilter"><code>Lindera::CharacterFilter</code></a> を渡します。<code>args</code> は文字列をキーとする hash です。</p>
 <pre><code class="language-ruby">builder.append_character_filter('unicode_normalize', { 'kind' =&gt; 'nfkc' })
+
+# 同じフィルターをオブジェクトで渡す
+builder.append_character_filter(Lindera::CharacterFilter.new('unicode_normalize', { 'kind' =&gt; 'nfkc' }))
 </code></pre>
-<h4 id="append_token_filterkind-args"><a class="header" href="#append_token_filterkind-args"><code>append_token_filter(kind, args)</code></a></h4>
-<p>後処理パイプラインにトークンフィルタを追加します。<code>args</code> が不要な場合は <code>nil</code> を渡します。</p>
-<pre><code class="language-ruby">builder.append_token_filter('lowercase', nil)
+<h4 id="append_token_filterkind-args--nil"><a class="header" href="#append_token_filterkind-args--nil"><code>append_token_filter(kind, args = nil)</code></a></h4>
+<p>後処理パイプラインにトークンフィルターを追加します。フィルターの名前と引数か、<a href="lindera-ruby/tokenizer_api.html#tokenfilter"><code>Lindera::TokenFilter</code></a> を渡します。<code>args</code> は文字列をキーとする hash で、フィルターに引数が要らなければ省略できます。</p>
+<pre><code class="language-ruby">builder.append_token_filter('lowercase')
+
+# 同じフィルターをオブジェクトで渡す
+builder.append_token_filter(Lindera::TokenFilter.new('lowercase'))
 </code></pre>
+<p>フィルターは、どちらの形で渡しても、追加した順に実行されます。名前で渡したフィルターは <code>build</code> が作るので、名前や引数の誤りは <code>build</code> のエラーになります。オブジェクトでは、オブジェクトを作るときのエラーになります。オブジェクトと一緒に <code>args</code> を渡すと <code>ArgumentError</code> が発生します。</p>
 <p><code>set_space_penalty</code>、<code>append_character_filter</code>、<code>append_token_filter</code> の引数は、配列と hash の入れ子が 128 段までです。それより深い値や、自分自身を含む値を渡すと <code>ArgumentError</code> が発生します。</p>
 <h3 id="ビルド-6"><a class="header" href="#ビルド-6">ビルド</a></h3>
 <h4 id="build-3"><a class="header" href="#build-3"><code>build</code></a></h4>
@@ -13916,12 +13933,18 @@ p tokenizer.tokenize(text).map(&amp;:surface)
 </code></pre>
 <h2 id="token-5"><a class="header" href="#token-5">Token</a></h2>
 <p><code>Token</code> は単一の形態素トークンを表します。</p>
+<h3 id="token-の作成-1"><a class="header" href="#token-の作成-1">Token の作成</a></h3>
+<h4 id="linderatokennewsurface-byte_start-byte_end-position-position_length-1-word_id-0-is_unknown-false-details-nil-dependency-nil"><a class="header" href="#linderatokennewsurface-byte_start-byte_end-position-position_length-1-word_id-0-is_unknown-false-details-nil-dependency-nil"><code>Lindera::Token.new(surface, byte_start, byte_end, position, position_length: 1, word_id: 0, is_unknown: false, details: nil, dependency: nil)</code></a></h4>
+<p>トークンは、ふだんはトークナイザーが作ります。<a href="lindera-ruby/tokenizer_api.html#tokenfilter"><code>TokenFilter</code></a> を適用するために、プログラムが自分で作ることもできます。引数は下のプロパティと同じで、<code>is_unknown:</code> は <code>unknown?</code> が返す値です。</p>
+<pre><code class="language-ruby">token = Lindera::Token.new('東京', 0, 6, 0, details: %w[名詞 固有名詞 地域 一般])
+</code></pre>
 <h3 id="プロパティ-4"><a class="header" href="#プロパティ-4">プロパティ</a></h3>
 <div class="table-wrapper"><table><thead><tr><th>プロパティ</th><th>型</th><th>説明</th></tr></thead><tbody>
 <tr><td><code>surface</code></td><td><code>String</code></td><td>トークンの表層形</td></tr>
 <tr><td><code>byte_start</code></td><td><code>Integer</code></td><td>元テキストでの開始バイト位置</td></tr>
 <tr><td><code>byte_end</code></td><td><code>Integer</code></td><td>元テキストでの終了バイト位置</td></tr>
 <tr><td><code>position</code></td><td><code>Integer</code></td><td>トークンの位置インデックス</td></tr>
+<tr><td><code>position_length</code></td><td><code>Integer</code></td><td>トークンが占める位置の数。ふつうは 1 で、トークンフィルターが複数のトークンから作ったトークンでは 2 以上になる</td></tr>
 <tr><td><code>word_id</code></td><td><code>Integer</code></td><td>辞書の単語 ID</td></tr>
 <tr><td><code>details</code></td><td><code>Array&lt;String&gt;</code></td><td>形態素の詳細情報（品詞、読みなど）</td></tr>
 <tr><td><code>dependency</code></td><td><code>Lindera::TokenDependency</code> または <code>nil</code></td><td>トークンの文節とその係り先。トークンフィルター <code>japanese_dependency</code> を使ったときだけ入り、それ以外は <code>nil</code></td></tr>
@@ -13952,12 +13975,14 @@ Ruby の自然な型を保つため、独自のエンコーダなしでシリア
 
 data = tokenizer.tokenize('東京')[0].to_h
 # {surface: "東京", byte_start: 0, byte_end: 6, position: 0,
-#  word_id: 12345, is_unknown: false, details: [...]}
+#  position_length: 1, word_id: 12345, is_unknown: false,
+#  details: [...], dependency: nil}
 
 JSON.generate(tokens.map(&amp;:to_h))
 </code></pre>
-<p><strong>戻り値:</strong> <code>:surface</code>、<code>:byte_start</code>、<code>:byte_end</code>、<code>:position</code>、<code>:word_id</code>、
-<code>:is_unknown</code>、<code>:details</code> をキーに持つ <code>Hash</code>。</p>
+<p><strong>戻り値:</strong> <code>:surface</code>、<code>:byte_start</code>、<code>:byte_end</code>、<code>:position</code>、
+<code>:position_length</code>、<code>:word_id</code>、<code>:is_unknown</code>、<code>:details</code>、<code>:dependency</code> をキーに
+持つ <code>Hash</code>。</p>
 <p><code>details</code> の構造は辞書によって異なります：</p>
 <ul>
 <li><strong>IPADIC</strong>: <code>[品詞, 品詞細分類1, 品詞細分類2, 品詞細分類3, 活用型, 活用形, 原形, 読み, 発音]</code></li>
@@ -13994,6 +14019,51 @@ end
 。 3 nil other
 </code></pre>
 <p><code>TokenDependency#to_h</code>（と <code>to_hash</code>）は 5 つのフィールドを Symbol をキーとする <code>Hash</code> で返し、<code>Token#to_h</code> はそれを <code>:dependency</code> に入れます（フィルターなしでは <code>nil</code>）。</p>
+<p>プログラムが作る <code>Token</code> には、<code>Lindera::TokenDependency.new(sentence, bunsetsu, head, role, score = 0.0)</code> で係り受けを付けられます。<code>role</code> が 4 つのどれでもなければ <code>RuntimeError</code> が発生します。</p>
+<h2 id="characterfilter-3"><a class="header" href="#characterfilter-3">CharacterFilter</a></h2>
+<p>単独で使える文字フィルターです。ほかの部品との組み合わせ方は、<a href="lindera-ruby/./text_processing_pipeline.html#%E3%83%95%E3%82%A3%E3%83%AB%E3%82%BF%E3%82%92%E5%8D%98%E7%8B%AC%E3%81%A7%E4%BD%BF%E3%81%86">フィルタを単独で使う</a>を見てください。</p>
+<p>フィルターは、作った後に変わりません。1 つのフィルターを、いくつのテキストにも、複数のスレッドからも、複数のビルダーでも使えます。</p>
+<h3 id="linderacharacterfilternewkind-args--nil"><a class="header" href="#linderacharacterfilternewkind-args--nil"><code>Lindera::CharacterFilter.new(kind, args = nil)</code></a></h3>
+<p>フィルターを名前と引数から作ります。どちらも <a href="lindera-ruby/tokenizer_api.html#append_character_filterkind-args--nil"><code>append_character_filter</code></a> に渡すものと同じです。文字フィルターに無い名前や、そのフィルターが受け取らない引数では、<code>RuntimeError</code> が発生します。<code>args</code> に、Symbol のように変換できない値があれば <code>TypeError</code> になります。</p>
+<h3 id="applytext-1"><a class="header" href="#applytext-1"><code>apply(text)</code></a></h3>
+<p>フィルターをテキストに適用し、<code>FilteredText</code> を返します。</p>
+<pre><code class="language-ruby">normalize = Lindera::CharacterFilter.new('unicode_normalize', { 'kind' =&gt; 'nfkc' })
+filtered = normalize.apply('㍿の本')
+puts filtered.text
+# 株式会社の本
+puts filtered.correct_offset(12)
+# 3
+</code></pre>
+<h2 id="filteredtext-2"><a class="header" href="#filteredtext-2">FilteredText</a></h2>
+<p>文字フィルターをテキストに適用した結果です。</p>
+<div class="table-wrapper"><table><thead><tr><th>プロパティ</th><th>型</th><th>説明</th></tr></thead><tbody>
+<tr><td><code>text</code></td><td><code>String</code></td><td>フィルターを適用したテキスト</td></tr>
+</tbody></table>
+</div>
+<h3 id="correct_offsetoffset-1"><a class="header" href="#correct_offsetoffset-1"><code>correct_offset(offset)</code></a></h3>
+<p>適用した後のテキストでの位置が、適用する前のテキストのどこに当たるかを返します。どちらも <code>Token</code> の <code>byte_start</code>・<code>byte_end</code> と同じく、UTF-8 のバイト単位です。末尾より後ろの位置は、末尾として扱います。負の位置では <code>RangeError</code> が発生します（<a href="lindera-ruby/../lindera-ruby.html#%E6%95%B4%E6%95%B0%E3%81%AE%E5%BC%95%E6%95%B0">整数の引数</a>を参照）。</p>
+<p>上の例では、<code>株式会社</code> が適用後のテキストの 0〜12 バイト、<code>㍿</code> が適用前のテキストの 0〜3 バイトなので、位置 12 は 3 に直ります。</p>
+<h2 id="tokenfilter-3"><a class="header" href="#tokenfilter-3">TokenFilter</a></h2>
+<p>単独で使えるトークンフィルターです。<code>CharacterFilter</code> と同じく、作った後に変わりません。</p>
+<h3 id="linderatokenfilternewkind-args--nil"><a class="header" href="#linderatokenfilternewkind-args--nil"><code>Lindera::TokenFilter.new(kind, args = nil)</code></a></h3>
+<p>フィルターを名前と引数から作ります。どちらも <a href="lindera-ruby/tokenizer_api.html#append_token_filterkind-args--nil"><code>append_token_filter</code></a> に渡すものと同じです。発生する例外は <code>CharacterFilter</code> と同じです。加えて、<code>japanese_dependency</code> の <code>model</code> のようなファイルを読み込めないときは <code>RuntimeError</code> になります。</p>
+<h3 id="applytokens-dictionary-1"><a class="header" href="#applytokens-dictionary-1"><code>apply(tokens, dictionary)</code></a></h3>
+<p>フィルターをテキストのトークンに適用し、適用した後のトークンを返します。渡したトークンは変わりません。</p>
+<pre><code class="language-ruby">dictionary = Lindera.load_dictionary('embedded://ipadic')
+stop_tags = Lindera::TokenFilter.new('japanese_stop_tags', { 'tags' =&gt; ['助詞,係助詞'] })
+
+tokens = Lindera::Tokenizer.new(dictionary).tokenize('彼は本を読んだ。')
+p stop_tags.apply(tokens, dictionary).map(&amp;:surface)
+# ["彼", "本", "を", "読ん", "だ", "。"]
+</code></pre>
+<p><strong>パラメータ:</strong></p>
+<div class="table-wrapper"><table><thead><tr><th>名前</th><th>型</th><th>説明</th></tr></thead><tbody>
+<tr><td><code>tokens</code></td><td><code>Array&lt;Lindera::Token&gt;</code></td><td>テキストの順に並べたトークン。トークナイザーが作ったものでも、プログラムが作ったものでもよい</td></tr>
+<tr><td><code>dictionary</code></td><td><code>Lindera::Dictionary</code></td><td>トークンの辞書。フィルターは、詳細情報の欄の名前を決めるスキーマと、辞書の名前を読む。単語は引かない</td></tr>
+</tbody></table>
+</div>
+<p><strong>戻り値:</strong> <code>Array&lt;Lindera::Token&gt;</code></p>
+<p>終了が開始より前のトークンと、<code>position_length</code> が 0 のトークンでは、<code>RuntimeError</code> が発生します。</p>
 <h2 id="schema-6"><a class="header" href="#schema-6">Schema</a></h2>
 <p><code>Lindera::Schema</code> はフィールド名の順序付きリストを保持し、フィールド名とインデックスの間の相互変換を提供します。<code>Metadata#dictionary_schema</code> と <code>Metadata#user_dictionary_schema</code> で使用されます（<a href="lindera-ruby/./dictionary_management.html">辞書管理</a> を参照）。</p>
 <h3 id="schema-の作成-2"><a class="header" href="#schema-の作成-2">Schema の作成</a></h3>
@@ -14348,6 +14418,45 @@ end
 <li><code>japanese_stop_tags</code> が助詞（格助詞・係助詞・連体化）・助動詞・句読点を除去</li>
 <li><code>lowercase</code> がアルファベットを小文字に正規化</li>
 </ol>
+<h2 id="フィルタを単独で使う-2"><a class="header" href="#フィルタを単独で使う-2">フィルタを単独で使う</a></h2>
+<p>フィルタは、<a href="lindera-ruby/./tokenizer_api.html#characterfilter"><code>Lindera::CharacterFilter</code></a> と <a href="lindera-ruby/./tokenizer_api.html#tokenfilter"><code>Lindera::TokenFilter</code></a> のオブジェクトとしても作れます。名前と引数はビルダーのメソッドと同じで、ビルダーを使わずに適用できます：</p>
+<pre><code class="language-ruby">require 'lindera'
+
+dictionary = Lindera.load_dictionary('embedded://ipadic')
+normalize = Lindera::CharacterFilter.new('unicode_normalize', { 'kind' =&gt; 'nfkc' })
+base_form = Lindera::TokenFilter.new('japanese_base_form')
+stop_tags = Lindera::TokenFilter.new('japanese_stop_tags', {
+  'tags' =&gt; ['助詞,連体化', '助詞,格助詞,一般', '助動詞', '記号,句点']
+})
+
+text = '㍿リンデラの本を読んだ。'
+filtered = normalize.apply(text)
+tokens = Lindera::Tokenizer.new(dictionary).tokenize(filtered.text)
+tokens = base_form.apply(tokens, dictionary)
+tokens = stop_tags.apply(tokens, dictionary)
+
+tokens.each do |token|
+  first = filtered.correct_offset(token.byte_start)
+  last = filtered.correct_offset(token.byte_end)
+  puts "#{token.surface}\t#{first}-#{last}\t#{text.byteslice(first...last)}"
+end
+</code></pre>
+<pre><code class="language-text">株式会社	0-3	㍿
+リンデラ	3-15	リンデラ
+本	18-21	本
+読む	24-30	読ん
+</code></pre>
+<p>トークンの位置は <code>filtered.text</code> での位置です。<code>㍿</code> が <code>株式会社</code> に変わっているので、<code>correct_offset</code> で、フィルタを適用する前のテキストでの位置に直します。位置は、トークンフィルタを適用した後に直してください。文字フィルタが複数あるときは、最後に適用したものから順に直します。</p>
+<p>同じオブジェクトは、名前で指定するフィルタと並べて <code>TokenizerBuilder</code> に追加できます。トークナイザーは追加した順にフィルタを適用し、位置も直すので、上と同じトークンが、元のテキストでの位置で得られます：</p>
+<pre><code class="language-ruby">tokenizer = Lindera::TokenizerBuilder.new
+                                     .set_dictionary(dictionary)
+                                     .append_character_filter(normalize)
+                                     .append_token_filter(base_form)
+                                     .append_token_filter(stop_tags)
+                                     .build
+tokens = tokenizer.tokenize(text)
+</code></pre>
+<p>1 つのフィルタは、何度でも、複数のスレッドからも、複数のビルダーでも使えます。</p>
 <div style="break-before: page; page-break-before: always;"></div><h1 id="学習-7"><a class="header" href="#学習-7">学習</a></h1>
 <p>Lindera Ruby は、アノテーション付きコーパスからカスタム CRF ベースの形態素解析モデルを学習する機能をサポートしています。この機能には <code>train</code> feature が必要です。</p>
 <h2 id="前提条件-9"><a class="header" href="#前提条件-9">前提条件</a></h2>
@@ -16262,7 +16371,7 @@ const tokenizer = new TokenizerBuilder()
 tokens = tokenizer.tokenize(text);
 </code></pre>
 <p>1 つのフィルターは、何度でも、複数のビルダーでも使えます。フィルターは別のスレッドに送れないので、Web Worker ごとに、トークナイザーと同じようにフィルターも作ってください。トークンは送れます。</p>
-<h2 id="characterfilter-3"><a class="header" href="#characterfilter-3">CharacterFilter</a></h2>
+<h2 id="characterfilter-4"><a class="header" href="#characterfilter-4">CharacterFilter</a></h2>
 <p>単独で使える文字フィルターです。作った後に変わらず、1 つのフィルターを、いくつのテキストにも、複数のビルダーでも使えます。</p>
 <h3 id="new-characterfilterkind-args-1"><a class="header" href="#new-characterfilterkind-args-1"><code>new CharacterFilter(kind, args?)</code></a></h3>
 <p>フィルターを名前と引数から作ります。どちらも <a href="lindera-wasm/tokenizer_api.html#appendcharacterfilterkind-args"><code>appendCharacterFilter()</code></a> に渡すものと同じです。文字フィルターに無い名前や、そのフィルターが受け取らない引数では、エラー文字列が投げられます。</p>
@@ -16281,7 +16390,7 @@ console.log(text);
 console.log(correctOffset(12));
 // 3
 </code></pre>
-<h2 id="filteredtext-2"><a class="header" href="#filteredtext-2">FilteredText</a></h2>
+<h2 id="filteredtext-3"><a class="header" href="#filteredtext-3">FilteredText</a></h2>
 <p>文字フィルターをテキストに適用した結果です。<a href="lindera-wasm/tokenizer_api.html#token"><code>Token</code></a> と同じくプレーンなオブジェクトなので、Rust のヒープには何も残りません。</p>
 <div class="table-wrapper"><table><thead><tr><th>プロパティ</th><th>型</th><th>説明</th></tr></thead><tbody>
 <tr><td><code>text</code></td><td><code>string</code></td><td>フィルターを適用したテキスト</td></tr>
@@ -16291,7 +16400,7 @@ console.log(correctOffset(12));
 <p>位置は、<code>Token</code> の <code>byteStart</code>・<code>byteEnd</code> と同じく、どちらも UTF-8 のバイト単位です。末尾より後ろの位置は、末尾として扱います。0 以上の整数でない値では、エラー文字列が投げられます。<code>correctOffset</code> は <code>this</code> を使わない関数なので、上の例のようにオブジェクトから取り出しても呼べます。</p>
 <p>上の例では、<code>株式会社</code> が適用後のテキストの 0〜12 バイト、<code>㍿</code> が適用前のテキストの 0〜3 バイトなので、位置 12 は 3 に直ります。</p>
 <p><code>correctOffset</code> は関数なので、<code>JSON.stringify</code> では <code>text</code> だけが残り、<code>structuredClone</code> は例外を投げます。トークンを別のスレッドに送るときは、送る前に位置を直してください。</p>
-<h2 id="tokenfilter-3"><a class="header" href="#tokenfilter-3">TokenFilter</a></h2>
+<h2 id="tokenfilter-4"><a class="header" href="#tokenfilter-4">TokenFilter</a></h2>
 <p>単独で使えるトークンフィルターです。<code>CharacterFilter</code> と同じく、作った後に変わりません。</p>
 <h3 id="new-tokenfilterkind-args-1"><a class="header" href="#new-tokenfilterkind-args-1"><code>new TokenFilter(kind, args?)</code></a></h3>
 <p>フィルターを名前と引数から作ります。どちらも <a href="lindera-wasm/tokenizer_api.html#appendtokenfilterkind-args"><code>appendTokenFilter()</code></a> に渡すものと同じです。投げるエラーは <code>CharacterFilter</code> と同じです。<code>japanese_dependency</code> の <code>model</code> は <code>Uint8Array</code> で渡します（<a href="lindera-wasm/tokenizer_api.html#tokendependency">TokenDependency</a> を参照）。</p>
@@ -22460,6 +22569,8 @@ decompose モードを調整するには <code>Penalty</code> を渡す。実行
 <tr><td><strong>Python の <code>Token.to_dict()</code> に、キー <code>position_length</code> が増えた</strong></td><td>dict の全体を比べる Python のコードや、決まったキーしか受け取らないところに dict を書き出すコード</td><td>このキーがあるものとして扱うか、dict から取り除く</td></tr>
 <tr><td><strong>Node.js のトークンに、プロパティ <code>positionLength</code> が増えた</strong></td><td>トークンの全体を比べる Node.js のコードや、決まったプロパティしか受け取らないところにトークンを書き出すコード。<code>Token</code> を作る TypeScript のコード</td><td>このプロパティがあるものとして扱うか、トークンから取り除く</td></tr>
 <tr><td><strong>WebAssembly のトークンに、プロパティ <code>positionLength</code> が増えた</strong></td><td>トークンの全体を比べる JavaScript のコードや、決まったプロパティしか受け取らないところにトークンを書き出すコード</td><td>このプロパティがあるものとして扱うか、トークンから取り除く</td></tr>
+<tr><td><strong>Ruby の <code>Token#to_h</code> に、キー <code>:position_length</code> が増えた</strong></td><td>Hash の全体を比べる Ruby のコードや、決まったキーしか受け取らないところに Hash を書き出すコード</td><td>このキーがあるものとして扱うか、Hash から取り除く</td></tr>
+<tr><td><strong>Ruby の <code>Lindera::TokenizerBuilder</code> のメソッドが、ビルダーを返す</strong></td><td>これまでの戻り値の <code>nil</code> を使っている Ruby のコード</td><td>戻り値を <code>nil</code> として使わない</td></tr>
 <tr><td><strong>値の無いフィルターのリストにも、プログラムがフィルターを追加できる</strong></td><td><code>character_filters:</code> や <code>token_filters:</code> の後に何も書いていない設定ファイルを読み込み、そのビルダーに名前でフィルターを追加するプログラム</td><td>トークンをこれまでと同じにするなら、フィルターを追加する呼び出しを消す</td></tr>
 </tbody></table>
 </div>
@@ -22488,6 +22599,20 @@ decompose モードを調整するには <code>Penalty</code> を渡す。実行
 </div>
 <p><code>setDictionary</code> に、読み込んだ <code>Dictionary</code> も渡せるようになりました。<code>appendTokenFilter("japanese_dependency", { model })</code> には、モデルのバイト列を渡せます。<code>setDictionaryInstance</code>、<code>setUserDictionaryInstance</code>、<code>appendDependencyFilter</code> もこれまでどおり動きます。</p>
 <p>新しいオブジェクトについては、<a href="./lindera-wasm/tokenizer_api.html#%E3%83%95%E3%82%A3%E3%83%AB%E3%82%BF%E3%83%BC%E3%82%92%E5%8D%98%E7%8B%AC%E3%81%A7%E4%BD%BF%E3%81%86">フィルターを単独で使う</a>を見てください。</p>
+<h2 id="ruby"><a class="header" href="#ruby">Ruby</a></h2>
+<p><code>Lindera::Token</code> に、メソッド <code>position_length</code> が加わりました（<a href="https://github.com/lindera/lindera/issues/1702">#1702</a>）。トークンが占める位置の数で、トークンフィルターが複数のトークンから作ったトークンでは 2 以上になります。<code>Token#to_h</code> にも入ります。</p>
+<div class="table-wrapper"><table><thead><tr><th>v7.4</th><th>v7.5</th></tr></thead><tbody>
+<tr><td><code>{surface: "東京", byte_start: 0, byte_end: 6, position: 0, word_id: 250026, ...}</code></td><td><code>{surface: "東京", byte_start: 0, byte_end: 6, position: 0, position_length: 1, word_id: 250026, ...}</code></td></tr>
+</tbody></table>
+</div>
+<p><code>Lindera::TokenizerBuilder</code> の <code>set_*</code> と <code>append_*_filter</code> は、これまで <code>nil</code> を返していました。v7.5 ではビルダーを返すので、呼び出しをつなげて書けます。</p>
+<pre><code class="language-ruby">tokenizer = Lindera::TokenizerBuilder.new
+                                     .set_dictionary('embedded://ipadic')
+                                     .append_token_filter('lowercase')
+                                     .build
+</code></pre>
+<p>上の <code>lowercase</code> のように、フィルターの引数を省略できるようにもなりました。<code>append_token_filter('lowercase', nil)</code> もこれまでどおり動きます。</p>
+<p>新しいオブジェクトについては、<a href="./lindera-ruby/text_processing_pipeline.html#%E3%83%95%E3%82%A3%E3%83%AB%E3%82%BF%E3%82%92%E5%8D%98%E7%8B%AC%E3%81%A7%E4%BD%BF%E3%81%86">フィルタを単独で使う</a>を見てください。</p>
 <h2 id="値の無いフィルターのリスト"><a class="header" href="#値の無いフィルターのリスト">値の無いフィルターのリスト</a></h2>
 <p>設定ファイルの値の無いキーは、YAML では <code>null</code> です。</p>
 <pre><code class="language-yaml">segmenter:

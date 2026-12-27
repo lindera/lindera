@@ -181,14 +181,14 @@
 <h2 id="特徴"><a class="header" href="#特徴">特徴</a></h2>
 <ul>
 <li><strong>多言語対応</strong>: 日本語（IPADIC、IPADIC NEologd、UniDic）、韓国語（ko-dic）、中国語（CC-CEDICT、Jieba）のテキストをトークナイズ</li>
-<li><strong>テキスト処理パイプライン</strong>: 文字フィルタとトークンフィルタを組み合わせて、柔軟な前処理・後処理が可能</li>
+<li><strong>テキスト処理パイプライン</strong>: 文字フィルタとトークンフィルタを組み合わせて、柔軟な前処理・後処理が可能。フィルタを単独で使うこともできる</li>
 <li><strong>CRF ベースの辞書学習</strong>: アノテーション付きコーパスからカスタム形態素解析モデルを学習（<code>train</code> feature が必要）</li>
 <li><strong>複数のトークナイズモード</strong>: 解析粒度に応じた Normal モードと Decompose モード</li>
 <li><strong>N-best トークナイズ</strong>: コスト順にランク付けされた複数のトークナイズ候補を取得</li>
 <li><strong>ユーザー辞書</strong>: システム辞書をカスタム語彙で拡張</li>
 </ul>
 <h2 id="整数の引数"><a class="header" href="#整数の引数">整数の引数</a></h2>
-<p>整数の引数は、その設定が保持できる値だけを受け付けます。<code>Lindera::Metadata.new</code> の <code>default_word_cost</code> は -32768 から 32767、文脈 ID は 0 から 65535、<code>Lindera::Penalty.new</code> のペナルティは 32 ビットの整数を受け付けます。個数や位置は 0 以上を受け付けます。該当するのは、<code>Lindera::Penalty.new</code> のしきい値、<code>Schema#get_field_name</code> と <code>Token#get_detail</code> の <code>index</code>、<code>Tokenizer#tokenize_nbest</code> の <code>n</code> です。<code>Lindera.train</code> の <code>max_iter</code> と <code>max_threads</code> は 1 以上を受け付けます。<code>Tokenizer#tokenize_nbest</code> の <code>cost_threshold</code> は 64 ビットの整数を受け付けます。範囲外の値は、引数の名前と範囲を含む <code>RangeError</code> を投げます。末尾より先の位置は、これまでどおり <code>nil</code> を返します。</p>
+<p>整数の引数は、その設定が保持できる値だけを受け付けます。<code>Lindera::Metadata.new</code> の <code>default_word_cost</code> は -32768 から 32767、文脈 ID は 0 から 65535、<code>Lindera::Penalty.new</code> のペナルティは 32 ビットの整数を受け付けます。個数や位置は 0 以上を受け付けます。該当するのは、<code>Lindera::Penalty.new</code> のしきい値、<code>Schema#get_field_name</code> と <code>Token#get_detail</code> の <code>index</code>、<code>Tokenizer#tokenize_nbest</code> の <code>n</code>、<code>FilteredText#correct_offset</code> の <code>offset</code>、<code>Lindera::Token.new</code> と <code>Lindera::TokenDependency.new</code> の整数の引数です。<code>Lindera.train</code> の <code>max_iter</code> と <code>max_threads</code> は 1 以上を受け付けます。<code>Tokenizer#tokenize_nbest</code> の <code>cost_threshold</code> は 64 ビットの整数を受け付けます。範囲外の値は、引数の名前と範囲を含む <code>RangeError</code> を投げます。末尾より先の位置は、これまでどおり <code>nil</code> を返します。</p>
 <pre><code class="language-ruby">require 'lindera'
 
 begin
@@ -212,7 +212,7 @@ end
 <ul>
 <li><a href="./lindera-ruby/installation.html">インストール</a> -- 前提条件、ビルド手順、feature フラグ</li>
 <li><a href="./lindera-ruby/quickstart.html">クイックスタート</a> -- 最小限の使用例</li>
-<li><a href="./lindera-ruby/tokenizer_api.html">Tokenizer API</a> -- <code>TokenizerBuilder</code>、<code>Tokenizer</code>、<code>Token</code> クラスリファレンス</li>
+<li><a href="./lindera-ruby/tokenizer_api.html">Tokenizer API</a> -- <code>TokenizerBuilder</code>、<code>Tokenizer</code>、<code>Token</code>、<code>CharacterFilter</code>、<code>TokenFilter</code> クラスリファレンス</li>
 <li><a href="./lindera-ruby/dictionary_management.html">辞書管理</a> -- 辞書の読み込み、ビルド、管理</li>
 <li><a href="./lindera-ruby/text_processing_pipeline.html">テキスト処理パイプライン</a> -- 文字フィルタとトークンフィルタ</li>
 <li><a href="./lindera-ruby/training.html">学習</a> -- カスタム CRF モデルの学習と辞書のエクスポート</li>

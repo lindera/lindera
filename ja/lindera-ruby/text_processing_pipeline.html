@@ -307,6 +307,45 @@ end
 <li><code>japanese_stop_tags</code> が助詞（格助詞・係助詞・連体化）・助動詞・句読点を除去</li>
 <li><code>lowercase</code> がアルファベットを小文字に正規化</li>
 </ol>
+<h2 id="フィルタを単独で使う"><a class="header" href="#フィルタを単独で使う">フィルタを単独で使う</a></h2>
+<p>フィルタは、<a href="./tokenizer_api.html#characterfilter"><code>Lindera::CharacterFilter</code></a> と <a href="./tokenizer_api.html#tokenfilter"><code>Lindera::TokenFilter</code></a> のオブジェクトとしても作れます。名前と引数はビルダーのメソッドと同じで、ビルダーを使わずに適用できます：</p>
+<pre><code class="language-ruby">require 'lindera'
+
+dictionary = Lindera.load_dictionary('embedded://ipadic')
+normalize = Lindera::CharacterFilter.new('unicode_normalize', { 'kind' =&gt; 'nfkc' })
+base_form = Lindera::TokenFilter.new('japanese_base_form')
+stop_tags = Lindera::TokenFilter.new('japanese_stop_tags', {
+  'tags' =&gt; ['助詞,連体化', '助詞,格助詞,一般', '助動詞', '記号,句点']
+})
+
+text = '㍿リンデラの本を読んだ。'
+filtered = normalize.apply(text)
+tokens = Lindera::Tokenizer.new(dictionary).tokenize(filtered.text)
+tokens = base_form.apply(tokens, dictionary)
+tokens = stop_tags.apply(tokens, dictionary)
+
+tokens.each do |token|
+  first = filtered.correct_offset(token.byte_start)
+  last = filtered.correct_offset(token.byte_end)
+  puts "#{token.surface}\t#{first}-#{last}\t#{text.byteslice(first...last)}"
+end
+</code></pre>
+<pre><code class="language-text">株式会社	0-3	㍿
+リンデラ	3-15	リンデラ
+本	18-21	本
+読む	24-30	読ん
+</code></pre>
+<p>トークンの位置は <code>filtered.text</code> での位置です。<code>㍿</code> が <code>株式会社</code> に変わっているので、<code>correct_offset</code> で、フィルタを適用する前のテキストでの位置に直します。位置は、トークンフィルタを適用した後に直してください。文字フィルタが複数あるときは、最後に適用したものから順に直します。</p>
+<p>同じオブジェクトは、名前で指定するフィルタと並べて <code>TokenizerBuilder</code> に追加できます。トークナイザーは追加した順にフィルタを適用し、位置も直すので、上と同じトークンが、元のテキストでの位置で得られます：</p>
+<pre><code class="language-ruby">tokenizer = Lindera::TokenizerBuilder.new
+                                     .set_dictionary(dictionary)
+                                     .append_character_filter(normalize)
+                                     .append_token_filter(base_form)
+                                     .append_token_filter(stop_tags)
+                                     .build
+tokens = tokenizer.tokenize(text)
+</code></pre>
+<p>1 つのフィルタは、何度でも、複数のスレッドからも、複数のビルダーでも使えます。</p>
 
                     </main>
 
