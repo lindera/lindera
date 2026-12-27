@@ -5,7 +5,7 @@ Lindera Ruby provides Ruby bindings for the Lindera morphological analysis engin
 ## Features
 
 - **Multi-language support**: Tokenize Japanese (IPADIC, IPADIC NEologd, UniDic), Korean (ko-dic), and Chinese (CC-CEDICT, Jieba) text
-- **Text processing pipeline**: Compose character filters and token filters for flexible preprocessing and postprocessing
+- **Text processing pipeline**: Compose character filters and token filters for flexible preprocessing and postprocessing, or use a filter on its own
 - **CRF-based dictionary training**: Train custom morphological analysis models from annotated corpora (requires `train` feature)
 - **Multiple tokenization modes**: Normal and decompose modes for different analysis granularity
 - **N-best tokenization**: Retrieve multiple tokenization candidates ranked by cost
@@ -13,7 +13,7 @@ Lindera Ruby provides Ruby bindings for the Lindera morphological analysis engin
 
 ## Integer arguments
 
-An integer parameter takes only the values its setting can hold. `default_word_cost` of `Lindera::Metadata.new` takes -32768 to 32767, the context IDs 0 to 65535, and the penalties of `Lindera::Penalty.new` a 32-bit integer. A count or an index takes 0 or more: the thresholds of `Lindera::Penalty.new`, `index` of `Schema#get_field_name` and `Token#get_detail`, and `n` of `Tokenizer#tokenize_nbest`. `max_iter` and `max_threads` of `Lindera.train` take 1 or more. `cost_threshold` of `Tokenizer#tokenize_nbest` takes a 64-bit integer. A value outside the range raises a `RangeError` that names the parameter and the range; an index past the end still returns `nil`:
+An integer parameter takes only the values its setting can hold. `default_word_cost` of `Lindera::Metadata.new` takes -32768 to 32767, the context IDs 0 to 65535, and the penalties of `Lindera::Penalty.new` a 32-bit integer. A count or an index takes 0 or more: the thresholds of `Lindera::Penalty.new`, `index` of `Schema#get_field_name` and `Token#get_detail`, `n` of `Tokenizer#tokenize_nbest`, `offset` of `FilteredText#correct_offset`, and the integers of `Lindera::Token.new` and `Lindera::TokenDependency.new`. `max_iter` and `max_threads` of `Lindera.train` take 1 or more. `cost_threshold` of `Tokenizer#tokenize_nbest` takes a 64-bit integer. A value outside the range raises a `RangeError` that names the parameter and the range; an index past the end still returns `nil`:
 
 ```ruby
 require 'lindera'
@@ -41,7 +41,7 @@ The float settings of `Lindera.train` are checked the same way, before any file 
 
 - [Installation](./lindera-ruby/installation.md) -- Prerequisites, build instructions, and feature flags
 - [Quick Start](./lindera-ruby/quickstart.md) -- A minimal example to get started
-- [Tokenizer API](./lindera-ruby/tokenizer_api.md) -- `TokenizerBuilder`, `Tokenizer`, and `Token` class reference
+- [Tokenizer API](./lindera-ruby/tokenizer_api.md) -- `TokenizerBuilder`, `Tokenizer`, `Token`, `CharacterFilter`, and `TokenFilter` class reference
 - [Dictionary Management](./lindera-ruby/dictionary_management.md) -- Loading, building, and managing dictionaries
 - [Text Processing Pipeline](./lindera-ruby/text_processing_pipeline.md) -- Character filters and token filters
 - [Training](./lindera-ruby/training.md) -- Training custom CRF models and exporting dictionaries

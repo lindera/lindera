@@ -38,7 +38,7 @@ class TestSpacePenalty < Minitest::Test
   def test_set_space_penalty_accepts_the_config_forms
     builder = Lindera::TokenizerBuilder.new
     [nil, true, false, RULES, { 'rules' => [] }].each do |value|
-      assert_nil builder.set_space_penalty(value), "rejected #{value.inspect}"
+      assert_same builder, builder.set_space_penalty(value), "rejected #{value.inspect}"
     end
   end
 

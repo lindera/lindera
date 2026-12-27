@@ -20,10 +20,10 @@ class TestSkipWhitespace < Minitest::Test
     token.details[0]
   end
 
-  def test_set_skip_whitespace_returns_nil
+  def test_set_skip_whitespace_returns_the_builder
     builder = Lindera::TokenizerBuilder.new
     [true, false, nil].each do |value|
-      assert_nil builder.set_skip_whitespace(value), "value #{value.inspect}"
+      assert_same builder, builder.set_skip_whitespace(value), "value #{value.inspect}"
     end
   end
 

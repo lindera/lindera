@@ -171,3 +171,53 @@ end
 3. `japanese_base_form` が活用形のトークンを基本形に変換
 4. `japanese_stop_tags` が助詞（格助詞・係助詞・連体化）・助動詞・句読点を除去
 5. `lowercase` がアルファベットを小文字に正規化
+
+## フィルタを単独で使う
+
+フィルタは、[`Lindera::CharacterFilter`](./tokenizer_api.md#characterfilter) と [`Lindera::TokenFilter`](./tokenizer_api.md#tokenfilter) のオブジェクトとしても作れます。名前と引数はビルダーのメソッドと同じで、ビルダーを使わずに適用できます：
+
+```ruby
+require 'lindera'
+
+dictionary = Lindera.load_dictionary('embedded://ipadic')
+normalize = Lindera::CharacterFilter.new('unicode_normalize', { 'kind' => 'nfkc' })
+base_form = Lindera::TokenFilter.new('japanese_base_form')
+stop_tags = Lindera::TokenFilter.new('japanese_stop_tags', {
+  'tags' => ['助詞,連体化', '助詞,格助詞,一般', '助動詞', '記号,句点']
+})
+
+text = '㍿リンデラの本を読んだ。'
+filtered = normalize.apply(text)
+tokens = Lindera::Tokenizer.new(dictionary).tokenize(filtered.text)
+tokens = base_form.apply(tokens, dictionary)
+tokens = stop_tags.apply(tokens, dictionary)
+
+tokens.each do |token|
+  first = filtered.correct_offset(token.byte_start)
+  last = filtered.correct_offset(token.byte_end)
+  puts "#{token.surface}\t#{first}-#{last}\t#{text.byteslice(first...last)}"
+end
+```
+
+```text
+株式会社	0-3	㍿
+リンデラ	3-15	リンデラ
+本	18-21	本
+読む	24-30	読ん
+```
+
+トークンの位置は `filtered.text` での位置です。`㍿` が `株式会社` に変わっているので、`correct_offset` で、フィルタを適用する前のテキストでの位置に直します。位置は、トークンフィルタを適用した後に直してください。文字フィルタが複数あるときは、最後に適用したものから順に直します。
+
+同じオブジェクトは、名前で指定するフィルタと並べて `TokenizerBuilder` に追加できます。トークナイザーは追加した順にフィルタを適用し、位置も直すので、上と同じトークンが、元のテキストでの位置で得られます：
+
+```ruby
+tokenizer = Lindera::TokenizerBuilder.new
+                                     .set_dictionary(dictionary)
+                                     .append_character_filter(normalize)
+                                     .append_token_filter(base_form)
+                                     .append_token_filter(stop_tags)
+                                     .build
+tokens = tokenizer.tokenize(text)
+```
+
+1 つのフィルタは、何度でも、複数のスレッドからも、複数のビルダーでも使えます。

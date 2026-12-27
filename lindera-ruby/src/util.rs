@@ -8,7 +8,89 @@ use lindera_binding::argument::{
     IntegerArgument, MAX_ARGUMENT_DEPTH, argument_too_deep_message, integer_argument_message,
 };
 use magnus::prelude::*;
-use magnus::{Error, Integer, RArray, RHash, Ruby, TryConvert, Value};
+use magnus::typed_data::Obj;
+use magnus::{Error, Integer, RArray, RHash, Ruby, TryConvert, TypedData, Value};
+
+/// An argument that is a name, or an object of `T` made before: the type of
+/// a filter or a filter, the path of a dictionary or a dictionary.
+pub enum NameOr<T: TypedData> {
+    /// The name.
+    Name(String),
+    /// The object.
+    Object(Obj<T>),
+}
+
+impl<T: TypedData> TryConvert for NameOr<T> {
+    /// Takes a String, an object of `T`, or an object that has `to_str`, as
+    /// an argument that is only a String does.
+    ///
+    /// # Arguments
+    ///
+    /// * `value` - The Ruby argument.
+    ///
+    /// # Returns
+    ///
+    /// The name or the object, or a `TypeError` that names both types.
+    fn try_convert(value: Value) -> Result<Self, Error> {
+        let ruby = Ruby::get_with(value);
+        if value.is_kind_of(ruby.class_string()) {
+            return String::try_convert(value).map(Self::Name);
+        }
+        if let Ok(object) = Obj::<T>::try_convert(value) {
+            return Ok(Self::Object(object));
+        }
+        if value.respond_to("to_str", false)? {
+            return String::try_convert(value).map(Self::Name);
+        }
+        // SAFETY: the names are copied before Ruby runs again.
+        let message = unsafe {
+            format!(
+                "expected a String or a {}, got {}",
+                T::class(&ruby).name(),
+                value.classname()
+            )
+        };
+        Err(Error::new(ruby.exception_type_error(), message))
+    }
+}
+
+/// Converts the optional arguments of a filter into a JSON value.
+///
+/// # Arguments
+///
+/// * `ruby` - Ruby runtime handle.
+/// * `args` - The hash, or `None` for no arguments.
+///
+/// # Returns
+///
+/// A JSON object, or the errors of [`rb_hash_to_json`].
+pub fn filter_args(ruby: &Ruby, args: Option<RHash>) -> Result<serde_json::Value, Error> {
+    match args {
+        Some(hash) => rb_hash_to_json(ruby, hash),
+        None => Ok(serde_json::Value::Object(serde_json::Map::new())),
+    }
+}
+
+/// Refuses the arguments given next to a filter object, which already has
+/// its own.
+///
+/// # Arguments
+///
+/// * `ruby` - Ruby runtime handle.
+/// * `args` - The arguments given.
+///
+/// # Returns
+///
+/// `Ok(())` without arguments, or an `ArgumentError`.
+pub fn no_filter_args(ruby: &Ruby, args: Option<RHash>) -> Result<(), Error> {
+    match args {
+        Some(_) => Err(Error::new(
+            ruby.exception_arg_error(),
+            "args cannot be given with a filter object, which has its own",
+        )),
+        None => Ok(()),
+    }
+}
 
 /// Converts an `Integer` argument to the type the core stores it as.
 ///

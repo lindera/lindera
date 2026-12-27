@@ -27,6 +27,16 @@ builder = Lindera::TokenizerBuilder.from_file('config.json')
 
 ### Configuration Methods
 
+Each of these methods returns the builder, so the calls can be chained:
+
+```ruby
+tokenizer = Lindera::TokenizerBuilder.new
+                                     .set_mode(Lindera::Mode.normal)
+                                     .set_dictionary('embedded://ipadic')
+                                     .append_token_filter('lowercase')
+                                     .build
+```
+
 #### `set_mode(mode)`
 
 Sets the tokenization mode. `mode` is a [`Lindera::Mode`](#mode):
@@ -43,7 +53,7 @@ builder.set_mode(Lindera::Mode.decompose(Lindera::Penalty.new(nil, 0, nil, nil))
 
 #### `set_dictionary(path)`
 
-Sets the system dictionary path or URI.
+Sets the system dictionary: its path or URI, or a loaded `Lindera::Dictionary`. It takes the place of the one set before.
 
 ```ruby
 # Use an embedded dictionary
@@ -51,11 +61,14 @@ builder.set_dictionary('embedded://ipadic')
 
 # Use an external dictionary
 builder.set_dictionary('/path/to/dictionary')
+
+# Use a loaded dictionary
+builder.set_dictionary(Lindera.load_dictionary('/path/to/dictionary'))
 ```
 
 #### `set_user_dictionary(uri)`
 
-Sets the user dictionary URI.
+Sets the user dictionary: its URI, or a loaded `Lindera::UserDictionary`. It takes the place of the one set before.
 
 ```ruby
 builder.set_user_dictionary('/path/to/user_dictionary.csv')
@@ -130,21 +143,29 @@ builder.set_space_penalty({
 > [!NOTE]
 > Since v6.1.0, ko-dic applies the left-space penalty by default, as mecab-ko does. For example, `검색 이 잘 된다` reads `이` as the interjection `IC`; without the penalty, as the subject particle `JKS`. Call `builder.set_space_penalty(false)` to turn it off. A tokenizer created directly with `Lindera::Tokenizer.new(dictionary, ...)` always uses the default, so use `TokenizerBuilder` to turn it off. Only a ko-dic built by Lindera 6.1.0 or later ships the rules; with a ko-dic from the v6.0.0 release the penalty stays off and `true` fails until the dictionary is rebuilt. See [Segmenter](../lindera/segmenter.md#left-space-penalty-korean) for details.
 
-#### `append_character_filter(kind, args)`
+#### `append_character_filter(kind, args = nil)`
 
-Appends a character filter to the preprocessing pipeline. The `args` parameter is a hash with string keys.
+Appends a character filter to the preprocessing pipeline: its name with its arguments, or a [`Lindera::CharacterFilter`](#characterfilter). The `args` parameter is a hash with string keys.
 
 ```ruby
 builder.append_character_filter('unicode_normalize', { 'kind' => 'nfkc' })
+
+# The same filter as an object
+builder.append_character_filter(Lindera::CharacterFilter.new('unicode_normalize', { 'kind' => 'nfkc' }))
 ```
 
-#### `append_token_filter(kind, args)`
+#### `append_token_filter(kind, args = nil)`
 
-Appends a token filter to the postprocessing pipeline. The `args` parameter is a hash with string keys, or `nil` if the filter requires no arguments.
+Appends a token filter to the postprocessing pipeline: its name with its arguments, or a [`Lindera::TokenFilter`](#tokenfilter). The `args` parameter is a hash with string keys, and can be left out if the filter requires no arguments.
 
 ```ruby
-builder.append_token_filter('lowercase', nil)
+builder.append_token_filter('lowercase')
+
+# The same filter as an object
+builder.append_token_filter(Lindera::TokenFilter.new('lowercase'))
 ```
+
+The filters run in the order they were appended, whichever way each was given. A filter given by its name is made by `build`, which raises the error of a wrong name or wrong arguments; an object raised it when it was made. `args` next to an object raises `ArgumentError`.
 
 The arguments of `set_space_penalty`, `append_character_filter` and `append_token_filter` may nest arrays and hashes at most 128 levels deep. A deeper value, or one that contains itself, raises `ArgumentError`.
 
@@ -408,6 +429,16 @@ p tokenizer.tokenize(text).map(&:surface)
 
 `Token` represents a single morphological token.
 
+### Creating a Token
+
+#### `Lindera::Token.new(surface, byte_start, byte_end, position, position_length: 1, word_id: 0, is_unknown: false, details: nil, dependency: nil)`
+
+A tokenizer makes the tokens. A program can make its own to apply a [`TokenFilter`](#tokenfilter) to them. The arguments are the properties below, and `is_unknown:` is what `unknown?` returns.
+
+```ruby
+token = Lindera::Token.new('東京', 0, 6, 0, details: %w[名詞 固有名詞 地域 一般])
+```
+
 ### Properties
 
 | Property | Type | Description |
@@ -416,6 +447,7 @@ p tokenizer.tokenize(text).map(&:surface)
 | `byte_start` | `Integer` | Start byte position in the original text |
 | `byte_end` | `Integer` | End byte position in the original text |
 | `position` | `Integer` | Token position index |
+| `position_length` | `Integer` | Number of positions the token spans: 1, or more for a token that a token filter made of several |
 | `word_id` | `Integer` | Dictionary word ID |
 | `details` | `Array<String>` | Morphological details (part of speech, reading, etc.) |
 | `dependency` | `Lindera::TokenDependency` or `nil` | The bunsetsu of the token and its head; `nil` unless the token filter `japanese_dependency` ran |
@@ -458,13 +490,15 @@ require 'json'
 
 data = tokenizer.tokenize('東京')[0].to_h
 # {surface: "東京", byte_start: 0, byte_end: 6, position: 0,
-#  word_id: 12345, is_unknown: false, details: [...]}
+#  position_length: 1, word_id: 12345, is_unknown: false,
+#  details: [...], dependency: nil}
 
 JSON.generate(tokens.map(&:to_h))
 ```
 
 **Returns:** `Hash` with the keys `:surface`, `:byte_start`, `:byte_end`,
-`:position`, `:word_id`, `:is_unknown`, and `:details`.
+`:position`, `:position_length`, `:word_id`, `:is_unknown`, `:details`, and
+`:dependency`.
 
 The structure of `details` depends on the dictionary:
 
@@ -509,6 +543,77 @@ end
 ```
 
 `TokenDependency#to_h` (and `to_hash`) returns the five fields as a `Hash` keyed by Symbols, and `Token#to_h` has it under `:dependency` (`nil` without the filter).
+
+`Lindera::TokenDependency.new(sentence, bunsetsu, head, role, score = 0.0)` makes one for a `Token` of a program. A `role` that is not one of the four raises `RuntimeError`.
+
+## CharacterFilter
+
+A character filter on its own. See [Filters on Their Own](./text_processing_pipeline.md#filters-on-their-own) for how the parts go together.
+
+A filter does not change after it is made. One filter can be used for any number of texts, by several threads, and in several builders.
+
+### `Lindera::CharacterFilter.new(kind, args = nil)`
+
+Makes a filter from its name and its arguments, which are the ones [`append_character_filter`](#append_character_filterkind-args--nil) takes. A name that is not a character filter and arguments the filter does not take raise `RuntimeError`. A value in `args` that cannot be converted, such as a Symbol, raises `TypeError`.
+
+### `apply(text)`
+
+Applies the filter to a text and returns a `FilteredText`.
+
+```ruby
+normalize = Lindera::CharacterFilter.new('unicode_normalize', { 'kind' => 'nfkc' })
+filtered = normalize.apply('㍿の本')
+puts filtered.text
+# 株式会社の本
+puts filtered.correct_offset(12)
+# 3
+```
+
+## FilteredText
+
+What a character filter made of a text.
+
+| Property | Type | Description |
+| --- | --- | --- |
+| `text` | `String` | The filtered text |
+
+### `correct_offset(offset)`
+
+Returns where an offset of the filtered text is in the text before the filter. Both are in bytes of UTF-8, as `byte_start` and `byte_end` of a `Token` are. An offset past the end is taken as the end. A negative offset raises `RangeError` (see [Integer arguments](../lindera-ruby.md#integer-arguments)).
+
+In the example above, `株式会社` takes the bytes 0 to 12 of the filtered text and `㍿` the bytes 0 to 3 of the text before it, so the offset 12 is corrected to 3.
+
+## TokenFilter
+
+A token filter on its own. Like a `CharacterFilter`, it does not change after it is made.
+
+### `Lindera::TokenFilter.new(kind, args = nil)`
+
+Makes a filter from its name and its arguments, which are the ones [`append_token_filter`](#append_token_filterkind-args--nil) takes. The errors are those of a `CharacterFilter`, and `RuntimeError` for a file that cannot be read, such as the `model` of `japanese_dependency`.
+
+### `apply(tokens, dictionary)`
+
+Applies the filter to the tokens of a text and returns the filtered tokens. The tokens given stay as they are.
+
+```ruby
+dictionary = Lindera.load_dictionary('embedded://ipadic')
+stop_tags = Lindera::TokenFilter.new('japanese_stop_tags', { 'tags' => ['助詞,係助詞'] })
+
+tokens = Lindera::Tokenizer.new(dictionary).tokenize('彼は本を読んだ。')
+p stop_tags.apply(tokens, dictionary).map(&:surface)
+# ["彼", "本", "を", "読ん", "だ", "。"]
+```
+
+**Parameters:**
+
+| Name | Type | Description |
+| --- | --- | --- |
+| `tokens` | `Array<Lindera::Token>` | The tokens, of a tokenizer or made by the program, in the order of the text |
+| `dictionary` | `Lindera::Dictionary` | The dictionary of the tokens. The filter reads its schema, which names the details of a token, and its name. It does not look a word up |
+
+**Returns:** `Array<Lindera::Token>`
+
+A token that ends before its start or has a `position_length` of 0 raises `RuntimeError`.
 
 ## Schema
 

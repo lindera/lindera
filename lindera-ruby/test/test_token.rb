@@ -17,6 +17,7 @@ class TestToken < Minitest::Test
     assert_kind_of Integer, token.byte_start
     assert_kind_of Integer, token.byte_end
     assert_kind_of Integer, token.position
+    assert_equal 1, token.position_length
     assert_kind_of Integer, token.word_id
   end
 
@@ -54,6 +55,7 @@ class TestToken < Minitest::Test
     assert_equal token.byte_start, hash[:byte_start]
     assert_equal token.byte_end, hash[:byte_end]
     assert_equal token.position, hash[:position]
+    assert_equal token.position_length, hash[:position_length]
     assert_equal token.word_id, hash[:word_id]
     assert_equal token.unknown?, hash[:is_unknown]
     assert_kind_of Array, hash[:details]
