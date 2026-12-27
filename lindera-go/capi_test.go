@@ -15,6 +15,9 @@ import (
 var notUsed = map[string]string{
 	"lindera_error_status":                        "the status of a failure is what the function returned",
 	"lindera_filtered_text_correct_offset":        "a FilteredText corrects offsets by the table of lindera_filtered_text_corrections, which it has a copy of",
+	"lindera_filtered_text_corrections_utf16":     "a string of Go is UTF-8, and lindera_filtered_text_corrections counts its bytes",
+	"lindera_token_filter_apply_utf16":            "a token of Go has its offsets in UTF-8, which lindera_token_filter_apply takes",
+	"LINDERA_NO_OFFSET":                           "lindera_token_filter_apply takes tokens with their offsets, and has none without",
 	"lindera_field_definition_new":                "a FieldDefinition is a Go struct, and no function of the library takes a definition",
 	"lindera_chunker_trainer_config_reset_lambda": "the settings of a training are made for each call, so an option that is not given is the default, which needs no reset",
 	"lindera_parser_trainer_config_reset_cost":    "as lindera_chunker_trainer_config_reset_lambda",

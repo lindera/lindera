@@ -3,7 +3,10 @@ using Lindera.Interop;
 
 namespace Lindera;
 
-/// <summary>A token of a text.</summary>
+/// <summary>
+/// A token of a text. A <see cref="Tokenizer"/> gives them, and a program can
+/// make them itself, for a <see cref="TokenFilter"/>.
+/// </summary>
 /// <remarks>
 /// <para>
 /// The details (<see cref="Details"/>) are made strings when they are first
@@ -13,6 +16,14 @@ namespace Lindera;
 /// </para>
 /// <para>Threads may read one token at the same time.</para>
 /// </remarks>
+/// <example>
+/// <code>
+/// var token = new Token("東京", start: 0, end: 2, position: 0)
+/// {
+///     Details = ["名詞", "固有名詞", "地域", "一般", "*", "*", "東京", "トウキョウ", "トーキョー"],
+/// };
+/// </code>
+/// </example>
 public sealed class Token
 {
     // The bytes the details are read from, until they are read; then null.
@@ -21,6 +32,34 @@ public sealed class Token
     private readonly int detailCount;
     private ReadOnlyCollection<string>? details;
 
+    /// <summary>
+    /// A token a program makes itself: from the tokens of another analyzer,
+    /// for example. The other properties can be set in the initializer. It
+    /// has no offsets in UTF-8 (<see cref="ByteStart"/> and
+    /// <see cref="ByteEnd"/> are -1).
+    /// </summary>
+    /// <remarks>
+    /// The numbers are checked when a token filter is applied to the token,
+    /// not here.
+    /// </remarks>
+    /// <param name="surface">The surface form.</param>
+    /// <param name="start">Where the token starts in its text, as an index of the .NET string.</param>
+    /// <param name="end">Where the token ends in its text (exclusive), as an index of the .NET string.</param>
+    /// <param name="position">The position of the token among the tokens, from 0.</param>
+    /// <exception cref="ArgumentNullException"><paramref name="surface"/> is null.</exception>
+    public Token(string surface, int start, int end, int position)
+    {
+        ArgumentNullException.ThrowIfNull(surface);
+        Surface = surface;
+        Start = start;
+        End = end;
+        ByteStart = -1;
+        ByteEnd = -1;
+        Position = position;
+        PositionLength = 1;
+        details = ReadOnlyCollection<string>.Empty;
+    }
+
     internal Token(
         string surface,
         int start,
@@ -28,6 +67,7 @@ public sealed class Token
         int byteStart,
         int byteEnd,
         int position,
+        int positionLength,
         TokenBytes bytes,
         int firstDetail,
         int detailCount,
@@ -41,6 +81,7 @@ public sealed class Token
         ByteStart = byteStart;
         ByteEnd = byteEnd;
         Position = position;
+        PositionLength = positionLength;
         this.bytes = bytes;
         this.firstDetail = firstDetail;
         this.detailCount = detailCount;
@@ -72,31 +113,38 @@ public sealed class Token
     /// </summary>
     public int End { get; }
 
-    /// <summary>Where the token starts in the UTF-8 of the text, in bytes, as the library gives it.</summary>
+    /// <summary>Where the token starts in the UTF-8 of the text, in bytes, as the library gives it; -1 when it is not known, for a token a program made and one a token filter made from it.</summary>
     public int ByteStart { get; }
 
-    /// <summary>Where the token ends in the UTF-8 of the text (exclusive), in bytes.</summary>
+    /// <summary>Where the token ends in the UTF-8 of the text (exclusive), in bytes; -1 when it is not known, as <see cref="ByteStart"/>.</summary>
     public int ByteEnd { get; }
 
     /// <summary>The position of the token among the tokens, from 0.</summary>
     public int Position { get; }
 
+    /// <summary>
+    /// How many positions the token spans: 1, or more for a token a filter
+    /// joined from several, such as <c>japanese_compound_word</c>.
+    /// </summary>
+    public int PositionLength { get; init; }
+
     /// <summary>The ID of the word in the dictionary.</summary>
-    public uint WordId { get; }
+    public uint WordId { get; init; }
 
     /// <summary>Whether the word is not in the dictionary.</summary>
-    public bool IsUnknown { get; }
+    public bool IsUnknown { get; init; }
 
     /// <summary>
     /// The bunsetsu of the token and what it depends on, or null unless the
     /// token filter <c>japanese_dependency</c> wrote it.
     /// </summary>
-    public Dependency? Dependency { get; }
+    public Dependency? Dependency { get; init; }
 
     /// <summary>
     /// The details: the fields of the word in the dictionary (the part of
-    /// speech, the reading and so on).
+    /// speech, the reading and so on). Setting them copies the list.
     /// </summary>
+    /// <exception cref="ArgumentNullException">The list that is set, or one of its strings, is null.</exception>
     public IReadOnlyList<string> Details
     {
         get
@@ -118,6 +166,44 @@ public sealed class Token
             Volatile.Write(ref bytes, null);
             return read;
         }
+        init
+        {
+            ArgumentNullException.ThrowIfNull(value);
+            string[] copy = [.. value];
+            foreach (string detail in copy)
+            {
+                ArgumentNullException.ThrowIfNull(detail, nameof(value));
+            }
+            details = Array.AsReadOnly(copy);
+            detailCount = copy.Length;
+            bytes = null;
+        }
+    }
+
+    /// <summary>The number of details, without reading them.</summary>
+    internal int DetailCount => detailCount;
+
+    /// <summary>
+    /// The bytes of the details while they are not read, and the number of
+    /// the first detail of the token in them; null when <see cref="Details"/>
+    /// has them.
+    /// </summary>
+    internal TokenBytes? UnreadDetails(out int first)
+    {
+        first = firstDetail;
+        return Volatile.Read(ref bytes);
+    }
+
+    /// <summary>The most bytes the details take in UTF-8.</summary>
+    internal long DetailsMaxByteCount()
+    {
+        long count = 0;
+        TokenBytes? unread = UnreadDetails(out int first);
+        for (int i = 0; i < detailCount; i++)
+        {
+            count += unread is null ? TokensArg.MaxByteCount(Details[i]) : unread.Utf8(first + i).Length;
+        }
+        return count;
     }
 
     /// <inheritdoc/>

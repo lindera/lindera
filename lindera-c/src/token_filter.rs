@@ -2,18 +2,21 @@
 //! to them.
 
 use lindera_binding::{
-    CoreError, CoreResult, CoreTokenFilter, DependencyView, OffsetUnit, TokenView,
+    CoreError, CoreResult, CoreTokenFilter, DependencyView, NO_OFFSET, TokenView, Utf16Range,
 };
 
 use crate::dictionary::LinderaDictionary;
 use crate::error::{LinderaError, LinderaStatus};
 use crate::part::TokensPart;
 use crate::result::{
-    LINDERA_NO_HEAD, LINDERA_TOKEN_FLAG_UNKNOWN, LinderaResult, LinderaToken,
-    LinderaTokenDependency, LinderaTokens, role_from,
+    LINDERA_NO_HEAD, LINDERA_NO_OFFSET, LINDERA_TOKEN_FLAG_UNKNOWN, LinderaResult, LinderaToken,
+    LinderaTokenDependency, LinderaTokens, LinderaUtf16Range, LinderaUtf16Tokens, role_from,
 };
 use crate::string::{slice_arg, strs_arg, text_arg};
 use crate::tokenizer::{filter_args, store_result};
+
+// The two stand for the same: the offsets go through as they are.
+const _: () = assert!(LINDERA_NO_OFFSET == NO_OFFSET);
 
 /// A token filter on its own. `lindera_token_filter_new` makes one and
 /// `lindera_token_filter_free` frees it.
@@ -261,12 +264,86 @@ pub unsafe extern "C" fn lindera_token_filter_apply(
                     let part = filter.inner.apply_with(
                         &tokens,
                         dictionary.inner(),
-                        OffsetUnit::Utf8,
                         TokensPart::from_tokens,
                     )?;
                     Ok(LinderaResult::from_token_parts(vec![part]))
                 },
                 LinderaResult::tokens,
+            )
+        }
+    })
+}
+
+/// Applies a token filter as `lindera_token_filter_apply` does, for a program
+/// whose strings count UTF-16, such as a binding for another language: each
+/// token has its offsets in UTF-16 (`ranges`, `tokens_len` of them) next to
+/// those in bytes, and keeps both.
+///
+/// The filter gives what it gives with the offsets in bytes. A token the
+/// program made may have none: its `byte_start` and `byte_end` are
+/// `LINDERA_NO_OFFSET`. It is then its offsets in UTF-16 that say whether it
+/// overlaps another token and whether its surface is as long as its range.
+/// A filtered token that was made from such a token has none either. A token
+/// that starts before the one before it in UTF-16, as the first of the next
+/// text does, counts as one that overlaps it.
+///
+/// Fails as `lindera_token_filter_apply` does, and with
+/// `LINDERA_STATUS_INVALID_ARGUMENT` when the `end` of a range is less than
+/// its `start`. On a failure, `*out_result` is null, `out_tokens->tokens.len`
+/// is 0 and `out_tokens->ranges` is null.
+///
+/// # Safety
+///
+/// As `lindera_token_filter_apply`, and `ranges` is null with a `tokens_len`
+/// of 0, or points to `tokens_len` readable ranges.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn lindera_token_filter_apply_utf16(
+    filter: *const LinderaTokenFilter,
+    tokens: *const LinderaToken,
+    ranges: *const LinderaUtf16Range,
+    tokens_len: usize,
+    dictionary: *const LinderaDictionary,
+    out_result: *mut *mut LinderaResult,
+    out_tokens: *mut LinderaUtf16Tokens,
+    error: *mut *mut LinderaError,
+) -> LinderaStatus {
+    guard_status!(error, {
+        // SAFETY: by the contract of this function.
+        unsafe {
+            store_result(
+                out_result,
+                out_tokens,
+                "out_tokens",
+                LinderaUtf16Tokens::EMPTY,
+                || {
+                    let filter = token_filter_ref(filter)?;
+                    let dictionary = dictionary
+                        .as_ref()
+                        .ok_or_else(|| CoreError::invalid_argument("dictionary is null"))?;
+                    let tokens = tokens_arg(tokens, tokens_len)?;
+                    let ranges: Vec<Utf16Range> = slice_arg("ranges", ranges, tokens_len)?
+                        .iter()
+                        .map(|range| Utf16Range {
+                            start: range.start,
+                            end: range.end,
+                        })
+                        .collect();
+                    let (part, ranges) = filter.inner.apply_utf16(
+                        &tokens,
+                        &ranges,
+                        dictionary.inner(),
+                        |tokens, ranges| (TokensPart::from_tokens(tokens), ranges),
+                    )?;
+                    let ranges = ranges
+                        .into_iter()
+                        .map(|range| LinderaUtf16Range {
+                            start: range.start,
+                            end: range.end,
+                        })
+                        .collect();
+                    Ok(LinderaResult::from_token_parts(vec![part]).with_utf16_ranges(ranges))
+                },
+                LinderaResult::utf16_tokens,
             )
         }
     })
@@ -578,9 +655,10 @@ mod tests {
 
         use super::*;
         use crate::character_filter::{
-            LinderaCharacterFilter, LinderaFilteredText, lindera_character_filter_apply,
-            lindera_character_filter_free, lindera_character_filter_new,
-            lindera_filtered_text_correct_offset, lindera_filtered_text_free,
+            LinderaCharacterFilter, LinderaFilteredText, LinderaOffsetCorrections,
+            lindera_character_filter_apply, lindera_character_filter_free,
+            lindera_character_filter_new, lindera_filtered_text_correct_offset,
+            lindera_filtered_text_corrections_utf16, lindera_filtered_text_free,
             lindera_filtered_text_text,
         };
         use crate::dictionary::{
@@ -715,6 +793,88 @@ mod tests {
                     error,
                 )
             })
+        }
+
+        /// Applies a filter to tokens with their offsets in UTF-16, which
+        /// must succeed.
+        fn apply_utf16(
+            filter: *const LinderaTokenFilter,
+            tokens: &[LinderaToken],
+            ranges: &[LinderaUtf16Range],
+            dictionary: *const LinderaDictionary,
+        ) -> (*mut LinderaResult, LinderaUtf16Tokens) {
+            assert_eq!(tokens.len(), ranges.len());
+            let mut out = LinderaUtf16Tokens::EMPTY;
+            // SAFETY: the filter, the arrays and the dictionary are alive
+            // during the call.
+            let result = made(|result, error| unsafe {
+                lindera_token_filter_apply_utf16(
+                    filter,
+                    tokens.as_ptr(),
+                    ranges.as_ptr(),
+                    tokens.len(),
+                    dictionary,
+                    result,
+                    &mut out,
+                    error,
+                )
+            });
+            (result, out)
+        }
+
+        /// The offsets of the tokens of a list in UTF-16 as a slice.
+        fn ranges<'a>(tokens: LinderaUtf16Tokens) -> &'a [LinderaUtf16Range] {
+            // SAFETY: as in `slice`.
+            unsafe { slice_arg("ranges", tokens.ranges, tokens.tokens.len) }.unwrap()
+        }
+
+        /// The offsets in UTF-16 of the tokens of a text.
+        fn ranges_in(text: &str, tokens: LinderaTokens) -> Vec<LinderaUtf16Range> {
+            let units = |byte: usize| text[..byte].encode_utf16().count();
+            slice(tokens)
+                .iter()
+                .map(|token| LinderaUtf16Range {
+                    start: units(token.byte_start),
+                    end: units(token.byte_end),
+                })
+                .collect()
+        }
+
+        /// Corrects the offsets of a token in UTF-16 by the table of a
+        /// filtered text.
+        fn correct_utf16(
+            range: LinderaUtf16Range,
+            filtered: *const LinderaFilteredText,
+            original: &str,
+        ) -> LinderaUtf16Range {
+            let mut table = LinderaOffsetCorrections {
+                corrections: std::ptr::null(),
+                len: 0,
+            };
+            // SAFETY: the filtered text and the text are alive during the
+            // call.
+            done(|error| unsafe {
+                lindera_filtered_text_corrections_utf16(
+                    filtered,
+                    original.as_ptr(),
+                    original.len(),
+                    &mut table,
+                    error,
+                )
+            });
+            // SAFETY: the table is that of a filtered text that is alive.
+            let entries = unsafe { slice_arg("table", table.corrections, table.len) }.unwrap();
+            let entry = |offset| {
+                entries
+                    .iter()
+                    .rfind(|entry| entry.offset <= offset)
+                    .unwrap()
+            };
+            let (start, end) = (entry(range.start), entry(range.end));
+            LinderaUtf16Range {
+                start: start.start + (range.start - start.offset),
+                end: end.end + (range.end - end.offset),
+            }
         }
 
         /// The tokens of a list as a slice.
@@ -895,6 +1055,7 @@ mod tests {
                     assert_eq!(input, case["filtered_text"].as_str().unwrap(), "{name}");
                     let tokenizer = build(builder_of(case, dictionary, user_dictionary));
                     let (mut result, mut tokens) = tokenize(tokenizer, input);
+                    in_utf16(case, input, tokens, &token_filters, &filtered, dictionary);
                     for filter in &token_filters {
                         let (next, next_tokens) = apply(*filter, slice(tokens), dictionary);
                         // The filtered tokens do not need the ones before.
@@ -943,6 +1104,73 @@ mod tests {
             assert_eq!(run, 32);
             // SAFETY: the dictionary is freed once.
             unsafe { lindera_dictionary_free(dictionary) };
+        }
+
+        /// Applies the token filters of a case to the tokens with their
+        /// offsets in UTF-16, and compares what they give with the case: the
+        /// tokens as the tokenizer gave them, and as a program makes them,
+        /// without their offsets in bytes.
+        fn in_utf16(
+            case: &Value,
+            input: &str,
+            tokens: LinderaTokens,
+            filters: &[*mut LinderaTokenFilter],
+            filtered: &[*mut LinderaFilteredText],
+            dictionary: *const LinderaDictionary,
+        ) {
+            let mut made_by_a_program = slice(tokens).to_vec();
+            for token in &mut made_by_a_program {
+                (token.byte_start, token.byte_end) = (LINDERA_NO_OFFSET, LINDERA_NO_OFFSET);
+            }
+            // The text before each character filter.
+            let original = case["text"].as_str().unwrap();
+            // SAFETY: the filtered texts are alive.
+            let texts = filtered
+                .iter()
+                .map(|filtered| unsafe { text(lindera_filtered_text_text(*filtered)) });
+            let before: Vec<&str> = std::iter::once(original).chain(texts).collect();
+            for (known, given) in [(true, slice(tokens)), (false, &made_by_a_program)] {
+                let offsets = ranges_in(input, tokens);
+                // A filter that changes nothing gives the first result.
+                let copy = new_filter("japanese_stop_tags", r#"{"tags":["*"]}"#);
+                let (mut result, mut tokens) = apply_utf16(copy, given, &offsets, dictionary);
+                for filter in filters {
+                    let (next, next_tokens) =
+                        apply_utf16(*filter, slice(tokens.tokens), ranges(tokens), dictionary);
+                    // The filtered tokens do not need the ones before.
+                    // SAFETY: the result is freed once.
+                    unsafe { lindera_result_free(result) };
+                    (result, tokens) = (next, next_tokens);
+                }
+                let read = read(tokens.tokens, |offset| {
+                    assert_eq!(offset != LINDERA_NO_OFFSET, known);
+                    offset
+                });
+                let expected = case["tokens"].as_array().unwrap();
+                assert_eq!(read.len(), expected.len());
+                for ((token, range), expected) in read.iter().zip(ranges(tokens)).zip(expected) {
+                    let range = filtered
+                        .iter()
+                        .zip(&before)
+                        .rev()
+                        .fold(*range, |range, (filtered, before)| {
+                            correct_utf16(range, *filtered, before)
+                        });
+                    let name = &case["name"];
+                    assert_eq!(expected["start"], range.start, "{name}");
+                    assert_eq!(expected["end"], range.end, "{name}");
+                    for (key, value) in token.as_object().unwrap() {
+                        if !key.starts_with("byte_") {
+                            assert_eq!(value, &expected[key], "{name}: {key}");
+                        }
+                    }
+                }
+                // SAFETY: each object is freed once.
+                unsafe {
+                    lindera_result_free(result);
+                    lindera_token_filter_free(copy);
+                }
+            }
         }
 
         /// The names and the arguments that make no filter fail with the
@@ -1024,12 +1252,53 @@ mod tests {
                 assert!(result.is_null() && tokens.len == 0);
             }
 
+            // The offsets in UTF-16 are checked as those in bytes, and there
+            // are as many as tokens.
+            let input = [token("ABC"), token("ABC")];
+            let wrong = [
+                LinderaUtf16Range { start: 0, end: 3 },
+                LinderaUtf16Range { start: 6, end: 3 },
+            ];
+            for (ranges, expected) in [
+                (
+                    wrong.as_ptr(),
+                    r#"token 1 ("ABC") ends at 3, before its start at 6"#,
+                ),
+                (std::ptr::null(), "ranges is null with a length of 2"),
+            ] {
+                let mut result = std::ptr::null_mut();
+                let mut tokens = LinderaUtf16Tokens {
+                    ranges: wrong.as_ptr(),
+                    ..LinderaUtf16Tokens::EMPTY
+                };
+                // SAFETY: the filter, the arrays and the dictionary are alive
+                // during the call.
+                let (status, message) = outcome(|error| unsafe {
+                    lindera_token_filter_apply_utf16(
+                        filter,
+                        input.as_ptr(),
+                        ranges,
+                        input.len(),
+                        dictionary,
+                        &mut result,
+                        &mut tokens,
+                        error,
+                    )
+                });
+                assert_eq!(status, LINDERA_STATUS_INVALID_ARGUMENT);
+                assert_eq!(message, expected);
+                assert!(result.is_null() && tokens.tokens.len == 0 && tokens.ranges.is_null());
+            }
+
             // No token is a list like any other.
             let (result, tokens) = apply(filter, &[], dictionary);
             assert!(tokens.len == 0 && tokens.tokens.is_null());
+            let (in_utf16, tokens) = apply_utf16(filter, &[], &[], dictionary);
+            assert!(tokens.tokens.len == 0 && tokens.ranges.is_null());
             // SAFETY: each object is freed once.
             unsafe {
                 lindera_result_free(result);
+                lindera_result_free(in_utf16);
                 lindera_token_filter_free(filter);
                 lindera_dictionary_free(dictionary);
             }

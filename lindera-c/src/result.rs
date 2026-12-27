@@ -24,6 +24,13 @@ pub const LINDERA_BUNSETSU_ROLE_OTHER: LinderaBunsetsuRole = 3;
 /// The `head` of the last bunsetsu of a sentence, which depends on no other.
 pub const LINDERA_NO_HEAD: u32 = u32::MAX;
 
+/// The `byte_start` and the `byte_end` of a token whose offsets in bytes are
+/// not known. Only `lindera_token_filter_apply_utf16` takes and gives such
+/// tokens.
+// The largest value, as cbindgen can write it: it leaves out `usize::MAX`.
+#[allow(clippy::unnecessary_cast)]
+pub const LINDERA_NO_OFFSET: usize = !(0 as usize);
+
 /// The bit of `LinderaToken.flags` that is set when the word is not in the
 /// dictionary.
 pub const LINDERA_TOKEN_FLAG_UNKNOWN: u32 = 1;
@@ -242,6 +249,37 @@ impl LinderaNbestBatch {
     };
 }
 
+/// Where a token is in its text, in code units of UTF-16.
+#[repr(C)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct LinderaUtf16Range {
+    /// Where the token starts.
+    pub start: usize,
+    /// Where the token ends (exclusive).
+    pub end: usize,
+}
+
+/// Tokens with their offsets in UTF-16, which
+/// `lindera_token_filter_apply_utf16` fills. The arrays belong to the result
+/// the same call gave.
+#[repr(C)]
+#[derive(Clone, Copy, Debug)]
+pub struct LinderaUtf16Tokens {
+    /// The tokens.
+    pub tokens: LinderaTokens,
+    /// The offsets of each token in UTF-16, `tokens.len` of them. Null when
+    /// `tokens.len` is 0.
+    pub ranges: *const LinderaUtf16Range,
+}
+
+impl LinderaUtf16Tokens {
+    /// The value of a call that failed.
+    pub(crate) const EMPTY: Self = Self {
+        tokens: LinderaTokens::EMPTY,
+        ranges: std::ptr::null(),
+    };
+}
+
 // The layout is part of the binary interface: a change here goes with a new
 // LINDERA_ABI_VERSION. The C tests assert the same sizes.
 #[cfg(target_pointer_width = "64")]
@@ -257,6 +295,8 @@ const _: () = {
     assert!(size_of::<LinderaTokensBatch>() == 16 && align_of::<LinderaTokensBatch>() == 8);
     assert!(size_of::<LinderaSurfacesBatch>() == 16 && align_of::<LinderaSurfacesBatch>() == 8);
     assert!(size_of::<LinderaNbestBatch>() == 16 && align_of::<LinderaNbestBatch>() == 8);
+    assert!(size_of::<LinderaUtf16Range>() == 16 && align_of::<LinderaUtf16Range>() == 8);
+    assert!(size_of::<LinderaUtf16Tokens>() == 40 && align_of::<LinderaUtf16Tokens>() == 8);
 };
 
 /// What owns the memory of one call that tokenizes (one text or a batch,
@@ -304,6 +344,9 @@ pub struct LinderaResult {
     /// The N-best tokenizations of each text of a batch, which point into
     /// `nbest_results`.
     nbest_lists: Vec<LinderaNbest>,
+    /// The offsets of the tokens in UTF-16, for a filter that was applied to
+    /// tokens with such offsets.
+    utf16_ranges: Vec<LinderaUtf16Range>,
 }
 
 // SAFETY: the pointers inside a result point into the buffers the same result
@@ -650,6 +693,34 @@ impl LinderaResult {
             .first()
             .copied()
             .unwrap_or(LinderaTokens::EMPTY)
+    }
+
+    /// Adds the offsets of the tokens in UTF-16, which
+    /// [`Self::utf16_tokens`] gives.
+    ///
+    /// # Arguments
+    ///
+    /// * `ranges` - The offsets, one pair for each token of the one list.
+    ///
+    /// # Returns
+    ///
+    /// The result with them.
+    pub(crate) fn with_utf16_ranges(mut self, ranges: Vec<LinderaUtf16Range>) -> Self {
+        debug_assert_eq!(ranges.len(), self.tokens.len());
+        self.utf16_ranges = ranges;
+        self
+    }
+
+    /// What a caller reads the tokens and their offsets in UTF-16 through.
+    ///
+    /// # Returns
+    ///
+    /// The array of the tokens, its length, and the array of the offsets.
+    pub(crate) fn utf16_tokens(&self) -> LinderaUtf16Tokens {
+        LinderaUtf16Tokens {
+            tokens: self.tokens(),
+            ranges: run(&self.utf16_ranges, 0, self.utf16_ranges.len()),
+        }
     }
 
     /// What a caller reads the tokens of the texts of a batch through.

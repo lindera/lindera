@@ -27,7 +27,7 @@ use serde_json::{Value, json};
 use lindera::dictionary::{Dictionary, load_dictionary};
 use lindera_binding::{
     CoreCharacterFilter, CoreFilteredText, CoreTokenFilter, CoreTokenizer, CoreTokenizerBuilder,
-    OffsetUnit, TokenView, parse_mode,
+    NO_OFFSET, OffsetUnit, TokenView, Utf16Range, parse_mode,
 };
 
 /// The root of the repository, which the file writes as `$ROOT`.
@@ -558,6 +558,23 @@ fn expected(case: &Case, views: &[TokenView]) -> Vec<String> {
         .collect()
 }
 
+/// Applies a filter to tokens with their offsets in UTF-16.
+fn apply_utf16(
+    filter: &CoreTokenFilter,
+    views: &[TokenView],
+    ranges: &[Utf16Range],
+    dictionary: &Dictionary,
+) -> (Vec<TokenView>, Vec<Utf16Range>) {
+    filter
+        .apply_utf16(views, ranges, dictionary, |tokens, ranges| {
+            (
+                tokens.into_iter().map(TokenView::from_token).collect(),
+                ranges,
+            )
+        })
+        .unwrap()
+}
+
 /// The filters of a case applied by hand to the tokens of the text the
 /// tokenizer cuts, with the offsets in both units, as the file writes them.
 fn by_hand(
@@ -569,35 +586,54 @@ fn by_hand(
     let text = last_text(case, steps).to_string();
     let filters = token_filters(case);
 
-    let mut bytes = views.clone();
-    let mut units = views;
-    for view in &mut units {
-        (view.byte_start, view.byte_end) = utf16(&text, view.byte_start, view.byte_end);
+    let mut ranges: Vec<Utf16Range> = views
+        .iter()
+        .map(|view| {
+            let (start, end) = utf16(&text, view.byte_start, view.byte_end);
+            Utf16Range { start, end }
+        })
+        .collect();
+    // The tokens as a program makes them, without their offsets in bytes.
+    let mut made = views.clone();
+    for view in &mut made {
+        (view.byte_start, view.byte_end) = (NO_OFFSET, NO_OFFSET);
     }
+    let mut views = views;
     for filter in &filters {
-        let given = format!("{bytes:?}");
-        let next = filter.apply(&bytes, dictionary).unwrap();
+        let given = format!("{views:?}");
+        let next = filter.apply(&views, dictionary).unwrap();
+        let in_both = apply_utf16(filter, &views, &ranges, dictionary);
+        let in_utf16 = apply_utf16(filter, &made, &ranges, dictionary);
         assert_eq!(
-            format!("{bytes:?}"),
+            format!("{views:?}"),
             given,
             "{}: the input changed",
             case.name
         );
-        bytes = next;
-        units = filter
-            .apply_with(&units, dictionary, OffsetUnit::Utf16, |tokens| {
-                tokens.into_iter().map(TokenView::from_token).collect()
-            })
-            .unwrap();
+        assert_eq!(
+            format!("{:?}", in_both.0),
+            format!("{next:?}"),
+            "{}",
+            case.name
+        );
+        (made, ranges) = in_utf16;
+        assert_eq!(in_both.1, ranges, "{}", case.name);
+        views = next;
     }
-    assert_eq!(bytes.len(), units.len(), "{}", case.name);
+    assert_eq!(views.len(), made.len(), "{}", case.name);
 
-    bytes
+    views
         .iter()
-        .zip(&units)
-        .map(|(view, in_units)| {
+        .zip(made.iter().zip(&ranges))
+        .map(|(view, (made, in_units))| {
+            assert_eq!(
+                (made.byte_start, made.byte_end),
+                (NO_OFFSET, NO_OFFSET),
+                "{}",
+                case.name
+            );
             let mut range = (view.byte_start, view.byte_end);
-            let mut unit_range = (in_units.byte_start, in_units.byte_end);
+            let mut unit_range = (in_units.start, in_units.end);
             for (original, result) in steps.iter().rev() {
                 range = (
                     result.correct_offset(range.0),
@@ -612,8 +648,8 @@ fn by_hand(
                     last.end + unit_range.1 - last.offset,
                 );
             }
-            assert_eq!(view.surface(), in_units.surface(), "{}", case.name);
-            written(in_units, range, unit_range)
+            assert_eq!(view.surface(), made.surface(), "{}", case.name);
+            written(made, range, unit_range)
         })
         .collect()
 }
@@ -978,13 +1014,21 @@ fn every_filter_takes_tokens_no_tokenizer_gives() {
     for case in cases() {
         let dictionary = &DICTIONARIES[case.dictionary];
         for (filter, (kind, _)) in token_filters(&case).iter().zip(&case.token_filters) {
-            for unit in [OffsetUnit::Utf8, OffsetUnit::Utf16] {
-                let result = filter.apply_with(&tokens, dictionary, unit, |tokens| {
-                    tokens
-                        .into_iter()
-                        .map(TokenView::from_token)
-                        .collect::<Vec<_>>()
-                });
+            let ranges: Vec<Utf16Range> = tokens
+                .iter()
+                .map(|token| Utf16Range {
+                    start: token.byte_start,
+                    end: token.byte_end,
+                })
+                .collect();
+            let in_utf16 = filter.apply_utf16(&tokens, &ranges, dictionary, |tokens, ranges| {
+                assert_eq!(tokens.len(), ranges.len());
+                for (token, range) in tokens.iter().zip(ranges) {
+                    assert_eq!((token.byte_start, token.byte_end), (range.start, range.end));
+                }
+                tokens.into_iter().map(TokenView::from_token).collect()
+            });
+            for result in [filter.apply(&tokens, dictionary), in_utf16] {
                 // The filters of the dependencies refuse them.
                 assert_eq!(
                     result.is_err(),

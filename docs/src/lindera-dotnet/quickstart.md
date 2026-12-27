@@ -139,7 +139,7 @@ foreach (Token token in tokenizer.Tokenize(text))
 
 ## Filters
 
-Character filters and token filters are appended to the builder, by name, with their arguments as a JSON object, or without arguments:
+Character filters and token filters are appended to the builder, by name, with their arguments as a JSON object or as a dictionary of values, or without arguments:
 
 ```csharp
 using TokenizerBuilder builder = new TokenizerBuilder()

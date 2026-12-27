@@ -24,6 +24,34 @@ internal sealed class DictionaryHandle : SafeHandle
     }
 }
 
+/// <summary>A <c>LinderaCharacterFilter</c>.</summary>
+internal sealed class CharacterFilterHandle : SafeHandle
+{
+    public CharacterFilterHandle() : base(IntPtr.Zero, ownsHandle: true) { }
+
+    public override bool IsInvalid => handle == IntPtr.Zero;
+
+    protected override bool ReleaseHandle()
+    {
+        Native.lindera_character_filter_free(handle);
+        return true;
+    }
+}
+
+/// <summary>A <c>LinderaTokenFilter</c>.</summary>
+internal sealed class TokenFilterHandle : SafeHandle
+{
+    public TokenFilterHandle() : base(IntPtr.Zero, ownsHandle: true) { }
+
+    public override bool IsInvalid => handle == IntPtr.Zero;
+
+    protected override bool ReleaseHandle()
+    {
+        Native.lindera_token_filter_free(handle);
+        return true;
+    }
+}
+
 /// <summary>A <c>LinderaTokenizerBuilder</c>.</summary>
 internal sealed class TokenizerBuilderHandle : SafeHandle
 {

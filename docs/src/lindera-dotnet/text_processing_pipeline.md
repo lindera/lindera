@@ -19,10 +19,10 @@ Input Text
 
 | Method of `TokenizerBuilder` | What it does |
 | --- | --- |
-| `AppendCharacterFilter(string kind, string? argsJson = null)` | Appends a character filter |
-| `AppendTokenFilter(string kind, string? argsJson = null)` | Appends a token filter |
+| `AppendCharacterFilter(string kind, string? argsJson = null)`, `AppendCharacterFilter(string kind, IReadOnlyDictionary<string, object?> args)` | Appends a character filter |
+| `AppendTokenFilter(string kind, string? argsJson = null)`, `AppendTokenFilter(string kind, IReadOnlyDictionary<string, object?> args)` | Appends a token filter |
 
-`kind` is the name of the filter, and `argsJson` its arguments as a JSON object, or null for none:
+`kind` is the name of the filter. Its arguments are a JSON object as text, or null for none:
 
 ```csharp
 using TokenizerBuilder builder = new TokenizerBuilder()
@@ -34,23 +34,22 @@ Console.WriteLine(string.Join(" / ", tokenizer.Tokenize("東京は晴れです")
 
 This prints `東京 / 晴れ`. (`embedded://ipadic` names the dictionary a library was built with; with the library of the package it is the path of a directory.)
 
-Arguments a program has as values can be made JSON with `System.Text.Json`:
+They can also be a dictionary of values:
 
 ```csharp
-string args = System.Text.Json.JsonSerializer.Serialize(new Dictionary<string, string[]>
-{
-    ["tags"] = ["助詞,係助詞", "助動詞"],
-});
 using TokenizerBuilder builder = new TokenizerBuilder()
     .SetDictionary("embedded://ipadic")
-    .AppendTokenFilter("japanese_stop_tags", args);
+    .AppendTokenFilter("japanese_stop_tags", new Dictionary<string, object?>
+    {
+        ["tags"] = new[] { "助詞,係助詞", "助動詞" },
+    });
 ```
 
-The package takes JSON text and not .NET values: turning any value into JSON needs reflection, which trimming and Native AOT do not allow. A program that is trimmed or compiled with Native AOT makes its JSON with a source-generated `JsonSerializerContext`, or writes it as text.
+A value is a string, a number, a boolean, null, or a list or a dictionary of these; a `JsonElement` and a `JsonNode` of `System.Text.Json` are values too. The package writes them as JSON without reflection, so this works in a program that is trimmed or compiled with Native AOT. A value of another type, such as an object of a class of the program, is an `ArgumentException`: make it JSON with `System.Text.Json`, and pass the text.
 
 JSON that is not valid is a `LinderaException` of the kind `InvalidArgument`, at once. A name that is no filter, and arguments a filter does not take, fail when `Build` builds the tokenizer.
 
-A tokenizer made with [`Tokenizer.Create`](./tokenizer_api.md#a-tokenizer-from-a-dictionary) has no filters; a builder makes one with filters.
+A tokenizer made with [`Tokenizer.Create`](./tokenizer_api.md#a-tokenizer-from-a-dictionary) has no filters; a builder makes one with filters. A filter can also be made as an object, and applied without a tokenizer: see [Filters on Their Own](#filters-on-their-own).
 
 ## Character Filters
 
@@ -132,3 +131,83 @@ In this pipeline:
 5. `lowercase` normalizes alphabetic characters to lowercase
 
 The code above is a test of the package (`The_complete_pipeline` in `lindera-dotnet/tests/Lindera.Tests/DocsExamplesTests.cs`), which checks its output; the filters of the tables are checked by `PipelineTests.cs`.
+
+## Filters on Their Own
+
+A `CharacterFilter` and a `TokenFilter` are filters as objects. They can be applied one by one, to look at each step or to put something of your own between two of them, and the same objects can be appended to a builder.
+
+```csharp
+using Dictionary dictionary = Dictionary.Load("embedded://ipadic");
+
+using var normalize = new CharacterFilter("unicode_normalize", new Dictionary<string, object?> { ["kind"] = "nfkc" });
+using var baseForm = new TokenFilter("japanese_base_form");
+using var stopTags = new TokenFilter("japanese_stop_tags", new Dictionary<string, object?>
+{
+    ["tags"] = new[] { "助詞,連体化", "助詞,格助詞,一般", "助動詞", "記号,句点" },
+});
+```
+
+A name that is no filter, and arguments the filter does not take, fail here, and not when a tokenizer is built.
+
+```csharp
+// The character filter runs on the text, a tokenizer without
+// filters splits it, and the token filters run on the tokens.
+string text = "㍿リンデラの本を読んだ。";
+FilteredText filtered = normalize.Apply(text);
+using Tokenizer tokenizer = Tokenizer.Create(dictionary);
+IReadOnlyList<Token> tokens = tokenizer.Tokenize(filtered.Text);
+tokens = baseForm.Apply(tokens, dictionary);
+tokens = stopTags.Apply(tokens, dictionary);
+
+// The offsets of the tokens are those of the filtered text.
+foreach (Token token in tokens)
+{
+    int start = filtered.CorrectOffset(token.Start);
+    int end = filtered.CorrectEndOffset(token.End);
+    Console.WriteLine($"{token.Surface}\t{start}-{end}\t{text[start..end]}");
+}
+```
+
+Expected output:
+
+```text
+株式会社	0-1	㍿
+リンデラ	1-5	リンデラ
+本	6-7	本
+読む	8-10	読ん
+```
+
+The offsets of the tokens are those of the filtered text, where `㍿` has become `株式会社`. `CorrectOffset` gives where a token starts in the text before the filter, and `CorrectEndOffset` where it ends. Correct the offsets after the token filters, and, with several character filters, by the text of the last one first.
+
+`TokenFilter.Apply` takes the dictionary of the tokens, because the filters read its schema, which names the details. It returns new tokens, and leaves the ones it was given as they are.
+
+The same objects in a tokenizer:
+
+```csharp
+// The tokenizer corrects the offsets itself.
+using TokenizerBuilder builder = new TokenizerBuilder()
+    .SetDictionary(dictionary)
+    .AppendCharacterFilter(normalize)
+    .AppendTokenFilter(baseForm)
+    .AppendTokenFilter(stopTags);
+using Tokenizer analyzer = builder.Build();
+foreach (Token token in analyzer.Tokenize(text))
+{
+    Console.WriteLine($"{token.Surface}\t{token.Start}-{token.End}");
+}
+```
+
+Expected output:
+
+```text
+株式会社	0-1
+リンデラ	1-5
+本	6-7
+読む	8-10
+```
+
+The builder takes the objects next to filters given by their names. The tokenizer applies all of them in the order they were appended and corrects the offsets, so it gives the same tokens.
+
+One filter can be used any number of times, by several threads at the same time, and in several builders. The builder and its tokenizers do not need the filters and the dictionary afterwards, which can be disposed before them.
+
+The code above is a test of the package (`Filters_on_their_own` in `DocsExamplesTests.cs`), which checks its output.

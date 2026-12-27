@@ -37,6 +37,8 @@ pub struct LinderaFilteredText {
     inner: CoreFilteredText,
     /// What `lindera_filtered_text_corrections` lends, made by the first call.
     corrections: OnceLock<Vec<LinderaOffsetCorrection>>,
+    /// The same for `lindera_filtered_text_corrections_utf16`.
+    corrections_utf16: OnceLock<Vec<LinderaOffsetCorrection>>,
 }
 
 impl LinderaFilteredText {
@@ -46,20 +48,39 @@ impl LinderaFilteredText {
     ///
     /// The entries, by their offsets. The first is for the offset 0.
     fn corrections(&self) -> &[LinderaOffsetCorrection] {
-        self.corrections.get_or_init(|| {
-            // In bytes the table does not depend on the text before the
-            // filter, which the object does not have.
-            self.inner
-                .corrections("", OffsetUnit::Utf8)
-                .into_iter()
-                .map(LinderaOffsetCorrection::from)
-                .collect()
-        })
+        // In bytes the table does not depend on the text before the filter,
+        // which the object does not have.
+        self.corrections
+            .get_or_init(|| self.table("", OffsetUnit::Utf8))
+    }
+
+    /// The correction of every offset, in code units of UTF-16.
+    ///
+    /// # Arguments
+    ///
+    /// * `original` - The text before the filter, which the first call reads.
+    ///
+    /// # Returns
+    ///
+    /// The entries, by their offsets. The first is for the offset 0.
+    fn corrections_utf16(&self, original: &str) -> &[LinderaOffsetCorrection] {
+        self.corrections_utf16
+            .get_or_init(|| self.table(original, OffsetUnit::Utf16))
+    }
+
+    /// The table of lindera-binding, as the header has it.
+    fn table(&self, original: &str, unit: OffsetUnit) -> Vec<LinderaOffsetCorrection> {
+        self.inner
+            .corrections(original, unit)
+            .into_iter()
+            .map(LinderaOffsetCorrection::from)
+            .collect()
     }
 }
 
 /// From where on the offsets of a filtered text are corrected by one
-/// difference: an entry of `lindera_filtered_text_corrections`.
+/// difference: an entry of `lindera_filtered_text_corrections` and of
+/// `lindera_filtered_text_corrections_utf16`.
 #[repr(C)]
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct LinderaOffsetCorrection {
@@ -67,7 +88,8 @@ pub struct LinderaOffsetCorrection {
     pub offset: usize,
     /// That offset in the text before the filter, for the start of a token.
     pub start: usize,
-    /// The same for the end of a token. In bytes it is `start`.
+    /// The same for the end of a token. In bytes it is `start`. In UTF-16 it
+    /// can be more, when the filter replaced a character by several.
     pub end: usize,
 }
 
@@ -216,6 +238,7 @@ pub unsafe extern "C" fn lindera_character_filter_apply(
         let filtered = LinderaFilteredText {
             inner: filter.inner.apply(text)?,
             corrections: OnceLock::new(),
+            corrections_utf16: OnceLock::new(),
         };
         // SAFETY: `out` is not null and, by the contract of this function,
         // may be written through.
@@ -296,6 +319,60 @@ pub unsafe extern "C" fn lindera_filtered_text_corrections(
                 len: corrections.len(),
             }
         })
+    })
+}
+
+/// The table of `lindera_filtered_text_corrections` in code units of UTF-16,
+/// for a program whose strings count these, such as a binding for another
+/// language.
+///
+/// `original` (`original_len` bytes of UTF-8) is the text the filter was
+/// applied to, which the object does not keep. The first call reads it and
+/// makes the table; later calls give the same table.
+///
+/// An offset in the filtered text belongs to the last entry whose `offset` is
+/// not greater. With `distance` as the difference of the two, it is
+/// `start + distance` in `original` for the start of a token, and
+/// `end + distance` for the end of one. UTF-16 cannot point inside a
+/// character, so where the filter replaced a character by several, a start
+/// between these is moved to the start of the character, and an end to its
+/// end. The rest is as in the table in bytes. On a failure, `out->len` is 0.
+///
+/// # Safety
+///
+/// `filtered_text` is null or a filtered text that was not freed. `original`
+/// is null with an `original_len` of 0, or points to `original_len` readable
+/// bytes. `out` and `error` are null or pointers the function may write
+/// through.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn lindera_filtered_text_corrections_utf16(
+    filtered_text: *const LinderaFilteredText,
+    original: *const u8,
+    original_len: usize,
+    out: *mut LinderaOffsetCorrections,
+    error: *mut *mut LinderaError,
+) -> LinderaStatus {
+    guard_status!(error, {
+        if out.is_null() {
+            return Err(CoreError::invalid_argument("out is null"));
+        }
+        // SAFETY: `out` is not null and, by the contract of this function,
+        // may be written through.
+        unsafe { out.write(LinderaOffsetCorrections::NONE) };
+        // SAFETY: by the contract of this function.
+        let filtered_text = unsafe { filtered_text.as_ref() }
+            .ok_or_else(|| CoreError::invalid_argument("filtered_text is null"))?;
+        // SAFETY: by the contract of this function.
+        let original = unsafe { text_arg("original", original, original_len) }?;
+        let corrections = filtered_text.corrections_utf16(original);
+        // SAFETY: as above.
+        unsafe {
+            out.write(LinderaOffsetCorrections {
+                corrections: corrections.as_ptr(),
+                len: corrections.len(),
+            });
+        }
+        Ok(())
     })
 }
 
@@ -419,6 +496,129 @@ mod tests {
                 assert_eq!(entry.start, entry.end, "{offset}");
             }
             lindera_filtered_text_free(filtered);
+        }
+    }
+
+    /// The table of a filtered text in UTF-16.
+    fn corrections_utf16(
+        filtered: *const LinderaFilteredText,
+        original: &str,
+    ) -> LinderaOffsetCorrections {
+        let mut out = LinderaOffsetCorrections::NONE;
+        // SAFETY: the filtered text and the text are alive during the call,
+        // and `out` can be written.
+        let (status, message) = outcome(|error| unsafe {
+            lindera_filtered_text_corrections_utf16(
+                filtered,
+                original.as_ptr(),
+                original.len(),
+                &mut out,
+                error,
+            )
+        });
+        assert_eq!(status, LINDERA_STATUS_OK, "{message}");
+        out
+    }
+
+    #[test]
+    fn the_corrections_in_utf16_are_those_in_bytes() {
+        // As above, with a character of two units of UTF-16 in both texts.
+        let filter = new_filter(
+            "mapping",
+            r#"{"mapping":{"㍿":"株式会社","リンデラ":"L","、":"","😀":"𠮷野家"}}"#,
+        );
+        let input = "㍿の𠮷リンデラ、😀本";
+        let filtered = apply(filter, input);
+        // SAFETY: the objects are alive, and freed once each.
+        unsafe {
+            lindera_character_filter_free(filter);
+            let output = text(lindera_filtered_text_text(filtered));
+            let table = corrections_utf16(filtered, input);
+            // The table is made once, and is not the one in bytes.
+            assert!(std::ptr::eq(
+                table.corrections,
+                corrections_utf16(filtered, input).corrections
+            ));
+            assert!(!std::ptr::eq(
+                table.corrections,
+                corrections(filtered).as_ptr()
+            ));
+            let entries = std::slice::from_raw_parts(table.corrections, table.len);
+            let units = |text: &str| text.encode_utf16().count();
+            for byte in (0..=output.len()).filter(|byte| output.is_char_boundary(*byte)) {
+                let offset = units(&output[..byte]);
+                let entry = entries
+                    .iter()
+                    .rfind(|entry| entry.offset <= offset)
+                    .expect("the first entry is for the offset 0");
+                let distance = offset - entry.offset;
+                let original = lindera_filtered_text_correct_offset(filtered, byte);
+                // Inside a character that became several, a start is moved to
+                // the start of the character and an end to its end.
+                let start = input.floor_char_boundary(original);
+                let end = input.ceil_char_boundary(original);
+                assert_eq!(entry.start + distance, units(&input[..start]), "{byte}");
+                assert_eq!(entry.end + distance, units(&input[..end]), "{byte}");
+            }
+            lindera_filtered_text_free(filtered);
+        }
+    }
+
+    #[test]
+    fn the_corrections_in_utf16_refuse_what_is_not_valid() {
+        let filter = new_filter("mapping", r#"{"mapping":{"a":"b"}}"#);
+        let filtered = apply(filter, "a");
+        let not_utf8 = [0xe6, 0x9d];
+        let given = LinderaOffsetCorrections {
+            corrections: std::ptr::dangling(),
+            len: 1,
+        };
+        // SAFETY: each pointer is null, or points to what is alive during its
+        // call; the objects are freed once.
+        unsafe {
+            for (filtered, original, len, expected) in [
+                (
+                    std::ptr::null(),
+                    std::ptr::null(),
+                    0,
+                    "filtered_text is null",
+                ),
+                (
+                    filtered.cast_const(),
+                    std::ptr::null(),
+                    1,
+                    "original is null",
+                ),
+                (
+                    filtered.cast_const(),
+                    not_utf8.as_ptr(),
+                    2,
+                    "original is not valid UTF-8",
+                ),
+            ] {
+                let mut out = given;
+                let (status, message) = outcome(|error| {
+                    lindera_filtered_text_corrections_utf16(
+                        filtered, original, len, &mut out, error,
+                    )
+                });
+                assert_eq!(status, LINDERA_STATUS_INVALID_ARGUMENT, "{expected}");
+                assert!(message.starts_with(expected), "{message}");
+                assert!(out.corrections.is_null() && out.len == 0, "{expected}");
+            }
+            let (status, message) = outcome(|error| {
+                lindera_filtered_text_corrections_utf16(
+                    filtered,
+                    std::ptr::null(),
+                    0,
+                    std::ptr::null_mut(),
+                    error,
+                )
+            });
+            assert_eq!(status, LINDERA_STATUS_INVALID_ARGUMENT);
+            assert_eq!(message, "out is null");
+            lindera_filtered_text_free(filtered);
+            lindera_character_filter_free(filter);
         }
     }
 

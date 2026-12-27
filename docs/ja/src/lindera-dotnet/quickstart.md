@@ -139,7 +139,7 @@ foreach (Token token in tokenizer.Tokenize(text))
 
 ## フィルタ
 
-文字フィルタとトークンフィルタは、名前でビルダーに追加します。引数は JSON のオブジェクトで渡すか、省きます：
+文字フィルタとトークンフィルタは、名前でビルダーに追加します。引数は、JSON のオブジェクトか値の辞書で渡すか、省きます：
 
 ```csharp
 using TokenizerBuilder builder = new TokenizerBuilder()

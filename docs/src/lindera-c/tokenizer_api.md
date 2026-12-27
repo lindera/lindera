@@ -407,6 +407,10 @@ size_t lindera_filtered_text_correct_offset(const LinderaFilteredText *filtered_
                                             size_t offset);
 LinderaOffsetCorrections
 lindera_filtered_text_corrections(const LinderaFilteredText *filtered_text);
+LinderaStatus
+lindera_filtered_text_corrections_utf16(const LinderaFilteredText *filtered_text,
+                                        const uint8_t *original, size_t original_len,
+                                        LinderaOffsetCorrections *out, LinderaError **error);
 void lindera_filtered_text_free(LinderaFilteredText *filtered_text);
 ```
 
@@ -415,6 +419,7 @@ void lindera_filtered_text_free(LinderaFilteredText *filtered_text);
 | `lindera_filtered_text_text` | The filtered text, valid until the object is freed; no string (`ptr` is `NULL`) for `NULL` |
 | `lindera_filtered_text_correct_offset` | Where an offset of the filtered text is in the text before the filter. Both are in bytes, as `byte_start` and `byte_end` of a token are. An offset past the end is taken as the end. 0 for `NULL` |
 | `lindera_filtered_text_corrections` | The same corrections as a table (below), valid until the object is freed; no entry for `NULL` |
+| `lindera_filtered_text_corrections_utf16` | A status, and in `out` the table in code units of UTF-16 (below), valid until the object is freed |
 
 ```c
 static const char kind[] = "unicode_normalize";
@@ -438,9 +443,11 @@ The table is for a program that copies the filtered text out of the library, suc
 | --- | --- | --- |
 | `offset` | `size_t` | From which offset of the filtered text on the entry applies |
 | `start` | `size_t` | That offset in the text before the filter, when a token starts there |
-| `end` | `size_t` | The same, when a token ends there. In bytes it is always `start` |
+| `end` | `size_t` | The same, when a token ends there. In bytes it is always `start`; in UTF-16 it can be more |
 
 An offset belongs to the last entry whose `offset` is not greater, and is corrected to `start` plus the difference of the two. Take an offset past the end of the filtered text as the end first.
+
+`lindera_filtered_text_corrections_utf16` gives the table for a program whose strings count UTF-16. `original` is the text the filter was applied to, which the object does not keep. UTF-16 cannot point inside a character, so where the filter replaced a character by several, a start between these is moved to the start of the character (`start`), and an end to its end (`end` plus the difference).
 
 ## LinderaTokenFilter
 
@@ -490,6 +497,32 @@ token.details_len = 4;
 lindera_token_filter_apply(filter, &token, 1, dictionary, &result, &tokens, &error);
 ```
 
+### Offsets in UTF-16
+
+A program whose strings count UTF-16, such as a binding for another language, passes the offsets of the tokens in UTF-16 next to those in bytes:
+
+```c
+#define LINDERA_NO_OFFSET ~(size_t)0
+
+typedef struct LinderaUtf16Range { size_t start; size_t end; } LinderaUtf16Range;
+typedef struct LinderaUtf16Tokens {
+    LinderaTokens tokens;
+    const LinderaUtf16Range *ranges;
+} LinderaUtf16Tokens;
+
+LinderaStatus lindera_token_filter_apply_utf16(const LinderaTokenFilter *filter,
+                                               const LinderaToken *tokens,
+                                               const LinderaUtf16Range *ranges, size_t tokens_len,
+                                               const LinderaDictionary *dictionary,
+                                               LinderaResult **out_result,
+                                               LinderaUtf16Tokens *out_tokens,
+                                               LinderaError **error);
+```
+
+`ranges` has the offsets of each token, `tokens_len` of them, and `out_tokens->ranges` those of each filtered token. The filter gives what `lindera_token_filter_apply` gives, and a token keeps both kinds of offsets.
+
+A token the program made may have no offsets in bytes: its `byte_start` and its `byte_end` are `LINDERA_NO_OFFSET`. The filters then compare its offsets in UTF-16. A filtered token that was made of such a token has no offsets in bytes either. The rule for `byte_end` above holds for the `end` of a range too.
+
 ## The layout of the structs
 
 The structs of the header have a fixed layout, which is part of the binary interface: a program in another language reads them by their offsets. A change of a layout changes `LINDERA_ABI_VERSION`. On a 64-bit system their sizes are:
@@ -501,6 +534,8 @@ The structs of the header have a fixed layout, which is part of the binary inter
 | `LinderaTokenDependency` | 24 |
 | `LinderaOffsetCorrection` | 24 |
 | `LinderaOffsetCorrections` | 16 |
+| `LinderaUtf16Range` | 16 |
+| `LinderaUtf16Tokens` | 40 |
 | `LinderaTokens`, `LinderaSurface`, `LinderaSurfaces` | 32 |
 | `LinderaNbestResult` | 40 |
 | `LinderaNbest`, `LinderaTokensBatch`, `LinderaSurfacesBatch`, `LinderaNbestBatch` | 16 |

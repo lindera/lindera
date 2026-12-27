@@ -1,3 +1,4 @@
+using System.Runtime.CompilerServices;
 using Lindera.Interop;
 
 namespace Lindera;
@@ -86,13 +87,60 @@ public sealed class TokenizerBuilder : IDisposable
     /// dictionary, or <c>embedded://&lt;name&gt;</c>. It is loaded by
     /// <see cref="Build"/>.
     /// </summary>
+    [OverloadResolutionPriority(1)]
     public TokenizerBuilder SetDictionary(string uri) => SetText(uri, nameof(uri), Setter.Dictionary);
+
+    /// <summary>
+    /// Sets a dictionary that is loaded, instead of the path of one. The
+    /// builder takes what it needs of it: the dictionary can be disposed
+    /// before <see cref="Build"/>, and be set on several builders. The
+    /// dictionary that is set last counts.
+    /// </summary>
+    /// <exception cref="ArgumentNullException"><paramref name="dictionary"/> is null.</exception>
+    /// <exception cref="ObjectDisposedException">The builder or the dictionary was disposed.</exception>
+    public TokenizerBuilder SetDictionary(Dictionary dictionary)
+    {
+        ArgumentNullException.ThrowIfNull(dictionary);
+        return Change(h => (Native.lindera_tokenizer_builder_set_dictionary_instance(h, dictionary.Handle, out nint e), e));
+    }
 
     /// <summary>
     /// Sets the user dictionary: the path of a CSV file of words, or of a
     /// built user dictionary. It is loaded by <see cref="Build"/>.
     /// </summary>
+    [OverloadResolutionPriority(1)]
     public TokenizerBuilder SetUserDictionary(string uri) => SetText(uri, nameof(uri), Setter.UserDictionary);
+
+    /// <summary>
+    /// Sets a user dictionary that is loaded, instead of the path of one. The
+    /// builder takes what it needs of it, as
+    /// <see cref="SetDictionary(Dictionary)"/> does.
+    /// </summary>
+    /// <exception cref="ArgumentNullException"><paramref name="userDictionary"/> is null.</exception>
+    /// <exception cref="ObjectDisposedException">The builder or the user dictionary was disposed.</exception>
+    public TokenizerBuilder SetUserDictionary(UserDictionary userDictionary)
+    {
+        ArgumentNullException.ThrowIfNull(userDictionary);
+        return Change(h => (Native.lindera_tokenizer_builder_set_user_dictionary_instance(h, userDictionary.Handle, out nint e), e));
+    }
+
+    /// <summary>
+    /// Sets whether the left-space penalty (Korean) applies: false for none,
+    /// true for the rules of the dictionary, which must ship some.
+    /// </summary>
+    /// <exception cref="ObjectDisposedException">The builder was disposed.</exception>
+    public TokenizerBuilder SetSpacePenalty(bool enabled) => SetText(JsonArgs.Of(enabled), nameof(enabled), Setter.SpacePenalty);
+
+    /// <summary>
+    /// Sets the rules of the left-space penalty (Korean), such as a
+    /// <c>rules</c> list of dictionaries with <c>pos</c> and <c>cost</c>, or
+    /// null for the default: the rules the dictionary ships, if any.
+    /// </summary>
+    /// <exception cref="ArgumentException">A value has no JSON, or a string has a lone surrogate.</exception>
+    /// <exception cref="ObjectDisposedException">The builder was disposed.</exception>
+    /// <exception cref="LinderaException">The rules are not valid.</exception>
+    public TokenizerBuilder SetSpacePenalty(IReadOnlyDictionary<string, object?>? penalty) =>
+        SetText(penalty is null ? string.Empty : JsonArgs.Write(penalty, nameof(penalty)), nameof(penalty), Setter.SpacePenalty);
 
     /// <summary>
     /// Sets the left-space penalty (Korean), as JSON: <c>null</c> or an empty
@@ -127,14 +175,63 @@ public sealed class TokenizerBuilder : IDisposable
     /// <c>unicode_normalize</c>), with its arguments as a JSON object, or
     /// null for none.
     /// </summary>
-    public TokenizerBuilder AppendCharacterFilter(string kind, string? argsJson = null) => AppendFilter(kind, argsJson, token: false);
+    [OverloadResolutionPriority(1)]
+    public TokenizerBuilder AppendCharacterFilter(string kind, string? argsJson = null) => AppendFilter(kind, argsJson, nameof(argsJson), token: false);
+
+    /// <summary>
+    /// Appends a character filter, by its name, with its arguments: strings,
+    /// numbers, booleans, null, and lists and dictionaries of these.
+    /// </summary>
+    /// <exception cref="ArgumentNullException"><paramref name="kind"/> or <paramref name="args"/> is null.</exception>
+    /// <exception cref="ArgumentException">An argument has no JSON, or a string has a lone surrogate.</exception>
+    /// <exception cref="ObjectDisposedException">The builder was disposed.</exception>
+    public TokenizerBuilder AppendCharacterFilter(string kind, IReadOnlyDictionary<string, object?> args) =>
+        AppendFilter(kind, JsonArgs.Write(args, nameof(args)), nameof(args), token: false);
+
+    /// <summary>
+    /// Appends a character filter that is an object. The filter runs where it
+    /// was appended, among those that were appended by name. The builder
+    /// takes what it needs of it: the filter can be disposed before
+    /// <see cref="Build"/>, and be appended to several builders.
+    /// </summary>
+    /// <exception cref="ArgumentNullException"><paramref name="filter"/> is null.</exception>
+    /// <exception cref="ObjectDisposedException">The builder or the filter was disposed.</exception>
+    public TokenizerBuilder AppendCharacterFilter(CharacterFilter filter)
+    {
+        ArgumentNullException.ThrowIfNull(filter);
+        return Change(h => (Native.lindera_tokenizer_builder_append_character_filter_instance(h, filter.Handle, out nint e), e));
+    }
 
     /// <summary>
     /// Appends a token filter, by its name (such as
     /// <c>japanese_stop_tags</c>), with its arguments as a JSON object, or
     /// null for none.
     /// </summary>
-    public TokenizerBuilder AppendTokenFilter(string kind, string? argsJson = null) => AppendFilter(kind, argsJson, token: true);
+    [OverloadResolutionPriority(1)]
+    public TokenizerBuilder AppendTokenFilter(string kind, string? argsJson = null) => AppendFilter(kind, argsJson, nameof(argsJson), token: true);
+
+    /// <summary>
+    /// Appends a token filter, by its name, with its arguments: strings,
+    /// numbers, booleans, null, and lists and dictionaries of these.
+    /// </summary>
+    /// <exception cref="ArgumentNullException"><paramref name="kind"/> or <paramref name="args"/> is null.</exception>
+    /// <exception cref="ArgumentException">An argument has no JSON, or a string has a lone surrogate.</exception>
+    /// <exception cref="ObjectDisposedException">The builder was disposed.</exception>
+    public TokenizerBuilder AppendTokenFilter(string kind, IReadOnlyDictionary<string, object?> args) =>
+        AppendFilter(kind, JsonArgs.Write(args, nameof(args)), nameof(args), token: true);
+
+    /// <summary>
+    /// Appends a token filter that is an object, as
+    /// <see cref="AppendCharacterFilter(CharacterFilter)"/> does a character
+    /// filter.
+    /// </summary>
+    /// <exception cref="ArgumentNullException"><paramref name="filter"/> is null.</exception>
+    /// <exception cref="ObjectDisposedException">The builder or the filter was disposed.</exception>
+    public TokenizerBuilder AppendTokenFilter(TokenFilter filter)
+    {
+        ArgumentNullException.ThrowIfNull(filter);
+        return Change(h => (Native.lindera_tokenizer_builder_append_token_filter_instance(h, filter.Handle, out nint e), e));
+    }
 
     /// <summary>
     /// Builds a tokenizer with the settings so far: loads the dictionary and
@@ -206,11 +303,11 @@ public sealed class TokenizerBuilder : IDisposable
         return this;
     }
 
-    private TokenizerBuilder AppendFilter(string kind, string? argsJson, bool token)
+    private TokenizerBuilder AppendFilter(string kind, string? argsJson, string argsName, bool token)
     {
         ArgumentNullException.ThrowIfNull(kind);
         using var kindArg = new Utf8Arg(kind, nameof(kind));
-        using var argsArg = new Utf8Arg(argsJson, nameof(argsJson));
+        using var argsArg = new Utf8Arg(argsJson, argsName);
         lock (gate)
         {
             ObjectDisposedException.ThrowIf(disposed, this);

@@ -85,14 +85,15 @@ public sealed class Tokenizer : IDisposable
     /// <exception cref="ArgumentNullException"><paramref name="dictionary"/> is null.</exception>
     /// <exception cref="ArgumentOutOfRangeException">The penalty of the mode has a negative threshold.</exception>
     /// <exception cref="ObjectDisposedException">The dictionary or the user dictionary was disposed.</exception>
-    /// <exception cref="LinderaException">The penalty JSON is not valid, or the dictionary cannot hold a word of the user dictionary.</exception>
+    /// <exception cref="ArgumentException">The left-space penalty is set twice, or is not a value that says one.</exception>
+    /// <exception cref="LinderaException">The left-space penalty is not valid, or the dictionary cannot hold a word of the user dictionary.</exception>
     public static Tokenizer Create(Dictionary dictionary, TokenizerOptions? options = null)
     {
         ArgumentNullException.ThrowIfNull(dictionary);
         LinderaLibrary.EnsureCompatible();
         options ??= new TokenizerOptions();
         using ModeHandle mode = options.Mode.ToHandle(nameof(options));
-        using var penalty = new Utf8Arg(options.SpacePenaltyJson, nameof(options));
+        using var penalty = new Utf8Arg(options.SpacePenaltyText(nameof(options)), nameof(options));
         uint status;
         TokenizerHandle handle;
         nint error;

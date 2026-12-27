@@ -8,7 +8,7 @@ use std::fs;
 use std::path::Path;
 
 /// The functions the layer does not call, by their file, and why.
-const UNUSED: [(&str, &str, &str); 41] = [
+const UNUSED: [(&str, &str, &str); 42] = [
     (
         "argument.rs",
         "argument_too_deep_message",
@@ -65,6 +65,7 @@ const UNUSED: [(&str, &str, &str); 41] = [
     ("filter.rs", "corrections", "as apply"),
     ("filter.rs", "from_dependency_model", "as apply"),
     ("filter.rs", "apply_with", "as apply"),
+    ("filter.rs", "apply_utf16", "as apply"),
     (
         "schema.rs",
         "default_dictionary_fields",

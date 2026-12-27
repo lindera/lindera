@@ -43,6 +43,13 @@
 #define LINDERA_NO_HEAD UINT32_MAX
 
 /**
+ * The `byte_start` and the `byte_end` of a token whose offsets in bytes are
+ * not known. Only `lindera_token_filter_apply_utf16` takes and gives such
+ * tokens.
+ */
+#define LINDERA_NO_OFFSET ~(size_t)0
+
+/**
  * The bit of `LinderaToken.flags` that is set when the word is not in the
  * dictionary.
  */
@@ -256,7 +263,8 @@ typedef struct LinderaStr {
 
 /**
  * From where on the offsets of a filtered text are corrected by one
- * difference: an entry of `lindera_filtered_text_corrections`.
+ * difference: an entry of `lindera_filtered_text_corrections` and of
+ * `lindera_filtered_text_corrections_utf16`.
  */
 typedef struct LinderaOffsetCorrection {
     /**
@@ -268,7 +276,8 @@ typedef struct LinderaOffsetCorrection {
      */
     size_t start;
     /**
-     * The same for the end of a token. In bytes it is `start`.
+     * The same for the end of a token. In bytes it is `start`. In UTF-16 it
+     * can be more, when the filter replaced a character by several.
      */
     size_t end;
 } LinderaOffsetCorrection;
@@ -426,6 +435,37 @@ typedef struct LinderaTokens {
      */
     struct LinderaStr arena;
 } LinderaTokens;
+
+/**
+ * Where a token is in its text, in code units of UTF-16.
+ */
+typedef struct LinderaUtf16Range {
+    /**
+     * Where the token starts.
+     */
+    size_t start;
+    /**
+     * Where the token ends (exclusive).
+     */
+    size_t end;
+} LinderaUtf16Range;
+
+/**
+ * Tokens with their offsets in UTF-16, which
+ * `lindera_token_filter_apply_utf16` fills. The arrays belong to the result
+ * the same call gave.
+ */
+typedef struct LinderaUtf16Tokens {
+    /**
+     * The tokens.
+     */
+    struct LinderaTokens tokens;
+    /**
+     * The offsets of each token in UTF-16, `tokens.len` of them. Null when
+     * `tokens.len` is 0.
+     */
+    const struct LinderaUtf16Range *ranges;
+} LinderaUtf16Tokens;
 
 /**
  * A token without its details: the surface form and where it is in the
@@ -743,6 +783,36 @@ size_t lindera_filtered_text_correct_offset(const struct LinderaFilteredText *fi
  * `filtered_text` is null or a filtered text that was not freed.
  */
 struct LinderaOffsetCorrections lindera_filtered_text_corrections(const struct LinderaFilteredText *filtered_text);
+
+/**
+ * The table of `lindera_filtered_text_corrections` in code units of UTF-16,
+ * for a program whose strings count these, such as a binding for another
+ * language.
+ *
+ * `original` (`original_len` bytes of UTF-8) is the text the filter was
+ * applied to, which the object does not keep. The first call reads it and
+ * makes the table; later calls give the same table.
+ *
+ * An offset in the filtered text belongs to the last entry whose `offset` is
+ * not greater. With `distance` as the difference of the two, it is
+ * `start + distance` in `original` for the start of a token, and
+ * `end + distance` for the end of one. UTF-16 cannot point inside a
+ * character, so where the filter replaced a character by several, a start
+ * between these is moved to the start of the character, and an end to its
+ * end. The rest is as in the table in bytes. On a failure, `out->len` is 0.
+ *
+ * # Safety
+ *
+ * `filtered_text` is null or a filtered text that was not freed. `original`
+ * is null with an `original_len` of 0, or points to `original_len` readable
+ * bytes. `out` and `error` are null or pointers the function may write
+ * through.
+ */
+LinderaStatus lindera_filtered_text_corrections_utf16(const struct LinderaFilteredText *filtered_text,
+                                                      const uint8_t *original,
+                                                      size_t original_len,
+                                                      struct LinderaOffsetCorrections *out,
+                                                      struct LinderaError **error);
 
 /**
  * Frees a filtered text, and with it what was read from it: the string and
@@ -2371,6 +2441,39 @@ LinderaStatus lindera_token_filter_apply(const struct LinderaTokenFilter *filter
                                          struct LinderaResult **out_result,
                                          struct LinderaTokens *out_tokens,
                                          struct LinderaError **error);
+
+/**
+ * Applies a token filter as `lindera_token_filter_apply` does, for a program
+ * whose strings count UTF-16, such as a binding for another language: each
+ * token has its offsets in UTF-16 (`ranges`, `tokens_len` of them) next to
+ * those in bytes, and keeps both.
+ *
+ * The filter gives what it gives with the offsets in bytes. A token the
+ * program made may have none: its `byte_start` and `byte_end` are
+ * `LINDERA_NO_OFFSET`. It is then its offsets in UTF-16 that say whether it
+ * overlaps another token and whether its surface is as long as its range.
+ * A filtered token that was made from such a token has none either. A token
+ * that starts before the one before it in UTF-16, as the first of the next
+ * text does, counts as one that overlaps it.
+ *
+ * Fails as `lindera_token_filter_apply` does, and with
+ * `LINDERA_STATUS_INVALID_ARGUMENT` when the `end` of a range is less than
+ * its `start`. On a failure, `*out_result` is null, `out_tokens->tokens.len`
+ * is 0 and `out_tokens->ranges` is null.
+ *
+ * # Safety
+ *
+ * As `lindera_token_filter_apply`, and `ranges` is null with a `tokens_len`
+ * of 0, or points to `tokens_len` readable ranges.
+ */
+LinderaStatus lindera_token_filter_apply_utf16(const struct LinderaTokenFilter *filter,
+                                               const struct LinderaToken *tokens,
+                                               const struct LinderaUtf16Range *ranges,
+                                               size_t tokens_len,
+                                               const struct LinderaDictionary *dictionary,
+                                               struct LinderaResult **out_result,
+                                               struct LinderaUtf16Tokens *out_tokens,
+                                               struct LinderaError **error);
 
 /**
  * Makes a builder with the default settings, and stores it in `out`.

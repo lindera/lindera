@@ -195,6 +195,78 @@ public class LeakTests
         Assert.True(grown < 64 * Mebibyte, $"the memory grew by {grown / (double)Mebibyte:F1} MiB over 2000 user dictionaries and tokenizers: they are not freed");
     }
 
+    /// <summary>What the filters give is freed, and so is the copy of the tokens a token filter is given, after a success and after a failure.</summary>
+    [Fact]
+    public void The_results_of_the_filters_are_freed()
+    {
+        SkipUnlessLinux();
+        using Dictionary dictionary = Dictionary.Load("embedded://ipadic");
+        using Tokenizer tokenizer = Tokenizer.Create(dictionary);
+        using var normalize = new CharacterFilter("unicode_normalize", """{"kind": "nfkc"}""");
+        using var lowercase = new TokenFilter("lowercase");
+        string text = string.Concat(Enumerable.Repeat("㍿リンデラの本を読んだ。", 20));
+        IReadOnlyList<Token> tokens = tokenizer.Tokenize(text);
+        // The last token cannot be one, which fails the whole call.
+        Token[] wrong = [.. tokens, new Token("a", 1, 0, 0)];
+        // One whose string has no UTF-8, which fails while the copy is made.
+        Token[] lone = [.. tokens, new Token("\uD800", 0, 1, 0)];
+        foreach ((string name, int calls, Action call) in new (string, int, Action)[]
+        {
+            ("CharacterFilter.Apply", 60000, () => normalize.Apply(text)),
+            ("TokenFilter.Apply", 6000, () => lowercase.Apply(tokens, dictionary)),
+            ("TokenFilter.Apply of a token that cannot be", 6000, () => Assert.Throws<LinderaException>(() => lowercase.Apply(wrong, dictionary))),
+            ("TokenFilter.Apply of a string without UTF-8", 6000, () => Assert.Throws<ArgumentException>(() => lowercase.Apply(lone, dictionary))),
+        })
+        {
+            long grown = Growth(calls, call);
+            Assert.True(grown < 32 * Mebibyte, $"the memory grew by {grown / (double)Mebibyte:F1} MiB over {calls} calls of {name}: what they make is not freed");
+        }
+    }
+
+    /// <summary>An argument of a filter that takes some memory: a filter has little of its own, so a leak of small ones would not be seen.</summary>
+    private static readonly string LargeText = new('b', 20 << 10);
+
+    private static readonly Dictionary<string, object?> LargeRegex = new() { ["pattern"] = "a+", ["replacement"] = LargeText };
+    private static readonly Dictionary<string, object?> LargeStopWords = new() { ["words"] = new[] { LargeText } };
+
+    [Fact]
+    public void Disposed_filters_are_freed()
+    {
+        SkipUnlessLinux();
+        foreach ((string name, Func<IDisposable> make) in new (string, Func<IDisposable>)[]
+        {
+            ("character filters", () => new CharacterFilter("regex", LargeRegex)),
+            ("token filters", () => new TokenFilter("stop_words", LargeStopWords)),
+        })
+        {
+            long grown = Growth(4000, () => make().Dispose());
+            Assert.True(grown < 32 * Mebibyte, $"the memory grew by {grown / (double)Mebibyte:F1} MiB over 4000 {name}: they are not freed");
+        }
+    }
+
+    [Fact]
+    public void Filters_that_are_not_disposed_are_freed_by_the_garbage_collector()
+    {
+        SkipUnlessLinux();
+        foreach ((string name, Func<IDisposable> make) in new (string, Func<IDisposable>)[]
+        {
+            ("character filters", () => new CharacterFilter("regex", LargeRegex)),
+            ("token filters", () => new TokenFilter("stop_words", LargeStopWords)),
+        })
+        {
+            int calls = 0;
+            long grown = Growth(4000, () =>
+            {
+                make();
+                if (++calls % 100 == 0)
+                {
+                    Collect();
+                }
+            });
+            Assert.True(grown < 32 * Mebibyte, $"the memory grew by {grown / (double)Mebibyte:F1} MiB over 4000 {name} left to the garbage collector: they are not freed");
+        }
+    }
+
     private static readonly string[] SchemaNames = ["surface", "left_context_id", "right_context_id", "cost", "part_of_speech", "reading"];
 
     [Fact]

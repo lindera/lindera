@@ -111,3 +111,36 @@ internal unsafe struct LinderaNbestBatch
     public LinderaNbest* Texts;
     public nuint Len;
 }
+
+/// <summary>A <c>LinderaUtf16Range</c>: where a token is in its text, in UTF-16 code units.</summary>
+[StructLayout(LayoutKind.Sequential)]
+internal struct LinderaUtf16Range
+{
+    public nuint Start;
+    public nuint End;
+}
+
+/// <summary>A <c>LinderaUtf16Tokens</c>: tokens, with one <see cref="LinderaUtf16Range"/> for each.</summary>
+[StructLayout(LayoutKind.Sequential)]
+internal unsafe struct LinderaUtf16Tokens
+{
+    public LinderaTokens Tokens;
+    public LinderaUtf16Range* Ranges;
+}
+
+/// <summary>A <c>LinderaOffsetCorrection</c>: from where on the offsets of a filtered text are corrected by one difference.</summary>
+[StructLayout(LayoutKind.Sequential)]
+internal struct LinderaOffsetCorrection
+{
+    public nuint Offset;
+    public nuint Start;
+    public nuint End;
+}
+
+/// <summary>A <c>LinderaOffsetCorrections</c>: the corrections of a filtered text, by their offsets.</summary>
+[StructLayout(LayoutKind.Sequential)]
+internal unsafe struct LinderaOffsetCorrections
+{
+    public LinderaOffsetCorrection* Corrections;
+    public nuint Len;
+}

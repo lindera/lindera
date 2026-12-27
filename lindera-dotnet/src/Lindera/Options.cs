@@ -1,3 +1,5 @@
+using Lindera.Interop;
+
 namespace Lindera;
 
 // What a method can be told and does not need is in an options type, whose
@@ -21,6 +23,29 @@ public sealed record TokenizerOptions
     /// the default, is the rules of the dictionary, if it ships any.
     /// </summary>
     public string? SpacePenaltyJson { get; init; }
+
+    /// <summary>
+    /// The left-space penalty (Korean), as a value instead of the JSON of
+    /// <see cref="SpacePenaltyJson"/>, of which one can be set: a
+    /// <see cref="bool"/>, or the rules as a dictionary, as
+    /// <see cref="TokenizerBuilder.SetSpacePenalty(IReadOnlyDictionary{string, object?}?)"/>
+    /// takes them. Null, the default, is the rules of the dictionary, if it
+    /// ships any.
+    /// </summary>
+    public object? SpacePenalty { get; init; }
+
+    /// <summary>The left-space penalty as JSON, whichever of the two is set.</summary>
+    /// <exception cref="ArgumentException">Both are set, or <see cref="SpacePenalty"/> is not a value that says a penalty.</exception>
+    internal string? SpacePenaltyText(string parameterName) => SpacePenalty switch
+    {
+        null => SpacePenaltyJson,
+        _ when SpacePenaltyJson is not null =>
+            throw new ArgumentException($"{nameof(SpacePenalty)} and {nameof(SpacePenaltyJson)} are both set.", parameterName),
+        bool enabled => JsonArgs.Of(enabled),
+        IReadOnlyDictionary<string, object?> rules => JsonArgs.Write(rules, parameterName),
+        _ => throw new ArgumentException(
+            $"{nameof(SpacePenalty)} is neither a bool nor a dictionary of strings to objects: {SpacePenalty.GetType()}.", parameterName),
+    };
 }
 
 /// <summary>The settings of <see cref="Tokenizer.TokenizeNBest"/> and <see cref="Tokenizer.TokenizeNBestBatch"/>.</summary>

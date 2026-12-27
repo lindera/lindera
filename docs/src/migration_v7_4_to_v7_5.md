@@ -16,6 +16,8 @@ This guide lists what v7.5.0 changes for existing code and configurations. v7.5 
 | **`Token::toArray()` of PHP has the key `position_length`** | PHP code that compares the whole array, or that writes it where only the known keys are allowed | Expect the key, or remove it from the array |
 | **`LinderaToken` of the C API has the field `position_length`**, and `LINDERA_ABI_VERSION` is 2 | Programs that use `lindera.h`, and programs in other languages that read the struct by its offsets | Compile the program again with the header of v7.5; use the [new offsets](#c) |
 | **`Token` of Go has the field `PositionLength`** | Go code that writes a `Token` without the names of the fields, or that compares whole tokens with ones it made | Name the fields (`lindera.Token{Surface: "東京"}`), and set the new one, which is 1 for most tokens |
+| **`Token` of .NET has the property `PositionLength`** | .NET code that writes whole tokens, for example as JSON, where only the known properties are allowed, or that compares what it wrote | Expect the property, or leave it out |
+| **`AppendCharacterFilter` and `AppendTokenFilter` of .NET also take the arguments as values** | F# code, and C# code that is compiled as C# 12 or older, that passes the literal `null` as the arguments | Leave the argument out |
 | **A list of filters without a value takes the filters a program appends** | A program that reads a configuration file with `character_filters:` or `token_filters:` and nothing after it, and appends filters to that builder by name | Remove the calls that append the filters, if the tokens are to stay as they were |
 
 ## Python
@@ -152,6 +154,16 @@ See [Filters on Their Own](./lindera-c/text_processing_pipeline.md#filters-on-th
 The module calls new functions of the C API, so it needs the library of v7.5, as every version of the module needs the library of its own version.
 
 See [Filters on Their Own](./lindera-go/text_processing_pipeline.md#filters-on-their-own) for the new objects.
+
+## .NET
+
+`Token` has the property `PositionLength` ([#1707](https://github.com/lindera/lindera/issues/1707)): the number of positions the token spans, which is more than 1 for a token that a token filter made of several. A serializer that writes all the properties of a token, such as `System.Text.Json`, writes it too.
+
+`AppendCharacterFilter` and `AppendTokenFilter` also take the arguments of a filter as a dictionary of values, and `SetSpacePenalty` takes the left-space penalty as a value. The methods that take JSON work as before, except for one form in F# and in C# 12 and older: `AppendTokenFilter("lowercase", null)` does not compile any more, as the `null` could be either kind of arguments. Write `AppendTokenFilter("lowercase")`. C# 13 and later, which .NET 10 uses unless a project sets `LangVersion`, takes the `null` as the JSON.
+
+The package calls new functions of the C API. A program that uses a library of its own (`LINDERA_LIBRARY_FILE`) needs the library of v7.5, as every version of the package needs a library that is not older.
+
+See [Filters on Their Own](./lindera-dotnet/text_processing_pipeline.md#filters-on-their-own) for the new objects.
 
 ## A list of filters without a value
 
