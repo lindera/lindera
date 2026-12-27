@@ -177,9 +177,12 @@ tokenizer, err := lindera.NewTokenizerBuilder().
 | メソッド | 設定する内容 |
 | --- | --- |
 | `SetDictionary(uri string)` | 辞書。パスか `embedded://<name>`。トークナイザーを作るときに読み込まれる |
+| `SetDictionaryInstance(dictionary *Dictionary)` | 読み込んだ辞書。前に設定した辞書を置き換える |
 | `SetMode(mode Mode)` | モード。デフォルトは normal モード |
 | `SetUserDictionary(uri string)` | ユーザー辞書。`.csv` か `.bin` のファイルのパス。トークナイザーを作るときに読み込まれる |
-| `SetSpacePenaltyJSON(text string)` | 左側空白ペナルティ（韓国語）を表す JSON のテキスト。`null` か空のテキストはデフォルト（辞書が同梱するルールがあれば、それ）、`false` はペナルティなし、`true` は辞書のルール（辞書が同梱している必要がある）、`{"rules":[{"pos":["JKS"],"cost":6000}]}` のようなオブジェクトは、そのルール |
+| `SetUserDictionaryInstance(userDictionary *UserDictionary)` | 読み込んだユーザー辞書。前に設定したユーザー辞書を置き換える。ビルダーの辞書に合わせて読み込んだものを渡す |
+| `SetSpacePenalty(penalty any)` | 左側空白ペナルティ（韓国語）。`nil` はデフォルト（辞書が同梱するルールがあれば、それ）、`false` はペナルティなし、`true` は辞書のルール（辞書が同梱している必要がある）、`encoding/json` が `{"rules":[{"pos":["JKS"],"cost":6000}]}` のようなオブジェクトにする値は、そのルール |
+| `SetSpacePenaltyJSON(text string)` | 同じ設定を JSON のテキストで渡す。`null` と空のテキストはデフォルト |
 | `SetKeepWhitespace(keep bool)` | 出力に空白トークンを含めるか。残した空白はラティスにも残るため、ほかのトークンがデフォルトの出力と変わることがある |
 | `SetSkipWhitespace(skip bool)` | 空白をラティス上で読み飛ばすか。`true` は、MeCab と同様に空白の前後の語を直接接続する。`false` は、空白を独立したノードとしてラティスに残す（出力からは引き続き除外される）。空白トークンを残すときは効果がない |
 | `ResetSkipWhitespace()` | その設定を取り消し、辞書のデフォルト（SudachiDict 以外は読み飛ばす）に戻す |
@@ -187,8 +190,12 @@ tokenizer, err := lindera.NewTokenizerBuilder().
 | `ResetBreakCharacters()` | その設定を取り消し、デフォルト（`・`）に戻す |
 | `AppendCharacterFilter(kind string, args any)` | 文字フィルタを追加する |
 | `AppendTokenFilter(kind string, args any)` | トークンフィルタを追加する |
+| `AppendCharacterFilterInstance(filter *CharacterFilter)` | オブジェクトとして作った[文字フィルタ](#characterfilter)を追加する |
+| `AppendTokenFilterInstance(filter *TokenFilter)` | オブジェクトとして作った[トークンフィルタ](#tokenfilter)を追加する |
 
 `kind` はフィルタの名前で、`args` はその引数です。引数なしは `nil` で、引数があるときは、`encoding/json` が JSON のオブジェクトにする Go の値（マップか、`json` タグ付きの構造体）を渡します。フィルタは、追加した順に実行されます。フィルタが受け付けない名前や引数は、トークナイザーを作るときに報告されます。フィルタの使い方の例は[テキスト処理パイプライン](./text_processing_pipeline.md)に、すべてのフィルタとその引数の一覧は[フィルタ](../lindera-analysis/filters.md)にあります。
+
+名前が `Instance` で終わるメソッドは、プログラムが作ったオブジェクトを受け取ります。オブジェクトは、ビルダーやトークナイザーより先に閉じても、ほかのビルダーに渡してもかまいません。オブジェクトがない（`nil`）ときは種類 `KindInvalidArgument` のエラーが、閉じたオブジェクトのときは `ErrClosed` が、ビルダーのエラーになります。
 
 IPADIC では、区切り文字と空白の読み飛ばしは次のように働きます。
 
@@ -218,7 +225,8 @@ IPADIC では、区切り文字と空白の読み飛ばしは次のように働�
 | --- | --- |
 | `WithMode(mode Mode)` | モード。デフォルトは normal モード |
 | `WithUserDictionary(userDictionary *UserDictionary)` | ユーザー辞書。`nil` はユーザー辞書なしで、これがデフォルト |
-| `WithSpacePenaltyJSON(text string)` | 左側空白ペナルティ。`SetSpacePenaltyJSON` と同じ形式で渡す。デフォルトは、辞書が同梱するルールがあれば、それ |
+| `WithSpacePenalty(penalty any)` | 左側空白ペナルティ。`SetSpacePenalty` と同じ形式で渡す。デフォルトは、辞書が同梱するルールがあれば、それ |
+| `WithSpacePenaltyJSON(text string)` | 同じ設定を JSON のテキストで渡す。形式は `SetSpacePenaltyJSON` と同じ |
 
 トークナイザーは、辞書とユーザー辞書から必要なものを受け取ります。プログラムは、トークナイザーを閉じる前でも後でも、これらを閉じられます。
 
@@ -356,6 +364,7 @@ for i, tokens := range batch {
 | `ByteStart` | `int` | テキストでの開始バイト位置 |
 | `ByteEnd` | `int` | テキストでの終了バイト位置（この位置を含まない） |
 | `Position` | `int` | トークンの並びの中での位置。0 から |
+| `PositionLength` | `int` | トークンが占める位置の数。1 か、トークンフィルタが複数のトークンから作ったトークンでは 2 以上 |
 | `Details` | `[]string` | 詳細情報。辞書でのその語のフィールド（品詞、読みなど） |
 | `WordID` | `uint32` | 辞書での語の ID |
 | `Unknown` | `bool` | 語が辞書に無いかどうか |
@@ -393,3 +402,72 @@ for i, tokens := range batch {
 `BunsetsuRole` の `String` メソッドは、役割の名前を返します。`"head"`、`"function"`、`"head_function"`、`"other"` のどれかです。
 
 フィルタは、モデルファイルのパスを引数に取ります。`AppendTokenFilter("japanese_dependency", map[string]any{"model": "/path/to/ipadic.model"})` のように渡します。
+
+## CharacterFilter
+
+単独で使える文字フィルタです。組み合わせて使うプログラムの例は、[フィルタを単独で使う](./text_processing_pipeline.md#フィルタを単独で使う)にあります。
+
+| 関数・メソッド | 内容 |
+| --- | --- |
+| `NewCharacterFilter(kind string, args any) (*CharacterFilter, error)` | 名前と引数からフィルタを作る。どちらも `AppendCharacterFilter` に渡すものと同じ |
+| `(*CharacterFilter).Apply(text string) (FilteredText, error)` | フィルタをテキストに適用する |
+| `(*CharacterFilter).Close() error` | フィルタを解放する。使用中の呼び出しが終わるのを待つ |
+
+`NewCharacterFilter` は、文字フィルタに無い名前と、フィルタが受け取らない引数で失敗します。`Apply` は、UTF-8 でないテキストでは種類 `KindInvalidArgument` のエラーで、`Close` の後では `ErrClosed` で失敗します。
+
+フィルタは、作った後に変わりません。1 つのフィルタを、いくつのテキストにも、同時に複数の goroutine からも、複数のビルダーでも使えます。
+
+### FilteredText
+
+文字フィルタをテキストに適用した結果です。Go の値なので、閉じる必要はなく、元のフィルタも必要としません。
+
+| フィールド・メソッド | 型 | 内容 |
+| --- | --- | --- |
+| `Text` | `string` | フィルタを適用したテキスト |
+| `CorrectOffset(offset int)` | `int` | `Text` での位置が、フィルタを適用する前のテキストのどこに当たるか。どちらも、トークンの `ByteStart` と `ByteEnd` と同じくバイト単位。負の位置は 0、末尾より後ろの位置は末尾として扱う |
+
+```go
+filtered, err := normalize.Apply("㍿の本")
+if err != nil {
+	log.Fatal(err)
+}
+// The end of 株式会社, and that of ㍿.
+end := len("株式会社")
+fmt.Println(filtered.Text, end, filtered.CorrectOffset(end))
+```
+
+これは `株式会社の本 12 3` を出力します。`株式会社` は適用した後のテキストの 0〜12 バイト、`㍿` は適用する前のテキストの 0〜3 バイトです。
+
+## TokenFilter
+
+単独で使えるトークンフィルタです。`CharacterFilter` と同じく、作った後に変わりません。
+
+| 関数・メソッド | 内容 |
+| --- | --- |
+| `NewTokenFilter(kind string, args any) (*TokenFilter, error)` | 名前と引数からフィルタを作る。どちらも `AppendTokenFilter` に渡すものと同じ |
+| `(*TokenFilter).Apply(tokens []Token, dictionary *Dictionary) ([]Token, error)` | テキストの順に並んだトークンにフィルタを適用し、結果のトークンを返す |
+| `(*TokenFilter).Close() error` | フィルタを解放する。使用中の呼び出しが終わるのを待つ |
+
+`NewTokenFilter` は、トークンフィルタに無い名前と、フィルタが受け取らない引数で失敗します。`japanese_dependency` の `model` のようなファイルを読み込めないときも失敗します。
+
+`dictionary` は、トークンの辞書です。フィルタは、詳細情報のフィールドの名前を決めるスキーマと、辞書の名前を読みます。語は引きません。渡したトークンは変わらず、返されるトークンは、渡したトークンと何も共有しません。
+
+渡すトークンは、トークナイザーの結果でも、プログラムが作ったトークンでもかまいません。
+
+```go
+tokens := []lindera.Token{
+	{Surface: "東京", ByteStart: 0, ByteEnd: 6, Position: 0, Details: []string{"名詞", "固有名詞", "地域", "一般"}},
+	{Surface: "は", ByteStart: 6, ByteEnd: 9, Position: 1, Details: []string{"助詞", "係助詞", "*", "*"}},
+}
+tokens, err = stopTags.Apply(tokens, dictionary)
+if err != nil {
+	log.Fatal(err)
+}
+```
+
+`stopTags` がタグ `助詞,係助詞` の `japanese_stop_tags` のとき、`東京` だけが残ります。プログラムがトークンを作るときの規則は、次のとおりです。
+
+- 書かなかったフィールドは、ゼロ値になる。`PositionLength` の 0 は、1 として扱う
+- 文字列は UTF-8 にし、数は負にしない（係り受けの `Head` に入れる `NoHead` を除く）。`ByteEnd` は `ByteStart` より小さくしない。フィルタは、位置が表層形の長さと合わなくても、そのまま引き継ぐ
+
+この規則に反するトークンや、`Role` が定数のどれでもないトークンがあると、種類 `KindInvalidArgument` のエラーで失敗します。辞書がない（`nil`）ときも同じです。閉じたフィルタと閉じた辞書では、`ErrClosed` で失敗します。

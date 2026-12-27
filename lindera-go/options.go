@@ -13,7 +13,7 @@ import "C"
 // functions take has the types of all of them.
 
 // TokenizerOption is an option of [NewTokenizer]: [WithMode],
-// [WithUserDictionary] or [WithSpacePenaltyJSON].
+// [WithUserDictionary], [WithSpacePenalty] or [WithSpacePenaltyJSON].
 type TokenizerOption interface {
 	applyTokenizer(*tokenizerOptions)
 }
@@ -25,6 +25,8 @@ type tokenizerOptions struct {
 	mode           Mode
 	userDictionary *UserDictionary
 	spacePenalty   string
+	// err is the first error of an option.
+	err error
 }
 
 type tokenizerOption func(*tokenizerOptions)
@@ -40,6 +42,19 @@ func WithMode(mode Mode) TokenizerOption {
 // takes a copy. nil is none, which is the default.
 func WithUserDictionary(userDictionary *UserDictionary) TokenizerOption {
 	return tokenizerOption(func(o *tokenizerOptions) { o.userDictionary = userDictionary })
+}
+
+// WithSpacePenalty sets the left-space penalty (Korean) of the tokenizer: a
+// value [TokenizerBuilder.SetSpacePenalty] takes. The default, and nil, is
+// the rules the dictionary ships, if any.
+func WithSpacePenalty(penalty any) TokenizerOption {
+	return tokenizerOption(func(o *tokenizerOptions) {
+		encoded, err := spacePenaltyText(penalty)
+		if err != nil && o.err == nil {
+			o.err = err
+		}
+		o.spacePenalty = encoded
+	})
 }
 
 // WithSpacePenaltyJSON sets the left-space penalty (Korean) of the

@@ -3,6 +3,8 @@
 package lindera
 
 /*
+#include <stdlib.h>
+#include <string.h>
 #include "lindera.h"
 
 // The function of the feature `test-hooks` of lindera-c, which is in no
@@ -29,4 +31,13 @@ func batchThatPanics(t *Tokenizer, texts []string) error {
 	return t.batch(texts, func(handle, *C.LinderaStr, C.size_t, **C.LinderaError) C.LinderaStatus {
 		panic("a panic in a call on several texts")
 	})
+}
+
+// spoilMemory leaves bytes that are not 0 in C memory of a size and frees
+// it, so that the next allocation of that size is likely to get them. It is
+// for the tests, and is here because a test file cannot use cgo.
+func spoilMemory(size int) {
+	memory := C.malloc(C.size_t(size))
+	C.memset(memory, 0xff, C.size_t(size))
+	C.free(memory)
 }

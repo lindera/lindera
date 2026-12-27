@@ -38,6 +38,7 @@ lindera_field_definition_name
 lindera_field_definition_new
 lindera_field_type_name
 lindera_filtered_text_correct_offset
+lindera_filtered_text_corrections
 lindera_filtered_text_free
 lindera_filtered_text_text
 lindera_has_feature

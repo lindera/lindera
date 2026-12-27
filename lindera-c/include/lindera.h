@@ -255,6 +255,41 @@ typedef struct LinderaStr {
 } LinderaStr;
 
 /**
+ * From where on the offsets of a filtered text are corrected by one
+ * difference: an entry of `lindera_filtered_text_corrections`.
+ */
+typedef struct LinderaOffsetCorrection {
+    /**
+     * An offset in the filtered text.
+     */
+    size_t offset;
+    /**
+     * That offset in the text before the filter, for the start of a token.
+     */
+    size_t start;
+    /**
+     * The same for the end of a token. In bytes it is `start`.
+     */
+    size_t end;
+} LinderaOffsetCorrection;
+
+/**
+ * How the offsets of a filtered text are corrected: `len` entries at
+ * `corrections`, by their offsets. They are valid until the filtered text
+ * is freed.
+ */
+typedef struct LinderaOffsetCorrections {
+    /**
+     * The first entry, whose `offset` is 0, or null when there is none.
+     */
+    const struct LinderaOffsetCorrection *corrections;
+    /**
+     * The number of entries.
+     */
+    size_t len;
+} LinderaOffsetCorrections;
+
+/**
  * What a token is in its bunsetsu: one of the `LINDERA_BUNSETSU_ROLE_*`
  * constants.
  */
@@ -689,8 +724,29 @@ size_t lindera_filtered_text_correct_offset(const struct LinderaFilteredText *fi
                                             size_t offset);
 
 /**
- * Frees a filtered text, and with it the string that was read from it. Null
- * does nothing.
+ * How `lindera_filtered_text_correct_offset` corrects every offset, as a
+ * table: for a program that copies the filtered text out of the library and
+ * corrects offsets without it.
+ *
+ * An offset in the filtered text belongs to the last entry whose `offset` is
+ * not greater. With `distance` as the difference of the two, the offset is
+ * `start + distance` in the text before the filter. An offset past the end
+ * of the filtered text has to be taken as the end first: the table does not
+ * know where that is.
+ *
+ * The first entry has the `offset` 0. A filter that changed no offset gives
+ * that entry alone, with a `start` of 0. The entries are valid until the
+ * object is freed. For null there is no entry.
+ *
+ * # Safety
+ *
+ * `filtered_text` is null or a filtered text that was not freed.
+ */
+struct LinderaOffsetCorrections lindera_filtered_text_corrections(const struct LinderaFilteredText *filtered_text);
+
+/**
+ * Frees a filtered text, and with it what was read from it: the string and
+ * the corrections. Null does nothing.
  *
  * # Safety
  *

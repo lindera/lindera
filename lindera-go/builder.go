@@ -127,6 +127,20 @@ func (b *TokenizerBuilder) SetDictionary(uri string) *TokenizerBuilder {
 	})
 }
 
+// SetDictionaryInstance sets a dictionary that is loaded, in place of the one
+// set before. The builder and its tokenizers share the data of the
+// dictionary, which is not loaded again, and the dictionary can be closed
+// before them.
+func (b *TokenizerBuilder) SetDictionaryInstance(dictionary *Dictionary) *TokenizerBuilder {
+	return b.change(func(ptr *C.LinderaTokenizerBuilder) error {
+		return dictionary.use(func(handle *C.LinderaDictionary) error {
+			var cerr *C.LinderaError
+			status := C.lindera_tokenizer_builder_set_dictionary_instance(ptr, handle, &cerr)
+			return takeError(status, cerr)
+		})
+	})
+}
+
 // SetUserDictionary sets the user dictionary: the path of a .csv file, which
 // is built with the metadata of the dictionary, or of a .bin file that was
 // built before. It is loaded when the tokenizer is built.
@@ -136,6 +150,43 @@ func (b *TokenizerBuilder) SetUserDictionary(uri string) *TokenizerBuilder {
 		defer runtime.KeepAlive(uri)
 		return C.lindera_tokenizer_builder_set_user_dictionary(ptr, p, n, cerr)
 	})
+}
+
+// SetUserDictionaryInstance sets a user dictionary that is loaded, in place
+// of the one set before. It is one that was loaded for the dictionary of the
+// builder ([LoadUserDictionaryFor]). The builder takes a copy, and the user
+// dictionary can be closed before it.
+func (b *TokenizerBuilder) SetUserDictionaryInstance(userDictionary *UserDictionary) *TokenizerBuilder {
+	if userDictionary == nil {
+		return b.fail(invalidArgument("the user dictionary is nil", nil))
+	}
+	return b.change(func(ptr *C.LinderaTokenizerBuilder) error {
+		return userDictionary.use(func(handle *C.LinderaUserDictionary) error {
+			var cerr *C.LinderaError
+			status := C.lindera_tokenizer_builder_set_user_dictionary_instance(ptr, handle, &cerr)
+			return takeError(status, cerr)
+		})
+	})
+}
+
+// SetSpacePenalty sets the left-space penalty (Korean):
+//
+//   - nil: the default, which is the rules the dictionary ships, if any
+//     (ko-dic ships those of mecab-ko-dic);
+//   - false: no penalty;
+//   - true: the rules of the dictionary, which must ship some (the tokenizer
+//     is not built otherwise);
+//   - a value that encoding/json encodes as an object such as
+//     {"rules":[{"pos":["JKS"],"cost":6000}]}, for example a map[string]any:
+//     these rules.
+//
+// Another value is an error of the kind [KindInvalidArgument].
+func (b *TokenizerBuilder) SetSpacePenalty(penalty any) *TokenizerBuilder {
+	encoded, err := spacePenaltyText(penalty)
+	if err != nil {
+		return b.fail(err)
+	}
+	return b.SetSpacePenaltyJSON(encoded)
 }
 
 // SetSpacePenaltyJSON sets the left-space penalty (Korean), as JSON text:
@@ -247,6 +298,34 @@ func (b *TokenizerBuilder) AppendTokenFilter(kind string, args any) *TokenizerBu
 	})
 }
 
+// AppendCharacterFilterInstance appends a character filter that
+// [NewCharacterFilter] made. It runs where it was appended, before or after
+// the character filters appended by their names. The filter can be closed
+// before the builder, and appended to other builders.
+func (b *TokenizerBuilder) AppendCharacterFilterInstance(filter *CharacterFilter) *TokenizerBuilder {
+	return b.change(func(ptr *C.LinderaTokenizerBuilder) error {
+		return filter.use(func(handle *C.LinderaCharacterFilter) error {
+			var cerr *C.LinderaError
+			status := C.lindera_tokenizer_builder_append_character_filter_instance(ptr, handle, &cerr)
+			return takeError(status, cerr)
+		})
+	})
+}
+
+// AppendTokenFilterInstance appends a token filter that [NewTokenFilter]
+// made. It runs where it was appended, before or after the token filters
+// appended by their names. The filter can be closed before the builder, and
+// appended to other builders.
+func (b *TokenizerBuilder) AppendTokenFilterInstance(filter *TokenFilter) *TokenizerBuilder {
+	return b.change(func(ptr *C.LinderaTokenizerBuilder) error {
+		return filter.use(func(handle *C.LinderaTokenFilter) error {
+			var cerr *C.LinderaError
+			status := C.lindera_tokenizer_builder_append_token_filter_instance(ptr, handle, &cerr)
+			return takeError(status, cerr)
+		})
+	})
+}
+
 // filterArgs makes the JSON text of the arguments of a filter: nil is no
 // arguments, and any other value is encoded with encoding/json, so a
 // map[string]any, or a struct with json tags, is an object, and a
@@ -261,6 +340,16 @@ func filterArgs(args any) (string, error) {
 	encoded, err := json.Marshal(args)
 	if err != nil {
 		return "", invalidArgument("the arguments of the filter cannot be encoded as JSON: "+err.Error(), err)
+	}
+	return string(encoded), nil
+}
+
+// spacePenaltyText makes the JSON text of a left-space penalty: nil is null,
+// which is the default.
+func spacePenaltyText(penalty any) (string, error) {
+	encoded, err := json.Marshal(penalty)
+	if err != nil {
+		return "", invalidArgument("the space penalty cannot be encoded as JSON: "+err.Error(), err)
 	}
 	return string(encoded), nil
 }

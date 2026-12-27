@@ -11,30 +11,13 @@ import (
 	"testing"
 )
 
-// objects is the reason of what notUsed lists only until the package has the
-// filters as objects.
-const objects = "the package does not have the filters as objects yet (#1706)"
-
 // notUsed is what the package does not use of the C API, with the reason.
 var notUsed = map[string]string{
 	"lindera_error_status":                        "the status of a failure is what the function returned",
+	"lindera_filtered_text_correct_offset":        "a FilteredText corrects offsets by the table of lindera_filtered_text_corrections, which it has a copy of",
 	"lindera_field_definition_new":                "a FieldDefinition is a Go struct, and no function of the library takes a definition",
 	"lindera_chunker_trainer_config_reset_lambda": "the settings of a training are made for each call, so an option that is not given is the default, which needs no reset",
 	"lindera_parser_trainer_config_reset_cost":    "as lindera_chunker_trainer_config_reset_lambda",
-
-	"lindera_character_filter_apply":                             objects,
-	"lindera_character_filter_free":                              objects,
-	"lindera_character_filter_new":                               objects,
-	"lindera_filtered_text_correct_offset":                       objects,
-	"lindera_filtered_text_free":                                 objects,
-	"lindera_filtered_text_text":                                 objects,
-	"lindera_token_filter_apply":                                 objects,
-	"lindera_token_filter_free":                                  objects,
-	"lindera_token_filter_new":                                   objects,
-	"lindera_tokenizer_builder_append_character_filter_instance": objects,
-	"lindera_tokenizer_builder_append_token_filter_instance":     objects,
-	"lindera_tokenizer_builder_set_dictionary_instance":          objects,
-	"lindera_tokenizer_builder_set_user_dictionary_instance":     objects,
 }
 
 // usedOfC are the names the sources of the package take from C (C.<name>),

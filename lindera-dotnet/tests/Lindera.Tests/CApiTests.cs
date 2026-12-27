@@ -29,6 +29,7 @@ public partial class CApiTests
         ["lindera_character_filter_free"] = Objects,
         ["lindera_character_filter_new"] = Objects,
         ["lindera_filtered_text_correct_offset"] = Objects,
+        ["lindera_filtered_text_corrections"] = Objects,
         ["lindera_filtered_text_free"] = Objects,
         ["lindera_filtered_text_text"] = Objects,
         ["lindera_token_filter_apply"] = Objects,

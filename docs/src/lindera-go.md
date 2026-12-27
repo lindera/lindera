@@ -10,7 +10,7 @@ Lindera Go is the Go binding of the Lindera morphological analysis engine: the m
 - **Multi-language support**: Tokenize Japanese (IPADIC, IPADIC NEologd, UniDic, JUMAN, SudachiDict), Korean (ko-dic), and Chinese (CC-CEDICT, Jieba) text
 - **Modes and user dictionaries**: The normal mode and the decompose mode with its penalty, and words a program adds to those of a dictionary
 - **N-best results and batches**: The N best tokenizations of a text, and several texts in one call, on threads of the library
-- **Text processing pipeline**: Compose character filters and token filters, with their arguments as Go values
+- **Text processing pipeline**: Compose character filters and token filters, with their arguments as Go values; they can also be applied on their own
 - **Dictionary management**: Build a dictionary and a user dictionary from their source files, and read the metadata and the schema of a dictionary
 - **Training**: Train a dictionary from an annotated corpus, with the settings of `lindera dictionary train`, and the chunker and the parser of a dependency model
 - **Dependency analysis**: The token filter `japanese_dependency` writes the bunsetsu of each token and what it depends on
@@ -26,11 +26,11 @@ The module is Go code alone. The library it calls is the one of [Lindera C](./li
 
 ### Lifetimes
 
-A `Dictionary`, a `UserDictionary`, a `Tokenizer` and a `TokenizerBuilder` hold memory of the library, which `Close` frees. One that is no longer reachable is freed when the garbage collector finds it, but a program that makes many of them closes them. A call on an object after its `Close` fails with `ErrClosed`, and a second `Close` does nothing.
+A `Dictionary`, a `UserDictionary`, a `Tokenizer`, a `TokenizerBuilder`, a `CharacterFilter` and a `TokenFilter` hold memory of the library, which `Close` frees. One that is no longer reachable is freed when the garbage collector finds it, but a program that makes many of them closes them. A call on an object after its `Close` fails with `ErrClosed`, and a second `Close` does nothing.
 
 A `Metadata` and a `Schema` hold little, and have no `Close`: they are freed when they are no longer reachable.
 
-The tokens of a result are Go values. Their strings are parts of one copy of the bytes of the result, so a string that is kept keeps the bytes of its text alive; `strings.Clone` makes a string that stands alone.
+The tokens of a result are Go values, and so is the `FilteredText` a character filter gives. The strings of the tokens are parts of one copy of the bytes of the result, so a string that is kept keeps the bytes of its text alive; `strings.Clone` makes a string that stands alone.
 
 ### Errors
 
@@ -71,7 +71,7 @@ Goroutines may tokenize with one `Tokenizer` at the same time, and their calls r
 
 The methods that tokenize several texts in one call (`TokenizeBatch` and the like) run on threads of the library, so the batches of one tokenizer take turns.
 
-Goroutines may use one `Dictionary`, one `UserDictionary` and one `Schema` at the same time. A `TokenizerBuilder` and a `Metadata`, which are changed, are for one goroutine at a time.
+Goroutines may use one `Dictionary`, one `UserDictionary`, one `Schema`, one `CharacterFilter` and one `TokenFilter` at the same time. A `TokenizerBuilder` and a `Metadata`, which are changed, are for one goroutine at a time.
 
 ### Versions
 

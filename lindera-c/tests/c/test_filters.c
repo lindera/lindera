@@ -50,7 +50,10 @@ static LinderaStr str(const char *string) {
 static int test_filtered_text(void) {
     LinderaCharacterFilter *filter = character_filter("mapping", "{\"mapping\":{\"㍿\":\"株式会社\"}}");
     LinderaFilteredText *filtered = NULL;
+    LinderaOffsetCorrections table = {NULL, 0};
     char text[] = "㍿の本";
+    size_t offset;
+    size_t i = 0;
 
     CHECK(filter != NULL);
     CHECK(lindera_character_filter_apply(filter, (const uint8_t *)text, strlen(text), &filtered, NULL) ==
@@ -64,6 +67,20 @@ static int test_filtered_text(void) {
     CHECK(lindera_filtered_text_correct_offset(filtered, 18) == 9);
     /* One past the end is the end. */
     CHECK(lindera_filtered_text_correct_offset(filtered, 100) == 9);
+
+    /* The table corrects every offset the same way. */
+    table = lindera_filtered_text_corrections(filtered);
+    CHECK(table.len > 1);
+    CHECK(table.corrections[0].offset == 0);
+    for (offset = 0; offset <= 18; offset++) {
+        if (i + 1 < table.len && table.corrections[i + 1].offset == offset) {
+            i++;
+        }
+        CHECK(table.corrections[i].start + (offset - table.corrections[i].offset) ==
+              lindera_filtered_text_correct_offset(filtered, offset));
+        CHECK(table.corrections[i].end == table.corrections[i].start);
+    }
+    CHECK(i + 1 == table.len);
     lindera_filtered_text_free(filtered);
     return 0;
 }
@@ -219,6 +236,7 @@ static int test_no_filter(void) {
     lindera_token_filter_free(NULL);
     CHECK(lindera_filtered_text_text(NULL).ptr == NULL);
     CHECK(lindera_filtered_text_correct_offset(NULL, 3) == 0);
+    CHECK(lindera_filtered_text_corrections(NULL).len == 0);
     return 0;
 }
 

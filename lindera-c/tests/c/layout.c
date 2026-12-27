@@ -19,6 +19,15 @@ _Static_assert(sizeof(LinderaStrs) == 16, "LinderaStrs");
 _Static_assert(offsetof(LinderaStrs, ptr) == 0, "LinderaStrs.ptr");
 _Static_assert(offsetof(LinderaStrs, len) == 8, "LinderaStrs.len");
 
+_Static_assert(sizeof(LinderaOffsetCorrection) == 24, "LinderaOffsetCorrection");
+_Static_assert(offsetof(LinderaOffsetCorrection, offset) == 0, "LinderaOffsetCorrection.offset");
+_Static_assert(offsetof(LinderaOffsetCorrection, start) == 8, "LinderaOffsetCorrection.start");
+_Static_assert(offsetof(LinderaOffsetCorrection, end) == 16, "LinderaOffsetCorrection.end");
+
+_Static_assert(sizeof(LinderaOffsetCorrections) == 16, "LinderaOffsetCorrections");
+_Static_assert(offsetof(LinderaOffsetCorrections, corrections) == 0, "LinderaOffsetCorrections.corrections");
+_Static_assert(offsetof(LinderaOffsetCorrections, len) == 8, "LinderaOffsetCorrections.len");
+
 _Static_assert(sizeof(LinderaTokenDependency) == 24, "LinderaTokenDependency");
 _Static_assert(offsetof(LinderaTokenDependency, score) == 0, "LinderaTokenDependency.score");
 _Static_assert(offsetof(LinderaTokenDependency, sentence) == 8, "LinderaTokenDependency.sentence");

@@ -55,8 +55,8 @@ func newTokenizer(first handle) *Tokenizer {
 
 // NewTokenizer makes a tokenizer from a dictionary that is loaded, without
 // a builder. The options are the mode ([WithMode]), a user dictionary
-// ([WithUserDictionary]) and the left-space penalty
-// ([WithSpacePenaltyJSON]). The tokenizer takes what it needs of the
+// ([WithUserDictionary]) and the left-space penalty ([WithSpacePenalty],
+// [WithSpacePenaltyJSON]). The tokenizer takes what it needs of the
 // dictionary and of the user dictionary, which can be closed before it.
 //
 // A tokenizer made this way has no filters; a [TokenizerBuilder] makes one
@@ -75,6 +75,9 @@ func NewTokenizer(dictionary *Dictionary, opts ...TokenizerOption) (*Tokenizer, 
 		if opt != nil {
 			opt.applyTokenizer(&o)
 		}
+	}
+	if o.err != nil {
+		return nil, o.err
 	}
 	var out *C.LinderaTokenizer
 	err := dictionary.use(func(d *C.LinderaDictionary) error {
@@ -327,8 +330,11 @@ func textsArg(texts []string) (array []C.LinderaStr, free func()) {
 		total += len(text)
 	}
 	header := len(texts) * int(unsafe.Sizeof(C.LinderaStr{}))
-	// One byte more, so that a text of no byte at the end has an address.
-	memory := C.malloc(C.size_t(header + total + 1))
+	// The memory is zeroed because pointers are stored in it: the garbage
+	// collector looks at what a pointer replaces, and stops the program when
+	// that is the address of Go memory that was freed (the rules of cgo). One
+	// byte more, so that a text of no byte at the end has an address.
+	memory := C.calloc(1, C.size_t(header+total+1))
 	array = unsafe.Slice((*C.LinderaStr)(memory), len(texts))
 	bytes := unsafe.Slice((*byte)(unsafe.Add(memory, header)), total+1)
 	offset := 0

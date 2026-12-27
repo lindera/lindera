@@ -177,9 +177,12 @@ Each of these methods returns the builder, so that the calls can be chained. Non
 | Method | What it sets |
 | --- | --- |
 | `SetDictionary(uri string)` | The dictionary: a path, or `embedded://<name>`. It is loaded when the tokenizer is built |
+| `SetDictionaryInstance(dictionary *Dictionary)` | A dictionary that is loaded, in place of the one set before |
 | `SetMode(mode Mode)` | The mode. The default is the normal mode |
 | `SetUserDictionary(uri string)` | The user dictionary: the path of a `.csv` or of a `.bin` file. It is loaded when the tokenizer is built |
-| `SetSpacePenaltyJSON(text string)` | The left-space penalty (Korean), as JSON text: `null` or an empty text for the default (the rules the dictionary ships, if any), `false` for no penalty, `true` for the rules of the dictionary, which must ship some, or an object such as `{"rules":[{"pos":["JKS"],"cost":6000}]}` |
+| `SetUserDictionaryInstance(userDictionary *UserDictionary)` | A user dictionary that is loaded, in place of the one set before. It is one that was loaded for the dictionary of the builder |
+| `SetSpacePenalty(penalty any)` | The left-space penalty (Korean): `nil` for the default (the rules the dictionary ships, if any), `false` for no penalty, `true` for the rules of the dictionary, which must ship some, or a value that `encoding/json` encodes as an object such as `{"rules":[{"pos":["JKS"],"cost":6000}]}` |
+| `SetSpacePenaltyJSON(text string)` | The same as JSON text. `null` and an empty text are the default |
 | `SetKeepWhitespace(keep bool)` | Whether whitespace tokens are in the output. Kept whitespace also stays in the lattice, so the other tokens can differ from those of the default output |
 | `SetSkipWhitespace(skip bool)` | Whether whitespace is skipped in the lattice: `true` connects the words on either side directly, as MeCab does; `false` keeps the whitespace as a node of its own, which is still left out of the output. It has no effect while whitespace tokens are kept |
 | `ResetSkipWhitespace()` | Removes that setting, so that the default of the dictionary applies (skipping, except with SudachiDict) |
@@ -187,8 +190,12 @@ Each of these methods returns the builder, so that the calls can be chained. Non
 | `ResetBreakCharacters()` | Removes that setting, so that the default (`・`) applies |
 | `AppendCharacterFilter(kind string, args any)` | Appends a character filter |
 | `AppendTokenFilter(kind string, args any)` | Appends a token filter |
+| `AppendCharacterFilterInstance(filter *CharacterFilter)` | Appends a [character filter](#characterfilter) that was made as an object |
+| `AppendTokenFilterInstance(filter *TokenFilter)` | Appends a [token filter](#tokenfilter) that was made as an object |
 
 `kind` is the name of a filter, and `args` its arguments: `nil` for none, or a Go value that `encoding/json` encodes as a JSON object (a map, or a struct with `json` tags). The filters run in the order they were appended. A name or arguments a filter does not accept are reported when the tokenizer is built. [Text Processing Pipeline](./text_processing_pipeline.md) shows the filters at work, and all of them are listed with their arguments in [Filters](../lindera-analysis/filters.md).
+
+The methods whose names end in `Instance` take an object the program made. The program can close it before the builder and its tokenizers, and pass it to other builders. For no object (`nil`) the error of the builder is of the kind `KindInvalidArgument`, and for a closed one it is `ErrClosed`.
 
 With IPADIC, the break characters and the skipping of whitespace give:
 
@@ -218,7 +225,8 @@ The builder is not changed by `Build` and can build again; the tokenizer does no
 | --- | --- |
 | `WithMode(mode Mode)` | The mode. The default is the normal mode |
 | `WithUserDictionary(userDictionary *UserDictionary)` | A user dictionary. `nil`, which is the default, is none |
-| `WithSpacePenaltyJSON(text string)` | The left-space penalty, in the forms `SetSpacePenaltyJSON` takes. The default is the rules the dictionary ships, if any |
+| `WithSpacePenalty(penalty any)` | The left-space penalty, in the forms `SetSpacePenalty` takes. The default is the rules the dictionary ships, if any |
+| `WithSpacePenaltyJSON(text string)` | The same as JSON text, in the forms `SetSpacePenaltyJSON` takes |
 
 The tokenizer takes what it needs of the dictionary and of the user dictionary, which the program still closes, before or after the tokenizer.
 
@@ -356,6 +364,7 @@ A batch already runs on several threads, so the batches of one tokenizer take tu
 | `ByteStart` | `int` | Where the token starts in the text, in bytes |
 | `ByteEnd` | `int` | Where the token ends in the text (exclusive), in bytes |
 | `Position` | `int` | The position of the token among the tokens, from 0 |
+| `PositionLength` | `int` | The number of positions the token spans: 1, or more for a token that a token filter made of several |
 | `Details` | `[]string` | The details: the fields of the word in the dictionary (the part of speech, the reading and so on) |
 | `WordID` | `uint32` | The ID of the word in the dictionary |
 | `Unknown` | `bool` | Whether the word is not in the dictionary |
@@ -393,3 +402,72 @@ What the token filter `japanese_dependency` writes: the bunsetsu of a token, and
 The `String` method of a `BunsetsuRole` returns the name of the role: `"head"`, `"function"`, `"head_function"` or `"other"`.
 
 The filter takes the path of a model file as its argument: `AppendTokenFilter("japanese_dependency", map[string]any{"model": "/path/to/ipadic.model"})`.
+
+## CharacterFilter
+
+A character filter on its own. See [Filters on Their Own](./text_processing_pipeline.md#filters-on-their-own) for a program that puts the parts together.
+
+| Function or method | What it does |
+| --- | --- |
+| `NewCharacterFilter(kind string, args any) (*CharacterFilter, error)` | Makes a filter from its name and its arguments, which are those `AppendCharacterFilter` takes |
+| `(*CharacterFilter).Apply(text string) (FilteredText, error)` | Applies the filter to a text |
+| `(*CharacterFilter).Close() error` | Frees the filter. It waits for the calls that are using it |
+
+`NewCharacterFilter` fails for a name that is no character filter and for arguments the filter does not take. `Apply` fails with an error of the kind `KindInvalidArgument` for a text that is not UTF-8, and with `ErrClosed` after `Close`.
+
+A filter does not change after it is made. One filter can be used for any number of texts, by several goroutines at the same time, and in several builders.
+
+### FilteredText
+
+What a character filter made of a text. It is a Go value: there is nothing to close, and it does not need the filter.
+
+| Field or method | Type | What it is |
+| --- | --- | --- |
+| `Text` | `string` | The filtered text |
+| `CorrectOffset(offset int)` | `int` | Where an offset of `Text` is in the text before the filter. Both are in bytes, as `ByteStart` and `ByteEnd` of a token are. A negative offset is taken as 0, and one past the end as the end |
+
+```go
+filtered, err := normalize.Apply("㍿の本")
+if err != nil {
+	log.Fatal(err)
+}
+// The end of 株式会社, and that of ㍿.
+end := len("株式会社")
+fmt.Println(filtered.Text, end, filtered.CorrectOffset(end))
+```
+
+This prints `株式会社の本 12 3`: `株式会社` takes the bytes 0 to 12 of the filtered text, and `㍿` the bytes 0 to 3 of the text before it.
+
+## TokenFilter
+
+A token filter on its own. Like a `CharacterFilter`, it does not change after it is made.
+
+| Function or method | What it does |
+| --- | --- |
+| `NewTokenFilter(kind string, args any) (*TokenFilter, error)` | Makes a filter from its name and its arguments, which are those `AppendTokenFilter` takes |
+| `(*TokenFilter).Apply(tokens []Token, dictionary *Dictionary) ([]Token, error)` | Applies the filter to tokens, in the order of the text, and returns the filtered tokens |
+| `(*TokenFilter).Close() error` | Frees the filter. It waits for the calls that are using it |
+
+`NewTokenFilter` fails for a name that is no token filter, for arguments the filter does not take, and for a file that cannot be read, such as the `model` of `japanese_dependency`.
+
+`dictionary` is the dictionary of the tokens: the filter reads its schema, which names the details, and its name, and does not look a word up. The tokens passed in stay as they are, and the ones returned share nothing with them.
+
+The tokens are those of a tokenizer, or tokens the program makes:
+
+```go
+tokens := []lindera.Token{
+	{Surface: "東京", ByteStart: 0, ByteEnd: 6, Position: 0, Details: []string{"名詞", "固有名詞", "地域", "一般"}},
+	{Surface: "は", ByteStart: 6, ByteEnd: 9, Position: 1, Details: []string{"助詞", "係助詞", "*", "*"}},
+}
+tokens, err = stopTags.Apply(tokens, dictionary)
+if err != nil {
+	log.Fatal(err)
+}
+```
+
+With a `japanese_stop_tags` filter of the tag `助詞,係助詞`, this leaves `東京`. For the tokens a program makes:
+
+- A field that is left out is its zero value. A `PositionLength` of 0 is taken as 1.
+- The strings are UTF-8, no number is negative (except `NoHead` as the `Head` of a dependency), and `ByteEnd` is not less than `ByteStart`. The filters carry the offsets as they are, also when they do not fit the surface.
+
+A token that breaks one of these rules, or has a `Role` that is none, fails the call with an error of the kind `KindInvalidArgument`. So does no dictionary (`nil`). A closed filter or a closed dictionary is `ErrClosed`.

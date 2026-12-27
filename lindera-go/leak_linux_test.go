@@ -3,9 +3,12 @@
 package lindera
 
 import (
+	"errors"
+	"fmt"
 	"os"
 	"runtime"
 	"runtime/debug"
+	"slices"
 	"strconv"
 	"strings"
 	"testing"
@@ -165,6 +168,81 @@ func TestModesFreeWhatTheyMake(t *testing.T) {
 	if grown > 8*mebibyte {
 		t.Errorf("the memory grew by %.1f MiB over %d rounds: the modes or the penalties are not freed", float64(grown)/mebibyte, calls)
 	}
+}
+
+// What the filters give is freed, and so is the copy of the tokens a token
+// filter is given, after a success and after a failure.
+func TestFiltersFreeTheirResults(t *testing.T) {
+	dictionary := testLoadedDictionary(t)
+	normalize := newCharacterFilter(t, "unicode_normalize", map[string]any{"kind": "nfkc"})
+	lowercase := newTokenFilter(t, "lowercase", nil)
+	text := strings.Repeat("㍿に住んでいます。すもももももももものうち。", 6)
+	tokens := tokenize(t, testTokenizer(t), text)
+	notTokens := append(slices.Clone(tokens), Token{ByteStart: 2, ByteEnd: 1})
+	for _, c := range []struct {
+		name  string
+		calls int
+		call  func() error
+	}{
+		{"CharacterFilter.Apply", 60000, func() error { _, err := normalize.Apply(text); return err }},
+		{"TokenFilter.Apply", 6000, func() error { _, err := lowercase.Apply(tokens, dictionary); return err }},
+		{"TokenFilter.Apply of tokens that cannot be", 6000, func() error {
+			if _, err := lowercase.Apply(notTokens, dictionary); !errors.Is(err, ErrInvalidArgument) {
+				return fmt.Errorf("err = %v, want an invalid argument", err)
+			}
+			return nil
+		}},
+	} {
+		grown := growth(t, c.calls, func() {
+			if err := c.call(); err != nil {
+				t.Fatal(err)
+			}
+		})
+		t.Logf("%s: the memory grew by %.1f MiB over %d calls", c.name, float64(grown)/mebibyte, c.calls)
+		if grown > 16*mebibyte {
+			t.Errorf("the memory grew by %.1f MiB over %d calls of %s: the results or the tokens are not freed", float64(grown)/mebibyte, c.calls, c.name)
+		}
+	}
+}
+
+// Close frees a filter.
+func TestCloseFreesTheFilters(t *testing.T) {
+	for _, c := range []struct {
+		name string
+		call func() (interface{ Close() error }, error)
+	}{
+		{"character filters", func() (interface{ Close() error }, error) { return largeCharacterFilter() }},
+		{"token filters", func() (interface{ Close() error }, error) { return largeTokenFilter() }},
+	} {
+		const calls = 2000
+		grown := growth(t, calls, func() {
+			filter, err := c.call()
+			if err != nil {
+				t.Fatal(err)
+			}
+			filter.Close()
+		})
+		t.Logf("the memory grew by %.1f MiB over %d %s", float64(grown)/mebibyte, calls, c.name)
+		if grown > 16*mebibyte {
+			t.Errorf("the memory grew by %.1f MiB over %d %s: Close does not free them", float64(grown)/mebibyte, calls, c.name)
+		}
+	}
+}
+
+// largeText is an argument of a filter that takes some memory: a filter has
+// a copy of it.
+var largeText = strings.Repeat("x", 20000)
+
+// largeCharacterFilter makes a character filter of about 20 KiB, which the
+// caller closes, or leaves to the garbage collector.
+func largeCharacterFilter() (*CharacterFilter, error) {
+	return NewCharacterFilter("regex", map[string]any{"pattern": "a+", "replacement": largeText})
+}
+
+// largeTokenFilter makes a token filter of about 20 KiB, as
+// largeCharacterFilter does.
+func largeTokenFilter() (*TokenFilter, error) {
+	return NewTokenFilter("stop_words", map[string]any{"words": []string{largeText}})
 }
 
 // Close frees a user dictionary.

@@ -40,7 +40,7 @@ A `json.RawMessage` is the JSON text it holds, for arguments a program has as te
 
 The methods return the builder, and the builder keeps the first error, which `Build` returns. Arguments that cannot be encoded, or that are no JSON object, are such an error, of the kind `KindInvalidArgument`. A name that is no filter, and arguments a filter does not take, fail when `Build` builds the tokenizer.
 
-A tokenizer made with [`NewTokenizer`](./tokenizer_api.md#a-tokenizer-from-a-dictionary) has no filters; a builder makes one with filters.
+A tokenizer made with [`NewTokenizer`](./tokenizer_api.md#a-tokenizer-from-a-dictionary) has no filters; a builder makes one with filters. A filter can also be made as an object, and applied without a tokenizer: see [Filters on Their Own](#filters-on-their-own).
 
 ## Character Filters
 
@@ -127,3 +127,116 @@ In this pipeline:
 5. `lowercase` normalizes alphabetic characters to lowercase
 
 The code above is an example of the package (`Example_pipeline` in `lindera-go/example_test.go`), which `go test` runs and whose output it compares.
+
+## Filters on Their Own
+
+A `CharacterFilter` and a `TokenFilter` are filters as objects. They can be applied one by one, to look at each step or to put something of your own between two of them, and the same objects can be appended to a builder.
+
+```go
+dictionary, err := lindera.LoadDictionary("embedded://ipadic")
+if err != nil {
+	log.Fatal(err)
+}
+defer dictionary.Close()
+
+normalize, err := lindera.NewCharacterFilter("unicode_normalize", map[string]any{"kind": "nfkc"})
+if err != nil {
+	log.Fatal(err)
+}
+defer normalize.Close()
+baseForm, err := lindera.NewTokenFilter("japanese_base_form", nil)
+if err != nil {
+	log.Fatal(err)
+}
+defer baseForm.Close()
+stopTags, err := lindera.NewTokenFilter("japanese_stop_tags", map[string]any{
+	"tags": []string{"助詞,連体化", "助詞,格助詞,一般", "助動詞", "記号,句点"},
+})
+if err != nil {
+	log.Fatal(err)
+}
+defer stopTags.Close()
+```
+
+A name that is no filter, and arguments the filter does not take, fail here, and not when a tokenizer is built.
+
+```go
+// The character filter runs on the text, a tokenizer without filters
+// splits it, and the token filters run on the tokens.
+text := "㍿リンデラの本を読んだ。"
+filtered, err := normalize.Apply(text)
+if err != nil {
+	log.Fatal(err)
+}
+tokenizer, err := lindera.NewTokenizer(dictionary)
+if err != nil {
+	log.Fatal(err)
+}
+defer tokenizer.Close()
+tokens, err := tokenizer.Tokenize(filtered.Text)
+if err != nil {
+	log.Fatal(err)
+}
+for _, filter := range []*lindera.TokenFilter{baseForm, stopTags} {
+	tokens, err = filter.Apply(tokens, dictionary)
+	if err != nil {
+		log.Fatal(err)
+	}
+}
+// The offsets of the tokens are those of the filtered text.
+for _, token := range tokens {
+	start, end := filtered.CorrectOffset(token.ByteStart), filtered.CorrectOffset(token.ByteEnd)
+	fmt.Printf("%s\t%d-%d\t%s\n", token.Surface, start, end, text[start:end])
+}
+```
+
+Expected output:
+
+```text
+株式会社	0-3	㍿
+リンデラ	3-15	リンデラ
+本	18-21	本
+読む	24-30	読ん
+```
+
+The offsets of the tokens are those of the filtered text, where `㍿` has become `株式会社`. `CorrectOffset` gives the offset in the text before the filter. Correct the offsets after the token filters, and, with several character filters, by the text of the last one first.
+
+`TokenFilter.Apply` takes the dictionary of the tokens, because the filters read its schema, which names the details. It returns new tokens, and leaves the ones it was given as they are.
+
+The same objects in a tokenizer:
+
+```go
+// The tokenizer corrects the offsets itself.
+analyzer, err := lindera.NewTokenizerBuilder().
+	SetDictionaryInstance(dictionary).
+	AppendCharacterFilterInstance(normalize).
+	AppendTokenFilterInstance(baseForm).
+	AppendTokenFilterInstance(stopTags).
+	Build()
+if err != nil {
+	log.Fatal(err)
+}
+defer analyzer.Close()
+tokens, err = analyzer.Tokenize(text)
+if err != nil {
+	log.Fatal(err)
+}
+for _, token := range tokens {
+	fmt.Printf("%s\t%d-%d\n", token.Surface, token.ByteStart, token.ByteEnd)
+}
+```
+
+Expected output:
+
+```text
+株式会社	0-3
+リンデラ	3-15
+本	18-21
+読む	24-30
+```
+
+`AppendCharacterFilterInstance` and `AppendTokenFilterInstance` append the objects next to filters given by their names. The tokenizer applies all of them in the order they were appended and corrects the offsets, so it gives the same tokens.
+
+One filter can be used any number of times, by several goroutines at the same time, and in several builders. The builder and its tokenizers do not need the filters and the dictionary afterwards, which can be closed before them.
+
+The code above is an example of the package (`Example_filters` in `lindera-go/example_test.go`), which `go test` runs and whose output it compares.

@@ -10,7 +10,7 @@ Lindera Go は、Lindera 形態素解析エンジンの Go バインディング
 - **多言語対応**: 日本語（IPADIC、IPADIC NEologd、UniDic、JUMAN、SudachiDict）、韓国語（ko-dic）、中国語（CC-CEDICT、Jieba）のテキストをトークナイズ
 - **モードとユーザー辞書**: normal モードと、ペナルティ付きの decompose モード。辞書の語に、プログラムが語を足せる
 - **N-best と一括のトークナイズ**: テキストの上位 N 個のトークナイズと、複数のテキストを 1 回の呼び出しでライブラリのスレッドに任せるトークナイズ
-- **テキスト処理パイプライン**: 文字フィルタとトークンフィルタを組み合わせる。引数は Go の値で渡す
+- **テキスト処理パイプライン**: 文字フィルタとトークンフィルタを組み合わせる。引数は Go の値で渡す。単独でも適用できる
 - **辞書管理**: 辞書とユーザー辞書をソースファイルからビルドし、辞書のメタデータとスキーマを読む
 - **学習**: アノテーション付きコーパスから辞書を学習する。設定は `lindera dictionary train` と同じ。係り受けのモデルの区切りと解析器も学習する
 - **係り受け解析**: トークンフィルタ `japanese_dependency` が、各トークンの文節と係り先を書き込む
@@ -26,11 +26,11 @@ Lindera Go は、Lindera 形態素解析エンジンの Go バインディング
 
 ### オブジェクトの寿命
 
-`Dictionary`、`UserDictionary`、`Tokenizer`、`TokenizerBuilder` はライブラリのメモリを持ち、`Close` で解放します。どこからも参照されなくなったものは、ガベージコレクターが見つけたときに解放されますが、数多く作るプログラムは、使い終えたものを閉じます。`Close` の後の呼び出しは `ErrClosed` で失敗し、2 回目の `Close` は何もしません。
+`Dictionary`、`UserDictionary`、`Tokenizer`、`TokenizerBuilder`、`CharacterFilter`、`TokenFilter` はライブラリのメモリを持ち、`Close` で解放します。どこからも参照されなくなったものは、ガベージコレクターが見つけたときに解放されますが、数多く作るプログラムは、使い終えたものを閉じます。`Close` の後の呼び出しは `ErrClosed` で失敗し、2 回目の `Close` は何もしません。
 
 `Metadata` と `Schema` が持つメモリは小さく、`Close` はありません。どこからも参照されなくなったときに解放されます。
 
-結果のトークンは Go の値です。トークンの文字列は、結果のバイト列の 1 つのコピーの一部なので、文字列を 1 つ持ち続けると、そのテキストのバイト列が残ります。`strings.Clone` で、単独の文字列にできます。
+結果のトークンと、文字フィルタの結果の `FilteredText` は、Go の値です。トークンの文字列は、結果のバイト列の 1 つのコピーの一部なので、文字列を 1 つ持ち続けると、そのテキストのバイト列が残ります。`strings.Clone` で、単独の文字列にできます。
 
 ### エラー
 
@@ -71,7 +71,7 @@ if errors.As(err, &e) {
 
 複数のテキストを 1 回の呼び出しでトークナイズするメソッド（`TokenizeBatch` など）は、ライブラリのスレッドで処理します。そのため、1 つのトークナイザーの一括の呼び出しは、1 つずつ順に進みます。
 
-1 つの `Dictionary`、1 つの `UserDictionary`、1 つの `Schema` は、複数の goroutine から同時に使えます。`TokenizerBuilder` と `Metadata` は中身を変えるものなので、一度に 1 つの goroutine から使います。
+`Dictionary`、`UserDictionary`、`Schema`、`CharacterFilter`、`TokenFilter` は、どれも 1 つを複数の goroutine から同時に使えます。`TokenizerBuilder` と `Metadata` は中身を変えるものなので、一度に 1 つの goroutine から使います。
 
 ### バージョン
 
