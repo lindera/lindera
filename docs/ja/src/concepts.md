@@ -7,3 +7,4 @@
 - [トークナイズ](./concepts/tokenization.md) - トークナイズモードとN-Best解析。
 - [ユーザー辞書](./concepts/user_dictionary.md) - ユーザー辞書によるカスタム単語の追加。
 - [フィルタ](./concepts/filters.md) - 文字フィルタによるテキスト前処理とトークンフィルタによるトークン後処理。
+- [各言語のフィルタ](./concepts/filters_in_each_language.md) - フィルタとその部品の、Rustと各バインディングでの名前。

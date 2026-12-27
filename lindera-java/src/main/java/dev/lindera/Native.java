@@ -52,6 +52,25 @@ final class Native {
 
   static native String dictionaryEncoding(long handle);
 
+  /** A character filter, with its arguments as a JSON object (empty for none). */
+  static native long characterFilterNew(byte[] kind, byte[] args);
+
+  static native void characterFilterFree(long handle);
+
+  /** What a character filter makes of a text, packed ({@link TokenReader#filteredText}). */
+  static native byte[] characterFilterApply(long handle, byte[] text);
+
+  /** A token filter, with its arguments as a JSON object (empty for none). */
+  static native long tokenFilterNew(byte[] kind, byte[] args);
+
+  static native void tokenFilterFree(long handle);
+
+  /**
+   * The tokens a token filter makes of tokens ({@link TokenWriter}) and their dictionary, packed
+   * ({@link TokenReader}).
+   */
+  static native byte[] tokenFilterApply(long handle, byte[] tokens, long dictionary);
+
   /** A builder with the default settings. */
   static native long builderNew();
 
@@ -61,6 +80,9 @@ final class Native {
   static native void builderFree(long handle);
 
   static native void builderSetDictionary(long handle, byte[] uri);
+
+  /** A dictionary that is loaded, which the builder shares. */
+  static native void builderSetDictionaryInstance(long handle, long dictionary);
 
   static native void builderSetKeepWhitespace(long handle, boolean keep);
 
@@ -78,8 +100,14 @@ final class Native {
   /** A character filter, with its arguments as a JSON object (empty for none). */
   static native void builderAppendCharacterFilter(long handle, byte[] kind, byte[] args);
 
+  /** A character filter that is an object, of which the builder takes a copy. */
+  static native void builderAppendCharacterFilterInstance(long handle, long filter);
+
   /** A token filter, with its arguments as a JSON object (empty for none). */
   static native void builderAppendTokenFilter(long handle, byte[] kind, byte[] args);
+
+  /** A token filter that is an object, of which the builder takes a copy. */
+  static native void builderAppendTokenFilterInstance(long handle, long filter);
 
   /** A tokenizer with the settings of a builder. */
   static native long builderBuild(long handle);
@@ -241,6 +269,9 @@ final class Native {
   static native void builderSetMode(long handle, int[] mode);
 
   static native void builderSetUserDictionary(long handle, byte[] uri);
+
+  /** A user dictionary that is loaded, which the builder copies. */
+  static native void builderSetUserDictionaryInstance(long handle, long userDictionary);
 
   /** A tokenizer of a dictionary, a mode, a user dictionary (0 for none) and a space penalty. */
   static native long tokenizerNew(

@@ -3,7 +3,7 @@
 Lindera Java は、Lindera 形態素解析エンジンの Java バインディングです。Maven Central のアーティファクト `dev.lindera:lindera` のパッケージ `dev.lindera` が、自前のネイティブライブラリを通して JNI で Lindera を呼び出します。Java、Kotlin などの JVM の言語から使えます。
 
 > [!NOTE]
-> このバインディングは実験的です。C の API と同じことができます。トークナイズ（ビルダーか読み込んだ辞書から、モード、ユーザー辞書、文字フィルター、トークンフィルターを使って。表層だけ、上位 N 個、複数のテキストを 1 回の呼び出しで、という形もあります）、辞書のメタデータとスキーマの読み書き、辞書のビルド、コーパスからの辞書の学習、係り受けのモデルの学習です。jar は、7.4.0 から Maven Central にあります。
+> このバインディングは実験的です。C の API と同じことができます。トークナイズ（ビルダーか読み込んだ辞書から、モード、ユーザー辞書、文字フィルター、トークンフィルターを使って。フィルターは単独でも適用できます。表層だけ、上位 N 個、複数のテキストを 1 回の呼び出しで、という形もあります）、辞書のメタデータとスキーマの読み書き、辞書のビルド、コーパスからの辞書の学習、係り受けのモデルの学習です。jar は、7.4.0 から Maven Central にあります。
 
 ## jar とネイティブライブラリ
 
@@ -23,9 +23,9 @@ Java 24 以降の JVM は、ネイティブアクセスを有効にしていな�
 
 ### 寿命
 
-`Tokenizer`、`TokenizerBuilder`、`Dictionary` はネイティブライブラリのメモリを持ち、`close` がそれを解放します。`AutoCloseable` なので、リソース付きの `try`（Kotlin では `use`）で閉じられます。閉じなかったものは、ガベージコレクターが到達できないと見つけたときに `Cleaner` が解放しますが、ガベージコレクターにはライブラリのメモリが見えないので、たくさん作るプログラムは閉じてください。`close` の後の呼び出しは `IllegalStateException` を投げ、2 回目の `close` は何もしません。
+`Tokenizer`、`TokenizerBuilder`、`CharacterFilter`、`TokenFilter`、`Dictionary`、`UserDictionary` はネイティブライブラリのメモリを持ち、`close` がそれを解放します。`AutoCloseable` なので、リソース付きの `try`（Kotlin では `use`）で閉じられます。閉じなかったものは、ガベージコレクターが到達できないと見つけたときに `Cleaner` が解放しますが、ガベージコレクターにはライブラリのメモリが見えないので、たくさん作るプログラムは閉じてください。`close` の後の呼び出しは `IllegalStateException` を投げ、2 回目の `close` は何もしません。
 
-結果のトークンは Java の値です。ライブラリの結果は `tokenize` が戻る前に解放されます。トークンの詳細（`details()`）は、最初に読まれたときに文字列になります。それまでのあいだ、トークンはそのテキストのトークンのバイト列を持ちます。このバイト列は、1 回の呼び出しのトークンで共有します。
+結果のトークンは Java の値です。文字フィルターが返す `FilteredText` も同じです。ライブラリの結果は `tokenize` が戻る前に解放されます。トークンの詳細（`details()`）は、最初に読まれたときに文字列になります。それまでのあいだ、トークンはそのテキストのトークンのバイト列を持ちます。このバイト列は、1 回の呼び出しのトークンで共有します。
 
 ### 位置
 
@@ -39,7 +39,7 @@ Java 24 以降の JVM は、ネイティブアクセスを有効にしていな�
 
 複数のテキストを 1 回でトークナイズするメソッド（`tokenizeBatch` など）は、ライブラリのスレッドで動きます。動くのは、そのスレッドを持つライブラリの最初のトークナイザーなので、1 つのトークナイザーの一括の処理は順番に動きます。
 
-複数のスレッドが 1 つの `Dictionary` と 1 つの `UserDictionary` を同時に使え、1 つの `TokenizerBuilder` を共有できます。ビルダーの呼び出しは順番に動きます。`Mode`、`Penalty`、設定の型は値で、ライブラリのものを持ちません。
+複数のスレッドが 1 つの `Dictionary`、`UserDictionary`、`CharacterFilter`、`TokenFilter` を同時に使え、1 つの `TokenizerBuilder` を共有できます。ビルダーの呼び出しは順番に動きます。`Mode`、`Penalty`、設定の型は値で、ライブラリのものを持ちません。
 
 ### 版と feature
 
@@ -70,7 +70,7 @@ System.out.println(Lindera.hasFeature("train"));
 | `PANIC` | ライブラリが panic した（ライブラリの不具合） |
 | `INCOMPATIBLE_LIBRARY` | 読み込んだライブラリが Java のライブラリのものではない |
 
-ライブラリを呼ぶ前に Java で分かることは、Java の例外を投げます。null の引数は `NullPointerException`、対になっていないサロゲートを含む文字列（UTF-8 にできない）は `IllegalArgumentException`、閉じたオブジェクトは `IllegalStateException` です。
+ライブラリを呼ぶ前に Java で分かることは、Java の例外を投げます。null の引数は `NullPointerException`、対になっていないサロゲートを含む文字列（UTF-8 にできない）と、JSON にできない引数の値は `IllegalArgumentException`、閉じたオブジェクトは `IllegalStateException` です。
 
 ### null
 

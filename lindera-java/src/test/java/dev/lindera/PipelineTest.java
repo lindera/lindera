@@ -2,7 +2,9 @@ package dev.lindera;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
+import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.stream.Collectors;
 import org.junit.jupiter.api.Test;
 
@@ -38,6 +40,86 @@ class PipelineTest {
                 .appendTokenFilter("japanese_stop_tags", "{\"tags\": [\"助詞,係助詞\", \"助動詞\"]}");
         Tokenizer tokenizer = builder.build()) {
       assertEquals("東京 / 晴れ", surfaces(tokenizer, "東京は晴れです"));
+    }
+  }
+
+  @Test
+  void theArgumentsAsValues() {
+    try (TokenizerBuilder builder =
+            TestSupport.ipadicBuilder()
+                .appendTokenFilter("japanese_stop_tags", Map.of("tags", List.of("助詞,係助詞", "助動詞")));
+        Tokenizer tokenizer = builder.build()) {
+      assertEquals("東京 / 晴れ", surfaces(tokenizer, "東京は晴れです"));
+    }
+  }
+
+  @Test
+  void filtersOnTheirOwn() {
+    List<String> lines = new ArrayList<>();
+    String text = "㍿リンデラの本を読んだ。";
+    try (Dictionary dictionary = Dictionary.load("embedded://ipadic");
+        Tokenizer tokenizer = Tokenizer.create(dictionary);
+        CharacterFilter normalize =
+            CharacterFilter.create("unicode_normalize", Map.of("kind", "nfkc"));
+        TokenFilter baseForm = TokenFilter.create("japanese_base_form");
+        TokenFilter stopTags =
+            TokenFilter.create(
+                "japanese_stop_tags",
+                Map.of("tags", List.of("助詞,連体化", "助詞,格助詞,一般", "助動詞", "記号,句点")))) {
+      // The character filter runs on the text, a tokenizer without
+      // filters splits it, and the token filters run on the tokens.
+      FilteredText filtered = normalize.apply(text);
+      List<Token> tokens = tokenizer.tokenize(filtered.text());
+      tokens = baseForm.apply(tokens, dictionary);
+      tokens = stopTags.apply(tokens, dictionary);
+
+      // The offsets of the tokens are those of the filtered text.
+      for (Token token : tokens) {
+        int start = filtered.correctOffset(token.start());
+        int end = filtered.correctEndOffset(token.end());
+        lines.add(token.surface() + "\t" + start + "-" + end + "\t" + text.substring(start, end));
+      }
+      assertEquals(List.of("株式会社\t0-1\t㍿", "リンデラ\t1-5\tリンデラ", "本\t6-7\t本", "読む\t8-10\t読ん"), lines);
+
+      // The tokenizer corrects the offsets itself.
+      lines.clear();
+      try (TokenizerBuilder builder =
+              new TokenizerBuilder()
+                  .setDictionary(dictionary)
+                  .appendCharacterFilter(normalize)
+                  .appendTokenFilter(baseForm)
+                  .appendTokenFilter(stopTags);
+          Tokenizer analyzer = builder.build()) {
+        for (Token token : analyzer.tokenize(text)) {
+          lines.add(token.surface() + "\t" + token.start() + "-" + token.end());
+        }
+      }
+      assertEquals(List.of("株式会社\t0-1", "リンデラ\t1-5", "本\t6-7", "読む\t8-10"), lines);
+    }
+  }
+
+  /** The examples of CharacterFilter and TokenFilter of the Tokenizer API page. */
+  @Test
+  void theFiltersOfTheApiPage() {
+    try (Dictionary dictionary = Dictionary.load("embedded://ipadic");
+        CharacterFilter normalize =
+            CharacterFilter.create("unicode_normalize", Map.of("kind", "nfkc"));
+        TokenFilter stopTags =
+            TokenFilter.create("japanese_stop_tags", Map.of("tags", List.of("助詞,係助詞")))) {
+      FilteredText filtered = normalize.apply("㍿の本");
+      // The end of 株式会社, and that of ㍿.
+      int end = "株式会社".length();
+      assertEquals(
+          "株式会社の本 4 1", filtered.text() + " " + end + " " + filtered.correctEndOffset(end));
+      assertEquals(0, filtered.correctOffset(2));
+      assertEquals(1, filtered.correctEndOffset(2));
+
+      List<Token> tokens =
+          List.of(
+              Token.builder("東京", 0, 2, 0).details(List.of("名詞", "固有名詞", "地域", "一般")).build(),
+              Token.builder("は", 2, 3, 1).details(List.of("助詞", "係助詞", "*", "*")).build());
+      assertEquals(
+          List.of("東京"), stopTags.apply(tokens, dictionary).stream().map(Token::surface).toList());
     }
   }
 

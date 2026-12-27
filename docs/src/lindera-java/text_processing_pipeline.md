@@ -19,10 +19,10 @@ Input Text
 
 | Method of `TokenizerBuilder` | What it does |
 | --- | --- |
-| `appendCharacterFilter(String kind)`, `appendCharacterFilter(String kind, String argsJson)` | Appends a character filter |
-| `appendTokenFilter(String kind)`, `appendTokenFilter(String kind, String argsJson)` | Appends a token filter |
+| `appendCharacterFilter(String kind)`, `appendCharacterFilter(String kind, String argsJson)`, `appendCharacterFilter(String kind, Map<String, ?> args)` | Appends a character filter |
+| `appendTokenFilter(String kind)`, `appendTokenFilter(String kind, String argsJson)`, `appendTokenFilter(String kind, Map<String, ?> args)` | Appends a token filter |
 
-`kind` is the name of the filter, and `argsJson` its arguments as a JSON object:
+`kind` is the name of the filter. Its arguments are a JSON object as text:
 
 ```java
 try (TokenizerBuilder builder = new TokenizerBuilder()
@@ -44,9 +44,17 @@ A text block of Java writes the JSON without escaping its quotes:
     """)
 ```
 
-The jar takes JSON text, so that it needs no library of JSON; a program that has its arguments as values makes them JSON with the library it uses (Jackson, Gson). JSON that is not valid, or not an object, is a `LinderaException` of the kind `INVALID_ARGUMENT`, at once. A name that is no filter, and arguments a filter does not take, fail when `build` builds the tokenizer.
+They can also be a map of values:
 
-A tokenizer made with [`Tokenizer.create`](./tokenizer_api.md#a-tokenizer-from-a-dictionary) has no filters; a builder makes one with filters.
+```java
+.appendTokenFilter("japanese_stop_tags", Map.of("tags", List.of("助詞,係助詞", "助動詞")))
+```
+
+A value is a string, a number, a boolean, null, or a list, an array or a map of these. The jar writes them as JSON itself, and needs no library of JSON. A value of another type, such as an object of a class of the program, is an `IllegalArgumentException`: make it JSON with the library the program uses (Jackson, Gson), and pass the text.
+
+JSON that is not valid, or not an object, is a `LinderaException` of the kind `INVALID_ARGUMENT`, at once. A name that is no filter, and arguments a filter does not take, fail when `build` builds the tokenizer.
+
+A tokenizer made with [`Tokenizer.create`](./tokenizer_api.md#a-tokenizer-from-a-dictionary) has no filters; a builder makes one with filters. A filter can also be made as an object, and applied without a tokenizer: see [Filters on Their Own](#filters-on-their-own).
 
 ## Character Filters
 
@@ -131,3 +139,80 @@ In this pipeline:
 5. `lowercase` normalizes alphabetic characters to lowercase
 
 The code above is a test of the jar (`theCompletePipeline` in `lindera-java/src/test/java/dev/lindera/PipelineTest.java`), which checks its output; the filters of the tables are checked by the same test class.
+
+## Filters on Their Own
+
+A `CharacterFilter` and a `TokenFilter` are filters as objects. They can be applied one by one, to look at each step or to put something of your own between two of them, and the same objects can be appended to a builder.
+
+```java
+String text = "㍿リンデラの本を読んだ。";
+try (Dictionary dictionary = Dictionary.load("embedded://ipadic");
+    Tokenizer tokenizer = Tokenizer.create(dictionary);
+    CharacterFilter normalize =
+        CharacterFilter.create("unicode_normalize", Map.of("kind", "nfkc"));
+    TokenFilter baseForm = TokenFilter.create("japanese_base_form");
+    TokenFilter stopTags = TokenFilter.create(
+        "japanese_stop_tags",
+        Map.of("tags", List.of("助詞,連体化", "助詞,格助詞,一般", "助動詞", "記号,句点")))) {
+  // The character filter runs on the text, a tokenizer without
+  // filters splits it, and the token filters run on the tokens.
+  FilteredText filtered = normalize.apply(text);
+  List<Token> tokens = tokenizer.tokenize(filtered.text());
+  tokens = baseForm.apply(tokens, dictionary);
+  tokens = stopTags.apply(tokens, dictionary);
+
+  // The offsets of the tokens are those of the filtered text.
+  for (Token token : tokens) {
+    int start = filtered.correctOffset(token.start());
+    int end = filtered.correctEndOffset(token.end());
+    System.out.println(
+        token.surface() + "\t" + start + "-" + end + "\t" + text.substring(start, end));
+  }
+}
+```
+
+Expected output:
+
+```text
+株式会社	0-1	㍿
+リンデラ	1-5	リンデラ
+本	6-7	本
+読む	8-10	読ん
+```
+
+A name that is no filter, and arguments the filter does not take, fail when the filter is made, and not when a tokenizer is built.
+
+The offsets of the tokens are those of the filtered text, where `㍿` has become `株式会社`. `correctOffset` gives where a token starts in the text before the filter, and `correctEndOffset` where it ends. Correct the offsets after the token filters, and, with several character filters, by the text of the last one first.
+
+`TokenFilter.apply` takes the dictionary of the tokens, because the filters read its schema, which names the details. It returns new tokens, and leaves the ones it was given as they are.
+
+The same objects in a tokenizer:
+
+```java
+// The tokenizer corrects the offsets itself.
+try (TokenizerBuilder builder = new TokenizerBuilder()
+        .setDictionary(dictionary)
+        .appendCharacterFilter(normalize)
+        .appendTokenFilter(baseForm)
+        .appendTokenFilter(stopTags);
+    Tokenizer analyzer = builder.build()) {
+  for (Token token : analyzer.tokenize(text)) {
+    System.out.println(token.surface() + "\t" + token.start() + "-" + token.end());
+  }
+}
+```
+
+Expected output:
+
+```text
+株式会社	0-1
+リンデラ	1-5
+本	6-7
+読む	8-10
+```
+
+The builder takes the objects next to filters given by their names. The tokenizer applies all of them in the order they were appended and corrects the offsets, so it gives the same tokens.
+
+One filter can be used any number of times, by several threads at the same time, and in several builders. The builder and its tokenizers do not need the filters and the dictionary afterwards, which can be closed before them.
+
+The code above is a test of the jar (`filtersOnTheirOwn` in `PipelineTest.java`), which checks its output. [Filters in Each Language](../concepts/filters_in_each_language.md) has the names of the other languages.

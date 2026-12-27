@@ -18,6 +18,7 @@ This guide lists what v7.5.0 changes for existing code and configurations. v7.5 
 | **`Token` of Go has the field `PositionLength`** | Go code that writes a `Token` without the names of the fields, or that compares whole tokens with ones it made | Name the fields (`lindera.Token{Surface: "東京"}`), and set the new one, which is 1 for most tokens |
 | **`Token` of .NET has the property `PositionLength`** | .NET code that writes whole tokens, for example as JSON, where only the known properties are allowed, or that compares what it wrote | Expect the property, or leave it out |
 | **`AppendCharacterFilter` and `AppendTokenFilter` of .NET also take the arguments as values** | F# code, and C# code that is compiled as C# 12 or older, that passes the literal `null` as the arguments | Leave the argument out |
+| **Methods of `TokenizerBuilder` of Java have more overloads** | Java and Kotlin code that refers to `setDictionary`, `setUserDictionary` or a method that appends a filter without a call (`builder::setDictionary`), where nothing else gives the type of the argument | Write a lambda with the type of its argument |
 | **A list of filters without a value takes the filters a program appends** | A program that reads a configuration file with `character_filters:` or `token_filters:` and nothing after it, and appends filters to that builder by name | Remove the calls that append the filters, if the tokens are to stay as they were |
 
 ## Python
@@ -164,6 +165,18 @@ See [Filters on Their Own](./lindera-go/text_processing_pipeline.md#filters-on-t
 The package calls new functions of the C API. A program that uses a library of its own (`LINDERA_LIBRARY_FILE`) needs the library of v7.5, as every version of the package needs a library that is not older.
 
 See [Filters on Their Own](./lindera-dotnet/text_processing_pipeline.md#filters-on-their-own) for the new objects.
+
+## Java
+
+`setDictionary` and `setUserDictionary` of `TokenizerBuilder` also take a dictionary that is loaded, and `appendCharacterFilter` and `appendTokenFilter` a filter as an object, or its arguments as a map of values ([#1698](https://github.com/lindera/lindera/issues/1698)). The calls of these methods work as before. A reference to one of them does not compile any more where the compiler took the type of the argument from the method, such as `val set = builder::setDictionary` in Kotlin, or `builder::setDictionary` as an argument of a generic method in Java: there are two methods of that name now. Write a lambda that gives the type:
+
+```java
+Consumer<String> set = uri -> builder.setDictionary(uri);
+```
+
+A reference that is given to a type such as `Function<String, TokenizerBuilder>` compiles as before.
+
+See [Filters on Their Own](./lindera-java/text_processing_pipeline.md#filters-on-their-own) for the new objects. They are in the library for Android too.
 
 ## A list of filters without a value
 

@@ -141,7 +141,7 @@ for (Token t : tokenizer.tokenize(text)) {
 
 ## Filters
 
-Character filters and token filters are appended to the builder, by name, with their arguments as a JSON object, or without arguments:
+Character filters and token filters are appended to the builder, by name, with their arguments as a JSON object or as a map of values, or without arguments:
 
 ```java
 try (TokenizerBuilder builder = new TokenizerBuilder()

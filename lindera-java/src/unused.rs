@@ -8,7 +8,7 @@ use std::fs;
 use std::path::Path;
 
 /// The functions the layer does not call, by their file, and why.
-const UNUSED: [(&str, &str, &str); 42] = [
+const UNUSED: [(&str, &str, &str); 33] = [
     (
         "argument.rs",
         "argument_too_deep_message",
@@ -57,15 +57,19 @@ const UNUSED: [(&str, &str, &str); 42] = [
     ("error.rs", "runtime", "as validation"),
     (
         "filter.rs",
-        "apply",
-        "for the filters on their own, which Java does not have yet (#1698)",
+        "correct_offset",
+        "the layer gives Java the table of the corrections, in UTF-16",
     ),
-    ("filter.rs", "instance", "as apply"),
-    ("filter.rs", "correct_offset", "as apply"),
-    ("filter.rs", "corrections", "as apply"),
-    ("filter.rs", "from_dependency_model", "as apply"),
-    ("filter.rs", "apply_with", "as apply"),
-    ("filter.rs", "apply_utf16", "as apply"),
+    (
+        "filter.rs",
+        "from_dependency_model",
+        "as append_dependency_filter",
+    ),
+    (
+        "filter.rs",
+        "apply_with",
+        "the offsets of the tokens of Java are in UTF-16, which apply_utf16 takes",
+    ),
     (
         "schema.rs",
         "default_dictionary_fields",
@@ -90,39 +94,14 @@ const UNUSED: [(&str, &str, &str); 42] = [
     (
         "token.rs",
         "parse_role",
-        "for the tokens a program makes, which only the filters on their own take (#1698)",
+        "for bindings whose roles are names; Java gives the ordinal of its enum",
     ),
     (
         "token.rs",
         "from_dependency",
-        "the layer packs the tokens of lindera, and makes no views",
+        "the layer packs the tokens of lindera, and makes views of the tokens of Java alone",
     ),
     ("token.rs", "from_token", "as from_dependency"),
-    (
-        "token.rs",
-        "from_strings",
-        "for views that do not come from a token (the tests of other bindings); the layer packs the tokens of lindera",
-    ),
-    (
-        "tokenizer.rs",
-        "set_dictionary_instance",
-        "for a builder that takes a loaded dictionary, which that of Java does not yet (#1698)",
-    ),
-    (
-        "tokenizer.rs",
-        "set_user_dictionary_instance",
-        "as set_dictionary_instance",
-    ),
-    (
-        "tokenizer.rs",
-        "append_character_filter_instance",
-        "as apply",
-    ),
-    (
-        "tokenizer.rs",
-        "append_token_filter_instance",
-        "for filters made in the language (Python); Java names a filter of the library",
-    ),
     (
         "tokenizer.rs",
         "append_dependency_filter",
@@ -131,7 +110,7 @@ const UNUSED: [(&str, &str, &str); 42] = [
     (
         "tokenizer.rs",
         "build_with_dictionaries",
-        "for a builder with dictionaries that are loaded (WebAssembly); Tokenizer.create covers it",
+        "for a builder that is given the dictionaries when it builds (WebAssembly); set_dictionary_instance covers it",
     ),
     (
         "tokenizer.rs",

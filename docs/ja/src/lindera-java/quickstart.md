@@ -141,7 +141,7 @@ for (Token t : tokenizer.tokenize(text)) {
 
 ## フィルター
 
-文字フィルターとトークンフィルターは、名前と、JSON のオブジェクトの引数で（引数なしでも）ビルダーに足します。
+文字フィルターとトークンフィルターは、名前と引数でビルダーに足します。引数は JSON のオブジェクトか値の `Map` で渡し、要らなければ省けます。
 
 ```java
 try (TokenizerBuilder builder = new TokenizerBuilder()

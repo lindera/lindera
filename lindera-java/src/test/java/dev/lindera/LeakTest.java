@@ -1,10 +1,15 @@
 package dev.lindera;
 
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.List;
+import java.util.Map;
+import java.util.stream.Collectors;
+import java.util.stream.IntStream;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.condition.EnabledOnOs;
 import org.junit.jupiter.api.condition.OS;
@@ -75,7 +80,7 @@ class LeakTest {
   void theResultsOfTheOtherFormsAreFreed() throws Exception {
     try (Tokenizer tokenizer = TestSupport.ipadicTokenizer()) {
       String text = "すもももももももものうち。".repeat(6);
-      java.util.List<String> texts = java.util.List.of(text, text, text, text);
+      List<String> texts = List.of(text, text, text, text);
       BatchOptions one = BatchOptions.builder().maxThreads(1).build();
       long grown =
           growth(
@@ -91,6 +96,50 @@ class LeakTest {
           grown < 32 * MEBIBYTE,
           "the memory grew by " + grown / MEBIBYTE + " MiB over 3000 rounds of the other forms");
     }
+  }
+
+  /**
+   * The filters take a table of 1,000 words each, some 100 KiB, and the texts and the tokens they
+   * are applied to are long: what is not freed shows within 1000 rounds.
+   */
+  @Test
+  void theFiltersAndWhatTheyGiveAreFreed() throws Exception {
+    Map<String, String> words =
+        IntStream.range(0, 1000).boxed().collect(Collectors.toMap(i -> "単語" + i, i -> "ことば" + i));
+    Map<String, Object> args = Map.of("mapping", words);
+    String text = "東京都に住んでいます。すもももももももものうち。".repeat(60);
+    try (Dictionary dictionary = Dictionary.load("embedded://ipadic");
+        Tokenizer tokenizer = Tokenizer.create(dictionary)) {
+      List<Token> tokens = tokenizer.tokenize(text);
+      long grown =
+          growth(
+              1000,
+              () -> {
+                try (CharacterFilter characterFilter = CharacterFilter.create("mapping", args);
+                    TokenFilter tokenFilter = TokenFilter.create("mapping", args);
+                    TokenizerBuilder builder =
+                        new TokenizerBuilder()
+                            .setDictionary(dictionary)
+                            .appendCharacterFilter(characterFilter)
+                            .appendTokenFilter(tokenFilter);
+                    Tokenizer filtered = builder.build()) {
+                  filtered.tokenize("単語1");
+                  characterFilter.apply(text);
+                  tokenFilter.apply(tokens, dictionary);
+                  assertThrows(
+                      LinderaException.class,
+                      () -> tokenFilter.apply(List.of(wrongToken()), dictionary));
+                }
+              });
+      assertTrue(
+          grown < 64 * MEBIBYTE,
+          "the memory grew by " + grown / MEBIBYTE + " MiB over 1000 pairs of filters");
+    }
+  }
+
+  /** A token that the library refuses. */
+  private static Token wrongToken() {
+    return Token.builder("a", 1, 0, 0).build();
   }
 
   @Test

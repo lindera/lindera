@@ -19,6 +19,7 @@
     - [Tokenization](./concepts/tokenization.md)
     - [User Dictionary](./concepts/user_dictionary.md)
     - [Filters](./concepts/filters.md)
+    - [Filters in Each Language](./concepts/filters_in_each_language.md)
 
 ---
 

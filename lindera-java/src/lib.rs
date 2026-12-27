@@ -21,6 +21,7 @@
 mod dependency_trainer;
 mod dictionary;
 mod error;
+mod filter;
 mod handle;
 mod library;
 mod metadata;
@@ -54,6 +55,10 @@ use crate::dictionary::{
     user_dictionary_load, user_dictionary_load_for,
 };
 use crate::error::ThrowLinderaException;
+use crate::filter::{
+    character_filter_apply, character_filter_free, character_filter_new, token_filter_apply,
+    token_filter_free, token_filter_new,
+};
 use crate::library::{has_feature, registered_count, version};
 use crate::metadata::{
     metadata_free, metadata_int, metadata_load, metadata_new, metadata_schema, metadata_set_int,
@@ -68,13 +73,15 @@ use crate::test_hooks::{
     test_fail, test_freed_count, test_object_free, test_object_hold, test_object_new, test_panic,
 };
 use crate::tokenizer::{
-    builder_append_character_filter, builder_append_token_filter, builder_build, builder_free,
+    builder_append_character_filter, builder_append_character_filter_instance,
+    builder_append_token_filter, builder_append_token_filter_instance, builder_build, builder_free,
     builder_from_file, builder_new, builder_reset_break_characters, builder_reset_skip_whitespace,
-    builder_set_break_characters, builder_set_dictionary, builder_set_keep_whitespace,
-    builder_set_mode, builder_set_skip_whitespace, builder_set_space_penalty,
-    builder_set_user_dictionary, tokenizer_clone, tokenizer_free, tokenizer_new,
-    tokenizer_tokenize, tokenizer_tokenize_batch, tokenizer_tokenize_nbest,
-    tokenizer_tokenize_nbest_batch, tokenizer_tokenize_surfaces, tokenizer_tokenize_surfaces_batch,
+    builder_set_break_characters, builder_set_dictionary, builder_set_dictionary_instance,
+    builder_set_keep_whitespace, builder_set_mode, builder_set_skip_whitespace,
+    builder_set_space_penalty, builder_set_user_dictionary, builder_set_user_dictionary_instance,
+    tokenizer_clone, tokenizer_free, tokenizer_new, tokenizer_tokenize, tokenizer_tokenize_batch,
+    tokenizer_tokenize_nbest, tokenizer_tokenize_nbest_batch, tokenizer_tokenize_surfaces,
+    tokenizer_tokenize_surfaces_batch,
 };
 use crate::trainer::{
     trainer_config_free, trainer_config_new, trainer_config_set_file,
@@ -146,6 +153,30 @@ pub(crate) const NATIVES: &[NativeMethod] = &[
         error_policy = ThrowLinderaException,
     },
     native_method! {
+        static fn character_filter_new(kind: jbyte[], args: jbyte[]) -> jlong,
+        error_policy = ThrowLinderaException,
+    },
+    native_method! {
+        static fn character_filter_free(handle: jlong),
+        error_policy = ThrowLinderaException,
+    },
+    native_method! {
+        static fn character_filter_apply(handle: jlong, text: jbyte[]) -> jbyte[],
+        error_policy = ThrowLinderaException,
+    },
+    native_method! {
+        static fn token_filter_new(kind: jbyte[], args: jbyte[]) -> jlong,
+        error_policy = ThrowLinderaException,
+    },
+    native_method! {
+        static fn token_filter_free(handle: jlong),
+        error_policy = ThrowLinderaException,
+    },
+    native_method! {
+        static fn token_filter_apply(handle: jlong, tokens: jbyte[], dictionary: jlong) -> jbyte[],
+        error_policy = ThrowLinderaException,
+    },
+    native_method! {
         static fn builder_new() -> jlong,
         error_policy = ThrowLinderaException,
     },
@@ -159,6 +190,10 @@ pub(crate) const NATIVES: &[NativeMethod] = &[
     },
     native_method! {
         static fn builder_set_dictionary(handle: jlong, uri: jbyte[]),
+        error_policy = ThrowLinderaException,
+    },
+    native_method! {
+        static fn builder_set_dictionary_instance(handle: jlong, dictionary: jlong),
         error_policy = ThrowLinderaException,
     },
     native_method! {
@@ -190,7 +225,15 @@ pub(crate) const NATIVES: &[NativeMethod] = &[
         error_policy = ThrowLinderaException,
     },
     native_method! {
+        static fn builder_append_character_filter_instance(handle: jlong, filter: jlong),
+        error_policy = ThrowLinderaException,
+    },
+    native_method! {
         static fn builder_append_token_filter(handle: jlong, kind: jbyte[], args: jbyte[]),
+        error_policy = ThrowLinderaException,
+    },
+    native_method! {
+        static fn builder_append_token_filter_instance(handle: jlong, filter: jlong),
         error_policy = ThrowLinderaException,
     },
     native_method! {
@@ -231,6 +274,10 @@ pub(crate) const NATIVES: &[NativeMethod] = &[
     },
     native_method! {
         static fn builder_set_user_dictionary(handle: jlong, uri: jbyte[]),
+        error_policy = ThrowLinderaException,
+    },
+    native_method! {
+        static fn builder_set_user_dictionary_instance(handle: jlong, user_dictionary: jlong),
         error_policy = ThrowLinderaException,
     },
     native_method! {

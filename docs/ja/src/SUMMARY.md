@@ -19,6 +19,7 @@
     - [トークナイズ](./concepts/tokenization.md)
     - [ユーザー辞書](./concepts/user_dictionary.md)
     - [フィルタ](./concepts/filters.md)
+    - [各言語のフィルタ](./concepts/filters_in_each_language.md)
 
 ---
 
