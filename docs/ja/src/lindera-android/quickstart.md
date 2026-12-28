@@ -58,6 +58,8 @@ val tokenizer =
 
 辞書を写すのにも、長いテキストをトークナイズするのにも時間がかかるので、メインスレッドの外で行ってください。トークナイザーは 1 回だけ作り、使う間は保持します。`close()` で解放します。
 
+[設定の書き間違い](../lindera-analysis/configuration.md#設定の書き間違い)などの Lindera の警告は、ログにタグ `lindera` で出ます。`adb logcat -s lindera` で見られます。
+
 [`lindera-android/example`](https://github.com/lindera/lindera/tree/main/lindera-android/example) は、入力したテキストのトークンを表示する、Jetpack Compose のアプリです。ViewModel は辞書を読み込み（初回は[リリースからダウンロード](./dictionaries.md#リリースから)します）、テキストが変わるたびにトークナイズします。
 
 ```kotlin

@@ -3,6 +3,7 @@ use serde_json::Value;
 
 use crate::character_filter::{CharacterFilter, OffsetMapping, Transformation};
 use lindera_segmenter::LinderaResult;
+use lindera_segmenter::config::{Takes, check_arguments};
 use lindera_segmenter::error::LinderaErrorKind;
 
 pub const REGEX_CHARACTER_FILTER_NAME: &str = "regex";
@@ -28,6 +29,16 @@ impl RegexCharacterFilter {
     }
 
     pub fn from_config(config: &RegexCharacterFilterConfig) -> LinderaResult<Self> {
+        check_arguments(
+            "character filter",
+            REGEX_CHARACTER_FILTER_NAME,
+            config,
+            &[
+                ("pattern", Takes::CheckedByReader),
+                ("replacement", Takes::CheckedByReader),
+            ],
+        )?;
+
         let pattern = config
             .get("pattern")
             .ok_or_else(|| {

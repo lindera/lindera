@@ -24,6 +24,8 @@ mod error;
 mod filter;
 mod handle;
 mod library;
+#[cfg(target_os = "android")]
+mod logcat;
 mod metadata;
 mod mode;
 mod pack;
@@ -504,7 +506,8 @@ pub(crate) const NATIVES: &[NativeMethod] = &[
 
 /// Called by the JVM when `System.load` loads the library: checks the
 /// version of the Java library, keeps the class of the exception and
-/// registers the native methods.
+/// registers the native methods. On Android it also sends the warnings to
+/// logcat.
 ///
 /// A failure leaves an `UnsatisfiedLinkError` pending, which `System.load`
 /// throws, and returns the version of JNI all the same: a version the JVM
@@ -560,6 +563,8 @@ fn load(env: &mut Env<'_>) -> Result<(), String> {
         .and_then(|class| env.new_global_ref(class))
         .map_err(|e| format!("dev.lindera.LinderaException cannot be found: {e}"))?;
     error::set_exception_class(exception);
+    #[cfg(target_os = "android")]
+    logcat::send_warnings();
     let class = env
         .find_class(jni_str!("dev/lindera/Native"))
         .map_err(|e| format!("{NATIVE_CLASS} cannot be found: {e}"))?;

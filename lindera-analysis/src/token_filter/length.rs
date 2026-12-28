@@ -2,6 +2,7 @@ use serde_json::Value;
 
 use crate::token_filter::TokenFilter;
 use lindera_segmenter::LinderaResult;
+use lindera_segmenter::config::{Takes, check_arguments};
 use lindera_segmenter::token::Token;
 
 pub const LENGTH_TOKEN_FILTER_NAME: &str = "length";
@@ -22,6 +23,16 @@ impl LengthTokenFilter {
     }
 
     pub fn from_config(config: &LengthTokenFilterConfig) -> LinderaResult<Self> {
+        check_arguments(
+            "token filter",
+            LENGTH_TOKEN_FILTER_NAME,
+            config,
+            &[
+                ("min", Takes::UnsignedInteger),
+                ("max", Takes::UnsignedInteger),
+            ],
+        )?;
+
         let min: Option<usize> = config
             .get("min")
             .and_then(|v| v.as_u64())

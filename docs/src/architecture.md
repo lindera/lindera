@@ -60,7 +60,7 @@ graph TB
     JIEBA --> SEGMENTER
     NEOLOGD --> SEGMENTER
     SEGMENTER --> ANALYSIS
-    CRF -->|"console feature"| ANALYSIS
+    CRF -->|"console feature"| SEGMENTER
     SEGMENTER --> LIB
     ANALYSIS -.->|"analysis feature"| LIB
     LIB --> CLI
@@ -82,7 +82,7 @@ graph TB
 
 | Crate | Type | Description |
 | --- | --- | --- |
-| `lindera-crf` | Core | Pure Rust CRF (Conditional Random Field) implementation. Supports `no_std`. Uses `rkyv` for serialization. Its `console` feature, without the training, writes to the standard streams without panicking; `lindera-analysis` and `lindera-cli` use it for their own messages. |
+| `lindera-crf` | Core | Pure Rust CRF (Conditional Random Field) implementation. Supports `no_std`. Uses `rkyv` for serialization. Its `console` feature, without the training, writes to the standard streams without panicking; `lindera-segmenter` and `lindera-cli` use it for their own messages. |
 | `lindera-dictionary` | Core | Dictionary base library. Provides dictionary loading and building. |
 | `lindera-trainer` | Core | CRF-based dictionary training pipeline. Builds on `lindera-crf` and `lindera-dictionary`; consumed directly or via the `lindera` facade's `train` feature. |
 | `lindera-segmenter` | Core | Pure morphological segmenter (the `lindera` crate of v6 and earlier). Integrates the dictionary crates and provides the `Segmenter` API. |

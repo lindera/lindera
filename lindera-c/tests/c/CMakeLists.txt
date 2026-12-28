@@ -146,6 +146,12 @@ lindera_add_test(dependency)
 lindera_add_test(dependency_training)
 lindera_add_test(threads)
 
+# What this one writes is compared, not its exit code. A `;` would split the
+# expression into two, either of which would do.
+lindera_add_test(warnings)
+set_tests_properties(shared.warnings static.warnings PROPERTIES PASS_REGULAR_EXPRESSION
+    "Warning: unknown key `token_filter` in the tokenizer configuration, which takes `segmenter`, `character_filters` and `token_filters`. it is ignored, and will be an error in v8[.]0[.]0\nWarning: unknown argument `minimum` of the token filter `length`, which takes `min` and `max`. it is ignored, and will be an error in v8[.]0[.]0")
+
 # ── The example ─────────────────────────────────────────────────────────────
 
 # lindera-c/examples/tokenize.c is the program of the README and of the

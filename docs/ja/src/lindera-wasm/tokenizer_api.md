@@ -28,7 +28,7 @@ const builder = TokenizerBuilder.fromConfig({
 });
 ```
 
-`config` か `segmenter` がオブジェクトでないと、エラーを投げます。辞書・モード・フィルタの間違いは、`build()` が報告します。報告されない間違いなど、詳しくは[コードで渡す設定](../lindera-analysis/configuration.md#コードで渡す設定)を参照してください。
+`config` か `segmenter` がオブジェクトでないと、エラーを投げます。辞書・モード・フィルタの間違いは、`build()` が報告します。綴りの違うキーなど、そのほかの間違いは、コンソールに警告（`console.warn`）が出ます。詳しくは[コードで渡す設定](../lindera-analysis/configuration.md#コードで渡す設定)と[設定の書き間違い](../lindera-analysis/configuration.md#設定の書き間違い)を参照してください。
 
 WebAssembly でバイト列やオブジェクトとして渡すものは、作ったビルダーに設定します。読み込んだ辞書は `setDictionary()`、ユーザー辞書は `setUserDictionary()`、モデルをバイト列で渡すフィルタ `japanese_dependency` は `appendTokenFilter()` を使います。追加したフィルタは、設定にあるフィルタの後に実行されます。
 

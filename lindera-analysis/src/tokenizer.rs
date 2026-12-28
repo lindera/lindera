@@ -4,13 +4,13 @@ use std::ffi::OsString;
 use std::fs::File;
 use std::io::Read;
 use std::path::{Path, PathBuf};
-use std::sync::Once;
 
 use serde_json::{Map, Value, json};
 
 use crate::character_filter::{BoxCharacterFilter, CharacterFilterLoader, OffsetMapping};
 use crate::token_filter::{BoxTokenFilter, TokenFilterLoader};
 use lindera_segmenter::LinderaResult;
+use lindera_segmenter::config::{Key, Takes, check_keys, report, shown, warn_once};
 use lindera_segmenter::dictionary::{Dictionary, Lattice, UserDictionary};
 use lindera_segmenter::error::LinderaErrorKind;
 use lindera_segmenter::mode::Mode;
@@ -19,6 +19,51 @@ use lindera_segmenter::space_penalty::SpacePenaltyConfig;
 use lindera_segmenter::token::Token;
 
 pub type TokenizerConfig = Value;
+
+/// The keys of a [`TokenizerConfig`].
+const TOKENIZER_KEYS: [Key; 3] = [
+    ("segmenter", Takes::CheckedByReader),
+    ("character_filters", Takes::List),
+    ("token_filters", Takes::List),
+];
+
+/// The keys of a filter in the lists of a [`TokenizerConfig`]. The filter
+/// checks its `args`.
+const FILTER_KEYS: [Key; 2] = [("kind", Takes::String), ("args", Takes::CheckedByReader)];
+
+/// Reports the mistakes in a configuration that its readers in this module
+/// ignore: a key they do not read, filters that are not in a list, and a
+/// filter without `kind` (#1728). The segmenter and the filters report the
+/// ones in their parts.
+///
+/// # Arguments
+///
+/// * `config` - The configuration.
+///
+/// # Returns
+///
+/// As [`check_keys`].
+fn check_config(config: &Map<String, Value>) -> LinderaResult<()> {
+    check_keys("the tokenizer configuration", config, &TOKENIZER_KEYS)?;
+    for list in ["character_filters", "token_filters"] {
+        let filters = config.get(list).and_then(Value::as_array);
+        for (index, filter) in filters.into_iter().flatten().enumerate() {
+            let place = format!("`{list}[{index}]`");
+            let Value::Object(filter) = filter else {
+                report(format_args!(
+                    "{place} must be a mapping with `kind`, got {}",
+                    shown(filter)
+                ))?;
+                continue;
+            };
+            check_keys(&place, filter, &FILTER_KEYS)?;
+            if filter.get("kind").is_none_or(Value::is_null) {
+                report(format_args!("{place} has no `kind`"))?;
+            }
+        }
+    }
+    Ok(())
+}
 
 fn yaml_to_config(file_path: &Path) -> LinderaResult<TokenizerConfig> {
     let mut input_read = File::open(file_path).map_err(|err| {
@@ -81,7 +126,8 @@ fn empty_config() -> Value {
 ///
 /// A list of filters that is not a list is taken as an empty one: a key
 /// without a value (`character_filters:` alone) is `null` in YAML, and a
-/// filter appended to it would be dropped without a word (#1699).
+/// filter appended to it would be dropped without a word (#1699). Another
+/// value than `null` is reported before it is replaced.
 ///
 /// # Arguments
 ///
@@ -94,6 +140,7 @@ fn empty_config() -> Value {
 /// value than a mapping, into which a setter cannot write (#1721).
 fn ensure_keys(config: Value) -> LinderaResult<Value> {
     let mut config = mapping_or_empty(config, "the tokenizer configuration")?;
+    check_config(&config)?;
     let segmenter = config.remove("segmenter").unwrap_or_default();
     let segmenter = mapping_or_empty(segmenter, "`segmenter` of the tokenizer configuration")?;
     config.insert("segmenter".to_string(), Value::Object(segmenter));
@@ -193,24 +240,6 @@ fn choose_config_file(
     }
 }
 
-/// Writes a warning about the configuration variables on stderr, at most
-/// once per process, however often [`TokenizerBuilder::new`] is called. It
-/// does not go through the `log` crate, for which the bindings install no
-/// logger, so that their users see it too, as `lindera-trainer` does (#1259).
-///
-/// # Arguments
-///
-/// * `warning` - The warning to write.
-fn warn_once_about_config_variables(warning: &str) {
-    static WARNED: Once = Once::new();
-    WARNED.call_once(|| {
-        lindera_crf::console::write_line(
-            lindera_crf::console::Stream::Stderr,
-            format_args!("{warning}"),
-        );
-    });
-}
-
 #[derive(Debug)]
 pub struct TokenizerBuilder {
     config: TokenizerConfig,
@@ -241,7 +270,7 @@ impl TokenizerBuilder {
             env::var_os(DEPRECATED_CONFIG_PATH_ENV),
         );
         if let Some(warning) = choice.warning {
-            warn_once_about_config_variables(warning);
+            warn_once(warning);
         }
         match choice.path {
             Some(path) => Self::from_file(&path),
@@ -292,8 +321,9 @@ impl TokenizerBuilder {
     ///
     /// The builder, or an error if the configuration or its `segmenter` is not
     /// a mapping. [`Self::build`] reports a dictionary, a mode or a filter
-    /// that is invalid. Keys it does not know, and filters that are not in a
-    /// list, are ignored, as in a file.
+    /// that is invalid. What is ignored, such as a key it does not know or
+    /// filters that are not in a list, is reported in a warning on stderr, as
+    /// for a file, once per process; in v8.0.0 it will be an error.
     pub fn from_config(config: TokenizerConfig) -> LinderaResult<Self> {
         Ok(TokenizerBuilder {
             config: ensure_keys(config)?,
@@ -645,6 +675,9 @@ impl Tokenizer {
         dictionary: Option<Dictionary>,
         user_dictionary: Option<UserDictionary>,
     ) -> LinderaResult<Self> {
+        if let Some(config) = config.as_object() {
+            check_config(config)?;
+        }
         let segmenter_config = config.get("segmenter").ok_or_else(|| {
             LinderaErrorKind::Deserialize.with_error(anyhow::anyhow!("missing segmenter config."))
         })?;

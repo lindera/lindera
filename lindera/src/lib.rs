@@ -64,6 +64,11 @@ pub use lindera_segmenter::{
     LinderaResult, dictionary, error, mode, segmenter, space_penalty, token, worker,
 };
 
+// The warnings about a configuration, which `lindera-wasm` and `lindera-java`
+// send to where they are seen. Not a part of the API.
+#[doc(hidden)]
+pub use lindera_segmenter::config;
+
 /// The text analysis chain of `lindera-analysis`: character filters, token
 /// filters and the `Tokenizer` that composes them with a
 /// [`Segmenter`](segmenter::Segmenter).

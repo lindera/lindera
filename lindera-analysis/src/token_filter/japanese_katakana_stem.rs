@@ -5,6 +5,7 @@ use serde_json::Value;
 
 use crate::token_filter::TokenFilter;
 use lindera_segmenter::LinderaResult;
+use lindera_segmenter::config::{Takes, check_arguments};
 use lindera_segmenter::error::LinderaErrorKind;
 use lindera_segmenter::token::Token;
 
@@ -29,6 +30,13 @@ impl JapaneseKatakanaStemTokenFilter {
     }
 
     pub fn from_config(config: &JapaneseKatakanaStemTokenFilterConfig) -> LinderaResult<Self> {
+        check_arguments(
+            "token filter",
+            JAPANESE_KATAKANA_STEM_TOKEN_FILTER_NAME,
+            config,
+            &[("min", Takes::CheckedByReader)],
+        )?;
+
         let min = config
             .get("min")
             .ok_or_else(|| {

@@ -49,7 +49,7 @@ TokenizerBuilder builder = TokenizerBuilder.fromConfig(Map.of(
     "token_filters", List.of(Map.of("kind", "lowercase"))));
 ```
 
-`TokenizerBuilder.fromConfig(String)` takes the same as a JSON object. A configuration, or a `segmenter` in it, that is not an object throws a `LinderaException`. `build()` reports a dictionary, a mode or a filter that is invalid. See [Configuration in Code](../lindera-analysis/configuration.md#configuration-in-code), also for the mistakes that are not reported.
+`TokenizerBuilder.fromConfig(String)` takes the same as a JSON object. A configuration, or a `segmenter` in it, that is not an object throws a `LinderaException`. `build()` reports a dictionary, a mode or a filter that is invalid. Other mistakes, such as a key that is misspelled, are warnings on standard error, or in the log (logcat) on Android. See [Configuration in Code](../lindera-analysis/configuration.md#configuration-in-code) and [Mistakes in a Configuration](../lindera-analysis/configuration.md#mistakes-in-a-configuration).
 
 ### Settings
 

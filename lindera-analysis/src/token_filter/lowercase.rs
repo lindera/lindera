@@ -5,6 +5,7 @@ use serde_json::Value;
 use crate::token_filter::TokenFilter;
 use crate::token_filter::case::changes_in_lowercase;
 use lindera_segmenter::LinderaResult;
+use lindera_segmenter::config::check_arguments;
 use lindera_segmenter::token::Token;
 
 pub const LOWERCASE_TOKEN_FILTER_NAME: &str = "lowercase";
@@ -21,7 +22,8 @@ impl LowercaseTokenFilter {
         Self {}
     }
 
-    pub fn from_config(_config: &LowercaseTokenFilterConfig) -> LinderaResult<Self> {
+    pub fn from_config(config: &LowercaseTokenFilterConfig) -> LinderaResult<Self> {
+        check_arguments("token filter", LOWERCASE_TOKEN_FILTER_NAME, config, &[])?;
         Ok(Self::new())
     }
 }

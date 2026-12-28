@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"errors"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"reflect"
 	"strings"
@@ -323,5 +324,40 @@ func TestBuilderAfterClose(t *testing.T) {
 	}
 	if err := builder.SetKeepWhitespace(true).Err(); !errors.Is(err, ErrClosed) {
 		t.Errorf("a setter after Close: %v", err)
+	}
+}
+
+// A mistake in a configuration is on the standard error (#1728), once per
+// process, so the test runs itself in a process of its own.
+func TestAMistakeInAConfigurationIsOnStderr(t *testing.T) {
+	const child = "LINDERA_GO_TEST_MISTAKES"
+	if os.Getenv(child) != "" {
+		for range 2 {
+			fromConfig(t, map[string]any{"token_filter": []any{}}).Close()
+			filter, err := NewTokenFilter("length", map[string]any{"minimum": 2})
+			if err != nil {
+				t.Fatal(err)
+			}
+			filter.Close()
+		}
+		return
+	}
+	program, err := os.Executable()
+	if err != nil {
+		t.Fatal(err)
+	}
+	command := exec.Command(program, "-test.run=^"+t.Name()+"$")
+	command.Env = append(os.Environ(), child+"=1")
+	var stderr strings.Builder
+	command.Stderr = &stderr
+	if output, err := command.Output(); err != nil {
+		t.Fatalf("%v\n%s%s", err, output, stderr.String())
+	}
+	want := "Warning: unknown key `token_filter` in the tokenizer configuration, which takes " +
+		"`segmenter`, `character_filters` and `token_filters`; it is ignored, and will be an error in v8.0.0\n" +
+		"Warning: unknown argument `minimum` of the token filter `length`, which takes " +
+		"`min` and `max`; it is ignored, and will be an error in v8.0.0\n"
+	if got := stderr.String(); got != want {
+		t.Errorf("stderr is\n%swant\n%s", got, want)
 	}
 }

@@ -22,6 +22,8 @@ Every command writes its results to standard output and the warnings of the Lind
 
 The `RUST_LOG` environment variable selects the messages, for example `RUST_LOG=error` for errors only, and `RUST_LOG_STYLE=never` turns their colors off; see [RUST_LOG](../getting_started/environment_variables.md#rust_log).
 
+The warnings that start with `Warning:`, such as those about [mistakes in a configuration](../lindera-analysis/configuration.md#mistakes-in-a-configuration) and in the arguments of a filter, are written whatever `RUST_LOG` says.
+
 ## Errors
 
 A command that fails writes the error to standard error and ends with exit code 1. The first line is `Error: LinderaError { kind: <kind>, source: <message> }`, with the kind of the error and its message, which holds the messages of the errors under it. For example, for a dictionary path that does not exist:

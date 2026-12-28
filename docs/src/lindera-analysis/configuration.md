@@ -176,8 +176,44 @@ Every binding has the same, with a value of the language or a JSON text:
 
 `from_config` does not read the environment, while a new builder (`TokenizerBuilder::new()`) reads the file that `LINDERA_CONFIG_FILE` names. A library that makes a tokenizer for itself, such as a plugin of a search engine, should start from an empty configuration and set what it needs: its tokens are then the same in every environment.
 
-The configuration and its `segmenter` must be mappings, or `from_config` fails, and so does `from_file` for a file. Building the tokenizer reports a dictionary, a mode or a filter that is invalid. These mistakes are not reported, in a file as in code, and the setting is ignored:
+The configuration and its `segmenter` must be mappings, or `from_config` fails, and so does `from_file` for a file. Building the tokenizer reports a dictionary, a mode or a filter that is invalid.
 
-- A key that Lindera does not know
-- `character_filters` or `token_filters` that is not a list, and a filter without `kind`
-- `user_dictionary`, `keep_whitespace`, `use_mmap`, `max_grouping_len` or `unknown_word_ladder` with a value of another type than the table above says, such as the text `"true"` for `true`, and a negative `max_grouping_len`
+## Mistakes in a Configuration
+
+Lindera warns about these mistakes, in a file as in code, and ignores the setting. In v8.0.0 they will be errors:
+
+- A key that Lindera does not know, also in the `args` of a filter and in `space_penalty`
+- A value of another type than the tables of this page and of [Filters](./filters.md) say, such as the text `"true"` for `true`, or a negative `max_grouping_len`. Some settings, such as `skip_whitespace`, already fail for one
+- `character_filters` or `token_filters` that is not a list, a filter without `kind`, and `args` that is not a mapping
+- A value in the `mapping` of the filters `mapping` that is not a string, such as `1` without quotes. To delete a text, write an empty string (`""`), not `null`
+
+Elsewhere there is no warning for a setting without a value, which is `null` in YAML. For most settings it is the same as leaving the key out. A few, such as `mode`, fail for it, and for `tags` of [`korean_number`](./filters.md#korean_number) it stands for every token.
+
+For example, this configuration has three mistakes:
+
+```yaml
+segmenter:
+  mode: "normal"
+  dictionary: "embedded://ipadic"
+  keep_whitespace: "true"
+
+token_filter:
+  - kind: "lowercase"
+
+token_filters:
+  - kind: "length"
+    args:
+      minimum: 2
+```
+
+The warnings name them:
+
+```text
+Warning: unknown key `token_filter` in the tokenizer configuration, which takes `segmenter`, `character_filters` and `token_filters`; it is ignored, and will be an error in v8.0.0
+Warning: `keep_whitespace` of `segmenter` must be a boolean, got "true"; it is ignored, and will be an error in v8.0.0
+Warning: unknown argument `minimum` of the token filter `length`, which takes `min` and `max`; it is ignored, and will be an error in v8.0.0
+```
+
+The arguments of a filter are checked in the same way when it is appended to a builder by its name, when it is made on its own, and in the options `--character-filter` and `--token-filter` of the CLI.
+
+The same warning is written once per process, however many tokenizers are made, and no more than 100 different ones are. Warnings go to standard error, in WebAssembly to `console.warn`, and on Android to the log (logcat) with the tag `lindera`.

@@ -7,6 +7,7 @@ use serde_json::Value;
 
 use crate::character_filter::{CharacterFilter, OffsetMapping, Transformation};
 use lindera_segmenter::LinderaResult;
+use lindera_segmenter::config::{Takes, check_arguments};
 use lindera_segmenter::error::LinderaErrorKind;
 
 pub const MAPPING_CHARACTER_FILTER_NAME: &str = "mapping";
@@ -55,17 +56,18 @@ impl MappingCharacterFilter {
     }
 
     pub fn from_config(config: &MappingCharacterFilterConfig) -> LinderaResult<Self> {
-        let mapping = config
-            .get("mapping")
-            .and_then(Value::as_object)
-            .ok_or_else(|| {
-                LinderaErrorKind::Parse.with_error(anyhow::anyhow!("mapping must be an object."))
-            })?
-            .iter()
-            .filter_map(|(k, v)| v.as_str().map(|s| (k.clone(), s.to_string())))
-            .collect::<HashMap<String, String>>();
+        check_arguments(
+            "character filter",
+            MAPPING_CHARACTER_FILTER_NAME,
+            config,
+            &[("mapping", Takes::CheckedByReader)],
+        )?;
 
-        Self::new(mapping)
+        Self::new(crate::read_mapping(
+            "character filter",
+            MAPPING_CHARACTER_FILTER_NAME,
+            config,
+        )?)
     }
 }
 

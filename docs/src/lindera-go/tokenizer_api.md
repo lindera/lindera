@@ -180,7 +180,7 @@ builder, err := lindera.NewTokenizerBuilderFromConfig(map[string]any{
 })
 ```
 
-A configuration, or a `segmenter` in it, that is not a JSON object is an error of the kind `KindInvalidArgument`. `Build` reports a dictionary, a mode or a filter that is invalid. See [Configuration in Code](../lindera-analysis/configuration.md#configuration-in-code), also for the mistakes that are not reported.
+A configuration, or a `segmenter` in it, that is not a JSON object is an error of the kind `KindInvalidArgument`. `Build` reports a dictionary, a mode or a filter that is invalid. Other mistakes, such as a key that is misspelled, are warnings on standard error. See [Configuration in Code](../lindera-analysis/configuration.md#configuration-in-code) and [Mistakes in a Configuration](../lindera-analysis/configuration.md#mistakes-in-a-configuration).
 
 ### Settings
 

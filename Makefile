@@ -604,9 +604,10 @@ memcheck-lindera-wasm: ## Check lindera-wasm releases token memory in synchronou
 	$(MEMCHECK_NODE) scripts/benchmarks/memcheck_wasm.mjs
 
 # The TypeScript version is kept in step with lindera-nodejs/package-lock.json.
-types-check-lindera-wasm: ## Type-check the TypeScript declarations wasm-pack generates for lindera-wasm
+types-check-lindera-wasm: ## Type-check the TypeScript declarations wasm-pack generates for lindera-wasm, and test the module as JavaScript loads it
 	cd lindera-wasm && wasm-pack build --target nodejs --features=$(WASM_FEATURES) --out-dir pkg-node
 	cd lindera-wasm && npx --yes -p typescript@7.0.2 tsc --noEmit --project types-check/tsconfig.json
+	node --test lindera-wasm/tests/test_warnings.mjs
 
 test-lindera-ruby: ## Test lindera-ruby (Rust unit tests + minitest)
 	$(CARGO_TEST_WITH_RBCONFIG) cargo test -p lindera-ruby --lib

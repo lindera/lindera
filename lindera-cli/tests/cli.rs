@@ -1848,6 +1848,36 @@ mod with_ipadic {
         );
     }
 
+    /// A mistake in the configuration file and one in a flag are on stderr,
+    /// and the output is that of a command without them (#1728).
+    #[test]
+    fn tokenize_warns_about_mistakes_in_the_configuration() {
+        let dir = tempfile::tempdir().unwrap();
+        let config = dir.path().join("mistake.yml");
+        std::fs::write(&config, "segmenter:\n  keep_whitespace: \"true\"\n").unwrap();
+        let output = lindera()
+            .env("LINDERA_CONFIG_FILE", &config)
+            .env_remove("LINDERA_CONFIG_PATH")
+            .args(["tokenize", "--dict", "embedded://ipadic"])
+            .args(["--token-filter", r#"length:{"minimum": 2}"#])
+            .args(["--output", "wakati"])
+            .write_stdin("a 猫\n")
+            .output()
+            .unwrap();
+        let stderr = String::from_utf8(output.stderr).unwrap();
+        assert!(output.status.success(), "got: {stderr}");
+        assert_eq!(String::from_utf8(output.stdout).unwrap(), "a 猫\n");
+        assert_eq!(
+            stderr.lines().collect::<Vec<_>>(),
+            [
+                "Warning: `keep_whitespace` of `segmenter` must be a boolean, got \"true\"; it is \
+                 ignored, and will be an error in v8.0.0",
+                "Warning: unknown argument `minimum` of the token filter `length`, which takes \
+                 `min` and `max`; it is ignored, and will be an error in v8.0.0",
+            ]
+        );
+    }
+
     /// With both variables set, the file of `LINDERA_CONFIG_FILE` is read,
     /// and stderr says that `LINDERA_CONFIG_PATH` is ignored (#1304).
     #[test]

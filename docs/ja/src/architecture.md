@@ -60,7 +60,7 @@ graph TB
     JIEBA --> SEGMENTER
     NEOLOGD --> SEGMENTER
     SEGMENTER --> ANALYSIS
-    CRF -->|"console feature"| ANALYSIS
+    CRF -->|"console feature"| SEGMENTER
     SEGMENTER --> LIB
     ANALYSIS -.->|"analysis feature"| LIB
     LIB --> CLI
@@ -82,7 +82,7 @@ graph TB
 
 | クレート | 種類 | 説明 |
 | --- | --- | --- |
-| `lindera-crf` | コア | Pure RustによるCRF（条件付き確率場）実装。`no_std`サポート。シリアライゼーションに`rkyv`を使用。`console` featureは、学習なしで、標準ストリームにpanicせずに書く機能を提供し、`lindera-analysis`と`lindera-cli`が自身のメッセージに使う。 |
+| `lindera-crf` | コア | Pure RustによるCRF（条件付き確率場）実装。`no_std`サポート。シリアライゼーションに`rkyv`を使用。`console` featureは、学習なしで、標準ストリームにpanicせずに書く機能を提供し、`lindera-segmenter`と`lindera-cli`が自身のメッセージに使う。 |
 | `lindera-dictionary` | コア | 辞書ベースライブラリ。辞書の読み込みとビルドを提供。 |
 | `lindera-trainer` | コア | CRFベースの辞書学習パイプライン。`lindera-crf`と`lindera-dictionary`の上に構築され、直接、または`lindera`facadeの`train` feature経由で利用される。 |
 | `lindera-segmenter` | コア | 純粋な形態素セグメンター（v6 以前の `lindera` クレート）。辞書クレートを統合し、`Segmenter` APIを提供。 |

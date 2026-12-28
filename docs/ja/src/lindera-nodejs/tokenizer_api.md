@@ -30,7 +30,7 @@ const builder = TokenizerBuilder.fromFile("lindera.yml");
 
 #### `TokenizerBuilder.fromConfig(config)`
 
-[設定ファイル](../lindera-analysis/configuration.md)と同じ内容のオブジェクトから、新しいビルダーを作成します。環境変数は読みません。どのキーも省略でき、`{}` を渡すと、何も設定していないビルダーになります。`config` か `segmenter` がオブジェクトでないと、エラーを投げます。辞書・モード・フィルタの間違いは、`build()` が報告します。報告されない間違いなど、詳しくは[コードで渡す設定](../lindera-analysis/configuration.md#コードで渡す設定)を参照してください。
+[設定ファイル](../lindera-analysis/configuration.md)と同じ内容のオブジェクトから、新しいビルダーを作成します。環境変数は読みません。どのキーも省略でき、`{}` を渡すと、何も設定していないビルダーになります。`config` か `segmenter` がオブジェクトでないと、エラーを投げます。辞書・モード・フィルタの間違いは、`build()` が報告します。綴りの違うキーなど、そのほかの間違いは、標準エラー出力に警告が出ます。詳しくは[コードで渡す設定](../lindera-analysis/configuration.md#コードで渡す設定)と[設定の書き間違い](../lindera-analysis/configuration.md#設定の書き間違い)を参照してください。
 
 ```javascript
 const builder = TokenizerBuilder.fromConfig({

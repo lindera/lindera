@@ -6,7 +6,6 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
-import java.nio.file.Path;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -26,17 +25,7 @@ class FromConfigTest {
   /** The lines that {@link ConfigProbe} prints with these variables of the environment. */
   private static List<String> probe(Map<String, String> variables)
       throws IOException, InterruptedException {
-    ProcessBuilder builder =
-        new ProcessBuilder(
-            Path.of(System.getProperty("java.home"), "bin", "java").toString(),
-            "--enable-native-access=ALL-UNNAMED",
-            "-D"
-                + NativeLibrary.FILE_PROPERTY
-                + "="
-                + System.getProperty(NativeLibrary.FILE_PROPERTY, ""),
-            "-cp",
-            System.getProperty("java.class.path"),
-            ConfigProbe.class.getName());
+    ProcessBuilder builder = TestSupport.program(ConfigProbe.class);
     // The library warns on the standard error when the former name of the variable is set.
     builder.redirectError(ProcessBuilder.Redirect.DISCARD);
     builder.environment().keySet().removeIf(name -> name.startsWith("LINDERA_CONFIG_"));
@@ -60,6 +49,24 @@ class FromConfigTest {
     assertEquals(
         List.of("new IO", "map [a]", "json [a]"),
         probe(Map.of("LINDERA_CONFIG_FILE", "/no/such/lindera.yml")));
+  }
+
+  /** The mistakes are on the standard error (#1728), once per process. */
+  @Test
+  void aMistakeIsOnTheStandardError() throws Exception {
+    Process process = TestSupport.program(WarningProbe.class).start();
+    String printed = new String(process.getErrorStream().readAllBytes(), StandardCharsets.UTF_8);
+    assertTrue(process.waitFor(60, TimeUnit.SECONDS), "the JVM did not end");
+    assertEquals(0, process.exitValue(), printed);
+    // The JVM has warnings of its own, in capital letters.
+    assertEquals(
+        List.of(
+            "Warning: unknown key `token_filter` in the tokenizer configuration, which takes"
+                + " `segmenter`, `character_filters` and `token_filters`; it is ignored, and will"
+                + " be an error in v8.0.0",
+            "Warning: unknown argument `minimum` of the token filter `length`, which takes `min`"
+                + " and `max`; it is ignored, and will be an error in v8.0.0"),
+        printed.lines().filter(line -> line.startsWith("Warning: ")).toList());
   }
 
   @Test

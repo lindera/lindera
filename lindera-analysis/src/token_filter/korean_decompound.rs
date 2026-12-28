@@ -7,6 +7,7 @@ use serde_json::Value;
 
 use crate::token_filter::TokenFilter;
 use lindera_segmenter::LinderaResult;
+use lindera_segmenter::config::{Takes, check_arguments};
 use lindera_segmenter::dictionary::{Dictionary, Schema, UserDictionary, WordId};
 use lindera_segmenter::error::LinderaErrorKind;
 use lindera_segmenter::token::Token;
@@ -289,6 +290,16 @@ impl KoreanDecompoundTokenFilter {
     /// nothing, the same way an unknown `mode` is; values are case-sensitive
     /// because they are compared with the dictionary's own field.
     pub fn from_config(config: &KoreanDecompoundTokenFilterConfig) -> LinderaResult<Self> {
+        check_arguments(
+            "token filter",
+            KOREAN_DECOMPOUND_TOKEN_FILTER_NAME,
+            config,
+            &[
+                ("mode", Takes::CheckedByReader),
+                ("types", Takes::CheckedByReader),
+            ],
+        )?;
+
         let mode = match config.get("mode") {
             None | Some(Value::Null) => KoreanDecompoundMode::default(),
             Some(value) => {

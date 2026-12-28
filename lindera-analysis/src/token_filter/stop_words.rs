@@ -4,6 +4,7 @@ use serde_json::Value;
 
 use crate::token_filter::TokenFilter;
 use lindera_segmenter::LinderaResult;
+use lindera_segmenter::config::{Takes, check_arguments};
 use lindera_segmenter::error::LinderaErrorKind;
 use lindera_segmenter::token::Token;
 
@@ -24,6 +25,13 @@ impl StopWordsTokenFilter {
     }
 
     pub fn from_config(config: &StopWordsTokenFilterConfig) -> LinderaResult<Self> {
+        check_arguments(
+            "token filter",
+            STOP_WORDS_TOKEN_FILTER_NAME,
+            config,
+            &[("words", Takes::CheckedByReader)],
+        )?;
+
         let words: HashSet<String> = config["words"]
             .as_array()
             .ok_or_else(|| {

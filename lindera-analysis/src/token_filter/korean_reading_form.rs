@@ -4,6 +4,7 @@ use serde_json::Value;
 
 use crate::token_filter::TokenFilter;
 use lindera_segmenter::LinderaResult;
+use lindera_segmenter::config::check_arguments;
 use lindera_segmenter::token::Token;
 
 pub const KOREAN_READING_FORM_TOKEN_FILTER_NAME: &str = "korean_reading_form";
@@ -20,7 +21,13 @@ impl KoreanReadingFormTokenFilter {
         Self {}
     }
 
-    pub fn from_config(_config: &KoreanReadingFormTokenFilterConfig) -> LinderaResult<Self> {
+    pub fn from_config(config: &KoreanReadingFormTokenFilterConfig) -> LinderaResult<Self> {
+        check_arguments(
+            "token filter",
+            KOREAN_READING_FORM_TOKEN_FILTER_NAME,
+            config,
+            &[],
+        )?;
         Ok(Self::new())
     }
 }

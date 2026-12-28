@@ -6,6 +6,7 @@ use serde_json::Value;
 use crate::token_filter::TokenFilter;
 use crate::token_filter::numeral::{self, Numeral};
 use lindera_segmenter::LinderaResult;
+use lindera_segmenter::config::{Takes, check_arguments};
 use lindera_segmenter::error::LinderaErrorKind;
 use lindera_segmenter::token::Token;
 
@@ -39,6 +40,13 @@ impl KoreanNumberTokenFilter {
     }
 
     pub fn from_config(config: &KoreanNumberTokenFilterConfig) -> LinderaResult<Self> {
+        check_arguments(
+            "token filter",
+            KOREAN_NUMBER_TOKEN_FILTER_NAME,
+            config,
+            &[("tags", Takes::CheckedByReader)],
+        )?;
+
         let tags = match config.get("tags") {
             // Absent: restrict the filter to the numeral tags.
             None => Some(Self::DEFAULT_TAGS.iter().map(|s| s.to_string()).collect()),

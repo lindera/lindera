@@ -19,10 +19,58 @@ pub mod tokenizer;
 pub mod worker;
 pub mod worker_pool;
 
+use std::collections::HashMap;
+
 use serde_json::Value;
 
 use lindera_segmenter::LinderaResult;
+use lindera_segmenter::config::{report, shown, shown_key};
 use lindera_segmenter::error::LinderaErrorKind;
+
+/// Reads the argument `mapping` of a filter, whose keys and values are
+/// strings.
+///
+/// An entry with another value, such as the number 1 for `①`, is reported and
+/// left out (#1728). The report names the first one, so that a mapping full of
+/// numbers has one report and not one for each.
+///
+/// # Arguments
+///
+/// * `kind` - The kind of filter, for the report: `character filter` or
+///   `token filter`.
+/// * `name` - The name of the filter, for the report.
+/// * `config` - The arguments of the filter.
+///
+/// # Returns
+///
+/// The mapping, or an error when there is none or it is not an object.
+fn read_mapping(kind: &str, name: &str, config: &Value) -> LinderaResult<HashMap<String, String>> {
+    let entries = config
+        .get("mapping")
+        .and_then(Value::as_object)
+        .ok_or_else(|| {
+            LinderaErrorKind::Parse.with_error(anyhow::anyhow!("mapping must be an object."))
+        })?;
+
+    let mut others = entries.iter().filter(|(_, value)| !value.is_string());
+    if let Some((key, value)) = others.next() {
+        let more = match others.count() {
+            0 => String::new(),
+            1 => " (and 1 more is not a string)".to_string(),
+            count => format!(" (and {count} more are not strings)"),
+        };
+        report(format_args!(
+            "the value of `{}` in `mapping` of the {kind} `{name}` must be a string, got {}{more}",
+            shown_key(key),
+            shown(value)
+        ))?;
+    }
+
+    Ok(entries
+        .iter()
+        .filter_map(|(key, value)| Some((key.clone(), value.as_str()?.to_string())))
+        .collect())
+}
 
 /// Parses a CLI-style filter flag into the filter kind and its JSON
 /// arguments.

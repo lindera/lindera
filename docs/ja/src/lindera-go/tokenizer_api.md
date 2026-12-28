@@ -180,7 +180,7 @@ builder, err := lindera.NewTokenizerBuilderFromConfig(map[string]any{
 })
 ```
 
-設定か、その中の `segmenter` が JSON のオブジェクトでないときは、種類 `KindInvalidArgument` のエラーになります。辞書・モード・フィルタの間違いは、`Build` が報告します。報告されない間違いなど、詳しくは[コードで渡す設定](../lindera-analysis/configuration.md#コードで渡す設定)を参照してください。
+設定か、その中の `segmenter` が JSON のオブジェクトでないときは、種類 `KindInvalidArgument` のエラーになります。辞書・モード・フィルタの間違いは、`Build` が報告します。綴りの違うキーなど、そのほかの間違いは、標準エラー出力に警告が出ます。詳しくは[コードで渡す設定](../lindera-analysis/configuration.md#コードで渡す設定)と[設定の書き間違い](../lindera-analysis/configuration.md#設定の書き間違い)を参照してください。
 
 ### 設定
 

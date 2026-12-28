@@ -49,7 +49,7 @@ TokenizerBuilder builder = TokenizerBuilder.fromConfig(Map.of(
     "token_filters", List.of(Map.of("kind", "lowercase"))));
 ```
 
-`TokenizerBuilder.fromConfig(String)` は、同じ内容を JSON のオブジェクトで受け取ります。設定か、その中の `segmenter` がオブジェクトでないときは、`LinderaException` を投げます。辞書・モード・フィルターの間違いは、`build()` が報告します。報告されない間違いなど、詳しくは[コードで渡す設定](../lindera-analysis/configuration.md#コードで渡す設定)を参照してください。
+`TokenizerBuilder.fromConfig(String)` は、同じ内容を JSON のオブジェクトで受け取ります。設定か、その中の `segmenter` がオブジェクトでないときは、`LinderaException` を投げます。辞書・モード・フィルターの間違いは、`build()` が報告します。綴りの違うキーなど、そのほかの間違いは、標準エラー出力（Android ではログ、logcat）に警告が出ます。詳しくは[コードで渡す設定](../lindera-analysis/configuration.md#コードで渡す設定)と[設定の書き間違い](../lindera-analysis/configuration.md#設定の書き間違い)を参照してください。
 
 ### 設定
 

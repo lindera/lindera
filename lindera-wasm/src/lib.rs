@@ -46,6 +46,7 @@ mod test_utils;
 pub mod token;
 pub mod token_filter;
 pub mod tokenizer;
+mod warning;
 
 use wasm_bindgen::prelude::*;
 

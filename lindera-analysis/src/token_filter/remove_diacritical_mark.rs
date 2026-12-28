@@ -6,6 +6,7 @@ use unicode_normalization::UnicodeNormalization;
 use crate::character_filter::unicode_normalize::UnicodeNormalizeKind;
 use crate::token_filter::TokenFilter;
 use lindera_segmenter::LinderaResult;
+use lindera_segmenter::config::{Takes, check_arguments};
 use lindera_segmenter::token::Token;
 
 pub const REMOVE_DIACRITICAL_TOKEN_FILTER_NAME: &str = "remove_diacritical_mark";
@@ -39,6 +40,13 @@ impl RemoveDiacriticalMarkTokenFilter {
     }
 
     pub fn from_config(config: &RemoveDiacriticalMarkTokenFilterConfig) -> LinderaResult<Self> {
+        check_arguments(
+            "token filter",
+            REMOVE_DIACRITICAL_TOKEN_FILTER_NAME,
+            config,
+            &[("japanese", Takes::Boolean)],
+        )?;
+
         let japanese = config
             .get("japanese")
             .is_some_and(|v| v.as_bool().unwrap_or(false));

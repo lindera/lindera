@@ -28,7 +28,7 @@ $builder = Lindera\TokenizerBuilder::fromFile('config.json');
 
 #### `Lindera\TokenizerBuilder::fromConfig($config)`
 
-Creates a new builder from an associative array with what a [configuration file](../lindera-analysis/configuration.md) holds, without reading the environment. Each key can be left out: `[]` is a builder without settings. A value that is not an array throws a `TypeError`, and a list, or a `segmenter` that is not an associative array, a `ValueError`. The keys of the arrays `character_filters` and `token_filters` can have gaps, as after `array_filter`. `build()` reports a dictionary, a mode or a filter that is invalid. See [Configuration in Code](../lindera-analysis/configuration.md#configuration-in-code), also for the mistakes that are not reported.
+Creates a new builder from an associative array with what a [configuration file](../lindera-analysis/configuration.md) holds, without reading the environment. Each key can be left out: `[]` is a builder without settings. A value that is not an array throws a `TypeError`, and a list, or a `segmenter` that is not an associative array, a `ValueError`. The keys of the arrays `character_filters` and `token_filters` can have gaps, as after `array_filter`. `build()` reports a dictionary, a mode or a filter that is invalid. Other mistakes, such as a key that is misspelled, are warnings on standard error. See [Configuration in Code](../lindera-analysis/configuration.md#configuration-in-code) and [Mistakes in a Configuration](../lindera-analysis/configuration.md#mistakes-in-a-configuration).
 
 ```php
 <?php

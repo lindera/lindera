@@ -7,9 +7,14 @@ import static org.junit.Assert.assertTrue;
 import android.os.Process;
 import androidx.test.ext.junit.runners.AndroidJUnit4;
 import androidx.test.platform.app.InstrumentationRegistry;
+import java.io.BufferedReader;
+import java.io.InputStreamReader;
 import java.lang.reflect.Method;
 import java.lang.reflect.Modifier;
 import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 
@@ -62,6 +67,37 @@ public class LibraryTest {
       }
     }
     assertEquals(declared, Native.registeredCount());
+  }
+
+  /** The stderr of an app is discarded, so the warnings go to the log. */
+  @Test
+  public void aMistakeInAConfigurationIsInTheLog() throws Exception {
+    String key = "token_filter_" + System.nanoTime();
+    for (int i = 0; i < 2; i++) {
+      TokenizerBuilder.fromConfig("{\"" + key + "\": []}").close();
+    }
+    String expected =
+        "Warning: unknown key `"
+            + key
+            + "` in the tokenizer configuration, which takes `segmenter`, `character_filters` and"
+            + " `token_filters`; it is ignored, and will be an error in v8.0.0";
+    // The log takes a line at once and shows it a little later. An app reads its own lines.
+    List<String> lines = new ArrayList<>();
+    for (int i = 0; i < 50 && lines.isEmpty(); i++) {
+      Thread.sleep(100);
+      java.lang.Process logcat =
+          new ProcessBuilder("logcat", "-d", "-v", "tag", "-s", "lindera:W").start();
+      try (BufferedReader reader =
+          new BufferedReader(
+              new InputStreamReader(logcat.getInputStream(), StandardCharsets.UTF_8))) {
+        for (String line = reader.readLine(); line != null; line = reader.readLine()) {
+          if (line.contains(key)) {
+            lines.add(line);
+          }
+        }
+      }
+    }
+    assertEquals(Collections.singletonList("W/lindera : " + expected), lines);
   }
 
   @Test

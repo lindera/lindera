@@ -8,6 +8,7 @@ use crate::token_filter::tags::{
     write_japanese_pos_key,
 };
 use lindera_segmenter::LinderaResult;
+use lindera_segmenter::config::{Takes, check_arguments};
 use lindera_segmenter::token::Token;
 
 pub const JAPANESE_STOP_TAGS_TOKEN_FILTER_NAME: &str = "japanese_stop_tags";
@@ -29,6 +30,13 @@ impl JapaneseStopTagsTokenFilter {
     }
 
     pub fn from_config(config: &JapaneseStopTagsTokenFilterConfig) -> LinderaResult<Self> {
+        check_arguments(
+            "token filter",
+            JAPANESE_STOP_TAGS_TOKEN_FILTER_NAME,
+            config,
+            &[("tags", Takes::CheckedByReader)],
+        )?;
+
         Ok(Self::new(parse_tags(config)?))
     }
 }

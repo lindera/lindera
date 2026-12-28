@@ -9,6 +9,7 @@ use crate::token_filter::tags::{
     KEY_BUFFER_CAPACITY, normalize_japanese_tags, part_of_speech_offset_of, write_japanese_pos_key,
 };
 use lindera_segmenter::LinderaResult;
+use lindera_segmenter::config::{Takes, check_arguments};
 use lindera_segmenter::error::LinderaErrorKind;
 use lindera_segmenter::token::Token;
 
@@ -43,6 +44,13 @@ impl JapaneseNumberTokenFilter {
     }
 
     pub fn from_config(config: &JapaneseNumberTokenFilterConfig) -> LinderaResult<Self> {
+        check_arguments(
+            "token filter",
+            JAPANESE_NUMBER_TOKEN_FILTER_NAME,
+            config,
+            &[("tags", Takes::Strings)],
+        )?;
+
         let tags = config
             .get("tags")
             .and_then(|t| t.as_array())
