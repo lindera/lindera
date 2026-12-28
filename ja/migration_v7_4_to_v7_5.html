@@ -307,6 +307,9 @@
 </code></pre>
 <p><code>Function&lt;String, TokenizerBuilder&gt;</code> のような型に渡す参照は、これまでどおりコンパイルできます。</p>
 <p>新しいオブジェクトについては、<a href="./lindera-java/text_processing_pipeline.html#%E3%83%95%E3%82%A3%E3%83%AB%E3%82%BF%E3%83%BC%E3%82%92%E5%8D%98%E7%8B%AC%E3%81%A7%E4%BD%BF%E3%81%86">フィルターを単独で使う</a>を見てください。Android のライブラリにも入っています。</p>
+<h2 id="環境変数を読まないビルダー"><a class="header" href="#環境変数を読まないビルダー">環境変数を読まないビルダー</a></h2>
+<p>新しいビルダー（Python の <code>TokenizerBuilder()</code>、Java の <code>new TokenizerBuilder()</code> など）は、v7.4 と同じく、環境変数 <code>LINDERA_CONFIG_FILE</code> が指す設定ファイルを読みます。これとは別に、環境変数を読まずに、値で渡した設定からビルダーを作るメソッドが、すべてのバインディングに加わりました（<a href="https://github.com/lindera/lindera/issues/1721">#1721</a>）。Python と Ruby では <code>from_config</code>、Node.js、WebAssembly、PHP、Java では <code>fromConfig</code>、.NET では <code>FromConfig</code>、Go では <code>NewTokenizerBuilderFromConfig</code>、C では <code>lindera_tokenizer_builder_from_config</code> です。Rust には、前から <code>TokenizerBuilder::from_config</code> があります。</p>
+<p>自分のためにトークナイザーを作るライブラリは、<code>TokenizerBuilder.from_config({})</code> のように、空の設定を渡して使ってください。環境変数の影響を避けるために空のファイルを <code>from_file</code> で読み込んでいたライブラリは、そのファイルを消せます。<a href="./lindera-analysis/configuration.html#%E3%82%B3%E3%83%BC%E3%83%89%E3%81%A7%E6%B8%A1%E3%81%99%E8%A8%AD%E5%AE%9A">コードで渡す設定</a>を参照してください。</p>
 <h2 id="値の無いフィルターのリスト"><a class="header" href="#値の無いフィルターのリスト">値の無いフィルターのリスト</a></h2>
 <p>設定ファイルの値の無いキーは、YAML では <code>null</code> です。</p>
 <pre><code class="language-yaml">segmenter:
@@ -350,6 +353,7 @@ let end = mapping.correct_offset(token.byte_end, text.len());
 let start = mapping.correct_start_offset(token.byte_start, text.len());
 let end = mapping.correct_end_offset(token.byte_end, text.len());
 <span class="boring">}</span></code></pre></pre>
+<p><code>TokenizerBuilder::from_config</code> は、設定がマッピングでないときにエラーを返します。<code>segmenter</code> がマッピングでないときは、<code>from_config</code> も <code>from_file</code> もエラーを返します（<a href="https://github.com/lindera/lindera/issues/1721">#1721</a>）。v7.4 では、前者は <code>from_config</code> が、後者は <code>set_segmenter_dictionary</code> など、セグメンターの設定を変えるメソッドがパニックしました。</p>
 <p><code>WordId::new</code> に渡す <code>LexType</code> を、<code>lindera::dictionary</code> が公開するようになりました。未知語の単語 ID を、クレート <code>lindera</code> だけで作れます。</p>
 
                     </main>

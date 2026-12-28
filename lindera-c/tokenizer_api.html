@@ -272,9 +272,14 @@ void lindera_mode_free(LinderaMode *mode);
 LinderaStatus lindera_tokenizer_builder_from_file(const uint8_t *path, size_t path_len,
                                                   LinderaTokenizerBuilder **out,
                                                   LinderaError **error);
+LinderaStatus lindera_tokenizer_builder_from_config(const uint8_t *config_json,
+                                                    size_t config_json_len,
+                                                    LinderaTokenizerBuilder **out,
+                                                    LinderaError **error);
 void lindera_tokenizer_builder_free(LinderaTokenizerBuilder *builder);
 </code></pre>
-<p><code>lindera_tokenizer_builder_new</code> makes a builder with the default settings, and <code>lindera_tokenizer_builder_from_file</code> one from a YAML configuration file.</p>
+<p><code>lindera_tokenizer_builder_new</code> makes a builder with the default settings, or with those of the file that the environment variable <a href="../getting_started/environment_variables.html#lindera_config_file"><code>LINDERA_CONFIG_FILE</code></a> names, and <code>lindera_tokenizer_builder_from_file</code> one from a YAML configuration file.</p>
+<p><code>lindera_tokenizer_builder_from_config</code> makes a builder from a configuration, without reading the environment. <code>config_json</code> is a JSON object with what a <a href="../lindera-analysis/configuration.html">configuration file</a> holds, such as <code>{"segmenter":{"dictionary":"embedded://ipadic"},"token_filters":[{"kind":"lowercase"}]}</code>; an empty text and <code>{}</code> are a builder without settings. A library should use it rather than <code>lindera_tokenizer_builder_new</code>, so that its tokens do not depend on the environment. A text, or a <code>segmenter</code> in it, that is not a JSON object is <code>LINDERA_STATUS_INVALID_ARGUMENT</code>; building the tokenizer reports a dictionary, a mode or a filter that is invalid. See <a href="../lindera-analysis/configuration.html#configuration-in-code">Configuration in Code</a>, also for the mistakes that are not reported.</p>
 <h3 id="settings"><a class="header" href="#settings">Settings</a></h3>
 <p>Each of these functions returns a <code>LinderaStatus</code> and takes <code>LinderaError **error</code> as its last argument.</p>
 <div class="table-wrapper"><table><thead><tr><th>Function</th><th>Arguments</th><th>What it sets</th></tr></thead><tbody>

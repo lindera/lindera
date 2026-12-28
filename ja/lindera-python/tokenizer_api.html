@@ -181,7 +181,7 @@
 <p><code>TokenizerBuilder</code> はビルダーパターンを使用して <code>Tokenizer</code> インスタンスを設定・構築します。</p>
 <h3 id="コンストラクタ"><a class="header" href="#コンストラクタ">コンストラクタ</a></h3>
 <h4 id="tokenizerbuilder-1"><a class="header" href="#tokenizerbuilder-1"><code>TokenizerBuilder()</code></a></h4>
-<p>デフォルト設定で新しいビルダーを作成します。</p>
+<p>デフォルト設定か、環境変数 <a href="../getting_started/environment_variables.html#lindera_config_file"><code>LINDERA_CONFIG_FILE</code></a> が指すファイルの設定で、新しいビルダーを作成します。ライブラリの中では、環境変数を読まない <a href="#tokenizerbuilderfrom_configconfig"><code>from_config({})</code></a> を使ってください。</p>
 <pre><code class="language-python">from lindera import TokenizerBuilder
 
 builder = TokenizerBuilder()
@@ -192,6 +192,13 @@ builder = TokenizerBuilder()
 <a href="https://github.com/lindera/lindera/blob/main/lindera-python/resources/lindera.yml"><code>lindera-python/resources/lindera.yml</code></a>
 を参照してください。</p>
 <pre><code class="language-python">builder = TokenizerBuilder.from_file("lindera.yml")
+</code></pre>
+<h4 id="tokenizerbuilderfrom_configconfig"><a class="header" href="#tokenizerbuilderfrom_configconfig"><code>TokenizerBuilder.from_config(config)</code></a></h4>
+<p><a href="../lindera-analysis/configuration.html">設定ファイル</a>と同じ内容の dict から、新しいビルダーを作成します。環境変数は読みません。どのキーも省略でき、<code>{}</code> を渡すと、何も設定していないビルダーになります。dict でない値を渡すと <code>TypeError</code> が、<code>segmenter</code> が dict でないと <code>ValueError</code> が送出されます。辞書・モード・フィルタの間違いは、<code>build()</code> が報告します。報告されない間違いなど、詳しくは<a href="../lindera-analysis/configuration.html#%E3%82%B3%E3%83%BC%E3%83%89%E3%81%A7%E6%B8%A1%E3%81%99%E8%A8%AD%E5%AE%9A">コードで渡す設定</a>を参照してください。</p>
+<pre><code class="language-python">builder = TokenizerBuilder.from_config({
+    "segmenter": {"mode": "normal", "dictionary": "embedded://ipadic"},
+    "token_filters": [{"kind": "lowercase"}],
+})
 </code></pre>
 <h3 id="設定メソッド"><a class="header" href="#設定メソッド">設定メソッド</a></h3>
 <p>すべてのセッターメソッドはメソッドチェーンのために <code>self</code> を返します。</p>

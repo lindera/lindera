@@ -305,11 +305,19 @@ tokenizer, err := lindera.NewTokenizerBuilder().
 <p>A builder collects the settings of a tokenizer. A builder is for one goroutine at a time.</p>
 <h3 id="making-and-closing"><a class="header" href="#making-and-closing">Making and closing</a></h3>
 <div class="table-wrapper"><table><thead><tr><th>Function or method</th><th>What it does</th></tr></thead><tbody>
-<tr><td><code>NewTokenizerBuilder() *TokenizerBuilder</code></td><td>Makes a builder with the default settings</td></tr>
+<tr><td><code>NewTokenizerBuilder() *TokenizerBuilder</code></td><td>Makes a builder with the default settings, or with those of the file that the environment variable <a href="../getting_started/environment_variables.html#lindera_config_file"><code>LINDERA_CONFIG_FILE</code></a> names</td></tr>
 <tr><td><code>NewTokenizerBuilderFromFile(path string) (*TokenizerBuilder, error)</code></td><td>Makes a builder from a YAML configuration file</td></tr>
+<tr><td><code>NewTokenizerBuilderFromConfig(config any) (*TokenizerBuilder, error)</code></td><td>Makes a builder from a configuration, without reading the environment</td></tr>
 <tr><td><code>(*TokenizerBuilder).Close() error</code></td><td>Frees the builder. The tokenizers it built do not need it</td></tr>
 </tbody></table>
 </div>
+<p><code>config</code> has what a <a href="../lindera-analysis/configuration.html">configuration file</a> holds: <code>nil</code> for a builder without settings, or a Go value that <code>encoding/json</code> encodes as a JSON object (a map, or a struct with <code>json</code> tags). A library should use it rather than <code>NewTokenizerBuilder</code>, so that its tokens do not depend on the environment.</p>
+<pre><code class="language-go">builder, err := lindera.NewTokenizerBuilderFromConfig(map[string]any{
+	"segmenter":     map[string]any{"mode": "normal", "dictionary": "embedded://ipadic"},
+	"token_filters": []any{map[string]any{"kind": "lowercase"}},
+})
+</code></pre>
+<p>A configuration, or a <code>segmenter</code> in it, that is not a JSON object is an error of the kind <code>KindInvalidArgument</code>. <code>Build</code> reports a dictionary, a mode or a filter that is invalid. See <a href="../lindera-analysis/configuration.html#configuration-in-code">Configuration in Code</a>, also for the mistakes that are not reported.</p>
 <h3 id="settings"><a class="header" href="#settings">Settings</a></h3>
 <p>Each of these methods returns the builder, so that the calls can be chained. None returns an error: the builder keeps the first one, does nothing after it, and <code>Build</code> returns it.</p>
 <div class="table-wrapper"><table><thead><tr><th>Method</th><th>What it sets</th></tr></thead><tbody>

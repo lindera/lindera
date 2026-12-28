@@ -232,11 +232,21 @@ False
 <h2 id="tokenizerbuilder"><a class="header" href="#tokenizerbuilder">TokenizerBuilder</a></h2>
 <h3 id="making-and-disposing"><a class="header" href="#making-and-disposing">Making and disposing</a></h3>
 <div class="table-wrapper"><table><thead><tr><th>Member</th><th>What it does</th></tr></thead><tbody>
-<tr><td><code>new TokenizerBuilder()</code></td><td>A builder with the settings of the library: the normal mode, no filters, and no dictionary yet</td></tr>
+<tr><td><code>new TokenizerBuilder()</code></td><td>A builder with the settings of the library (the normal mode, no filters, and no dictionary yet), or with those of the file that the environment variable <a href="../getting_started/environment_variables.html#lindera_config_file"><code>LINDERA_CONFIG_FILE</code></a> names</td></tr>
 <tr><td><code>static TokenizerBuilder FromFile(string path)</code></td><td>A builder with the settings of a configuration file (YAML or JSON), as the CLI of Lindera reads it</td></tr>
+<tr><td><code>static TokenizerBuilder FromConfig(IReadOnlyDictionary&lt;string, object?&gt; config)</code></td><td>A builder with the settings of a configuration, without reading the environment</td></tr>
+<tr><td><code>static TokenizerBuilder FromConfig(string configJson)</code></td><td>The same, from a JSON object</td></tr>
 <tr><td><code>Dispose()</code></td><td>Frees the builder; the tokenizers it built do not need it</td></tr>
 </tbody></table>
 </div>
+<p>A configuration has what a <a href="../lindera-analysis/configuration.html">configuration file</a> holds. Each key can be left out: an empty dictionary and <code>"{}"</code> are a builder without settings. A library should use <code>FromConfig</code> rather than <code>new TokenizerBuilder()</code>, so that its tokens do not depend on the environment.</p>
+<pre><code class="language-csharp">using TokenizerBuilder builder = TokenizerBuilder.FromConfig(new Dictionary&lt;string, object?&gt;
+{
+    ["segmenter"] = new Dictionary&lt;string, object?&gt; { ["mode"] = "normal", ["dictionary"] = "embedded://ipadic" },
+    ["token_filters"] = new[] { new Dictionary&lt;string, object?&gt; { ["kind"] = "lowercase" } },
+});
+</code></pre>
+<p>A configuration, or a <code>segmenter</code> in it, that is not an object throws a <code>LinderaException</code>. <code>Build</code> reports a dictionary, a mode or a filter that is invalid. See <a href="../lindera-analysis/configuration.html#configuration-in-code">Configuration in Code</a>, also for the mistakes that are not reported.</p>
 <h3 id="settings"><a class="header" href="#settings">Settings</a></h3>
 <p>The setters return the builder, so that they follow each other, and throw at once when the library refuses a value.</p>
 <div class="table-wrapper"><table><thead><tr><th>Method</th><th>What it sets</th></tr></thead><tbody>

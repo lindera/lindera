@@ -296,6 +296,50 @@ fn main() -&gt; LinderaResult&lt;()&gt; {
 
     Ok(())
 }</code></pre></pre>
+<h2 id="コードで渡す設定"><a class="header" href="#コードで渡す設定">コードで渡す設定</a></h2>
+<p>ファイルを使わずに、同じ設定をプログラムから値で渡せます。Rust では <code>TokenizerBuilder::from_config</code> を使います。</p>
+<pre><pre class="playground"><code class="language-rust">use lindera::LinderaResult;
+use lindera::analysis::tokenizer::TokenizerBuilder;
+use serde_json::json;
+
+fn main() -&gt; LinderaResult&lt;()&gt; {
+    let tokenizer = TokenizerBuilder::from_config(json!({
+        "segmenter": {"mode": "normal", "dictionary": "embedded://ipadic"},
+        "character_filters": [{"kind": "unicode_normalize", "args": {"kind": "nfkc"}}],
+        "token_filters": [{"kind": "lowercase"}],
+    }))?
+    .build()?;
+
+    for token in tokenizer.tokenize("Ｌｉｎｄｅｒａを使う")? {
+        println!("{}", token.surface);
+    }
+    Ok(())
+}</code></pre></pre>
+<p>次のように表示します。</p>
+<pre><code class="language-text">lindera
+を
+使う
+</code></pre>
+<p>どのバインディングにも同じものがあり、その言語の値か JSON のテキストを受け取ります。</p>
+<div class="table-wrapper"><table><thead><tr><th>言語</th><th>メソッド</th><th>何も設定しないとき</th></tr></thead><tbody>
+<tr><td>Rust</td><td><code>TokenizerBuilder::from_config(json!({...}))</code></td><td><code>json!({})</code></td></tr>
+<tr><td>Python</td><td><code>TokenizerBuilder.from_config({...})</code></td><td><code>{}</code></td></tr>
+<tr><td>Node.js、WebAssembly</td><td><code>TokenizerBuilder.fromConfig({ ... })</code></td><td><code>{}</code></td></tr>
+<tr><td>Ruby</td><td><code>Lindera::TokenizerBuilder.from_config({ ... })</code></td><td><code>{}</code></td></tr>
+<tr><td>PHP</td><td><code>Lindera\TokenizerBuilder::fromConfig([...])</code></td><td><code>[]</code></td></tr>
+<tr><td>Go</td><td><code>NewTokenizerBuilderFromConfig(config)</code></td><td><code>nil</code></td></tr>
+<tr><td>.NET</td><td><code>TokenizerBuilder.FromConfig(config)</code></td><td>空の辞書か <code>"{}"</code></td></tr>
+<tr><td>Java、Kotlin、Android</td><td><code>TokenizerBuilder.fromConfig(config)</code></td><td><code>Map.of()</code> か <code>"{}"</code></td></tr>
+<tr><td>C</td><td><code>lindera_tokenizer_builder_from_config</code></td><td>空のテキストか <code>"{}"</code></td></tr>
+</tbody></table>
+</div>
+<p><code>from_config</code> は環境変数を読みません。新しいビルダー（<code>TokenizerBuilder::new()</code>）は、<code>LINDERA_CONFIG_FILE</code> が指すファイルを読みます。検索エンジンのプラグインのように、自分のためにトークナイザーを作るライブラリは、空の設定から始めて、必要なものだけを設定してください。こうすると、どの環境でも同じトークンになります。</p>
+<p>設定と、その中の <code>segmenter</code> は、マッピングでなければなりません。そうでないときは <code>from_config</code> がエラーを返し、ファイルのときは <code>from_file</code> がエラーを返します。辞書・モード・フィルタの間違いは、トークナイザーを作るときに報告されます。次の間違いは、ファイルでもコードでも報告されず、その設定は無視されます。</p>
+<ul>
+<li>Lindera が知らないキー</li>
+<li>リストでない <code>character_filters</code> や <code>token_filters</code>、<code>kind</code> の無いフィルタ</li>
+<li><code>user_dictionary</code>、<code>keep_whitespace</code>、<code>use_mmap</code>、<code>max_grouping_len</code>、<code>unknown_word_ladder</code> に渡した、上の表と違う型の値（<code>true</code> の代わりのテキスト <code>"true"</code> など）と、負の <code>max_grouping_len</code></li>
+</ul>
 
                     </main>
 

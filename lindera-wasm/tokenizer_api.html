@@ -184,6 +184,19 @@
 <pre><code class="language-javascript">const builder = new TokenizerBuilder();
 </code></pre>
 <p>Creates a new builder with default settings.</p>
+<h4 id="tokenizerbuilderfromconfigconfig"><a class="header" href="#tokenizerbuilderfromconfigconfig"><code>TokenizerBuilder.fromConfig(config)</code></a></h4>
+<p>Creates a new builder from an object with what a <a href="../lindera-analysis/configuration.html">configuration file</a> holds.</p>
+<ul>
+<li><strong>Parameters</strong>: <code>config</code> (object) -- The configuration, with the keys <code>segmenter</code>, <code>character_filters</code> and <code>token_filters</code>. Each can be left out: <code>{}</code> is a builder without settings</li>
+<li><strong>Returns</strong>: <code>TokenizerBuilder</code></li>
+</ul>
+<pre><code class="language-javascript">const builder = TokenizerBuilder.fromConfig({
+  segmenter: { mode: "normal", dictionary: "embedded://ipadic" },
+  token_filters: [{ kind: "lowercase" }],
+});
+</code></pre>
+<p>A <code>config</code> or a <code>segmenter</code> that is not an object throws. <code>build()</code> reports a dictionary, a mode or a filter that is invalid. See <a href="../lindera-analysis/configuration.html#configuration-in-code">Configuration in Code</a>, also for the mistakes that are not reported.</p>
+<p>What is bytes or an object in WebAssembly is set on the builder afterwards: a loaded dictionary with <code>setDictionary()</code>, a user dictionary with <code>setUserDictionary()</code>, and the filter <code>japanese_dependency</code> with the bytes of its model with <code>appendTokenFilter()</code>. A filter that is appended runs after those of the configuration.</p>
 <h3 id="methods"><a class="header" href="#methods">Methods</a></h3>
 <p>Every setter returns a builder handle that shares the same configuration, so
 the calls can be chained (<code>builder.setMode(Mode.normal()).setDictionary(...)</code>) or

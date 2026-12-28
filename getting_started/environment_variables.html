@@ -336,10 +336,11 @@ cargo build --release -p lindera-cli --features embed-ipadic,embed-dependency-ip
 <p>This is primarily used internally by docs.rs and typically doesn't need to be set by users.</p>
 <h2 id="runtime-variables"><a class="header" href="#runtime-variables">Runtime variables</a></h2>
 <h3 id="lindera_config_file"><a class="header" href="#lindera_config_file">LINDERA_CONFIG_FILE</a></h3>
-<p>The <code>LINDERA_CONFIG_FILE</code> environment variable names a YAML configuration file for the tokenizer, which <code>TokenizerBuilder::new()</code> reads. This allows you to configure tokenizer behavior without modifying Rust code.</p>
+<p>The <code>LINDERA_CONFIG_FILE</code> environment variable names a YAML configuration file for the tokenizer, which <code>TokenizerBuilder::new()</code> reads, and so does a new builder in every binding except WebAssembly, which has no environment variables. This allows you to configure tokenizer behavior without modifying code.</p>
 <pre><code class="language-shell">export LINDERA_CONFIG_FILE=./resources/config/lindera.yml
 </code></pre>
 <p><code>LINDERA_CONFIG_PATH</code>, the name of this variable up to v6, still works until v8.0.0, with a deprecation warning on standard error. When both are set, <code>LINDERA_CONFIG_FILE</code> is used.</p>
+<p>A library that makes a tokenizer of its own should not depend on this variable: the file it names can add filters, so that the tokens change, and a file that is not there makes the builder fail. <code>TokenizerBuilder::from_config</code> makes a builder without reading the environment, in Rust and in every binding. See <a href="../lindera-analysis/configuration.html#configuration-in-code">Configuration in Code</a>.</p>
 <p>See the <a href="../lindera-analysis/configuration.html">Configuration</a> section for details on the configuration format.</p>
 <h3 id="lindera_library_file"><a class="header" href="#lindera_library_file">LINDERA_LIBRARY_FILE</a></h3>
 <p>The .NET binding (the package <code>Lindera</code>) loads the library of the C API from the file <code>LINDERA_LIBRARY_FILE</code> names, instead of the library the package has for the platform: for a platform the package has no library for, such as Linux with musl, or for a library built from the sources, with an embedded dictionary for example. A file that cannot be loaded is an error that names it; the binding does not fall back to the library of the package.</p>

@@ -262,7 +262,7 @@ print(filtered.text, filtered.correct_end_offset(6), filtered.correct_start_offs
 <tr><td>Rust</td><td><code>TokenizerBuilder</code> の <code>append_character_filter(kind, &amp;args)</code>、<code>append_token_filter(kind, &amp;args)</code></td><td><code>Tokenizer</code> の <code>append_character_filter(filter)</code>、<code>append_token_filter(filter)</code></td><td><code>Segmenter::new(mode, dictionary, user_dictionary)</code> と <code>Tokenizer::new(segmenter)</code></td></tr>
 </tbody></table>
 </div>
-<p>メソッドはビルダーを返すので、呼び出しをつなげて書けます。C では、それぞれの関数がステータスを返します。設定ファイルの内容を持つビルダーは、<code>from_file</code>（Python、Ruby）、<code>fromFile</code>（Node.js、PHP、Java）、<code>FromFile</code>（.NET）、<code>NewTokenizerBuilderFromFile</code>（Go）、<code>lindera_tokenizer_builder_from_file</code>（C）で作ります。WebAssembly にはファイルが無いので、これもありません。</p>
+<p>メソッドはビルダーを返すので、呼び出しをつなげて書けます。C では、それぞれの関数がステータスを返します。設定ファイルの内容を持つビルダーは、<code>from_file</code>（Python、Ruby）、<code>fromFile</code>（Node.js、PHP、Java）、<code>FromFile</code>（.NET）、<code>NewTokenizerBuilderFromFile</code>（Go）、<code>lindera_tokenizer_builder_from_file</code>（C）で作ります。WebAssembly にはファイルが無いので、これもありません。フィルターも含めて同じ設定を、どの言語でも値で渡せます。<a href="../lindera-analysis/configuration.html#%E3%82%B3%E3%83%BC%E3%83%89%E3%81%A7%E6%B8%A1%E3%81%99%E8%A8%AD%E5%AE%9A">コードで渡す設定</a>を参照してください。</p>
 <h2 id="言語ごとに違うところ"><a class="header" href="#言語ごとに違うところ">言語ごとに違うところ</a></h2>
 <ul>
 <li><strong>オフセット</strong>：テキストの UTF-8 のバイト数で数えます。.NET と Java では、その言語の文字列（UTF-16）の添字です。</li>

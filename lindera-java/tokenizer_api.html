@@ -206,6 +206,12 @@
 <h2 id="tokenizerbuilder"><a class="header" href="#tokenizerbuilder">TokenizerBuilder</a></h2>
 <h3 id="making-and-closing"><a class="header" href="#making-and-closing">Making and closing</a></h3>
 <p><code>new TokenizerBuilder()</code> has the default settings, or those of the configuration file that the environment variable <code>LINDERA_CONFIG_FILE</code> names; <code>TokenizerBuilder.fromFile(Path)</code> has those of a YAML configuration file. <code>close()</code> frees it; a tokenizer it built does not need it.</p>
+<p><code>TokenizerBuilder.fromConfig(Map&lt;String, ?&gt;)</code> makes a builder from a map with what a <a href="../lindera-analysis/configuration.html">configuration file</a> holds, without reading the environment. Each key can be left out: <code>Map.of()</code> is a builder without settings. A library should use it rather than <code>new TokenizerBuilder()</code>, so that its tokens do not depend on the environment.</p>
+<pre><code class="language-java">TokenizerBuilder builder = TokenizerBuilder.fromConfig(Map.of(
+    "segmenter", Map.of("mode", "normal", "dictionary", "embedded://ipadic"),
+    "token_filters", List.of(Map.of("kind", "lowercase"))));
+</code></pre>
+<p><code>TokenizerBuilder.fromConfig(String)</code> takes the same as a JSON object. A configuration, or a <code>segmenter</code> in it, that is not an object throws a <code>LinderaException</code>. <code>build()</code> reports a dictionary, a mode or a filter that is invalid. See <a href="../lindera-analysis/configuration.html#configuration-in-code">Configuration in Code</a>, also for the mistakes that are not reported.</p>
 <h3 id="settings"><a class="header" href="#settings">Settings</a></h3>
 <p>Each setter returns the builder:</p>
 <div class="table-wrapper"><table><thead><tr><th>Setter</th><th>What it sets</th></tr></thead><tbody>

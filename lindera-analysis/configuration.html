@@ -296,6 +296,50 @@ fn main() -&gt; LinderaResult&lt;()&gt; {
 
     Ok(())
 }</code></pre></pre>
+<h2 id="configuration-in-code"><a class="header" href="#configuration-in-code">Configuration in Code</a></h2>
+<p>A program can give the same settings as a value, without a file. <code>TokenizerBuilder::from_config</code> takes them in Rust:</p>
+<pre><pre class="playground"><code class="language-rust">use lindera::LinderaResult;
+use lindera::analysis::tokenizer::TokenizerBuilder;
+use serde_json::json;
+
+fn main() -&gt; LinderaResult&lt;()&gt; {
+    let tokenizer = TokenizerBuilder::from_config(json!({
+        "segmenter": {"mode": "normal", "dictionary": "embedded://ipadic"},
+        "character_filters": [{"kind": "unicode_normalize", "args": {"kind": "nfkc"}}],
+        "token_filters": [{"kind": "lowercase"}],
+    }))?
+    .build()?;
+
+    for token in tokenizer.tokenize("Ｌｉｎｄｅｒａを使う")? {
+        println!("{}", token.surface);
+    }
+    Ok(())
+}</code></pre></pre>
+<p>It prints:</p>
+<pre><code class="language-text">lindera
+を
+使う
+</code></pre>
+<p>Every binding has the same, with a value of the language or a JSON text:</p>
+<div class="table-wrapper"><table><thead><tr><th>Language</th><th>Method</th><th>Without settings</th></tr></thead><tbody>
+<tr><td>Rust</td><td><code>TokenizerBuilder::from_config(json!({...}))</code></td><td><code>json!({})</code></td></tr>
+<tr><td>Python</td><td><code>TokenizerBuilder.from_config({...})</code></td><td><code>{}</code></td></tr>
+<tr><td>Node.js, WebAssembly</td><td><code>TokenizerBuilder.fromConfig({ ... })</code></td><td><code>{}</code></td></tr>
+<tr><td>Ruby</td><td><code>Lindera::TokenizerBuilder.from_config({ ... })</code></td><td><code>{}</code></td></tr>
+<tr><td>PHP</td><td><code>Lindera\TokenizerBuilder::fromConfig([...])</code></td><td><code>[]</code></td></tr>
+<tr><td>Go</td><td><code>NewTokenizerBuilderFromConfig(config)</code></td><td><code>nil</code></td></tr>
+<tr><td>.NET</td><td><code>TokenizerBuilder.FromConfig(config)</code></td><td>An empty dictionary, or <code>"{}"</code></td></tr>
+<tr><td>Java, Kotlin, Android</td><td><code>TokenizerBuilder.fromConfig(config)</code></td><td><code>Map.of()</code> or <code>"{}"</code></td></tr>
+<tr><td>C</td><td><code>lindera_tokenizer_builder_from_config</code></td><td>An empty text, or <code>"{}"</code></td></tr>
+</tbody></table>
+</div>
+<p><code>from_config</code> does not read the environment, while a new builder (<code>TokenizerBuilder::new()</code>) reads the file that <code>LINDERA_CONFIG_FILE</code> names. A library that makes a tokenizer for itself, such as a plugin of a search engine, should start from an empty configuration and set what it needs: its tokens are then the same in every environment.</p>
+<p>The configuration and its <code>segmenter</code> must be mappings, or <code>from_config</code> fails, and so does <code>from_file</code> for a file. Building the tokenizer reports a dictionary, a mode or a filter that is invalid. These mistakes are not reported, in a file as in code, and the setting is ignored:</p>
+<ul>
+<li>A key that Lindera does not know</li>
+<li><code>character_filters</code> or <code>token_filters</code> that is not a list, and a filter without <code>kind</code></li>
+<li><code>user_dictionary</code>, <code>keep_whitespace</code>, <code>use_mmap</code>, <code>max_grouping_len</code> or <code>unknown_word_ladder</code> with a value of another type than the table above says, such as the text <code>"true"</code> for <code>true</code>, and a negative <code>max_grouping_len</code></li>
+</ul>
 
                     </main>
 

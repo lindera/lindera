@@ -618,10 +618,11 @@ cargo build --release -p lindera-cli --features embed-ipadic,embed-dependency-ip
 <p>これは主にdocs.rs内部で使用されるものであり、通常ユーザーが設定する必要はありません。</p>
 <h2 id="実行時の変数"><a class="header" href="#実行時の変数">実行時の変数</a></h2>
 <h3 id="lindera_config_file"><a class="header" href="#lindera_config_file">LINDERA_CONFIG_FILE</a></h3>
-<p><code>LINDERA_CONFIG_FILE</code> 環境変数は、<code>TokenizerBuilder::new()</code> が読むトークナイザーの設定ファイル（YAML形式）を指定します。これにより、Rustコードを変更せずにトークナイザーの動作を設定できます。</p>
+<p><code>LINDERA_CONFIG_FILE</code> 環境変数は、<code>TokenizerBuilder::new()</code> が読むトークナイザーの設定ファイル（YAML形式）を指定します。バインディングで新しいビルダーを作るときも、同じファイルを読みます（環境変数の無い WebAssembly を除く）。これにより、コードを変更せずにトークナイザーの動作を設定できます。</p>
 <pre><code class="language-shell">export LINDERA_CONFIG_FILE=./resources/config/lindera.yml
 </code></pre>
 <p>v6 までの名前 <code>LINDERA_CONFIG_PATH</code> も v8.0.0 までは使えますが、標準エラー出力に非推奨の警告が出ます。両方を設定すると <code>LINDERA_CONFIG_FILE</code> が使われます。</p>
+<p>自分でトークナイザーを作るライブラリは、この変数に依存しないようにしてください。変数が指すファイルにフィルタがあるとトークンが変わり、ファイルが無いとビルダーを作れません。<code>TokenizerBuilder::from_config</code> を使うと、Rust でもどのバインディングでも、環境変数を読まずにビルダーを作れます。<a href="getting_started/../lindera-analysis/configuration.html#%E3%82%B3%E3%83%BC%E3%83%89%E3%81%A7%E6%B8%A1%E3%81%99%E8%A8%AD%E5%AE%9A">コードで渡す設定</a>を参照してください。</p>
 <p>設定フォーマットの詳細は <a href="getting_started/../lindera-analysis/configuration.html">設定</a> セクションを参照してください。</p>
 <h3 id="lindera_library_file"><a class="header" href="#lindera_library_file">LINDERA_LIBRARY_FILE</a></h3>
 <p>.NET のバインディング（パッケージ <code>Lindera</code>）は、パッケージがプラットフォームごとに持つライブラリの代わりに、<code>LINDERA_LIBRARY_FILE</code> が指すファイルから C の API のライブラリを読み込みます。パッケージにライブラリの無いプラットフォーム（musl の Linux など）や、ソースからビルドしたライブラリ（辞書を埋め込んだものなど）に使います。読み込めないファイルは、そのファイル名を含むエラーになり、パッケージのライブラリには戻りません。</p>
@@ -1182,7 +1183,7 @@ print(filtered.text, filtered.correct_end_offset(6), filtered.correct_start_offs
 <tr><td>Rust</td><td><code>TokenizerBuilder</code> の <code>append_character_filter(kind, &amp;args)</code>、<code>append_token_filter(kind, &amp;args)</code></td><td><code>Tokenizer</code> の <code>append_character_filter(filter)</code>、<code>append_token_filter(filter)</code></td><td><code>Segmenter::new(mode, dictionary, user_dictionary)</code> と <code>Tokenizer::new(segmenter)</code></td></tr>
 </tbody></table>
 </div>
-<p>メソッドはビルダーを返すので、呼び出しをつなげて書けます。C では、それぞれの関数がステータスを返します。設定ファイルの内容を持つビルダーは、<code>from_file</code>（Python、Ruby）、<code>fromFile</code>（Node.js、PHP、Java）、<code>FromFile</code>（.NET）、<code>NewTokenizerBuilderFromFile</code>（Go）、<code>lindera_tokenizer_builder_from_file</code>（C）で作ります。WebAssembly にはファイルが無いので、これもありません。</p>
+<p>メソッドはビルダーを返すので、呼び出しをつなげて書けます。C では、それぞれの関数がステータスを返します。設定ファイルの内容を持つビルダーは、<code>from_file</code>（Python、Ruby）、<code>fromFile</code>（Node.js、PHP、Java）、<code>FromFile</code>（.NET）、<code>NewTokenizerBuilderFromFile</code>（Go）、<code>lindera_tokenizer_builder_from_file</code>（C）で作ります。WebAssembly にはファイルが無いので、これもありません。フィルターも含めて同じ設定を、どの言語でも値で渡せます。<a href="concepts/../lindera-analysis/configuration.html#%E3%82%B3%E3%83%BC%E3%83%89%E3%81%A7%E6%B8%A1%E3%81%99%E8%A8%AD%E5%AE%9A">コードで渡す設定</a>を参照してください。</p>
 <h2 id="言語ごとに違うところ"><a class="header" href="#言語ごとに違うところ">言語ごとに違うところ</a></h2>
 <ul>
 <li><strong>オフセット</strong>：テキストの UTF-8 のバイト数で数えます。.NET と Java では、その言語の文字列（UTF-16）の添字です。</li>
@@ -1995,6 +1996,50 @@ fn main() -&gt; LinderaResult&lt;()&gt; {
 
     Ok(())
 }</code></pre></pre>
+<h2 id="コードで渡す設定"><a class="header" href="#コードで渡す設定">コードで渡す設定</a></h2>
+<p>ファイルを使わずに、同じ設定をプログラムから値で渡せます。Rust では <code>TokenizerBuilder::from_config</code> を使います。</p>
+<pre><pre class="playground"><code class="language-rust">use lindera::LinderaResult;
+use lindera::analysis::tokenizer::TokenizerBuilder;
+use serde_json::json;
+
+fn main() -&gt; LinderaResult&lt;()&gt; {
+    let tokenizer = TokenizerBuilder::from_config(json!({
+        "segmenter": {"mode": "normal", "dictionary": "embedded://ipadic"},
+        "character_filters": [{"kind": "unicode_normalize", "args": {"kind": "nfkc"}}],
+        "token_filters": [{"kind": "lowercase"}],
+    }))?
+    .build()?;
+
+    for token in tokenizer.tokenize("Ｌｉｎｄｅｒａを使う")? {
+        println!("{}", token.surface);
+    }
+    Ok(())
+}</code></pre></pre>
+<p>次のように表示します。</p>
+<pre><code class="language-text">lindera
+を
+使う
+</code></pre>
+<p>どのバインディングにも同じものがあり、その言語の値か JSON のテキストを受け取ります。</p>
+<div class="table-wrapper"><table><thead><tr><th>言語</th><th>メソッド</th><th>何も設定しないとき</th></tr></thead><tbody>
+<tr><td>Rust</td><td><code>TokenizerBuilder::from_config(json!({...}))</code></td><td><code>json!({})</code></td></tr>
+<tr><td>Python</td><td><code>TokenizerBuilder.from_config({...})</code></td><td><code>{}</code></td></tr>
+<tr><td>Node.js、WebAssembly</td><td><code>TokenizerBuilder.fromConfig({ ... })</code></td><td><code>{}</code></td></tr>
+<tr><td>Ruby</td><td><code>Lindera::TokenizerBuilder.from_config({ ... })</code></td><td><code>{}</code></td></tr>
+<tr><td>PHP</td><td><code>Lindera\TokenizerBuilder::fromConfig([...])</code></td><td><code>[]</code></td></tr>
+<tr><td>Go</td><td><code>NewTokenizerBuilderFromConfig(config)</code></td><td><code>nil</code></td></tr>
+<tr><td>.NET</td><td><code>TokenizerBuilder.FromConfig(config)</code></td><td>空の辞書か <code>"{}"</code></td></tr>
+<tr><td>Java、Kotlin、Android</td><td><code>TokenizerBuilder.fromConfig(config)</code></td><td><code>Map.of()</code> か <code>"{}"</code></td></tr>
+<tr><td>C</td><td><code>lindera_tokenizer_builder_from_config</code></td><td>空のテキストか <code>"{}"</code></td></tr>
+</tbody></table>
+</div>
+<p><code>from_config</code> は環境変数を読みません。新しいビルダー（<code>TokenizerBuilder::new()</code>）は、<code>LINDERA_CONFIG_FILE</code> が指すファイルを読みます。検索エンジンのプラグインのように、自分のためにトークナイザーを作るライブラリは、空の設定から始めて、必要なものだけを設定してください。こうすると、どの環境でも同じトークンになります。</p>
+<p>設定と、その中の <code>segmenter</code> は、マッピングでなければなりません。そうでないときは <code>from_config</code> がエラーを返し、ファイルのときは <code>from_file</code> がエラーを返します。辞書・モード・フィルタの間違いは、トークナイザーを作るときに報告されます。次の間違いは、ファイルでもコードでも報告されず、その設定は無視されます。</p>
+<ul>
+<li>Lindera が知らないキー</li>
+<li>リストでない <code>character_filters</code> や <code>token_filters</code>、<code>kind</code> の無いフィルタ</li>
+<li><code>user_dictionary</code>、<code>keep_whitespace</code>、<code>use_mmap</code>、<code>max_grouping_len</code>、<code>unknown_word_ladder</code> に渡した、上の表と違う型の値（<code>true</code> の代わりのテキスト <code>"true"</code> など）と、負の <code>max_grouping_len</code></li>
+</ul>
 <div style="break-before: page; page-break-before: always;"></div><h1 id="フィルタ-1"><a class="header" href="#フィルタ-1">フィルタ</a></h1>
 <p>文字フィルタ（Character Filter）とトークンフィルタ（Token Filter）は、<code>lindera-analysis</code>の<code>Tokenizer</code>パイプラインにおける前処理・後処理の2つの段階です。</p>
 <ul>
@@ -2601,7 +2646,7 @@ fn main() -&gt; LinderaResult&lt;()&gt; {
 <p>Segmenterが生成したトークンを後処理するフィルタのtraitです。各実装は<code>name()</code>と、トークンをその場で変換・結合・並べ替え・除去する<code>apply(&amp;self, tokens: &amp;mut Vec&lt;Token&lt;'_&gt;&gt;) -&gt; LinderaResult&lt;()&gt;</code>を提供します。<code>BoxTokenFilter</code>は任意の<code>TokenFilter</code>実装をボックス化・クローン可能なトレイトオブジェクトとしてラップし、<code>TokenFilterLoader</code>は<code>CharacterFilterLoader</code>と同様に、<code>kind</code>文字列と<code>serde_json::Value</code>の引数からフィルタを構築します。</p>
 <h3 id="tokenizer--tokenizerbuilder"><a class="header" href="#tokenizer--tokenizerbuilder">Tokenizer / TokenizerBuilder</a></h3>
 <p><code>Tokenizer</code>は、文字フィルタ、<a href="lindera-analysis/../lindera/segmenter.html"><code>lindera::segmenter::Segmenter</code></a>、トークンフィルタを1つの解析パイプラインとして組み合わせます。<code>tokenize</code>を呼び出すと、入力テキストに文字フィルタを適用し、フィルタ後のテキストをセグメンテーションし、得られたトークンにトークンフィルタを適用したうえで、記録済みの<code>OffsetMapping</code>を使って各トークンのバイトオフセットを元のテキストに対する値へ補正します。</p>
-<p><code>TokenizerBuilder</code>は<code>TokenizerConfig</code>（<code>serde_json::Value</code>）から<code>Tokenizer</code>を組み立てます。この設定はプログラムから直接構築することも、YAMLファイルから読み込むこと（<code>TokenizerBuilder::from_file</code>、または環境変数<code>LINDERA_CONFIG_FILE</code>経由で自動的に読み込む<code>TokenizerBuilder::new</code>）も、<code>set_segmenter_mode</code>・<code>set_segmenter_dictionary</code>・<code>append_character_filter</code>・<code>append_token_filter</code>で段階的に組み立てることもできます。YAMLファイルの形式は<a href="lindera-analysis/./configuration.html">設定</a>を、フィルタの完全なリファレンスは<a href="lindera-analysis/./filters.html">フィルタ</a>を参照してください。</p>
+<p><code>TokenizerBuilder</code>は<code>TokenizerConfig</code>（<code>serde_json::Value</code>）から<code>Tokenizer</code>を組み立てます。この設定はプログラムから直接構築すること（<code>TokenizerBuilder::from_config</code>）も、YAMLファイルから読み込むこと（<code>TokenizerBuilder::from_file</code>、または環境変数<code>LINDERA_CONFIG_FILE</code>経由で自動的に読み込む<code>TokenizerBuilder::new</code>）も、<code>set_segmenter_mode</code>・<code>set_segmenter_dictionary</code>・<code>append_character_filter</code>・<code>append_token_filter</code>で段階的に組み立てることもできます。YAMLファイルの形式は<a href="lindera-analysis/./configuration.html">設定</a>を、フィルタの完全なリファレンスは<a href="lindera-analysis/./filters.html">フィルタ</a>を参照してください。</p>
 <p><code>TokenizerBuilder::build</code>は、設定が指す辞書を読み込みます。<code>TokenizerBuilder::build_with_dictionaries</code>（と<code>Tokenizer::from_config_with_dictionaries</code>）は、代わりにバイト列から読み込んだ辞書などの読み込み済みの辞書を受け取り、フィルタを含む設定のほかの項目をすべてその辞書に適用します。渡した辞書が設定の辞書をどう置き換えるかは<a href="lindera-analysis/../lindera/segmenter.html#config-%E3%81%8B%E3%82%89%E3%81%AE%E6%A7%8B%E7%AF%89">Config からの構築</a>を参照してください。WASMバインディングの<code>TokenizerBuilder</code>は、<code>setDictionaryInstance()</code>と<code>setUserDictionaryInstance()</code>で設定した辞書を渡して、この方法でトークナイザーをビルドします。</p>
 <h3 id="analysisworker"><a class="header" href="#analysisworker">AnalysisWorker</a></h3>
 <p><code>AnalysisWorker</code>（<code>Tokenizer::new_worker</code>または<code>Tokenizer::into_worker</code>で作成）は、解析チェーン全体に対する再利用可能なセッションです。呼び出しごとのバッファ — Viterbiラティスとバックトレース用スクラッチ（<code>SegmentWorker</code>経由）、文字フィルタが操作する正規化テキストバッファ、オフセットマッピング用スクラッチ — をすべて所有するため、<code>tokenize</code>を繰り返し呼び出しても<code>Tokenizer::tokenize</code>が支払う呼び出しごとのアロケーションを回避できます。文字フィルタが設定されている場合、トークンのsurfaceはトークンごとの<code>String</code>にコピーされる代わりにワーカーのバッファを借用します。返されるトークンはワーカーを借用するため、次の呼び出しの前に消費する必要があります。マルチスレッドで使う場合はスレッドごとにワーカーを作成してください（あるいは<code>lindera-binding</code>のように<code>Mutex</code>で保護します）。テキストの一覧をトークナイズするなら、<a href="lindera-analysis/architecture.html#analysisworkerpool"><code>AnalysisWorkerPool</code></a>も使えます。基盤となる<code>SegmentWorker</code>と自動メモリ縮小ポリシーについては<a href="lindera-analysis/../lindera/segmenter.html">Segmenter</a>のページを参照してください。</p>
@@ -6856,9 +6901,14 @@ void lindera_mode_free(LinderaMode *mode);
 LinderaStatus lindera_tokenizer_builder_from_file(const uint8_t *path, size_t path_len,
                                                   LinderaTokenizerBuilder **out,
                                                   LinderaError **error);
+LinderaStatus lindera_tokenizer_builder_from_config(const uint8_t *config_json,
+                                                    size_t config_json_len,
+                                                    LinderaTokenizerBuilder **out,
+                                                    LinderaError **error);
 void lindera_tokenizer_builder_free(LinderaTokenizerBuilder *builder);
 </code></pre>
-<p><code>lindera_tokenizer_builder_new</code> はデフォルトの設定のビルダーを作り、<code>lindera_tokenizer_builder_from_file</code> は YAML の設定ファイルからビルダーを作ります。</p>
+<p><code>lindera_tokenizer_builder_new</code> は、デフォルトの設定か、環境変数 <a href="lindera-c/../getting_started/environment_variables.html#lindera_config_file"><code>LINDERA_CONFIG_FILE</code></a> が指すファイルの設定のビルダーを作ります。<code>lindera_tokenizer_builder_from_file</code> は YAML の設定ファイルからビルダーを作ります。</p>
+<p><code>lindera_tokenizer_builder_from_config</code> は、環境変数を読まずに、渡した設定からビルダーを作ります。<code>config_json</code> は、<a href="lindera-c/../lindera-analysis/configuration.html">設定ファイル</a>と同じ内容の JSON のオブジェクトで、たとえば <code>{"segmenter":{"dictionary":"embedded://ipadic"},"token_filters":[{"kind":"lowercase"}]}</code> です。空のテキストか <code>{}</code> を渡すと、何も設定していないビルダーになります。ライブラリの中では、環境によってトークンが変わらないように、<code>lindera_tokenizer_builder_new</code> ではなくこれを使ってください。テキストか、その中の <code>segmenter</code> が JSON のオブジェクトでないときは <code>LINDERA_STATUS_INVALID_ARGUMENT</code> を返します。辞書・モード・フィルタの間違いは、トークナイザーを作るときに報告されます。報告されない間違いなど、詳しくは<a href="lindera-c/../lindera-analysis/configuration.html#%E3%82%B3%E3%83%BC%E3%83%89%E3%81%A7%E6%B8%A1%E3%81%99%E8%A8%AD%E5%AE%9A">コードで渡す設定</a>を参照してください。</p>
 <h3 id="設定-1"><a class="header" href="#設定-1">設定</a></h3>
 <p>次の関数はどれも <code>LinderaStatus</code> を返し、最後の引数に <code>LinderaError **error</code> を取ります。</p>
 <div class="table-wrapper"><table><thead><tr><th>関数</th><th>引数</th><th>設定する内容</th></tr></thead><tbody>
@@ -8914,11 +8964,19 @@ tokenizer, err := lindera.NewTokenizerBuilder().
 <p>ビルダーは、トークナイザーの設定を集めます。ビルダーは、一度に 1 つの goroutine から使います。</p>
 <h3 id="作成と解放-1"><a class="header" href="#作成と解放-1">作成と解放</a></h3>
 <div class="table-wrapper"><table><thead><tr><th>関数・メソッド</th><th>内容</th></tr></thead><tbody>
-<tr><td><code>NewTokenizerBuilder() *TokenizerBuilder</code></td><td>デフォルトの設定のビルダーを作る</td></tr>
+<tr><td><code>NewTokenizerBuilder() *TokenizerBuilder</code></td><td>デフォルトの設定か、環境変数 <a href="lindera-go/../getting_started/environment_variables.html#lindera_config_file"><code>LINDERA_CONFIG_FILE</code></a> が指すファイルの設定のビルダーを作る</td></tr>
 <tr><td><code>NewTokenizerBuilderFromFile(path string) (*TokenizerBuilder, error)</code></td><td>YAML の設定ファイルからビルダーを作る</td></tr>
+<tr><td><code>NewTokenizerBuilderFromConfig(config any) (*TokenizerBuilder, error)</code></td><td>環境変数を読まずに、値で渡した設定からビルダーを作る</td></tr>
 <tr><td><code>(*TokenizerBuilder).Close() error</code></td><td>ビルダーを解放する。ビルダーが作ったトークナイザーは、ビルダーを必要としない</td></tr>
 </tbody></table>
 </div>
+<p><code>config</code> の内容は、<a href="lindera-go/../lindera-analysis/configuration.html">設定ファイル</a>と同じです。<code>nil</code> を渡すと、何も設定していないビルダーになります。設定があるときは、<code>encoding/json</code> が JSON のオブジェクトにする Go の値（マップか、<code>json</code> タグ付きの構造体）を渡します。ライブラリの中では、環境によってトークンが変わらないように、<code>NewTokenizerBuilder</code> ではなくこれを使ってください。</p>
+<pre><code class="language-go">builder, err := lindera.NewTokenizerBuilderFromConfig(map[string]any{
+	"segmenter":     map[string]any{"mode": "normal", "dictionary": "embedded://ipadic"},
+	"token_filters": []any{map[string]any{"kind": "lowercase"}},
+})
+</code></pre>
+<p>設定か、その中の <code>segmenter</code> が JSON のオブジェクトでないときは、種類 <code>KindInvalidArgument</code> のエラーになります。辞書・モード・フィルタの間違いは、<code>Build</code> が報告します。報告されない間違いなど、詳しくは<a href="lindera-go/../lindera-analysis/configuration.html#%E3%82%B3%E3%83%BC%E3%83%89%E3%81%A7%E6%B8%A1%E3%81%99%E8%A8%AD%E5%AE%9A">コードで渡す設定</a>を参照してください。</p>
 <h3 id="設定-2"><a class="header" href="#設定-2">設定</a></h3>
 <p>次のメソッドはどれも、呼び出しを続けて書けるように、ビルダーを返します。エラーは返しません。ビルダーは最初のエラーを保持し、その後のメソッドは何もせず、<code>Build</code> がそのエラーを返します。</p>
 <div class="table-wrapper"><table><thead><tr><th>メソッド</th><th>設定する内容</th></tr></thead><tbody>
@@ -10076,11 +10134,21 @@ False
 <h2 id="tokenizerbuilder-1"><a class="header" href="#tokenizerbuilder-1">TokenizerBuilder</a></h2>
 <h3 id="作成と破棄"><a class="header" href="#作成と破棄">作成と破棄</a></h3>
 <div class="table-wrapper"><table><thead><tr><th>メンバー</th><th>すること</th></tr></thead><tbody>
-<tr><td><code>new TokenizerBuilder()</code></td><td>ライブラリの既定の設定（normal モード、フィルタなし、辞書は未設定）のビルダー</td></tr>
+<tr><td><code>new TokenizerBuilder()</code></td><td>ライブラリの既定の設定（normal モード、フィルタなし、辞書は未設定）か、環境変数 <a href="lindera-dotnet/../getting_started/environment_variables.html#lindera_config_file"><code>LINDERA_CONFIG_FILE</code></a> が指すファイルの設定のビルダー</td></tr>
 <tr><td><code>static TokenizerBuilder FromFile(string path)</code></td><td>設定ファイル（YAML か JSON）の設定のビルダー。Lindera の CLI と同じ読み方</td></tr>
+<tr><td><code>static TokenizerBuilder FromConfig(IReadOnlyDictionary&lt;string, object?&gt; config)</code></td><td>値で渡した設定のビルダー。環境変数は読まない</td></tr>
+<tr><td><code>static TokenizerBuilder FromConfig(string configJson)</code></td><td>同じ設定を JSON のオブジェクトで渡す</td></tr>
 <tr><td><code>Dispose()</code></td><td>ビルダーを解放する。ビルダーが作ったトークナイザーは、ビルダーを必要としない</td></tr>
 </tbody></table>
 </div>
+<p>設定の内容は、<a href="lindera-dotnet/../lindera-analysis/configuration.html">設定ファイル</a>と同じです。どのキーも省略でき、空の辞書か <code>"{}"</code> を渡すと、何も設定していないビルダーになります。ライブラリの中では、環境によってトークンが変わらないように、<code>new TokenizerBuilder()</code> ではなく <code>FromConfig</code> を使ってください。</p>
+<pre><code class="language-csharp">using TokenizerBuilder builder = TokenizerBuilder.FromConfig(new Dictionary&lt;string, object?&gt;
+{
+    ["segmenter"] = new Dictionary&lt;string, object?&gt; { ["mode"] = "normal", ["dictionary"] = "embedded://ipadic" },
+    ["token_filters"] = new[] { new Dictionary&lt;string, object?&gt; { ["kind"] = "lowercase" } },
+});
+</code></pre>
+<p>設定か、その中の <code>segmenter</code> がオブジェクトでないときは、<code>LinderaException</code> を投げます。辞書・モード・フィルタの間違いは、<code>Build</code> が報告します。報告されない間違いなど、詳しくは<a href="lindera-dotnet/../lindera-analysis/configuration.html#%E3%82%B3%E3%83%BC%E3%83%89%E3%81%A7%E6%B8%A1%E3%81%99%E8%A8%AD%E5%AE%9A">コードで渡す設定</a>を参照してください。</p>
 <h3 id="設定-3"><a class="header" href="#設定-3">設定</a></h3>
 <p>設定のメソッドはビルダーを返すので、続けて書けます。ライブラリが値を断ると、その場で例外を投げます。</p>
 <div class="table-wrapper"><table><thead><tr><th>メソッド</th><th>設定するもの</th></tr></thead><tbody>
@@ -11034,6 +11102,12 @@ for (Token t : tokenizer.tokenize(text)) {
 <h2 id="tokenizerbuilder-2"><a class="header" href="#tokenizerbuilder-2">TokenizerBuilder</a></h2>
 <h3 id="作ることと閉じること"><a class="header" href="#作ることと閉じること">作ることと閉じること</a></h3>
 <p><code>new TokenizerBuilder()</code> は既定の設定か、環境変数 <code>LINDERA_CONFIG_FILE</code> が指す設定ファイルの設定を持ちます。<code>TokenizerBuilder.fromFile(Path)</code> は YAML の設定ファイルの設定を持ちます。<code>close()</code> が解放します。ビルダーが作ったトークナイザーは、ビルダーを必要としません。</p>
+<p><code>TokenizerBuilder.fromConfig(Map&lt;String, ?&gt;)</code> は、<a href="lindera-java/../lindera-analysis/configuration.html">設定ファイル</a>と同じ内容の <code>Map</code> からビルダーを作ります。環境変数は読みません。どのキーも省略でき、<code>Map.of()</code> を渡すと、何も設定していないビルダーになります。ライブラリの中では、環境によってトークンが変わらないように、<code>new TokenizerBuilder()</code> ではなくこれを使ってください。</p>
+<pre><code class="language-java">TokenizerBuilder builder = TokenizerBuilder.fromConfig(Map.of(
+    "segmenter", Map.of("mode", "normal", "dictionary", "embedded://ipadic"),
+    "token_filters", List.of(Map.of("kind", "lowercase"))));
+</code></pre>
+<p><code>TokenizerBuilder.fromConfig(String)</code> は、同じ内容を JSON のオブジェクトで受け取ります。設定か、その中の <code>segmenter</code> がオブジェクトでないときは、<code>LinderaException</code> を投げます。辞書・モード・フィルターの間違いは、<code>build()</code> が報告します。報告されない間違いなど、詳しくは<a href="lindera-java/../lindera-analysis/configuration.html#%E3%82%B3%E3%83%BC%E3%83%89%E3%81%A7%E6%B8%A1%E3%81%99%E8%A8%AD%E5%AE%9A">コードで渡す設定</a>を参照してください。</p>
 <h3 id="設定-4"><a class="header" href="#設定-4">設定</a></h3>
 <p>各セッターはビルダーを返します。</p>
 <div class="table-wrapper"><table><thead><tr><th>セッター</th><th>設定するもの</th></tr></thead><tbody>
@@ -12012,7 +12086,7 @@ for tokens, cost in results:
 <p><code>TokenizerBuilder</code> はビルダーパターンを使用して <code>Tokenizer</code> インスタンスを設定・構築します。</p>
 <h3 id="コンストラクタ"><a class="header" href="#コンストラクタ">コンストラクタ</a></h3>
 <h4 id="tokenizerbuilder-4"><a class="header" href="#tokenizerbuilder-4"><code>TokenizerBuilder()</code></a></h4>
-<p>デフォルト設定で新しいビルダーを作成します。</p>
+<p>デフォルト設定か、環境変数 <a href="lindera-python/../getting_started/environment_variables.html#lindera_config_file"><code>LINDERA_CONFIG_FILE</code></a> が指すファイルの設定で、新しいビルダーを作成します。ライブラリの中では、環境変数を読まない <a href="lindera-python/tokenizer_api.html#tokenizerbuilderfrom_configconfig"><code>from_config({})</code></a> を使ってください。</p>
 <pre><code class="language-python">from lindera import TokenizerBuilder
 
 builder = TokenizerBuilder()
@@ -12023,6 +12097,13 @@ builder = TokenizerBuilder()
 <a href="https://github.com/lindera/lindera/blob/main/lindera-python/resources/lindera.yml"><code>lindera-python/resources/lindera.yml</code></a>
 を参照してください。</p>
 <pre><code class="language-python">builder = TokenizerBuilder.from_file("lindera.yml")
+</code></pre>
+<h4 id="tokenizerbuilderfrom_configconfig"><a class="header" href="#tokenizerbuilderfrom_configconfig"><code>TokenizerBuilder.from_config(config)</code></a></h4>
+<p><a href="lindera-python/../lindera-analysis/configuration.html">設定ファイル</a>と同じ内容の dict から、新しいビルダーを作成します。環境変数は読みません。どのキーも省略でき、<code>{}</code> を渡すと、何も設定していないビルダーになります。dict でない値を渡すと <code>TypeError</code> が、<code>segmenter</code> が dict でないと <code>ValueError</code> が送出されます。辞書・モード・フィルタの間違いは、<code>build()</code> が報告します。報告されない間違いなど、詳しくは<a href="lindera-python/../lindera-analysis/configuration.html#%E3%82%B3%E3%83%BC%E3%83%89%E3%81%A7%E6%B8%A1%E3%81%99%E8%A8%AD%E5%AE%9A">コードで渡す設定</a>を参照してください。</p>
+<pre><code class="language-python">builder = TokenizerBuilder.from_config({
+    "segmenter": {"mode": "normal", "dictionary": "embedded://ipadic"},
+    "token_filters": [{"kind": "lowercase"}],
+})
 </code></pre>
 <h3 id="設定メソッド"><a class="header" href="#設定メソッド">設定メソッド</a></h3>
 <p>すべてのセッターメソッドはメソッドチェーンのために <code>self</code> を返します。</p>
@@ -13259,7 +13340,7 @@ for (const token of tokens) {
 <p><code>TokenizerBuilder</code> はビルダーパターンを使用して <code>Tokenizer</code> インスタンスを設定・構築します。</p>
 <h3 id="コンストラクタ-1"><a class="header" href="#コンストラクタ-1">コンストラクタ</a></h3>
 <h4 id="new-tokenizerbuilder"><a class="header" href="#new-tokenizerbuilder"><code>new TokenizerBuilder()</code></a></h4>
-<p>デフォルト設定で新しいビルダーを作成します。</p>
+<p>デフォルト設定か、環境変数 <a href="lindera-nodejs/../getting_started/environment_variables.html#lindera_config_file"><code>LINDERA_CONFIG_FILE</code></a> が指すファイルの設定で、新しいビルダーを作成します。ライブラリの中では、環境変数を読まない <a href="lindera-nodejs/tokenizer_api.html#tokenizerbuilderfromconfigconfig"><code>TokenizerBuilder.fromConfig({})</code></a> を使ってください。</p>
 <pre><code class="language-javascript">const { TokenizerBuilder } = require("lindera");
 
 const builder = new TokenizerBuilder();
@@ -13271,6 +13352,14 @@ const builder = new TokenizerBuilder();
 <p>辞書、文字フィルタ、トークンフィルタの設定を含む完全な設定ファイルの例は
 <a href="https://github.com/lindera/lindera/blob/main/lindera-nodejs/resources/lindera.yml"><code>lindera-nodejs/resources/lindera.yml</code></a>
 を参照してください。</p>
+<h4 id="tokenizerbuilderfromconfigconfig"><a class="header" href="#tokenizerbuilderfromconfigconfig"><code>TokenizerBuilder.fromConfig(config)</code></a></h4>
+<p><a href="lindera-nodejs/../lindera-analysis/configuration.html">設定ファイル</a>と同じ内容のオブジェクトから、新しいビルダーを作成します。環境変数は読みません。どのキーも省略でき、<code>{}</code> を渡すと、何も設定していないビルダーになります。<code>config</code> か <code>segmenter</code> がオブジェクトでないと、エラーを投げます。辞書・モード・フィルタの間違いは、<code>build()</code> が報告します。報告されない間違いなど、詳しくは<a href="lindera-nodejs/../lindera-analysis/configuration.html#%E3%82%B3%E3%83%BC%E3%83%89%E3%81%A7%E6%B8%A1%E3%81%99%E8%A8%AD%E5%AE%9A">コードで渡す設定</a>を参照してください。</p>
+<pre><code class="language-javascript">const builder = TokenizerBuilder.fromConfig({
+  segmenter: { mode: "normal", dictionary: "embedded://ipadic" },
+  token_filters: [{ kind: "lowercase" }],
+});
+</code></pre>
+<p>キーは設定ファイルと同じ snake_case です（<code>character_filters</code>、<code>token_filters</code>、<code>user_dictionary</code>）。</p>
 <h3 id="設定メソッド-1"><a class="header" href="#設定メソッド-1">設定メソッド</a></h3>
 <p>すべてのセッターメソッドはビルダー自身（<code>this</code>）を返すため、メソッドチェーンでも 1 文ずつの呼び出しでも設定できます。</p>
 <h4 id="setmodemode"><a class="header" href="#setmodemode"><code>setMode(mode)</code></a></h4>
@@ -14481,7 +14570,7 @@ end
 <p><code>Lindera::TokenizerBuilder</code> はビルダーパターンを使用して <code>Tokenizer</code> インスタンスを設定・構築します。</p>
 <h3 id="コンストラクタ-2"><a class="header" href="#コンストラクタ-2">コンストラクタ</a></h3>
 <h4 id="linderatokenizerbuildernew"><a class="header" href="#linderatokenizerbuildernew"><code>Lindera::TokenizerBuilder.new</code></a></h4>
-<p>デフォルト設定で新しいビルダーを作成します。</p>
+<p>デフォルト設定か、環境変数 <a href="lindera-ruby/../getting_started/environment_variables.html#lindera_config_file"><code>LINDERA_CONFIG_FILE</code></a> が指すファイルの設定で、新しいビルダーを作成します。ライブラリの中では、環境変数を読まない <a href="lindera-ruby/tokenizer_api.html#linderatokenizerbuilderfrom_configconfig"><code>from_config({})</code></a> を使ってください。</p>
 <pre><code class="language-ruby">require 'lindera'
 
 builder = Lindera::TokenizerBuilder.new
@@ -14489,6 +14578,13 @@ builder = Lindera::TokenizerBuilder.new
 <h4 id="linderatokenizerbuilderfrom_filefile_path"><a class="header" href="#linderatokenizerbuilderfrom_filefile_path"><code>Lindera::TokenizerBuilder.from_file(file_path)</code></a></h4>
 <p>JSON ファイルから設定を読み込み、新しいビルダーを返します。これはクラスメソッドであり、既存のインスタンスに対してチェーンするものではありません。</p>
 <pre><code class="language-ruby">builder = Lindera::TokenizerBuilder.from_file('config.json')
+</code></pre>
+<h4 id="linderatokenizerbuilderfrom_configconfig"><a class="header" href="#linderatokenizerbuilderfrom_configconfig"><code>Lindera::TokenizerBuilder.from_config(config)</code></a></h4>
+<p><a href="lindera-ruby/../lindera-analysis/configuration.html">設定ファイル</a>と同じ内容の Hash から、新しいビルダーを作成します。環境変数は読みません。どのキーも省略でき、<code>{}</code> を渡すと、何も設定していないビルダーになります。Hash でない値を渡すと <code>TypeError</code> が、<code>segmenter</code> が Hash でないと <code>RuntimeError</code> が発生します。キーと値には String を使ってください。フィルタの引数と同じく、Hash の中に Symbol があると <code>TypeError</code> が発生します。辞書・モード・フィルタの間違いは、<code>build()</code> が報告します。報告されない間違いなど、詳しくは<a href="lindera-ruby/../lindera-analysis/configuration.html#%E3%82%B3%E3%83%BC%E3%83%89%E3%81%A7%E6%B8%A1%E3%81%99%E8%A8%AD%E5%AE%9A">コードで渡す設定</a>を参照してください。</p>
+<pre><code class="language-ruby">builder = Lindera::TokenizerBuilder.from_config({
+  'segmenter' =&gt; { 'mode' =&gt; 'normal', 'dictionary' =&gt; 'embedded://ipadic' },
+  'token_filters' =&gt; [{ 'kind' =&gt; 'lowercase' }]
+})
 </code></pre>
 <h3 id="設定メソッド-2"><a class="header" href="#設定メソッド-2">設定メソッド</a></h3>
 <p>これらのメソッドはどれもビルダーを返すので、呼び出しをつなげて書けます：</p>
@@ -15729,7 +15825,7 @@ foreach ($tokens as $token) {
 <p><code>TokenizerBuilder</code> はビルダーパターンを使用して <code>Tokenizer</code> インスタンスを設定・構築します。</p>
 <h3 id="コンストラクタ-3"><a class="header" href="#コンストラクタ-3">コンストラクタ</a></h3>
 <h4 id="new-linderatokenizerbuilder"><a class="header" href="#new-linderatokenizerbuilder"><code>new Lindera\TokenizerBuilder()</code></a></h4>
-<p>デフォルト設定で新しいビルダーを作成します。</p>
+<p>デフォルト設定か、環境変数 <a href="lindera-php/../getting_started/environment_variables.html#lindera_config_file"><code>LINDERA_CONFIG_FILE</code></a> が指すファイルの設定で、新しいビルダーを作成します。ライブラリの中では、環境変数を読まない <a href="lindera-php/tokenizer_api.html#linderatokenizerbuilderfromconfigconfig"><code>fromConfig([])</code></a> を使ってください。</p>
 <pre><code class="language-php">&lt;?php
 
 $builder = new Lindera\TokenizerBuilder();
@@ -15739,6 +15835,15 @@ $builder = new Lindera\TokenizerBuilder();
 <pre><code class="language-php">&lt;?php
 
 $builder = Lindera\TokenizerBuilder::fromFile('config.json');
+</code></pre>
+<h4 id="linderatokenizerbuilderfromconfigconfig"><a class="header" href="#linderatokenizerbuilderfromconfigconfig"><code>Lindera\TokenizerBuilder::fromConfig($config)</code></a></h4>
+<p><a href="lindera-php/../lindera-analysis/configuration.html">設定ファイル</a>と同じ内容の連想配列から、新しいビルダーを作成します。環境変数は読みません。どのキーも省略でき、<code>[]</code> を渡すと、何も設定していないビルダーになります。配列でない値を渡すと <code>TypeError</code> を、リストを渡したときや <code>segmenter</code> が連想配列でないときは <code>ValueError</code> を投げます。配列 <code>character_filters</code> と <code>token_filters</code> の添字は、<code>array_filter</code> の後のように飛んでいてもかまいません。辞書・モード・フィルタの間違いは、<code>build()</code> が報告します。報告されない間違いなど、詳しくは<a href="lindera-php/../lindera-analysis/configuration.html#%E3%82%B3%E3%83%BC%E3%83%89%E3%81%A7%E6%B8%A1%E3%81%99%E8%A8%AD%E5%AE%9A">コードで渡す設定</a>を参照してください。</p>
+<pre><code class="language-php">&lt;?php
+
+$builder = Lindera\TokenizerBuilder::fromConfig([
+    'segmenter' =&gt; ['mode' =&gt; 'normal', 'dictionary' =&gt; 'embedded://ipadic'],
+    'token_filters' =&gt; [['kind' =&gt; 'lowercase']],
+]);
 </code></pre>
 <h3 id="設定メソッド-3"><a class="header" href="#設定メソッド-3">設定メソッド</a></h3>
 <p>これらのメソッドはどれもビルダーを返すので、呼び出しをつなげて書けます：</p>
@@ -16982,6 +17087,19 @@ results.forEach((result, rank) =&gt; {
 <pre><code class="language-javascript">const builder = new TokenizerBuilder();
 </code></pre>
 <p>デフォルト設定で新しいビルダーを作成します。</p>
+<h4 id="tokenizerbuilderfromconfigconfig-1"><a class="header" href="#tokenizerbuilderfromconfigconfig-1"><code>TokenizerBuilder.fromConfig(config)</code></a></h4>
+<p><a href="lindera-wasm/../lindera-analysis/configuration.html">設定ファイル</a>と同じ内容のオブジェクトから、新しいビルダーを作成します。</p>
+<ul>
+<li><strong>パラメータ</strong>: <code>config</code> (object) -- 設定。キーは <code>segmenter</code>、<code>character_filters</code>、<code>token_filters</code>。どれも省略でき、<code>{}</code> を渡すと、何も設定していないビルダーになる</li>
+<li><strong>戻り値</strong>: <code>TokenizerBuilder</code></li>
+</ul>
+<pre><code class="language-javascript">const builder = TokenizerBuilder.fromConfig({
+  segmenter: { mode: "normal", dictionary: "embedded://ipadic" },
+  token_filters: [{ kind: "lowercase" }],
+});
+</code></pre>
+<p><code>config</code> か <code>segmenter</code> がオブジェクトでないと、エラーを投げます。辞書・モード・フィルタの間違いは、<code>build()</code> が報告します。報告されない間違いなど、詳しくは<a href="lindera-wasm/../lindera-analysis/configuration.html#%E3%82%B3%E3%83%BC%E3%83%89%E3%81%A7%E6%B8%A1%E3%81%99%E8%A8%AD%E5%AE%9A">コードで渡す設定</a>を参照してください。</p>
+<p>WebAssembly でバイト列やオブジェクトとして渡すものは、作ったビルダーに設定します。読み込んだ辞書は <code>setDictionary()</code>、ユーザー辞書は <code>setUserDictionary()</code>、モデルをバイト列で渡すフィルタ <code>japanese_dependency</code> は <code>appendTokenFilter()</code> を使います。追加したフィルタは、設定にあるフィルタの後に実行されます。</p>
 <h3 id="メソッド-2"><a class="header" href="#メソッド-2">メソッド</a></h3>
 <p>すべてのセッターは同じ設定を共有するビルダーハンドルを返すため、
 <code>builder.setMode(Mode.normal()).setDictionary(...)</code> のようにチェーンでも、1 文ずつでも記述できます。
@@ -23644,6 +23762,9 @@ decompose モードを調整するには <code>Penalty</code> を渡す。実行
 </code></pre>
 <p><code>Function&lt;String, TokenizerBuilder&gt;</code> のような型に渡す参照は、これまでどおりコンパイルできます。</p>
 <p>新しいオブジェクトについては、<a href="./lindera-java/text_processing_pipeline.html#%E3%83%95%E3%82%A3%E3%83%AB%E3%82%BF%E3%83%BC%E3%82%92%E5%8D%98%E7%8B%AC%E3%81%A7%E4%BD%BF%E3%81%86">フィルターを単独で使う</a>を見てください。Android のライブラリにも入っています。</p>
+<h2 id="環境変数を読まないビルダー"><a class="header" href="#環境変数を読まないビルダー">環境変数を読まないビルダー</a></h2>
+<p>新しいビルダー（Python の <code>TokenizerBuilder()</code>、Java の <code>new TokenizerBuilder()</code> など）は、v7.4 と同じく、環境変数 <code>LINDERA_CONFIG_FILE</code> が指す設定ファイルを読みます。これとは別に、環境変数を読まずに、値で渡した設定からビルダーを作るメソッドが、すべてのバインディングに加わりました（<a href="https://github.com/lindera/lindera/issues/1721">#1721</a>）。Python と Ruby では <code>from_config</code>、Node.js、WebAssembly、PHP、Java では <code>fromConfig</code>、.NET では <code>FromConfig</code>、Go では <code>NewTokenizerBuilderFromConfig</code>、C では <code>lindera_tokenizer_builder_from_config</code> です。Rust には、前から <code>TokenizerBuilder::from_config</code> があります。</p>
+<p>自分のためにトークナイザーを作るライブラリは、<code>TokenizerBuilder.from_config({})</code> のように、空の設定を渡して使ってください。環境変数の影響を避けるために空のファイルを <code>from_file</code> で読み込んでいたライブラリは、そのファイルを消せます。<a href="./lindera-analysis/configuration.html#%E3%82%B3%E3%83%BC%E3%83%89%E3%81%A7%E6%B8%A1%E3%81%99%E8%A8%AD%E5%AE%9A">コードで渡す設定</a>を参照してください。</p>
 <h2 id="値の無いフィルターのリスト"><a class="header" href="#値の無いフィルターのリスト">値の無いフィルターのリスト</a></h2>
 <p>設定ファイルの値の無いキーは、YAML では <code>null</code> です。</p>
 <pre><code class="language-yaml">segmenter:
@@ -23687,6 +23808,7 @@ let end = mapping.correct_offset(token.byte_end, text.len());
 let start = mapping.correct_start_offset(token.byte_start, text.len());
 let end = mapping.correct_end_offset(token.byte_end, text.len());
 <span class="boring">}</span></code></pre></pre>
+<p><code>TokenizerBuilder::from_config</code> は、設定がマッピングでないときにエラーを返します。<code>segmenter</code> がマッピングでないときは、<code>from_config</code> も <code>from_file</code> もエラーを返します（<a href="https://github.com/lindera/lindera/issues/1721">#1721</a>）。v7.4 では、前者は <code>from_config</code> が、後者は <code>set_segmenter_dictionary</code> など、セグメンターの設定を変えるメソッドがパニックしました。</p>
 <p><code>WordId::new</code> に渡す <code>LexType</code> を、<code>lindera::dictionary</code> が公開するようになりました。未知語の単語 ID を、クレート <code>lindera</code> だけで作れます。</p>
 <div style="break-before: page; page-break-before: always;"></div><h1 id="開発ガイド"><a class="header" href="#開発ガイド">開発ガイド</a></h1>
 <p>このセクションでは、Lindera のビルド、テスト、貢献に関する情報を提供します。</p>

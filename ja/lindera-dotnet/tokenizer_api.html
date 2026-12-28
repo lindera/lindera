@@ -232,11 +232,21 @@ False
 <h2 id="tokenizerbuilder"><a class="header" href="#tokenizerbuilder">TokenizerBuilder</a></h2>
 <h3 id="作成と破棄"><a class="header" href="#作成と破棄">作成と破棄</a></h3>
 <div class="table-wrapper"><table><thead><tr><th>メンバー</th><th>すること</th></tr></thead><tbody>
-<tr><td><code>new TokenizerBuilder()</code></td><td>ライブラリの既定の設定（normal モード、フィルタなし、辞書は未設定）のビルダー</td></tr>
+<tr><td><code>new TokenizerBuilder()</code></td><td>ライブラリの既定の設定（normal モード、フィルタなし、辞書は未設定）か、環境変数 <a href="../getting_started/environment_variables.html#lindera_config_file"><code>LINDERA_CONFIG_FILE</code></a> が指すファイルの設定のビルダー</td></tr>
 <tr><td><code>static TokenizerBuilder FromFile(string path)</code></td><td>設定ファイル（YAML か JSON）の設定のビルダー。Lindera の CLI と同じ読み方</td></tr>
+<tr><td><code>static TokenizerBuilder FromConfig(IReadOnlyDictionary&lt;string, object?&gt; config)</code></td><td>値で渡した設定のビルダー。環境変数は読まない</td></tr>
+<tr><td><code>static TokenizerBuilder FromConfig(string configJson)</code></td><td>同じ設定を JSON のオブジェクトで渡す</td></tr>
 <tr><td><code>Dispose()</code></td><td>ビルダーを解放する。ビルダーが作ったトークナイザーは、ビルダーを必要としない</td></tr>
 </tbody></table>
 </div>
+<p>設定の内容は、<a href="../lindera-analysis/configuration.html">設定ファイル</a>と同じです。どのキーも省略でき、空の辞書か <code>"{}"</code> を渡すと、何も設定していないビルダーになります。ライブラリの中では、環境によってトークンが変わらないように、<code>new TokenizerBuilder()</code> ではなく <code>FromConfig</code> を使ってください。</p>
+<pre><code class="language-csharp">using TokenizerBuilder builder = TokenizerBuilder.FromConfig(new Dictionary&lt;string, object?&gt;
+{
+    ["segmenter"] = new Dictionary&lt;string, object?&gt; { ["mode"] = "normal", ["dictionary"] = "embedded://ipadic" },
+    ["token_filters"] = new[] { new Dictionary&lt;string, object?&gt; { ["kind"] = "lowercase" } },
+});
+</code></pre>
+<p>設定か、その中の <code>segmenter</code> がオブジェクトでないときは、<code>LinderaException</code> を投げます。辞書・モード・フィルタの間違いは、<code>Build</code> が報告します。報告されない間違いなど、詳しくは<a href="../lindera-analysis/configuration.html#%E3%82%B3%E3%83%BC%E3%83%89%E3%81%A7%E6%B8%A1%E3%81%99%E8%A8%AD%E5%AE%9A">コードで渡す設定</a>を参照してください。</p>
 <h3 id="設定"><a class="header" href="#設定">設定</a></h3>
 <p>設定のメソッドはビルダーを返すので、続けて書けます。ライブラリが値を断ると、その場で例外を投げます。</p>
 <div class="table-wrapper"><table><thead><tr><th>メソッド</th><th>設定するもの</th></tr></thead><tbody>

@@ -618,10 +618,11 @@ cargo build --release -p lindera-cli --features embed-ipadic,embed-dependency-ip
 <p>This is primarily used internally by docs.rs and typically doesn't need to be set by users.</p>
 <h2 id="runtime-variables"><a class="header" href="#runtime-variables">Runtime variables</a></h2>
 <h3 id="lindera_config_file"><a class="header" href="#lindera_config_file">LINDERA_CONFIG_FILE</a></h3>
-<p>The <code>LINDERA_CONFIG_FILE</code> environment variable names a YAML configuration file for the tokenizer, which <code>TokenizerBuilder::new()</code> reads. This allows you to configure tokenizer behavior without modifying Rust code.</p>
+<p>The <code>LINDERA_CONFIG_FILE</code> environment variable names a YAML configuration file for the tokenizer, which <code>TokenizerBuilder::new()</code> reads, and so does a new builder in every binding except WebAssembly, which has no environment variables. This allows you to configure tokenizer behavior without modifying code.</p>
 <pre><code class="language-shell">export LINDERA_CONFIG_FILE=./resources/config/lindera.yml
 </code></pre>
 <p><code>LINDERA_CONFIG_PATH</code>, the name of this variable up to v6, still works until v8.0.0, with a deprecation warning on standard error. When both are set, <code>LINDERA_CONFIG_FILE</code> is used.</p>
+<p>A library that makes a tokenizer of its own should not depend on this variable: the file it names can add filters, so that the tokens change, and a file that is not there makes the builder fail. <code>TokenizerBuilder::from_config</code> makes a builder without reading the environment, in Rust and in every binding. See <a href="getting_started/../lindera-analysis/configuration.html#configuration-in-code">Configuration in Code</a>.</p>
 <p>See the <a href="getting_started/../lindera-analysis/configuration.html">Configuration</a> section for details on the configuration format.</p>
 <h3 id="lindera_library_file"><a class="header" href="#lindera_library_file">LINDERA_LIBRARY_FILE</a></h3>
 <p>The .NET binding (the package <code>Lindera</code>) loads the library of the C API from the file <code>LINDERA_LIBRARY_FILE</code> names, instead of the library the package has for the platform: for a platform the package has no library for, such as Linux with musl, or for a library built from the sources, with an embedded dictionary for example. A file that cannot be loaded is an error that names it; the binding does not fall back to the library of the package.</p>
@@ -1186,7 +1187,7 @@ print(filtered.text, filtered.correct_end_offset(6), filtered.correct_start_offs
 <tr><td>Rust</td><td><code>append_character_filter(kind, &amp;args)</code>, <code>append_token_filter(kind, &amp;args)</code> of <code>TokenizerBuilder</code></td><td><code>append_character_filter(filter)</code>, <code>append_token_filter(filter)</code> of <code>Tokenizer</code></td><td><code>Segmenter::new(mode, dictionary, user_dictionary)</code>, and <code>Tokenizer::new(segmenter)</code></td></tr>
 </tbody></table>
 </div>
-<p>The methods return the builder, so that the calls can be chained; in C each function returns a status. A builder with the settings of a configuration file comes from <code>from_file</code> (Python, Ruby), <code>fromFile</code> (Node.js, PHP, Java), <code>FromFile</code> (.NET), <code>NewTokenizerBuilderFromFile</code> (Go) or <code>lindera_tokenizer_builder_from_file</code> (C). WebAssembly has none, as it has no files.</p>
+<p>The methods return the builder, so that the calls can be chained; in C each function returns a status. A builder with the settings of a configuration file comes from <code>from_file</code> (Python, Ruby), <code>fromFile</code> (Node.js, PHP, Java), <code>FromFile</code> (.NET), <code>NewTokenizerBuilderFromFile</code> (Go) or <code>lindera_tokenizer_builder_from_file</code> (C). WebAssembly has none, as it has no files. The same settings, filters included, can be given as a value in every language: see <a href="concepts/../lindera-analysis/configuration.html#configuration-in-code">Configuration in Code</a>.</p>
 <h2 id="what-a-language-does-its-own-way"><a class="header" href="#what-a-language-does-its-own-way">What a language does its own way</a></h2>
 <ul>
 <li><strong>Offsets</strong>: they count the bytes of the UTF-8 of the text, except in .NET and in Java, where they are indexes of a string of the language (UTF-16).</li>
@@ -1990,6 +1991,50 @@ fn main() -&gt; LinderaResult&lt;()&gt; {
 
     Ok(())
 }</code></pre></pre>
+<h2 id="configuration-in-code"><a class="header" href="#configuration-in-code">Configuration in Code</a></h2>
+<p>A program can give the same settings as a value, without a file. <code>TokenizerBuilder::from_config</code> takes them in Rust:</p>
+<pre><pre class="playground"><code class="language-rust">use lindera::LinderaResult;
+use lindera::analysis::tokenizer::TokenizerBuilder;
+use serde_json::json;
+
+fn main() -&gt; LinderaResult&lt;()&gt; {
+    let tokenizer = TokenizerBuilder::from_config(json!({
+        "segmenter": {"mode": "normal", "dictionary": "embedded://ipadic"},
+        "character_filters": [{"kind": "unicode_normalize", "args": {"kind": "nfkc"}}],
+        "token_filters": [{"kind": "lowercase"}],
+    }))?
+    .build()?;
+
+    for token in tokenizer.tokenize("Ｌｉｎｄｅｒａを使う")? {
+        println!("{}", token.surface);
+    }
+    Ok(())
+}</code></pre></pre>
+<p>It prints:</p>
+<pre><code class="language-text">lindera
+を
+使う
+</code></pre>
+<p>Every binding has the same, with a value of the language or a JSON text:</p>
+<div class="table-wrapper"><table><thead><tr><th>Language</th><th>Method</th><th>Without settings</th></tr></thead><tbody>
+<tr><td>Rust</td><td><code>TokenizerBuilder::from_config(json!({...}))</code></td><td><code>json!({})</code></td></tr>
+<tr><td>Python</td><td><code>TokenizerBuilder.from_config({...})</code></td><td><code>{}</code></td></tr>
+<tr><td>Node.js, WebAssembly</td><td><code>TokenizerBuilder.fromConfig({ ... })</code></td><td><code>{}</code></td></tr>
+<tr><td>Ruby</td><td><code>Lindera::TokenizerBuilder.from_config({ ... })</code></td><td><code>{}</code></td></tr>
+<tr><td>PHP</td><td><code>Lindera\TokenizerBuilder::fromConfig([...])</code></td><td><code>[]</code></td></tr>
+<tr><td>Go</td><td><code>NewTokenizerBuilderFromConfig(config)</code></td><td><code>nil</code></td></tr>
+<tr><td>.NET</td><td><code>TokenizerBuilder.FromConfig(config)</code></td><td>An empty dictionary, or <code>"{}"</code></td></tr>
+<tr><td>Java, Kotlin, Android</td><td><code>TokenizerBuilder.fromConfig(config)</code></td><td><code>Map.of()</code> or <code>"{}"</code></td></tr>
+<tr><td>C</td><td><code>lindera_tokenizer_builder_from_config</code></td><td>An empty text, or <code>"{}"</code></td></tr>
+</tbody></table>
+</div>
+<p><code>from_config</code> does not read the environment, while a new builder (<code>TokenizerBuilder::new()</code>) reads the file that <code>LINDERA_CONFIG_FILE</code> names. A library that makes a tokenizer for itself, such as a plugin of a search engine, should start from an empty configuration and set what it needs: its tokens are then the same in every environment.</p>
+<p>The configuration and its <code>segmenter</code> must be mappings, or <code>from_config</code> fails, and so does <code>from_file</code> for a file. Building the tokenizer reports a dictionary, a mode or a filter that is invalid. These mistakes are not reported, in a file as in code, and the setting is ignored:</p>
+<ul>
+<li>A key that Lindera does not know</li>
+<li><code>character_filters</code> or <code>token_filters</code> that is not a list, and a filter without <code>kind</code></li>
+<li><code>user_dictionary</code>, <code>keep_whitespace</code>, <code>use_mmap</code>, <code>max_grouping_len</code> or <code>unknown_word_ladder</code> with a value of another type than the table above says, such as the text <code>"true"</code> for <code>true</code>, and a negative <code>max_grouping_len</code></li>
+</ul>
 <div style="break-before: page; page-break-before: always;"></div><h1 id="filters-1"><a class="header" href="#filters-1">Filters</a></h1>
 <p>Character filters and token filters are the two pre/post-processing stages of the <code>lindera-analysis</code> <code>Tokenizer</code> pipeline.</p>
 <ul>
@@ -2597,7 +2642,7 @@ fn main() -&gt; LinderaResult&lt;()&gt; {
 <p>A trait for filters that post-process the tokens produced by the segmenter. Each implementation provides a <code>name()</code> and an <code>apply(&amp;self, tokens: &amp;mut Vec&lt;Token&lt;'_&gt;&gt;) -&gt; LinderaResult&lt;()&gt;</code> method that modifies, merges, reorders, or removes tokens in place. <code>BoxTokenFilter</code> wraps any <code>TokenFilter</code> implementation as a boxed, cloneable trait object, and <code>TokenFilterLoader</code> builds one from a <code>kind</code> string plus a <code>serde_json::Value</code> of arguments, mirroring <code>CharacterFilterLoader</code>.</p>
 <h3 id="tokenizer--tokenizerbuilder"><a class="header" href="#tokenizer--tokenizerbuilder">Tokenizer / TokenizerBuilder</a></h3>
 <p><code>Tokenizer</code> composes character filters, a <a href="lindera-analysis/../lindera/segmenter.html"><code>lindera::segmenter::Segmenter</code></a>, and token filters into a single analysis pipeline. Calling <code>tokenize</code> runs the character filters over the input text, segments the filtered text, applies the token filters to the resulting tokens, and finally corrects each token's byte offsets back to the original text via the recorded <code>OffsetMapping</code>s.</p>
-<p><code>TokenizerBuilder</code> assembles a <code>Tokenizer</code> from a <code>TokenizerConfig</code> (a <code>serde_json::Value</code>), which can be constructed programmatically, loaded from a YAML file (via <code>TokenizerBuilder::from_file</code>, or automatically from the <code>LINDERA_CONFIG_FILE</code> environment variable via <code>TokenizerBuilder::new</code>), or built up incrementally with <code>set_segmenter_mode</code>, <code>set_segmenter_dictionary</code>, <code>append_character_filter</code>, and <code>append_token_filter</code>. See <a href="lindera-analysis/./configuration.html">Configuration</a> for the YAML file format and <a href="lindera-analysis/./filters.html">Filters</a> for the full filter reference.</p>
+<p><code>TokenizerBuilder</code> assembles a <code>Tokenizer</code> from a <code>TokenizerConfig</code> (a <code>serde_json::Value</code>), which can be constructed programmatically (via <code>TokenizerBuilder::from_config</code>), loaded from a YAML file (via <code>TokenizerBuilder::from_file</code>, or automatically from the <code>LINDERA_CONFIG_FILE</code> environment variable via <code>TokenizerBuilder::new</code>), or built up incrementally with <code>set_segmenter_mode</code>, <code>set_segmenter_dictionary</code>, <code>append_character_filter</code>, and <code>append_token_filter</code>. See <a href="lindera-analysis/./configuration.html">Configuration</a> for the YAML file format and <a href="lindera-analysis/./filters.html">Filters</a> for the full filter reference.</p>
 <p><code>TokenizerBuilder::build</code> loads the dictionaries the configuration names. <code>TokenizerBuilder::build_with_dictionaries</code> (and <code>Tokenizer::from_config_with_dictionaries</code>) takes already-loaded dictionaries instead, such as ones loaded from bytes, and applies every other setting of the configuration to them, filters included; see <a href="lindera-analysis/../lindera/segmenter.html#building-from-config">Building from Config</a> for how the given dictionaries replace the configured ones. The WASM binding's <code>TokenizerBuilder</code> builds its tokenizers this way, with the dictionaries set by <code>setDictionaryInstance()</code> and <code>setUserDictionaryInstance()</code>.</p>
 <h3 id="analysisworker"><a class="header" href="#analysisworker">AnalysisWorker</a></h3>
 <p><code>AnalysisWorker</code> (created with <code>Tokenizer::new_worker</code> or <code>Tokenizer::into_worker</code>) is a reusable session over the full analysis chain. It owns every per-call buffer — the Viterbi lattice and backtrace scratch (via <code>SegmentWorker</code>), the normalized-text buffer the character filters operate on, and the offset-mapping scratch — so repeated <code>tokenize</code> calls avoid the per-call allocations <code>Tokenizer::tokenize</code> pays. When character filters are configured, token surfaces borrow the worker's buffer instead of being copied into per-token <code>String</code>s. Returned tokens borrow the worker and must be consumed before the next call; for multi-threaded use, create one worker per thread (or guard one with a <code>Mutex</code>, as <code>lindera-binding</code> does), or tokenize a list of texts with an <a href="lindera-analysis/architecture.html#analysisworkerpool"><code>AnalysisWorkerPool</code></a>. See the <a href="lindera-analysis/../lindera/segmenter.html">Segmenter</a> page for the underlying <code>SegmentWorker</code> and its automatic memory-shrink policy.</p>
@@ -6852,9 +6897,14 @@ void lindera_mode_free(LinderaMode *mode);
 LinderaStatus lindera_tokenizer_builder_from_file(const uint8_t *path, size_t path_len,
                                                   LinderaTokenizerBuilder **out,
                                                   LinderaError **error);
+LinderaStatus lindera_tokenizer_builder_from_config(const uint8_t *config_json,
+                                                    size_t config_json_len,
+                                                    LinderaTokenizerBuilder **out,
+                                                    LinderaError **error);
 void lindera_tokenizer_builder_free(LinderaTokenizerBuilder *builder);
 </code></pre>
-<p><code>lindera_tokenizer_builder_new</code> makes a builder with the default settings, and <code>lindera_tokenizer_builder_from_file</code> one from a YAML configuration file.</p>
+<p><code>lindera_tokenizer_builder_new</code> makes a builder with the default settings, or with those of the file that the environment variable <a href="lindera-c/../getting_started/environment_variables.html#lindera_config_file"><code>LINDERA_CONFIG_FILE</code></a> names, and <code>lindera_tokenizer_builder_from_file</code> one from a YAML configuration file.</p>
+<p><code>lindera_tokenizer_builder_from_config</code> makes a builder from a configuration, without reading the environment. <code>config_json</code> is a JSON object with what a <a href="lindera-c/../lindera-analysis/configuration.html">configuration file</a> holds, such as <code>{"segmenter":{"dictionary":"embedded://ipadic"},"token_filters":[{"kind":"lowercase"}]}</code>; an empty text and <code>{}</code> are a builder without settings. A library should use it rather than <code>lindera_tokenizer_builder_new</code>, so that its tokens do not depend on the environment. A text, or a <code>segmenter</code> in it, that is not a JSON object is <code>LINDERA_STATUS_INVALID_ARGUMENT</code>; building the tokenizer reports a dictionary, a mode or a filter that is invalid. See <a href="lindera-c/../lindera-analysis/configuration.html#configuration-in-code">Configuration in Code</a>, also for the mistakes that are not reported.</p>
 <h3 id="settings"><a class="header" href="#settings">Settings</a></h3>
 <p>Each of these functions returns a <code>LinderaStatus</code> and takes <code>LinderaError **error</code> as its last argument.</p>
 <div class="table-wrapper"><table><thead><tr><th>Function</th><th>Arguments</th><th>What it sets</th></tr></thead><tbody>
@@ -8914,11 +8964,19 @@ tokenizer, err := lindera.NewTokenizerBuilder().
 <p>A builder collects the settings of a tokenizer. A builder is for one goroutine at a time.</p>
 <h3 id="making-and-closing"><a class="header" href="#making-and-closing">Making and closing</a></h3>
 <div class="table-wrapper"><table><thead><tr><th>Function or method</th><th>What it does</th></tr></thead><tbody>
-<tr><td><code>NewTokenizerBuilder() *TokenizerBuilder</code></td><td>Makes a builder with the default settings</td></tr>
+<tr><td><code>NewTokenizerBuilder() *TokenizerBuilder</code></td><td>Makes a builder with the default settings, or with those of the file that the environment variable <a href="lindera-go/../getting_started/environment_variables.html#lindera_config_file"><code>LINDERA_CONFIG_FILE</code></a> names</td></tr>
 <tr><td><code>NewTokenizerBuilderFromFile(path string) (*TokenizerBuilder, error)</code></td><td>Makes a builder from a YAML configuration file</td></tr>
+<tr><td><code>NewTokenizerBuilderFromConfig(config any) (*TokenizerBuilder, error)</code></td><td>Makes a builder from a configuration, without reading the environment</td></tr>
 <tr><td><code>(*TokenizerBuilder).Close() error</code></td><td>Frees the builder. The tokenizers it built do not need it</td></tr>
 </tbody></table>
 </div>
+<p><code>config</code> has what a <a href="lindera-go/../lindera-analysis/configuration.html">configuration file</a> holds: <code>nil</code> for a builder without settings, or a Go value that <code>encoding/json</code> encodes as a JSON object (a map, or a struct with <code>json</code> tags). A library should use it rather than <code>NewTokenizerBuilder</code>, so that its tokens do not depend on the environment.</p>
+<pre><code class="language-go">builder, err := lindera.NewTokenizerBuilderFromConfig(map[string]any{
+	"segmenter":     map[string]any{"mode": "normal", "dictionary": "embedded://ipadic"},
+	"token_filters": []any{map[string]any{"kind": "lowercase"}},
+})
+</code></pre>
+<p>A configuration, or a <code>segmenter</code> in it, that is not a JSON object is an error of the kind <code>KindInvalidArgument</code>. <code>Build</code> reports a dictionary, a mode or a filter that is invalid. See <a href="lindera-go/../lindera-analysis/configuration.html#configuration-in-code">Configuration in Code</a>, also for the mistakes that are not reported.</p>
 <h3 id="settings-1"><a class="header" href="#settings-1">Settings</a></h3>
 <p>Each of these methods returns the builder, so that the calls can be chained. None returns an error: the builder keeps the first one, does nothing after it, and <code>Build</code> returns it.</p>
 <div class="table-wrapper"><table><thead><tr><th>Method</th><th>What it sets</th></tr></thead><tbody>
@@ -10080,11 +10138,21 @@ False
 <h2 id="tokenizerbuilder-1"><a class="header" href="#tokenizerbuilder-1">TokenizerBuilder</a></h2>
 <h3 id="making-and-disposing"><a class="header" href="#making-and-disposing">Making and disposing</a></h3>
 <div class="table-wrapper"><table><thead><tr><th>Member</th><th>What it does</th></tr></thead><tbody>
-<tr><td><code>new TokenizerBuilder()</code></td><td>A builder with the settings of the library: the normal mode, no filters, and no dictionary yet</td></tr>
+<tr><td><code>new TokenizerBuilder()</code></td><td>A builder with the settings of the library (the normal mode, no filters, and no dictionary yet), or with those of the file that the environment variable <a href="lindera-dotnet/../getting_started/environment_variables.html#lindera_config_file"><code>LINDERA_CONFIG_FILE</code></a> names</td></tr>
 <tr><td><code>static TokenizerBuilder FromFile(string path)</code></td><td>A builder with the settings of a configuration file (YAML or JSON), as the CLI of Lindera reads it</td></tr>
+<tr><td><code>static TokenizerBuilder FromConfig(IReadOnlyDictionary&lt;string, object?&gt; config)</code></td><td>A builder with the settings of a configuration, without reading the environment</td></tr>
+<tr><td><code>static TokenizerBuilder FromConfig(string configJson)</code></td><td>The same, from a JSON object</td></tr>
 <tr><td><code>Dispose()</code></td><td>Frees the builder; the tokenizers it built do not need it</td></tr>
 </tbody></table>
 </div>
+<p>A configuration has what a <a href="lindera-dotnet/../lindera-analysis/configuration.html">configuration file</a> holds. Each key can be left out: an empty dictionary and <code>"{}"</code> are a builder without settings. A library should use <code>FromConfig</code> rather than <code>new TokenizerBuilder()</code>, so that its tokens do not depend on the environment.</p>
+<pre><code class="language-csharp">using TokenizerBuilder builder = TokenizerBuilder.FromConfig(new Dictionary&lt;string, object?&gt;
+{
+    ["segmenter"] = new Dictionary&lt;string, object?&gt; { ["mode"] = "normal", ["dictionary"] = "embedded://ipadic" },
+    ["token_filters"] = new[] { new Dictionary&lt;string, object?&gt; { ["kind"] = "lowercase" } },
+});
+</code></pre>
+<p>A configuration, or a <code>segmenter</code> in it, that is not an object throws a <code>LinderaException</code>. <code>Build</code> reports a dictionary, a mode or a filter that is invalid. See <a href="lindera-dotnet/../lindera-analysis/configuration.html#configuration-in-code">Configuration in Code</a>, also for the mistakes that are not reported.</p>
 <h3 id="settings-2"><a class="header" href="#settings-2">Settings</a></h3>
 <p>The setters return the builder, so that they follow each other, and throw at once when the library refuses a value.</p>
 <div class="table-wrapper"><table><thead><tr><th>Method</th><th>What it sets</th></tr></thead><tbody>
@@ -11039,6 +11107,12 @@ for (Token t : tokenizer.tokenize(text)) {
 <h2 id="tokenizerbuilder-2"><a class="header" href="#tokenizerbuilder-2">TokenizerBuilder</a></h2>
 <h3 id="making-and-closing-1"><a class="header" href="#making-and-closing-1">Making and closing</a></h3>
 <p><code>new TokenizerBuilder()</code> has the default settings, or those of the configuration file that the environment variable <code>LINDERA_CONFIG_FILE</code> names; <code>TokenizerBuilder.fromFile(Path)</code> has those of a YAML configuration file. <code>close()</code> frees it; a tokenizer it built does not need it.</p>
+<p><code>TokenizerBuilder.fromConfig(Map&lt;String, ?&gt;)</code> makes a builder from a map with what a <a href="lindera-java/../lindera-analysis/configuration.html">configuration file</a> holds, without reading the environment. Each key can be left out: <code>Map.of()</code> is a builder without settings. A library should use it rather than <code>new TokenizerBuilder()</code>, so that its tokens do not depend on the environment.</p>
+<pre><code class="language-java">TokenizerBuilder builder = TokenizerBuilder.fromConfig(Map.of(
+    "segmenter", Map.of("mode", "normal", "dictionary", "embedded://ipadic"),
+    "token_filters", List.of(Map.of("kind", "lowercase"))));
+</code></pre>
+<p><code>TokenizerBuilder.fromConfig(String)</code> takes the same as a JSON object. A configuration, or a <code>segmenter</code> in it, that is not an object throws a <code>LinderaException</code>. <code>build()</code> reports a dictionary, a mode or a filter that is invalid. See <a href="lindera-java/../lindera-analysis/configuration.html#configuration-in-code">Configuration in Code</a>, also for the mistakes that are not reported.</p>
 <h3 id="settings-3"><a class="header" href="#settings-3">Settings</a></h3>
 <p>Each setter returns the builder:</p>
 <div class="table-wrapper"><table><thead><tr><th>Setter</th><th>What it sets</th></tr></thead><tbody>
@@ -12018,7 +12092,7 @@ for tokens, cost in results:
 <p><code>TokenizerBuilder</code> configures and constructs a <code>Tokenizer</code> instance using the builder pattern.</p>
 <h3 id="constructors"><a class="header" href="#constructors">Constructors</a></h3>
 <h4 id="tokenizerbuilder-4"><a class="header" href="#tokenizerbuilder-4"><code>TokenizerBuilder()</code></a></h4>
-<p>Creates a new builder with default configuration.</p>
+<p>Creates a new builder with default configuration, or with that of the file that the environment variable <a href="lindera-python/../getting_started/environment_variables.html#lindera_config_file"><code>LINDERA_CONFIG_FILE</code></a> names. A library should use <a href="lindera-python/tokenizer_api.html#tokenizerbuilderfrom_configconfig"><code>from_config({})</code></a>, which does not read the environment.</p>
 <pre><code class="language-python">from lindera import TokenizerBuilder
 
 builder = TokenizerBuilder()
@@ -12028,6 +12102,13 @@ builder = TokenizerBuilder()
 <a href="https://github.com/lindera/lindera/blob/main/lindera-python/resources/lindera.yml"><code>lindera-python/resources/lindera.yml</code></a>
 for a complete example covering <code>segmenter</code>, <code>character_filters</code>, and <code>token_filters</code>.</p>
 <pre><code class="language-python">builder = TokenizerBuilder.from_file("lindera.yml")
+</code></pre>
+<h4 id="tokenizerbuilderfrom_configconfig"><a class="header" href="#tokenizerbuilderfrom_configconfig"><code>TokenizerBuilder.from_config(config)</code></a></h4>
+<p>Creates a new builder from a dict with what a <a href="lindera-python/../lindera-analysis/configuration.html">configuration file</a> holds, without reading the environment. Each key can be left out: <code>{}</code> is a builder without settings. A value that is not a dict raises <code>TypeError</code>, and a <code>segmenter</code> that is not one <code>ValueError</code>. <code>build()</code> reports a dictionary, a mode or a filter that is invalid. See <a href="lindera-python/../lindera-analysis/configuration.html#configuration-in-code">Configuration in Code</a>, also for the mistakes that are not reported.</p>
+<pre><code class="language-python">builder = TokenizerBuilder.from_config({
+    "segmenter": {"mode": "normal", "dictionary": "embedded://ipadic"},
+    "token_filters": [{"kind": "lowercase"}],
+})
 </code></pre>
 <h3 id="configuration-methods"><a class="header" href="#configuration-methods">Configuration Methods</a></h3>
 <p>All setter methods return <code>self</code> for method chaining.</p>
@@ -13271,7 +13352,7 @@ for (const token of tokens) {
 <p><code>TokenizerBuilder</code> configures and constructs a <code>Tokenizer</code> instance using the builder pattern.</p>
 <h3 id="constructors-1"><a class="header" href="#constructors-1">Constructors</a></h3>
 <h4 id="new-tokenizerbuilder"><a class="header" href="#new-tokenizerbuilder"><code>new TokenizerBuilder()</code></a></h4>
-<p>Creates a new builder with default configuration.</p>
+<p>Creates a new builder with default configuration, or with that of the file that the environment variable <a href="lindera-nodejs/../getting_started/environment_variables.html#lindera_config_file"><code>LINDERA_CONFIG_FILE</code></a> names. A library should use <a href="lindera-nodejs/tokenizer_api.html#tokenizerbuilderfromconfigconfig"><code>TokenizerBuilder.fromConfig({})</code></a>, which does not read the environment.</p>
 <pre><code class="language-javascript">const { TokenizerBuilder } = require("lindera");
 
 const builder = new TokenizerBuilder();
@@ -13281,6 +13362,14 @@ const builder = new TokenizerBuilder();
 <pre><code class="language-javascript">const builder = TokenizerBuilder.fromFile("lindera.yml");
 </code></pre>
 <p>See <a href="https://github.com/lindera/lindera/blob/main/lindera-nodejs/resources/lindera.yml"><code>lindera-nodejs/resources/lindera.yml</code></a> for a complete example configuration file, including dictionary, character filter, and token filter settings.</p>
+<h4 id="tokenizerbuilderfromconfigconfig"><a class="header" href="#tokenizerbuilderfromconfigconfig"><code>TokenizerBuilder.fromConfig(config)</code></a></h4>
+<p>Creates a new builder from an object with what a <a href="lindera-nodejs/../lindera-analysis/configuration.html">configuration file</a> holds, without reading the environment. Each key can be left out: <code>{}</code> is a builder without settings. A <code>config</code> or a <code>segmenter</code> that is not an object throws. <code>build()</code> reports a dictionary, a mode or a filter that is invalid. See <a href="lindera-nodejs/../lindera-analysis/configuration.html#configuration-in-code">Configuration in Code</a>, also for the mistakes that are not reported.</p>
+<pre><code class="language-javascript">const builder = TokenizerBuilder.fromConfig({
+  segmenter: { mode: "normal", dictionary: "embedded://ipadic" },
+  token_filters: [{ kind: "lowercase" }],
+});
+</code></pre>
+<p>The keys are those of the file, in snake_case (<code>character_filters</code>, <code>token_filters</code>, <code>user_dictionary</code>).</p>
 <h3 id="configuration-methods-1"><a class="header" href="#configuration-methods-1">Configuration Methods</a></h3>
 <p>All setter methods return the builder itself (<code>this</code>), so they can be chained or called one statement at a time.</p>
 <h4 id="setmodemode"><a class="header" href="#setmodemode"><code>setMode(mode)</code></a></h4>
@@ -14499,7 +14588,7 @@ end
 <p><code>Lindera::TokenizerBuilder</code> configures and constructs a <code>Tokenizer</code> instance using the builder pattern.</p>
 <h3 id="constructors-2"><a class="header" href="#constructors-2">Constructors</a></h3>
 <h4 id="linderatokenizerbuildernew"><a class="header" href="#linderatokenizerbuildernew"><code>Lindera::TokenizerBuilder.new</code></a></h4>
-<p>Creates a new builder with default configuration.</p>
+<p>Creates a new builder with default configuration, or with that of the file that the environment variable <a href="lindera-ruby/../getting_started/environment_variables.html#lindera_config_file"><code>LINDERA_CONFIG_FILE</code></a> names. A library should use <a href="lindera-ruby/tokenizer_api.html#linderatokenizerbuilderfrom_configconfig"><code>from_config({})</code></a>, which does not read the environment.</p>
 <pre><code class="language-ruby">require 'lindera'
 
 builder = Lindera::TokenizerBuilder.new
@@ -14508,6 +14597,13 @@ builder = Lindera::TokenizerBuilder.new
 <p>Loads configuration from a JSON file and returns a new builder. This is a class
 method, not chained off an existing instance.</p>
 <pre><code class="language-ruby">builder = Lindera::TokenizerBuilder.from_file('config.json')
+</code></pre>
+<h4 id="linderatokenizerbuilderfrom_configconfig"><a class="header" href="#linderatokenizerbuilderfrom_configconfig"><code>Lindera::TokenizerBuilder.from_config(config)</code></a></h4>
+<p>Creates a new builder from a Hash with what a <a href="lindera-ruby/../lindera-analysis/configuration.html">configuration file</a> holds, without reading the environment. Each key can be left out: <code>{}</code> is a builder without settings. A value that is not a Hash raises <code>TypeError</code>, and a <code>segmenter</code> that is not one <code>RuntimeError</code>. The keys and the values are Strings: a Symbol in the Hash raises <code>TypeError</code>, as in the arguments of a filter. <code>build()</code> reports a dictionary, a mode or a filter that is invalid. See <a href="lindera-ruby/../lindera-analysis/configuration.html#configuration-in-code">Configuration in Code</a>, also for the mistakes that are not reported.</p>
+<pre><code class="language-ruby">builder = Lindera::TokenizerBuilder.from_config({
+  'segmenter' =&gt; { 'mode' =&gt; 'normal', 'dictionary' =&gt; 'embedded://ipadic' },
+  'token_filters' =&gt; [{ 'kind' =&gt; 'lowercase' }]
+})
 </code></pre>
 <h3 id="configuration-methods-2"><a class="header" href="#configuration-methods-2">Configuration Methods</a></h3>
 <p>Each of these methods returns the builder, so the calls can be chained:</p>
@@ -15747,7 +15843,7 @@ foreach ($results as $result) {
 <p><code>Lindera\TokenizerBuilder</code> configures and constructs a <code>Tokenizer</code> instance using the builder pattern.</p>
 <h3 id="constructors-3"><a class="header" href="#constructors-3">Constructors</a></h3>
 <h4 id="new-linderatokenizerbuilder"><a class="header" href="#new-linderatokenizerbuilder"><code>new Lindera\TokenizerBuilder()</code></a></h4>
-<p>Creates a new builder with default configuration.</p>
+<p>Creates a new builder with default configuration, or with that of the file that the environment variable <a href="lindera-php/../getting_started/environment_variables.html#lindera_config_file"><code>LINDERA_CONFIG_FILE</code></a> names. A library should use <a href="lindera-php/tokenizer_api.html#linderatokenizerbuilderfromconfigconfig"><code>fromConfig([])</code></a>, which does not read the environment.</p>
 <pre><code class="language-php">&lt;?php
 
 $builder = new Lindera\TokenizerBuilder();
@@ -15757,6 +15853,15 @@ $builder = new Lindera\TokenizerBuilder();
 <pre><code class="language-php">&lt;?php
 
 $builder = Lindera\TokenizerBuilder::fromFile('config.json');
+</code></pre>
+<h4 id="linderatokenizerbuilderfromconfigconfig"><a class="header" href="#linderatokenizerbuilderfromconfigconfig"><code>Lindera\TokenizerBuilder::fromConfig($config)</code></a></h4>
+<p>Creates a new builder from an associative array with what a <a href="lindera-php/../lindera-analysis/configuration.html">configuration file</a> holds, without reading the environment. Each key can be left out: <code>[]</code> is a builder without settings. A value that is not an array throws a <code>TypeError</code>, and a list, or a <code>segmenter</code> that is not an associative array, a <code>ValueError</code>. The keys of the arrays <code>character_filters</code> and <code>token_filters</code> can have gaps, as after <code>array_filter</code>. <code>build()</code> reports a dictionary, a mode or a filter that is invalid. See <a href="lindera-php/../lindera-analysis/configuration.html#configuration-in-code">Configuration in Code</a>, also for the mistakes that are not reported.</p>
+<pre><code class="language-php">&lt;?php
+
+$builder = Lindera\TokenizerBuilder::fromConfig([
+    'segmenter' =&gt; ['mode' =&gt; 'normal', 'dictionary' =&gt; 'embedded://ipadic'],
+    'token_filters' =&gt; [['kind' =&gt; 'lowercase']],
+]);
 </code></pre>
 <h3 id="configuration-methods-3"><a class="header" href="#configuration-methods-3">Configuration Methods</a></h3>
 <p>Each of these methods returns the builder, so the calls can be chained:</p>
@@ -17113,6 +17218,19 @@ results.forEach((result, rank) =&gt; {
 <pre><code class="language-javascript">const builder = new TokenizerBuilder();
 </code></pre>
 <p>Creates a new builder with default settings.</p>
+<h4 id="tokenizerbuilderfromconfigconfig-1"><a class="header" href="#tokenizerbuilderfromconfigconfig-1"><code>TokenizerBuilder.fromConfig(config)</code></a></h4>
+<p>Creates a new builder from an object with what a <a href="lindera-wasm/../lindera-analysis/configuration.html">configuration file</a> holds.</p>
+<ul>
+<li><strong>Parameters</strong>: <code>config</code> (object) -- The configuration, with the keys <code>segmenter</code>, <code>character_filters</code> and <code>token_filters</code>. Each can be left out: <code>{}</code> is a builder without settings</li>
+<li><strong>Returns</strong>: <code>TokenizerBuilder</code></li>
+</ul>
+<pre><code class="language-javascript">const builder = TokenizerBuilder.fromConfig({
+  segmenter: { mode: "normal", dictionary: "embedded://ipadic" },
+  token_filters: [{ kind: "lowercase" }],
+});
+</code></pre>
+<p>A <code>config</code> or a <code>segmenter</code> that is not an object throws. <code>build()</code> reports a dictionary, a mode or a filter that is invalid. See <a href="lindera-wasm/../lindera-analysis/configuration.html#configuration-in-code">Configuration in Code</a>, also for the mistakes that are not reported.</p>
+<p>What is bytes or an object in WebAssembly is set on the builder afterwards: a loaded dictionary with <code>setDictionary()</code>, a user dictionary with <code>setUserDictionary()</code>, and the filter <code>japanese_dependency</code> with the bytes of its model with <code>appendTokenFilter()</code>. A filter that is appended runs after those of the configuration.</p>
 <h3 id="methods-1"><a class="header" href="#methods-1">Methods</a></h3>
 <p>Every setter returns a builder handle that shares the same configuration, so
 the calls can be chained (<code>builder.setMode(Mode.normal()).setDictionary(...)</code>) or
@@ -24108,6 +24226,9 @@ CLI warning items.</li>
 </code></pre>
 <p>A reference that is given to a type such as <code>Function&lt;String, TokenizerBuilder&gt;</code> compiles as before.</p>
 <p>See <a href="./lindera-java/text_processing_pipeline.html#filters-on-their-own">Filters on Their Own</a> for the new objects. They are in the library for Android too.</p>
+<h2 id="a-builder-that-does-not-read-the-environment"><a class="header" href="#a-builder-that-does-not-read-the-environment">A builder that does not read the environment</a></h2>
+<p>A new builder (<code>TokenizerBuilder()</code> of Python, <code>new TokenizerBuilder()</code> of Java and so on) reads the configuration file that the environment variable <code>LINDERA_CONFIG_FILE</code> names, as in v7.4. Every binding has a method now that makes a builder from a configuration instead, without reading the environment (<a href="https://github.com/lindera/lindera/issues/1721">#1721</a>): <code>from_config</code> in Python and Ruby, <code>fromConfig</code> in Node.js, WebAssembly, PHP and Java, <code>FromConfig</code> in .NET, <code>NewTokenizerBuilderFromConfig</code> in Go, and <code>lindera_tokenizer_builder_from_config</code> in C. Rust has had <code>TokenizerBuilder::from_config</code> before.</p>
+<p>A library that makes a tokenizer for itself should use it with an empty configuration, such as <code>TokenizerBuilder.from_config({})</code>. A library that loaded an empty file with <code>from_file</code> to leave the environment out can remove the file. See <a href="./lindera-analysis/configuration.html#configuration-in-code">Configuration in Code</a>.</p>
 <h2 id="a-list-of-filters-without-a-value"><a class="header" href="#a-list-of-filters-without-a-value">A list of filters without a value</a></h2>
 <p>In a configuration file, a key without a value is <code>null</code> in YAML:</p>
 <pre><code class="language-yaml">segmenter:
@@ -24151,6 +24272,7 @@ let end = mapping.correct_offset(token.byte_end, text.len());
 let start = mapping.correct_start_offset(token.byte_start, text.len());
 let end = mapping.correct_end_offset(token.byte_end, text.len());
 <span class="boring">}</span></code></pre></pre>
+<p><code>TokenizerBuilder::from_config</code> returns an error for a configuration that is not a mapping, and <code>from_config</code> and <code>from_file</code> for one whose <code>segmenter</code> is not a mapping (<a href="https://github.com/lindera/lindera/issues/1721">#1721</a>). In v7.4, <code>from_config</code> panicked for the first, and for the second the methods that set something of the segmenter (<code>set_segmenter_dictionary</code> and so on) panicked.</p>
 <p><code>lindera::dictionary</code> exports <code>LexType</code>, which <code>WordId::new</code> takes, so a program can make the word ID of an unknown word with the crate <code>lindera</code> alone.</p>
 <div style="break-before: page; page-break-before: always;"></div><h1 id="development-guide"><a class="header" href="#development-guide">Development Guide</a></h1>
 <p>This section provides information for developers who want to build, test, or contribute to Lindera.</p>

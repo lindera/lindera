@@ -181,7 +181,7 @@
 <p><code>Lindera::TokenizerBuilder</code> configures and constructs a <code>Tokenizer</code> instance using the builder pattern.</p>
 <h3 id="constructors"><a class="header" href="#constructors">Constructors</a></h3>
 <h4 id="linderatokenizerbuildernew"><a class="header" href="#linderatokenizerbuildernew"><code>Lindera::TokenizerBuilder.new</code></a></h4>
-<p>Creates a new builder with default configuration.</p>
+<p>Creates a new builder with default configuration, or with that of the file that the environment variable <a href="../getting_started/environment_variables.html#lindera_config_file"><code>LINDERA_CONFIG_FILE</code></a> names. A library should use <a href="#linderatokenizerbuilderfrom_configconfig"><code>from_config({})</code></a>, which does not read the environment.</p>
 <pre><code class="language-ruby">require 'lindera'
 
 builder = Lindera::TokenizerBuilder.new
@@ -190,6 +190,13 @@ builder = Lindera::TokenizerBuilder.new
 <p>Loads configuration from a JSON file and returns a new builder. This is a class
 method, not chained off an existing instance.</p>
 <pre><code class="language-ruby">builder = Lindera::TokenizerBuilder.from_file('config.json')
+</code></pre>
+<h4 id="linderatokenizerbuilderfrom_configconfig"><a class="header" href="#linderatokenizerbuilderfrom_configconfig"><code>Lindera::TokenizerBuilder.from_config(config)</code></a></h4>
+<p>Creates a new builder from a Hash with what a <a href="../lindera-analysis/configuration.html">configuration file</a> holds, without reading the environment. Each key can be left out: <code>{}</code> is a builder without settings. A value that is not a Hash raises <code>TypeError</code>, and a <code>segmenter</code> that is not one <code>RuntimeError</code>. The keys and the values are Strings: a Symbol in the Hash raises <code>TypeError</code>, as in the arguments of a filter. <code>build()</code> reports a dictionary, a mode or a filter that is invalid. See <a href="../lindera-analysis/configuration.html#configuration-in-code">Configuration in Code</a>, also for the mistakes that are not reported.</p>
+<pre><code class="language-ruby">builder = Lindera::TokenizerBuilder.from_config({
+  'segmenter' =&gt; { 'mode' =&gt; 'normal', 'dictionary' =&gt; 'embedded://ipadic' },
+  'token_filters' =&gt; [{ 'kind' =&gt; 'lowercase' }]
+})
 </code></pre>
 <h3 id="configuration-methods"><a class="header" href="#configuration-methods">Configuration Methods</a></h3>
 <p>Each of these methods returns the builder, so the calls can be chained:</p>

@@ -307,6 +307,9 @@
 </code></pre>
 <p>A reference that is given to a type such as <code>Function&lt;String, TokenizerBuilder&gt;</code> compiles as before.</p>
 <p>See <a href="./lindera-java/text_processing_pipeline.html#filters-on-their-own">Filters on Their Own</a> for the new objects. They are in the library for Android too.</p>
+<h2 id="a-builder-that-does-not-read-the-environment"><a class="header" href="#a-builder-that-does-not-read-the-environment">A builder that does not read the environment</a></h2>
+<p>A new builder (<code>TokenizerBuilder()</code> of Python, <code>new TokenizerBuilder()</code> of Java and so on) reads the configuration file that the environment variable <code>LINDERA_CONFIG_FILE</code> names, as in v7.4. Every binding has a method now that makes a builder from a configuration instead, without reading the environment (<a href="https://github.com/lindera/lindera/issues/1721">#1721</a>): <code>from_config</code> in Python and Ruby, <code>fromConfig</code> in Node.js, WebAssembly, PHP and Java, <code>FromConfig</code> in .NET, <code>NewTokenizerBuilderFromConfig</code> in Go, and <code>lindera_tokenizer_builder_from_config</code> in C. Rust has had <code>TokenizerBuilder::from_config</code> before.</p>
+<p>A library that makes a tokenizer for itself should use it with an empty configuration, such as <code>TokenizerBuilder.from_config({})</code>. A library that loaded an empty file with <code>from_file</code> to leave the environment out can remove the file. See <a href="./lindera-analysis/configuration.html#configuration-in-code">Configuration in Code</a>.</p>
 <h2 id="a-list-of-filters-without-a-value"><a class="header" href="#a-list-of-filters-without-a-value">A list of filters without a value</a></h2>
 <p>In a configuration file, a key without a value is <code>null</code> in YAML:</p>
 <pre><code class="language-yaml">segmenter:
@@ -350,6 +353,7 @@ let end = mapping.correct_offset(token.byte_end, text.len());
 let start = mapping.correct_start_offset(token.byte_start, text.len());
 let end = mapping.correct_end_offset(token.byte_end, text.len());
 <span class="boring">}</span></code></pre></pre>
+<p><code>TokenizerBuilder::from_config</code> returns an error for a configuration that is not a mapping, and <code>from_config</code> and <code>from_file</code> for one whose <code>segmenter</code> is not a mapping (<a href="https://github.com/lindera/lindera/issues/1721">#1721</a>). In v7.4, <code>from_config</code> panicked for the first, and for the second the methods that set something of the segmenter (<code>set_segmenter_dictionary</code> and so on) panicked.</p>
 <p><code>lindera::dictionary</code> exports <code>LexType</code>, which <code>WordId::new</code> takes, so a program can make the word ID of an unknown word with the crate <code>lindera</code> alone.</p>
 
                     </main>

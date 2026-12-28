@@ -181,7 +181,7 @@
 <p><code>Lindera::TokenizerBuilder</code> はビルダーパターンを使用して <code>Tokenizer</code> インスタンスを設定・構築します。</p>
 <h3 id="コンストラクタ"><a class="header" href="#コンストラクタ">コンストラクタ</a></h3>
 <h4 id="linderatokenizerbuildernew"><a class="header" href="#linderatokenizerbuildernew"><code>Lindera::TokenizerBuilder.new</code></a></h4>
-<p>デフォルト設定で新しいビルダーを作成します。</p>
+<p>デフォルト設定か、環境変数 <a href="../getting_started/environment_variables.html#lindera_config_file"><code>LINDERA_CONFIG_FILE</code></a> が指すファイルの設定で、新しいビルダーを作成します。ライブラリの中では、環境変数を読まない <a href="#linderatokenizerbuilderfrom_configconfig"><code>from_config({})</code></a> を使ってください。</p>
 <pre><code class="language-ruby">require 'lindera'
 
 builder = Lindera::TokenizerBuilder.new
@@ -189,6 +189,13 @@ builder = Lindera::TokenizerBuilder.new
 <h4 id="linderatokenizerbuilderfrom_filefile_path"><a class="header" href="#linderatokenizerbuilderfrom_filefile_path"><code>Lindera::TokenizerBuilder.from_file(file_path)</code></a></h4>
 <p>JSON ファイルから設定を読み込み、新しいビルダーを返します。これはクラスメソッドであり、既存のインスタンスに対してチェーンするものではありません。</p>
 <pre><code class="language-ruby">builder = Lindera::TokenizerBuilder.from_file('config.json')
+</code></pre>
+<h4 id="linderatokenizerbuilderfrom_configconfig"><a class="header" href="#linderatokenizerbuilderfrom_configconfig"><code>Lindera::TokenizerBuilder.from_config(config)</code></a></h4>
+<p><a href="../lindera-analysis/configuration.html">設定ファイル</a>と同じ内容の Hash から、新しいビルダーを作成します。環境変数は読みません。どのキーも省略でき、<code>{}</code> を渡すと、何も設定していないビルダーになります。Hash でない値を渡すと <code>TypeError</code> が、<code>segmenter</code> が Hash でないと <code>RuntimeError</code> が発生します。キーと値には String を使ってください。フィルタの引数と同じく、Hash の中に Symbol があると <code>TypeError</code> が発生します。辞書・モード・フィルタの間違いは、<code>build()</code> が報告します。報告されない間違いなど、詳しくは<a href="../lindera-analysis/configuration.html#%E3%82%B3%E3%83%BC%E3%83%89%E3%81%A7%E6%B8%A1%E3%81%99%E8%A8%AD%E5%AE%9A">コードで渡す設定</a>を参照してください。</p>
+<pre><code class="language-ruby">builder = Lindera::TokenizerBuilder.from_config({
+  'segmenter' =&gt; { 'mode' =&gt; 'normal', 'dictionary' =&gt; 'embedded://ipadic' },
+  'token_filters' =&gt; [{ 'kind' =&gt; 'lowercase' }]
+})
 </code></pre>
 <h3 id="設定メソッド"><a class="header" href="#設定メソッド">設定メソッド</a></h3>
 <p>これらのメソッドはどれもビルダーを返すので、呼び出しをつなげて書けます：</p>

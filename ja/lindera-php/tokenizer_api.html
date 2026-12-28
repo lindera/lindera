@@ -181,7 +181,7 @@
 <p><code>TokenizerBuilder</code> はビルダーパターンを使用して <code>Tokenizer</code> インスタンスを設定・構築します。</p>
 <h3 id="コンストラクタ"><a class="header" href="#コンストラクタ">コンストラクタ</a></h3>
 <h4 id="new-linderatokenizerbuilder"><a class="header" href="#new-linderatokenizerbuilder"><code>new Lindera\TokenizerBuilder()</code></a></h4>
-<p>デフォルト設定で新しいビルダーを作成します。</p>
+<p>デフォルト設定か、環境変数 <a href="../getting_started/environment_variables.html#lindera_config_file"><code>LINDERA_CONFIG_FILE</code></a> が指すファイルの設定で、新しいビルダーを作成します。ライブラリの中では、環境変数を読まない <a href="#linderatokenizerbuilderfromconfigconfig"><code>fromConfig([])</code></a> を使ってください。</p>
 <pre><code class="language-php">&lt;?php
 
 $builder = new Lindera\TokenizerBuilder();
@@ -191,6 +191,15 @@ $builder = new Lindera\TokenizerBuilder();
 <pre><code class="language-php">&lt;?php
 
 $builder = Lindera\TokenizerBuilder::fromFile('config.json');
+</code></pre>
+<h4 id="linderatokenizerbuilderfromconfigconfig"><a class="header" href="#linderatokenizerbuilderfromconfigconfig"><code>Lindera\TokenizerBuilder::fromConfig($config)</code></a></h4>
+<p><a href="../lindera-analysis/configuration.html">設定ファイル</a>と同じ内容の連想配列から、新しいビルダーを作成します。環境変数は読みません。どのキーも省略でき、<code>[]</code> を渡すと、何も設定していないビルダーになります。配列でない値を渡すと <code>TypeError</code> を、リストを渡したときや <code>segmenter</code> が連想配列でないときは <code>ValueError</code> を投げます。配列 <code>character_filters</code> と <code>token_filters</code> の添字は、<code>array_filter</code> の後のように飛んでいてもかまいません。辞書・モード・フィルタの間違いは、<code>build()</code> が報告します。報告されない間違いなど、詳しくは<a href="../lindera-analysis/configuration.html#%E3%82%B3%E3%83%BC%E3%83%89%E3%81%A7%E6%B8%A1%E3%81%99%E8%A8%AD%E5%AE%9A">コードで渡す設定</a>を参照してください。</p>
+<pre><code class="language-php">&lt;?php
+
+$builder = Lindera\TokenizerBuilder::fromConfig([
+    'segmenter' =&gt; ['mode' =&gt; 'normal', 'dictionary' =&gt; 'embedded://ipadic'],
+    'token_filters' =&gt; [['kind' =&gt; 'lowercase']],
+]);
 </code></pre>
 <h3 id="設定メソッド"><a class="header" href="#設定メソッド">設定メソッド</a></h3>
 <p>これらのメソッドはどれもビルダーを返すので、呼び出しをつなげて書けます：</p>

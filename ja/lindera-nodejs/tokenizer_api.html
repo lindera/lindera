@@ -181,7 +181,7 @@
 <p><code>TokenizerBuilder</code> はビルダーパターンを使用して <code>Tokenizer</code> インスタンスを設定・構築します。</p>
 <h3 id="コンストラクタ"><a class="header" href="#コンストラクタ">コンストラクタ</a></h3>
 <h4 id="new-tokenizerbuilder"><a class="header" href="#new-tokenizerbuilder"><code>new TokenizerBuilder()</code></a></h4>
-<p>デフォルト設定で新しいビルダーを作成します。</p>
+<p>デフォルト設定か、環境変数 <a href="../getting_started/environment_variables.html#lindera_config_file"><code>LINDERA_CONFIG_FILE</code></a> が指すファイルの設定で、新しいビルダーを作成します。ライブラリの中では、環境変数を読まない <a href="#tokenizerbuilderfromconfigconfig"><code>TokenizerBuilder.fromConfig({})</code></a> を使ってください。</p>
 <pre><code class="language-javascript">const { TokenizerBuilder } = require("lindera");
 
 const builder = new TokenizerBuilder();
@@ -193,6 +193,14 @@ const builder = new TokenizerBuilder();
 <p>辞書、文字フィルタ、トークンフィルタの設定を含む完全な設定ファイルの例は
 <a href="https://github.com/lindera/lindera/blob/main/lindera-nodejs/resources/lindera.yml"><code>lindera-nodejs/resources/lindera.yml</code></a>
 を参照してください。</p>
+<h4 id="tokenizerbuilderfromconfigconfig"><a class="header" href="#tokenizerbuilderfromconfigconfig"><code>TokenizerBuilder.fromConfig(config)</code></a></h4>
+<p><a href="../lindera-analysis/configuration.html">設定ファイル</a>と同じ内容のオブジェクトから、新しいビルダーを作成します。環境変数は読みません。どのキーも省略でき、<code>{}</code> を渡すと、何も設定していないビルダーになります。<code>config</code> か <code>segmenter</code> がオブジェクトでないと、エラーを投げます。辞書・モード・フィルタの間違いは、<code>build()</code> が報告します。報告されない間違いなど、詳しくは<a href="../lindera-analysis/configuration.html#%E3%82%B3%E3%83%BC%E3%83%89%E3%81%A7%E6%B8%A1%E3%81%99%E8%A8%AD%E5%AE%9A">コードで渡す設定</a>を参照してください。</p>
+<pre><code class="language-javascript">const builder = TokenizerBuilder.fromConfig({
+  segmenter: { mode: "normal", dictionary: "embedded://ipadic" },
+  token_filters: [{ kind: "lowercase" }],
+});
+</code></pre>
+<p>キーは設定ファイルと同じ snake_case です（<code>character_filters</code>、<code>token_filters</code>、<code>user_dictionary</code>）。</p>
 <h3 id="設定メソッド"><a class="header" href="#設定メソッド">設定メソッド</a></h3>
 <p>すべてのセッターメソッドはビルダー自身（<code>this</code>）を返すため、メソッドチェーンでも 1 文ずつの呼び出しでも設定できます。</p>
 <h4 id="setmodemode"><a class="header" href="#setmodemode"><code>setMode(mode)</code></a></h4>
