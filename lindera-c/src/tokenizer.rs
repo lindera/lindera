@@ -21,8 +21,9 @@ use crate::token_filter::{LinderaTokenFilter, token_filter_ref};
 
 /// A builder of a tokenizer: it collects the settings, and
 /// `lindera_tokenizer_builder_build` builds a tokenizer from them.
-/// `lindera_tokenizer_builder_new` and `lindera_tokenizer_builder_from_file`
-/// make one, and `lindera_tokenizer_builder_free` frees it.
+/// `lindera_tokenizer_builder_new`, `lindera_tokenizer_builder_from_file` and
+/// `lindera_tokenizer_builder_from_config` make one, and
+/// `lindera_tokenizer_builder_free` frees it.
 ///
 /// The functions that change a builder must not run at the same time on the
 /// same builder.
@@ -75,16 +76,30 @@ unsafe fn builder_mut<'a>(
 /// The object, which is empty for an empty text, or an invalid-argument
 /// error when the text is not JSON or is not a JSON object.
 pub(crate) fn filter_args(text: &str) -> CoreResult<Value> {
+    json_object_arg("args_json", text)
+}
+
+/// Reads an argument that is the text of a JSON object.
+///
+/// # Arguments
+///
+/// * `name` - The name of the argument, for the errors.
+/// * `text` - The JSON text; empty for an empty object.
+///
+/// # Returns
+///
+/// The object, or an invalid-argument error when the text is not JSON or is
+/// not a JSON object.
+fn json_object_arg(name: &str, text: &str) -> CoreResult<Value> {
     if text.is_empty() {
         return Ok(Value::Object(serde_json::Map::new()));
     }
-    let value: Value = serde_json::from_str(text).map_err(|err| {
-        CoreError::invalid_argument(format!("args_json is not valid JSON: {err}"))
-    })?;
+    let value: Value = serde_json::from_str(text)
+        .map_err(|err| CoreError::invalid_argument(format!("{name} is not valid JSON: {err}")))?;
     if !value.is_object() {
-        return Err(CoreError::invalid_argument(
-            "args_json must be a JSON object",
-        ));
+        return Err(CoreError::invalid_argument(format!(
+            "{name} must be a JSON object"
+        )));
     }
     Ok(value)
 }
@@ -203,7 +218,11 @@ unsafe fn tokenizer_ref<'a>(
     unsafe { tokenizer.as_ref() }.ok_or_else(|| CoreError::invalid_argument("tokenizer is null"))
 }
 
-/// Makes a builder with the default settings, and stores it in `out`.
+/// Makes a builder with the default settings, or with those of the
+/// configuration file that the environment variable `LINDERA_CONFIG_FILE`
+/// names, and stores it in `out`. A library should use
+/// `lindera_tokenizer_builder_from_config`, which does not read the
+/// environment.
 ///
 /// # Safety
 ///
@@ -252,6 +271,43 @@ pub unsafe extern "C" fn lindera_tokenizer_builder_from_file(
         let path = unsafe { text_arg("path", path, path_len) }?;
         let builder = LinderaTokenizerBuilder {
             inner: CoreTokenizerBuilder::from_file(Path::new(path))?,
+        };
+        // SAFETY: `out` is not null and, by the contract of this function,
+        // may be written through.
+        unsafe { *out = Box::into_raw(Box::new(builder)) };
+        Ok(())
+    })
+}
+
+/// Makes a builder from a configuration, without reading the environment, and
+/// stores it in `out`.
+///
+/// `config_json` is `config_json_len` bytes of UTF-8: a JSON object with what
+/// a configuration file holds, `segmenter`, `character_filters` and
+/// `token_filters`, each of which can be left out. An empty text and `{}` are
+/// a builder without settings.
+///
+/// # Safety
+///
+/// `config_json` is null with a `config_json_len` of 0, or points to
+/// `config_json_len` readable bytes. `out` and `error` are null or pointers
+/// the function may write a pointer through.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn lindera_tokenizer_builder_from_config(
+    config_json: *const u8,
+    config_json_len: usize,
+    out: *mut *mut LinderaTokenizerBuilder,
+    error: *mut *mut LinderaError,
+) -> LinderaStatus {
+    guard_status!(error, {
+        if out.is_null() {
+            return Err(CoreError::invalid_argument("out is null"));
+        }
+        // SAFETY: by the contract of this function.
+        let config = unsafe { text_arg("config_json", config_json, config_json_len) }?;
+        let config = json_object_arg("config_json", config)?;
+        let builder = LinderaTokenizerBuilder {
+            inner: CoreTokenizerBuilder::from_config(config)?,
         };
         // SAFETY: `out` is not null and, by the contract of this function,
         // may be written through.

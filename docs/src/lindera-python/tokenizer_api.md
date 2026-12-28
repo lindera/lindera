@@ -8,7 +8,7 @@
 
 #### `TokenizerBuilder()`
 
-Creates a new builder with default configuration.
+Creates a new builder with default configuration, or with that of the file that the environment variable [`LINDERA_CONFIG_FILE`](../getting_started/environment_variables.md#lindera_config_file) names. A library should use [`from_config({})`](#tokenizerbuilderfrom_configconfig), which does not read the environment.
 
 ```python
 from lindera import TokenizerBuilder
@@ -24,6 +24,17 @@ for a complete example covering `segmenter`, `character_filters`, and `token_fil
 
 ```python
 builder = TokenizerBuilder.from_file("lindera.yml")
+```
+
+#### `TokenizerBuilder.from_config(config)`
+
+Creates a new builder from a dict with what a [configuration file](../lindera-analysis/configuration.md) holds, without reading the environment. Each key can be left out: `{}` is a builder without settings. A value that is not a dict raises `TypeError`, and a `segmenter` that is not one `ValueError`. `build()` reports a dictionary, a mode or a filter that is invalid. See [Configuration in Code](../lindera-analysis/configuration.md#configuration-in-code), also for the mistakes that are not reported.
+
+```python
+builder = TokenizerBuilder.from_config({
+    "segmenter": {"mode": "normal", "dictionary": "embedded://ipadic"},
+    "token_filters": [{"kind": "lowercase"}],
+})
 ```
 
 ### Configuration Methods

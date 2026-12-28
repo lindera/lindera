@@ -61,6 +61,7 @@ class TestSharedFilterCases < Minitest::Test
     define_method("test_by_hand: #{example['name']}") { check_by_hand(example) }
     define_method("test_as_objects: #{example['name']}") { check_as_objects(example) }
     define_method("test_by_name: #{example['name']}") { check_by_name(example) }
+    define_method("test_in_a_configuration: #{example['name']}") { check_in_a_configuration(example) }
   end
 
   private
@@ -119,6 +120,15 @@ class TestSharedFilterCases < Minitest::Test
     example['token_filters'].each { |f| builder.append_token_filter(f['kind'], f['args']) }
 
     assert_equal expected(example), hashes(builder.build.tokenize(example['text']))
+  end
+
+  # The settings and the filters as one configuration.
+  def check_in_a_configuration(example)
+    segmenter = example.slice('dictionary', 'mode', 'user_dictionary').compact
+    config = example.slice('character_filters', 'token_filters').merge('segmenter' => segmenter)
+    tokenizer = Lindera::TokenizerBuilder.from_config(config).build
+
+    assert_equal expected(example), hashes(tokenizer.tokenize(example['text']))
   end
 end
 

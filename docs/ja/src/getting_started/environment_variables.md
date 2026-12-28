@@ -205,13 +205,15 @@ cargo build --release -p lindera-cli --features embed-ipadic,embed-dependency-ip
 
 ### LINDERA_CONFIG_FILE
 
-`LINDERA_CONFIG_FILE` 環境変数は、`TokenizerBuilder::new()` が読むトークナイザーの設定ファイル（YAML形式）を指定します。これにより、Rustコードを変更せずにトークナイザーの動作を設定できます。
+`LINDERA_CONFIG_FILE` 環境変数は、`TokenizerBuilder::new()` が読むトークナイザーの設定ファイル（YAML形式）を指定します。バインディングで新しいビルダーを作るときも、同じファイルを読みます（環境変数の無い WebAssembly を除く）。これにより、コードを変更せずにトークナイザーの動作を設定できます。
 
 ```shell
 export LINDERA_CONFIG_FILE=./resources/config/lindera.yml
 ```
 
 v6 までの名前 `LINDERA_CONFIG_PATH` も v8.0.0 までは使えますが、標準エラー出力に非推奨の警告が出ます。両方を設定すると `LINDERA_CONFIG_FILE` が使われます。
+
+自分でトークナイザーを作るライブラリは、この変数に依存しないようにしてください。変数が指すファイルにフィルタがあるとトークンが変わり、ファイルが無いとビルダーを作れません。`TokenizerBuilder::from_config` を使うと、Rust でもどのバインディングでも、環境変数を読まずにビルダーを作れます。[コードで渡す設定](../lindera-analysis/configuration.md#コードで渡す設定)を参照してください。
 
 設定フォーマットの詳細は [設定](../lindera-analysis/configuration.md) セクションを参照してください。
 

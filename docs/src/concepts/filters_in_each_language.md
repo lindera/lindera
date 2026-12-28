@@ -107,7 +107,7 @@ The rest can be left out: the number of positions the token spans (1), the ID of
 | C | `lindera_tokenizer_builder_append_character_filter`, `lindera_tokenizer_builder_append_token_filter` | The same with `_instance` | `lindera_tokenizer_builder_set_dictionary_instance`, `lindera_tokenizer_builder_set_user_dictionary_instance` |
 | Rust | `append_character_filter(kind, &args)`, `append_token_filter(kind, &args)` of `TokenizerBuilder` | `append_character_filter(filter)`, `append_token_filter(filter)` of `Tokenizer` | `Segmenter::new(mode, dictionary, user_dictionary)`, and `Tokenizer::new(segmenter)` |
 
-The methods return the builder, so that the calls can be chained; in C each function returns a status. A builder with the settings of a configuration file comes from `from_file` (Python, Ruby), `fromFile` (Node.js, PHP, Java), `FromFile` (.NET), `NewTokenizerBuilderFromFile` (Go) or `lindera_tokenizer_builder_from_file` (C). WebAssembly has none, as it has no files.
+The methods return the builder, so that the calls can be chained; in C each function returns a status. A builder with the settings of a configuration file comes from `from_file` (Python, Ruby), `fromFile` (Node.js, PHP, Java), `FromFile` (.NET), `NewTokenizerBuilderFromFile` (Go) or `lindera_tokenizer_builder_from_file` (C). WebAssembly has none, as it has no files. The same settings, filters included, can be given as a value in every language: see [Configuration in Code](../lindera-analysis/configuration.md#configuration-in-code).
 
 ## What a language does its own way
 

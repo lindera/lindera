@@ -25,13 +25,21 @@ use crate::text::utf8;
 
 /// The arguments of a filter: a JSON object, or nothing for none.
 pub(crate) fn filter_args(text: &str) -> Result<Value, CoreError> {
+    json_object_arg("args", text)
+}
+
+/// An argument that is a JSON object, or nothing for an empty one. `name` is
+/// that of the argument, for the errors.
+fn json_object_arg(name: &str, text: &str) -> Result<Value, CoreError> {
     if text.is_empty() {
         return Ok(Value::Object(serde_json::Map::new()));
     }
     let value: Value = serde_json::from_str(text)
-        .map_err(|err| CoreError::invalid_argument(format!("args is not valid JSON: {err}")))?;
+        .map_err(|err| CoreError::invalid_argument(format!("{name} is not valid JSON: {err}")))?;
     if !value.is_object() {
-        return Err(CoreError::invalid_argument("args must be a JSON object"));
+        return Err(CoreError::invalid_argument(format!(
+            "{name} must be a JSON object"
+        )));
     }
     Ok(value)
 }
@@ -56,7 +64,8 @@ unsafe fn builder<'a>(handle: jlong) -> NativeResult<&'a mut CoreTokenizerBuilde
     unsafe { borrow_mut::<CoreTokenizerBuilder>(handle, "builder") }
 }
 
-/// `Native.builderNew()`: a builder with the default settings.
+/// `Native.builderNew()`: a builder with the default settings, or those of the
+/// file that the environment names.
 pub(crate) fn builder_new<'local>(
     _env: &mut Env<'local>,
     _class: JClass<'local>,
@@ -74,6 +83,16 @@ pub(crate) fn builder_from_file<'local>(
     Ok(into_handle(CoreTokenizerBuilder::from_file(Path::new(
         &path,
     ))?))
+}
+
+/// `Native.builderFromConfig(byte[])`: a builder from a configuration, as JSON.
+pub(crate) fn builder_from_config<'local>(
+    env: &mut Env<'local>,
+    _class: JClass<'local>,
+    config: JByteArray<'local>,
+) -> NativeResult<jlong> {
+    let config = json_object_arg("config", &utf8(env, &config, "config")?)?;
+    Ok(into_handle(CoreTokenizerBuilder::from_config(config)?))
 }
 
 /// `Native.builderFree(long)`.
@@ -700,6 +719,12 @@ mod tests {
             assert_eq!(
                 filter_args(not_an_object).unwrap_err().message(),
                 "args must be a JSON object"
+            );
+            assert_eq!(
+                json_object_arg("config", not_an_object)
+                    .unwrap_err()
+                    .message(),
+                "config must be a JSON object"
             );
         }
     }

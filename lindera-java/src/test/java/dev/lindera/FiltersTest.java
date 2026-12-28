@@ -170,8 +170,9 @@ class FiltersTest {
   }
 
   /**
-   * Each shared case gives its tokens in three ways: with the filters applied one by one, with the
-   * filters appended to a builder as objects, and with the filters appended by their names.
+   * Each shared case gives its tokens in four ways: with the filters applied one by one, with the
+   * filters appended to a builder as objects, with the filters appended by their names, and with
+   * the settings and the filters as one configuration.
    */
   @ParameterizedTest(name = "{0}")
   @MethodSource("sharedCases")
@@ -232,9 +233,23 @@ class FiltersTest {
         assertEquals(expectedInBoth, inBoth(tokens));
       }
 
-      // In a tokenizer, as objects and by their names.
+      // In a tokenizer, as objects, by their names, and in a configuration.
+      Map<String, @Nullable Object> segmenter = new HashMap<>();
+      segmenter.put("dictionary", IPADIC);
+      segmenter.put("user_dictionary", userUri);
+      segmenter.put("mode", shared.get("mode"));
+      Map<String, Object> config =
+          Map.of(
+              "segmenter",
+              segmenter,
+              "character_filters",
+              characterFilters,
+              "token_filters",
+              tokenFilters);
       try (TokenizerBuilder objects = new TokenizerBuilder();
-          TokenizerBuilder names = new TokenizerBuilder()) {
+          TokenizerBuilder names = new TokenizerBuilder();
+          TokenizerBuilder values = TokenizerBuilder.fromConfig(config);
+          TokenizerBuilder json = TokenizerBuilder.fromConfig(JsonWriter.text(config, "config"))) {
         objects.setDictionary(dictionary).setMode(mode);
         names.setDictionary(IPADIC).setMode(mode);
         if (user != null) {
@@ -257,7 +272,7 @@ class FiltersTest {
           }
           names.appendTokenFilter(kind, args);
         }
-        for (TokenizerBuilder builder : List.of(objects, names)) {
+        for (TokenizerBuilder builder : List.of(objects, names, values, json)) {
           try (Tokenizer tokenizer = builder.build()) {
             assertEquals(expectedInBoth, inBoth(tokenizer.tokenize(original)));
           }

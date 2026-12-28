@@ -8,7 +8,7 @@
 
 #### `new Lindera\TokenizerBuilder()`
 
-デフォルト設定で新しいビルダーを作成します。
+デフォルト設定か、環境変数 [`LINDERA_CONFIG_FILE`](../getting_started/environment_variables.md#lindera_config_file) が指すファイルの設定で、新しいビルダーを作成します。ライブラリの中では、環境変数を読まない [`fromConfig([])`](#linderatokenizerbuilderfromconfigconfig) を使ってください。
 
 ```php
 <?php
@@ -24,6 +24,19 @@ YAML か JSON の[設定ファイル](../lindera-analysis/configuration.md)か�
 <?php
 
 $builder = Lindera\TokenizerBuilder::fromFile('config.json');
+```
+
+#### `Lindera\TokenizerBuilder::fromConfig($config)`
+
+[設定ファイル](../lindera-analysis/configuration.md)と同じ内容の連想配列から、新しいビルダーを作成します。環境変数は読みません。どのキーも省略でき、`[]` を渡すと、何も設定していないビルダーになります。配列でない値を渡すと `TypeError` を、リストを渡したときや `segmenter` が連想配列でないときは `ValueError` を投げます。配列 `character_filters` と `token_filters` の添字は、`array_filter` の後のように飛んでいてもかまいません。辞書・モード・フィルタの間違いは、`build()` が報告します。報告されない間違いなど、詳しくは[コードで渡す設定](../lindera-analysis/configuration.md#コードで渡す設定)を参照してください。
+
+```php
+<?php
+
+$builder = Lindera\TokenizerBuilder::fromConfig([
+    'segmenter' => ['mode' => 'normal', 'dictionary' => 'embedded://ipadic'],
+    'token_filters' => [['kind' => 'lowercase']],
+]);
 ```
 
 ### 設定メソッド

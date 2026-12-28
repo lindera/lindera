@@ -29,8 +29,14 @@ public sealed class TokenizerBuilder : IDisposable
     private readonly Lock gate = new();
     private bool disposed;
 
-    /// <summary>A builder with the settings of the library: the normal mode, no filters, and no dictionary yet.</summary>
-    /// <exception cref="LinderaException">The library could not make the builder.</exception>
+    /// <summary>
+    /// A builder with the settings of the library (the normal mode, no
+    /// filters, and no dictionary yet), or with those of the configuration
+    /// file that the environment variable <c>LINDERA_CONFIG_FILE</c> names. A
+    /// library should use <see cref="FromConfig(string)"/>, which does not
+    /// read the environment.
+    /// </summary>
+    /// <exception cref="LinderaException">The configuration file cannot be read, or is not a configuration.</exception>
     public TokenizerBuilder()
     {
         LinderaLibrary.EnsureCompatible();
@@ -53,8 +59,40 @@ public sealed class TokenizerBuilder : IDisposable
     public static TokenizerBuilder FromFile(string path)
     {
         ArgumentNullException.ThrowIfNull(path);
+        return Make(path, nameof(path), file: true);
+    }
+
+    /// <summary>
+    /// A builder with the settings of a configuration, without reading the
+    /// environment. The configuration is a JSON object with what a
+    /// configuration file holds: <c>segmenter</c>, <c>character_filters</c>
+    /// and <c>token_filters</c>, each of which can be left out. <c>{}</c> is a
+    /// builder without settings.
+    /// </summary>
+    /// <exception cref="ArgumentNullException"><paramref name="configJson"/> is null.</exception>
+    /// <exception cref="ArgumentException">The text has a lone surrogate.</exception>
+    /// <exception cref="LinderaException">The configuration, or its <c>segmenter</c>, is not a JSON object.</exception>
+    public static TokenizerBuilder FromConfig(string configJson)
+    {
+        ArgumentNullException.ThrowIfNull(configJson);
+        return Make(configJson, nameof(configJson), file: false);
+    }
+
+    /// <summary>
+    /// A builder with the settings of a configuration, as
+    /// <see cref="FromConfig(string)"/>, from values: strings, numbers,
+    /// booleans, null, and lists and dictionaries of these.
+    /// </summary>
+    /// <exception cref="ArgumentNullException"><paramref name="config"/> is null.</exception>
+    /// <exception cref="ArgumentException">A value has no JSON, or a string has a lone surrogate.</exception>
+    /// <exception cref="LinderaException">The <c>segmenter</c> of the configuration is not a dictionary.</exception>
+    public static TokenizerBuilder FromConfig(IReadOnlyDictionary<string, object?> config) =>
+        Make(JsonArgs.Write(config, nameof(config)), nameof(config), file: false);
+
+    private static TokenizerBuilder Make(string text, string parameterName, bool file)
+    {
         LinderaLibrary.EnsureCompatible();
-        using var arg = new Utf8Arg(path, nameof(path));
+        using var arg = new Utf8Arg(text, parameterName);
         uint status;
         TokenizerBuilderHandle handle;
         nint error;
@@ -62,7 +100,9 @@ public sealed class TokenizerBuilder : IDisposable
         {
             fixed (byte* p = arg)
             {
-                status = Native.lindera_tokenizer_builder_from_file(p, arg.Length, out handle, out error);
+                status = file
+                    ? Native.lindera_tokenizer_builder_from_file(p, arg.Length, out handle, out error)
+                    : Native.lindera_tokenizer_builder_from_config(p, arg.Length, out handle, out error);
             }
         }
         if (status != 0)

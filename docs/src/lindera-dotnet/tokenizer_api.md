@@ -74,9 +74,23 @@ With IPADIC, `関西国際空港限定トートバッグ` gives `関西国際空
 
 | Member | What it does |
 | --- | --- |
-| `new TokenizerBuilder()` | A builder with the settings of the library: the normal mode, no filters, and no dictionary yet |
+| `new TokenizerBuilder()` | A builder with the settings of the library (the normal mode, no filters, and no dictionary yet), or with those of the file that the environment variable [`LINDERA_CONFIG_FILE`](../getting_started/environment_variables.md#lindera_config_file) names |
 | `static TokenizerBuilder FromFile(string path)` | A builder with the settings of a configuration file (YAML or JSON), as the CLI of Lindera reads it |
+| `static TokenizerBuilder FromConfig(IReadOnlyDictionary<string, object?> config)` | A builder with the settings of a configuration, without reading the environment |
+| `static TokenizerBuilder FromConfig(string configJson)` | The same, from a JSON object |
 | `Dispose()` | Frees the builder; the tokenizers it built do not need it |
+
+A configuration has what a [configuration file](../lindera-analysis/configuration.md) holds. Each key can be left out: an empty dictionary and `"{}"` are a builder without settings. A library should use `FromConfig` rather than `new TokenizerBuilder()`, so that its tokens do not depend on the environment.
+
+```csharp
+using TokenizerBuilder builder = TokenizerBuilder.FromConfig(new Dictionary<string, object?>
+{
+    ["segmenter"] = new Dictionary<string, object?> { ["mode"] = "normal", ["dictionary"] = "embedded://ipadic" },
+    ["token_filters"] = new[] { new Dictionary<string, object?> { ["kind"] = "lowercase" } },
+});
+```
+
+A configuration, or a `segmenter` in it, that is not an object throws a `LinderaException`. `Build` reports a dictionary, a mode or a filter that is invalid. See [Configuration in Code](../lindera-analysis/configuration.md#configuration-in-code), also for the mistakes that are not reported.
 
 ### Settings
 

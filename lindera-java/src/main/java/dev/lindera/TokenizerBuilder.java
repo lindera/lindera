@@ -31,7 +31,8 @@ public final class TokenizerBuilder implements AutoCloseable {
 
   /**
    * A builder with the default settings, or those of the configuration file that the environment
-   * variable {@code LINDERA_CONFIG_FILE} names.
+   * variable {@code LINDERA_CONFIG_FILE} names. A library should use {@link #fromConfig(Map)},
+   * which does not read the environment.
    *
    * @throws LinderaException the configuration file cannot be read
    */
@@ -54,6 +55,34 @@ public final class TokenizerBuilder implements AutoCloseable {
   public static TokenizerBuilder fromFile(Path path) {
     Objects.requireNonNull(path, "path");
     return new TokenizerBuilder(Native.builderFromFile(Utf8.encode(path.toString(), "path")));
+  }
+
+  /**
+   * A builder with the settings of a configuration, without reading the environment.
+   *
+   * @param config what a configuration file holds, by its keys {@code segmenter}, {@code
+   *     character_filters} and {@code token_filters}, each of which can be left out: strings,
+   *     numbers, booleans, null, and collections, arrays and maps of these. An empty map is a
+   *     builder without settings.
+   * @return the builder
+   * @throws IllegalArgumentException a value has no JSON
+   * @throws LinderaException the {@code segmenter} is not a map
+   */
+  public static TokenizerBuilder fromConfig(Map<String, ?> config) {
+    return new TokenizerBuilder(Native.builderFromConfig(JsonWriter.object(config, "config")));
+  }
+
+  /**
+   * A builder with the settings of a configuration, as {@link #fromConfig(Map)}, from JSON.
+   *
+   * @param configJson the configuration, as a JSON object, such as {@code {"segmenter":
+   *     {"dictionary": "embedded://ipadic"}}}
+   * @return the builder
+   * @throws LinderaException the configuration, or its {@code segmenter}, is not a JSON object
+   */
+  public static TokenizerBuilder fromConfig(String configJson) {
+    byte[] config = Utf8.encode(Objects.requireNonNull(configJson, "configJson"), "configJson");
+    return new TokenizerBuilder(Native.builderFromConfig(config));
   }
 
   /** Calls the library with the builder and an object it takes a copy of, by its owner. */

@@ -181,6 +181,12 @@ A reference that is given to a type such as `Function<String, TokenizerBuilder>`
 
 See [Filters on Their Own](./lindera-java/text_processing_pipeline.md#filters-on-their-own) for the new objects. They are in the library for Android too.
 
+## A builder that does not read the environment
+
+A new builder (`TokenizerBuilder()` of Python, `new TokenizerBuilder()` of Java and so on) reads the configuration file that the environment variable `LINDERA_CONFIG_FILE` names, as in v7.4. Every binding has a method now that makes a builder from a configuration instead, without reading the environment ([#1721](https://github.com/lindera/lindera/issues/1721)): `from_config` in Python and Ruby, `fromConfig` in Node.js, WebAssembly, PHP and Java, `FromConfig` in .NET, `NewTokenizerBuilderFromConfig` in Go, and `lindera_tokenizer_builder_from_config` in C. Rust has had `TokenizerBuilder::from_config` before.
+
+A library that makes a tokenizer for itself should use it with an empty configuration, such as `TokenizerBuilder.from_config({})`. A library that loaded an empty file with `from_file` to leave the environment out can remove the file. See [Configuration in Code](./lindera-analysis/configuration.md#configuration-in-code).
+
 ## A list of filters without a value
 
 In a configuration file, a key without a value is `null` in YAML:
@@ -238,5 +244,7 @@ let end = mapping.correct_offset(token.byte_end, text.len());
 let start = mapping.correct_start_offset(token.byte_start, text.len());
 let end = mapping.correct_end_offset(token.byte_end, text.len());
 ```
+
+`TokenizerBuilder::from_config` returns an error for a configuration that is not a mapping, and `from_config` and `from_file` for one whose `segmenter` is not a mapping ([#1721](https://github.com/lindera/lindera/issues/1721)). In v7.4, `from_config` panicked for the first, and for the second the methods that set something of the segmenter (`set_segmenter_dictionary` and so on) panicked.
 
 `lindera::dictionary` exports `LexType`, which `WordId::new` takes, so a program can make the word ID of an unknown word with the crate `lindera` alone.

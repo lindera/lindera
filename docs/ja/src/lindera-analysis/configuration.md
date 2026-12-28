@@ -127,3 +127,57 @@ fn main() -> LinderaResult<()> {
     Ok(())
 }
 ```
+
+## コードで渡す設定
+
+ファイルを使わずに、同じ設定をプログラムから値で渡せます。Rust では `TokenizerBuilder::from_config` を使います。
+
+```rust
+use lindera::LinderaResult;
+use lindera::analysis::tokenizer::TokenizerBuilder;
+use serde_json::json;
+
+fn main() -> LinderaResult<()> {
+    let tokenizer = TokenizerBuilder::from_config(json!({
+        "segmenter": {"mode": "normal", "dictionary": "embedded://ipadic"},
+        "character_filters": [{"kind": "unicode_normalize", "args": {"kind": "nfkc"}}],
+        "token_filters": [{"kind": "lowercase"}],
+    }))?
+    .build()?;
+
+    for token in tokenizer.tokenize("Ｌｉｎｄｅｒａを使う")? {
+        println!("{}", token.surface);
+    }
+    Ok(())
+}
+```
+
+次のように表示します。
+
+```text
+lindera
+を
+使う
+```
+
+どのバインディングにも同じものがあり、その言語の値か JSON のテキストを受け取ります。
+
+| 言語 | メソッド | 何も設定しないとき |
+| --- | --- | --- |
+| Rust | `TokenizerBuilder::from_config(json!({...}))` | `json!({})` |
+| Python | `TokenizerBuilder.from_config({...})` | `{}` |
+| Node.js、WebAssembly | `TokenizerBuilder.fromConfig({ ... })` | `{}` |
+| Ruby | `Lindera::TokenizerBuilder.from_config({ ... })` | `{}` |
+| PHP | `Lindera\TokenizerBuilder::fromConfig([...])` | `[]` |
+| Go | `NewTokenizerBuilderFromConfig(config)` | `nil` |
+| .NET | `TokenizerBuilder.FromConfig(config)` | 空の辞書か `"{}"` |
+| Java、Kotlin、Android | `TokenizerBuilder.fromConfig(config)` | `Map.of()` か `"{}"` |
+| C | `lindera_tokenizer_builder_from_config` | 空のテキストか `"{}"` |
+
+`from_config` は環境変数を読みません。新しいビルダー（`TokenizerBuilder::new()`）は、`LINDERA_CONFIG_FILE` が指すファイルを読みます。検索エンジンのプラグインのように、自分のためにトークナイザーを作るライブラリは、空の設定から始めて、必要なものだけを設定してください。こうすると、どの環境でも同じトークンになります。
+
+設定と、その中の `segmenter` は、マッピングでなければなりません。そうでないときは `from_config` がエラーを返し、ファイルのときは `from_file` がエラーを返します。辞書・モード・フィルタの間違いは、トークナイザーを作るときに報告されます。次の間違いは、ファイルでもコードでも報告されず、その設定は無視されます。
+
+- Lindera が知らないキー
+- リストでない `character_filters` や `token_filters`、`kind` の無いフィルタ
+- `user_dictionary`、`keep_whitespace`、`use_mmap`、`max_grouping_len`、`unknown_word_ladder` に渡した、上の表と違う型の値（`true` の代わりのテキスト `"true"` など）と、負の `max_grouping_len`

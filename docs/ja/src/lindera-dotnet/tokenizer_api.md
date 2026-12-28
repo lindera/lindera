@@ -74,9 +74,23 @@ IPADIC で `関西国際空港限定トートバッグ` は、normal モード�
 
 | メンバー | すること |
 | --- | --- |
-| `new TokenizerBuilder()` | ライブラリの既定の設定（normal モード、フィルタなし、辞書は未設定）のビルダー |
+| `new TokenizerBuilder()` | ライブラリの既定の設定（normal モード、フィルタなし、辞書は未設定）か、環境変数 [`LINDERA_CONFIG_FILE`](../getting_started/environment_variables.md#lindera_config_file) が指すファイルの設定のビルダー |
 | `static TokenizerBuilder FromFile(string path)` | 設定ファイル（YAML か JSON）の設定のビルダー。Lindera の CLI と同じ読み方 |
+| `static TokenizerBuilder FromConfig(IReadOnlyDictionary<string, object?> config)` | 値で渡した設定のビルダー。環境変数は読まない |
+| `static TokenizerBuilder FromConfig(string configJson)` | 同じ設定を JSON のオブジェクトで渡す |
 | `Dispose()` | ビルダーを解放する。ビルダーが作ったトークナイザーは、ビルダーを必要としない |
+
+設定の内容は、[設定ファイル](../lindera-analysis/configuration.md)と同じです。どのキーも省略でき、空の辞書か `"{}"` を渡すと、何も設定していないビルダーになります。ライブラリの中では、環境によってトークンが変わらないように、`new TokenizerBuilder()` ではなく `FromConfig` を使ってください。
+
+```csharp
+using TokenizerBuilder builder = TokenizerBuilder.FromConfig(new Dictionary<string, object?>
+{
+    ["segmenter"] = new Dictionary<string, object?> { ["mode"] = "normal", ["dictionary"] = "embedded://ipadic" },
+    ["token_filters"] = new[] { new Dictionary<string, object?> { ["kind"] = "lowercase" } },
+});
+```
+
+設定か、その中の `segmenter` がオブジェクトでないときは、`LinderaException` を投げます。辞書・モード・フィルタの間違いは、`Build` が報告します。報告されない間違いなど、詳しくは[コードで渡す設定](../lindera-analysis/configuration.md#コードで渡す設定)を参照してください。
 
 ### 設定
 

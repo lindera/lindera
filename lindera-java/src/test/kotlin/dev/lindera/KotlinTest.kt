@@ -37,6 +37,19 @@ class KotlinTest {
     }
 
     @Test
+    fun aConfiguration() {
+        // Maps and lists of Kotlin, with a null, are the configuration.
+        val config =
+            mapOf(
+                "segmenter" to mapOf("dictionary" to "embedded://ipadic", "user_dictionary" to null),
+                "token_filters" to listOf(mapOf("kind" to "uppercase")),
+            )
+        TokenizerBuilder.fromConfig(config).use { builder ->
+            builder.build().use { tokenizer -> assertEquals("A", tokenizer.tokenize("a")[0].surface()) }
+        }
+    }
+
+    @Test
     fun filtersOnTheirOwn() {
         // A map of Kotlin is the arguments, and `use` closes a filter.
         CharacterFilter.create("unicode_normalize", mapOf("kind" to "nfkc")).use { normalize ->

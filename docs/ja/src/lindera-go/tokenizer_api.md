@@ -166,9 +166,21 @@ tokenizer, err := lindera.NewTokenizerBuilder().
 
 | 関数・メソッド | 内容 |
 | --- | --- |
-| `NewTokenizerBuilder() *TokenizerBuilder` | デフォルトの設定のビルダーを作る |
+| `NewTokenizerBuilder() *TokenizerBuilder` | デフォルトの設定か、環境変数 [`LINDERA_CONFIG_FILE`](../getting_started/environment_variables.md#lindera_config_file) が指すファイルの設定のビルダーを作る |
 | `NewTokenizerBuilderFromFile(path string) (*TokenizerBuilder, error)` | YAML の設定ファイルからビルダーを作る |
+| `NewTokenizerBuilderFromConfig(config any) (*TokenizerBuilder, error)` | 環境変数を読まずに、値で渡した設定からビルダーを作る |
 | `(*TokenizerBuilder).Close() error` | ビルダーを解放する。ビルダーが作ったトークナイザーは、ビルダーを必要としない |
+
+`config` の内容は、[設定ファイル](../lindera-analysis/configuration.md)と同じです。`nil` を渡すと、何も設定していないビルダーになります。設定があるときは、`encoding/json` が JSON のオブジェクトにする Go の値（マップか、`json` タグ付きの構造体）を渡します。ライブラリの中では、環境によってトークンが変わらないように、`NewTokenizerBuilder` ではなくこれを使ってください。
+
+```go
+builder, err := lindera.NewTokenizerBuilderFromConfig(map[string]any{
+	"segmenter":     map[string]any{"mode": "normal", "dictionary": "embedded://ipadic"},
+	"token_filters": []any{map[string]any{"kind": "lowercase"}},
+})
+```
+
+設定か、その中の `segmenter` が JSON のオブジェクトでないときは、種類 `KindInvalidArgument` のエラーになります。辞書・モード・フィルタの間違いは、`Build` が報告します。報告されない間違いなど、詳しくは[コードで渡す設定](../lindera-analysis/configuration.md#コードで渡す設定)を参照してください。
 
 ### 設定
 

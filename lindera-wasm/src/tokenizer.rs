@@ -51,15 +51,44 @@ impl TokenizerBuilder {
     /// Creates a new `TokenizerBuilder` instance.
     #[wasm_bindgen(constructor)]
     pub fn new() -> Result<Self, JsValue> {
-        let inner = CoreTokenizerBuilder::new().map_err(|e| JsValue::from_str(&e.to_string()))?;
+        CoreTokenizerBuilder::new()
+            .map(Self::from_inner)
+            .map_err(|e| JsValue::from_str(&e.to_string()))
+    }
 
-        Ok(Self {
+    /// Creates a builder from a configuration.
+    ///
+    /// # Arguments
+    ///
+    /// * `config` - An object with what a configuration file holds:
+    ///   `segmenter`, `character_filters` and `token_filters`, each of which
+    ///   can be left out. `{}` is a builder without settings.
+    ///
+    /// # Returns
+    ///
+    /// The builder, or an error string for a `config`, or a `segmenter` in
+    /// it, that is not an object, and for a value that has no JSON form or
+    /// nests too deeply.
+    #[wasm_bindgen(js_name = "fromConfig")]
+    pub fn from_config(
+        #[wasm_bindgen(unchecked_param_type = "Record<string, any>")] config: JsValue,
+    ) -> Result<TokenizerBuilder, JsValue> {
+        let config = js_to_json(config).map_err(|e| JsValue::from_str(&e.to_string()))?;
+        CoreTokenizerBuilder::from_config(config)
+            .map(Self::from_inner)
+            .map_err(|e| JsValue::from_str(&e.to_string()))
+    }
+
+    /// Wraps a builder of `lindera-binding`, for which no dictionary was
+    /// loaded yet.
+    fn from_inner(inner: CoreTokenizerBuilder) -> Self {
+        Self {
             state: Rc::new(RefCell::new(BuilderState {
                 inner,
                 dictionary_instance: None,
                 user_dictionary_instance: None,
             })),
-        })
+        }
     }
 
     /// Builds and returns a configured [`Tokenizer`] instance.

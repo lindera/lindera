@@ -205,13 +205,15 @@ This is primarily used internally by docs.rs and typically doesn't need to be se
 
 ### LINDERA_CONFIG_FILE
 
-The `LINDERA_CONFIG_FILE` environment variable names a YAML configuration file for the tokenizer, which `TokenizerBuilder::new()` reads. This allows you to configure tokenizer behavior without modifying Rust code.
+The `LINDERA_CONFIG_FILE` environment variable names a YAML configuration file for the tokenizer, which `TokenizerBuilder::new()` reads, and so does a new builder in every binding except WebAssembly, which has no environment variables. This allows you to configure tokenizer behavior without modifying code.
 
 ```shell
 export LINDERA_CONFIG_FILE=./resources/config/lindera.yml
 ```
 
 `LINDERA_CONFIG_PATH`, the name of this variable up to v6, still works until v8.0.0, with a deprecation warning on standard error. When both are set, `LINDERA_CONFIG_FILE` is used.
+
+A library that makes a tokenizer of its own should not depend on this variable: the file it names can add filters, so that the tokens change, and a file that is not there makes the builder fail. `TokenizerBuilder::from_config` makes a builder without reading the environment, in Rust and in every binding. See [Configuration in Code](../lindera-analysis/configuration.md#configuration-in-code).
 
 See the [Configuration](../lindera-analysis/configuration.md) section for details on the configuration format.
 

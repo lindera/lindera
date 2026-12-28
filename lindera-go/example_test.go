@@ -71,6 +71,36 @@ func ExampleTokenizerBuilder() {
 	// lindera
 }
 
+// The settings and the filters are one configuration, as in a configuration
+// file.
+func ExampleNewTokenizerBuilderFromConfig() {
+	builder, err := lindera.NewTokenizerBuilderFromConfig(map[string]any{
+		"segmenter":     map[string]any{"mode": "normal", "dictionary": "embedded://ipadic"},
+		"token_filters": []any{map[string]any{"kind": "lowercase"}},
+	})
+	if err != nil {
+		log.Fatal(err)
+	}
+	defer builder.Close()
+	tokenizer, err := builder.Build()
+	if err != nil {
+		log.Fatal(err)
+	}
+	defer tokenizer.Close()
+
+	tokens, err := tokenizer.Tokenize("Linderaを使う")
+	if err != nil {
+		log.Fatal(err)
+	}
+	for _, token := range tokens {
+		fmt.Println(token.Surface)
+	}
+	// Output:
+	// lindera
+	// を
+	// 使う
+}
+
 // A token has its place in the text and the fields of its word in the
 // dictionary.
 func ExampleToken() {

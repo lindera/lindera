@@ -478,6 +478,9 @@ internal static unsafe partial class Native
     internal static partial uint lindera_tokenizer_builder_from_file(byte* path, nuint pathLen, out TokenizerBuilderHandle builder, out nint error);
 
     [LibraryImport(Library)]
+    internal static partial uint lindera_tokenizer_builder_from_config(byte* configJson, nuint configJsonLen, out TokenizerBuilderHandle builder, out nint error);
+
+    [LibraryImport(Library)]
     internal static partial void lindera_tokenizer_builder_free(nint builder);
 
     [LibraryImport(Library)]

@@ -4,6 +4,8 @@ import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertThrows;
 import static org.junit.Assert.assertTrue;
 
+import android.system.ErrnoException;
+import android.system.Os;
 import androidx.test.ext.junit.runners.AndroidJUnit4;
 import java.io.IOException;
 import java.nio.file.Path;
@@ -63,6 +65,32 @@ public class TokenizerTest {
     try (Dictionary dictionary = Dictionary.load("embedded://ipadic");
         Tokenizer tokenizer = Tokenizer.create(dictionary)) {
       assertTokensOfText(tokenizer.tokenize(TEXT));
+    }
+  }
+
+  /** The surface of a text that a filter changes, with a builder that is closed. */
+  private static String surfaceOfA(TokenizerBuilder builder) {
+    try (builder;
+        Tokenizer tokenizer = builder.setDictionary("embedded://ipadic").build()) {
+      return tokenizer.tokenize("a").get(0).surface();
+    }
+  }
+
+  @Test
+  public void aConfigurationDoesNotReadTheEnvironment() throws ErrnoException {
+    String variable = "LINDERA_CONFIG_FILE";
+    assertEquals("a", surfaceOfA(new TokenizerBuilder()));
+    Os.setenv(variable, "/no/such/lindera.yml", true);
+    try {
+      assertThrows(LinderaException.class, TokenizerBuilder::new);
+      assertEquals("a", surfaceOfA(TokenizerBuilder.fromConfig(Map.of())));
+      assertEquals(
+          "A",
+          surfaceOfA(
+              TokenizerBuilder.fromConfig(
+                  Map.of("token_filters", List.of(Map.of("kind", "uppercase"))))));
+    } finally {
+      Os.unsetenv(variable);
     }
   }
 

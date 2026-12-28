@@ -166,9 +166,21 @@ A builder collects the settings of a tokenizer. A builder is for one goroutine a
 
 | Function or method | What it does |
 | --- | --- |
-| `NewTokenizerBuilder() *TokenizerBuilder` | Makes a builder with the default settings |
+| `NewTokenizerBuilder() *TokenizerBuilder` | Makes a builder with the default settings, or with those of the file that the environment variable [`LINDERA_CONFIG_FILE`](../getting_started/environment_variables.md#lindera_config_file) names |
 | `NewTokenizerBuilderFromFile(path string) (*TokenizerBuilder, error)` | Makes a builder from a YAML configuration file |
+| `NewTokenizerBuilderFromConfig(config any) (*TokenizerBuilder, error)` | Makes a builder from a configuration, without reading the environment |
 | `(*TokenizerBuilder).Close() error` | Frees the builder. The tokenizers it built do not need it |
+
+`config` has what a [configuration file](../lindera-analysis/configuration.md) holds: `nil` for a builder without settings, or a Go value that `encoding/json` encodes as a JSON object (a map, or a struct with `json` tags). A library should use it rather than `NewTokenizerBuilder`, so that its tokens do not depend on the environment.
+
+```go
+builder, err := lindera.NewTokenizerBuilderFromConfig(map[string]any{
+	"segmenter":     map[string]any{"mode": "normal", "dictionary": "embedded://ipadic"},
+	"token_filters": []any{map[string]any{"kind": "lowercase"}},
+})
+```
+
+A configuration, or a `segmenter` in it, that is not a JSON object is an error of the kind `KindInvalidArgument`. `Build` reports a dictionary, a mode or a filter that is invalid. See [Configuration in Code](../lindera-analysis/configuration.md#configuration-in-code), also for the mistakes that are not reported.
 
 ### Settings
 

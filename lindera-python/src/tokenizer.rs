@@ -34,7 +34,7 @@ use crate::error::to_py_error;
 use crate::mode::PyMode;
 use crate::token::PyToken;
 use crate::token_filter::PyTokenFilter;
-use crate::util::{NameOr, filter_args, no_filter_args, pyany_to_value};
+use crate::util::{NameOr, filter_args, no_filter_args, pyany_to_value, pydict_to_value};
 
 /// Converts a `set_space_penalty` argument into the JSON value the core
 /// expects.
@@ -96,7 +96,9 @@ pub struct PyTokenizerBuilder {
 
 #[pymethods]
 impl PyTokenizerBuilder {
-    /// Creates a new `TokenizerBuilder` with default configuration.
+    /// Creates a new `TokenizerBuilder` with the default configuration, or with that of
+    /// the file that the environment variable `LINDERA_CONFIG_FILE` names. A
+    /// library should use `from_config`, which does not read the environment.
     ///
     /// # Returns
     ///
@@ -104,7 +106,7 @@ impl PyTokenizerBuilder {
     ///
     /// # Errors
     ///
-    /// Returns an error if the builder cannot be initialized.
+    /// Returns an error if the configuration file cannot be read.
     #[new]
     #[pyo3(signature = ())]
     fn new() -> PyResult<Self> {
@@ -125,6 +127,27 @@ impl PyTokenizerBuilder {
     #[pyo3(signature = (file_path))]
     fn from_file(file_path: &str) -> PyResult<Self> {
         let inner = CoreTokenizerBuilder::from_file(Path::new(file_path)).map_err(to_py_error)?;
+        Ok(Self { inner })
+    }
+
+    /// Creates a builder from a configuration, without reading the
+    /// environment: `TokenizerBuilder.from_config(config)`.
+    ///
+    /// # Arguments
+    ///
+    /// * `config` - A dictionary with what a configuration file holds:
+    ///   `segmenter`, `character_filters` and `token_filters`, each of which
+    ///   can be left out. `{}` is a builder without settings.
+    ///
+    /// # Returns
+    ///
+    /// A new `TokenizerBuilder`, `TypeError` for another value than a
+    /// dictionary, or `ValueError` for a `segmenter` that is not one.
+    #[staticmethod]
+    #[pyo3(signature = (config))]
+    fn from_config(config: &Bound<'_, PyDict>) -> PyResult<Self> {
+        let config = pydict_to_value(config)?;
+        let inner = CoreTokenizerBuilder::from_config(config).map_err(to_py_error)?;
         Ok(Self { inner })
     }
 

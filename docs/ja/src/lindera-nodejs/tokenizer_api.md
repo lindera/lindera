@@ -8,7 +8,7 @@
 
 #### `new TokenizerBuilder()`
 
-デフォルト設定で新しいビルダーを作成します。
+デフォルト設定か、環境変数 [`LINDERA_CONFIG_FILE`](../getting_started/environment_variables.md#lindera_config_file) が指すファイルの設定で、新しいビルダーを作成します。ライブラリの中では、環境変数を読まない [`TokenizerBuilder.fromConfig({})`](#tokenizerbuilderfromconfigconfig) を使ってください。
 
 ```javascript
 const { TokenizerBuilder } = require("lindera");
@@ -27,6 +27,19 @@ const builder = TokenizerBuilder.fromFile("lindera.yml");
 辞書、文字フィルタ、トークンフィルタの設定を含む完全な設定ファイルの例は
 [`lindera-nodejs/resources/lindera.yml`](https://github.com/lindera/lindera/blob/main/lindera-nodejs/resources/lindera.yml)
 を参照してください。
+
+#### `TokenizerBuilder.fromConfig(config)`
+
+[設定ファイル](../lindera-analysis/configuration.md)と同じ内容のオブジェクトから、新しいビルダーを作成します。環境変数は読みません。どのキーも省略でき、`{}` を渡すと、何も設定していないビルダーになります。`config` か `segmenter` がオブジェクトでないと、エラーを投げます。辞書・モード・フィルタの間違いは、`build()` が報告します。報告されない間違いなど、詳しくは[コードで渡す設定](../lindera-analysis/configuration.md#コードで渡す設定)を参照してください。
+
+```javascript
+const builder = TokenizerBuilder.fromConfig({
+  segmenter: { mode: "normal", dictionary: "embedded://ipadic" },
+  token_filters: [{ kind: "lowercase" }],
+});
+```
+
+キーは設定ファイルと同じ snake_case です（`character_filters`、`token_filters`、`user_dictionary`）。
 
 ### 設定メソッド
 

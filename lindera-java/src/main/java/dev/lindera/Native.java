@@ -71,11 +71,14 @@ final class Native {
    */
   static native byte[] tokenFilterApply(long handle, byte[] tokens, long dictionary);
 
-  /** A builder with the default settings. */
+  /** A builder with the default settings, or those of the file that the environment names. */
   static native long builderNew();
 
   /** A builder from a YAML configuration file. */
   static native long builderFromFile(byte[] path);
+
+  /** A builder from a configuration, as a JSON object. */
+  static native long builderFromConfig(byte[] config);
 
   static native void builderFree(long handle);
 

@@ -592,7 +592,11 @@ export type JsTokenizer = Tokenizer
  * dictionaries, modes, and filter pipelines.
  */
 export declare class TokenizerBuilder {
-  /** Creates a new TokenizerBuilder with default configuration. */
+  /**
+   * Creates a new TokenizerBuilder with the default configuration, or with that of
+   * the file that the environment variable `LINDERA_CONFIG_FILE` names. A
+   * library should use `TokenizerBuilder.fromConfig`, which does not read the environment.
+   */
   constructor()
   /**
    * Loads configuration from a file.
@@ -619,6 +623,23 @@ export declare class TokenizerBuilder {
    * A new TokenizerBuilder with the loaded configuration.
    */
   fromFile(filePath: string): TokenizerBuilder
+  /**
+   * Creates a builder from a configuration, without reading the
+   * environment.
+   *
+   * # Arguments
+   *
+   * * `config` - An object with what a configuration file holds:
+   *   `segmenter`, `character_filters` and `token_filters`, each of which
+   *   can be left out. `{}` is a builder without settings.
+   *
+   * # Returns
+   *
+   * A new TokenizerBuilder. Throws for a `config`, or a `segmenter` in it,
+   * that is not an object, and when `config` nests more than 128 levels
+   * deep.
+   */
+  static fromConfig(config: Record<string, any>): TokenizerBuilder
   /**
    * Sets the tokenization mode.
    *

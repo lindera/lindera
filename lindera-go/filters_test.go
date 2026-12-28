@@ -182,9 +182,10 @@ func applied(t testing.TB, filter *TokenFilter, tokens []Token, dictionary *Dict
 	return filtered
 }
 
-// Each shared case gives its tokens in three ways: with the filters applied
-// one by one, with the filters appended to a builder as objects, and with
-// the filters appended by their names.
+// Each shared case gives its tokens in four ways: with the filters applied
+// one by one, with the filters appended to a builder as objects, with the
+// filters appended by their names, and with the settings and the filters as
+// one configuration.
 func TestTheSharedCasesOfTheFilters(t *testing.T) {
 	dictionary := testLoadedDictionary(t)
 	cases, _ := sharedFilterCases(t)
@@ -257,6 +258,19 @@ func TestTheSharedCasesOfTheFilters(t *testing.T) {
 			}
 			wantTokens(t, "a tokenizer with the filters as objects", tokenize(t, build(t, objects), c.Text), want)
 			wantTokens(t, "a tokenizer with the filters by name", tokenize(t, build(t, names), c.Text), want)
+
+			segmenter := map[string]any{"dictionary": c.Dictionary, "mode": c.Mode}
+			if c.UserDictionary != nil {
+				segmenter["user_dictionary"] = *c.UserDictionary
+			}
+			config, err := NewTokenizerBuilderFromConfig(map[string]any{
+				"segmenter": segmenter, "character_filters": c.CharacterFilters, "token_filters": c.TokenFilters,
+			})
+			if err != nil {
+				t.Fatal(err)
+			}
+			defer config.Close()
+			wantTokens(t, "a tokenizer of a configuration", tokenize(t, build(t, config), c.Text), want)
 		})
 	}
 	if ran < 30 {

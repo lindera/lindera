@@ -8,7 +8,7 @@
 
 #### `new TokenizerBuilder()`
 
-Creates a new builder with default configuration.
+Creates a new builder with default configuration, or with that of the file that the environment variable [`LINDERA_CONFIG_FILE`](../getting_started/environment_variables.md#lindera_config_file) names. A library should use [`TokenizerBuilder.fromConfig({})`](#tokenizerbuilderfromconfigconfig), which does not read the environment.
 
 ```javascript
 const { TokenizerBuilder } = require("lindera");
@@ -25,6 +25,19 @@ const builder = TokenizerBuilder.fromFile("lindera.yml");
 ```
 
 See [`lindera-nodejs/resources/lindera.yml`](https://github.com/lindera/lindera/blob/main/lindera-nodejs/resources/lindera.yml) for a complete example configuration file, including dictionary, character filter, and token filter settings.
+
+#### `TokenizerBuilder.fromConfig(config)`
+
+Creates a new builder from an object with what a [configuration file](../lindera-analysis/configuration.md) holds, without reading the environment. Each key can be left out: `{}` is a builder without settings. A `config` or a `segmenter` that is not an object throws. `build()` reports a dictionary, a mode or a filter that is invalid. See [Configuration in Code](../lindera-analysis/configuration.md#configuration-in-code), also for the mistakes that are not reported.
+
+```javascript
+const builder = TokenizerBuilder.fromConfig({
+  segmenter: { mode: "normal", dictionary: "embedded://ipadic" },
+  token_filters: [{ kind: "lowercase" }],
+});
+```
+
+The keys are those of the file, in snake_case (`character_filters`, `token_filters`, `user_dictionary`).
 
 ### Configuration Methods
 

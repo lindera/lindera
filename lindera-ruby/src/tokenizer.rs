@@ -24,7 +24,8 @@ use crate::mode::RbMode;
 use crate::token::token_array;
 use crate::token_filter::RbTokenFilter;
 use crate::util::{
-    NameOr, filter_args, integer_arg, no_filter_args, optional_integer_arg, rb_value_to_json,
+    NameOr, filter_args, integer_arg, no_filter_args, optional_integer_arg, rb_hash_to_json,
+    rb_value_to_json,
 };
 
 /// Builder for creating a `Tokenizer` with custom configuration.
@@ -39,7 +40,9 @@ pub struct RbTokenizerBuilder {
 }
 
 impl RbTokenizerBuilder {
-    /// Creates a new `RbTokenizerBuilder` with default configuration.
+    /// Creates a new `RbTokenizerBuilder` with the default configuration, or with that of
+    /// the file that the environment variable `LINDERA_CONFIG_FILE` names. A
+    /// library should use `from_config`, which does not read the environment.
     ///
     /// # Returns
     ///
@@ -66,6 +69,30 @@ impl RbTokenizerBuilder {
         let ruby = Ruby::get().expect("Ruby runtime not initialized");
         let inner = CoreTokenizerBuilder::from_file(Path::new(&file_path))
             .map_err(|err| to_magnus_error(&ruby, err.to_string()))?;
+        Ok(Self {
+            inner: RefCell::new(inner),
+        })
+    }
+
+    /// Creates a builder from a configuration, without reading the
+    /// environment.
+    ///
+    /// # Arguments
+    ///
+    /// * `ruby` - Ruby runtime handle (passed by magnus, not by the caller).
+    /// * `config` - A hash with what a configuration file holds:
+    ///   `segmenter`, `character_filters` and `token_filters`, each of which
+    ///   can be left out. An empty hash is a builder without settings.
+    ///
+    /// # Returns
+    ///
+    /// A new `RbTokenizerBuilder`, a `TypeError` for another value than a
+    /// hash and for something inside it that has no JSON form (such as a
+    /// Symbol), or a `RuntimeError` for a `segmenter` that is not one.
+    fn from_config(ruby: &Ruby, config: RHash) -> Result<Self, Error> {
+        let config = rb_hash_to_json(ruby, config)?;
+        let inner = CoreTokenizerBuilder::from_config(config)
+            .map_err(|err| to_magnus_error(ruby, err.to_string()))?;
         Ok(Self {
             inner: RefCell::new(inner),
         })
@@ -678,6 +705,8 @@ pub fn define(ruby: &Ruby, module: &magnus::RModule) -> Result<(), Error> {
     builder_class.define_singleton_method("new", function!(RbTokenizerBuilder::new, 0))?;
     builder_class
         .define_singleton_method("from_file", function!(RbTokenizerBuilder::from_file, 1))?;
+    builder_class
+        .define_singleton_method("from_config", function!(RbTokenizerBuilder::from_config, 1))?;
     builder_class.define_method("set_mode", method!(RbTokenizerBuilder::set_mode, 1))?;
     builder_class.define_method(
         "set_dictionary",

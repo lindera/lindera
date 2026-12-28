@@ -299,6 +299,88 @@ fn the_shared_cases_by_name_in_a_tokenizer() {
     }
 }
 
+/// `TokenizerBuilder.fromConfig(...args)`.
+fn from_config(args: &[&JsValue]) -> Result<JsValue, JsValue> {
+    let class = get(&builder(), "constructor");
+    call_method(&class, "fromConfig", args)
+}
+
+/// The settings and the filters as one configuration (#1721). What JSON does
+/// not have, a user dictionary and the bytes of a model, is given to the
+/// builder afterwards: its filters run after those of the configuration.
+#[wasm_bindgen_test]
+fn the_shared_cases_in_a_configuration() {
+    for case in cases() {
+        let token_filters = case["token_filters"].as_array().unwrap();
+        let with_model = token_filters
+            .iter()
+            .position(|filter| filter["kind"] == "japanese_dependency")
+            .unwrap_or(token_filters.len());
+        let (in_config, appended) = token_filters.split_at(with_model);
+        let config = from_json(&json!({
+            "segmenter": { "dictionary": case["dictionary"], "mode": case["mode"] },
+            "character_filters": case["character_filters"],
+            "token_filters": in_config,
+        }));
+        let builder = from_config(&[&config]).unwrap();
+        let user_dictionary = user_dictionary_of(&case);
+        if !user_dictionary.is_undefined() {
+            call(&builder, "setUserDictionary", &[&user_dictionary]);
+        }
+        for (kind, args) in filters(&json!(appended)) {
+            call(&builder, "appendTokenFilter", &[&kind, &args]);
+        }
+        let tokens = build_and_tokenize(&builder, case["text"].as_str().unwrap());
+        assert_eq!(to_json(&tokens), expected(&case), "{}", case["name"]);
+    }
+}
+
+#[wasm_bindgen_test]
+fn a_configuration_that_is_no_object_is_refused() {
+    for (value, found) in [
+        ("null", "null"),
+        ("undefined", "null"),
+        ("[]", "a list"),
+        ("'lindera.yml'", "a string"),
+        ("1", "a number"),
+        ("true", "a boolean"),
+    ] {
+        assert_eq!(
+            error(from_config(&[&eval(value)])),
+            format!("the tokenizer configuration must be a mapping, got {found}")
+        );
+        if found != "null" {
+            assert_eq!(
+                error(from_config(&[&eval(&format!("{{ segmenter: {value} }}"))])),
+                format!(
+                    "`segmenter` of the tokenizer configuration must be a mapping, got {found}"
+                )
+            );
+        }
+    }
+    // The configuration is left out.
+    assert_eq!(
+        error(from_config(&[])),
+        "the tokenizer configuration must be a mapping, got null"
+    );
+}
+
+/// `{}` is a builder without settings, and the builder does not change with
+/// the object it was made from.
+#[wasm_bindgen_test]
+fn a_builder_from_a_configuration_has_settings_of_its_own() {
+    let builder = from_config(&[&eval("{}")]).unwrap();
+    call(&builder, "setDictionary", &[&ipadic()]);
+    assert_eq!(surfaces(&build_and_tokenize(&builder, "a")), ["a"]);
+
+    let config = eval("{ token_filters: [{ kind: 'uppercase' }] }");
+    let builder = from_config(&[&config]).unwrap();
+    js_sys::Array::from(&get(&config, "token_filters")).set_length(0);
+    js_sys::Reflect::delete_property(&config.into(), &"token_filters".into()).unwrap();
+    call(&builder, "setDictionary", &[&ipadic()]);
+    assert_eq!(surfaces(&build_and_tokenize(&builder, "a")), ["A"]);
+}
+
 #[wasm_bindgen_test]
 fn a_wrong_name_or_wrong_arguments_make_no_filter() {
     let shared: Value = serde_json::from_str(CASES).unwrap();

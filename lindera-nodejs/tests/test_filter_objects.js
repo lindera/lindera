@@ -202,6 +202,26 @@ describe("The shared cases of the filters", () => {
   });
 });
 
+describe("The shared cases of the filters in a configuration", () => {
+  eachCase((testCase) => {
+    const { dictionary, mode, user_dictionary } = testCase;
+    const { character_filters, token_filters } = testCase;
+    const segmenter = { dictionary, mode };
+    if (user_dictionary) {
+      segmenter.user_dictionary = user_dictionary;
+    }
+    const builder = TokenizerBuilder.fromConfig({
+      segmenter,
+      character_filters,
+      token_filters,
+    });
+    assert.deepStrictEqual(
+      builder.build().tokenize(testCase.text),
+      expected(testCase),
+    );
+  });
+});
+
 describe("Making a filter", () => {
   for (const refused of SHARED.refused) {
     it(`fails for ${refused.kind} ${JSON.stringify(refused.args)}`, () => {

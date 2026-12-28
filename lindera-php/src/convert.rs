@@ -135,11 +135,7 @@ fn hashtable_to_value(ht: &ZendHashTable, depth: usize) -> Result<Value, Convert
         .all(|(i, (key, _))| matches!(key, ArrayKey::Long(idx) if usize::try_from(idx) == Ok(i)));
 
     if is_sequential {
-        let mut arr = Vec::new();
-        for (_, val) in ht.iter() {
-            arr.push(value_at_depth(val, depth)?);
-        }
-        Ok(Value::Array(arr))
+        list_to_value(ht, depth)
     } else {
         let mut map = Map::new();
         for (key, val) in ht.iter() {
@@ -158,6 +154,24 @@ fn hashtable_to_value(ht: &ZendHashTable, depth: usize) -> Result<Value, Convert
     }
 }
 
+/// Converts the values of a PHP ZendHashTable into a JSON list, in the order of
+/// a `foreach`. The keys are left out.
+///
+/// # Arguments
+///
+/// * `ht` - PHP ZendHashTable to convert.
+/// * `depth` - The number of arrays around the values, `ht` included.
+///
+/// # Returns
+///
+/// A `serde_json::Value::Array`, or the errors of [`zval_to_value`].
+fn list_to_value(ht: &ZendHashTable, depth: usize) -> Result<Value, ConvertError> {
+    ht.iter()
+        .map(|(_, val)| value_at_depth(val, depth))
+        .collect::<Result<Vec<_>, _>>()
+        .map(Value::Array)
+}
+
 /// Converts the optional arguments of a filter object into a JSON value.
 ///
 /// # Arguments
@@ -169,15 +183,92 @@ fn hashtable_to_value(ht: &ZendHashTable, depth: usize) -> Result<Value, Convert
 /// The JSON value, a `TypeError` for something inside the array that has no
 /// JSON form, or a `ValueError` for an array that nests too deeply.
 pub fn filter_args(args: Option<&ZendHashTable>) -> PhpResult<Value> {
-    let Some(args) = args else {
-        return Ok(Value::Object(Map::new()));
-    };
-    hashtable_to_value(args, 0).map_err(|error| match error {
-        ConvertError::Unsupported(_) => lindera_type_err(
-            "args must hold only null, booleans, integers, finite floats, strings and arrays",
-        ),
+    match args {
+        Some(args) => array_arg("args", args),
+        None => Ok(Value::Object(Map::new())),
+    }
+}
+
+/// Converts the configuration of a tokenizer into a JSON value.
+///
+/// PHP has one kind of array for a list and for an associative array, so the key
+/// tells which is meant. `[]` is an empty associative array for the
+/// configuration and its `segmenter`. An array of filters whose keys are
+/// integers is a list also when they have gaps, as those of `array_filter` and
+/// `unset` have: the builder would drop the filters of what is not a list.
+///
+/// # Arguments
+///
+/// * `config` - The array.
+///
+/// # Returns
+///
+/// The JSON value, or the errors of [`filter_args`]. A list that is not empty
+/// stays one, which the builder refuses.
+pub fn config_arg(config: &ZendHashTable) -> PhpResult<Value> {
+    let mut value = array_arg("config", config)?;
+    empty_list_to_map(&mut value);
+    if let Some(segmenter) = value.get_mut("segmenter") {
+        empty_list_to_map(segmenter);
+    }
+    for key in ["character_filters", "token_filters"] {
+        let filters = config.get(key).and_then(|zval| zval.dereference().array());
+        if let Some(filters) = filters
+            && filters
+                .iter()
+                .all(|(key, _)| matches!(key, ArrayKey::Long(_)))
+        {
+            // In the configuration and in the list: two arrays are around it.
+            value[key] = list_to_value(filters, 2).map_err(|err| array_err("config", err))?;
+        }
+    }
+    Ok(value)
+}
+
+/// Makes an empty JSON list an empty JSON object.
+///
+/// # Arguments
+///
+/// * `value` - The value, which is left as it is when it is something else.
+fn empty_list_to_map(value: &mut Value) {
+    if value.as_array().is_some_and(Vec::is_empty) {
+        *value = Value::Object(Map::new());
+    }
+}
+
+/// Converts an array that is an argument of a method into a JSON value.
+///
+/// # Arguments
+///
+/// * `name` - The name of the argument, for the errors.
+/// * `array` - The array.
+///
+/// # Returns
+///
+/// The JSON value, a `TypeError` for something inside the array that has no
+/// JSON form, or a `ValueError` for an array that nests too deeply.
+fn array_arg(name: &str, array: &ZendHashTable) -> PhpResult<Value> {
+    hashtable_to_value(array, 0).map_err(|error| array_err(name, error))
+}
+
+/// Makes the exception for an array that has no JSON form.
+///
+/// # Arguments
+///
+/// * `name` - The name of the argument.
+/// * `error` - What was wrong with the array.
+///
+/// # Returns
+///
+/// A `TypeError` for something inside the array that has no JSON form, or a
+/// `ValueError` for an array that nests too deeply.
+fn array_err(name: &str, error: ConvertError) -> PhpException {
+    match error {
+        ConvertError::Unsupported(_) => lindera_type_err(format!(
+            "{name} must hold only null, booleans, integers, finite floats, strings and arrays"
+        )),
         ConvertError::TooDeep => error.into(),
-    })
+    }
 }
 
 /// Names the type of a value in an error message, as `get_debug_type()`

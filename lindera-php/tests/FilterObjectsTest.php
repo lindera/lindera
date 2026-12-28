@@ -159,6 +159,20 @@ class FilterObjectsTest extends TestCase
         $this->assertSame(self::expected($case), $result);
     }
 
+    /** The settings and the filters as one configuration. */
+    #[DataProvider('cases')]
+    public function testASharedCaseInAConfiguration(array $case): void
+    {
+        $segmenter = array_filter(array_intersect_key($case, ['dictionary' => 0, 'mode' => 0, 'user_dictionary' => 0]));
+        $tokenizer = TokenizerBuilder::fromConfig([
+            'segmenter' => $segmenter,
+            'character_filters' => $case['character_filters'],
+            'token_filters' => $case['token_filters'],
+        ])->build();
+
+        $this->assertSame(self::expected($case), self::arrays($tokenizer->tokenize($case['text'])));
+    }
+
     /** The filters appended to a builder as objects. */
     #[DataProvider('cases')]
     public function testASharedCaseAsObjects(array $case): void
