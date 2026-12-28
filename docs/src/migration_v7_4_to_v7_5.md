@@ -1,6 +1,6 @@
 # Migrating from v7.4 to v7.5
 
-This guide lists what v7.5.0 changes for existing code and configurations. v7.5 adds character filters and token filters as objects to the bindings ([#1699](https://github.com/lindera/lindera/issues/1699)): a filter can be made and applied on its own, and appended to a builder next to the filters given by their names. The filters given by their names work as before, except that a token starts after the characters that a character filter deleted before it (see [Deleted characters](#deleted-characters)), and that `lowercase` and `uppercase` change titlecase letters. Look first at [`fromFile()` of PHP](#php), which returns a new builder: code that is not changed runs on without an error, but without the settings of the file.
+This guide lists what v7.5.0 changes for existing code and configurations. v7.5 adds character filters and token filters as objects to the bindings ([#1699](https://github.com/lindera/lindera/issues/1699)): a filter can be made and applied on its own, and appended to a builder next to the filters given by their names. The filters given by their names work as before, except that a token starts after the characters that a character filter deleted before it (see [Deleted characters](#deleted-characters)), that the range of a token is right with two or more character filters, and that `lowercase` and `uppercase` change titlecase letters. Look first at [`fromFile()` of PHP](#php), which returns a new builder: code that is not changed runs on without an error, but without the settings of the file.
 
 ## Overview
 
@@ -11,6 +11,7 @@ This guide lists what v7.5.0 changes for existing code and configurations. v7.5 
 | **The tokens of WebAssembly have the property `positionLength`** | JavaScript code that compares whole tokens, or that writes them where only the known properties are allowed | Expect the property, or remove it from the token |
 | **`Token#to_h` of Ruby has the key `:position_length`** | Ruby code that compares the whole Hash, or that writes it where only the known keys are allowed | Expect the key, or remove it from the Hash |
 | **The methods of `Lindera::TokenizerBuilder` of Ruby return the builder** | Ruby code that uses the `nil` they returned | Do not use the value as `nil` |
+| **lindera-php needs PHP 8.3 or later** ([#1672](https://github.com/lindera/lindera/issues/1672)) | Programs on PHP 8.1 or 8.2 | Move to PHP 8.3 or later, or stay with lindera-php of v7.4 |
 | **`TokenizerBuilder::fromFile()` of PHP returns a new builder** | PHP code that calls `$builder->fromFile($path)` and goes on with `$builder` | Use the builder it returns: `$builder = Lindera\TokenizerBuilder::fromFile($path)` |
 | **The methods of `Lindera\TokenizerBuilder` of PHP return the builder** | PHP code that uses the `null` they returned; a PHP class that extends `TokenizerBuilder` and overrides one of them | Do not use the value as `null`; declare the override with the new types |
 | **`Token::toArray()` of PHP has the key `position_length`** | PHP code that compares the whole array, or that writes it where only the known keys are allowed | Expect the key, or remove it from the array |
@@ -22,6 +23,7 @@ This guide lists what v7.5.0 changes for existing code and configurations. v7.5 
 | **A list of filters without a value takes the filters a program appends** | A program that reads a configuration file with `character_filters:` or `token_filters:` and nothing after it, and appends filters to that builder by name | Remove the calls that append the filters, if the tokens are to stay as they were |
 | **Mistakes in a configuration are warnings** ([#1728](https://github.com/lindera/lindera/issues/1728)) | Programs whose configuration, or arguments of a filter, have a key that Lindera does not know or a value of the wrong type, which v7.4 ignored without a word | Correct what the warning names, before it is an error in v8.0.0. See [Mistakes in a configuration](#mistakes-in-a-configuration) |
 | **A token starts after the characters a character filter deleted before it** | Programs with a character filter that deletes characters (`regex`, `mapping`) that use the start of a token, for example to highlight it, or that keep it in a search index | Remove what the program does to leave these characters out, and build the index again. See [Deleted characters](#deleted-characters) |
+| **The range of a token is right with two or more character filters** ([#1697](https://github.com/lindera/lindera/issues/1697)) | Programs with two or more character filters, where one after the first makes the text shorter, that use the range of a token or keep it in a search index | Build the index again. See [Two or more character filters](#two-or-more-character-filters) |
 | **The token filters `lowercase` and `uppercase` change titlecase letters** ([#1723](https://github.com/lindera/lindera/issues/1723)) | Programs that use one of them on text with these letters, which hold an uppercase and a lowercase letter in one character (`ǅ`, `ǈ`, `ǋ`, `ǲ`, and Greek ones such as `ᾈ`), and keep the tokens in a search index: `lowercase` left `ǅungla` as it was, and gives `ǆungla` now | Build the index again |
 | **`OffsetMapping::correct_offset` of Rust is deprecated** | Rust code that applies a character filter without a tokenizer and corrects offsets | Use `correct_start_offset` for the start of a token, and `correct_end_offset` for its end |
 | **SudachiDict is the release of 2026-10-15** | Programs that use SudachiDict and keep its tokens, for example in a search index | Build the index again. See [SudachiDict](#sudachidict) for what changes |
@@ -86,6 +88,8 @@ The arguments of a filter can be left out, as for `lowercase` above. `append_tok
 See [Filters on Their Own](./lindera-ruby/text_processing_pipeline.md#filters-on-their-own) for the new objects.
 
 ## PHP
+
+lindera-php needs PHP 8.3 or later ([#1672](https://github.com/lindera/lindera/issues/1672)). PHP 8.1 no longer has security support, and that of PHP 8.2 ends on 2026-12-31. The prebuilt binaries are for PHP 8.3 to 8.6, NTS and ZTS; v7.4 had them for PHP 8.1 to 8.5.
 
 `Lindera\TokenizerBuilder::fromFile($path)` is a static method that returns a new builder ([#1703](https://github.com/lindera/lindera/issues/1703)), as in the other languages. In v7.4 it was a method that changed its builder and returned nothing.
 
@@ -227,6 +231,14 @@ A character filter can delete characters: `regex` and `mapping` do so when they 
 | `都` | 9 to 16: `</b>都` | 13 to 16: `都` |
 
 The numbers are `byte_start` and `byte_end`. The end of a token does not change, unless its range is empty, and neither do the starts of the other tokens. Characters that a filter deletes inside a token stay in its range, because a range is one piece: `東<br>京` is the range of `東京`.
+
+## Two or more character filters
+
+With two or more character filters, v7.4 could give a wrong range to a token near the end of the text, if a filter after the first made the text shorter. v7.5 gives the right one ([#1697](https://github.com/lindera/lindera/issues/1697)). For `東 京 都 の １２３` with `unicode_normalize` (NFKC) and then a `regex` filter that deletes the spaces (IPADIC):
+
+| Token | v7.4 | v7.5 |
+| --- | --- | --- |
+| `123` | 15 to 15, which is empty | 16 to 25: `１２３` |
 
 ## SudachiDict
 

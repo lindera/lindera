@@ -4,7 +4,7 @@
 
 [日本語の README](README_ja.md)
 
-The library is the Android build of [`lindera-java`](https://github.com/lindera/lindera/tree/main/lindera-java), with the same classes. It is experimental, needs Android 8.0 (API level 26) or later, and has a version for each release of Lindera after 7.4.3 on Maven Central:
+The library is the Android build of [`lindera-java`](https://github.com/lindera/lindera/tree/main/lindera-java), with the same classes. It is experimental, needs Android 8.0 (API level 26) or later, and has a version for each release of Lindera from 7.5.0, on Maven Central:
 
 ```kotlin
 dependencies {

@@ -9,7 +9,7 @@ Lindera Android is the library `dev.lindera:lindera-android`, an AAR that has th
 
 ## Adding the library
 
-The library has a version for each release of Lindera after 7.4.3, on Maven Central. In the `build.gradle.kts` of the app:
+The library has a version for each release of Lindera from 7.5.0, on Maven Central. In the `build.gradle.kts` of the app:
 
 ```kotlin
 dependencies {

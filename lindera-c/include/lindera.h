@@ -63,12 +63,12 @@
 /**
  * The minor version of Lindera this header belongs to.
  */
-#define LINDERA_VERSION_MINOR 4
+#define LINDERA_VERSION_MINOR 5
 
 /**
  * The patch version of Lindera this header belongs to.
  */
-#define LINDERA_VERSION_PATCH 3
+#define LINDERA_VERSION_PATCH 0
 
 /**
  * The version of the binary interface this header describes. A library

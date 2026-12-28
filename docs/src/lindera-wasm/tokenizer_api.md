@@ -599,7 +599,7 @@ Returns the version string of the lindera-wasm package.
 ```javascript
 import { version } from 'lindera-wasm';
 
-console.log(version()); // e.g., "7.4.3"
+console.log(version()); // e.g., "7.5.0"
 ```
 
 ## Utility Classes

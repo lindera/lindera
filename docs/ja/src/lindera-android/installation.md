@@ -9,7 +9,7 @@ Lindera Android はライブラリ `dev.lindera:lindera-android` です。クラ
 
 ## ライブラリの追加
 
-ライブラリは、7.4.3 より後の Lindera のリリースごとの版で Maven Central にあります。アプリの `build.gradle.kts` に次のように書きます。
+7.5.0 から、ライブラリは Lindera のリリースごとの版で Maven Central にあります。アプリの `build.gradle.kts` に次のように書きます。
 
 ```kotlin
 dependencies {
