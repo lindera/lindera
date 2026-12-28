@@ -26,11 +26,78 @@ use lindera_dictionary::whitespace::WhitespaceClassifier;
 use serde_json::Value;
 
 use crate::LinderaResult;
+use crate::config::{Key, Takes, check_keys, check_mapping};
 use crate::dictionary::{load_dictionary_with_options, load_user_dictionary_for};
 use crate::error::LinderaErrorKind;
 use crate::token::Token;
 
 pub type SegmenterConfig = Value;
+
+/// The keys of a [`SegmenterConfig`] that
+/// [`Segmenter::from_config_with_dictionaries`] reads. The others are
+/// reported (#1728).
+const SEGMENTER_KEYS: [Key; 10] = [
+    ("mode", Takes::CheckedByReader),
+    ("dictionary", Takes::String),
+    ("user_dictionary", Takes::String),
+    ("use_mmap", Takes::Boolean),
+    ("keep_whitespace", Takes::Boolean),
+    ("skip_whitespace", Takes::CheckedByReader),
+    ("max_grouping_len", Takes::UnsignedInteger),
+    ("unknown_word_ladder", Takes::Boolean),
+    ("break_characters", Takes::CheckedByReader),
+    ("space_penalty", Takes::CheckedByReader),
+];
+
+/// The keys of `decompose` in the `mode` of a [`SegmenterConfig`]: the fields
+/// of [`Penalty`](crate::mode::Penalty), which is deserialized from it.
+const DECOMPOSE_KEYS: [Key; 4] = [
+    ("kanji_penalty_length_threshold", Takes::CheckedByReader),
+    ("kanji_penalty_length_penalty", Takes::CheckedByReader),
+    ("other_penalty_length_threshold", Takes::CheckedByReader),
+    ("other_penalty_length_penalty", Takes::CheckedByReader),
+];
+
+/// The keys of `space_penalty` in a [`SegmenterConfig`]: the fields of
+/// [`SpacePenaltyConfig`].
+const SPACE_PENALTY_KEYS: [Key; 1] = [("rules", Takes::CheckedByReader)];
+
+/// The keys of a rule of `space_penalty`: the fields of
+/// [`SpacePenaltyRule`](crate::space_penalty::SpacePenaltyRule).
+const SPACE_PENALTY_RULE_KEYS: [Key; 2] = [
+    ("pos", Takes::CheckedByReader),
+    ("cost", Takes::CheckedByReader),
+];
+
+/// Reports the mistakes in a configuration that
+/// [`Segmenter::from_config_with_dictionaries`] ignores: a key it does not
+/// read, and a value of another type than the setting takes.
+///
+/// # Arguments
+///
+/// * `config` - The configuration.
+///
+/// # Returns
+///
+/// As [`check_keys`].
+fn check_config(config: &SegmenterConfig) -> LinderaResult<()> {
+    check_mapping("`segmenter`", config, &SEGMENTER_KEYS)?;
+    if let Some(Value::Object(penalty)) = config.get("mode").and_then(|mode| mode.get("decompose"))
+    {
+        check_keys("`decompose` of `mode`", penalty, &DECOMPOSE_KEYS)?;
+    }
+    if let Some(Value::Object(penalty)) = config.get("space_penalty") {
+        check_keys("`space_penalty`", penalty, &SPACE_PENALTY_KEYS)?;
+        let rules = penalty.get("rules").and_then(Value::as_array);
+        for (index, rule) in rules.into_iter().flatten().enumerate() {
+            if let Value::Object(rule) = rule {
+                let place = format!("`rules[{index}]` of `space_penalty`");
+                check_keys(&place, rule, &SPACE_PENALTY_RULE_KEYS)?;
+            }
+        }
+    }
+    Ok(())
+}
 
 /// Upper bound, in bytes, on a single sentence passed to the Viterbi lattice
 /// when no real sentence delimiter (`\n`, `\t`, `。`, `、`) is found.
@@ -911,8 +978,11 @@ impl Segmenter {
     ///
     /// * `config` - The segmenter configuration: `dictionary` (required),
     ///   `user_dictionary`, `use_mmap`, `mode`, `keep_whitespace`,
-    ///   `skip_whitespace`, `max_grouping_len`, `unknown_word_ladder` and
-    ///   `space_penalty`.
+    ///   `skip_whitespace`, `max_grouping_len`, `unknown_word_ladder`,
+    ///   `break_characters` and `space_penalty`. A key that is not one of
+    ///   these, and a value of another type for a setting that has no error
+    ///   for it, is ignored with a warning on stderr, once per process; in
+    ///   v8.0.0 it will be an error.
     ///
     /// # Returns
     ///
@@ -955,6 +1025,9 @@ impl Segmenter {
         dictionary: Option<Dictionary>,
         user_dictionary: Option<UserDictionary>,
     ) -> LinderaResult<Self> {
+        // Before the dictionaries are loaded, which may fail.
+        check_config(config)?;
+
         let dictionary = match dictionary {
             Some(dictionary) => dictionary,
             None => {
@@ -1720,9 +1793,34 @@ mod tests {
         path::PathBuf,
     };
 
-    use crate::segmenter::{MAX_SENTENCE_BYTES, Sentence, SentenceWalk, find_sentence_end};
+    use lindera_dictionary::space_penalty::{SpacePenaltyConfig, SpacePenaltyRule};
+
+    use crate::config::Key;
+    use crate::mode::Penalty;
+    use crate::segmenter::{
+        DECOMPOSE_KEYS, MAX_SENTENCE_BYTES, SPACE_PENALTY_KEYS, SPACE_PENALTY_RULE_KEYS, Sentence,
+        SentenceWalk, find_sentence_end,
+    };
     #[cfg(feature = "embed-ipadic")]
     use crate::segmenter::{Segmenter, SegmenterConfig};
+
+    /// The keys that are fields of a struct of the dictionary crate are all
+    /// of its fields: one that is missing would be told to be ignored, while
+    /// the struct is deserialized with it (#1728).
+    #[test]
+    fn the_keys_of_the_nested_settings_are_the_fields() {
+        fn assert_fields(keys: &[Key], value: impl serde::Serialize) {
+            let value = serde_json::to_value(value).unwrap();
+            let mut fields: Vec<&str> = value.as_object().unwrap().keys().map(|k| &**k).collect();
+            let mut keys: Vec<&str> = keys.iter().map(|(name, _)| *name).collect();
+            fields.sort_unstable();
+            keys.sort_unstable();
+            assert_eq!(keys, fields);
+        }
+        assert_fields(&DECOMPOSE_KEYS, Penalty::default());
+        assert_fields(&SPACE_PENALTY_KEYS, SpacePenaltyConfig::default());
+        assert_fields(&SPACE_PENALTY_RULE_KEYS, SpacePenaltyRule::new(["JX"], 1));
+    }
 
     #[test]
     fn test_find_sentence_end_no_delimiter_short_text() {

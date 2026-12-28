@@ -7,6 +7,7 @@ use serde_json::Value;
 
 use crate::token_filter::TokenFilter;
 use lindera_segmenter::LinderaResult;
+use lindera_segmenter::config::{Takes, check_arguments};
 use lindera_segmenter::error::{LinderaError, LinderaErrorKind};
 use lindera_segmenter::token::Token;
 
@@ -59,6 +60,13 @@ impl JapaneseKanaTokenFilter {
     }
 
     pub fn from_config(config: &JapaneseKanaTokenFilterConfig) -> LinderaResult<Self> {
+        check_arguments(
+            "token filter",
+            JAPANESE_KANA_TOKEN_FILTER_NAME,
+            config,
+            &[("kind", Takes::CheckedByReader)],
+        )?;
+
         let kind = config
             .get("kind")
             .ok_or_else(|| {

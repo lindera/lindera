@@ -121,6 +121,7 @@ use serde_json::Value;
 use crate::token_filter::TokenFilter;
 use crate::token_filter::japanese_base_form::base_form;
 use lindera_segmenter::LinderaResult;
+use lindera_segmenter::config::{Takes, check_arguments};
 use lindera_segmenter::error::{LinderaError, LinderaErrorKind};
 use lindera_segmenter::token::{BunsetsuRole, Token};
 
@@ -345,6 +346,17 @@ impl JapaneseDependencyPairTokenFilter {
     /// The filter, or an error for an argument that is not a string or not
     /// one of its names.
     pub fn from_config(config: &JapaneseDependencyPairTokenFilterConfig) -> LinderaResult<Self> {
+        check_arguments(
+            "token filter",
+            JAPANESE_DEPENDENCY_PAIR_TOKEN_FILTER_NAME,
+            config,
+            &[
+                ("form", Takes::CheckedByReader),
+                ("compound", Takes::CheckedByReader),
+                ("compound_number", Takes::CheckedByReader),
+            ],
+        )?;
+
         Ok(Self::new(argument(config, "form")?)
             .with_compound(argument(config, "compound")?)
             .with_compound_number(argument(config, "compound_number")?))

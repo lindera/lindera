@@ -26,7 +26,7 @@ builder = Lindera::TokenizerBuilder.from_file('config.json')
 
 #### `Lindera::TokenizerBuilder.from_config(config)`
 
-[設定ファイル](../lindera-analysis/configuration.md)と同じ内容の Hash から、新しいビルダーを作成します。環境変数は読みません。どのキーも省略でき、`{}` を渡すと、何も設定していないビルダーになります。Hash でない値を渡すと `TypeError` が、`segmenter` が Hash でないと `RuntimeError` が発生します。キーと値には String を使ってください。フィルタの引数と同じく、Hash の中に Symbol があると `TypeError` が発生します。辞書・モード・フィルタの間違いは、`build()` が報告します。報告されない間違いなど、詳しくは[コードで渡す設定](../lindera-analysis/configuration.md#コードで渡す設定)を参照してください。
+[設定ファイル](../lindera-analysis/configuration.md)と同じ内容の Hash から、新しいビルダーを作成します。環境変数は読みません。どのキーも省略でき、`{}` を渡すと、何も設定していないビルダーになります。Hash でない値を渡すと `TypeError` が、`segmenter` が Hash でないと `RuntimeError` が発生します。キーと値には String を使ってください。フィルタの引数と同じく、Hash の中に Symbol があると `TypeError` が発生します。辞書・モード・フィルタの間違いは、`build()` が報告します。綴りの違うキーなど、そのほかの間違いは、標準エラー出力に警告が出ます。詳しくは[コードで渡す設定](../lindera-analysis/configuration.md#コードで渡す設定)と[設定の書き間違い](../lindera-analysis/configuration.md#設定の書き間違い)を参照してください。
 
 ```ruby
 builder = Lindera::TokenizerBuilder.from_config({

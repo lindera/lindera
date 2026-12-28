@@ -176,8 +176,44 @@ lindera
 
 `from_config` は環境変数を読みません。新しいビルダー（`TokenizerBuilder::new()`）は、`LINDERA_CONFIG_FILE` が指すファイルを読みます。検索エンジンのプラグインのように、自分のためにトークナイザーを作るライブラリは、空の設定から始めて、必要なものだけを設定してください。こうすると、どの環境でも同じトークンになります。
 
-設定と、その中の `segmenter` は、マッピングでなければなりません。そうでないときは `from_config` がエラーを返し、ファイルのときは `from_file` がエラーを返します。辞書・モード・フィルタの間違いは、トークナイザーを作るときに報告されます。次の間違いは、ファイルでもコードでも報告されず、その設定は無視されます。
+設定と、その中の `segmenter` は、マッピングでなければなりません。そうでないときは `from_config` がエラーを返し、ファイルのときは `from_file` がエラーを返します。辞書・モード・フィルタの間違いは、トークナイザーを作るときに報告されます。
 
-- Lindera が知らないキー
-- リストでない `character_filters` や `token_filters`、`kind` の無いフィルタ
-- `user_dictionary`、`keep_whitespace`、`use_mmap`、`max_grouping_len`、`unknown_word_ladder` に渡した、上の表と違う型の値（`true` の代わりのテキスト `"true"` など）と、負の `max_grouping_len`
+## 設定の書き間違い
+
+次の間違いがあると、ファイルでもコードでも、Lindera は警告を出し、その設定を無視します。v8.0.0 ではエラーになります。
+
+- Lindera が知らないキー。フィルタの `args` や `space_penalty` の中のキーも含む
+- このページと[フィルタ](./filters.md)の表と違う型の値。`true` の代わりのテキスト `"true"` や、負の `max_grouping_len` など。`skip_whitespace` のように、今でもエラーになる設定もある
+- リストでない `character_filters` や `token_filters`、`kind` の無いフィルタ、マッピングでない `args`
+- フィルタ `mapping` の `mapping` にある、文字列でない値。引用符の無い `1` など。テキストを消すときは、`null` ではなく空の文字列（`""`）を書く
+
+ほかの場所では、値の無い設定（YAML では `null`）に警告は出ません。ほとんどの設定では、キーを書かないのと同じです。`mode` のように `null` をエラーにする設定も一部にあり、[`korean_number`](./filters.md#korean_number) の `tags` では、すべてのトークンという意味になります。
+
+たとえば、次の設定には間違いが 3 つあります。
+
+```yaml
+segmenter:
+  mode: "normal"
+  dictionary: "embedded://ipadic"
+  keep_whitespace: "true"
+
+token_filter:
+  - kind: "lowercase"
+
+token_filters:
+  - kind: "length"
+    args:
+      minimum: 2
+```
+
+それぞれについて警告が出ます。
+
+```text
+Warning: unknown key `token_filter` in the tokenizer configuration, which takes `segmenter`, `character_filters` and `token_filters`; it is ignored, and will be an error in v8.0.0
+Warning: `keep_whitespace` of `segmenter` must be a boolean, got "true"; it is ignored, and will be an error in v8.0.0
+Warning: unknown argument `minimum` of the token filter `length`, which takes `min` and `max`; it is ignored, and will be an error in v8.0.0
+```
+
+フィルタの引数は、名前でビルダーに追加するとき、フィルタを単独で作るとき、CLI のオプション `--character-filter` と `--token-filter` で渡すときも、同じように調べます。
+
+同じ警告は、トークナイザーをいくつ作っても、1 つのプロセスで 1 回だけ出ます。違う警告も 100 件までです。警告は標準エラー出力に書きます。WebAssembly では `console.warn` に、Android ではログ（logcat）にタグ `lindera` で書きます。

@@ -58,6 +58,8 @@ With this tokenizer, the surfaces of `Ｌｉｎｄｅｒａを読んだ` are `li
 
 Copying a dictionary takes a while, and tokenizing a long text too: do both off the main thread. Make a tokenizer once, and keep it as long as the app needs it; `close()` frees it.
 
+The warnings of Lindera, for example about a [mistake in a configuration](../lindera-analysis/configuration.md#mistakes-in-a-configuration), are in the log with the tag `lindera`: `adb logcat -s lindera` shows them.
+
 [`lindera-android/example`](https://github.com/lindera/lindera/tree/main/lindera-android/example) is an app, with Jetpack Compose, that shows the tokens of what one types. Its view model loads the dictionary, which it [downloads from a release](./dictionaries.md#from-a-release) the first time, and tokenizes the text whenever it changes:
 
 ```kotlin

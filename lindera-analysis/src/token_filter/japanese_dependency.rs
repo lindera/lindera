@@ -74,6 +74,7 @@ use serde_json::Value;
 
 use crate::token_filter::TokenFilter;
 use crate::{LinderaErrorKind, LinderaResult};
+use lindera_segmenter::config::{Takes, check_arguments};
 use lindera_segmenter::error::LinderaError;
 use lindera_segmenter::token::{BunsetsuRole, Token, TokenDependency};
 
@@ -193,6 +194,13 @@ impl JapaneseDependencyTokenFilter {
     /// or as [`JapaneseDependencyTokenFilter::from_path`] and
     /// [`JapaneseDependencyTokenFilter::from_embedded`].
     pub fn from_config(config: &JapaneseDependencyTokenFilterConfig) -> LinderaResult<Self> {
+        check_arguments(
+            "token filter",
+            JAPANESE_DEPENDENCY_TOKEN_FILTER_NAME,
+            config,
+            &[("model", Takes::CheckedByReader)],
+        )?;
+
         let path = config.get("model").and_then(Value::as_str).ok_or_else(|| {
             LinderaErrorKind::Deserialize.with_error(anyhow::anyhow!(
                 "{JAPANESE_DEPENDENCY_TOKEN_FILTER_NAME}: `model`, the path of a model file or embedded://<dictionary>, is required"

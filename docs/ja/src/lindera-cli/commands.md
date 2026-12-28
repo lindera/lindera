@@ -22,6 +22,8 @@ Lindera CLI は3つのメインコマンドを提供します：
 
 環境変数 `RUST_LOG` で出すメッセージを選べ（たとえば `RUST_LOG=error` ならエラーだけ）、`RUST_LOG_STYLE=never` で色を消せます。[RUST_LOG](../getting_started/environment_variables.md#rust_log) を参照してください。
 
+`Warning:` で始まる警告は、`RUST_LOG` に関係なく出ます。[設定の書き間違い](../lindera-analysis/configuration.md#設定の書き間違い)や、フィルタの引数の書き間違いの警告などです。
+
 ## エラー
 
 失敗したコマンドは、エラーを標準エラー出力に書き、終了コード 1 で終わります。1 行目は `Error: LinderaError { kind: <種類>, source: <メッセージ> }` で、エラーの種類と、その下のエラーのメッセージも含むメッセージです。たとえば、辞書のパスが存在しないときは次のとおりです：

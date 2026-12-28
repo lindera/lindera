@@ -5,6 +5,7 @@ use serde_json::Value;
 use crate::token_filter::TokenFilter;
 use crate::token_filter::case::changes_in_uppercase;
 use lindera_segmenter::LinderaResult;
+use lindera_segmenter::config::check_arguments;
 use lindera_segmenter::token::Token;
 
 pub const UPPERCASE_TOKEN_FILTER_NAME: &str = "uppercase";
@@ -21,7 +22,8 @@ impl UppercaseTokenFilter {
         Self {}
     }
 
-    pub fn from_config(_config: &UppercaseTokenFilterConfig) -> LinderaResult<Self> {
+    pub fn from_config(config: &UppercaseTokenFilterConfig) -> LinderaResult<Self> {
+        check_arguments("token filter", UPPERCASE_TOKEN_FILTER_NAME, config, &[])?;
         Ok(Self::new())
     }
 }

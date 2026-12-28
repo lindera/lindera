@@ -4,6 +4,7 @@ use serde_json::Value;
 
 use crate::token_filter::TokenFilter;
 use lindera_segmenter::LinderaResult;
+use lindera_segmenter::config::check_arguments;
 use lindera_segmenter::token::Token;
 
 pub const JAPANESE_BASE_FORM_TOKEN_FILTER_NAME: &str = "japanese_base_form";
@@ -21,7 +22,13 @@ impl JapaneseBaseFormTokenFilter {
         Self {}
     }
 
-    pub fn from_config(_config: &JapaneseBaseFormTokenFilterConfig) -> LinderaResult<Self> {
+    pub fn from_config(config: &JapaneseBaseFormTokenFilterConfig) -> LinderaResult<Self> {
+        check_arguments(
+            "token filter",
+            JAPANESE_BASE_FORM_TOKEN_FILTER_NAME,
+            config,
+            &[],
+        )?;
         Ok(Self::new())
     }
 }

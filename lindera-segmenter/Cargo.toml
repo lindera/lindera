@@ -73,6 +73,7 @@ default = ["mmap"]
 [dependencies]
 anyhow = { workspace = true }
 lindera-cc-cedict = { workspace = true, optional = true }
+lindera-crf = { workspace = true, features = ["console"] }
 lindera-dictionary = { workspace = true }
 lindera-ipadic = { workspace = true, optional = true }
 lindera-ipadic-neologd = { workspace = true, optional = true }

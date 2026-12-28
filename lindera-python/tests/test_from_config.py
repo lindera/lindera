@@ -4,6 +4,8 @@ That a configuration with filters gives the tokens of the shared cases is in
 `test_filter_objects.py`.
 """
 
+import subprocess
+import sys
 from pathlib import Path
 
 import pytest
@@ -79,3 +81,28 @@ def test_an_invalid_setting_is_reported_by_build():
     builder = TokenizerBuilder.from_config({"token_filters": [{"kind": "no_such"}]})
     with pytest.raises(ValueError):
         builder.set_dictionary(DICTIONARY).build()
+
+
+def test_a_mistake_is_on_the_standard_error_once():
+    """In a process of its own: a warning is written once per process (#1728)."""
+    script = """
+from lindera import TokenFilter, TokenizerBuilder
+for _ in range(2):
+    TokenizerBuilder.from_config({"token_filter": []})
+    TokenFilter("length", {"minimum": 2})
+"""
+    result = subprocess.run(
+        [sys.executable, "-c", script],
+        check=False,
+        capture_output=True,
+        text=True,
+        timeout=60,
+    )
+    assert result.returncode == 0, result.stderr
+    assert result.stderr == (
+        "Warning: unknown key `token_filter` in the tokenizer configuration, which takes "
+        "`segmenter`, `character_filters` and `token_filters`; it is ignored, and will be "
+        "an error in v8.0.0\n"
+        "Warning: unknown argument `minimum` of the token filter `length`, which takes "
+        "`min` and `max`; it is ignored, and will be an error in v8.0.0\n"
+    )

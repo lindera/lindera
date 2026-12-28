@@ -13,6 +13,7 @@ use crate::token_filter::tags::{
     write_japanese_pos_key,
 };
 use lindera_segmenter::LinderaResult;
+use lindera_segmenter::config::{Takes, check_arguments};
 use lindera_segmenter::token::Token;
 
 pub const JAPANESE_COMPOUND_WORD_TOKEN_FILTER_NAME: &str = "japanese_compound_word";
@@ -69,6 +70,16 @@ impl JapaneseCompoundWordTokenFilter {
     /// The configured filter, or a deserialization error when `tags` is missing or either
     /// argument has the wrong type.
     pub fn from_config(config: &JapaneseCompoundWordTokenFilterConfig) -> LinderaResult<Self> {
+        check_arguments(
+            "token filter",
+            JAPANESE_COMPOUND_WORD_TOKEN_FILTER_NAME,
+            config,
+            &[
+                ("tags", Takes::CheckedByReader),
+                ("new_tag", Takes::CheckedByReader),
+            ],
+        )?;
+
         Ok(Self::new(parse_tags(config)?, parse_new_tag(config)?))
     }
 }

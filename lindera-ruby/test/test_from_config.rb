@@ -1,5 +1,8 @@
 # frozen_string_literal: true
 
+require 'open3'
+require 'rbconfig'
+
 require_relative 'test_helper'
 
 # `TokenizerBuilder.from_config` (#1721). That a configuration with filters
@@ -74,6 +77,27 @@ class TestFromConfig < Minitest::Test
     builder.set_dictionary('embedded://ipadic')
 
     assert_raises(RuntimeError) { builder.build }
+  end
+
+  # In a process of its own: a warning is written once per process (#1728).
+  def test_a_mistake_is_on_the_standard_error_once
+    script = <<~RUBY
+      require 'lindera'
+      2.times do
+        Lindera::TokenizerBuilder.from_config({ 'token_filter' => [] })
+        Lindera::TokenFilter.new('length', { 'minimum' => 2 })
+      end
+    RUBY
+    lib = File.expand_path('../lib', __dir__)
+    _out, err, status = Open3.capture3(RbConfig.ruby, '-I', lib, '-e', script)
+
+    assert_predicate status, :success?, err
+    assert_equal [
+      'Warning: unknown key `token_filter` in the tokenizer configuration, which takes `segmenter`, ' \
+      '`character_filters` and `token_filters`; it is ignored, and will be an error in v8.0.0',
+      'Warning: unknown argument `minimum` of the token filter `length`, which takes `min` and `max`; ' \
+      'it is ignored, and will be an error in v8.0.0'
+    ], err.lines(chomp: true)
   end
 
   private

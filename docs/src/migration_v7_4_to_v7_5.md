@@ -20,6 +20,7 @@ This guide lists what v7.5.0 changes for existing code and configurations. v7.5 
 | **`AppendCharacterFilter` and `AppendTokenFilter` of .NET also take the arguments as values** | F# code, and C# code that is compiled as C# 12 or older, that passes the literal `null` as the arguments | Leave the argument out |
 | **Methods of `TokenizerBuilder` of Java have more overloads** | Java and Kotlin code that refers to `setDictionary`, `setUserDictionary` or a method that appends a filter without a call (`builder::setDictionary`), where nothing else gives the type of the argument | Write a lambda with the type of its argument |
 | **A list of filters without a value takes the filters a program appends** | A program that reads a configuration file with `character_filters:` or `token_filters:` and nothing after it, and appends filters to that builder by name | Remove the calls that append the filters, if the tokens are to stay as they were |
+| **Mistakes in a configuration are warnings** ([#1728](https://github.com/lindera/lindera/issues/1728)) | Programs whose configuration, or arguments of a filter, have a key that Lindera does not know or a value of the wrong type, which v7.4 ignored without a word | Correct what the warning names, before it is an error in v8.0.0. See [Mistakes in a configuration](#mistakes-in-a-configuration) |
 | **A token starts after the characters a character filter deleted before it** | Programs with a character filter that deletes characters (`regex`, `mapping`) that use the start of a token, for example to highlight it, or that keep it in a search index | Remove what the program does to leave these characters out, and build the index again. See [Deleted characters](#deleted-characters) |
 | **The token filters `lowercase` and `uppercase` change titlecase letters** ([#1723](https://github.com/lindera/lindera/issues/1723)) | Programs that use one of them on text with these letters, which hold an uppercase and a lowercase letter in one character (`ǅ`, `ǈ`, `ǋ`, `ǲ`, and Greek ones such as `ᾈ`), and keep the tokens in a search index: `lowercase` left `ǅungla` as it was, and gives `ǆungla` now | Build the index again |
 | **`OffsetMapping::correct_offset` of Rust is deprecated** | Rust code that applies a character filter without a tokenizer and corrects offsets | Use `correct_start_offset` for the start of a token, and `correct_end_offset` for its end |
@@ -203,6 +204,18 @@ token_filters:
 ```
 
 v7.4 took it as a list without filters, but dropped the filters that a program appended to it by name, without an error. v7.5 runs them. This is the same for Rust and for the bindings that read a configuration file.
+
+## Mistakes in a configuration
+
+v7.4 ignored a key that it did not know, and for many settings a value of the wrong type, without a word. v7.5 ignores them too, so the tokens are the same, but warns about each, in a configuration file, in `from_config` and in the arguments of a filter ([#1728](https://github.com/lindera/lindera/issues/1728)). For example, for `token_filter` instead of `token_filters`:
+
+```text
+Warning: unknown key `token_filter` in the tokenizer configuration, which takes `segmenter`, `character_filters` and `token_filters`; it is ignored, and will be an error in v8.0.0
+```
+
+Correct or remove what a warning names before v8.0.0, where it will be an error. A setting that was misspelled takes effect once it is corrected, so the tokens can change. A configuration from before v1.0.0 can have `kind` in the `args` of `japanese_compound_word`, which has had no effect since: remove it.
+
+[Mistakes in a Configuration](./lindera-analysis/configuration.md#mistakes-in-a-configuration) lists the mistakes, and says where the warnings go.
 
 ## Deleted characters
 

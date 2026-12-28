@@ -90,7 +90,7 @@ using TokenizerBuilder builder = TokenizerBuilder.FromConfig(new Dictionary<stri
 });
 ```
 
-A configuration, or a `segmenter` in it, that is not an object throws a `LinderaException`. `Build` reports a dictionary, a mode or a filter that is invalid. See [Configuration in Code](../lindera-analysis/configuration.md#configuration-in-code), also for the mistakes that are not reported.
+A configuration, or a `segmenter` in it, that is not an object throws a `LinderaException`. `Build` reports a dictionary, a mode or a filter that is invalid. Other mistakes, such as a key that is misspelled, are warnings on standard error. See [Configuration in Code](../lindera-analysis/configuration.md#configuration-in-code) and [Mistakes in a Configuration](../lindera-analysis/configuration.md#mistakes-in-a-configuration).
 
 ### Settings
 

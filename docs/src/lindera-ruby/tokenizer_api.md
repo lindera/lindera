@@ -27,7 +27,7 @@ builder = Lindera::TokenizerBuilder.from_file('config.json')
 
 #### `Lindera::TokenizerBuilder.from_config(config)`
 
-Creates a new builder from a Hash with what a [configuration file](../lindera-analysis/configuration.md) holds, without reading the environment. Each key can be left out: `{}` is a builder without settings. A value that is not a Hash raises `TypeError`, and a `segmenter` that is not one `RuntimeError`. The keys and the values are Strings: a Symbol in the Hash raises `TypeError`, as in the arguments of a filter. `build()` reports a dictionary, a mode or a filter that is invalid. See [Configuration in Code](../lindera-analysis/configuration.md#configuration-in-code), also for the mistakes that are not reported.
+Creates a new builder from a Hash with what a [configuration file](../lindera-analysis/configuration.md) holds, without reading the environment. Each key can be left out: `{}` is a builder without settings. A value that is not a Hash raises `TypeError`, and a `segmenter` that is not one `RuntimeError`. The keys and the values are Strings: a Symbol in the Hash raises `TypeError`, as in the arguments of a filter. `build()` reports a dictionary, a mode or a filter that is invalid. Other mistakes, such as a key that is misspelled, are warnings on standard error. See [Configuration in Code](../lindera-analysis/configuration.md#configuration-in-code) and [Mistakes in a Configuration](../lindera-analysis/configuration.md#mistakes-in-a-configuration).
 
 ```ruby
 builder = Lindera::TokenizerBuilder.from_config({

@@ -28,7 +28,7 @@ const builder = TokenizerBuilder.fromConfig({
 });
 ```
 
-A `config` or a `segmenter` that is not an object throws. `build()` reports a dictionary, a mode or a filter that is invalid. See [Configuration in Code](../lindera-analysis/configuration.md#configuration-in-code), also for the mistakes that are not reported.
+A `config` or a `segmenter` that is not an object throws. `build()` reports a dictionary, a mode or a filter that is invalid. Other mistakes, such as a key that is misspelled, are warnings on the console (`console.warn`). See [Configuration in Code](../lindera-analysis/configuration.md#configuration-in-code) and [Mistakes in a Configuration](../lindera-analysis/configuration.md#mistakes-in-a-configuration).
 
 What is bytes or an object in WebAssembly is set on the builder afterwards: a loaded dictionary with `setDictionary()`, a user dictionary with `setUserDictionary()`, and the filter `japanese_dependency` with the bytes of its model with `appendTokenFilter()`. A filter that is appended runs after those of the configuration.
 

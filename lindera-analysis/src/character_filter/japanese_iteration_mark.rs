@@ -4,6 +4,7 @@ use serde_json::Value;
 
 use crate::character_filter::{CharacterFilter, OffsetMapping, Transformation};
 use lindera_segmenter::LinderaResult;
+use lindera_segmenter::config::{Takes, check_arguments};
 use lindera_segmenter::error::LinderaErrorKind;
 
 pub const JAPANESE_ITERATION_MARK_CHARACTER_FILTER_NAME: &str = "japanese_iteration_mark";
@@ -85,6 +86,16 @@ impl JapaneseIterationMarkCharacterFilter {
     }
 
     pub fn from_config(config: &JapaneseIterationMarkCharacterFilterConfig) -> LinderaResult<Self> {
+        check_arguments(
+            "character filter",
+            JAPANESE_ITERATION_MARK_CHARACTER_FILTER_NAME,
+            config,
+            &[
+                ("normalize_kanji", Takes::Boolean),
+                ("normalize_kana", Takes::Boolean),
+            ],
+        )?;
+
         let normalize_kanji = config
             .get("normalize_kanji")
             .map_or(Ok(false), |v| v.as_bool().ok_or(LinderaErrorKind::Args))

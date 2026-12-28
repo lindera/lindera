@@ -1545,7 +1545,6 @@ dependencies = [
  "criterion",
  "daachorse",
  "kanaria",
- "lindera-crf",
  "lindera-dependency",
  "lindera-dictionary",
  "lindera-segmenter",
@@ -1769,6 +1768,7 @@ version = "7.4.3"
 dependencies = [
  "anyhow",
  "lindera-cc-cedict",
+ "lindera-crf",
  "lindera-dictionary",
  "lindera-ipadic",
  "lindera-ipadic-neologd",

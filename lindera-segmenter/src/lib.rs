@@ -6,6 +6,8 @@
 //! `lindera` crate; `lindera` is now a facade that re-exports this crate, so
 //! most applications should depend on `lindera` rather than on this crate.
 
+#[doc(hidden)]
+pub mod config;
 pub mod dictionary;
 pub mod error;
 pub mod mode;

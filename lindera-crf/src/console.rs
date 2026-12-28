@@ -2,9 +2,9 @@
 //! panicking.
 //!
 //! The side output is what a program writes besides its result: the
-//! training's progress lines (#1312), the warning of `lindera-analysis` about
-//! its configuration variables (#1315), and the messages of `lindera-cli`,
-//! such as the progress of a download (#1329). It is written inside other
+//! training's progress lines (#1312), the warnings about the configuration of
+//! a tokenizer (#1315, #1728), and the messages of `lindera-cli`, such as the
+//! progress of a download (#1329). It is written inside other
 //! programs: the CLI, and the Node.js, Python, Ruby and PHP bindings. Their
 //! standard streams may be non-blocking (Node.js makes them so when they are
 //! pipes, and `node --test` does for every test file), or may have no reader

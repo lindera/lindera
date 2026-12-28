@@ -8,6 +8,7 @@ use unicode_normalization::{
 use unicode_segmentation::UnicodeSegmentation;
 
 use lindera_segmenter::LinderaResult;
+use lindera_segmenter::config::{Takes, check_arguments};
 use lindera_segmenter::error::{LinderaError, LinderaErrorKind};
 
 use crate::character_filter::{CharacterFilter, OffsetMapping, Transformation};
@@ -68,6 +69,13 @@ impl UnicodeNormalizeCharacterFilter {
     }
 
     pub fn from_config(config: &UnicodeNormalizeCharacterFilterConfig) -> LinderaResult<Self> {
+        check_arguments(
+            "character filter",
+            UNICODE_NORMALIZE_CHARACTER_FILTER_NAME,
+            config,
+            &[("kind", Takes::CheckedByReader)],
+        )?;
+
         let kind = config
             .get("kind")
             .ok_or_else(|| {

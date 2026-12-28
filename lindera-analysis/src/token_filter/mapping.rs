@@ -8,6 +8,7 @@ use serde_json::Value;
 
 use crate::token_filter::TokenFilter;
 use lindera_segmenter::LinderaResult;
+use lindera_segmenter::config::{Takes, check_arguments};
 use lindera_segmenter::error::LinderaErrorKind;
 use lindera_segmenter::token::Token;
 
@@ -59,17 +60,18 @@ impl MappingTokenFilter {
     }
 
     pub fn from_config(config: &MappingTokenFilterConfig) -> LinderaResult<Self> {
-        let mapping = config
-            .get("mapping")
-            .and_then(Value::as_object)
-            .ok_or_else(|| {
-                LinderaErrorKind::Parse.with_error(anyhow::anyhow!("mapping must be an object."))
-            })?
-            .iter()
-            .filter_map(|(k, v)| v.as_str().map(|s| (k.clone(), s.to_string())))
-            .collect::<HashMap<String, String>>();
+        check_arguments(
+            "token filter",
+            MAPPING_TOKEN_FILTER_NAME,
+            config,
+            &[("mapping", Takes::CheckedByReader)],
+        )?;
 
-        Self::new(mapping)
+        Self::new(crate::read_mapping(
+            "token filter",
+            MAPPING_TOKEN_FILTER_NAME,
+            config,
+        )?)
     }
 }
 

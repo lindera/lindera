@@ -145,4 +145,37 @@ class FromConfigTest extends TestCase
         $this->expectException(ValueError::class);
         self::surfaces($builder);
     }
+
+    /**
+     * In a process of its own: a warning is written once per process (#1728).
+     * The process loads the extension this one loaded, found in
+     * `/proc/self/maps`. An empty array for `args` is no mistake: it is no
+     * arguments.
+     */
+    public function testAMistakeIsOnTheStandardErrorOnce(): void
+    {
+        $maps = @file_get_contents('/proc/self/maps');
+        if ($maps === false || preg_match('/\s(\/\S*liblindera_php\.so)$/m', $maps, $match) !== 1) {
+            $this->markTestSkipped('needs /proc/self/maps to find the extension');
+        }
+        $script = <<<'PHP'
+            for ($i = 0; $i < 2; $i++) {
+                Lindera\TokenizerBuilder::fromConfig(['token_filter' => []]);
+                new Lindera\TokenFilter('length', ['minimum' => 2]);
+                new Lindera\TokenFilter('length', []);
+            }
+            PHP;
+        $command = [PHP_BINARY, '-n', '-d', 'extension=' . $match[1], '-r', $script];
+        $process = proc_open($command, [2 => ['pipe', 'w']], $pipes);
+        $this->assertIsResource($process);
+        $stderr = (string) stream_get_contents($pipes[2]);
+        fclose($pipes[2]);
+        $this->assertSame(0, proc_close($process), $stderr);
+        $this->assertSame([
+            'Warning: unknown key `token_filter` in the tokenizer configuration, which takes `segmenter`, '
+                . '`character_filters` and `token_filters`; it is ignored, and will be an error in v8.0.0',
+            'Warning: unknown argument `minimum` of the token filter `length`, which takes `min` and `max`; '
+                . 'it is ignored, and will be an error in v8.0.0',
+        ], explode("\n", rtrim($stderr)));
+    }
 }

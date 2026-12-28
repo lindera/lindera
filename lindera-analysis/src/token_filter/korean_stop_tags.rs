@@ -5,6 +5,7 @@ use serde_json::Value;
 use crate::token_filter::TokenFilter;
 use crate::token_filter::tags::{TagPolicy, apply_tag_filter, parse_tags};
 use lindera_segmenter::LinderaResult;
+use lindera_segmenter::config::{Takes, check_arguments};
 use lindera_segmenter::token::Token;
 
 pub const KOREAN_STOP_TAGS_TOKEN_FILTER_NAME: &str = "korean_stop_tags";
@@ -24,6 +25,13 @@ impl KoreanStopTagsTokenFilter {
     }
 
     pub fn from_config(config: &KoreanStopTagsTokenFilterConfig) -> LinderaResult<Self> {
+        check_arguments(
+            "token filter",
+            KOREAN_STOP_TAGS_TOKEN_FILTER_NAME,
+            config,
+            &[("tags", Takes::CheckedByReader)],
+        )?;
+
         Ok(Self::new(parse_tags(config)?))
     }
 }

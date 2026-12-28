@@ -10,6 +10,7 @@ use crate::token_filter::compound::{
 };
 use crate::token_filter::tags::parse_tags;
 use lindera_segmenter::LinderaResult;
+use lindera_segmenter::config::{Takes, check_arguments};
 use lindera_segmenter::token::Token;
 
 pub const KOREAN_COMPOUND_WORD_TOKEN_FILTER_NAME: &str = "korean_compound_word";
@@ -66,6 +67,16 @@ impl KoreanCompoundWordTokenFilter {
     /// The configured filter, or a deserialization error when `tags` is missing or either
     /// argument has the wrong type.
     pub fn from_config(config: &KoreanCompoundWordTokenFilterConfig) -> LinderaResult<Self> {
+        check_arguments(
+            "token filter",
+            KOREAN_COMPOUND_WORD_TOKEN_FILTER_NAME,
+            config,
+            &[
+                ("tags", Takes::CheckedByReader),
+                ("new_tag", Takes::CheckedByReader),
+            ],
+        )?;
+
         Ok(Self::new(parse_tags(config)?, parse_new_tag(config)?))
     }
 }
