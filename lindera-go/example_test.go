@@ -440,7 +440,7 @@ func Example_filters() {
 	}
 	// The offsets of the tokens are those of the filtered text.
 	for _, token := range tokens {
-		start, end := filtered.CorrectOffset(token.ByteStart), filtered.CorrectOffset(token.ByteEnd)
+		start, end := filtered.CorrectStartOffset(token.ByteStart), filtered.CorrectEndOffset(token.ByteEnd)
 		fmt.Printf("%s\t%d-%d\t%s\n", token.Surface, start, end, text[start:end])
 	}
 
@@ -488,7 +488,7 @@ func ExampleCharacterFilter_Apply() {
 	}
 	// The end of 株式会社, and that of ㍿.
 	end := len("株式会社")
-	fmt.Println(filtered.Text, end, filtered.CorrectOffset(end))
+	fmt.Println(filtered.Text, end, filtered.CorrectEndOffset(end))
 	// Output:
 	// 株式会社の本 12 3
 }

@@ -221,7 +221,7 @@ What a character filter made of a text. It is a .NET value: there is nothing to 
 | Member | What it is |
 | --- | --- |
 | `Text` | The filtered text |
-| `CorrectOffset(int offset)` | Where an offset of `Text` is in the text before the filter, for the start of a token. Both are indexes of a .NET string, as `Start` and `End` of a token are. A negative offset is taken as 0, and one past the end as the end |
+| `CorrectStartOffset(int offset)` | Where the start of a token of `Text` is in the text before the filter. Both are indexes of a .NET string, as `Start` of a token is. A negative offset is taken as 0, and one past the end as the end |
 | `CorrectEndOffset(int offset)` | The same for the end of a token |
 
 ```csharp
@@ -231,7 +231,7 @@ int end = "株式会社".Length;
 Console.WriteLine($"{filtered.Text} {end} {filtered.CorrectEndOffset(end)}");
 ```
 
-This prints `株式会社の本 4 1`: `株式会社` is the first four characters of the filtered text, and `㍿` the first character of the text before it. The two methods differ only for an offset between the characters the filter wrote for one character. For the offset 2, inside `株式会社`, `CorrectOffset` gives 0, the start of `㍿`, and `CorrectEndOffset` 1, its end.
+This prints `株式会社の本 4 1`: `株式会社` is the first four characters of the filtered text, and `㍿` the first character of the text before it. The two methods differ in two cases. For an offset between the characters the filter wrote for one character, such as 2, inside `株式会社`, `CorrectStartOffset` gives 0, the start of `㍿`, and `CorrectEndOffset` 1, its end. Where the filter deleted characters, `CorrectStartOffset` gives the offset after these, and `CorrectEndOffset` the one before them: see [The start and the end of a token](../concepts/filters_in_each_language.md#the-start-and-the-end-of-a-token).
 
 ## TokenFilter
 

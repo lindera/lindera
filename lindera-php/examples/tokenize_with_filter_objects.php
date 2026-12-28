@@ -32,8 +32,8 @@ $tokens = $stopTags->apply($tokens, $dictionary);
 // The offsets of these tokens are those of the filtered text
 echo "\none by one:\n";
 foreach ($tokens as $token) {
-    $start = $filtered->correctOffset($token->byte_start);
-    $end = $filtered->correctOffset($token->byte_end);
+    $start = $filtered->correctStartOffset($token->byte_start);
+    $end = $filtered->correctEndOffset($token->byte_end);
     echo "{$token->surface}\t{$start}-{$end}\t", substr($text, $start, $end - $start), "\n";
 }
 

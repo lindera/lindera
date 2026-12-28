@@ -202,7 +202,7 @@ stop_tags = TokenFilter("japanese_stop_tags", {"tags": ["助詞,係助詞"]})
 filtered = normalize.apply("㍿は本を読んだ。")
 tokens = Tokenizer(dictionary).tokenize(filtered.text)
 tokens = stop_tags.apply(tokens, dictionary)
-print(filtered.correct_offset(tokens[0].byte_end))  # 3: the end of ㍿ in the text before the filter
+print(filtered.correct_end_offset(tokens[0].byte_end))  # 3: the end of ㍿ in the text before the filter
 
 # In a tokenizer
 builder = TokenizerBuilder()

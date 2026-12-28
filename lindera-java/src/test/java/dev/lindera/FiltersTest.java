@@ -220,7 +220,7 @@ class FiltersTest {
             int start = token.start();
             int end = token.end();
             for (FilteredText filtered : texts) {
-              start = filtered.correctOffset(start);
+              start = filtered.correctStartOffset(start);
               end = filtered.correctEndOffset(end);
             }
             return remade(token, start, end);
@@ -505,10 +505,11 @@ class FiltersTest {
       {1, 0, 1},
       {3, 0, 1},
       {4, 1, 1},
-      // の, and L: its end is that of リンデラ and not that of the comma after it.
+      // の; then the end of L, which is that of リンデラ, before the comma, which was removed, and
+      // the start of 笑, after it.
       {5, 2, 2},
-      {6, 6, 6},
-      // 笑, after the comma, which was removed, for the two units of 😀; and 本.
+      {6, 7, 6},
+      // The end of 笑, for the two units of 😀; and that of 本.
       {7, 9, 9},
       {8, 10, 10},
       // Outside of the text.
@@ -522,7 +523,7 @@ class FiltersTest {
             .map(row ->
                 () -> {
                   int[] corrected = {
-                    row[0], filtered.correctOffset(row[0]), filtered.correctEndOffset(row[0])
+                    row[0], filtered.correctStartOffset(row[0]), filtered.correctEndOffset(row[0])
                   };
                   assertEquals(Arrays.toString(row), Arrays.toString(corrected));
                 }));
@@ -531,12 +532,12 @@ class FiltersTest {
         CharacterFilter.create("mapping", "{\"mapping\": {\"a\": \"b\"}}")) {
       FilteredText unchanged = same.apply("banana");
       assertEquals("bbnbnb", unchanged.text());
-      assertEquals(4, unchanged.correctOffset(4));
+      assertEquals(4, unchanged.correctStartOffset(4));
       assertEquals(6, unchanged.correctEndOffset(7));
-      assertEquals(0, unchanged.correctOffset(-1));
+      assertEquals(0, unchanged.correctStartOffset(-1));
       FilteredText empty = same.apply("");
       assertEquals("", empty.text());
-      assertEquals(0, empty.correctOffset(3));
+      assertEquals(0, empty.correctStartOffset(3));
       assertEquals(0, empty.correctEndOffset(3));
       assertThrows(IllegalArgumentException.class, () -> same.apply("\ud800"));
     }
@@ -575,7 +576,7 @@ class FiltersTest {
               .map(t ->
                   List.<Object>of(
                       t.surface(),
-                      filtered.correctOffset(t.start()),
+                      filtered.correctStartOffset(t.start()),
                       filtered.correctEndOffset(t.end())))
               .toList());
     }
@@ -973,7 +974,7 @@ class FiltersTest {
                   String surfaces = surfaces(baseForm.apply(tokens, dictionary));
                   started.countDown();
                   if (!filtered.text().equals("株式会社")
-                      || filtered.correctOffset(4) != 1
+                      || filtered.correctStartOffset(4) != 1
                       || !surfaces.equals("本/を/読む/だ")) {
                     return filtered + " " + surfaces;
                   }

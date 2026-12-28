@@ -159,8 +159,8 @@ mod tests {
             let start = 0;
             let end = 7;
             assert_eq!("Lindera", &text[start..end]);
-            let correct_start = mapping.correct_offset(start, text.len());
-            let correct_end = mapping.correct_offset(end, text.len());
+            let correct_start = mapping.correct_start_offset(start, text.len());
+            let correct_end = mapping.correct_end_offset(end, text.len());
             assert_eq!(0, correct_start);
             assert_eq!(12, correct_end);
             assert_eq!("リンデラ", &original_text[correct_start..correct_end]);
@@ -199,8 +199,8 @@ mod tests {
             let start = 2;
             let end = 3;
             assert_eq!("b", &text[start..end]);
-            let correct_start = mapping.correct_offset(start, text.len());
-            let correct_end = mapping.correct_offset(end, text.len());
+            let correct_start = mapping.correct_start_offset(start, text.len());
+            let correct_end = mapping.correct_end_offset(end, text.len());
             assert_eq!(6, correct_start);
             assert_eq!(7, correct_end);
             assert_eq!("b", &original_text[correct_start..correct_end]);

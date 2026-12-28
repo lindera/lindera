@@ -46,7 +46,7 @@ lindera-analysis/src/
 
 セグメンテーション前にテキストを前処理するフィルタのtraitです。各実装は`name()`と、`text`をその場で書き換えて実施した変換内容を`OffsetMapping`として返す`apply(&self, text: &mut String) -> LinderaResult<OffsetMapping>`を提供します。
 
-`OffsetMapping`（`Transformation`レコードのリストから構築される）により、複数のフィルタを順に適用した後でも、`Tokenizer`はフィルタ後のテキストに対して計算されたトークンのバイトオフセットを、元の入力テキストにおけるバイトオフセットへ変換できます。`BoxCharacterFilter`は任意の`CharacterFilter`実装をボックス化・クローン可能なトレイトオブジェクトとしてラップし、`CharacterFilterLoader`は`kind`文字列と`serde_json::Value`の引数からフィルタを構築します（YAML設定の読み込みとCLIフラグ解析の両方で利用されます）。
+`OffsetMapping`（`Transformation`レコードのリストから構築される）により、複数のフィルタを順に適用した後でも、`Tokenizer`はフィルタ後のテキストに対して計算されたトークンのバイトオフセットを、元の入力テキストにおけるバイトオフセットへ変換できます。トークンの始まりと終わりは、別のメソッド（`correct_start_offset`と`correct_end_offset`）で変換します。フィルタが文字を消したところでは、トークンは消した文字の後ろから始まり、前で終わるためです。`BoxCharacterFilter`は任意の`CharacterFilter`実装をボックス化・クローン可能なトレイトオブジェクトとしてラップし、`CharacterFilterLoader`は`kind`文字列と`serde_json::Value`の引数からフィルタを構築します（YAML設定の読み込みとCLIフラグ解析の両方で利用されます）。
 
 ### TokenFilter
 

@@ -550,7 +550,8 @@ mod tests {
         /// Offsets come back to the original text through every character
         /// filter, when a later filter makes the text shorter than the one
         /// an earlier filter changed near its end (#1697), and when it makes
-        /// it longer.
+        /// it longer. The characters a filter deletes are in the range of no
+        /// token, unless they are inside one (#1722).
         #[test]
         fn test_offsets_through_stacked_character_filters() {
             let nfkc = || {
@@ -558,20 +559,21 @@ mod tests {
                     UnicodeNormalizeKind::NFKC,
                 ))
             };
-            let without_spaces =
-                || BoxCharacterFilter::from(RegexCharacterFilter::new(r"\s+", "").unwrap());
+            let without = |pattern: &str| {
+                BoxCharacterFilter::from(RegexCharacterFilter::new(pattern, "").unwrap())
+            };
+            let without_spaces = || without(r"\s+");
             let mapping = |from: &str, to: &str| {
                 let mapping = HashMap::from([(from.to_string(), to.to_string())]);
                 BoxCharacterFilter::from(MappingCharacterFilter::new(mapping).unwrap())
             };
 
-            // A removed space belongs to the token after it.
             let spaced = "東 京 都 の １２３";
             let spaced_ranges = vec![
                 ("東京", "東 京"),
-                ("都", " 都"),
-                ("の", " の"),
-                ("123", " １２３"),
+                ("都", "都"),
+                ("の", "の"),
+                ("123", "１２３"),
             ];
             let cases = [
                 (
@@ -601,6 +603,49 @@ mod tests {
                     "京です1",
                     vec![mapping("1", "１"), mapping("京", "東京")],
                     vec![("東京", "京"), ("です", "です"), ("１", "1")],
+                ),
+                (
+                    "a filter deletes the text around the tokens",
+                    "<b>東京</b>都<br>",
+                    vec![without("<[^>]*>")],
+                    vec![("東京", "東京"), ("都", "都")],
+                ),
+                (
+                    "a filter deletes several pieces in a row",
+                    "<b><i>東京</i></b><br>都</p></div>",
+                    vec![without("<[^>]*>")],
+                    vec![("東京", "東京"), ("都", "都")],
+                ),
+                (
+                    "a filter replaces the text after a deletion",
+                    "東京<br>㍿",
+                    vec![without("<[^>]*>"), nfkc()],
+                    vec![("東京", "東京"), ("株式会社", "㍿")],
+                ),
+                (
+                    "two filters delete the text around the tokens",
+                    " <b> 東京 </b> 都 <br> ",
+                    vec![without("<[^>]*>"), without_spaces()],
+                    vec![("東京", "東京"), ("都", "都")],
+                ),
+                (
+                    "a filter deletes the whole text",
+                    "<b></b>",
+                    vec![without("<[^>]*>")],
+                    vec![],
+                ),
+                (
+                    "a token is too small a part of the replacement of a character",
+                    "<b>1",
+                    vec![without("<[^>]*>"), mapping("1", "東京特許許可局長官室")],
+                    vec![
+                        ("東京", ""),
+                        ("特許", ""),
+                        ("許可", "1"),
+                        ("局", ""),
+                        ("長官", ""),
+                        ("室", ""),
+                    ],
                 ),
             ];
 

@@ -146,7 +146,7 @@ try (Dictionary dictionary = Dictionary.load("/path/to/lindera-ipadic");
 | メンバー | 中身 |
 | --- | --- |
 | `text()` | フィルターを適用したテキスト |
-| `correctOffset(int offset)` | `text()` での位置が、フィルターを適用する前のテキストのどこに当たるか。トークンの始まりを直すときに使う。どちらも、トークンの `start()` と `end()` と同じく Java の文字列の添字。負の位置は 0、末尾より後ろの位置は末尾として扱う |
+| `correctStartOffset(int offset)` | `text()` でのトークンの始まりが、フィルターを適用する前のテキストのどこに当たるか。どちらも、トークンの `start()` と同じく Java の文字列の添字。負の位置は 0、末尾より後ろの位置は末尾として扱う |
 | `correctEndOffset(int offset)` | 同じことを、トークンの終わりを直すときに使う |
 
 ```java
@@ -156,7 +156,7 @@ int end = "株式会社".length();
 System.out.println(filtered.text() + " " + end + " " + filtered.correctEndOffset(end));
 ```
 
-これは `株式会社の本 4 1` を出力します。`株式会社` は適用した後のテキストの最初の 4 文字、`㍿` は適用する前のテキストの最初の 1 文字です。2 つのメソッドの結果が違うのは、フィルターが 1 文字の代わりに書いた文字の間の位置だけです。`株式会社` の途中の位置 2 は、`correctOffset` では `㍿` の始まりの 0、`correctEndOffset` では `㍿` の終わりの 1 になります。
+これは `株式会社の本 4 1` を出力します。`株式会社` は適用した後のテキストの最初の 4 文字、`㍿` は適用する前のテキストの最初の 1 文字です。2 つのメソッドの結果が違うのは、次の 2 つの場合です。フィルターが 1 文字の代わりに書いた文字の間の位置は、`correctStartOffset` では元の文字の始まり、`correctEndOffset` では終わりになります。たとえば `株式会社` の途中の位置 2 は、`㍿` の始まりの 0 と、終わりの 1 です。フィルターが文字を消したところは、`correctStartOffset` では消した文字の後ろ、`correctEndOffset` では前になります（[トークンの始まりと終わり](../concepts/filters_in_each_language.md#トークンの始まりと終わり)を参照）。
 
 ## TokenFilter
 

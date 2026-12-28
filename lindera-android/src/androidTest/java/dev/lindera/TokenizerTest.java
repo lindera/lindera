@@ -137,7 +137,7 @@ public class TokenizerTest {
       assertEquals(surfaces(expected), surfaces(tokens));
       for (int i = 0; i < tokens.size(); i++) {
         Token token = tokens.get(i);
-        assertEquals(expected.get(i).start(), filtered.correctOffset(token.start()));
+        assertEquals(expected.get(i).start(), filtered.correctStartOffset(token.start()));
         assertEquals(expected.get(i).end(), filtered.correctEndOffset(token.end()));
         assertEquals(expected.get(i).details(), token.details());
       }

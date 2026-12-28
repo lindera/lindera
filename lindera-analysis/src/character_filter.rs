@@ -39,15 +39,39 @@
 /// 2. Calculate the corresponding position in the original text
 /// 3. Return the original text position
 ///
-/// ```rust,no_run
+/// ```rust
 /// # use lindera_analysis::character_filter::{OffsetMapping, Transformation};
 /// # let mut mapping = OffsetMapping::new();
+/// # mapping.add_transformation(Transformation::new(0, 3, 0, 1));
+/// # mapping.add_transformation(Transformation::new(3, 6, 1, 2));
 /// # mapping.add_transformation(Transformation::new(6, 9, 2, 14));
 /// # let text = "10リットル";
-/// // For filtered position 2 ("リットル" start):
-/// // → finds transformation[2]: filtered_range(2-14) contains position 2
-/// // → returns original_start: 6 (start of "㍑")
-/// let original_pos = mapping.correct_offset(2, text.len()); // returns 6
+/// // "リットル" is the bytes 2 to 14 of the filtered text, and "㍑" the
+/// // bytes 6 to 9 of the original text.
+/// assert_eq!(mapping.correct_start_offset(2, text.len()), 6);
+/// assert_eq!(mapping.correct_end_offset(14, text.len()), 9);
+/// ```
+///
+/// Where a filter deleted characters, one position in the filtered text stands
+/// for two in the original text: the one before the deleted characters, where a
+/// token ends, and the one after them, where the next token starts. So the start
+/// and the end of a token are corrected by two methods:
+///
+/// ```rust
+/// # use lindera_analysis::character_filter::CharacterFilter;
+/// # use lindera_analysis::character_filter::regex::RegexCharacterFilter;
+/// # fn main() -> lindera_segmenter::LinderaResult<()> {
+/// let original = "<b>東京</b>都";
+/// let mut text = original.to_string();
+/// let mapping = RegexCharacterFilter::new("</?b>", "")?.apply(&mut text)?;
+/// assert_eq!(text, "東京都");
+///
+/// // The position 6 is the end of "東京" and the start of "都".
+/// let end = mapping.correct_end_offset(6, text.len());
+/// let start = mapping.correct_start_offset(6, text.len());
+/// assert_eq!(&original[end..start], "</b>");
+/// # Ok(())
+/// # }
 /// ```
 ///
 /// This ensures that tokenizer can provide accurate byte offsets relative to the original
@@ -136,6 +160,28 @@ impl Transformation {
             filtered_end,
         }
     }
+
+    /// Where a position inside the filtered range is in the original range.
+    ///
+    /// # Arguments
+    ///
+    /// * `offset` - Byte position in the filtered text, in the filtered range
+    ///   or at one of its ends.
+    ///
+    /// # Returns
+    ///
+    /// The position as far into the original range as `offset` is into the
+    /// filtered range, in proportion to their lengths. When one of the ranges
+    /// is empty, it is the start of the original range.
+    fn original_offset(&self, offset: usize) -> usize {
+        let original_len = self.original_end - self.original_start;
+        let filtered_len = self.filtered_end - self.filtered_start;
+        if original_len == 0 || filtered_len == 0 {
+            return self.original_start;
+        }
+        let ratio = (offset - self.filtered_start) as f64 / filtered_len as f64;
+        self.original_start + (ratio * original_len as f64).round() as usize
+    }
 }
 
 /// Offset mapping structure for tracking position changes during text filtering.
@@ -159,7 +205,8 @@ impl Transformation {
 /// # let mapping = OffsetMapping::new();
 /// # let filtered_pos = 0;
 /// # let text = String::new();
-/// let original_pos = mapping.correct_offset(filtered_pos, text.len());
+/// let original_start = mapping.correct_start_offset(filtered_pos, text.len());
+/// let original_end = mapping.correct_end_offset(filtered_pos, text.len());
 /// ```
 ///
 /// # Multi-Filter Support
@@ -181,8 +228,8 @@ pub struct OffsetMapping {
     /// transformation, i.e. `cumulative_diffs[i]` is the sum of diffs for
     /// `transformations[0..=i]`. Kept in sync with `transformations` by
     /// `add_transformation`/`with_transformations`/`compose`, and used by
-    /// `correct_offset` to answer in O(log n) instead of rescanning the
-    /// full transformation list.
+    /// the corrections to answer in O(log n) instead of rescanning the full
+    /// transformation list.
     cumulative_diffs: Vec<i64>,
 }
 
@@ -243,10 +290,71 @@ impl OffsetMapping {
         (filtered_len as i64 + diff) as usize
     }
 
-    /// Correct a position in filtered text to the corresponding position in original text.
+    /// Correct the start of a token in the filtered text to its position in
+    /// the original text.
     ///
-    /// This method maps a byte position in the filtered text back to the corresponding
-    /// byte position in the original text, accounting for all recorded transformations.
+    /// Where characters were deleted at `offset`, this is the position after
+    /// them, as the token starts after them. Everywhere else it is what
+    /// [`Self::correct_end_offset`] gives.
+    ///
+    /// # Arguments
+    ///
+    /// * `offset` - Byte position in the filtered text
+    /// * `text_len` - Length of the filtered text (used for boundary validation)
+    ///
+    /// # Returns
+    ///
+    /// The corresponding byte position in the original text.
+    ///
+    /// # Algorithm
+    ///
+    /// 1. Find the last transformation that starts at or before the offset
+    /// 2. If the offset is inside its filtered range, map it to the
+    ///    corresponding position in the original range
+    /// 3. If the offset is at the end of the range or after it, adjust by the
+    ///    cumulative difference up to that transformation
+    ///
+    /// # Example
+    ///
+    /// ```rust
+    /// # use lindera_analysis::character_filter::{OffsetMapping, Transformation};
+    /// // For "東京</b>都" → "東京都" with the deletion recorded
+    /// let mut mapping = OffsetMapping::new();
+    /// mapping.add_transformation(Transformation::new(6, 10, 6, 6));
+    ///
+    /// // Position 6 in "東京都" ("都" start) is after "</b>"
+    /// assert_eq!(mapping.correct_start_offset(6, 9), 10);
+    /// // As the end of "東京" it is before "</b>"
+    /// assert_eq!(mapping.correct_end_offset(6, 9), 6);
+    /// ```
+    pub fn correct_start_offset(&self, offset: usize, text_len: usize) -> usize {
+        // Boundary check: if offset is beyond text length, clamp to text length
+        let clamped_offset = offset.min(text_len);
+
+        // The transformations are ordered as in `correct_end_offset`. Of those
+        // at the offset, the last one is the one the token starts in or after.
+        let idx = self
+            .transformations
+            .partition_point(|t| t.filtered_start <= clamped_offset);
+        let Some(last) = idx.checked_sub(1) else {
+            return offset;
+        };
+
+        let transformation = &self.transformations[last];
+        if clamped_offset < transformation.filtered_end {
+            return transformation.original_offset(clamped_offset);
+        }
+
+        // Preserve an overshoot in the original text space.
+        (clamped_offset as i64 + self.cumulative_diffs[last]) as usize + (offset - clamped_offset)
+    }
+
+    /// Correct the end of a token in the filtered text to its position in the
+    /// original text.
+    ///
+    /// Where characters were deleted at `offset`, this is the position before
+    /// them, as the token ends before them. Everywhere else it is what
+    /// [`Self::correct_start_offset`] gives.
     ///
     /// # Arguments
     ///
@@ -266,17 +374,18 @@ impl OffsetMapping {
     ///
     /// # Example
     ///
-    /// ```rust,no_run
+    /// ```rust
     /// # use lindera_analysis::character_filter::{OffsetMapping, Transformation};
     /// // For "１０㍑" → "10リットル" with transformations recorded
     /// let mut mapping = OffsetMapping::new();
+    /// mapping.add_transformation(Transformation::new(0, 3, 0, 1));
+    /// mapping.add_transformation(Transformation::new(3, 6, 1, 2));
     /// mapping.add_transformation(Transformation::new(6, 9, 2, 14));
     ///
-    /// // Position 2 in "10リットル" ("リットル" start)
-    /// let original_pos = mapping.correct_offset(2, 14); // returns 6
-    /// // This maps to position 6 in "１０㍑" ("㍑" start)
+    /// // Position 14 in "10リットル" ("リットル" end) is the end of "㍑"
+    /// assert_eq!(mapping.correct_end_offset(14, 14), 9);
     /// ```
-    pub fn correct_offset(&self, offset: usize, text_len: usize) -> usize {
+    pub fn correct_end_offset(&self, offset: usize, text_len: usize) -> usize {
         if self.transformations.is_empty() {
             return offset;
         }
@@ -296,23 +405,7 @@ impl OffsetMapping {
 
         if let Some(transformation) = self.transformations.get(idx) {
             if clamped_offset >= transformation.filtered_start {
-                // Offset is within this transformation range
-                let filtered_offset = clamped_offset - transformation.filtered_start;
-                let original_len = transformation.original_end - transformation.original_start;
-                let filtered_len = transformation.filtered_end - transformation.filtered_start;
-
-                return if filtered_len == 0 {
-                    // Deletion case
-                    transformation.original_start
-                } else if original_len == 0 {
-                    // Insertion case
-                    transformation.original_start
-                } else {
-                    // Substitution case - proportionally map within the range
-                    let ratio = filtered_offset as f64 / filtered_len as f64;
-                    let original_offset = (ratio * original_len as f64).round() as usize;
-                    transformation.original_start + original_offset
-                };
+                return transformation.original_offset(clamped_offset);
             }
 
             // Offset is before this transformation: apply the cumulative
@@ -337,6 +430,55 @@ impl OffsetMapping {
         } else {
             corrected
         }
+    }
+
+    /// Correct the range of a token in the filtered text to its range in the
+    /// original text.
+    ///
+    /// The two ends are corrected by [`Self::correct_start_offset`] and
+    /// [`Self::correct_end_offset`]. An empty range where characters were
+    /// deleted would then end before it starts; it stays empty, at the start.
+    /// Such a range comes from a later filter that wrote many bytes for one:
+    /// a token of a few of them has no byte of the text that filter read.
+    ///
+    /// # Arguments
+    ///
+    /// * `start` - Start of the token in the filtered text (in bytes)
+    /// * `end` - End of the token in the filtered text (in bytes)
+    /// * `text_len` - Length of the filtered text (used for boundary validation)
+    ///
+    /// # Returns
+    ///
+    /// The start and the end in the original text (in bytes).
+    pub(crate) fn correct_range(
+        &self,
+        start: usize,
+        end: usize,
+        text_len: usize,
+    ) -> (usize, usize) {
+        let start = self.correct_start_offset(start, text_len);
+        (start, self.correct_end_offset(end, text_len).max(start))
+    }
+
+    /// Correct a position in filtered text to the corresponding position in original text.
+    ///
+    /// Where characters were deleted at `offset`, this is the position before
+    /// them, which is right for the end of a token only.
+    ///
+    /// # Arguments
+    ///
+    /// * `offset` - Byte position in the filtered text
+    /// * `text_len` - Length of the filtered text (used for boundary validation)
+    ///
+    /// # Returns
+    ///
+    /// The corresponding byte position in the original text.
+    #[deprecated(
+        since = "7.5.0",
+        note = "will be removed in v8.0.0; use `correct_start_offset` for the start of a token and `correct_end_offset` for its end"
+    )]
+    pub fn correct_offset(&self, offset: usize, text_len: usize) -> usize {
+        self.correct_end_offset(offset, text_len)
     }
 
     /// Compose this mapping with another mapping (for chaining filters)
@@ -531,8 +673,13 @@ mod tests {
         assert!(mapping.is_empty());
 
         // Empty mapping should not change offsets
-        assert_eq!(5, mapping.correct_offset(5, 10));
-        assert_eq!(0, mapping.correct_offset(0, 10));
+        for correct in [
+            OffsetMapping::correct_start_offset,
+            OffsetMapping::correct_end_offset,
+        ] {
+            assert_eq!(5, correct(&mapping, 5, 10));
+            assert_eq!(0, correct(&mapping, 0, 10));
+        }
     }
 
     #[test]
@@ -543,13 +690,18 @@ mod tests {
         assert!(!mapping.is_empty());
 
         // Test offset correction for shortening transformation (0-3) -> (0-1)
-        assert_eq!(0, mapping.correct_offset(0, 8)); // Start maps to start
-        assert_eq!(3, mapping.correct_offset(1, 8)); // End of filtered maps to end of original
-        assert_eq!(5, mapping.correct_offset(3, 8)); // After transformation, add diff
+        for correct in [
+            OffsetMapping::correct_start_offset,
+            OffsetMapping::correct_end_offset,
+        ] {
+            assert_eq!(0, correct(&mapping, 0, 8)); // Start maps to start
+            assert_eq!(3, correct(&mapping, 1, 8)); // End of filtered maps to end of original
+            assert_eq!(5, correct(&mapping, 3, 8)); // After transformation, add diff
+        }
     }
 
     #[test]
-    fn test_offset_mapping_correct_offset_multiple_transformations_boundaries() {
+    fn test_offset_mapping_multiple_transformations_boundaries() {
         // Locks in the binary-search rewrite's boundary conditions against
         // three transformations covering all four cases the linear scan
         // used to handle: inside a transformation, before a transformation
@@ -567,30 +719,136 @@ mod tests {
         // filtered text is longer than the last transformation's end
         let text_len = 12;
 
-        // Inside T0 (filtered_start and filtered_end boundaries)
-        assert_eq!(0, mapping.correct_offset(0, text_len));
-        assert_eq!(2, mapping.correct_offset(1, text_len));
+        for correct in [
+            OffsetMapping::correct_start_offset,
+            OffsetMapping::correct_end_offset,
+        ] {
+            // Inside T0 (filtered_start and filtered_end boundaries)
+            assert_eq!(0, correct(&mapping, 0, text_len));
+            assert_eq!(2, correct(&mapping, 1, text_len));
 
-        // Between T0 and T1 (before T1, cumulative diff of T0 only)
-        assert_eq!(3, mapping.correct_offset(2, text_len));
+            // Between T0 and T1 (before T1, cumulative diff of T0 only)
+            assert_eq!(3, correct(&mapping, 2, text_len));
 
-        // Inside T1 (filtered_start and filtered_end boundaries)
-        assert_eq!(4, mapping.correct_offset(3, text_len));
-        assert_eq!(5, mapping.correct_offset(6, text_len));
+            // Inside T1 (filtered_start and filtered_end boundaries)
+            assert_eq!(4, correct(&mapping, 3, text_len));
+            assert_eq!(5, correct(&mapping, 6, text_len));
 
-        // Between T1 and T2 (before T2, cumulative diff of T0+T1)
-        assert_eq!(6, mapping.correct_offset(7, text_len));
+            // Between T1 and T2 (before T2, cumulative diff of T0+T1)
+            assert_eq!(6, correct(&mapping, 7, text_len));
 
-        // Inside T2 (filtered_start and filtered_end boundaries)
-        assert_eq!(7, mapping.correct_offset(8, text_len));
-        assert_eq!(9, mapping.correct_offset(9, text_len));
+            // Inside T2 (filtered_start and filtered_end boundaries)
+            assert_eq!(7, correct(&mapping, 8, text_len));
+            assert_eq!(9, correct(&mapping, 9, text_len));
 
-        // After all transformations, within text_len (total cumulative diff = 0)
-        assert_eq!(10, mapping.correct_offset(10, text_len));
-        assert_eq!(12, mapping.correct_offset(12, text_len));
+            // After all transformations, within text_len (total cumulative diff = 0)
+            assert_eq!(10, correct(&mapping, 10, text_len));
+            assert_eq!(12, correct(&mapping, 12, text_len));
 
-        // Beyond text_len: clamped, then overshoot preserved
-        assert_eq!(15, mapping.correct_offset(15, text_len));
+            // Beyond text_len: clamped, then overshoot preserved
+            assert_eq!(15, correct(&mapping, 15, text_len));
+        }
+    }
+
+    /// Both corrections, for every offset of every sequence of up to five
+    /// pieces of a text: kept, deleted, made shorter or longer, or inserted.
+    /// The start of a token belongs to the piece of the byte after it, and the
+    /// end of a token to the piece of the byte before it.
+    #[test]
+    fn test_offset_mapping_corrects_each_end_by_the_piece_it_is_in() {
+        // The bytes in the original and in the filtered text. Two pieces of
+        // as many bytes are two that a filter does not record.
+        const PIECES: [(usize, usize); 6] = [(1, 1), (3, 3), (3, 0), (3, 1), (1, 4), (0, 2)];
+
+        let mut sequences: Vec<Vec<(usize, usize)>> = vec![vec![]];
+        let mut last = sequences.clone();
+        for _ in 0..5 {
+            last = last
+                .iter()
+                .flat_map(|sequence| PIECES.map(|piece| [sequence.as_slice(), &[piece]].concat()))
+                .collect();
+            sequences.extend_from_slice(&last);
+        }
+
+        let mut apart = 0;
+        for sequence in &sequences {
+            let mut mapping = OffsetMapping::new();
+            // Where each piece starts and ends, in both texts.
+            let mut pieces = Vec::new();
+            let (mut original, mut filtered) = (0, 0);
+            for &(original_len, filtered_len) in sequence {
+                let piece = Transformation::new(
+                    original,
+                    original + original_len,
+                    filtered,
+                    filtered + filtered_len,
+                );
+                (original, filtered) = (piece.original_end, piece.filtered_end);
+                if original_len != filtered_len {
+                    mapping.add_transformation(piece.clone());
+                }
+                pieces.push(piece);
+            }
+            assert_eq!(mapping.original_len(filtered), original, "{sequence:?}");
+
+            let mut previous = (0, 0);
+            for offset in 0..=filtered {
+                let start = pieces
+                    .iter()
+                    .find(|piece| (piece.filtered_start..piece.filtered_end).contains(&offset))
+                    .map_or(original, |piece| piece.original_offset(offset));
+                let end = pieces
+                    .iter()
+                    .find(|piece| (piece.filtered_start + 1..=piece.filtered_end).contains(&offset))
+                    .map_or(0, |piece| piece.original_offset(offset));
+                let corrected = (
+                    mapping.correct_start_offset(offset, filtered),
+                    mapping.correct_end_offset(offset, filtered),
+                );
+                assert_eq!(corrected, (start, end), "{offset} of {sequence:?}");
+
+                // Neither decreases, and they differ at a deletion alone.
+                assert!(corrected.0 >= previous.0 && corrected.1 >= previous.1);
+                previous = corrected;
+                let deleted = mapping
+                    .transformations
+                    .iter()
+                    .any(|t| t.filtered_start == offset && t.filtered_end == offset);
+                assert_eq!(start > end, deleted, "{offset} of {sequence:?}");
+                apart += usize::from(deleted);
+
+                // A range is never turned around, also when it is empty.
+                for from in 0..=offset {
+                    let range = mapping.correct_range(from, offset, filtered);
+                    assert!(range.0 <= range.1, "{from}..{offset} of {sequence:?}");
+                    if from < offset {
+                        assert_eq!(
+                            range,
+                            (mapping.correct_start_offset(from, filtered), end),
+                            "{from}..{offset} of {sequence:?}"
+                        );
+                    }
+                }
+            }
+        }
+        assert!(apart > 1000, "{apart}");
+    }
+
+    /// The deprecated method is the correction of an end, as it was before the
+    /// two were told apart (#1722).
+    #[test]
+    #[allow(deprecated)]
+    fn test_offset_mapping_deprecated_correct_offset() {
+        let mut mapping = OffsetMapping::new();
+        mapping.add_transformation(Transformation::new(0, 3, 0, 0));
+        mapping.add_transformation(Transformation::new(9, 13, 6, 6));
+        for (offset, corrected) in [(0, 0), (3, 6), (6, 9), (7, 14), (9, 16), (11, 18)] {
+            assert_eq!(mapping.correct_offset(offset, 9), corrected);
+            assert_eq!(mapping.correct_end_offset(offset, 9), corrected);
+        }
+        assert_eq!(mapping.correct_start_offset(0, 9), 3);
+        assert_eq!(mapping.correct_start_offset(6, 9), 13);
+        assert_eq!(mapping.correct_start_offset(11, 9), 18);
     }
 
     #[test]

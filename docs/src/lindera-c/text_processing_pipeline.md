@@ -332,8 +332,8 @@ static LinderaStatus apply_alone(const Filters *filters, const char *text, Linde
     for (i = 0; status == LINDERA_STATUS_OK && i < tokens.len; i++) {
         const LinderaToken *token = &tokens.tokens[i];
 
-        print_token(token, text, lindera_filtered_text_correct_offset(filtered, token->byte_start),
-                    lindera_filtered_text_correct_offset(filtered, token->byte_end));
+        print_token(token, text, lindera_filtered_text_correct_start_offset(filtered, token->byte_start),
+                    lindera_filtered_text_correct_end_offset(filtered, token->byte_end));
     }
 
     lindera_result_free(kept);
@@ -445,7 +445,7 @@ The filters in a tokenizer:
 読む	24-30	読ん
 ```
 
-The offsets of the tokens are those of the filtered text, where `㍿` has become `株式会社`. `lindera_filtered_text_correct_offset` gives the offset in the text before the filter. Correct the offsets after the token filters, and, with several character filters, by the text of the last one first.
+The offsets of the tokens are those of the filtered text, where `㍿` has become `株式会社`. `lindera_filtered_text_correct_start_offset` and `lindera_filtered_text_correct_end_offset` give the offsets in the text before the filter. Correct the offsets after the token filters, and, with several character filters, by the text of the last one first.
 
 `lindera_tokenizer_builder_append_character_filter_instance` and `lindera_tokenizer_builder_append_token_filter_instance` append the objects to a builder, next to filters given by their names. The tokenizer applies all of them in the order they were appended and corrects the offsets, so it gives the same tokens.
 

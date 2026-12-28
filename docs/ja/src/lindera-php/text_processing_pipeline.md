@@ -225,8 +225,8 @@ $tokens = $baseForm->apply($tokens, $dictionary);
 $tokens = $stopTags->apply($tokens, $dictionary);
 
 foreach ($tokens as $token) {
-    $start = $filtered->correctOffset($token->byte_start);
-    $end = $filtered->correctOffset($token->byte_end);
+    $start = $filtered->correctStartOffset($token->byte_start);
+    $end = $filtered->correctEndOffset($token->byte_end);
     echo "{$token->surface}\t{$start}-{$end}\t", substr($text, $start, $end - $start), "\n";
 }
 ```
@@ -238,7 +238,7 @@ foreach ($tokens as $token) {
 読む	24-30	読ん
 ```
 
-トークンの位置は `$filtered->text` での位置です。`㍿` が `株式会社` に変わっているので、`correctOffset` で、フィルタを適用する前のテキストでの位置に直します。位置は、トークンフィルタを適用した後に直してください。文字フィルタが複数あるときは、最後に適用したものから順に直します。
+トークンの位置は `$filtered->text` での位置です。`㍿` が `株式会社` に変わっているので、`correctStartOffset` と `correctEndOffset` で、フィルタを適用する前のテキストでの位置に直します。位置は、トークンフィルタを適用した後に直してください。文字フィルタが複数あるときは、最後に適用したものから順に直します。
 
 同じオブジェクトは、名前で指定するフィルタと並べて `TokenizerBuilder` に追加できます。トークナイザーは追加した順にフィルタを適用し、位置も直すので、上と同じトークンが、元のテキストでの位置で得られます：
 

@@ -46,7 +46,7 @@ lindera-analysis/src/
 
 A trait for filters that preprocess text before segmentation. Each implementation provides a `name()` and an `apply(&self, text: &mut String) -> LinderaResult<OffsetMapping>` method that rewrites `text` in place and returns an `OffsetMapping` describing every transformation it performed.
 
-The `OffsetMapping` (built from a list of `Transformation` records) lets the `Tokenizer` translate token byte offsets computed against the filtered text back to byte offsets in the original input, even after multiple filters have run in sequence. `BoxCharacterFilter` wraps any `CharacterFilter` implementation as a boxed, cloneable trait object, and `CharacterFilterLoader` builds one from a `kind` string plus a `serde_json::Value` of arguments (used both by YAML configuration loading and by CLI flag parsing).
+The `OffsetMapping` (built from a list of `Transformation` records) lets the `Tokenizer` translate token byte offsets computed against the filtered text back to byte offsets in the original input, even after multiple filters have run in sequence. The start and the end of a token are translated by a method each (`correct_start_offset`, `correct_end_offset`), because a token starts after the characters a filter deleted and ends before them. `BoxCharacterFilter` wraps any `CharacterFilter` implementation as a boxed, cloneable trait object, and `CharacterFilterLoader` builds one from a `kind` string plus a `serde_json::Value` of arguments (used both by YAML configuration loading and by CLI flag parsing).
 
 ### TokenFilter
 

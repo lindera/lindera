@@ -150,9 +150,9 @@ describe("The shared cases of the filters", () => {
       }
 
       for (const token of tokens) {
-        for (const { correctOffset } of applied) {
-          token.byteStart = correctOffset(token.byteStart);
-          token.byteEnd = correctOffset(token.byteEnd);
+        for (const { correctStartOffset, correctEndOffset } of applied) {
+          token.byteStart = correctStartOffset(token.byteStart);
+          token.byteEnd = correctEndOffset(token.byteEnd);
         }
       }
       assert.deepStrictEqual(tokens, expected(testCase));
@@ -267,32 +267,52 @@ describe("A filtered text", () => {
       [1000, 9],
       [4294967295, 9],
     ]) {
-      assert.strictEqual(filtered.correctOffset(offset), corrected);
+      assert.strictEqual(filtered.correctStartOffset(offset), corrected);
+      assert.strictEqual(filtered.correctEndOffset(offset), corrected);
+    }
+  });
+
+  it("has deleted text before a start and after an end", () => {
+    const args = { pattern: "</?b>", replacement: "" };
+    const filtered = new CharacterFilter("regex", args).apply("<b>東京</b>都");
+    assert.strictEqual(filtered.text, "東京都");
+    // The start and the end of the text, and the end of 東京, the start of 都.
+    for (const [offset, start, end] of [
+      [0, 3, 0],
+      [6, 13, 9],
+      [9, 16, 16],
+    ]) {
+      assert.strictEqual(filtered.correctStartOffset(offset), start);
+      assert.strictEqual(filtered.correctEndOffset(offset), end);
     }
   });
 
   it("corrects nothing where the filter changed nothing", () => {
     for (const text of ["の本", ""]) {
-      const { text: same, correctOffset } = nfkc.apply(text);
+      const { text: same, ...corrections } = nfkc.apply(text);
       const length = Buffer.byteLength(text);
       assert.strictEqual(same, text);
-      for (let offset = 0; offset <= length; offset += 1) {
-        assert.strictEqual(correctOffset(offset), offset);
+      for (const correct of Object.values(corrections)) {
+        for (let offset = 0; offset <= length; offset += 1) {
+          assert.strictEqual(correct(offset), offset);
+        }
+        assert.strictEqual(correct(length + 1), length);
       }
-      assert.strictEqual(correctOffset(length + 1), length);
     }
   });
 
   it("refuses what is not an offset", () => {
-    const { correctOffset } = nfkc.apply("㍿");
-    for (const offset of [-1, 1.5, NaN, 4294967296]) {
-      assert.throws(() => correctOffset(offset), {
-        code: "InvalidArg",
-        message: /^offset must be an integer between 0 and 4294967295/,
-      });
-    }
-    for (const offset of ["1", null, undefined]) {
-      assert.throws(() => correctOffset(offset), { code: "NumberExpected" });
+    const { correctStartOffset, correctEndOffset } = nfkc.apply("㍿");
+    for (const correct of [correctStartOffset, correctEndOffset]) {
+      for (const offset of [-1, 1.5, NaN, 4294967296]) {
+        assert.throws(() => correct(offset), {
+          code: "InvalidArg",
+          message: /^offset must be an integer between 0 and 4294967295/,
+        });
+      }
+      for (const offset of ["1", null, undefined]) {
+        assert.throws(() => correct(offset), { code: "NumberExpected" });
+      }
     }
   });
 
@@ -302,11 +322,15 @@ describe("A filtered text", () => {
     const first = nfkc.apply("㍿の本");
     const second = nfkc.apply("の㍿");
     assert.strictEqual(Object.getPrototypeOf(first), Object.prototype);
-    assert.deepStrictEqual(Object.keys(first), ["text", "correctOffset"]);
-    assert.strictEqual(first.correctOffset(15), 6);
-    assert.strictEqual(second.correctOffset(15), 6);
-    assert.strictEqual(first.correctOffset(3), 1);
-    assert.strictEqual(second.correctOffset(3), 3);
+    const functions = ["correctStartOffset", "correctEndOffset"];
+    assert.deepStrictEqual(Object.keys(first), ["text", ...functions]);
+    for (const name of functions) {
+      assert.strictEqual(first[name].name, `bound ${name}`);
+      assert.strictEqual(first[name](15), 6);
+      assert.strictEqual(second[name](15), 6);
+      assert.strictEqual(first[name](3), 1);
+      assert.strictEqual(second[name](3), 3);
+    }
   });
 
   it("refuses a text that is not a string", () => {
@@ -681,7 +705,7 @@ describe("Filters in a worker", withIpadic, () => {
         .tokenize(results[0].text);
       const filtered = lowercase.apply(tokens, dictionary);
       parentPort.postMessage([
-        results.map((result) => result.correctOffset(12)),
+        results.map((result) => result.correctEndOffset(12)),
         filtered[filtered.length - 1].surface,
       ]);
     `;

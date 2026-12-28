@@ -121,7 +121,7 @@ public class FiltersTests
             (int start, int end) = (t.Start, t.End);
             foreach (FilteredText filtered in texts)
             {
-                (start, end) = (filtered.CorrectOffset(start), filtered.CorrectEndOffset(end));
+                (start, end) = (filtered.CorrectStartOffset(start), filtered.CorrectEndOffset(end));
             }
             return Described(new Token(t.Surface, start, end, t.Position)
             {
@@ -318,25 +318,24 @@ public class FiltersTests
             // The ends of 株式会社, which replaced ㍿, and the offsets inside
             // it: a start is the start of ㍿, and an end its end.
             (0, 0, 0), (1, 0, 1), (3, 0, 1), (4, 1, 1),
-            // の, and L: its end is that of リンデラ and not that of the
-            // comma after it.
-            (5, 2, 2), (6, 6, 6),
-            // 笑, after the comma, which was removed, for the two units of
-            // 😀; and 本.
+            // の; then the end of L, which is that of リンデラ, before the
+            // comma, which was removed, and the start of 笑, after it.
+            (5, 2, 2), (6, 7, 6),
+            // The end of 笑, for the two units of 😀; and that of 本.
             (7, 9, 9), (8, 10, 10),
             // Outside of the text.
             (-1, 0, 0), (9, 10, 10), (int.MaxValue, 10, 10), (int.MinValue, 0, 0),
         })
         {
-            Assert.True((start, end) == (filtered.CorrectOffset(offset), filtered.CorrectEndOffset(offset)),
-                $"{offset} is corrected to {filtered.CorrectOffset(offset)} and {filtered.CorrectEndOffset(offset)}, want {start} and {end}");
+            Assert.True((start, end) == (filtered.CorrectStartOffset(offset), filtered.CorrectEndOffset(offset)),
+                $"{offset} is corrected to {filtered.CorrectStartOffset(offset)} and {filtered.CorrectEndOffset(offset)}, want {start} and {end}");
         }
 
         using var same = new CharacterFilter("mapping", """{"mapping": {"a": "b"}}""");
         FilteredText unchanged = same.Apply("banana");
         Assert.Equal("bbnbnb", unchanged.Text);
-        Assert.Equal((4, 6, 0), (unchanged.CorrectOffset(4), unchanged.CorrectEndOffset(7), unchanged.CorrectOffset(-1)));
-        Assert.Equal(("", 0, 0), (same.Apply("").Text, same.Apply("").CorrectOffset(3), same.Apply("").CorrectEndOffset(3)));
+        Assert.Equal((4, 6, 0), (unchanged.CorrectStartOffset(4), unchanged.CorrectEndOffset(7), unchanged.CorrectStartOffset(-1)));
+        Assert.Equal(("", 0, 0), (same.Apply("").Text, same.Apply("").CorrectStartOffset(3), same.Apply("").CorrectEndOffset(3)));
         Assert.Equal("text", Assert.Throws<ArgumentException>(() => same.Apply("\uD800")).ParamName);
         Assert.Throws<ArgumentNullException>(() => same.Apply(null!));
     }
@@ -365,7 +364,7 @@ public class FiltersTests
         using Tokenizer tokenizer = builder.Build();
         Assert.Equal(
             tokenizer.Tokenize(text).Select(t => (t.Surface, t.Start, t.End)),
-            plain.Tokenize(filtered.Text).Select(t => (t.Surface, filtered.CorrectOffset(t.Start), filtered.CorrectEndOffset(t.End))));
+            plain.Tokenize(filtered.Text).Select(t => (t.Surface, filtered.CorrectStartOffset(t.Start), filtered.CorrectEndOffset(t.End))));
     }
 
     // ── Token filters ───────────────────────────────────────────────────────
@@ -641,7 +640,7 @@ public class FiltersTests
                 try
                 {
                     FilteredText filtered = normalize.Apply("㍿");
-                    if (filtered.Text != "株式会社" || filtered.CorrectOffset(4) != 1
+                    if (filtered.Text != "株式会社" || filtered.CorrectStartOffset(4) != 1
                         || string.Join('/', baseForm.Apply(tokens, dictionary)) != expected)
                     {
                         break;

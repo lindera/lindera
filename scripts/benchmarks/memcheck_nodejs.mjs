@@ -82,7 +82,7 @@ const normalize = new lindera.CharacterFilter("unicode_normalize", {
 });
 const lowercase = new lindera.TokenFilter("lowercase");
 const filtered = normalize.apply(LINE);
-if (filtered.correctOffset(12) !== 3) {
+if (filtered.correctEndOffset(12) !== 3) {
   console.error("FAIL: the filter changed nothing; nothing was measured");
   process.exit(1);
 }

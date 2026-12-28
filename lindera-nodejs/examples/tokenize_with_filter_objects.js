@@ -31,8 +31,8 @@ function main() {
   const original = Buffer.from(text);
   console.log("\none by one:");
   for (const token of tokens) {
-    const start = filtered.correctOffset(token.byteStart);
-    const end = filtered.correctOffset(token.byteEnd);
+    const start = filtered.correctStartOffset(token.byteStart);
+    const end = filtered.correctEndOffset(token.byteEnd);
     const range = original.subarray(start, end);
     console.log(`${token.surface}\t${start}-${end}\t${range}`);
   }

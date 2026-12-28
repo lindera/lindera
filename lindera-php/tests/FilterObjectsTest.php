@@ -150,8 +150,8 @@ class FilterObjectsTest extends TestCase
         $result = self::arrays($tokens);
         foreach ($result as &$token) {
             foreach (array_reverse($applied) as $filtered) {
-                $token['byte_start'] = $filtered->correctOffset($token['byte_start']);
-                $token['byte_end'] = $filtered->correctOffset($token['byte_end']);
+                $token['byte_start'] = $filtered->correctStartOffset($token['byte_start']);
+                $token['byte_end'] = $filtered->correctEndOffset($token['byte_end']);
             }
         }
         unset($token);
@@ -286,8 +286,21 @@ class FilterObjectsTest extends TestCase
         $this->assertInstanceOf(FilteredText::class, $filtered);
         $this->assertSame('株式会社の本', $filtered->text);
         // The replacement of 12 bytes, の, 本, and offsets past the end.
-        $this->assertSame([0, 3, 6, 9, 9], array_map($filtered->correctOffset(...), [0, 12, 15, 18, 1000]));
+        foreach ([$filtered->correctStartOffset(...), $filtered->correctEndOffset(...)] as $correct) {
+            $this->assertSame([0, 3, 6, 9, 9], array_map($correct, [0, 12, 15, 18, 1000]));
+        }
         $this->assertSame("FilteredText(text='株式会社の本')", (string) $filtered);
+    }
+
+    public function testDeletedTextIsBeforeAStartAndAfterAnEnd(): void
+    {
+        $filtered = (new CharacterFilter('regex', ['pattern' => '</?b>', 'replacement' => '']))->apply('<b>東京</b>都');
+
+        $this->assertSame('東京都', $filtered->text);
+        // The start and the end of the text, and the end of 東京, the start of
+        // 都.
+        $this->assertSame([3, 13, 16], array_map($filtered->correctStartOffset(...), [0, 6, 9]));
+        $this->assertSame([0, 9, 16], array_map($filtered->correctEndOffset(...), [0, 6, 9]));
     }
 
     public function testWhatIsNotAnOffsetOrATextIsRefused(): void
@@ -295,7 +308,8 @@ class FilterObjectsTest extends TestCase
         $normalize = new CharacterFilter('unicode_normalize', ['kind' => 'nfkc']);
         $filtered = $normalize->apply('㍿');
         foreach (['0', 1.5, null] as $offset) {
-            $this->assertSame(TypeError::class, self::thrown(static fn() => $filtered->correctOffset($offset))::class);
+            $this->assertSame(TypeError::class, self::thrown(static fn() => $filtered->correctStartOffset($offset))::class);
+            $this->assertSame(TypeError::class, self::thrown(static fn() => $filtered->correctEndOffset($offset))::class);
         }
         // The last one is not UTF-8.
         foreach ([null, 1, ['a'], "\xff"] as $text) {

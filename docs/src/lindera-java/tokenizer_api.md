@@ -146,7 +146,7 @@ What a character filter made of a text. It is a Java value: there is nothing to 
 | Member | What it is |
 | --- | --- |
 | `text()` | The filtered text |
-| `correctOffset(int offset)` | Where an offset of `text()` is in the text before the filter, for the start of a token. Both are indexes of a Java string, as `start()` and `end()` of a token are. A negative offset is taken as 0, and one past the end as the end |
+| `correctStartOffset(int offset)` | Where the start of a token of `text()` is in the text before the filter. Both are indexes of a Java string, as `start()` of a token is. A negative offset is taken as 0, and one past the end as the end |
 | `correctEndOffset(int offset)` | The same for the end of a token |
 
 ```java
@@ -156,7 +156,7 @@ int end = "株式会社".length();
 System.out.println(filtered.text() + " " + end + " " + filtered.correctEndOffset(end));
 ```
 
-This prints `株式会社の本 4 1`: `株式会社` is the first four characters of the filtered text, and `㍿` the first character of the text before it. The two methods differ only for an offset between the characters the filter wrote for one character. For the offset 2, inside `株式会社`, `correctOffset` gives 0, the start of `㍿`, and `correctEndOffset` 1, its end.
+This prints `株式会社の本 4 1`: `株式会社` is the first four characters of the filtered text, and `㍿` the first character of the text before it. The two methods differ in two cases. For an offset between the characters the filter wrote for one character, such as 2, inside `株式会社`, `correctStartOffset` gives 0, the start of `㍿`, and `correctEndOffset` 1, its end. Where the filter deleted characters, `correctStartOffset` gives the offset after these, and `correctEndOffset` the one before them: see [The start and the end of a token](../concepts/filters_in_each_language.md#the-start-and-the-end-of-a-token).
 
 ## TokenFilter
 

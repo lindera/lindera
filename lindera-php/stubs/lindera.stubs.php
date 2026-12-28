@@ -87,7 +87,9 @@ class FilteredText implements \Stringable
 
     public function __toString(): string {}
 
-    public function correctOffset(int $offset): int {}
+    public function correctEndOffset(int $offset): int {}
+
+    public function correctStartOffset(int $offset): int {}
 }
 
 class Metadata implements \Stringable

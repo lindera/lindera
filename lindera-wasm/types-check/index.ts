@@ -174,9 +174,10 @@ export function checkFilterObjects(
   const lowercase = new TokenFilter("lowercase");
   const depend = new TokenFilter("japanese_dependency", { model });
   const filtered: FilteredText = normalize.apply("㍿");
-  const { text, correctOffset } = filtered;
-  const offset: number = correctOffset(text.length);
-  void offset;
+  const { text, correctStartOffset, correctEndOffset } = filtered;
+  const start: number = correctStartOffset(0);
+  const end: number = correctEndOffset(text.length);
+  void [start, end];
 
   // The tokens of a tokenizer, or objects with fewer properties.
   const tokens: Array<Token> = new Tokenizer(dictionary).tokenize(text);

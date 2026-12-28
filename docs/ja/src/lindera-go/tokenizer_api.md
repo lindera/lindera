@@ -424,7 +424,8 @@ for i, tokens := range batch {
 | フィールド・メソッド | 型 | 内容 |
 | --- | --- | --- |
 | `Text` | `string` | フィルタを適用したテキスト |
-| `CorrectOffset(offset int)` | `int` | `Text` での位置が、フィルタを適用する前のテキストのどこに当たるか。どちらも、トークンの `ByteStart` と `ByteEnd` と同じくバイト単位。負の位置は 0、末尾より後ろの位置は末尾として扱う |
+| `CorrectStartOffset(offset int)` | `int` | `Text` でのトークンの始まりが、フィルタを適用する前のテキストのどこに当たるか。どちらも、トークンの `ByteStart` と同じくバイト単位。負の位置は 0、末尾より後ろの位置は末尾として扱う |
+| `CorrectEndOffset(offset int)` | `int` | 同じことを、トークンの終わりを直すときに使う。2 つの結果が違うのは、フィルタが文字を消したところ（[トークンの始まりと終わり](../concepts/filters_in_each_language.md#トークンの始まりと終わり)を参照） |
 
 ```go
 filtered, err := normalize.Apply("㍿の本")
@@ -433,7 +434,7 @@ if err != nil {
 }
 // The end of 株式会社, and that of ㍿.
 end := len("株式会社")
-fmt.Println(filtered.Text, end, filtered.CorrectOffset(end))
+fmt.Println(filtered.Text, end, filtered.CorrectEndOffset(end))
 ```
 
 これは `株式会社の本 12 3` を出力します。`株式会社` は適用した後のテキストの 0〜12 バイト、`㍿` は適用する前のテキストの 0〜3 バイトです。

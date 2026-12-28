@@ -396,8 +396,8 @@ tokens = stopTags.apply(tokens, dictionary);
 
 const original = new TextEncoder().encode(text);
 for (const token of tokens) {
-    const start = filtered.correctOffset(token.byteStart);
-    const end = filtered.correctOffset(token.byteEnd);
+    const start = filtered.correctStartOffset(token.byteStart);
+    const end = filtered.correctEndOffset(token.byteEnd);
     const range = new TextDecoder().decode(original.subarray(start, end));
     console.log(`${token.surface}\t${start}-${end}\t${range}`);
 }
@@ -410,7 +410,7 @@ for (const token of tokens) {
 読む	24-30	読ん
 ```
 
-`correctOffset` gives the offset in the text before the filter: the offsets of the tokens are those of `filtered.text`, where `㍿` has become `株式会社`. Correct them after the token filters, and, with several character filters, by the last one first.
+`correctStartOffset` and `correctEndOffset` give the offsets in the text before the filter: the offsets of the tokens are those of `filtered.text`, where `㍿` has become `株式会社`. Correct them after the token filters, and, with several character filters, by the last one first.
 
 The same objects go into a `TokenizerBuilder`, next to filters given by their names. The tokenizer applies them in that order and corrects the offsets, so it gives the tokens above, with the offsets of the original text:
 
@@ -447,10 +447,10 @@ Applies the filter to a text and returns a [`FilteredText`](#filteredtext).
 import { CharacterFilter } from 'lindera-wasm';
 
 const normalize = new CharacterFilter("unicode_normalize", { kind: "nfkc" });
-const { text, correctOffset } = normalize.apply("㍿の本");
+const { text, correctEndOffset } = normalize.apply("㍿の本");
 console.log(text);
 // 株式会社の本
-console.log(correctOffset(12));
+console.log(correctEndOffset(12));
 // 3
 ```
 
@@ -461,13 +461,16 @@ What a character filter made of a text. It is a plain object, as a [`Token`](#to
 | Property | Type | Description |
 | --- | --- | --- |
 | `text` | `string` | The filtered text |
-| `correctOffset` | `(offset: number) => number` | Where an offset of the filtered text is in the text before the filter |
+| `correctStartOffset` | `(offset: number) => number` | Where the start of a token of the filtered text is in the text before the filter |
+| `correctEndOffset` | `(offset: number) => number` | Where the end of a token of the filtered text is in the text before the filter |
 
-Both offsets are in bytes of UTF-8, as `byteStart` and `byteEnd` of a `Token` are. An offset past the end is taken as the end; one that is not an integer of 0 or more throws an error string. `correctOffset` is a function that needs no `this`, so it can be taken out of the object, as above.
+The offsets are in bytes of UTF-8, as `byteStart` and `byteEnd` of a `Token` are. An offset past the end is taken as the end; one that is not an integer of 0 or more throws an error string. The two functions need no `this`, so they can be taken out of the object, as above.
 
-In the example above, `株式会社` takes the bytes 0 to 12 of the filtered text and `㍿` the bytes 0 to 3 of the text before it, so the offset 12 is corrected to 3.
+In the example above, `株式会社` takes the bytes 0 to 12 of the filtered text and `㍿` the bytes 0 to 3 of the text before it, so the end 12 is corrected to 3.
 
-`JSON.stringify` keeps only `text`, and `structuredClone` throws, because `correctOffset` is a function. Correct the offsets of the tokens before they are sent to another thread.
+The two functions differ where the filter deleted characters: a token starts after these and ends before them. See [The start and the end of a token](../concepts/filters_in_each_language.md#the-start-and-the-end-of-a-token).
+
+`JSON.stringify` keeps only `text`, and `structuredClone` throws, because the other two properties are functions. Correct the offsets of the tokens before they are sent to another thread.
 
 ## TokenFilter
 

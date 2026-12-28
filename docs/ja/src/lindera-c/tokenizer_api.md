@@ -403,8 +403,10 @@ void lindera_character_filter_free(LinderaCharacterFilter *filter);
 
 ```c
 LinderaStr lindera_filtered_text_text(const LinderaFilteredText *filtered_text);
-size_t lindera_filtered_text_correct_offset(const LinderaFilteredText *filtered_text,
-                                            size_t offset);
+size_t lindera_filtered_text_correct_start_offset(const LinderaFilteredText *filtered_text,
+                                                  size_t offset);
+size_t lindera_filtered_text_correct_end_offset(const LinderaFilteredText *filtered_text,
+                                                size_t offset);
 LinderaOffsetCorrections
 lindera_filtered_text_corrections(const LinderaFilteredText *filtered_text);
 LinderaStatus
@@ -417,7 +419,8 @@ void lindera_filtered_text_free(LinderaFilteredText *filtered_text);
 | 関数 | 戻り値 |
 | --- | --- |
 | `lindera_filtered_text_text` | フィルタを適用したテキスト。オブジェクトを解放するまで有効。`NULL` には文字列なし（`ptr` が `NULL`） |
-| `lindera_filtered_text_correct_offset` | フィルタを適用した後のテキストでの位置が、適用する前のテキストのどこに当たるか。どちらも、トークンの `byte_start` と `byte_end` と同じくバイト単位。末尾より後ろの位置は、末尾として扱う。`NULL` には 0 |
+| `lindera_filtered_text_correct_start_offset` | フィルタを適用した後のテキストでのトークンの始まりが、適用する前のテキストのどこに当たるか。どちらも、トークンの `byte_start` と同じくバイト単位。末尾より後ろの位置は、末尾として扱う。`NULL` には 0 |
+| `lindera_filtered_text_correct_end_offset` | 同じことを、トークンの終わりを直すときに使う。2 つの結果が違うのは、フィルタが文字を消したところ（[トークンの始まりと終わり](../concepts/filters_in_each_language.md#トークンの始まりと終わり)を参照） |
 | `lindera_filtered_text_corrections` | 同じ対応を表にしたもの（下で説明）。オブジェクトを解放するまで有効。`NULL` には要素なし |
 | `lindera_filtered_text_corrections_utf16` | 状態。`out` に、UTF-16 のコード単位の表（下で説明）を書き込む。オブジェクトを解放するまで有効 |
 
@@ -432,10 +435,10 @@ lindera_character_filter_new((const uint8_t *)kind, strlen(kind), (const uint8_t
                              &normalize, &error);
 lindera_character_filter_apply(normalize, (const uint8_t *)text, strlen(text), &filtered, &error);
 /* lindera_filtered_text_text(filtered) は 株式会社の本、
- * lindera_filtered_text_correct_offset(filtered, 12) は 3 */
+ * lindera_filtered_text_correct_end_offset(filtered, 12) は 3 */
 ```
 
-`株式会社` は適用した後のテキストの 0〜12 バイト、`㍿` は適用する前のテキストの 0〜3 バイトなので、位置 12 は 3 に直ります。
+`株式会社` は適用した後のテキストの 0〜12 バイト、`㍿` は適用する前のテキストの 0〜3 バイトなので、終わりの位置 12 は 3 に直ります。
 
 表は、ほかの言語のバインディングのように、結果のテキストをライブラリの外にコピーし、位置をライブラリなしで直すプログラムのためのものです。`LinderaOffsetCorrections` は、要素の配列（`corrections`）と要素の数（`len`）を持ちます。
 
@@ -443,11 +446,11 @@ lindera_character_filter_apply(normalize, (const uint8_t *)text, strlen(text), &
 | --- | --- | --- |
 | `offset` | `size_t` | フィルタを適用した後のテキストの、どの位置からこの要素を使うか |
 | `start` | `size_t` | そこからトークンが始まるときに、適用する前のテキストで当たる位置 |
-| `end` | `size_t` | そこでトークンが終わるときに、適用する前のテキストで当たる位置。バイト単位では、いつも `start` と同じ。UTF-16 では、`start` より大きいことがある |
+| `end` | `size_t` | そこでトークンが終わるときに、適用する前のテキストで当たる位置。フィルタが文字を消したところでは、`start` より小さい。UTF-16 では、`start` より大きいこともある |
 
-ある位置には、`offset` がその位置以下の要素のうち、最後のものを使います。直した位置は、`start` に、位置と `offset` の差を足したものです。末尾より後ろの位置は、先に末尾に置き換えてください。
+ある位置には、`offset` がその位置以下の要素のうち、最後のものを使います。直した位置は、トークンの始まりなら `start` に、終わりなら `end` に、位置と `offset` の差を足したものです。末尾より後ろの位置は、先に末尾に置き換えてください。
 
-`lindera_filtered_text_corrections_utf16` は、文字列を UTF-16 で数えるプログラムのための表を渡します。`original` は、フィルタを適用する前のテキストです。オブジェクトはこのテキストを持っていないので、渡す必要があります。UTF-16 では文字の途中を指せません。そのため、フィルタが 1 文字を複数の文字に置き換えたところでは、その文字の間から始まるトークンの始まりを元の文字の始まりに（`start`）、終わりを元の文字の終わりに（`end` に差を足したもの）動かします。
+`lindera_filtered_text_corrections_utf16` は、文字列を UTF-16 で数えるプログラムのための表を渡します。`original` は、フィルタを適用する前のテキストです。オブジェクトはこのテキストを持っていないので、渡す必要があります。UTF-16 では文字の途中を指せません。そのため、フィルタが 1 文字を複数の文字に置き換えたところでは、その文字の間から始まるトークンの始まりを元の文字の始まりに、終わりを元の文字の終わりに動かします。
 
 ## LinderaTokenFilter
 

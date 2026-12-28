@@ -33,8 +33,8 @@ def main():
     original = text.encode()
     print("\none by one:")
     for token in tokens:
-        start = filtered.correct_offset(token.byte_start)
-        end = filtered.correct_offset(token.byte_end)
+        start = filtered.correct_start_offset(token.byte_start)
+        end = filtered.correct_end_offset(token.byte_end)
         print(f"{token.surface}\t{start}-{end}\t{original[start:end].decode()}")
 
     # Put the same filters together in a tokenizer, which corrects the offsets

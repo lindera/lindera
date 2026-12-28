@@ -98,9 +98,9 @@ const normalize = new CharacterFilter("unicode_normalize", { kind: "nfkc" });
 const stopTags = new TokenFilter("japanese_stop_tags", { tags: ["助詞,係助詞"] });
 
 // One by one
-const { text, correctOffset } = normalize.apply("㍿は本を読んだ。");
+const { text, correctEndOffset } = normalize.apply("㍿は本を読んだ。");
 const tokens = stopTags.apply(new Tokenizer(dict).tokenize(text), dict);
-console.log(correctOffset(tokens[0].byteEnd)); // 3: the end of ㍿ in the text before the filter
+console.log(correctEndOffset(tokens[0].byteEnd)); // 3: the end of ㍿ in the text before the filter
 
 // In a tokenizer
 const tokenizer = new TokenizerBuilder()

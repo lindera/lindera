@@ -162,7 +162,7 @@ tokens = stopTags.Apply(tokens, dictionary);
 // The offsets of the tokens are those of the filtered text.
 foreach (Token token in tokens)
 {
-    int start = filtered.CorrectOffset(token.Start);
+    int start = filtered.CorrectStartOffset(token.Start);
     int end = filtered.CorrectEndOffset(token.End);
     Console.WriteLine($"{token.Surface}\t{start}-{end}\t{text[start..end]}");
 }
@@ -177,7 +177,7 @@ Expected output:
 読む	8-10	読ん
 ```
 
-The offsets of the tokens are those of the filtered text, where `㍿` has become `株式会社`. `CorrectOffset` gives where a token starts in the text before the filter, and `CorrectEndOffset` where it ends. Correct the offsets after the token filters, and, with several character filters, by the text of the last one first.
+The offsets of the tokens are those of the filtered text, where `㍿` has become `株式会社`. `CorrectStartOffset` gives where a token starts in the text before the filter, and `CorrectEndOffset` where it ends. Correct the offsets after the token filters, and, with several character filters, by the text of the last one first.
 
 `TokenFilter.Apply` takes the dictionary of the tokens, because the filters read its schema, which names the details. It returns new tokens, and leaves the ones it was given as they are.
 

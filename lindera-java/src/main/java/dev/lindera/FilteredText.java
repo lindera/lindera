@@ -38,19 +38,20 @@ public final class FilteredText {
   }
 
   /**
-   * Where an offset of the filtered text is in the text before the filter, as a tokenizer with the
-   * filter corrects the {@link Token#start} of its tokens. Both are indexes of Java strings (UTF-16
-   * code units).
+   * Where the start of a token of the filtered text is in the text before the filter, as a
+   * tokenizer with the filter corrects the {@link Token#start} of its tokens. Both are indexes of
+   * Java strings (UTF-16 code units).
    *
-   * <p>An offset between the characters the filter wrote for one character is the start of that
-   * character; {@link #correctEndOffset} gives its end, and the same as this method for every other
-   * offset.
+   * <p>Where the filter deleted characters, it is the offset after them, as the token starts after
+   * them, and an offset between the characters the filter wrote for one character is the start of
+   * that character. {@link #correctEndOffset} gives the offset before the deleted characters and
+   * the end of the character, and the same as this method for every other offset.
    *
    * @param offset the offset; a negative one is taken as 0, and one past the end of the filtered
    *     text as its end
    * @return the offset in the text before the filter
    */
-  public int correctOffset(int offset) {
+  public int correctStartOffset(int offset) {
     return correct(offset, starts);
   }
 
@@ -58,8 +59,12 @@ public final class FilteredText {
    * Where the end of a token of the filtered text is in the text before the filter, as a tokenizer
    * with the filter corrects the {@link Token#end} of its tokens.
    *
-   * <p>It differs from {@link #correctOffset} only for an offset between the characters the filter
-   * wrote for one character, which is the end of that character.
+   * <p>Where the filter deleted characters, it is the offset before them, and an offset between the
+   * characters the filter wrote for one character is the end of that character. The rest is as in
+   * {@link #correctStartOffset}.
+   *
+   * <p>Where the filter deleted characters, the end of an empty range comes out before its start. A
+   * tokenizer takes the start for both.
    *
    * @param offset the offset; a negative one is taken as 0, and one past the end of the filtered
    *     text as its end

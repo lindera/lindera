@@ -84,8 +84,9 @@ class TestSharedFilterCases < Minitest::Test
       after
     end
     result = hashes(tokens).each do |token|
-      %i[byte_start byte_end].each do |key|
-        token[key] = applied.reverse.reduce(token[key]) { |offset, filtered| filtered.correct_offset(offset) }
+      applied.reverse_each do |filtered|
+        token[:byte_start] = filtered.correct_start_offset(token[:byte_start])
+        token[:byte_end] = filtered.correct_end_offset(token[:byte_end])
       end
     end
 
@@ -189,9 +190,11 @@ class TestFilterObjects < Minitest::Test
     assert_equal '株式会社の本', filtered.text
     assert_equal Encoding::UTF_8, filtered.text.encoding
     # The replacement of 12 bytes, の, 本, and offsets past the end.
-    corrected = [0, 12, 15, 18, 1000].map { |offset| filtered.correct_offset(offset) }
+    %i[correct_start_offset correct_end_offset].each do |correct|
+      corrected = [0, 12, 15, 18, 1000].map { |offset| filtered.public_send(correct, offset) }
 
-    assert_equal [0, 3, 6, 9, 9], corrected
+      assert_equal [0, 3, 6, 9, 9], corrected
+    end
     assert_equal "#<Lindera::FilteredText text='株式会社の本'>", filtered.inspect
     # A change of the string returned is not one of the filtered text.
     filtered.text << '屋'
@@ -199,15 +202,28 @@ class TestFilterObjects < Minitest::Test
     assert_equal '株式会社の本', filtered.text
   end
 
+  def test_deleted_text_is_before_a_start_and_after_an_end
+    without_tags = Lindera::CharacterFilter.new('regex', { 'pattern' => '</?b>', 'replacement' => '' })
+    filtered = without_tags.apply('<b>東京</b>都')
+    # The start and the end of the text, and the end of 東京, the start of 都.
+    offsets = [0, 6, 9]
+
+    assert_equal '東京都', filtered.text
+    assert_equal([3, 13, 16], offsets.map { |offset| filtered.correct_start_offset(offset) })
+    assert_equal([0, 9, 16], offsets.map { |offset| filtered.correct_end_offset(offset) })
+  end
+
   def test_what_is_not_an_offset_or_a_text_is_refused
     normalize = Lindera::CharacterFilter.new('unicode_normalize', { 'kind' => 'nfkc' })
     filtered = normalize.apply('㍿')
-    [-1, 2**64].each do |offset|
-      error = assert_raises(RangeError) { filtered.correct_offset(offset) }
+    %i[correct_start_offset correct_end_offset].each do |correct|
+      [-1, 2**64].each do |offset|
+        error = assert_raises(RangeError) { filtered.public_send(correct, offset) }
 
-      assert_match(/\Aoffset must be an integer between 0 and \d+, got #{offset}\z/, error.message)
+        assert_match(/\Aoffset must be an integer between 0 and \d+, got #{offset}\z/, error.message)
+      end
+      assert_raises(TypeError) { filtered.public_send(correct, '0') }
     end
-    assert_raises(TypeError) { filtered.correct_offset('0') }
     [nil, 1, :a].each { |text| assert_raises(TypeError) { normalize.apply(text) } }
   end
 

@@ -114,7 +114,7 @@ stop_tags = Lindera::TokenFilter.new("japanese_stop_tags", { "tags" => ["助詞,
 filtered = normalize.apply("㍿は本を読んだ。")
 tokens = Lindera::Tokenizer.new(dictionary).tokenize(filtered.text)
 tokens = stop_tags.apply(tokens, dictionary)
-puts filtered.correct_offset(tokens[0].byte_end) # 3: the end of ㍿ in the text before the filter
+puts filtered.correct_end_offset(tokens[0].byte_end) # 3: the end of ㍿ in the text before the filter
 
 # In a tokenizer
 tokenizer = Lindera::TokenizerBuilder.new

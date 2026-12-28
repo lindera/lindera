@@ -276,8 +276,10 @@ typedef struct LinderaOffsetCorrection {
      */
     size_t start;
     /**
-     * The same for the end of a token. In bytes it is `start`. In UTF-16 it
-     * can be more, when the filter replaced a character by several.
+     * The same for the end of a token. It is less than `start` where the
+     * filter deleted characters, which are before a start and after an end.
+     * In UTF-16 it is more than `start` where the filter replaced a character
+     * by several. Everywhere else it is `start`.
      */
     size_t end;
 } LinderaOffsetCorrection;
@@ -748,9 +750,13 @@ LinderaStatus lindera_character_filter_apply(const struct LinderaCharacterFilter
 struct LinderaStr lindera_filtered_text_text(const struct LinderaFilteredText *filtered_text);
 
 /**
- * Where an offset of the filtered text is in the text before the filter, as
- * a tokenizer with the filter corrects the offsets of its tokens. Both are
- * in bytes, as `byte_start` and `byte_end` of a token are.
+ * Where the start of a token of the filtered text is in the text before the
+ * filter, as a tokenizer with the filter corrects it. Both are in bytes, as
+ * `byte_start` of a token is.
+ *
+ * Where the filter deleted characters, it is the offset after them, as the
+ * token starts after them, and `lindera_filtered_text_correct_end_offset`
+ * gives the one before them. Everywhere else the two give the same.
  *
  * `offset` is an offset in the filtered text; one past the end is taken as
  * the end. After several character filters, correct an offset with the text
@@ -760,23 +766,43 @@ struct LinderaStr lindera_filtered_text_text(const struct LinderaFilteredText *f
  *
  * `filtered_text` is null or a filtered text that was not freed.
  */
-size_t lindera_filtered_text_correct_offset(const struct LinderaFilteredText *filtered_text,
-                                            size_t offset);
+size_t lindera_filtered_text_correct_start_offset(const struct LinderaFilteredText *filtered_text,
+                                                  size_t offset);
 
 /**
- * How `lindera_filtered_text_correct_offset` corrects every offset, as a
+ * Where the end of a token of the filtered text is in the text before the
+ * filter, as a tokenizer with the filter corrects it. Both are in bytes, as
+ * `byte_end` of a token is.
+ *
+ * Where the filter deleted characters, it is the offset before them. The
+ * rest is as in `lindera_filtered_text_correct_start_offset`.
+ *
+ * Where the filter deleted characters, the end of an empty range comes out
+ * before its start. A tokenizer takes the start for both.
+ *
+ * # Safety
+ *
+ * `filtered_text` is null or a filtered text that was not freed.
+ */
+size_t lindera_filtered_text_correct_end_offset(const struct LinderaFilteredText *filtered_text,
+                                                size_t offset);
+
+/**
+ * How `lindera_filtered_text_correct_start_offset` and
+ * `lindera_filtered_text_correct_end_offset` correct every offset, as a
  * table: for a program that copies the filtered text out of the library and
  * corrects offsets without it.
  *
  * An offset in the filtered text belongs to the last entry whose `offset` is
- * not greater. With `distance` as the difference of the two, the offset is
- * `start + distance` in the text before the filter. An offset past the end
- * of the filtered text has to be taken as the end first: the table does not
- * know where that is.
+ * not greater. With `distance` as the difference of the two, it is
+ * `start + distance` in the text before the filter for the start of a token,
+ * and `end + distance` for the end of one. An offset past the end of the
+ * filtered text has to be taken as the end first: the table does not know
+ * where that is.
  *
  * The first entry has the `offset` 0. A filter that changed no offset gives
- * that entry alone, with a `start` of 0. The entries are valid until the
- * object is freed. For null there is no entry.
+ * that entry alone, with a `start` and an `end` of 0. The entries are valid
+ * until the object is freed. For null there is no entry.
  *
  * # Safety
  *
@@ -793,13 +819,10 @@ struct LinderaOffsetCorrections lindera_filtered_text_corrections(const struct L
  * applied to, which the object does not keep. The first call reads it and
  * makes the table; later calls give the same table.
  *
- * An offset in the filtered text belongs to the last entry whose `offset` is
- * not greater. With `distance` as the difference of the two, it is
- * `start + distance` in `original` for the start of a token, and
- * `end + distance` for the end of one. UTF-16 cannot point inside a
- * character, so where the filter replaced a character by several, a start
- * between these is moved to the start of the character, and an end to its
- * end. The rest is as in the table in bytes. On a failure, `out->len` is 0.
+ * The table is read as the one in bytes, with offsets in `original`. UTF-16
+ * cannot point inside a character, so where the filter replaced a character
+ * by several, a start between these is moved to the start of the character,
+ * and an end to its end. On a failure, `out->len` is 0.
  *
  * # Safety
  *

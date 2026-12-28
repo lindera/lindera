@@ -120,8 +120,12 @@ impl CoreFilteredText {
         &self.text
     }
 
-    /// Corrects an offset in bytes of UTF-8, as a tokenizer with the filter
-    /// corrects the offsets of its tokens.
+    /// Corrects the start of a token, in bytes of UTF-8, as a tokenizer with
+    /// the filter corrects the starts of its tokens.
+    ///
+    /// Where the filter deleted characters, it is the offset after them, as
+    /// the token starts after them, and [`Self::correct_end_offset`] gives the
+    /// one before them. Everywhere else the two are the same.
     ///
     /// The result never decreases while `offset` increases. It can be inside
     /// a character of the text before the filter, when the filter replaced a
@@ -135,9 +139,32 @@ impl CoreFilteredText {
     /// # Returns
     ///
     /// The offset in the text before the filter.
-    pub fn correct_offset(&self, offset: usize) -> usize {
+    pub fn correct_start_offset(&self, offset: usize) -> usize {
         let length = self.text.len();
-        self.mapping.correct_offset(offset.min(length), length)
+        self.mapping
+            .correct_start_offset(offset.min(length), length)
+    }
+
+    /// Corrects the end of a token, in bytes of UTF-8, as a tokenizer with the
+    /// filter corrects the ends of its tokens.
+    ///
+    /// Where the filter deleted characters, it is the offset before them. The
+    /// rest is as in [`Self::correct_start_offset`].
+    ///
+    /// The two methods can turn an empty range around, which ends where it
+    /// starts: a tokenizer takes the corrected start for both.
+    ///
+    /// # Arguments
+    ///
+    /// * `offset` - An offset in the filtered text. One past the end is taken
+    ///   as the end.
+    ///
+    /// # Returns
+    ///
+    /// The offset in the text before the filter.
+    pub fn correct_end_offset(&self, offset: usize) -> usize {
+        let length = self.text.len();
+        self.mapping.correct_end_offset(offset.min(length), length)
     }
 
     /// The correction of every offset, as a table, for the bindings that
@@ -150,13 +177,14 @@ impl CoreFilteredText {
     /// has the offset 0. The table does not know where the filtered text
     /// ends: an offset past the end has to be taken as the end first.
     ///
-    /// In UTF-8 `start` and `end` are the same, and the table gives what
-    /// [`Self::correct_offset`] gives. UTF-16 cannot point inside a
-    /// character: a start inside one is moved to its start, and an end to
-    /// its end, as the bindings do with the tokens of a tokenizer. An offset
-    /// between the two units of a character of the filtered text, which no
-    /// token has, is one more than that of the character, or that of the
-    /// next one if this is less. Neither of the two ever decreases.
+    /// In UTF-8 the table gives what [`Self::correct_start_offset`] and
+    /// [`Self::correct_end_offset`] give: `start` is more than `end` where the
+    /// filter deleted characters, and the same everywhere else. UTF-16 cannot
+    /// point inside a character: a start inside one is moved to its start, and
+    /// an end to its end, as the bindings do with the tokens of a tokenizer.
+    /// An offset between the two units of a character of the filtered text,
+    /// which no token has, is one more than that of the character, or that of
+    /// the next one if this is less. Neither of the two ever decreases.
     ///
     /// # Arguments
     ///
@@ -198,25 +226,40 @@ impl CoreFilteredText {
                 {
                     let last = last.min(self.text.len());
                     for offset in next.max(first)..=last {
-                        let corrected = self.correct_offset(offset);
-                        add(offset, corrected, corrected);
+                        add(
+                            offset,
+                            self.correct_start_offset(offset),
+                            self.correct_end_offset(offset),
+                        );
                     }
                     next = next.max(last + 1);
                 }
             }
             OffsetUnit::Utf16 => {
                 let mut original = Utf16Cursor::new(original);
+                // The end first, which is the smaller of the two at a
+                // deletion: the cursor goes forward.
+                let mut bounds = |offset: usize| {
+                    let (_, end) = original.bounds(self.correct_end_offset(offset));
+                    (original.bounds(self.correct_start_offset(offset)), end)
+                };
                 let mut at = 0;
-                let mut bounds = original.bounds(self.correct_offset(0));
-                add(at, bounds.0, bounds.1);
+                let (mut character, end) = bounds(0);
+                add(at, character.0, end);
                 for (byte, ch) in self.text.char_indices() {
-                    let next = original.bounds(self.correct_offset(byte + ch.len_utf8()));
+                    let (next, end) = bounds(byte + ch.len_utf8());
                     if ch.len_utf16() == 2 {
-                        add(at + 1, next.0.min(bounds.0 + 1), next.1.min(bounds.1 + 1));
+                        // Inside the character, so after what was deleted
+                        // before it.
+                        add(
+                            at + 1,
+                            next.0.min(character.0 + 1),
+                            end.min(character.1 + 1),
+                        );
                     }
                     at += ch.len_utf16();
-                    add(at, next.0, next.1);
-                    bounds = next;
+                    add(at, next.0, end);
+                    character = next;
                 }
             }
         }
@@ -782,9 +825,10 @@ mod tests {
                 Err(error) => panic!("{error}"),
             };
             assert_eq!(filtered.text().len(), end);
-            assert_eq!(filtered.correct_offset(end), 4);
-            assert_eq!(filtered.correct_offset(end + 1), 4);
-            assert_eq!(filtered.correct_offset(usize::MAX), 4);
+            for offset in [end, end + 1, usize::MAX] {
+                assert_eq!(filtered.correct_start_offset(offset), 4);
+                assert_eq!(filtered.correct_end_offset(offset), 4);
+            }
         }
     }
 

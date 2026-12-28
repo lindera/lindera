@@ -14,7 +14,8 @@ import (
 // notUsed is what the package does not use of the C API, with the reason.
 var notUsed = map[string]string{
 	"lindera_error_status":                        "the status of a failure is what the function returned",
-	"lindera_filtered_text_correct_offset":        "a FilteredText corrects offsets by the table of lindera_filtered_text_corrections, which it has a copy of",
+	"lindera_filtered_text_correct_start_offset":  "a FilteredText corrects offsets by the table of lindera_filtered_text_corrections, which it has a copy of",
+	"lindera_filtered_text_correct_end_offset":    "as lindera_filtered_text_correct_start_offset",
 	"lindera_filtered_text_corrections_utf16":     "a string of Go is UTF-8, and lindera_filtered_text_corrections counts its bytes",
 	"lindera_token_filter_apply_utf16":            "a token of Go has its offsets in UTF-8, which lindera_token_filter_apply takes",
 	"LINDERA_NO_OFFSET":                           "lindera_token_filter_apply takes tokens with their offsets, and has none without",
