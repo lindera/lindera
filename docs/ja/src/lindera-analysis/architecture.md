@@ -13,6 +13,7 @@ lindera-analysis/src/
 │   └── regex.rs                     # 正規表現によるテキスト置換
 ├── token_filter.rs                  # TokenFilter trait、TokenFilterLoader
 ├── token_filter/
+│   ├── case.rs                      # 大文字・小文字の変換で変わる文字の判定（非公開）
 │   ├── compound.rs                  # 複合語フィルタが共有する結合ヘルパー（非公開）
 │   ├── japanese_base_form.rs
 │   ├── japanese_compound_word.rs

@@ -1,3 +1,4 @@
+mod case;
 mod compound;
 /// This module defines various token filters and provides functionality to load them.
 ///
