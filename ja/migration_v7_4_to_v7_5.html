@@ -177,7 +177,7 @@
                 <div id="content" class="content">
                     <main>
                         <h1 id="v74-から-v75-への移行"><a class="header" href="#v74-から-v75-への移行">v7.4 から v7.5 への移行</a></h1>
-<p>このガイドは、v7.5.0 で、既存のコードと設定に影響する変更をまとめたものです。v7.5 では、バインディングで文字フィルターとトークンフィルターをオブジェクトとして使えるようになりました（<a href="https://github.com/lindera/lindera/issues/1699">#1699</a>）。フィルターを単独で作って適用することも、名前で指定するフィルターと並べてビルダーに追加することもできます。名前で指定するフィルターは、これまでどおり動きます。ただし、トークンの範囲は、文字フィルターが直前で消した文字の後ろから始まるようになりました（<a href="#%E6%B6%88%E3%81%97%E3%81%9F%E6%96%87%E5%AD%97">消した文字</a>を参照）。最初に確かめるのは、新しいビルダーを返すようになった <a href="#php">PHP の <code>fromFile()</code></a> です。コードを直さないと、エラーにならないまま、ファイルの設定が効かなくなります。</p>
+<p>このガイドは、v7.5.0 で、既存のコードと設定に影響する変更をまとめたものです。v7.5 では、バインディングで文字フィルターとトークンフィルターをオブジェクトとして使えるようになりました（<a href="https://github.com/lindera/lindera/issues/1699">#1699</a>）。フィルターを単独で作って適用することも、名前で指定するフィルターと並べてビルダーに追加することもできます。名前で指定するフィルターは、これまでどおり動きます。ただし、トークンの範囲は、文字フィルターが直前で消した文字の後ろから始まるようになりました（<a href="#%E6%B6%88%E3%81%97%E3%81%9F%E6%96%87%E5%AD%97">消した文字</a>を参照）。<code>lowercase</code> と <code>uppercase</code> は、タイトルケースの文字も変換するようになりました。最初に確かめるのは、新しいビルダーを返すようになった <a href="#php">PHP の <code>fromFile()</code></a> です。コードを直さないと、エラーにならないまま、ファイルの設定が効かなくなります。</p>
 <h2 id="概要"><a class="header" href="#概要">概要</a></h2>
 <div class="table-wrapper"><table><thead><tr><th>変更</th><th>影響を受けるもの</th><th>すること</th></tr></thead><tbody>
 <tr><td><strong>Python の <code>Token.to_dict()</code> に、キー <code>position_length</code> が増えた</strong></td><td>dict の全体を比べる Python のコードや、決まったキーしか受け取らないところに dict を書き出すコード</td><td>このキーがあるものとして扱うか、dict から取り除く</td></tr>
@@ -195,6 +195,7 @@
 <tr><td><strong>Java の <code>TokenizerBuilder</code> のメソッドに、オーバーロードが増えた</strong></td><td><code>setDictionary</code>、<code>setUserDictionary</code>、フィルターを追加するメソッドを、呼び出さずに参照する（<code>builder::setDictionary</code>）Java と Kotlin のコードのうち、引数の型がほかから決まらないもの</td><td>引数の型が決まるラムダ式で書く</td></tr>
 <tr><td><strong>値の無いフィルターのリストにも、プログラムがフィルターを追加できる</strong></td><td><code>character_filters:</code> や <code>token_filters:</code> の後に何も書いていない設定ファイルを読み込み、そのビルダーに名前でフィルターを追加するプログラム</td><td>トークンをこれまでと同じにするなら、フィルターを追加する呼び出しを消す</td></tr>
 <tr><td><strong>トークンの範囲が、文字フィルターが直前で消した文字の後ろから始まる</strong></td><td>文字を消す文字フィルター（<code>regex</code>、<code>mapping</code>）を使い、トークンの始まりの位置を強調表示などに使うプログラムや、検索のインデックスに保存しているプログラム</td><td>消した文字を自分で取り除く処理があれば消し、インデックスを作り直す。<a href="#%E6%B6%88%E3%81%97%E3%81%9F%E6%96%87%E5%AD%97">消した文字</a>を参照</td></tr>
+<tr><td><strong>トークンフィルターの <code>lowercase</code> と <code>uppercase</code> が、タイトルケースの文字も変換する</strong>（<a href="https://github.com/lindera/lindera/issues/1723">#1723</a>）</td><td>どちらかのフィルターを、これらの文字（大文字と小文字を 1 文字に組み合わせたもの。<code>ǅ</code>、<code>ǈ</code>、<code>ǋ</code>、<code>ǲ</code> と、<code>ᾈ</code> などのギリシャ文字）を含むテキストに使い、検索のインデックスにトークンを保存しているプログラム。<code>lowercase</code> は、これまで <code>ǅungla</code> をそのまま残していたが、<code>ǆungla</code> に変えるようになった</td><td>インデックスを作り直す</td></tr>
 <tr><td><strong>Rust の <code>OffsetMapping::correct_offset</code> が非推奨になった</strong></td><td>文字フィルターをトークナイザーなしで適用し、位置を直している Rust のコード</td><td>トークンの始まりには <code>correct_start_offset</code>、終わりには <code>correct_end_offset</code> を使う</td></tr>
 <tr><td><strong>SudachiDict が 2026-10-15 のリリースになった</strong></td><td>SudachiDict を使い、検索のインデックスなどにトークンを保存しているプログラム</td><td>インデックスを作り直す。変わるところは <a href="#sudachidict">SudachiDict</a> を参照</td></tr>
 </tbody></table>
