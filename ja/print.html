@@ -535,7 +535,7 @@ LINDERA_BUILD_DICTIONARY_CACHE_DIR = "/path/to/cache"
 <li>クレートに <code>prebuilt.json</code> がないとき。crates.io ではなく、このリポジトリ（checkout や git の依存）からビルドするときがこれにあたります。</li>
 </ul>
 <p>はじめの 3 つの場合は、build script が理由を警告で示します。たとえば次のとおりです。</p>
-<pre><code class="language-text">warning: lindera-ipadic@7.4.3: building the ipadic dictionary from source, because LINDERA_BUILD_DICTIONARY_FROM_SOURCE is set
+<pre><code class="language-text">warning: lindera-ipadic@7.5.0: building the ipadic dictionary from source, because LINDERA_BUILD_DICTIONARY_FROM_SOURCE is set
 </code></pre>
 <p>Cargo がこの警告を表示するのは、このリポジトリの checkout のように、パスから辞書クレートをビルドするときです。crates.io の辞書クレートでは、ビルドが失敗したときと <code>cargo build -vv</code> を付けたときだけ表示します。変数や <code>prebuilt.json</code> を変えると、build script が再実行されます。<code>DOCS_RS</code> を設定したビルドは、どちらもせずにダミーの辞書を使います（後述の <code>DOCS_RS</code> を参照）。</p>
 <pre><code class="language-shell">LINDERA_BUILD_DICTIONARY_FROM_SOURCE=1 cargo build --features=embed-ipadic
@@ -548,7 +548,7 @@ LINDERA_BUILD_DICTIONARY_CACHE_DIR = "/path/to/cache"
 </tbody></table>
 </div>
 <p>IPADIC の場合、変数を <code>https://mirror.example/lindera-releases</code> と <code>https://mirror.example/lindera-dev</code> にすると、ビルドは次のどちらかをダウンロードします。</p>
-<pre><code class="language-text">https://mirror.example/lindera-releases/v7.4.3/lindera-ipadic-7.4.3.zip
+<pre><code class="language-text">https://mirror.example/lindera-releases/v7.5.0/lindera-ipadic-7.5.0.zip
 https://mirror.example/lindera-dev/mecab-ipadic-2.7.0-20250920.tar.gz
 </code></pre>
 <p>つまり、ミラーには元のホストと同じパスでファイルを置きます。Artifactory なら、<code>https://github.com/lindera/lindera/releases/download</code> をプロキシする remote repository が公開済みの辞書を、<code>https://lindera.dev</code> をプロキシするものがソースのアーカイブを配ります。UniDic、UniDic CWJ、UniDic CSJ、ko-dic、JUMAN 辞書のソースのアーカイブは lindera.dev から取らないので、それらをソースからビルドするミラーでは、国立国語研究所の <code>unidic-mecab-2.1.2_src.zip</code>、<code>unidic-cwj-202512_full.zip</code>、<code>unidic-csj-202512_full.zip</code> と、Bitbucket の <code>mecab-ko-dic-2.1.1-20180720.tar.gz</code>、GitHub の MeCab のリポジトリのアーカイブ（<code>mecab-61b90ba6e669dc2d7d533d4a80d206f3b31d52b1.tar.gz</code> という名前で置きます。GitHub は <code>61b90ba6e669dc2d7d533d4a80d206f3b31d52b1.tar.gz</code> として配ります）を、同じベースにそれぞれのファイル名で置きます。lindera.dev にも、v6 がビルドに使う <code>mecab-ko-dic-2.1.1-20180720.tar.gz</code> があります。同じリリースを詰め直したものですが、SHA-256 の照合に通らないので、ミラーには代わりに Bitbucket のものを置きます。ビルドは、既定では公開済みの辞書をダウンロードし、ソースからビルドするときだけソースのアーカイブをダウンロードします（<a href="getting_started/environment_variables.html#lindera_build_dictionary_from_source"><code>LINDERA_BUILD_DICTIONARY_FROM_SOURCE</code></a> を参照）。ソースからのビルドは <code>LINDERA_BUILD_DICTIONARY_FROM_SOURCE</code> がなくても起こるので、元のホストに届いてはいけないビルドでは、両方の変数を設定します。</p>
@@ -573,7 +573,7 @@ cargo build --features=embed-unidic
 </code></pre>
 <p>この変数を読むのは build script だけです。<code>lindera dictionary build</code> は <code>--context-id-freq</code> オプションで頻度表を受け取り、バインディングの辞書をビルドする関数は省略可能な引数 <code>context_id_freq</code>（Node.js では <code>contextIdFreq</code>）で受け取ります。変数や、変数が指すファイルを変えると build script が再実行され、<code>LINDERA_BUILD_DICTIONARY_CACHE_DIR</code> のキャッシュは頻度表の内容を比べます。この変数を設定すると、build script は公開済みの辞書をダウンロードせずに、ソースから辞書をビルドします（<a href="getting_started/environment_variables.html#lindera_build_dictionary_from_source"><code>LINDERA_BUILD_DICTIONARY_FROM_SOURCE</code></a> を参照）。</p>
 <p>v6 までの名前 <code>LINDERA_CTX_FREQ_FILE</code> も v8.0.0 までは使えますが、非推奨の警告が出ます：</p>
-<pre><code class="language-text">warning: lindera-ko-dic@7.4.3: LINDERA_CTX_FREQ_FILE is deprecated and will be removed in v8.0.0; set LINDERA_BUILD_CONTEXT_ID_FREQ_FILE instead
+<pre><code class="language-text">warning: lindera-ko-dic@7.5.0: LINDERA_CTX_FREQ_FILE is deprecated and will be removed in v8.0.0; set LINDERA_BUILD_CONTEXT_ID_FREQ_FILE instead
 </code></pre>
 <p>両方を設定すると <code>LINDERA_BUILD_CONTEXT_ID_FREQ_FILE</code> が使われ、<code>LINDERA_CTX_FREQ_FILE</code> は無視されると警告します。Cargo がこれらの警告を表示するのは、このリポジトリの checkout のように、パスで指定した辞書クレートをビルドするときです。crates.io から取得した辞書クレートでは、ビルドが失敗したときか <code>cargo build -vv</code> のときだけ表示します。</p>
 <h3 id="lindera_build_dependency_model_ipadic_file"><a class="header" href="#lindera_build_dependency_model_ipadic_file">LINDERA_BUILD_DEPENDENCY_MODEL_IPADIC_FILE</a></h3>
@@ -2063,7 +2063,7 @@ token_filters:
 Warning: `keep_whitespace` of `segmenter` must be a boolean, got "true"; it is ignored, and will be an error in v8.0.0
 Warning: unknown argument `minimum` of the token filter `length`, which takes `min` and `max`; it is ignored, and will be an error in v8.0.0
 </code></pre>
-<p>フィルタの引数は、名前でビルダーに追加するとき、フィルタを単独で作るとき、CLI のオプション <code>--character-filter</code> と <code>--token-filter</code> で渡すときも、同じように調べます。</p>
+<p>フィルタの引数は、名前でビルダーに追加するとき、フィルタを単独で作るとき、CLI のオプション <code>--char-filter</code> と <code>--token-filter</code> で渡すときも、同じように調べます。</p>
 <p>同じ警告は、トークナイザーをいくつ作っても、1 つのプロセスで 1 回だけ出ます。違う警告も 100 件までです。警告は標準エラー出力に書きます。WebAssembly では <code>console.warn</code> に、Android ではログ（logcat）にタグ <code>lindera</code> で書きます。</p>
 <div style="break-before: page; page-break-before: always;"></div><h1 id="フィルタ-1"><a class="header" href="#フィルタ-1">フィルタ</a></h1>
 <p>文字フィルタ（Character Filter）とトークンフィルタ（Token Filter）は、<code>lindera-analysis</code>の<code>Tokenizer</code>パイプラインにおける前処理・後処理の2つの段階です。</p>
@@ -5932,8 +5932,8 @@ Error: LinderaError { kind: Args, source: token filter `length:{min}`: the argum
 </code></pre>
 <pre><code class="language-text">Skipped /home/user/.local/share/lindera/dictionaries/6.2.0: not a dictionary (no metadata.json) and not a model (no model.json)
 NAME    VERSION  STATUS  DICT
-ipadic  7.4.3    ok      embedded://ipadic
-ipadic  7.4.3    ok      /home/user/.local/share/lindera/dictionaries/ipadic
+ipadic  7.5.0    ok      embedded://ipadic
+ipadic  7.5.0    ok      /home/user/.local/share/lindera/dictionaries/ipadic
 </code></pre>
 <p>標準出力の表は 1 行につき 1 辞書です。埋め込みの辞書を先に、続けて辞書ディレクトリのサブディレクトリを名前順に並べます。</p>
 <ul>
@@ -5957,7 +5957,7 @@ ipadic  7.4.3    ok      /home/user/.local/share/lindera/dictionaries/ipadic
 <h4 id="download-の使用方法"><a class="header" href="#download-の使用方法">download の使用方法</a></h4>
 <pre><code class="language-shell">% lindera dictionary download ipadic
 </code></pre>
-<pre><code class="language-text">Downloading https://github.com/lindera/lindera/releases/download/v7.4.3/lindera-ipadic-7.4.3.zip
+<pre><code class="language-text">Downloading https://github.com/lindera/lindera/releases/download/v7.5.0/lindera-ipadic-7.5.0.zip
 Downloaded dictionary 'ipadic'
 /home/user/.local/share/lindera/dictionaries/ipadic
 </code></pre>
@@ -6372,7 +6372,7 @@ echo "彼は赤い花を見た。" | lindera dependency parse --model "$MODEL" -
 <pre><code class="language-shell">% lindera dependency list
 </code></pre>
 <pre><code class="language-text">DICTIONARY  VERSION  STATUS  MODEL
-ipadic      7.4.3    ok      /home/user/.local/share/lindera/dictionaries/dependency-ipadic/dependency.model
+ipadic      7.5.0    ok      /home/user/.local/share/lindera/dictionaries/dependency-ipadic/dependency.model
 </code></pre>
 <ul>
 <li>
@@ -11781,7 +11781,7 @@ Lindera Java と同じく、このバインディングは実験的です。</p>
 <li>アプリの対象（<code>compileOptions</code>）が <strong>Java 17 以降</strong>: クラスは Java 17 向けにコンパイルしてある</li>
 </ul>
 <h2 id="ライブラリの追加"><a class="header" href="#ライブラリの追加">ライブラリの追加</a></h2>
-<p>ライブラリは、7.4.3 より後の Lindera のリリースごとの版で Maven Central にあります。アプリの <code>build.gradle.kts</code> に次のように書きます。</p>
+<p>7.5.0 から、ライブラリは Lindera のリリースごとの版で Maven Central にあります。アプリの <code>build.gradle.kts</code> に次のように書きます。</p>
 <pre><code class="language-kotlin">dependencies {
     implementation("dev.lindera:lindera-android:VERSION")
 }
@@ -17594,7 +17594,7 @@ const dict = loadDictionary("embedded://ipadic");
 </ul>
 <pre><code class="language-javascript">import { version } from 'lindera-wasm';
 
-console.log(version()); // 例: "7.4.3"
+console.log(version()); // 例: "7.5.0"
 </code></pre>
 <h2 id="ユーティリティクラス"><a class="header" href="#ユーティリティクラス">ユーティリティクラス</a></h2>
 <h3 id="mode-5"><a class="header" href="#mode-5">Mode</a></h3>
@@ -23660,7 +23660,7 @@ decompose モードを調整するには <code>Penalty</code> を渡す。実行
 <h2 id="v73-での引数-compound-と-compound_number"><a class="header" href="#v73-での引数-compound-と-compound_number">v7.3 での引数 <code>compound</code> と <code>compound_number</code></a></h2>
 <p><code>japanese_dependency_pair</code> に、引数 <code>compound</code> と <code>compound_number</code> が増えました（<a href="https://github.com/lindera/lindera/issues/1595">#1595</a>。<a href="./lindera-dependency/token_filter.html#%E8%A4%87%E5%90%88%E5%90%8D%E8%A9%9E">複合名詞</a>を参照）。これらを指定しないか、<code>none</code> と <code>keep</code> を指定すると、v7.3 と同じペアを作ります。v7.3 は、これらの引数を断らずに無視し、主辞のペアを作ります。<code>{"form": "word", "compound": "dependent"}</code> で、東西銀行の新宿支店が開業した。 は、v7.4 では <code>東西銀行&gt;支店</code> と <code>新宿支店&gt;開業</code> に、v7.3 ではエラーなしで <code>銀行&gt;支店</code> と <code>支店&gt;開業</code> になります。</p>
 <div style="break-before: page; page-break-before: always;"></div><h1 id="v74-から-v75-への移行"><a class="header" href="#v74-から-v75-への移行">v7.4 から v7.5 への移行</a></h1>
-<p>このガイドは、v7.5.0 で、既存のコードと設定に影響する変更をまとめたものです。v7.5 では、バインディングで文字フィルターとトークンフィルターをオブジェクトとして使えるようになりました（<a href="https://github.com/lindera/lindera/issues/1699">#1699</a>）。フィルターを単独で作って適用することも、名前で指定するフィルターと並べてビルダーに追加することもできます。名前で指定するフィルターは、これまでどおり動きます。ただし、トークンの範囲は、文字フィルターが直前で消した文字の後ろから始まるようになりました（<a href="migration_v7_4_to_v7_5.html#%E6%B6%88%E3%81%97%E3%81%9F%E6%96%87%E5%AD%97">消した文字</a>を参照）。<code>lowercase</code> と <code>uppercase</code> は、タイトルケースの文字も変換するようになりました。最初に確かめるのは、新しいビルダーを返すようになった <a href="migration_v7_4_to_v7_5.html#php">PHP の <code>fromFile()</code></a> です。コードを直さないと、エラーにならないまま、ファイルの設定が効かなくなります。</p>
+<p>このガイドは、v7.5.0 で、既存のコードと設定に影響する変更をまとめたものです。v7.5 では、バインディングで文字フィルターとトークンフィルターをオブジェクトとして使えるようになりました（<a href="https://github.com/lindera/lindera/issues/1699">#1699</a>）。フィルターを単独で作って適用することも、名前で指定するフィルターと並べてビルダーに追加することもできます。名前で指定するフィルターは、これまでどおり動きます。ただし、トークンの範囲は、文字フィルターが直前で消した文字の後ろから始まるようになりました（<a href="migration_v7_4_to_v7_5.html#%E6%B6%88%E3%81%97%E3%81%9F%E6%96%87%E5%AD%97">消した文字</a>を参照）。文字フィルターを 2 つ以上使ったときに、範囲を誤ることもなくなりました。<code>lowercase</code> と <code>uppercase</code> は、タイトルケースの文字も変換するようになりました。最初に確かめるのは、新しいビルダーを返すようになった <a href="migration_v7_4_to_v7_5.html#php">PHP の <code>fromFile()</code></a> です。コードを直さないと、エラーにならないまま、ファイルの設定が効かなくなります。</p>
 <h2 id="概要-9"><a class="header" href="#概要-9">概要</a></h2>
 <div class="table-wrapper"><table><thead><tr><th>変更</th><th>影響を受けるもの</th><th>すること</th></tr></thead><tbody>
 <tr><td><strong>Python の <code>Token.to_dict()</code> に、キー <code>position_length</code> が増えた</strong></td><td>dict の全体を比べる Python のコードや、決まったキーしか受け取らないところに dict を書き出すコード</td><td>このキーがあるものとして扱うか、dict から取り除く</td></tr>
@@ -23668,6 +23668,7 @@ decompose モードを調整するには <code>Penalty</code> を渡す。実行
 <tr><td><strong>WebAssembly のトークンに、プロパティ <code>positionLength</code> が増えた</strong></td><td>トークンの全体を比べる JavaScript のコードや、決まったプロパティしか受け取らないところにトークンを書き出すコード</td><td>このプロパティがあるものとして扱うか、トークンから取り除く</td></tr>
 <tr><td><strong>Ruby の <code>Token#to_h</code> に、キー <code>:position_length</code> が増えた</strong></td><td>Hash の全体を比べる Ruby のコードや、決まったキーしか受け取らないところに Hash を書き出すコード</td><td>このキーがあるものとして扱うか、Hash から取り除く</td></tr>
 <tr><td><strong>Ruby の <code>Lindera::TokenizerBuilder</code> のメソッドが、ビルダーを返す</strong></td><td>これまでの戻り値の <code>nil</code> を使っている Ruby のコード</td><td>戻り値を <code>nil</code> として使わない</td></tr>
+<tr><td><strong>lindera-php に PHP 8.3 以降が必要になった</strong>（<a href="https://github.com/lindera/lindera/issues/1672">#1672</a>）</td><td>PHP 8.1 か 8.2 で動くプログラム</td><td>PHP 8.3 以降に移るか、v7.4 の lindera-php を使い続ける</td></tr>
 <tr><td><strong>PHP の <code>TokenizerBuilder::fromFile()</code> が、新しいビルダーを返す</strong></td><td><code>$builder-&gt;fromFile($path)</code> を呼び、その後も <code>$builder</code> を使う PHP のコード</td><td>返されたビルダーを使う（<code>$builder = Lindera\TokenizerBuilder::fromFile($path)</code>）</td></tr>
 <tr><td><strong>PHP の <code>Lindera\TokenizerBuilder</code> のメソッドが、ビルダーを返す</strong></td><td>これまでの戻り値の <code>null</code> を使っている PHP のコード。<code>TokenizerBuilder</code> を継承し、これらのメソッドを上書きしている PHP のクラス</td><td>戻り値を <code>null</code> として使わない。上書きするメソッドは、新しい型で宣言する</td></tr>
 <tr><td><strong>PHP の <code>Token::toArray()</code> に、キー <code>position_length</code> が増えた</strong></td><td>配列の全体を比べる PHP のコードや、決まったキーしか受け取らないところに配列を書き出すコード</td><td>このキーがあるものとして扱うか、配列から取り除く</td></tr>
@@ -23679,6 +23680,7 @@ decompose モードを調整するには <code>Penalty</code> を渡す。実行
 <tr><td><strong>値の無いフィルターのリストにも、プログラムがフィルターを追加できる</strong></td><td><code>character_filters:</code> や <code>token_filters:</code> の後に何も書いていない設定ファイルを読み込み、そのビルダーに名前でフィルターを追加するプログラム</td><td>トークンをこれまでと同じにするなら、フィルターを追加する呼び出しを消す</td></tr>
 <tr><td><strong>設定の書き間違いに警告が出る</strong>（<a href="https://github.com/lindera/lindera/issues/1728">#1728</a>）</td><td>Lindera が知らないキーや、型の違う値が、設定かフィルターの引数にあるプログラム。v7.4 は、何も知らせずに無視していた</td><td>v8.0.0 でエラーになる前に、警告が示すところを直す。<a href="migration_v7_4_to_v7_5.html#%E8%A8%AD%E5%AE%9A%E3%81%AE%E6%9B%B8%E3%81%8D%E9%96%93%E9%81%95%E3%81%84">設定の書き間違い</a>を参照</td></tr>
 <tr><td><strong>トークンの範囲が、文字フィルターが直前で消した文字の後ろから始まる</strong></td><td>文字を消す文字フィルター（<code>regex</code>、<code>mapping</code>）を使い、トークンの始まりの位置を強調表示などに使うプログラムや、検索のインデックスに保存しているプログラム</td><td>消した文字を自分で取り除く処理があれば消し、インデックスを作り直す。<a href="migration_v7_4_to_v7_5.html#%E6%B6%88%E3%81%97%E3%81%9F%E6%96%87%E5%AD%97">消した文字</a>を参照</td></tr>
+<tr><td><strong>文字フィルターを 2 つ以上使ったときに、トークンの範囲が正しくなった</strong>（<a href="https://github.com/lindera/lindera/issues/1697">#1697</a>）</td><td>2 つ以上の文字フィルターを使い、2 つ目以降のフィルターでテキストが短くなるプログラムのうち、トークンの範囲を使うものや、検索のインデックスに保存しているもの</td><td>インデックスを作り直す。<a href="migration_v7_4_to_v7_5.html#2-%E3%81%A4%E4%BB%A5%E4%B8%8A%E3%81%AE%E6%96%87%E5%AD%97%E3%83%95%E3%82%A3%E3%83%AB%E3%82%BF%E3%83%BC">2 つ以上の文字フィルター</a>を参照</td></tr>
 <tr><td><strong>トークンフィルターの <code>lowercase</code> と <code>uppercase</code> が、タイトルケースの文字も変換する</strong>（<a href="https://github.com/lindera/lindera/issues/1723">#1723</a>）</td><td>どちらかのフィルターを、これらの文字（大文字と小文字を 1 文字に組み合わせたもの。<code>ǅ</code>、<code>ǈ</code>、<code>ǋ</code>、<code>ǲ</code> と、<code>ᾈ</code> などのギリシャ文字）を含むテキストに使い、検索のインデックスにトークンを保存しているプログラム。<code>lowercase</code> は、これまで <code>ǅungla</code> をそのまま残していたが、<code>ǆungla</code> に変えるようになった</td><td>インデックスを作り直す</td></tr>
 <tr><td><strong>Rust の <code>OffsetMapping::correct_offset</code> が非推奨になった</strong></td><td>文字フィルターをトークナイザーなしで適用し、位置を直している Rust のコード</td><td>トークンの始まりには <code>correct_start_offset</code>、終わりには <code>correct_end_offset</code> を使う</td></tr>
 <tr><td><strong>SudachiDict が 2026-10-15 のリリースになった</strong></td><td>SudachiDict を使い、検索のインデックスなどにトークンを保存しているプログラム</td><td>インデックスを作り直す。変わるところは <a href="migration_v7_4_to_v7_5.html#sudachidict">SudachiDict</a> を参照</td></tr>
@@ -23724,6 +23726,7 @@ decompose モードを調整するには <code>Penalty</code> を渡す。実行
 <p>上の <code>lowercase</code> のように、フィルターの引数を省略できるようにもなりました。<code>append_token_filter('lowercase', nil)</code> もこれまでどおり動きます。</p>
 <p>新しいオブジェクトについては、<a href="./lindera-ruby/text_processing_pipeline.html#%E3%83%95%E3%82%A3%E3%83%AB%E3%82%BF%E3%82%92%E5%8D%98%E7%8B%AC%E3%81%A7%E4%BD%BF%E3%81%86">フィルタを単独で使う</a>を見てください。</p>
 <h2 id="php"><a class="header" href="#php">PHP</a></h2>
+<p>lindera-php には PHP 8.3 以降が必要です（<a href="https://github.com/lindera/lindera/issues/1672">#1672</a>）。PHP 8.1 のセキュリティサポートはすでに終わり、PHP 8.2 のサポートも 2026-12-31 に終わります。ビルド済みのバイナリは PHP 8.3〜8.6 の NTS と ZTS 向けです。v7.4 では PHP 8.1〜8.5 向けでした。</p>
 <p><code>Lindera\TokenizerBuilder::fromFile($path)</code> は、ほかの言語と同じく、新しいビルダーを返す static メソッドになりました（<a href="https://github.com/lindera/lindera/issues/1703">#1703</a>）。v7.4 では、呼んだビルダーを書き換え、何も返さないメソッドでした。</p>
 <div class="table-wrapper"><table><thead><tr><th>v7.4</th><th>v7.5</th></tr></thead><tbody>
 <tr><td><code>$builder = new Lindera\TokenizerBuilder();</code> <code>$builder-&gt;fromFile('config.yml');</code></td><td><code>$builder = Lindera\TokenizerBuilder::fromFile('config.yml');</code></td></tr>
@@ -23820,6 +23823,12 @@ token_filters:
 </tbody></table>
 </div>
 <p>数は <code>byte_start</code> と <code>byte_end</code> です。トークンの終わりは、範囲が空のトークンを除いて変わりません。ほかのトークンの始まりも変わりません。トークンの途中で消した文字は、これまでどおり範囲に入ります。範囲は 1 続きなので、<code>東&lt;br&gt;京</code> は全体が <code>東京</code> の範囲です。</p>
+<h2 id="2-つ以上の文字フィルター"><a class="header" href="#2-つ以上の文字フィルター">2 つ以上の文字フィルター</a></h2>
+<p>2 つ以上の文字フィルターを使い、2 つ目以降のフィルターでテキストが短くなると、v7.4 では、テキストの終わりに近いトークンの範囲を誤ることがありました。v7.5 では正しい範囲になります（<a href="https://github.com/lindera/lindera/issues/1697">#1697</a>）。<code>東 京 都 の １２３</code> に、<code>unicode_normalize</code>（NFKC）と、空白を消す <code>regex</code> フィルターをこの順に使うと、次のようになります（IPADIC）。</p>
+<div class="table-wrapper"><table><thead><tr><th>トークン</th><th>v7.4</th><th>v7.5</th></tr></thead><tbody>
+<tr><td><code>123</code></td><td>15〜15（空）</td><td>16〜25：<code>１２３</code></td></tr>
+</tbody></table>
+</div>
 <h2 id="sudachidict"><a class="header" href="#sudachidict">SudachiDict</a></h2>
 <p>SudachiDict を 2026-10-15 のリリースから組むようになりました（<a href="https://github.com/lindera/lindera/issues/1709">#1709</a>）。v7.4 は 2026-07-23 のリリースを使っていました。新しいリリースでは、語の追加と削除があり、品詞・読み・正規化表記・文脈 ID・コストが変わった語もあります。</p>
 <div class="table-wrapper"><table><thead><tr><th>入力（SudachiDict）</th><th>v7.4</th><th>v7.5</th></tr></thead><tbody>
@@ -24498,7 +24507,7 @@ model.write_dictionary(&amp;mut lex_out, &amp;mut conn_out, &amp;mut unk_out, &a
 <p>Lindera のリリースは、公式の 10 個の辞書（IPADIC、IPADIC NEologd、UniDic、UniDic CWJ、UniDic CSJ、SudachiDict、JUMAN 辞書、ko-dic、CC-CEDICT、Jieba）をソースからビルドし、そのバージョンのリリースのページに、バイナリと一緒に置きます（<a href="https://github.com/lindera/lindera/issues/1362">#1362</a>）。<code>lindera dictionary download</code> はこのアーカイブをインストールし、crates.io の辞書クレートの <code>embed-*</code> のビルドは、辞書をソースからビルドする代わりにこのアーカイブを埋め込みます（<a href="https://github.com/lindera/lindera/issues/1336">#1336</a>）。このページでは、公開するもの、ビルドが辞書を得る方法、リリースの手順を説明します。</p>
 <p>公開して埋め込むのは、この 10 個の辞書だけです。利用者がビルドする辞書は埋め込みません。<code>lindera dictionary build</code> でビルドし、実行時にそのディレクトリから読み込みます。</p>
 <h2 id="公開するもの"><a class="header" href="#公開するもの">公開するもの</a></h2>
-<p>リリース <code>v&lt;バージョン&gt;</code> には、辞書ごとに 1 つのアーカイブ <code>lindera-&lt;名前&gt;-&lt;バージョン&gt;.zip</code> があります。たとえば <code>v7.4.3</code> の <code>lindera-ipadic-7.4.3.zip</code> です。アーカイブには <code>lindera-&lt;名前&gt;</code> という名前のディレクトリが 1 つあり、辞書クレートが埋め込む 9 つのファイル（<code>char_def.bin</code>、<code>matrix.mtx</code>、<code>dict.trie</code>、<code>dict.valsidx</code>、<code>dict.vals</code>、<code>dict.wordsidx</code>、<code>dict.words</code>、<code>unk.bin</code>、<code>metadata.json</code>）と、クレートの <code>NOTICE.txt</code> が入っています。<code>metadata.json</code> の <code>lindera_version</code> は、そのリリースのバージョンです。<code>lindera dictionary download</code> は、入っている辞書の <code>lindera_version</code> が CLI のバージョンと同じときだけ最新とみなします。</p>
+<p>リリース <code>v&lt;バージョン&gt;</code> には、辞書ごとに 1 つのアーカイブ <code>lindera-&lt;名前&gt;-&lt;バージョン&gt;.zip</code> があります。たとえば <code>v7.5.0</code> の <code>lindera-ipadic-7.5.0.zip</code> です。アーカイブには <code>lindera-&lt;名前&gt;</code> という名前のディレクトリが 1 つあり、辞書クレートが埋め込む 9 つのファイル（<code>char_def.bin</code>、<code>matrix.mtx</code>、<code>dict.trie</code>、<code>dict.valsidx</code>、<code>dict.vals</code>、<code>dict.wordsidx</code>、<code>dict.words</code>、<code>unk.bin</code>、<code>metadata.json</code>）と、クレートの <code>NOTICE.txt</code> が入っています。<code>metadata.json</code> の <code>lindera_version</code> は、そのリリースのバージョンです。<code>lindera dictionary download</code> は、入っている辞書の <code>lindera_version</code> が CLI のバージョンと同じときだけ最新とみなします。</p>
 <p>アーカイブは、タグで <code>release.yml</code> の <code>build-dictionary</code> のジョブがビルドします。crates.io に公開した辞書クレートがアーカイブを固定しているので、リリースのアーカイブは置き換えも削除もしません。</p>
 <h2 id="ビルドが辞書を得る方法"><a class="header" href="#ビルドが辞書を得る方法">ビルドが辞書を得る方法</a></h2>
 <p>crates.io に公開した辞書クレートには、<code>metadata.json</code> の隣に <code>prebuilt.json</code> があります。リリースが、クレートを公開する直前に書いたものです。</p>
@@ -24506,7 +24515,7 @@ model.write_dictionary(&amp;mut lex_out, &amp;mut conn_out, &amp;mut unk_out, &a
   "key": "lindera-ipadic",
   "format_version": 3,
   "base_url": "https://github.com/lindera/lindera/releases/download",
-  "path": "v7.4.3/lindera-ipadic-7.4.3.zip",
+  "path": "v7.5.0/lindera-ipadic-7.5.0.zip",
   "sha256": "&lt;アーカイブの SHA-256&gt;"
 }
 </code></pre>

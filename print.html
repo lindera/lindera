@@ -535,7 +535,7 @@ LINDERA_BUILD_DICTIONARY_CACHE_DIR = "/path/to/cache"
 <li>The crate has no <code>prebuilt.json</code>, as when it is built from this repository (a checkout or a git dependency) rather than from crates.io.</li>
 </ul>
 <p>In the first three cases, the build script says why in a warning, such as:</p>
-<pre><code class="language-text">warning: lindera-ipadic@7.4.3: building the ipadic dictionary from source, because LINDERA_BUILD_DICTIONARY_FROM_SOURCE is set
+<pre><code class="language-text">warning: lindera-ipadic@7.5.0: building the ipadic dictionary from source, because LINDERA_BUILD_DICTIONARY_FROM_SOURCE is set
 </code></pre>
 <p>Cargo shows these warnings for a dictionary crate built from a path, such as a checkout of this repository; for one from crates.io, it shows them only when the build fails or runs with <code>cargo build -vv</code>. Changing the variable, or <code>prebuilt.json</code>, reruns the build script. Builds with <code>DOCS_RS</code> set build neither: they use dummy dictionaries (see <code>DOCS_RS</code> below).</p>
 <pre><code class="language-shell">LINDERA_BUILD_DICTIONARY_FROM_SOURCE=1 cargo build --features=embed-ipadic
@@ -548,7 +548,7 @@ LINDERA_BUILD_DICTIONARY_CACHE_DIR = "/path/to/cache"
 </tbody></table>
 </div>
 <p>For IPADIC, with the variables set to <code>https://mirror.example/lindera-releases</code> and <code>https://mirror.example/lindera-dev</code>, the build downloads one of these:</p>
-<pre><code class="language-text">https://mirror.example/lindera-releases/v7.4.3/lindera-ipadic-7.4.3.zip
+<pre><code class="language-text">https://mirror.example/lindera-releases/v7.5.0/lindera-ipadic-7.5.0.zip
 https://mirror.example/lindera-dev/mecab-ipadic-2.7.0-20250920.tar.gz
 </code></pre>
 <p>A mirror thus keeps the files at the paths they have on the original host: an Artifactory remote repository that proxies <code>https://github.com/lindera/lindera/releases/download</code> serves the published dictionaries, and one that proxies <code>https://lindera.dev</code> serves the source archives. The source archives of UniDic, UniDic CWJ, UniDic CSJ, ko-dic and the JUMAN dictionary do not come from lindera.dev: a mirror that builds them from source serves NINJAL's <code>unidic-mecab-2.1.2_src.zip</code>, <code>unidic-cwj-202512_full.zip</code> and <code>unidic-csj-202512_full.zip</code>, Bitbucket's <code>mecab-ko-dic-2.1.1-20180720.tar.gz</code>, and GitHub's archive of the repository of MeCab as <code>mecab-61b90ba6e669dc2d7d533d4a80d206f3b31d52b1.tar.gz</code> (GitHub serves it as <code>61b90ba6e669dc2d7d533d4a80d206f3b31d52b1.tar.gz</code>), at the same base, under those file names. lindera.dev has a <code>mecab-ko-dic-2.1.1-20180720.tar.gz</code> too, the one v6 builds from: it holds the same release repacked but fails the SHA-256 check, so the mirror serves Bitbucket's in its place. A build downloads the published dictionary by default and the source archive only when it builds from source (see <a href="getting_started/environment_variables.html#lindera_build_dictionary_from_source"><code>LINDERA_BUILD_DICTIONARY_FROM_SOURCE</code></a>), which can also happen without <code>LINDERA_BUILD_DICTIONARY_FROM_SOURCE</code>; a build that must not reach the original hosts sets both variables.</p>
@@ -573,7 +573,7 @@ cargo build --features=embed-unidic
 </code></pre>
 <p>Only the build scripts read it: <code>lindera dictionary build</code> takes the histogram from its <code>--context-id-freq</code> option, and the functions of the bindings that build a dictionary take it as an optional argument, <code>context_id_freq</code> (<code>contextIdFreq</code> in Node.js). Changing the variable, or the file it names, reruns the build script, and the cache of <code>LINDERA_BUILD_DICTIONARY_CACHE_DIR</code> compares the histogram's contents. With the variable set, the build script builds the dictionary from source rather than downloading the published one (see <a href="getting_started/environment_variables.html#lindera_build_dictionary_from_source"><code>LINDERA_BUILD_DICTIONARY_FROM_SOURCE</code></a>).</p>
 <p><code>LINDERA_CTX_FREQ_FILE</code>, the name of this variable up to v6, still works until v8.0.0, with a deprecation warning:</p>
-<pre><code class="language-text">warning: lindera-ko-dic@7.4.3: LINDERA_CTX_FREQ_FILE is deprecated and will be removed in v8.0.0; set LINDERA_BUILD_CONTEXT_ID_FREQ_FILE instead
+<pre><code class="language-text">warning: lindera-ko-dic@7.5.0: LINDERA_CTX_FREQ_FILE is deprecated and will be removed in v8.0.0; set LINDERA_BUILD_CONTEXT_ID_FREQ_FILE instead
 </code></pre>
 <p>When both are set, <code>LINDERA_BUILD_CONTEXT_ID_FREQ_FILE</code> is used, and the warning says that <code>LINDERA_CTX_FREQ_FILE</code> is ignored. Cargo shows these warnings for a dictionary crate built from a path, such as a checkout of this repository; for one from crates.io, it shows them only when the build fails or runs with <code>cargo build -vv</code>.</p>
 <h3 id="lindera_build_dependency_model_ipadic_file"><a class="header" href="#lindera_build_dependency_model_ipadic_file">LINDERA_BUILD_DEPENDENCY_MODEL_IPADIC_FILE</a></h3>
@@ -2058,7 +2058,7 @@ token_filters:
 Warning: `keep_whitespace` of `segmenter` must be a boolean, got "true"; it is ignored, and will be an error in v8.0.0
 Warning: unknown argument `minimum` of the token filter `length`, which takes `min` and `max`; it is ignored, and will be an error in v8.0.0
 </code></pre>
-<p>The arguments of a filter are checked in the same way when it is appended to a builder by its name, when it is made on its own, and in the options <code>--character-filter</code> and <code>--token-filter</code> of the CLI.</p>
+<p>The arguments of a filter are checked in the same way when it is appended to a builder by its name, when it is made on its own, and in the options <code>--char-filter</code> and <code>--token-filter</code> of the CLI.</p>
 <p>The same warning is written once per process, however many tokenizers are made, and no more than 100 different ones are. Warnings go to standard error, in WebAssembly to <code>console.warn</code>, and on Android to the log (logcat) with the tag <code>lindera</code>.</p>
 <div style="break-before: page; page-break-before: always;"></div><h1 id="filters-1"><a class="header" href="#filters-1">Filters</a></h1>
 <p>Character filters and token filters are the two pre/post-processing stages of the <code>lindera-analysis</code> <code>Tokenizer</code> pipeline.</p>
@@ -5928,8 +5928,8 @@ Error: LinderaError { kind: Args, source: token filter `length:{min}`: the argum
 </code></pre>
 <pre><code class="language-text">Skipped /home/user/.local/share/lindera/dictionaries/6.2.0: not a dictionary (no metadata.json) and not a model (no model.json)
 NAME    VERSION  STATUS  DICT
-ipadic  7.4.3    ok      embedded://ipadic
-ipadic  7.4.3    ok      /home/user/.local/share/lindera/dictionaries/ipadic
+ipadic  7.5.0    ok      embedded://ipadic
+ipadic  7.5.0    ok      /home/user/.local/share/lindera/dictionaries/ipadic
 </code></pre>
 <p>The table, on stdout, has one dictionary per line: the embedded dictionaries first, then the subdirectories of the dictionaries directory, by name.</p>
 <ul>
@@ -5953,7 +5953,7 @@ ipadic  7.4.3    ok      /home/user/.local/share/lindera/dictionaries/ipadic
 <h4 id="download-usage"><a class="header" href="#download-usage">Download usage</a></h4>
 <pre><code class="language-shell">% lindera dictionary download ipadic
 </code></pre>
-<pre><code class="language-text">Downloading https://github.com/lindera/lindera/releases/download/v7.4.3/lindera-ipadic-7.4.3.zip
+<pre><code class="language-text">Downloading https://github.com/lindera/lindera/releases/download/v7.5.0/lindera-ipadic-7.5.0.zip
 Downloaded dictionary 'ipadic'
 /home/user/.local/share/lindera/dictionaries/ipadic
 </code></pre>
@@ -6368,7 +6368,7 @@ echo "彼は赤い花を見た。" | lindera dependency parse --model "$MODEL" -
 <pre><code class="language-shell">% lindera dependency list
 </code></pre>
 <pre><code class="language-text">DICTIONARY  VERSION  STATUS  MODEL
-ipadic      7.4.3    ok      /home/user/.local/share/lindera/dictionaries/dependency-ipadic/dependency.model
+ipadic      7.5.0    ok      /home/user/.local/share/lindera/dictionaries/dependency-ipadic/dependency.model
 </code></pre>
 <ul>
 <li>
@@ -11787,7 +11787,7 @@ The binding is experimental, as Lindera Java is.</p>
 <li><strong>Java 17 or later</strong> as the target of the app (<code>compileOptions</code>), which the classes are compiled for</li>
 </ul>
 <h2 id="adding-the-library"><a class="header" href="#adding-the-library">Adding the library</a></h2>
-<p>The library has a version for each release of Lindera after 7.4.3, on Maven Central. In the <code>build.gradle.kts</code> of the app:</p>
+<p>The library has a version for each release of Lindera from 7.5.0, on Maven Central. In the <code>build.gradle.kts</code> of the app:</p>
 <pre><code class="language-kotlin">dependencies {
     implementation("dev.lindera:lindera-android:VERSION")
 }
@@ -17728,7 +17728,7 @@ const dict = loadDictionary("embedded://ipadic");
 </ul>
 <pre><code class="language-javascript">import { version } from 'lindera-wasm';
 
-console.log(version()); // e.g., "7.4.3"
+console.log(version()); // e.g., "7.5.0"
 </code></pre>
 <h2 id="utility-classes"><a class="header" href="#utility-classes">Utility Classes</a></h2>
 <h3 id="mode-5"><a class="header" href="#mode-5">Mode</a></h3>
@@ -24124,7 +24124,7 @@ CLI warning items.</li>
 <h2 id="the-arguments-compound-and-compound_number-with-v73"><a class="header" href="#the-arguments-compound-and-compound_number-with-v73">The arguments <code>compound</code> and <code>compound_number</code> with v7.3</a></h2>
 <p><code>japanese_dependency_pair</code> has two new arguments, <code>compound</code> and <code>compound_number</code> (<a href="https://github.com/lindera/lindera/issues/1595">#1595</a>; see <a href="./lindera-dependency/token_filter.html#compound-nouns">Compound nouns</a>). Without them, or with <code>none</code> and <code>keep</code>, it gives the pairs of v7.3. v7.3 does not refuse them: it ignores them, and gives the pairs of the head words. With <code>{"form": "word", "compound": "dependent"}</code>, 東西銀行の新宿支店が開業した。 gives <code>東西銀行&gt;支店</code> and <code>新宿支店&gt;開業</code> with v7.4, and <code>銀行&gt;支店</code> and <code>支店&gt;開業</code> with v7.3, without an error.</p>
 <div style="break-before: page; page-break-before: always;"></div><h1 id="migrating-from-v74-to-v75"><a class="header" href="#migrating-from-v74-to-v75">Migrating from v7.4 to v7.5</a></h1>
-<p>This guide lists what v7.5.0 changes for existing code and configurations. v7.5 adds character filters and token filters as objects to the bindings (<a href="https://github.com/lindera/lindera/issues/1699">#1699</a>): a filter can be made and applied on its own, and appended to a builder next to the filters given by their names. The filters given by their names work as before, except that a token starts after the characters that a character filter deleted before it (see <a href="migration_v7_4_to_v7_5.html#deleted-characters">Deleted characters</a>), and that <code>lowercase</code> and <code>uppercase</code> change titlecase letters. Look first at <a href="migration_v7_4_to_v7_5.html#php"><code>fromFile()</code> of PHP</a>, which returns a new builder: code that is not changed runs on without an error, but without the settings of the file.</p>
+<p>This guide lists what v7.5.0 changes for existing code and configurations. v7.5 adds character filters and token filters as objects to the bindings (<a href="https://github.com/lindera/lindera/issues/1699">#1699</a>): a filter can be made and applied on its own, and appended to a builder next to the filters given by their names. The filters given by their names work as before, except that a token starts after the characters that a character filter deleted before it (see <a href="migration_v7_4_to_v7_5.html#deleted-characters">Deleted characters</a>), that the range of a token is right with two or more character filters, and that <code>lowercase</code> and <code>uppercase</code> change titlecase letters. Look first at <a href="migration_v7_4_to_v7_5.html#php"><code>fromFile()</code> of PHP</a>, which returns a new builder: code that is not changed runs on without an error, but without the settings of the file.</p>
 <h2 id="overview-9"><a class="header" href="#overview-9">Overview</a></h2>
 <div class="table-wrapper"><table><thead><tr><th>Change</th><th>Affects</th><th>What you do</th></tr></thead><tbody>
 <tr><td><strong><code>Token.to_dict()</code> of Python has the key <code>position_length</code></strong></td><td>Python code that compares the whole dict, or that writes it where only the known keys are allowed</td><td>Expect the key, or remove it from the dict</td></tr>
@@ -24132,6 +24132,7 @@ CLI warning items.</li>
 <tr><td><strong>The tokens of WebAssembly have the property <code>positionLength</code></strong></td><td>JavaScript code that compares whole tokens, or that writes them where only the known properties are allowed</td><td>Expect the property, or remove it from the token</td></tr>
 <tr><td><strong><code>Token#to_h</code> of Ruby has the key <code>:position_length</code></strong></td><td>Ruby code that compares the whole Hash, or that writes it where only the known keys are allowed</td><td>Expect the key, or remove it from the Hash</td></tr>
 <tr><td><strong>The methods of <code>Lindera::TokenizerBuilder</code> of Ruby return the builder</strong></td><td>Ruby code that uses the <code>nil</code> they returned</td><td>Do not use the value as <code>nil</code></td></tr>
+<tr><td><strong>lindera-php needs PHP 8.3 or later</strong> (<a href="https://github.com/lindera/lindera/issues/1672">#1672</a>)</td><td>Programs on PHP 8.1 or 8.2</td><td>Move to PHP 8.3 or later, or stay with lindera-php of v7.4</td></tr>
 <tr><td><strong><code>TokenizerBuilder::fromFile()</code> of PHP returns a new builder</strong></td><td>PHP code that calls <code>$builder-&gt;fromFile($path)</code> and goes on with <code>$builder</code></td><td>Use the builder it returns: <code>$builder = Lindera\TokenizerBuilder::fromFile($path)</code></td></tr>
 <tr><td><strong>The methods of <code>Lindera\TokenizerBuilder</code> of PHP return the builder</strong></td><td>PHP code that uses the <code>null</code> they returned; a PHP class that extends <code>TokenizerBuilder</code> and overrides one of them</td><td>Do not use the value as <code>null</code>; declare the override with the new types</td></tr>
 <tr><td><strong><code>Token::toArray()</code> of PHP has the key <code>position_length</code></strong></td><td>PHP code that compares the whole array, or that writes it where only the known keys are allowed</td><td>Expect the key, or remove it from the array</td></tr>
@@ -24143,6 +24144,7 @@ CLI warning items.</li>
 <tr><td><strong>A list of filters without a value takes the filters a program appends</strong></td><td>A program that reads a configuration file with <code>character_filters:</code> or <code>token_filters:</code> and nothing after it, and appends filters to that builder by name</td><td>Remove the calls that append the filters, if the tokens are to stay as they were</td></tr>
 <tr><td><strong>Mistakes in a configuration are warnings</strong> (<a href="https://github.com/lindera/lindera/issues/1728">#1728</a>)</td><td>Programs whose configuration, or arguments of a filter, have a key that Lindera does not know or a value of the wrong type, which v7.4 ignored without a word</td><td>Correct what the warning names, before it is an error in v8.0.0. See <a href="migration_v7_4_to_v7_5.html#mistakes-in-a-configuration">Mistakes in a configuration</a></td></tr>
 <tr><td><strong>A token starts after the characters a character filter deleted before it</strong></td><td>Programs with a character filter that deletes characters (<code>regex</code>, <code>mapping</code>) that use the start of a token, for example to highlight it, or that keep it in a search index</td><td>Remove what the program does to leave these characters out, and build the index again. See <a href="migration_v7_4_to_v7_5.html#deleted-characters">Deleted characters</a></td></tr>
+<tr><td><strong>The range of a token is right with two or more character filters</strong> (<a href="https://github.com/lindera/lindera/issues/1697">#1697</a>)</td><td>Programs with two or more character filters, where one after the first makes the text shorter, that use the range of a token or keep it in a search index</td><td>Build the index again. See <a href="migration_v7_4_to_v7_5.html#two-or-more-character-filters">Two or more character filters</a></td></tr>
 <tr><td><strong>The token filters <code>lowercase</code> and <code>uppercase</code> change titlecase letters</strong> (<a href="https://github.com/lindera/lindera/issues/1723">#1723</a>)</td><td>Programs that use one of them on text with these letters, which hold an uppercase and a lowercase letter in one character (<code>ǅ</code>, <code>ǈ</code>, <code>ǋ</code>, <code>ǲ</code>, and Greek ones such as <code>ᾈ</code>), and keep the tokens in a search index: <code>lowercase</code> left <code>ǅungla</code> as it was, and gives <code>ǆungla</code> now</td><td>Build the index again</td></tr>
 <tr><td><strong><code>OffsetMapping::correct_offset</code> of Rust is deprecated</strong></td><td>Rust code that applies a character filter without a tokenizer and corrects offsets</td><td>Use <code>correct_start_offset</code> for the start of a token, and <code>correct_end_offset</code> for its end</td></tr>
 <tr><td><strong>SudachiDict is the release of 2026-10-15</strong></td><td>Programs that use SudachiDict and keep its tokens, for example in a search index</td><td>Build the index again. See <a href="migration_v7_4_to_v7_5.html#sudachidict">SudachiDict</a> for what changes</td></tr>
@@ -24188,6 +24190,7 @@ CLI warning items.</li>
 <p>The arguments of a filter can be left out, as for <code>lowercase</code> above. <code>append_token_filter('lowercase', nil)</code> works as before.</p>
 <p>See <a href="./lindera-ruby/text_processing_pipeline.html#filters-on-their-own">Filters on Their Own</a> for the new objects.</p>
 <h2 id="php"><a class="header" href="#php">PHP</a></h2>
+<p>lindera-php needs PHP 8.3 or later (<a href="https://github.com/lindera/lindera/issues/1672">#1672</a>). PHP 8.1 no longer has security support, and that of PHP 8.2 ends on 2026-12-31. The prebuilt binaries are for PHP 8.3 to 8.6, NTS and ZTS; v7.4 had them for PHP 8.1 to 8.5.</p>
 <p><code>Lindera\TokenizerBuilder::fromFile($path)</code> is a static method that returns a new builder (<a href="https://github.com/lindera/lindera/issues/1703">#1703</a>), as in the other languages. In v7.4 it was a method that changed its builder and returned nothing.</p>
 <div class="table-wrapper"><table><thead><tr><th>v7.4</th><th>v7.5</th></tr></thead><tbody>
 <tr><td><code>$builder = new Lindera\TokenizerBuilder();</code> <code>$builder-&gt;fromFile('config.yml');</code></td><td><code>$builder = Lindera\TokenizerBuilder::fromFile('config.yml');</code></td></tr>
@@ -24284,6 +24287,12 @@ token_filters:
 </tbody></table>
 </div>
 <p>The numbers are <code>byte_start</code> and <code>byte_end</code>. The end of a token does not change, unless its range is empty, and neither do the starts of the other tokens. Characters that a filter deletes inside a token stay in its range, because a range is one piece: <code>東&lt;br&gt;京</code> is the range of <code>東京</code>.</p>
+<h2 id="two-or-more-character-filters"><a class="header" href="#two-or-more-character-filters">Two or more character filters</a></h2>
+<p>With two or more character filters, v7.4 could give a wrong range to a token near the end of the text, if a filter after the first made the text shorter. v7.5 gives the right one (<a href="https://github.com/lindera/lindera/issues/1697">#1697</a>). For <code>東 京 都 の １２３</code> with <code>unicode_normalize</code> (NFKC) and then a <code>regex</code> filter that deletes the spaces (IPADIC):</p>
+<div class="table-wrapper"><table><thead><tr><th>Token</th><th>v7.4</th><th>v7.5</th></tr></thead><tbody>
+<tr><td><code>123</code></td><td>15 to 15, which is empty</td><td>16 to 25: <code>１２３</code></td></tr>
+</tbody></table>
+</div>
 <h2 id="sudachidict"><a class="header" href="#sudachidict">SudachiDict</a></h2>
 <p>SudachiDict is built from the release of 2026-10-15 (<a href="https://github.com/lindera/lindera/issues/1709">#1709</a>). v7.4 used the release of 2026-07-23. The new release adds words, removes words, and changes the part of speech, the reading, the normalized form, the context IDs or the cost of some words:</p>
 <div class="table-wrapper"><table><thead><tr><th>Input (SudachiDict)</th><th>v7.4</th><th>v7.5</th></tr></thead><tbody>
@@ -24963,7 +24972,7 @@ model.write_dictionary(&amp;mut lex_out, &amp;mut conn_out, &amp;mut unk_out, &a
 <p>A Lindera release builds the ten official dictionaries (IPADIC, IPADIC NEologd, UniDic, UniDic CWJ, UniDic CSJ, SudachiDict, the JUMAN dictionary, ko-dic, CC-CEDICT and Jieba) from source and puts them on the page of its version, next to the binaries (<a href="https://github.com/lindera/lindera/issues/1362">#1362</a>). <code>lindera dictionary download</code> installs these archives, and an <code>embed-*</code> build of a dictionary crate from crates.io embeds its archive instead of building the dictionary from source (<a href="https://github.com/lindera/lindera/issues/1336">#1336</a>). This page describes what is published, how a build gets its dictionary, and the steps of a release.</p>
 <p>Only these ten dictionaries are published and embedded. A dictionary that a user builds is not embedded: it is built with <code>lindera dictionary build</code> and loaded from its directory at runtime.</p>
 <h2 id="what-is-published"><a class="header" href="#what-is-published">What is published</a></h2>
-<p>The release <code>v&lt;version&gt;</code> holds one archive per dictionary, <code>lindera-&lt;name&gt;-&lt;version&gt;.zip</code>, for example <code>lindera-ipadic-7.4.3.zip</code> in <code>v7.4.3</code>. The archive holds one directory named <code>lindera-&lt;name&gt;</code>, with the nine files that the dictionary crate embeds (<code>char_def.bin</code>, <code>matrix.mtx</code>, <code>dict.trie</code>, <code>dict.valsidx</code>, <code>dict.vals</code>, <code>dict.wordsidx</code>, <code>dict.words</code>, <code>unk.bin</code> and <code>metadata.json</code>) and the crate's <code>NOTICE.txt</code>. Its <code>metadata.json</code> names the release's version as <code>lindera_version</code>: <code>lindera dictionary download</code> takes an installed dictionary for current only when that equals the version of the CLI.</p>
+<p>The release <code>v&lt;version&gt;</code> holds one archive per dictionary, <code>lindera-&lt;name&gt;-&lt;version&gt;.zip</code>, for example <code>lindera-ipadic-7.5.0.zip</code> in <code>v7.5.0</code>. The archive holds one directory named <code>lindera-&lt;name&gt;</code>, with the nine files that the dictionary crate embeds (<code>char_def.bin</code>, <code>matrix.mtx</code>, <code>dict.trie</code>, <code>dict.valsidx</code>, <code>dict.vals</code>, <code>dict.wordsidx</code>, <code>dict.words</code>, <code>unk.bin</code> and <code>metadata.json</code>) and the crate's <code>NOTICE.txt</code>. Its <code>metadata.json</code> names the release's version as <code>lindera_version</code>: <code>lindera dictionary download</code> takes an installed dictionary for current only when that equals the version of the CLI.</p>
 <p>The <code>build-dictionary</code> job of <code>release.yml</code> builds the archives on the tag. The dictionary crates published on crates.io pin them, so a release's archives are never replaced or deleted.</p>
 <h2 id="how-a-build-gets-its-dictionary"><a class="header" href="#how-a-build-gets-its-dictionary">How a build gets its dictionary</a></h2>
 <p>A dictionary crate published on crates.io has a <code>prebuilt.json</code> next to its <code>metadata.json</code>, which the release writes just before it publishes the crate:</p>
@@ -24971,7 +24980,7 @@ model.write_dictionary(&amp;mut lex_out, &amp;mut conn_out, &amp;mut unk_out, &a
   "key": "lindera-ipadic",
   "format_version": 3,
   "base_url": "https://github.com/lindera/lindera/releases/download",
-  "path": "v7.4.3/lindera-ipadic-7.4.3.zip",
+  "path": "v7.5.0/lindera-ipadic-7.5.0.zip",
   "sha256": "&lt;SHA-256 of the archive&gt;"
 }
 </code></pre>
