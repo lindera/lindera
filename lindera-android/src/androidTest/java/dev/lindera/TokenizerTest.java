@@ -7,6 +7,7 @@ import static org.junit.Assert.assertTrue;
 import android.system.ErrnoException;
 import android.system.Os;
 import androidx.test.ext.junit.runners.AndroidJUnit4;
+import androidx.test.platform.app.InstrumentationRegistry;
 import java.io.IOException;
 import java.nio.file.Path;
 import java.util.ArrayList;
@@ -76,13 +77,29 @@ public class TokenizerTest {
     }
   }
 
+  /**
+   * Whether the device translates the library, as an emulator of x86_64 does with one of arm64. The
+   * library has an environment of its own then, which {@link Os#setenv} does not change.
+   */
+  private static boolean isTranslated() {
+    String directory =
+        InstrumentationRegistry.getInstrumentation()
+            .getTargetContext()
+            .getApplicationInfo()
+            .nativeLibraryDir;
+    String machine = System.getProperty("os.arch", "");
+    return directory.contains("/arm") && !machine.startsWith("arm") && !machine.equals("aarch64");
+  }
+
   @Test
   public void aConfigurationDoesNotReadTheEnvironment() throws ErrnoException {
     String variable = "LINDERA_CONFIG_FILE";
     assertEquals("a", surfaceOfA(new TokenizerBuilder()));
     Os.setenv(variable, "/no/such/lindera.yml", true);
     try {
-      assertThrows(LinderaException.class, TokenizerBuilder::new);
+      if (!isTranslated()) {
+        assertThrows(LinderaException.class, TokenizerBuilder::new);
+      }
       assertEquals("a", surfaceOfA(TokenizerBuilder.fromConfig(Map.of())));
       assertEquals(
           "A",
