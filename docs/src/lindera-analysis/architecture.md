@@ -13,6 +13,7 @@ lindera-analysis/src/
 │   └── regex.rs                    # Regex-based text replacement
 ├── token_filter.rs                 # TokenFilter trait, TokenFilterLoader
 ├── token_filter/
+│   ├── case.rs                     # Checks of the letters whose case changes (private)
 │   ├── compound.rs                 # Shared compound-word merge helper (private)
 │   ├── japanese_base_form.rs
 │   ├── japanese_compound_word.rs
