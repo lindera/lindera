@@ -482,8 +482,8 @@ static LinderaStatus apply_alone(const Filters *filters, const char *text, Linde
     for (i = 0; status == LINDERA_STATUS_OK &amp;&amp; i &lt; tokens.len; i++) {
         const LinderaToken *token = &amp;tokens.tokens[i];
 
-        print_token(token, text, lindera_filtered_text_correct_offset(filtered, token-&gt;byte_start),
-                    lindera_filtered_text_correct_offset(filtered, token-&gt;byte_end));
+        print_token(token, text, lindera_filtered_text_correct_start_offset(filtered, token-&gt;byte_start),
+                    lindera_filtered_text_correct_end_offset(filtered, token-&gt;byte_end));
     }
 
     lindera_result_free(kept);
@@ -588,7 +588,7 @@ The filters in a tokenizer:
 本	18-21	本
 読む	24-30	読ん
 </code></pre>
-<p>The offsets of the tokens are those of the filtered text, where <code>㍿</code> has become <code>株式会社</code>. <code>lindera_filtered_text_correct_offset</code> gives the offset in the text before the filter. Correct the offsets after the token filters, and, with several character filters, by the text of the last one first.</p>
+<p>The offsets of the tokens are those of the filtered text, where <code>㍿</code> has become <code>株式会社</code>. <code>lindera_filtered_text_correct_start_offset</code> and <code>lindera_filtered_text_correct_end_offset</code> give the offsets in the text before the filter. Correct the offsets after the token filters, and, with several character filters, by the text of the last one first.</p>
 <p><code>lindera_tokenizer_builder_append_character_filter_instance</code> and <code>lindera_tokenizer_builder_append_token_filter_instance</code> append the objects to a builder, next to filters given by their names. The tokenizer applies all of them in the order they were appended and corrects the offsets, so it gives the same tokens.</p>
 <p>Each call of <code>lindera_token_filter_apply</code> gives a result of its own, with copies of all it holds. The result of the call before can be freed at once, or at the end, as in the program. Give each result a variable of its own: a call that stores its result in the variable of the one before leaves nothing to free that one with.</p>
 <p>One filter can be used any number of times, by several threads at the same time, and in several builders. The builder and its tokenizers do not need the filters and the dictionary the program gave them, which the program frees when it likes.</p>

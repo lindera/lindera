@@ -177,7 +177,7 @@
                 <div id="content" class="content">
                     <main>
                         <h1 id="v74-から-v75-への移行"><a class="header" href="#v74-から-v75-への移行">v7.4 から v7.5 への移行</a></h1>
-<p>このガイドは、v7.5.0 で、既存のコードと設定に影響する変更をまとめたものです。v7.5 では、バインディングで文字フィルターとトークンフィルターをオブジェクトとして使えるようになりました（<a href="https://github.com/lindera/lindera/issues/1699">#1699</a>）。フィルターを単独で作って適用することも、名前で指定するフィルターと並べてビルダーに追加することもできます。名前で指定するフィルターは、これまでどおり動きます。最初に確かめるのは、新しいビルダーを返すようになった <a href="#php">PHP の <code>fromFile()</code></a> です。コードを直さないと、エラーにならないまま、ファイルの設定が効かなくなります。</p>
+<p>このガイドは、v7.5.0 で、既存のコードと設定に影響する変更をまとめたものです。v7.5 では、バインディングで文字フィルターとトークンフィルターをオブジェクトとして使えるようになりました（<a href="https://github.com/lindera/lindera/issues/1699">#1699</a>）。フィルターを単独で作って適用することも、名前で指定するフィルターと並べてビルダーに追加することもできます。名前で指定するフィルターは、これまでどおり動きます。ただし、トークンの範囲は、文字フィルターが直前で消した文字の後ろから始まるようになりました（<a href="#%E6%B6%88%E3%81%97%E3%81%9F%E6%96%87%E5%AD%97">消した文字</a>を参照）。最初に確かめるのは、新しいビルダーを返すようになった <a href="#php">PHP の <code>fromFile()</code></a> です。コードを直さないと、エラーにならないまま、ファイルの設定が効かなくなります。</p>
 <h2 id="概要"><a class="header" href="#概要">概要</a></h2>
 <div class="table-wrapper"><table><thead><tr><th>変更</th><th>影響を受けるもの</th><th>すること</th></tr></thead><tbody>
 <tr><td><strong>Python の <code>Token.to_dict()</code> に、キー <code>position_length</code> が増えた</strong></td><td>dict の全体を比べる Python のコードや、決まったキーしか受け取らないところに dict を書き出すコード</td><td>このキーがあるものとして扱うか、dict から取り除く</td></tr>
@@ -194,6 +194,8 @@
 <tr><td><strong>.NET の <code>AppendCharacterFilter</code> と <code>AppendTokenFilter</code> が、引数を値でも受け取る</strong></td><td>引数に <code>null</code> をそのまま書いている F# のコードと、C# 12 以前としてコンパイルする C# のコード</td><td>引数を省く</td></tr>
 <tr><td><strong>Java の <code>TokenizerBuilder</code> のメソッドに、オーバーロードが増えた</strong></td><td><code>setDictionary</code>、<code>setUserDictionary</code>、フィルターを追加するメソッドを、呼び出さずに参照する（<code>builder::setDictionary</code>）Java と Kotlin のコードのうち、引数の型がほかから決まらないもの</td><td>引数の型が決まるラムダ式で書く</td></tr>
 <tr><td><strong>値の無いフィルターのリストにも、プログラムがフィルターを追加できる</strong></td><td><code>character_filters:</code> や <code>token_filters:</code> の後に何も書いていない設定ファイルを読み込み、そのビルダーに名前でフィルターを追加するプログラム</td><td>トークンをこれまでと同じにするなら、フィルターを追加する呼び出しを消す</td></tr>
+<tr><td><strong>トークンの範囲が、文字フィルターが直前で消した文字の後ろから始まる</strong></td><td>文字を消す文字フィルター（<code>regex</code>、<code>mapping</code>）を使い、トークンの始まりの位置を強調表示などに使うプログラムや、検索のインデックスに保存しているプログラム</td><td>消した文字を自分で取り除く処理があれば消し、インデックスを作り直す。<a href="#%E6%B6%88%E3%81%97%E3%81%9F%E6%96%87%E5%AD%97">消した文字</a>を参照</td></tr>
+<tr><td><strong>Rust の <code>OffsetMapping::correct_offset</code> が非推奨になった</strong></td><td>文字フィルターをトークナイザーなしで適用し、位置を直している Rust のコード</td><td>トークンの始まりには <code>correct_start_offset</code>、終わりには <code>correct_end_offset</code> を使う</td></tr>
 <tr><td><strong>SudachiDict が 2026-10-15 のリリースになった</strong></td><td>SudachiDict を使い、検索のインデックスなどにトークンを保存しているプログラム</td><td>インデックスを作り直す。変わるところは <a href="#sudachidict">SudachiDict</a> を参照</td></tr>
 </tbody></table>
 </div>
@@ -316,6 +318,14 @@ character_filters:
 token_filters:
 </code></pre>
 <p>v7.4 は、これをフィルターの無いリストとして扱いましたが、プログラムが名前で追加したフィルターを、エラーを出さずに捨てていました。v7.5 では、追加したフィルターが実行されます。Rust でも、設定ファイルを読み込むバインディングでも同じです。</p>
+<h2 id="消した文字"><a class="header" href="#消した文字">消した文字</a></h2>
+<p>文字フィルターは、文字を消すことがあります。<code>regex</code> と <code>mapping</code> で、テキストを空の文字列に置き換えたときです。v7.4 では、消した文字のすぐ後ろのトークンの範囲が、消した文字の前から始まり、消した文字を含んでいました。v7.5 では、消した文字の後ろから始まります（<a href="https://github.com/lindera/lindera/issues/1722">#1722</a>）。<code>&lt;b&gt;東京&lt;/b&gt;都</code> に、タグを消す <code>regex</code> フィルターを使うと、次のようになります（IPADIC）。</p>
+<div class="table-wrapper"><table><thead><tr><th>トークン</th><th>v7.4</th><th>v7.5</th></tr></thead><tbody>
+<tr><td><code>東京</code></td><td>0〜9：<code>&lt;b&gt;東京</code></td><td>3〜9：<code>東京</code></td></tr>
+<tr><td><code>都</code></td><td>9〜16：<code>&lt;/b&gt;都</code></td><td>13〜16：<code>都</code></td></tr>
+</tbody></table>
+</div>
+<p>数は <code>byte_start</code> と <code>byte_end</code> です。トークンの終わりは、範囲が空のトークンを除いて変わりません。ほかのトークンの始まりも変わりません。トークンの途中で消した文字は、これまでどおり範囲に入ります。範囲は 1 続きなので、<code>東&lt;br&gt;京</code> は全体が <code>東京</code> の範囲です。</p>
 <h2 id="sudachidict"><a class="header" href="#sudachidict">SudachiDict</a></h2>
 <p>SudachiDict を 2026-10-15 のリリースから組むようになりました（<a href="https://github.com/lindera/lindera/issues/1709">#1709</a>）。v7.4 は 2026-07-23 のリリースを使っていました。新しいリリースでは、語の追加と削除があり、品詞・読み・正規化表記・文脈 ID・コストが変わった語もあります。</p>
 <div class="table-wrapper"><table><thead><tr><th>入力（SudachiDict）</th><th>v7.4</th><th>v7.5</th></tr></thead><tbody>
@@ -329,6 +339,17 @@ token_filters:
 <p>詳細の <code>dictionary_form_id</code>・<code>split_a</code>・<code>split_b</code>・<code>word_structure</code> は語彙の行番号なので、ほかに変わったところのない語でも変わります。トークンの単語 ID も同じです。v7.4 での値と比べないでください。</p>
 <p>v7.4 の SudachiDict で組んだユーザー辞書は、新しい SudachiDict でも使えます。ただし、システム辞書のエントリと置き換えるために、その文脈 ID とコストを写した詳細形式のエントリ（<a href="./concepts/user_dictionary.html#%E5%90%8C%E7%82%B9%E3%81%AE%E8%A6%8B%E5%87%BA%E3%81%97%E8%AA%9E">同点の見出し語</a>を参照）は確かめてください。新しいリリースでこれらの値が変わっていると、同点にならず、エラーも出ないままシステム辞書のエントリが選ばれることがあります。たとえば <code>へそ天</code> のコストは 18162 から 10000 に変わりました。新しい語彙から値を写し、ユーザー辞書を組み直してください。</p>
 <h2 id="rust"><a class="header" href="#rust">Rust</a></h2>
+<p><code>OffsetMapping</code> の位置を直すメソッドが 2 つになりました。<code>correct_start_offset</code> はトークンの始まり、<code>correct_end_offset</code> は終わりに使います。2 つの結果が違うのは、フィルターが文字を消したところです（<a href="#%E6%B6%88%E3%81%97%E3%81%9F%E6%96%87%E5%AD%97">消した文字</a>を参照）。<code>correct_offset</code> の結果は、v7.4 と同じく <code>correct_end_offset</code> と同じです。非推奨になり、v8.0.0 で無くなります。</p>
+<pre><pre class="playground"><code class="language-rust"><span class="boring">#![allow(unused)]
+</span><span class="boring">fn main() {
+</span>// v7.4
+let start = mapping.correct_offset(token.byte_start, text.len());
+let end = mapping.correct_offset(token.byte_end, text.len());
+
+// v7.5
+let start = mapping.correct_start_offset(token.byte_start, text.len());
+let end = mapping.correct_end_offset(token.byte_end, text.len());
+<span class="boring">}</span></code></pre></pre>
 <p><code>WordId::new</code> に渡す <code>LexType</code> を、<code>lindera::dictionary</code> が公開するようになりました。未知語の単語 ID を、クレート <code>lindera</code> だけで作れます。</p>
 
                     </main>

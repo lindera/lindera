@@ -284,7 +284,7 @@
 <p>文字フィルターをテキストに適用した結果です。Java の値なので、閉じるものはなく、元のフィルターも必要としません。</p>
 <div class="table-wrapper"><table><thead><tr><th>メンバー</th><th>中身</th></tr></thead><tbody>
 <tr><td><code>text()</code></td><td>フィルターを適用したテキスト</td></tr>
-<tr><td><code>correctOffset(int offset)</code></td><td><code>text()</code> での位置が、フィルターを適用する前のテキストのどこに当たるか。トークンの始まりを直すときに使う。どちらも、トークンの <code>start()</code> と <code>end()</code> と同じく Java の文字列の添字。負の位置は 0、末尾より後ろの位置は末尾として扱う</td></tr>
+<tr><td><code>correctStartOffset(int offset)</code></td><td><code>text()</code> でのトークンの始まりが、フィルターを適用する前のテキストのどこに当たるか。どちらも、トークンの <code>start()</code> と同じく Java の文字列の添字。負の位置は 0、末尾より後ろの位置は末尾として扱う</td></tr>
 <tr><td><code>correctEndOffset(int offset)</code></td><td>同じことを、トークンの終わりを直すときに使う</td></tr>
 </tbody></table>
 </div>
@@ -293,7 +293,7 @@
 int end = "株式会社".length();
 System.out.println(filtered.text() + " " + end + " " + filtered.correctEndOffset(end));
 </code></pre>
-<p>これは <code>株式会社の本 4 1</code> を出力します。<code>株式会社</code> は適用した後のテキストの最初の 4 文字、<code>㍿</code> は適用する前のテキストの最初の 1 文字です。2 つのメソッドの結果が違うのは、フィルターが 1 文字の代わりに書いた文字の間の位置だけです。<code>株式会社</code> の途中の位置 2 は、<code>correctOffset</code> では <code>㍿</code> の始まりの 0、<code>correctEndOffset</code> では <code>㍿</code> の終わりの 1 になります。</p>
+<p>これは <code>株式会社の本 4 1</code> を出力します。<code>株式会社</code> は適用した後のテキストの最初の 4 文字、<code>㍿</code> は適用する前のテキストの最初の 1 文字です。2 つのメソッドの結果が違うのは、次の 2 つの場合です。フィルターが 1 文字の代わりに書いた文字の間の位置は、<code>correctStartOffset</code> では元の文字の始まり、<code>correctEndOffset</code> では終わりになります。たとえば <code>株式会社</code> の途中の位置 2 は、<code>㍿</code> の始まりの 0 と、終わりの 1 です。フィルターが文字を消したところは、<code>correctStartOffset</code> では消した文字の後ろ、<code>correctEndOffset</code> では前になります（<a href="../concepts/filters_in_each_language.html#%E3%83%88%E3%83%BC%E3%82%AF%E3%83%B3%E3%81%AE%E5%A7%8B%E3%81%BE%E3%82%8A%E3%81%A8%E7%B5%82%E3%82%8F%E3%82%8A">トークンの始まりと終わり</a>を参照）。</p>
 <h2 id="tokenfilter"><a class="header" href="#tokenfilter">TokenFilter</a></h2>
 <p>単独で使えるトークンフィルターです。<code>CharacterFilter</code> と同じく、作った後に変わりません。</p>
 <div class="table-wrapper"><table><thead><tr><th>メンバー</th><th>すること</th></tr></thead><tbody>

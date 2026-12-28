@@ -284,7 +284,7 @@
 <p>What a character filter made of a text. It is a Java value: there is nothing to close, and it does not need the filter.</p>
 <div class="table-wrapper"><table><thead><tr><th>Member</th><th>What it is</th></tr></thead><tbody>
 <tr><td><code>text()</code></td><td>The filtered text</td></tr>
-<tr><td><code>correctOffset(int offset)</code></td><td>Where an offset of <code>text()</code> is in the text before the filter, for the start of a token. Both are indexes of a Java string, as <code>start()</code> and <code>end()</code> of a token are. A negative offset is taken as 0, and one past the end as the end</td></tr>
+<tr><td><code>correctStartOffset(int offset)</code></td><td>Where the start of a token of <code>text()</code> is in the text before the filter. Both are indexes of a Java string, as <code>start()</code> of a token is. A negative offset is taken as 0, and one past the end as the end</td></tr>
 <tr><td><code>correctEndOffset(int offset)</code></td><td>The same for the end of a token</td></tr>
 </tbody></table>
 </div>
@@ -293,7 +293,7 @@
 int end = "株式会社".length();
 System.out.println(filtered.text() + " " + end + " " + filtered.correctEndOffset(end));
 </code></pre>
-<p>This prints <code>株式会社の本 4 1</code>: <code>株式会社</code> is the first four characters of the filtered text, and <code>㍿</code> the first character of the text before it. The two methods differ only for an offset between the characters the filter wrote for one character. For the offset 2, inside <code>株式会社</code>, <code>correctOffset</code> gives 0, the start of <code>㍿</code>, and <code>correctEndOffset</code> 1, its end.</p>
+<p>This prints <code>株式会社の本 4 1</code>: <code>株式会社</code> is the first four characters of the filtered text, and <code>㍿</code> the first character of the text before it. The two methods differ in two cases. For an offset between the characters the filter wrote for one character, such as 2, inside <code>株式会社</code>, <code>correctStartOffset</code> gives 0, the start of <code>㍿</code>, and <code>correctEndOffset</code> 1, its end. Where the filter deleted characters, <code>correctStartOffset</code> gives the offset after these, and <code>correctEndOffset</code> the one before them: see <a href="../concepts/filters_in_each_language.html#the-start-and-the-end-of-a-token">The start and the end of a token</a>.</p>
 <h2 id="tokenfilter"><a class="header" href="#tokenfilter">TokenFilter</a></h2>
 <p>A token filter on its own. Like a <code>CharacterFilter</code>, it does not change after it is made.</p>
 <div class="table-wrapper"><table><thead><tr><th>Member</th><th>What it does</th></tr></thead><tbody>

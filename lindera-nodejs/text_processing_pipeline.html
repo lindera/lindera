@@ -320,8 +320,8 @@ tokens = stopTags.apply(tokens, dictionary);
 
 const original = Buffer.from(text);
 for (const token of tokens) {
-  const start = filtered.correctOffset(token.byteStart);
-  const end = filtered.correctOffset(token.byteEnd);
+  const start = filtered.correctStartOffset(token.byteStart);
+  const end = filtered.correctEndOffset(token.byteEnd);
   console.log(`${token.surface}\t${start}-${end}\t${original.subarray(start, end)}`);
 }
 </code></pre>
@@ -330,7 +330,7 @@ for (const token of tokens) {
 本	18-21	本
 読む	24-30	読ん
 </code></pre>
-<p><code>correctOffset</code> gives the offset in the text before the filter: the offsets of the tokens are those of <code>filtered.text</code>, where <code>㍿</code> has become <code>株式会社</code>. Correct them after the token filters, and, with several character filters, by the last one first.</p>
+<p><code>correctStartOffset</code> and <code>correctEndOffset</code> give the offsets in the text before the filter: the offsets of the tokens are those of <code>filtered.text</code>, where <code>㍿</code> has become <code>株式会社</code>. Correct them after the token filters, and, with several character filters, by the last one first.</p>
 <p>The same objects go into a <code>TokenizerBuilder</code>, next to filters given by their names. The tokenizer applies them in that order and corrects the offsets, so it gives the tokens above, with the offsets of the original text:</p>
 <pre><code class="language-javascript">const { TokenizerBuilder } = require("lindera");
 

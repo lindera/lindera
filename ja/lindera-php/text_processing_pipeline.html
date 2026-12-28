@@ -355,8 +355,8 @@ $tokens = $baseForm-&gt;apply($tokens, $dictionary);
 $tokens = $stopTags-&gt;apply($tokens, $dictionary);
 
 foreach ($tokens as $token) {
-    $start = $filtered-&gt;correctOffset($token-&gt;byte_start);
-    $end = $filtered-&gt;correctOffset($token-&gt;byte_end);
+    $start = $filtered-&gt;correctStartOffset($token-&gt;byte_start);
+    $end = $filtered-&gt;correctEndOffset($token-&gt;byte_end);
     echo "{$token-&gt;surface}\t{$start}-{$end}\t", substr($text, $start, $end - $start), "\n";
 }
 </code></pre>
@@ -365,7 +365,7 @@ foreach ($tokens as $token) {
 本	18-21	本
 読む	24-30	読ん
 </code></pre>
-<p>トークンの位置は <code>$filtered-&gt;text</code> での位置です。<code>㍿</code> が <code>株式会社</code> に変わっているので、<code>correctOffset</code> で、フィルタを適用する前のテキストでの位置に直します。位置は、トークンフィルタを適用した後に直してください。文字フィルタが複数あるときは、最後に適用したものから順に直します。</p>
+<p>トークンの位置は <code>$filtered-&gt;text</code> での位置です。<code>㍿</code> が <code>株式会社</code> に変わっているので、<code>correctStartOffset</code> と <code>correctEndOffset</code> で、フィルタを適用する前のテキストでの位置に直します。位置は、トークンフィルタを適用した後に直してください。文字フィルタが複数あるときは、最後に適用したものから順に直します。</p>
 <p>同じオブジェクトは、名前で指定するフィルタと並べて <code>TokenizerBuilder</code> に追加できます。トークナイザーは追加した順にフィルタを適用し、位置も直すので、上と同じトークンが、元のテキストでの位置で得られます：</p>
 <pre><code class="language-php">$tokenizer = (new Lindera\TokenizerBuilder())
     -&gt;setDictionary($dictionary)

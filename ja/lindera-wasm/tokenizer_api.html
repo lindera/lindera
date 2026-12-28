@@ -498,8 +498,8 @@ tokens = stopTags.apply(tokens, dictionary);
 
 const original = new TextEncoder().encode(text);
 for (const token of tokens) {
-    const start = filtered.correctOffset(token.byteStart);
-    const end = filtered.correctOffset(token.byteEnd);
+    const start = filtered.correctStartOffset(token.byteStart);
+    const end = filtered.correctEndOffset(token.byteEnd);
     const range = new TextDecoder().decode(original.subarray(start, end));
     console.log(`${token.surface}\t${start}-${end}\t${range}`);
 }
@@ -509,7 +509,7 @@ for (const token of tokens) {
 本	18-21	本
 読む	24-30	読ん
 </code></pre>
-<p>トークンの位置は <code>filtered.text</code> での位置です。<code>㍿</code> が <code>株式会社</code> に変わっているので、<code>correctOffset</code> で、フィルターを適用する前のテキストでの位置に直します。位置は、トークンフィルターを適用した後に直してください。文字フィルターが複数あるときは、最後に適用したものから順に直します。</p>
+<p>トークンの位置は <code>filtered.text</code> での位置です。<code>㍿</code> が <code>株式会社</code> に変わっているので、<code>correctStartOffset</code> と <code>correctEndOffset</code> で、フィルターを適用する前のテキストでの位置に直します。位置は、トークンフィルターを適用した後に直してください。文字フィルターが複数あるときは、最後に適用したものから順に直します。</p>
 <p>同じオブジェクトは、名前で指定するフィルターと並べて <code>TokenizerBuilder</code> に追加できます。トークナイザーは追加した順にフィルターを適用し、位置も直すので、上と同じトークンが、元のテキストでの位置で得られます。</p>
 <pre><code class="language-javascript">import { TokenizerBuilder } from '@your-scope/lindera-wasm-ipadic';
 
@@ -535,22 +535,24 @@ tokens = tokenizer.tokenize(text);
 <pre><code class="language-javascript">import { CharacterFilter } from 'lindera-wasm';
 
 const normalize = new CharacterFilter("unicode_normalize", { kind: "nfkc" });
-const { text, correctOffset } = normalize.apply("㍿の本");
+const { text, correctEndOffset } = normalize.apply("㍿の本");
 console.log(text);
 // 株式会社の本
-console.log(correctOffset(12));
+console.log(correctEndOffset(12));
 // 3
 </code></pre>
 <h2 id="filteredtext"><a class="header" href="#filteredtext">FilteredText</a></h2>
 <p>文字フィルターをテキストに適用した結果です。<a href="#token"><code>Token</code></a> と同じくプレーンなオブジェクトなので、Rust のヒープには何も残りません。</p>
 <div class="table-wrapper"><table><thead><tr><th>プロパティ</th><th>型</th><th>説明</th></tr></thead><tbody>
 <tr><td><code>text</code></td><td><code>string</code></td><td>フィルターを適用したテキスト</td></tr>
-<tr><td><code>correctOffset</code></td><td><code>(offset: number) =&gt; number</code></td><td>適用した後のテキストでの位置が、適用する前のテキストのどこに当たるかを返す</td></tr>
+<tr><td><code>correctStartOffset</code></td><td><code>(offset: number) =&gt; number</code></td><td>適用した後のテキストでのトークンの始まりが、適用する前のテキストのどこに当たるかを返す</td></tr>
+<tr><td><code>correctEndOffset</code></td><td><code>(offset: number) =&gt; number</code></td><td>適用した後のテキストでのトークンの終わりが、適用する前のテキストのどこに当たるかを返す</td></tr>
 </tbody></table>
 </div>
-<p>位置は、<code>Token</code> の <code>byteStart</code>・<code>byteEnd</code> と同じく、どちらも UTF-8 のバイト単位です。末尾より後ろの位置は、末尾として扱います。0 以上の整数でない値では、エラー文字列が投げられます。<code>correctOffset</code> は <code>this</code> を使わない関数なので、上の例のようにオブジェクトから取り出しても呼べます。</p>
-<p>上の例では、<code>株式会社</code> が適用後のテキストの 0〜12 バイト、<code>㍿</code> が適用前のテキストの 0〜3 バイトなので、位置 12 は 3 に直ります。</p>
-<p><code>correctOffset</code> は関数なので、<code>JSON.stringify</code> では <code>text</code> だけが残り、<code>structuredClone</code> は例外を投げます。トークンを別のスレッドに送るときは、送る前に位置を直してください。</p>
+<p>位置は、<code>Token</code> の <code>byteStart</code>・<code>byteEnd</code> と同じく、UTF-8 のバイト単位です。末尾より後ろの位置は、末尾として扱います。0 以上の整数でない値では、エラー文字列が投げられます。この 2 つは <code>this</code> を使わない関数なので、上の例のようにオブジェクトから取り出しても呼べます。</p>
+<p>上の例では、<code>株式会社</code> が適用後のテキストの 0〜12 バイト、<code>㍿</code> が適用前のテキストの 0〜3 バイトなので、終わりの位置 12 は 3 に直ります。</p>
+<p>2 つの関数の結果が違うのは、フィルターが文字を消したところです。トークンは、消した文字の後ろから始まり、前で終わります。<a href="../concepts/filters_in_each_language.html#%E3%83%88%E3%83%BC%E3%82%AF%E3%83%B3%E3%81%AE%E5%A7%8B%E3%81%BE%E3%82%8A%E3%81%A8%E7%B5%82%E3%82%8F%E3%82%8A">トークンの始まりと終わり</a>を参照してください。</p>
+<p><code>text</code> のほかの 2 つは関数なので、<code>JSON.stringify</code> では <code>text</code> だけが残り、<code>structuredClone</code> は例外を投げます。トークンを別のスレッドに送るときは、送る前に位置を直してください。</p>
 <h2 id="tokenfilter"><a class="header" href="#tokenfilter">TokenFilter</a></h2>
 <p>単独で使えるトークンフィルターです。<code>CharacterFilter</code> と同じく、作った後に変わりません。</p>
 <h3 id="new-tokenfilterkind-args"><a class="header" href="#new-tokenfilterkind-args"><code>new TokenFilter(kind, args?)</code></a></h3>

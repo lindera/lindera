@@ -365,8 +365,8 @@ $tokens = $baseForm-&gt;apply($tokens, $dictionary);
 $tokens = $stopTags-&gt;apply($tokens, $dictionary);
 
 foreach ($tokens as $token) {
-    $start = $filtered-&gt;correctOffset($token-&gt;byte_start);
-    $end = $filtered-&gt;correctOffset($token-&gt;byte_end);
+    $start = $filtered-&gt;correctStartOffset($token-&gt;byte_start);
+    $end = $filtered-&gt;correctEndOffset($token-&gt;byte_end);
     echo "{$token-&gt;surface}\t{$start}-{$end}\t", substr($text, $start, $end - $start), "\n";
 }
 </code></pre>
@@ -375,7 +375,7 @@ foreach ($tokens as $token) {
 本	18-21	本
 読む	24-30	読ん
 </code></pre>
-<p><code>correctOffset</code> gives the offset in the text before the filter: the offsets of the tokens are those of <code>$filtered-&gt;text</code>, where <code>㍿</code> has become <code>株式会社</code>. Correct them after the token filters, and, with several character filters, by the last one first.</p>
+<p><code>correctStartOffset</code> and <code>correctEndOffset</code> give the offsets in the text before the filter: the offsets of the tokens are those of <code>$filtered-&gt;text</code>, where <code>㍿</code> has become <code>株式会社</code>. Correct them after the token filters, and, with several character filters, by the last one first.</p>
 <p>The same objects go into a <code>TokenizerBuilder</code>, next to filters given by their names. The tokenizer applies them in that order and corrects the offsets, so it gives the tokens above, with the offsets of the original text:</p>
 <pre><code class="language-php">$tokenizer = (new Lindera\TokenizerBuilder())
     -&gt;setDictionary($dictionary)

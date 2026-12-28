@@ -177,7 +177,7 @@
                 <div id="content" class="content">
                     <main>
                         <h1 id="migrating-from-v74-to-v75"><a class="header" href="#migrating-from-v74-to-v75">Migrating from v7.4 to v7.5</a></h1>
-<p>This guide lists what v7.5.0 changes for existing code and configurations. v7.5 adds character filters and token filters as objects to the bindings (<a href="https://github.com/lindera/lindera/issues/1699">#1699</a>): a filter can be made and applied on its own, and appended to a builder next to the filters given by their names. The filters given by their names work as before. Look first at <a href="#php"><code>fromFile()</code> of PHP</a>, which returns a new builder: code that is not changed runs on without an error, but without the settings of the file.</p>
+<p>This guide lists what v7.5.0 changes for existing code and configurations. v7.5 adds character filters and token filters as objects to the bindings (<a href="https://github.com/lindera/lindera/issues/1699">#1699</a>): a filter can be made and applied on its own, and appended to a builder next to the filters given by their names. The filters given by their names work as before, except that a token starts after the characters that a character filter deleted before it (see <a href="#deleted-characters">Deleted characters</a>). Look first at <a href="#php"><code>fromFile()</code> of PHP</a>, which returns a new builder: code that is not changed runs on without an error, but without the settings of the file.</p>
 <h2 id="overview"><a class="header" href="#overview">Overview</a></h2>
 <div class="table-wrapper"><table><thead><tr><th>Change</th><th>Affects</th><th>What you do</th></tr></thead><tbody>
 <tr><td><strong><code>Token.to_dict()</code> of Python has the key <code>position_length</code></strong></td><td>Python code that compares the whole dict, or that writes it where only the known keys are allowed</td><td>Expect the key, or remove it from the dict</td></tr>
@@ -194,6 +194,8 @@
 <tr><td><strong><code>AppendCharacterFilter</code> and <code>AppendTokenFilter</code> of .NET also take the arguments as values</strong></td><td>F# code, and C# code that is compiled as C# 12 or older, that passes the literal <code>null</code> as the arguments</td><td>Leave the argument out</td></tr>
 <tr><td><strong>Methods of <code>TokenizerBuilder</code> of Java have more overloads</strong></td><td>Java and Kotlin code that refers to <code>setDictionary</code>, <code>setUserDictionary</code> or a method that appends a filter without a call (<code>builder::setDictionary</code>), where nothing else gives the type of the argument</td><td>Write a lambda with the type of its argument</td></tr>
 <tr><td><strong>A list of filters without a value takes the filters a program appends</strong></td><td>A program that reads a configuration file with <code>character_filters:</code> or <code>token_filters:</code> and nothing after it, and appends filters to that builder by name</td><td>Remove the calls that append the filters, if the tokens are to stay as they were</td></tr>
+<tr><td><strong>A token starts after the characters a character filter deleted before it</strong></td><td>Programs with a character filter that deletes characters (<code>regex</code>, <code>mapping</code>) that use the start of a token, for example to highlight it, or that keep it in a search index</td><td>Remove what the program does to leave these characters out, and build the index again. See <a href="#deleted-characters">Deleted characters</a></td></tr>
+<tr><td><strong><code>OffsetMapping::correct_offset</code> of Rust is deprecated</strong></td><td>Rust code that applies a character filter without a tokenizer and corrects offsets</td><td>Use <code>correct_start_offset</code> for the start of a token, and <code>correct_end_offset</code> for its end</td></tr>
 <tr><td><strong>SudachiDict is the release of 2026-10-15</strong></td><td>Programs that use SudachiDict and keep its tokens, for example in a search index</td><td>Build the index again. See <a href="#sudachidict">SudachiDict</a> for what changes</td></tr>
 </tbody></table>
 </div>
@@ -316,6 +318,14 @@ character_filters:
 token_filters:
 </code></pre>
 <p>v7.4 took it as a list without filters, but dropped the filters that a program appended to it by name, without an error. v7.5 runs them. This is the same for Rust and for the bindings that read a configuration file.</p>
+<h2 id="deleted-characters"><a class="header" href="#deleted-characters">Deleted characters</a></h2>
+<p>A character filter can delete characters: <code>regex</code> and <code>mapping</code> do so when they replace a text by an empty string. In v7.4, the range of the token after the deleted characters started before them, and so had them in it. In v7.5 it starts after them (<a href="https://github.com/lindera/lindera/issues/1722">#1722</a>). For <code>&lt;b&gt;東京&lt;/b&gt;都</code> and a <code>regex</code> filter that deletes the tags (IPADIC):</p>
+<div class="table-wrapper"><table><thead><tr><th>Token</th><th>v7.4</th><th>v7.5</th></tr></thead><tbody>
+<tr><td><code>東京</code></td><td>0 to 9: <code>&lt;b&gt;東京</code></td><td>3 to 9: <code>東京</code></td></tr>
+<tr><td><code>都</code></td><td>9 to 16: <code>&lt;/b&gt;都</code></td><td>13 to 16: <code>都</code></td></tr>
+</tbody></table>
+</div>
+<p>The numbers are <code>byte_start</code> and <code>byte_end</code>. The end of a token does not change, unless its range is empty, and neither do the starts of the other tokens. Characters that a filter deletes inside a token stay in its range, because a range is one piece: <code>東&lt;br&gt;京</code> is the range of <code>東京</code>.</p>
 <h2 id="sudachidict"><a class="header" href="#sudachidict">SudachiDict</a></h2>
 <p>SudachiDict is built from the release of 2026-10-15 (<a href="https://github.com/lindera/lindera/issues/1709">#1709</a>). v7.4 used the release of 2026-07-23. The new release adds words, removes words, and changes the part of speech, the reading, the normalized form, the context IDs or the cost of some words:</p>
 <div class="table-wrapper"><table><thead><tr><th>Input (SudachiDict)</th><th>v7.4</th><th>v7.5</th></tr></thead><tbody>
@@ -329,6 +339,17 @@ token_filters:
 <p>The details <code>dictionary_form_id</code>, <code>split_a</code>, <code>split_b</code> and <code>word_structure</code> hold row numbers of the lexicons, so they also change for words that are otherwise the same. So does the word ID of a token. Do not compare them with values from v7.4.</p>
 <p>A user dictionary built with the SudachiDict of v7.4 can be used with the new one. Check the detailed entries that copy the context IDs and the cost of a system entry to take its place (see <a href="./concepts/user_dictionary.html#tied-entries">Tied entries</a>). If the new release changed those values, the entry no longer ties with the system entry, and the system entry can be chosen without an error: the cost of <code>へそ天</code> was 18162 and is 10000. Copy the values from the new lexicons, and build the user dictionary again.</p>
 <h2 id="rust"><a class="header" href="#rust">Rust</a></h2>
+<p><code>OffsetMapping</code> has two methods to correct an offset. <code>correct_start_offset</code> is for the start of a token, and <code>correct_end_offset</code> for its end. The two differ where the filter deleted characters (see <a href="#deleted-characters">Deleted characters</a>). <code>correct_offset</code> gives what <code>correct_end_offset</code> gives, as in v7.4. It is deprecated, and will be removed in v8.0.0:</p>
+<pre><pre class="playground"><code class="language-rust"><span class="boring">#![allow(unused)]
+</span><span class="boring">fn main() {
+</span>// v7.4
+let start = mapping.correct_offset(token.byte_start, text.len());
+let end = mapping.correct_offset(token.byte_end, text.len());
+
+// v7.5
+let start = mapping.correct_start_offset(token.byte_start, text.len());
+let end = mapping.correct_end_offset(token.byte_end, text.len());
+<span class="boring">}</span></code></pre></pre>
 <p><code>lindera::dictionary</code> exports <code>LexType</code>, which <code>WordId::new</code> takes, so a program can make the word ID of an unknown word with the crate <code>lindera</code> alone.</p>
 
                     </main>

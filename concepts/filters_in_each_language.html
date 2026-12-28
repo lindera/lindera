@@ -191,7 +191,7 @@ text = "㍿の本"
 filtered = normalize.apply(text)
 tokens = Tokenizer(dictionary).tokenize(filtered.text)
 tokens = stop_tags.apply(tokens, dictionary)
-print([(token.surface, filtered.correct_offset(token.byte_start)) for token in tokens])
+print([(token.surface, filtered.correct_start_offset(token.byte_start)) for token in tokens])
 
 # In a tokenizer
 tokenizer = (
@@ -214,19 +214,29 @@ print([(token.surface, token.byte_start) for token in tokenizer.tokenize(text)])
 <p>A name that is no filter, and arguments the filter does not take, fail when the filter is made. A filter does not change after that: one filter serves any number of texts and builders.</p>
 <h2 id="filters-on-their-own"><a class="header" href="#filters-on-their-own">Filters on their own</a></h2>
 <div class="table-wrapper"><table><thead><tr><th>Language</th><th>Make a filter</th><th>Apply a character filter</th><th>The filtered text</th><th>Apply a token filter</th></tr></thead><tbody>
-<tr><td>Python</td><td><code>CharacterFilter(kind, args)</code>, <code>TokenFilter(kind, args)</code></td><td><code>filter.apply(text)</code></td><td><code>text</code>, <code>correct_offset(offset)</code></td><td><code>filter.apply(tokens, dictionary)</code></td></tr>
-<tr><td>Node.js, WebAssembly</td><td><code>new CharacterFilter(kind, args)</code>, <code>new TokenFilter(kind, args)</code></td><td><code>filter.apply(text)</code></td><td><code>text</code>, <code>correctOffset(offset)</code></td><td><code>filter.apply(tokens, dictionary)</code></td></tr>
-<tr><td>Ruby</td><td><code>Lindera::CharacterFilter.new(kind, args)</code>, <code>Lindera::TokenFilter.new(kind, args)</code></td><td><code>filter.apply(text)</code></td><td><code>text</code>, <code>correct_offset(offset)</code></td><td><code>filter.apply(tokens, dictionary)</code></td></tr>
-<tr><td>PHP</td><td><code>new Lindera\CharacterFilter($kind, $args)</code>, <code>new Lindera\TokenFilter($kind, $args)</code></td><td><code>$filter-&gt;apply($text)</code></td><td><code>$text</code>, <code>correctOffset($offset)</code></td><td><code>$filter-&gt;apply($tokens, $dictionary)</code></td></tr>
-<tr><td>Go</td><td><code>NewCharacterFilter(kind, args)</code>, <code>NewTokenFilter(kind, args)</code></td><td><code>filter.Apply(text)</code></td><td><code>Text</code>, <code>CorrectOffset(offset)</code></td><td><code>filter.Apply(tokens, dictionary)</code></td></tr>
-<tr><td>.NET</td><td><code>new CharacterFilter(kind, args)</code>, <code>new TokenFilter(kind, args)</code></td><td><code>filter.Apply(text)</code></td><td><code>Text</code>, <code>CorrectOffset(offset)</code>, <code>CorrectEndOffset(offset)</code></td><td><code>filter.Apply(tokens, dictionary)</code></td></tr>
-<tr><td>Java, Kotlin, Android</td><td><code>CharacterFilter.create(kind, args)</code>, <code>TokenFilter.create(kind, args)</code></td><td><code>filter.apply(text)</code></td><td><code>text()</code>, <code>correctOffset(offset)</code>, <code>correctEndOffset(offset)</code></td><td><code>filter.apply(tokens, dictionary)</code></td></tr>
-<tr><td>C</td><td><code>lindera_character_filter_new</code>, <code>lindera_token_filter_new</code></td><td><code>lindera_character_filter_apply</code></td><td><code>lindera_filtered_text_text</code>, <code>lindera_filtered_text_correct_offset</code></td><td><code>lindera_token_filter_apply</code></td></tr>
-<tr><td>Rust</td><td><code>CharacterFilterLoader::load_from_value(kind, &amp;args)</code>, <code>TokenFilterLoader::load_from_value(kind, &amp;args)</code>, or the <code>new</code> of a filter</td><td><code>filter.apply(&amp;mut text)</code></td><td>The <code>text</code> that was passed, and <code>correct_offset(offset, text.len())</code> of the <code>OffsetMapping</code> it returns</td><td><code>filter.apply(&amp;mut tokens)</code></td></tr>
+<tr><td>Python</td><td><code>CharacterFilter(kind, args)</code>, <code>TokenFilter(kind, args)</code></td><td><code>filter.apply(text)</code></td><td><code>text</code>, <code>correct_start_offset(offset)</code>, <code>correct_end_offset(offset)</code></td><td><code>filter.apply(tokens, dictionary)</code></td></tr>
+<tr><td>Node.js, WebAssembly</td><td><code>new CharacterFilter(kind, args)</code>, <code>new TokenFilter(kind, args)</code></td><td><code>filter.apply(text)</code></td><td><code>text</code>, <code>correctStartOffset(offset)</code>, <code>correctEndOffset(offset)</code></td><td><code>filter.apply(tokens, dictionary)</code></td></tr>
+<tr><td>Ruby</td><td><code>Lindera::CharacterFilter.new(kind, args)</code>, <code>Lindera::TokenFilter.new(kind, args)</code></td><td><code>filter.apply(text)</code></td><td><code>text</code>, <code>correct_start_offset(offset)</code>, <code>correct_end_offset(offset)</code></td><td><code>filter.apply(tokens, dictionary)</code></td></tr>
+<tr><td>PHP</td><td><code>new Lindera\CharacterFilter($kind, $args)</code>, <code>new Lindera\TokenFilter($kind, $args)</code></td><td><code>$filter-&gt;apply($text)</code></td><td><code>$text</code>, <code>correctStartOffset($offset)</code>, <code>correctEndOffset($offset)</code></td><td><code>$filter-&gt;apply($tokens, $dictionary)</code></td></tr>
+<tr><td>Go</td><td><code>NewCharacterFilter(kind, args)</code>, <code>NewTokenFilter(kind, args)</code></td><td><code>filter.Apply(text)</code></td><td><code>Text</code>, <code>CorrectStartOffset(offset)</code>, <code>CorrectEndOffset(offset)</code></td><td><code>filter.Apply(tokens, dictionary)</code></td></tr>
+<tr><td>.NET</td><td><code>new CharacterFilter(kind, args)</code>, <code>new TokenFilter(kind, args)</code></td><td><code>filter.Apply(text)</code></td><td><code>Text</code>, <code>CorrectStartOffset(offset)</code>, <code>CorrectEndOffset(offset)</code></td><td><code>filter.Apply(tokens, dictionary)</code></td></tr>
+<tr><td>Java, Kotlin, Android</td><td><code>CharacterFilter.create(kind, args)</code>, <code>TokenFilter.create(kind, args)</code></td><td><code>filter.apply(text)</code></td><td><code>text()</code>, <code>correctStartOffset(offset)</code>, <code>correctEndOffset(offset)</code></td><td><code>filter.apply(tokens, dictionary)</code></td></tr>
+<tr><td>C</td><td><code>lindera_character_filter_new</code>, <code>lindera_token_filter_new</code></td><td><code>lindera_character_filter_apply</code></td><td><code>lindera_filtered_text_text</code>, <code>lindera_filtered_text_correct_start_offset</code>, <code>lindera_filtered_text_correct_end_offset</code></td><td><code>lindera_token_filter_apply</code></td></tr>
+<tr><td>Rust</td><td><code>CharacterFilterLoader::load_from_value(kind, &amp;args)</code>, <code>TokenFilterLoader::load_from_value(kind, &amp;args)</code>, or the <code>new</code> of a filter</td><td><code>filter.apply(&amp;mut text)</code></td><td>The <code>text</code> that was passed, and <code>correct_start_offset(offset, text.len())</code> and <code>correct_end_offset(offset, text.len())</code> of the <code>OffsetMapping</code> it returns</td><td><code>filter.apply(&amp;mut tokens)</code></td></tr>
 </tbody></table>
 </div>
 <p>The arguments can be left out for a filter that needs none; Go takes <code>nil</code> there, and C <code>NULL</code>. They are values of the language (a dict, an object, a map). In Go, .NET and Java they can also be JSON text, and in C they always are.</p>
 <p>In Rust the filters change the text and the tokens in place, and <code>apply</code> takes no dictionary, because a token of Rust has it.</p>
+<h3 id="the-start-and-the-end-of-a-token"><a class="header" href="#the-start-and-the-end-of-a-token">The start and the end of a token</a></h3>
+<p>One method corrects the start of a token, and another its end. The two differ where a filter deleted characters. There, one offset of the filtered text stands for two offsets of the text before the filter. In <code>東京都</code>, made from <code>&lt;b&gt;東京&lt;/b&gt;都</code>, the offset 6 is the end of <code>東京</code>, which is before <code>&lt;/b&gt;</code>, and the start of <code>都</code>, which is after it. In Python:</p>
+<pre><code class="language-python">without_tags = CharacterFilter("regex", {"pattern": "&lt;[^&gt;]*&gt;", "replacement": ""})
+filtered = without_tags.apply("&lt;b&gt;東京&lt;/b&gt;都")
+print(filtered.text, filtered.correct_end_offset(6), filtered.correct_start_offset(6))
+</code></pre>
+<pre><code class="language-text">東京都 9 13
+</code></pre>
+<p>So the characters a filter deletes before or after a token are not in the range of the token. Those it deletes inside a token are: <code>東&lt;br&gt;京</code> is the range of <code>東京</code>.</p>
+<p>With several character filters, correct the offsets by the last filter first. An end can then come out before its start, when a token is a small part of what a filter wrote for one character. Take the start for both, as a tokenizer does.</p>
 <h2 id="tokens-of-a-program"><a class="header" href="#tokens-of-a-program">Tokens of a program</a></h2>
 <p>A token filter also takes tokens the program makes. The surface, the two offsets and the position are required:</p>
 <div class="table-wrapper"><table><thead><tr><th>Language</th><th>A token</th></tr></thead><tbody>
@@ -255,7 +265,7 @@ print([(token.surface, token.byte_start) for token in tokenizer.tokenize(text)])
 <p>The methods return the builder, so that the calls can be chained; in C each function returns a status. A builder with the settings of a configuration file comes from <code>from_file</code> (Python, Ruby), <code>fromFile</code> (Node.js, PHP, Java), <code>FromFile</code> (.NET), <code>NewTokenizerBuilderFromFile</code> (Go) or <code>lindera_tokenizer_builder_from_file</code> (C). WebAssembly has none, as it has no files.</p>
 <h2 id="what-a-language-does-its-own-way"><a class="header" href="#what-a-language-does-its-own-way">What a language does its own way</a></h2>
 <ul>
-<li><strong>Offsets</strong>: they count the bytes of the UTF-8 of the text, except in .NET and in Java, where they are indexes of a string of the language (UTF-16). These two correct the start and the end of a token by a method each; the others use one for both.</li>
+<li><strong>Offsets</strong>: they count the bytes of the UTF-8 of the text, except in .NET and in Java, where they are indexes of a string of the language (UTF-16).</li>
 <li><strong>Errors</strong>: a name that is no filter is a <code>ValueError</code> in Python and in PHP, a <code>RuntimeError</code> in Ruby, an <code>Error</code> in Node.js, a string that is thrown in WebAssembly, and a <code>LinderaException</code> in .NET and in Java. Go and C return the error.</li>
 <li><strong>Freeing a filter</strong>: <code>Close</code> in Go, <code>Dispose</code> in .NET, <code>close</code> in Java, <code>lindera_character_filter_free</code> and <code>lindera_token_filter_free</code> in C. The other languages free it with the object.</li>
 <li><strong>Threads</strong>: several threads can apply one filter at the same time. In Node.js and in WebAssembly a filter stays in the thread that made it, and each worker makes its own.</li>

@@ -1111,7 +1111,7 @@ text = "㍿の本"
 filtered = normalize.apply(text)
 tokens = Tokenizer(dictionary).tokenize(filtered.text)
 tokens = stop_tags.apply(tokens, dictionary)
-print([(token.surface, filtered.correct_offset(token.byte_start)) for token in tokens])
+print([(token.surface, filtered.correct_start_offset(token.byte_start)) for token in tokens])
 
 # In a tokenizer
 tokenizer = (
@@ -1134,19 +1134,29 @@ print([(token.surface, token.byte_start) for token in tokenizer.tokenize(text)])
 <p>フィルタに無い名前と、フィルタが受け取らない引数は、フィルタを作るときに失敗します。フィルタは、作った後に変わりません。1 つのフィルタを、いくつのテキストにも、いくつのビルダーにも使えます。</p>
 <h2 id="単独のフィルタ"><a class="header" href="#単独のフィルタ">単独のフィルタ</a></h2>
 <div class="table-wrapper"><table><thead><tr><th>言語</th><th>フィルタを作る</th><th>文字フィルタを適用する</th><th>適用した後のテキスト</th><th>トークンフィルタを適用する</th></tr></thead><tbody>
-<tr><td>Python</td><td><code>CharacterFilter(kind, args)</code>、<code>TokenFilter(kind, args)</code></td><td><code>filter.apply(text)</code></td><td><code>text</code>、<code>correct_offset(offset)</code></td><td><code>filter.apply(tokens, dictionary)</code></td></tr>
-<tr><td>Node.js、WebAssembly</td><td><code>new CharacterFilter(kind, args)</code>、<code>new TokenFilter(kind, args)</code></td><td><code>filter.apply(text)</code></td><td><code>text</code>、<code>correctOffset(offset)</code></td><td><code>filter.apply(tokens, dictionary)</code></td></tr>
-<tr><td>Ruby</td><td><code>Lindera::CharacterFilter.new(kind, args)</code>、<code>Lindera::TokenFilter.new(kind, args)</code></td><td><code>filter.apply(text)</code></td><td><code>text</code>、<code>correct_offset(offset)</code></td><td><code>filter.apply(tokens, dictionary)</code></td></tr>
-<tr><td>PHP</td><td><code>new Lindera\CharacterFilter($kind, $args)</code>、<code>new Lindera\TokenFilter($kind, $args)</code></td><td><code>$filter-&gt;apply($text)</code></td><td><code>$text</code>、<code>correctOffset($offset)</code></td><td><code>$filter-&gt;apply($tokens, $dictionary)</code></td></tr>
-<tr><td>Go</td><td><code>NewCharacterFilter(kind, args)</code>、<code>NewTokenFilter(kind, args)</code></td><td><code>filter.Apply(text)</code></td><td><code>Text</code>、<code>CorrectOffset(offset)</code></td><td><code>filter.Apply(tokens, dictionary)</code></td></tr>
-<tr><td>.NET</td><td><code>new CharacterFilter(kind, args)</code>、<code>new TokenFilter(kind, args)</code></td><td><code>filter.Apply(text)</code></td><td><code>Text</code>、<code>CorrectOffset(offset)</code>、<code>CorrectEndOffset(offset)</code></td><td><code>filter.Apply(tokens, dictionary)</code></td></tr>
-<tr><td>Java、Kotlin、Android</td><td><code>CharacterFilter.create(kind, args)</code>、<code>TokenFilter.create(kind, args)</code></td><td><code>filter.apply(text)</code></td><td><code>text()</code>、<code>correctOffset(offset)</code>、<code>correctEndOffset(offset)</code></td><td><code>filter.apply(tokens, dictionary)</code></td></tr>
-<tr><td>C</td><td><code>lindera_character_filter_new</code>、<code>lindera_token_filter_new</code></td><td><code>lindera_character_filter_apply</code></td><td><code>lindera_filtered_text_text</code>、<code>lindera_filtered_text_correct_offset</code></td><td><code>lindera_token_filter_apply</code></td></tr>
-<tr><td>Rust</td><td><code>CharacterFilterLoader::load_from_value(kind, &amp;args)</code>、<code>TokenFilterLoader::load_from_value(kind, &amp;args)</code>、または各フィルタの <code>new</code></td><td><code>filter.apply(&amp;mut text)</code></td><td>渡した <code>text</code> と、戻り値の <code>OffsetMapping</code> の <code>correct_offset(offset, text.len())</code></td><td><code>filter.apply(&amp;mut tokens)</code></td></tr>
+<tr><td>Python</td><td><code>CharacterFilter(kind, args)</code>、<code>TokenFilter(kind, args)</code></td><td><code>filter.apply(text)</code></td><td><code>text</code>、<code>correct_start_offset(offset)</code>、<code>correct_end_offset(offset)</code></td><td><code>filter.apply(tokens, dictionary)</code></td></tr>
+<tr><td>Node.js、WebAssembly</td><td><code>new CharacterFilter(kind, args)</code>、<code>new TokenFilter(kind, args)</code></td><td><code>filter.apply(text)</code></td><td><code>text</code>、<code>correctStartOffset(offset)</code>、<code>correctEndOffset(offset)</code></td><td><code>filter.apply(tokens, dictionary)</code></td></tr>
+<tr><td>Ruby</td><td><code>Lindera::CharacterFilter.new(kind, args)</code>、<code>Lindera::TokenFilter.new(kind, args)</code></td><td><code>filter.apply(text)</code></td><td><code>text</code>、<code>correct_start_offset(offset)</code>、<code>correct_end_offset(offset)</code></td><td><code>filter.apply(tokens, dictionary)</code></td></tr>
+<tr><td>PHP</td><td><code>new Lindera\CharacterFilter($kind, $args)</code>、<code>new Lindera\TokenFilter($kind, $args)</code></td><td><code>$filter-&gt;apply($text)</code></td><td><code>$text</code>、<code>correctStartOffset($offset)</code>、<code>correctEndOffset($offset)</code></td><td><code>$filter-&gt;apply($tokens, $dictionary)</code></td></tr>
+<tr><td>Go</td><td><code>NewCharacterFilter(kind, args)</code>、<code>NewTokenFilter(kind, args)</code></td><td><code>filter.Apply(text)</code></td><td><code>Text</code>、<code>CorrectStartOffset(offset)</code>、<code>CorrectEndOffset(offset)</code></td><td><code>filter.Apply(tokens, dictionary)</code></td></tr>
+<tr><td>.NET</td><td><code>new CharacterFilter(kind, args)</code>、<code>new TokenFilter(kind, args)</code></td><td><code>filter.Apply(text)</code></td><td><code>Text</code>、<code>CorrectStartOffset(offset)</code>、<code>CorrectEndOffset(offset)</code></td><td><code>filter.Apply(tokens, dictionary)</code></td></tr>
+<tr><td>Java、Kotlin、Android</td><td><code>CharacterFilter.create(kind, args)</code>、<code>TokenFilter.create(kind, args)</code></td><td><code>filter.apply(text)</code></td><td><code>text()</code>、<code>correctStartOffset(offset)</code>、<code>correctEndOffset(offset)</code></td><td><code>filter.apply(tokens, dictionary)</code></td></tr>
+<tr><td>C</td><td><code>lindera_character_filter_new</code>、<code>lindera_token_filter_new</code></td><td><code>lindera_character_filter_apply</code></td><td><code>lindera_filtered_text_text</code>、<code>lindera_filtered_text_correct_start_offset</code>、<code>lindera_filtered_text_correct_end_offset</code></td><td><code>lindera_token_filter_apply</code></td></tr>
+<tr><td>Rust</td><td><code>CharacterFilterLoader::load_from_value(kind, &amp;args)</code>、<code>TokenFilterLoader::load_from_value(kind, &amp;args)</code>、または各フィルタの <code>new</code></td><td><code>filter.apply(&amp;mut text)</code></td><td>渡した <code>text</code> と、戻り値の <code>OffsetMapping</code> の <code>correct_start_offset(offset, text.len())</code> と <code>correct_end_offset(offset, text.len())</code></td><td><code>filter.apply(&amp;mut tokens)</code></td></tr>
 </tbody></table>
 </div>
 <p>引数の要らないフィルタでは、引数を省けます。省けない Go では <code>nil</code>、C では <code>NULL</code> を渡します。引数は、その言語の値（dict、オブジェクト、マップ）です。Go、.NET、Java では JSON のテキストでも渡せ、C ではいつも JSON のテキストです。</p>
 <p>Rust のフィルタは、渡したテキストとトークンをその場で書き換えます。<code>apply</code> に辞書を渡さないのは、Rust のトークンが辞書を持っているためです。</p>
+<h3 id="トークンの始まりと終わり"><a class="header" href="#トークンの始まりと終わり">トークンの始まりと終わり</a></h3>
+<p>トークンの始まりと終わりは、別のメソッドで直します。2 つの結果が違うのは、フィルタが文字を消したところです。そこでは、適用した後のテキストの 1 つの位置が、適用する前のテキストの 2 つの位置に当たります。<code>&lt;b&gt;東京&lt;/b&gt;都</code> からタグを消した <code>東京都</code> では、位置 6 は、<code>東京</code> の終わりとしては <code>&lt;/b&gt;</code> の前、<code>都</code> の始まりとしては <code>&lt;/b&gt;</code> の後ろです。Python では次のようになります。</p>
+<pre><code class="language-python">without_tags = CharacterFilter("regex", {"pattern": "&lt;[^&gt;]*&gt;", "replacement": ""})
+filtered = without_tags.apply("&lt;b&gt;東京&lt;/b&gt;都")
+print(filtered.text, filtered.correct_end_offset(6), filtered.correct_start_offset(6))
+</code></pre>
+<pre><code class="language-text">東京都 9 13
+</code></pre>
+<p>そのため、フィルタがトークンの前後で消した文字は、トークンの範囲に入りません。トークンの途中で消した文字は入ります。<code>東&lt;br&gt;京</code> は、全体が <code>東京</code> の範囲です。</p>
+<p>文字フィルタが複数あるときは、最後に適用したものから順に直します。このとき、終わりが始まりより前になることがあります。フィルタが 1 文字の代わりに書いた文字の、一部だけのトークンで起きます。その場合は、トークナイザーと同じく、終わりも始まりの位置にしてください。</p>
 <h2 id="プログラムが作るトークン"><a class="header" href="#プログラムが作るトークン">プログラムが作るトークン</a></h2>
 <p>トークンフィルタには、プログラムが作ったトークンも渡せます。表層形、2 つのオフセット、位置が必要です。</p>
 <div class="table-wrapper"><table><thead><tr><th>言語</th><th>トークン</th></tr></thead><tbody>
@@ -1175,7 +1185,7 @@ print([(token.surface, token.byte_start) for token in tokenizer.tokenize(text)])
 <p>メソッドはビルダーを返すので、呼び出しをつなげて書けます。C では、それぞれの関数がステータスを返します。設定ファイルの内容を持つビルダーは、<code>from_file</code>（Python、Ruby）、<code>fromFile</code>（Node.js、PHP、Java）、<code>FromFile</code>（.NET）、<code>NewTokenizerBuilderFromFile</code>（Go）、<code>lindera_tokenizer_builder_from_file</code>（C）で作ります。WebAssembly にはファイルが無いので、これもありません。</p>
 <h2 id="言語ごとに違うところ"><a class="header" href="#言語ごとに違うところ">言語ごとに違うところ</a></h2>
 <ul>
-<li><strong>オフセット</strong>：テキストの UTF-8 のバイト数で数えます。.NET と Java では、その言語の文字列（UTF-16）の添字です。この 2 つでは、トークンの始まりと終わりを別のメソッドで直します。ほかの言語では、同じ 1 つを両方に使います。</li>
+<li><strong>オフセット</strong>：テキストの UTF-8 のバイト数で数えます。.NET と Java では、その言語の文字列（UTF-16）の添字です。</li>
 <li><strong>エラー</strong>：フィルタに無い名前は、Python と PHP では <code>ValueError</code>、Ruby では <code>RuntimeError</code>、Node.js では <code>Error</code>、.NET と Java では <code>LinderaException</code> になります。WebAssembly は文字列を投げます。Go と C は、エラーを戻り値で返します。</li>
 <li><strong>フィルタの解放</strong>：Go は <code>Close</code>、.NET は <code>Dispose</code>、Java は <code>close</code>、C は <code>lindera_character_filter_free</code> と <code>lindera_token_filter_free</code> を呼びます。ほかの言語では、オブジェクトと一緒に解放されます。</li>
 <li><strong>スレッド</strong>：1 つのフィルタを、同時に複数のスレッドから適用できます。Node.js と WebAssembly では、フィルタは作ったスレッドから出せないので、ワーカーごとに作ります。</li>
@@ -1988,7 +1998,7 @@ fn main() -&gt; LinderaResult&lt;()&gt; {
 <div style="break-before: page; page-break-before: always;"></div><h1 id="フィルタ-1"><a class="header" href="#フィルタ-1">フィルタ</a></h1>
 <p>文字フィルタ（Character Filter）とトークンフィルタ（Token Filter）は、<code>lindera-analysis</code>の<code>Tokenizer</code>パイプラインにおける前処理・後処理の2つの段階です。</p>
 <ul>
-<li><strong>文字フィルタ</strong>はセグメンテーションの<em>前に</em>入力テキストを変換します。バイトオフセットは自動的に補正されるため、変換後のテキストに対して生成されたトークンでも、元のフィルタ前のテキストにおける位置が正しく報告されます。</li>
+<li><strong>文字フィルタ</strong>はセグメンテーションの<em>前に</em>入力テキストを変換します。バイトオフセットは自動的に補正されるため、変換後のテキストに対して生成されたトークンでも、元のフィルタ前のテキストにおける位置が正しく報告されます。フィルタがトークンの前後で消した文字は、トークンの範囲に入りません。</li>
 <li><strong>トークンフィルタ</strong>はSegmenterが生成したトークンのリストをセグメンテーションの<em>後に</em>変換します。</li>
 </ul>
 <p>どちらのフィルタも設定方法は共通で、<code>kind</code>文字列（CLIの<code>--char-filter</code> / <code>--token-filter</code>フラグでも<code>kind:{"json": "args"}</code>という形式で使用されます。引数の無いフィルタは<code>kind</code>だけで書けます）と、フィルタ固有のパラメータを持つJSONの<code>args</code>オブジェクトで構成されます。</p>
@@ -2586,7 +2596,7 @@ fn main() -&gt; LinderaResult&lt;()&gt; {
 <h2 id="主要コンポーネント-3"><a class="header" href="#主要コンポーネント-3">主要コンポーネント</a></h2>
 <h3 id="characterfilter"><a class="header" href="#characterfilter">CharacterFilter</a></h3>
 <p>セグメンテーション前にテキストを前処理するフィルタのtraitです。各実装は<code>name()</code>と、<code>text</code>をその場で書き換えて実施した変換内容を<code>OffsetMapping</code>として返す<code>apply(&amp;self, text: &amp;mut String) -&gt; LinderaResult&lt;OffsetMapping&gt;</code>を提供します。</p>
-<p><code>OffsetMapping</code>（<code>Transformation</code>レコードのリストから構築される）により、複数のフィルタを順に適用した後でも、<code>Tokenizer</code>はフィルタ後のテキストに対して計算されたトークンのバイトオフセットを、元の入力テキストにおけるバイトオフセットへ変換できます。<code>BoxCharacterFilter</code>は任意の<code>CharacterFilter</code>実装をボックス化・クローン可能なトレイトオブジェクトとしてラップし、<code>CharacterFilterLoader</code>は<code>kind</code>文字列と<code>serde_json::Value</code>の引数からフィルタを構築します（YAML設定の読み込みとCLIフラグ解析の両方で利用されます）。</p>
+<p><code>OffsetMapping</code>（<code>Transformation</code>レコードのリストから構築される）により、複数のフィルタを順に適用した後でも、<code>Tokenizer</code>はフィルタ後のテキストに対して計算されたトークンのバイトオフセットを、元の入力テキストにおけるバイトオフセットへ変換できます。トークンの始まりと終わりは、別のメソッド（<code>correct_start_offset</code>と<code>correct_end_offset</code>）で変換します。フィルタが文字を消したところでは、トークンは消した文字の後ろから始まり、前で終わるためです。<code>BoxCharacterFilter</code>は任意の<code>CharacterFilter</code>実装をボックス化・クローン可能なトレイトオブジェクトとしてラップし、<code>CharacterFilterLoader</code>は<code>kind</code>文字列と<code>serde_json::Value</code>の引数からフィルタを構築します（YAML設定の読み込みとCLIフラグ解析の両方で利用されます）。</p>
 <h3 id="tokenfilter"><a class="header" href="#tokenfilter">TokenFilter</a></h3>
 <p>Segmenterが生成したトークンを後処理するフィルタのtraitです。各実装は<code>name()</code>と、トークンをその場で変換・結合・並べ替え・除去する<code>apply(&amp;self, tokens: &amp;mut Vec&lt;Token&lt;'_&gt;&gt;) -&gt; LinderaResult&lt;()&gt;</code>を提供します。<code>BoxTokenFilter</code>は任意の<code>TokenFilter</code>実装をボックス化・クローン可能なトレイトオブジェクトとしてラップし、<code>TokenFilterLoader</code>は<code>CharacterFilterLoader</code>と同様に、<code>kind</code>文字列と<code>serde_json::Value</code>の引数からフィルタを構築します。</p>
 <h3 id="tokenizer--tokenizerbuilder"><a class="header" href="#tokenizer--tokenizerbuilder">Tokenizer / TokenizerBuilder</a></h3>
@@ -7050,8 +7060,10 @@ void lindera_character_filter_free(LinderaCharacterFilter *filter);
 <h2 id="linderafilteredtext"><a class="header" href="#linderafilteredtext">LinderaFilteredText</a></h2>
 <p>文字フィルタをテキストに適用した結果です。元のフィルタもテキストも、その後は必要としません。</p>
 <pre><code class="language-c">LinderaStr lindera_filtered_text_text(const LinderaFilteredText *filtered_text);
-size_t lindera_filtered_text_correct_offset(const LinderaFilteredText *filtered_text,
-                                            size_t offset);
+size_t lindera_filtered_text_correct_start_offset(const LinderaFilteredText *filtered_text,
+                                                  size_t offset);
+size_t lindera_filtered_text_correct_end_offset(const LinderaFilteredText *filtered_text,
+                                                size_t offset);
 LinderaOffsetCorrections
 lindera_filtered_text_corrections(const LinderaFilteredText *filtered_text);
 LinderaStatus
@@ -7062,7 +7074,8 @@ void lindera_filtered_text_free(LinderaFilteredText *filtered_text);
 </code></pre>
 <div class="table-wrapper"><table><thead><tr><th>関数</th><th>戻り値</th></tr></thead><tbody>
 <tr><td><code>lindera_filtered_text_text</code></td><td>フィルタを適用したテキスト。オブジェクトを解放するまで有効。<code>NULL</code> には文字列なし（<code>ptr</code> が <code>NULL</code>）</td></tr>
-<tr><td><code>lindera_filtered_text_correct_offset</code></td><td>フィルタを適用した後のテキストでの位置が、適用する前のテキストのどこに当たるか。どちらも、トークンの <code>byte_start</code> と <code>byte_end</code> と同じくバイト単位。末尾より後ろの位置は、末尾として扱う。<code>NULL</code> には 0</td></tr>
+<tr><td><code>lindera_filtered_text_correct_start_offset</code></td><td>フィルタを適用した後のテキストでのトークンの始まりが、適用する前のテキストのどこに当たるか。どちらも、トークンの <code>byte_start</code> と同じくバイト単位。末尾より後ろの位置は、末尾として扱う。<code>NULL</code> には 0</td></tr>
+<tr><td><code>lindera_filtered_text_correct_end_offset</code></td><td>同じことを、トークンの終わりを直すときに使う。2 つの結果が違うのは、フィルタが文字を消したところ（<a href="lindera-c/../concepts/filters_in_each_language.html#%E3%83%88%E3%83%BC%E3%82%AF%E3%83%B3%E3%81%AE%E5%A7%8B%E3%81%BE%E3%82%8A%E3%81%A8%E7%B5%82%E3%82%8F%E3%82%8A">トークンの始まりと終わり</a>を参照）</td></tr>
 <tr><td><code>lindera_filtered_text_corrections</code></td><td>同じ対応を表にしたもの（下で説明）。オブジェクトを解放するまで有効。<code>NULL</code> には要素なし</td></tr>
 <tr><td><code>lindera_filtered_text_corrections_utf16</code></td><td>状態。<code>out</code> に、UTF-16 のコード単位の表（下で説明）を書き込む。オブジェクトを解放するまで有効</td></tr>
 </tbody></table>
@@ -7077,18 +7090,18 @@ lindera_character_filter_new((const uint8_t *)kind, strlen(kind), (const uint8_t
                              &amp;normalize, &amp;error);
 lindera_character_filter_apply(normalize, (const uint8_t *)text, strlen(text), &amp;filtered, &amp;error);
 /* lindera_filtered_text_text(filtered) は 株式会社の本、
- * lindera_filtered_text_correct_offset(filtered, 12) は 3 */
+ * lindera_filtered_text_correct_end_offset(filtered, 12) は 3 */
 </code></pre>
-<p><code>株式会社</code> は適用した後のテキストの 0〜12 バイト、<code>㍿</code> は適用する前のテキストの 0〜3 バイトなので、位置 12 は 3 に直ります。</p>
+<p><code>株式会社</code> は適用した後のテキストの 0〜12 バイト、<code>㍿</code> は適用する前のテキストの 0〜3 バイトなので、終わりの位置 12 は 3 に直ります。</p>
 <p>表は、ほかの言語のバインディングのように、結果のテキストをライブラリの外にコピーし、位置をライブラリなしで直すプログラムのためのものです。<code>LinderaOffsetCorrections</code> は、要素の配列（<code>corrections</code>）と要素の数（<code>len</code>）を持ちます。</p>
 <div class="table-wrapper"><table><thead><tr><th><code>LinderaOffsetCorrection</code> のフィールド</th><th>型</th><th>内容</th></tr></thead><tbody>
 <tr><td><code>offset</code></td><td><code>size_t</code></td><td>フィルタを適用した後のテキストの、どの位置からこの要素を使うか</td></tr>
 <tr><td><code>start</code></td><td><code>size_t</code></td><td>そこからトークンが始まるときに、適用する前のテキストで当たる位置</td></tr>
-<tr><td><code>end</code></td><td><code>size_t</code></td><td>そこでトークンが終わるときに、適用する前のテキストで当たる位置。バイト単位では、いつも <code>start</code> と同じ。UTF-16 では、<code>start</code> より大きいことがある</td></tr>
+<tr><td><code>end</code></td><td><code>size_t</code></td><td>そこでトークンが終わるときに、適用する前のテキストで当たる位置。フィルタが文字を消したところでは、<code>start</code> より小さい。UTF-16 では、<code>start</code> より大きいこともある</td></tr>
 </tbody></table>
 </div>
-<p>ある位置には、<code>offset</code> がその位置以下の要素のうち、最後のものを使います。直した位置は、<code>start</code> に、位置と <code>offset</code> の差を足したものです。末尾より後ろの位置は、先に末尾に置き換えてください。</p>
-<p><code>lindera_filtered_text_corrections_utf16</code> は、文字列を UTF-16 で数えるプログラムのための表を渡します。<code>original</code> は、フィルタを適用する前のテキストです。オブジェクトはこのテキストを持っていないので、渡す必要があります。UTF-16 では文字の途中を指せません。そのため、フィルタが 1 文字を複数の文字に置き換えたところでは、その文字の間から始まるトークンの始まりを元の文字の始まりに（<code>start</code>）、終わりを元の文字の終わりに（<code>end</code> に差を足したもの）動かします。</p>
+<p>ある位置には、<code>offset</code> がその位置以下の要素のうち、最後のものを使います。直した位置は、トークンの始まりなら <code>start</code> に、終わりなら <code>end</code> に、位置と <code>offset</code> の差を足したものです。末尾より後ろの位置は、先に末尾に置き換えてください。</p>
+<p><code>lindera_filtered_text_corrections_utf16</code> は、文字列を UTF-16 で数えるプログラムのための表を渡します。<code>original</code> は、フィルタを適用する前のテキストです。オブジェクトはこのテキストを持っていないので、渡す必要があります。UTF-16 では文字の途中を指せません。そのため、フィルタが 1 文字を複数の文字に置き換えたところでは、その文字の間から始まるトークンの始まりを元の文字の始まりに、終わりを元の文字の終わりに動かします。</p>
 <h2 id="linderatokenfilter"><a class="header" href="#linderatokenfilter">LinderaTokenFilter</a></h2>
 <p>単独で使えるトークンフィルタです。<code>LinderaCharacterFilter</code> と同じく、作った後に変わりません。</p>
 <pre><code class="language-c">LinderaStatus lindera_token_filter_new(const uint8_t *kind, size_t kind_len,
@@ -7742,8 +7755,8 @@ static LinderaStatus apply_alone(const Filters *filters, const char *text, Linde
     for (i = 0; status == LINDERA_STATUS_OK &amp;&amp; i &lt; tokens.len; i++) {
         const LinderaToken *token = &amp;tokens.tokens[i];
 
-        print_token(token, text, lindera_filtered_text_correct_offset(filtered, token-&gt;byte_start),
-                    lindera_filtered_text_correct_offset(filtered, token-&gt;byte_end));
+        print_token(token, text, lindera_filtered_text_correct_start_offset(filtered, token-&gt;byte_start),
+                    lindera_filtered_text_correct_end_offset(filtered, token-&gt;byte_end));
     }
 
     lindera_result_free(kept);
@@ -7848,7 +7861,7 @@ The filters in a tokenizer:
 本	18-21	本
 読む	24-30	読ん
 </code></pre>
-<p>トークンの位置は、フィルタを適用したテキストでの位置です。<code>㍿</code> が <code>株式会社</code> に変わっているので、<code>lindera_filtered_text_correct_offset</code> で、フィルタを適用する前のテキストでの位置に直します。位置は、トークンフィルタを適用した後に直してください。文字フィルタが複数あるときは、最後に適用したものから順に直します。</p>
+<p>トークンの位置は、フィルタを適用したテキストでの位置です。<code>㍿</code> が <code>株式会社</code> に変わっているので、<code>lindera_filtered_text_correct_start_offset</code> と <code>lindera_filtered_text_correct_end_offset</code> で、フィルタを適用する前のテキストでの位置に直します。位置は、トークンフィルタを適用した後に直してください。文字フィルタが複数あるときは、最後に適用したものから順に直します。</p>
 <p><code>lindera_tokenizer_builder_append_character_filter_instance</code> と <code>lindera_tokenizer_builder_append_token_filter_instance</code> は、オブジェクトを、名前で指定するフィルタと並べてビルダーに追加します。トークナイザーは追加した順にフィルタを適用し、位置も直すので、同じトークンが得られます。</p>
 <p><code>lindera_token_filter_apply</code> は、呼び出すたびに新しい結果を作ります。結果は、持っているものをすべてコピーとして持つので、1 つ前の結果は、すぐに解放しても、このプログラムのように最後に解放してもかまいません。結果を受け取る変数は、呼び出しごとに分けてください。1 つ前の結果の変数に書き込むと、その結果を解放できなくなります。</p>
 <p>1 つのフィルタは、何度でも、同時に複数のスレッドからも、複数のビルダーでも使えます。ビルダーとトークナイザーは、渡されたフィルタや辞書をその後は必要としないので、プログラムはいつでも解放できます。</p>
@@ -9102,7 +9115,8 @@ for i, tokens := range batch {
 <p>文字フィルタをテキストに適用した結果です。Go の値なので、閉じる必要はなく、元のフィルタも必要としません。</p>
 <div class="table-wrapper"><table><thead><tr><th>フィールド・メソッド</th><th>型</th><th>内容</th></tr></thead><tbody>
 <tr><td><code>Text</code></td><td><code>string</code></td><td>フィルタを適用したテキスト</td></tr>
-<tr><td><code>CorrectOffset(offset int)</code></td><td><code>int</code></td><td><code>Text</code> での位置が、フィルタを適用する前のテキストのどこに当たるか。どちらも、トークンの <code>ByteStart</code> と <code>ByteEnd</code> と同じくバイト単位。負の位置は 0、末尾より後ろの位置は末尾として扱う</td></tr>
+<tr><td><code>CorrectStartOffset(offset int)</code></td><td><code>int</code></td><td><code>Text</code> でのトークンの始まりが、フィルタを適用する前のテキストのどこに当たるか。どちらも、トークンの <code>ByteStart</code> と同じくバイト単位。負の位置は 0、末尾より後ろの位置は末尾として扱う</td></tr>
+<tr><td><code>CorrectEndOffset(offset int)</code></td><td><code>int</code></td><td>同じことを、トークンの終わりを直すときに使う。2 つの結果が違うのは、フィルタが文字を消したところ（<a href="lindera-go/../concepts/filters_in_each_language.html#%E3%83%88%E3%83%BC%E3%82%AF%E3%83%B3%E3%81%AE%E5%A7%8B%E3%81%BE%E3%82%8A%E3%81%A8%E7%B5%82%E3%82%8F%E3%82%8A">トークンの始まりと終わり</a>を参照）</td></tr>
 </tbody></table>
 </div>
 <pre><code class="language-go">filtered, err := normalize.Apply("㍿の本")
@@ -9111,7 +9125,7 @@ if err != nil {
 }
 // The end of 株式会社, and that of ㍿.
 end := len("株式会社")
-fmt.Println(filtered.Text, end, filtered.CorrectOffset(end))
+fmt.Println(filtered.Text, end, filtered.CorrectEndOffset(end))
 </code></pre>
 <p>これは <code>株式会社の本 12 3</code> を出力します。<code>株式会社</code> は適用した後のテキストの 0〜12 バイト、<code>㍿</code> は適用する前のテキストの 0〜3 バイトです。</p>
 <h2 id="tokenfilter-1"><a class="header" href="#tokenfilter-1">TokenFilter</a></h2>
@@ -9504,7 +9518,7 @@ for _, filter := range []*lindera.TokenFilter{baseForm, stopTags} {
 }
 // The offsets of the tokens are those of the filtered text.
 for _, token := range tokens {
-	start, end := filtered.CorrectOffset(token.ByteStart), filtered.CorrectOffset(token.ByteEnd)
+	start, end := filtered.CorrectStartOffset(token.ByteStart), filtered.CorrectEndOffset(token.ByteEnd)
 	fmt.Printf("%s\t%d-%d\t%s\n", token.Surface, start, end, text[start:end])
 }
 </code></pre>
@@ -9514,7 +9528,7 @@ for _, token := range tokens {
 本	18-21	本
 読む	24-30	読ん
 </code></pre>
-<p>トークンの位置は、フィルタを適用したテキストでの位置です。<code>㍿</code> が <code>株式会社</code> に変わっているので、<code>CorrectOffset</code> で、フィルタを適用する前のテキストでの位置に直します。位置は、トークンフィルタを適用した後に直してください。文字フィルタが複数あるときは、最後に適用したものから順に直します。</p>
+<p>トークンの位置は、フィルタを適用したテキストでの位置です。<code>㍿</code> が <code>株式会社</code> に変わっているので、<code>CorrectStartOffset</code> と <code>CorrectEndOffset</code> で、フィルタを適用する前のテキストでの位置に直します。位置は、トークンフィルタを適用した後に直してください。文字フィルタが複数あるときは、最後に適用したものから順に直します。</p>
 <p><code>TokenFilter.Apply</code> には、トークンの辞書を渡します。フィルタが、詳細情報のフィールドの名前を決めるスキーマを読むためです。<code>Apply</code> は新しいトークンを返し、渡したトークンは変わりません。</p>
 <p>同じオブジェクトをトークナイザーで使います。</p>
 <pre><code class="language-go">// The tokenizer corrects the offsets itself.
@@ -10175,7 +10189,7 @@ for (int i = 0; i &lt; texts.Length; i++)
 <p>文字フィルタをテキストに適用した結果です。.NET の値なので、破棄するものはなく、元のフィルタも必要としません。</p>
 <div class="table-wrapper"><table><thead><tr><th>メンバー</th><th>内容</th></tr></thead><tbody>
 <tr><td><code>Text</code></td><td>フィルタを適用したテキスト</td></tr>
-<tr><td><code>CorrectOffset(int offset)</code></td><td><code>Text</code> での位置が、フィルタを適用する前のテキストのどこに当たるか。トークンの始まりを直すときに使う。どちらも、トークンの <code>Start</code> と <code>End</code> と同じく .NET の文字列の添字。負の位置は 0、末尾より後ろの位置は末尾として扱う</td></tr>
+<tr><td><code>CorrectStartOffset(int offset)</code></td><td><code>Text</code> でのトークンの始まりが、フィルタを適用する前のテキストのどこに当たるか。どちらも、トークンの <code>Start</code> と同じく .NET の文字列の添字。負の位置は 0、末尾より後ろの位置は末尾として扱う</td></tr>
 <tr><td><code>CorrectEndOffset(int offset)</code></td><td>同じことを、トークンの終わりを直すときに使う</td></tr>
 </tbody></table>
 </div>
@@ -10184,7 +10198,7 @@ for (int i = 0; i &lt; texts.Length; i++)
 int end = "株式会社".Length;
 Console.WriteLine($"{filtered.Text} {end} {filtered.CorrectEndOffset(end)}");
 </code></pre>
-<p>これは <code>株式会社の本 4 1</code> を表示します。<code>株式会社</code> は適用した後のテキストの最初の 4 文字、<code>㍿</code> は適用する前のテキストの最初の 1 文字です。2 つのメソッドの結果が違うのは、フィルタが 1 文字の代わりに書いた文字の間の位置だけです。<code>株式会社</code> の途中の位置 2 は、<code>CorrectOffset</code> では <code>㍿</code> の始まりの 0、<code>CorrectEndOffset</code> では <code>㍿</code> の終わりの 1 になります。</p>
+<p>これは <code>株式会社の本 4 1</code> を表示します。<code>株式会社</code> は適用した後のテキストの最初の 4 文字、<code>㍿</code> は適用する前のテキストの最初の 1 文字です。2 つのメソッドの結果が違うのは、次の 2 つの場合です。フィルタが 1 文字の代わりに書いた文字の間の位置は、<code>CorrectStartOffset</code> では元の文字の始まり、<code>CorrectEndOffset</code> では終わりになります。たとえば <code>株式会社</code> の途中の位置 2 は、<code>㍿</code> の始まりの 0 と、終わりの 1 です。フィルタが文字を消したところは、<code>CorrectStartOffset</code> では消した文字の後ろ、<code>CorrectEndOffset</code> では前になります（<a href="lindera-dotnet/../concepts/filters_in_each_language.html#%E3%83%88%E3%83%BC%E3%82%AF%E3%83%B3%E3%81%AE%E5%A7%8B%E3%81%BE%E3%82%8A%E3%81%A8%E7%B5%82%E3%82%8F%E3%82%8A">トークンの始まりと終わり</a>を参照）。</p>
 <h2 id="tokenfilter-2"><a class="header" href="#tokenfilter-2">TokenFilter</a></h2>
 <p>単独で使えるトークンフィルタです。<code>CharacterFilter</code> と同じく、作った後に変わりません。</p>
 <div class="table-wrapper"><table><thead><tr><th>メンバー</th><th>すること</th></tr></thead><tbody>
@@ -10513,7 +10527,7 @@ tokens = stopTags.Apply(tokens, dictionary);
 // The offsets of the tokens are those of the filtered text.
 foreach (Token token in tokens)
 {
-    int start = filtered.CorrectOffset(token.Start);
+    int start = filtered.CorrectStartOffset(token.Start);
     int end = filtered.CorrectEndOffset(token.End);
     Console.WriteLine($"{token.Surface}\t{start}-{end}\t{text[start..end]}");
 }
@@ -10524,7 +10538,7 @@ foreach (Token token in tokens)
 本	6-7	本
 読む	8-10	読ん
 </code></pre>
-<p>トークンの位置は、フィルタを適用したテキストでの位置です。<code>㍿</code> が <code>株式会社</code> に変わっているので、フィルタを適用する前のテキストでの位置に直します。トークンの始まりは <code>CorrectOffset</code>、終わりは <code>CorrectEndOffset</code> で直します。位置は、トークンフィルタを適用した後に直してください。文字フィルタが複数あるときは、最後に適用したものから順に直します。</p>
+<p>トークンの位置は、フィルタを適用したテキストでの位置です。<code>㍿</code> が <code>株式会社</code> に変わっているので、フィルタを適用する前のテキストでの位置に直します。トークンの始まりは <code>CorrectStartOffset</code>、終わりは <code>CorrectEndOffset</code> で直します。位置は、トークンフィルタを適用した後に直してください。文字フィルタが複数あるときは、最後に適用したものから順に直します。</p>
 <p><code>TokenFilter.Apply</code> には、トークンの辞書を渡します。フィルタが、詳細情報のフィールドの名前を決めるスキーマを読むためです。<code>Apply</code> は新しいトークンを返し、渡したトークンは変わりません。</p>
 <p>同じオブジェクトをトークナイザーで使います：</p>
 <pre><code class="language-csharp">// The tokenizer corrects the offsets itself.
@@ -11098,7 +11112,7 @@ for (Token t : tokenizer.tokenize(text)) {
 <p>文字フィルターをテキストに適用した結果です。Java の値なので、閉じるものはなく、元のフィルターも必要としません。</p>
 <div class="table-wrapper"><table><thead><tr><th>メンバー</th><th>中身</th></tr></thead><tbody>
 <tr><td><code>text()</code></td><td>フィルターを適用したテキスト</td></tr>
-<tr><td><code>correctOffset(int offset)</code></td><td><code>text()</code> での位置が、フィルターを適用する前のテキストのどこに当たるか。トークンの始まりを直すときに使う。どちらも、トークンの <code>start()</code> と <code>end()</code> と同じく Java の文字列の添字。負の位置は 0、末尾より後ろの位置は末尾として扱う</td></tr>
+<tr><td><code>correctStartOffset(int offset)</code></td><td><code>text()</code> でのトークンの始まりが、フィルターを適用する前のテキストのどこに当たるか。どちらも、トークンの <code>start()</code> と同じく Java の文字列の添字。負の位置は 0、末尾より後ろの位置は末尾として扱う</td></tr>
 <tr><td><code>correctEndOffset(int offset)</code></td><td>同じことを、トークンの終わりを直すときに使う</td></tr>
 </tbody></table>
 </div>
@@ -11107,7 +11121,7 @@ for (Token t : tokenizer.tokenize(text)) {
 int end = "株式会社".length();
 System.out.println(filtered.text() + " " + end + " " + filtered.correctEndOffset(end));
 </code></pre>
-<p>これは <code>株式会社の本 4 1</code> を出力します。<code>株式会社</code> は適用した後のテキストの最初の 4 文字、<code>㍿</code> は適用する前のテキストの最初の 1 文字です。2 つのメソッドの結果が違うのは、フィルターが 1 文字の代わりに書いた文字の間の位置だけです。<code>株式会社</code> の途中の位置 2 は、<code>correctOffset</code> では <code>㍿</code> の始まりの 0、<code>correctEndOffset</code> では <code>㍿</code> の終わりの 1 になります。</p>
+<p>これは <code>株式会社の本 4 1</code> を出力します。<code>株式会社</code> は適用した後のテキストの最初の 4 文字、<code>㍿</code> は適用する前のテキストの最初の 1 文字です。2 つのメソッドの結果が違うのは、次の 2 つの場合です。フィルターが 1 文字の代わりに書いた文字の間の位置は、<code>correctStartOffset</code> では元の文字の始まり、<code>correctEndOffset</code> では終わりになります。たとえば <code>株式会社</code> の途中の位置 2 は、<code>㍿</code> の始まりの 0 と、終わりの 1 です。フィルターが文字を消したところは、<code>correctStartOffset</code> では消した文字の後ろ、<code>correctEndOffset</code> では前になります（<a href="lindera-java/../concepts/filters_in_each_language.html#%E3%83%88%E3%83%BC%E3%82%AF%E3%83%B3%E3%81%AE%E5%A7%8B%E3%81%BE%E3%82%8A%E3%81%A8%E7%B5%82%E3%82%8F%E3%82%8A">トークンの始まりと終わり</a>を参照）。</p>
 <h2 id="tokenfilter-3"><a class="header" href="#tokenfilter-3">TokenFilter</a></h2>
 <p>単独で使えるトークンフィルターです。<code>CharacterFilter</code> と同じく、作った後に変わりません。</p>
 <div class="table-wrapper"><table><thead><tr><th>メンバー</th><th>すること</th></tr></thead><tbody>
@@ -11412,7 +11426,7 @@ try (Dictionary dictionary = Dictionary.load("embedded://ipadic");
 
   // The offsets of the tokens are those of the filtered text.
   for (Token token : tokens) {
-    int start = filtered.correctOffset(token.start());
+    int start = filtered.correctStartOffset(token.start());
     int end = filtered.correctEndOffset(token.end());
     System.out.println(
         token.surface() + "\t" + start + "-" + end + "\t" + text.substring(start, end));
@@ -11426,7 +11440,7 @@ try (Dictionary dictionary = Dictionary.load("embedded://ipadic");
 読む	8-10	読ん
 </code></pre>
 <p>フィルターでない名前や、フィルターが受け付けない引数は、トークナイザーを作るときではなく、フィルターを作るときに失敗します。</p>
-<p>トークンの位置は、フィルターを適用したテキストでの位置です。<code>㍿</code> が <code>株式会社</code> に変わっているので、フィルターを適用する前のテキストでの位置に直します。トークンの始まりは <code>correctOffset</code>、終わりは <code>correctEndOffset</code> で直します。位置は、トークンフィルターを適用した後に直してください。文字フィルターが複数あるときは、最後に適用したものから順に直します。</p>
+<p>トークンの位置は、フィルターを適用したテキストでの位置です。<code>㍿</code> が <code>株式会社</code> に変わっているので、フィルターを適用する前のテキストでの位置に直します。トークンの始まりは <code>correctStartOffset</code>、終わりは <code>correctEndOffset</code> で直します。位置は、トークンフィルターを適用した後に直してください。文字フィルターが複数あるときは、最後に適用したものから順に直します。</p>
 <p><code>TokenFilter.apply</code> には、トークンの辞書を渡します。フィルターが、詳細の欄の名前を決めるスキーマを読むためです。<code>apply</code> は新しいトークンを返し、渡したトークンは変わりません。</p>
 <p>同じオブジェクトをトークナイザーで使います。</p>
 <pre><code class="language-java">// The tokenizer corrects the offsets itself.
@@ -12399,7 +12413,7 @@ normalize = CharacterFilter("unicode_normalize", {"kind": "nfkc"})
 filtered = normalize.apply("㍿の本")
 print(filtered.text)
 # 株式会社の本
-print(filtered.correct_offset(12))
+print(filtered.correct_end_offset(12))
 # 3
 </code></pre>
 <h2 id="filteredtext-3"><a class="header" href="#filteredtext-3">FilteredText</a></h2>
@@ -12408,9 +12422,10 @@ print(filtered.correct_offset(12))
 <tr><td><code>text</code></td><td><code>str</code></td><td>フィルターを適用したテキスト</td></tr>
 </tbody></table>
 </div>
-<h3 id="correct_offsetoffset"><a class="header" href="#correct_offsetoffset"><code>correct_offset(offset)</code></a></h3>
-<p>適用した後のテキストでの位置が、適用する前のテキストのどこに当たるかを返します。どちらも <code>Token</code> の <code>byte_start</code>・<code>byte_end</code> と同じく、UTF-8 のバイト単位です。末尾より後ろの位置は、末尾として扱います。</p>
-<p>上の例では、<code>株式会社</code> が適用後のテキストの 0〜12 バイト、<code>㍿</code> が適用前のテキストの 0〜3 バイトなので、位置 12 は 3 に直ります。</p>
+<h3 id="correct_start_offsetoffset--correct_end_offsetoffset"><a class="header" href="#correct_start_offsetoffset--correct_end_offsetoffset"><code>correct_start_offset(offset)</code> / <code>correct_end_offset(offset)</code></a></h3>
+<p>適用した後のテキストでのトークンの始まりと終わりが、適用する前のテキストのどこに当たるかを返します。位置は <code>Token</code> の <code>byte_start</code>・<code>byte_end</code> と同じく、UTF-8 のバイト単位です。末尾より後ろの位置は、末尾として扱います。</p>
+<p>上の例では、<code>株式会社</code> が適用後のテキストの 0〜12 バイト、<code>㍿</code> が適用前のテキストの 0〜3 バイトなので、終わりの位置 12 は 3 に直ります。</p>
+<p>2 つのメソッドの結果が違うのは、フィルターが文字を消したところです。トークンは、消した文字の後ろから始まり、前で終わります。<a href="lindera-python/../concepts/filters_in_each_language.html#%E3%83%88%E3%83%BC%E3%82%AF%E3%83%B3%E3%81%AE%E5%A7%8B%E3%81%BE%E3%82%8A%E3%81%A8%E7%B5%82%E3%82%8F%E3%82%8A">トークンの始まりと終わり</a>を参照してください。</p>
 <h2 id="tokenfilter-4"><a class="header" href="#tokenfilter-4">TokenFilter</a></h2>
 <p>単独で使えるトークンフィルターです。<code>CharacterFilter</code> と同じく、作った後に変わりません。</p>
 <h3 id="tokenfilterkind-argsnone"><a class="header" href="#tokenfilterkind-argsnone"><code>TokenFilter(kind, args=None)</code></a></h3>
@@ -12836,8 +12851,8 @@ tokens = stop_tags.apply(tokens, dictionary)
 
 original = text.encode()
 for token in tokens:
-    start = filtered.correct_offset(token.byte_start)
-    end = filtered.correct_offset(token.byte_end)
+    start = filtered.correct_start_offset(token.byte_start)
+    end = filtered.correct_end_offset(token.byte_end)
     print(f"{token.surface}\t{start}-{end}\t{original[start:end].decode()}")
 </code></pre>
 <pre><code class="language-text">株式会社	0-3	㍿
@@ -12845,7 +12860,7 @@ for token in tokens:
 本	18-21	本
 読む	24-30	読ん
 </code></pre>
-<p>トークンの位置は <code>filtered.text</code> での位置です。<code>㍿</code> が <code>株式会社</code> に変わっているので、<code>correct_offset</code> で、フィルタを適用する前のテキストでの位置に直します。位置は、トークンフィルタを適用した後に直してください。文字フィルタが複数あるときは、最後に適用したものから順に直します。</p>
+<p>トークンの位置は <code>filtered.text</code> での位置です。<code>㍿</code> が <code>株式会社</code> に変わっているので、<code>correct_start_offset</code> と <code>correct_end_offset</code> で、フィルタを適用する前のテキストでの位置に直します。位置は、トークンフィルタを適用した後に直してください。文字フィルタが複数あるときは、最後に適用したものから順に直します。</p>
 <p>同じオブジェクトは、名前で指定するフィルタと並べて <code>TokenizerBuilder</code> に追加できます。トークナイザーは追加した順にフィルタを適用し、位置も直すので、上と同じトークンが、元のテキストでの位置で得られます：</p>
 <pre><code class="language-python">from lindera import TokenizerBuilder
 
@@ -13545,22 +13560,24 @@ for (const token of tokenizer.tokenize("彼は赤い花を見た。")) {
 <pre><code class="language-javascript">const { CharacterFilter } = require("lindera");
 
 const normalize = new CharacterFilter("unicode_normalize", { kind: "nfkc" });
-const { text, correctOffset } = normalize.apply("㍿の本");
+const { text, correctEndOffset } = normalize.apply("㍿の本");
 console.log(text);
 // 株式会社の本
-console.log(correctOffset(12));
+console.log(correctEndOffset(12));
 // 3
 </code></pre>
 <h2 id="filteredtext-4"><a class="header" href="#filteredtext-4">FilteredText</a></h2>
 <p>文字フィルターをテキストに適用した結果です。<a href="lindera-nodejs/tokenizer_api.html#token"><code>Token</code></a> と同じくプレーンなオブジェクト（TypeScript の <code>interface</code>）なので、多くのテキストを処理するループでもネイティブメモリはたまりません。</p>
 <div class="table-wrapper"><table><thead><tr><th>プロパティ</th><th>型</th><th>説明</th></tr></thead><tbody>
 <tr><td><code>text</code></td><td><code>string</code></td><td>フィルターを適用したテキスト</td></tr>
-<tr><td><code>correctOffset</code></td><td><code>(offset: number) =&gt; number</code></td><td>適用した後のテキストでの位置が、適用する前のテキストのどこに当たるかを返す</td></tr>
+<tr><td><code>correctStartOffset</code></td><td><code>(offset: number) =&gt; number</code></td><td>適用した後のテキストでのトークンの始まりが、適用する前のテキストのどこに当たるかを返す</td></tr>
+<tr><td><code>correctEndOffset</code></td><td><code>(offset: number) =&gt; number</code></td><td>適用した後のテキストでのトークンの終わりが、適用する前のテキストのどこに当たるかを返す</td></tr>
 </tbody></table>
 </div>
-<p>位置は、<code>Token</code> の <code>byteStart</code>・<code>byteEnd</code> と同じく、どちらも UTF-8 のバイト単位です。末尾より後ろの位置は、末尾として扱います。0 以上の整数でない値では、<code>InvalidArg</code> のエラーを投げます。<code>correctOffset</code> は <code>this</code> を使わない関数なので、上の例のようにオブジェクトから取り出しても呼べます。</p>
-<p>上の例では、<code>株式会社</code> が適用後のテキストの 0〜12 バイト、<code>㍿</code> が適用前のテキストの 0〜3 バイトなので、位置 12 は 3 に直ります。</p>
-<p><code>correctOffset</code> は関数なので、<code>JSON.stringify</code> では <code>text</code> だけが残り、<code>structuredClone</code> は例外を投げます。トークンを別のスレッドに送るときは、送る前に位置を直してください。</p>
+<p>位置は、<code>Token</code> の <code>byteStart</code>・<code>byteEnd</code> と同じく、UTF-8 のバイト単位です。末尾より後ろの位置は、末尾として扱います。0 以上の整数でない値では、<code>InvalidArg</code> のエラーを投げます。この 2 つは <code>this</code> を使わない関数なので、上の例のようにオブジェクトから取り出しても呼べます。</p>
+<p>上の例では、<code>株式会社</code> が適用後のテキストの 0〜12 バイト、<code>㍿</code> が適用前のテキストの 0〜3 バイトなので、終わりの位置 12 は 3 に直ります。</p>
+<p>2 つの関数の結果が違うのは、フィルターが文字を消したところです。トークンは、消した文字の後ろから始まり、前で終わります。<a href="lindera-nodejs/../concepts/filters_in_each_language.html#%E3%83%88%E3%83%BC%E3%82%AF%E3%83%B3%E3%81%AE%E5%A7%8B%E3%81%BE%E3%82%8A%E3%81%A8%E7%B5%82%E3%82%8F%E3%82%8A">トークンの始まりと終わり</a>を参照してください。</p>
+<p><code>text</code> のほかの 2 つは関数なので、<code>JSON.stringify</code> では <code>text</code> だけが残り、<code>structuredClone</code> は例外を投げます。トークンを別のスレッドに送るときは、送る前に位置を直してください。</p>
 <h2 id="tokenfilter-5"><a class="header" href="#tokenfilter-5">TokenFilter</a></h2>
 <p>単独で使えるトークンフィルターです。<code>CharacterFilter</code> と同じく、作った後に変わりません。</p>
 <h3 id="new-tokenfilterkind-args"><a class="header" href="#new-tokenfilterkind-args"><code>new TokenFilter(kind, args?)</code></a></h3>
@@ -14042,8 +14059,8 @@ tokens = stopTags.apply(tokens, dictionary);
 
 const original = Buffer.from(text);
 for (const token of tokens) {
-  const start = filtered.correctOffset(token.byteStart);
-  const end = filtered.correctOffset(token.byteEnd);
+  const start = filtered.correctStartOffset(token.byteStart);
+  const end = filtered.correctEndOffset(token.byteEnd);
   console.log(`${token.surface}\t${start}-${end}\t${original.subarray(start, end)}`);
 }
 </code></pre>
@@ -14052,7 +14069,7 @@ for (const token of tokens) {
 本	18-21	本
 読む	24-30	読ん
 </code></pre>
-<p>トークンの位置は <code>filtered.text</code> での位置です。<code>㍿</code> が <code>株式会社</code> に変わっているので、<code>correctOffset</code> で、フィルタを適用する前のテキストでの位置に直します。位置は、トークンフィルタを適用した後に直してください。文字フィルタが複数あるときは、最後に適用したものから順に直します。</p>
+<p>トークンの位置は <code>filtered.text</code> での位置です。<code>㍿</code> が <code>株式会社</code> に変わっているので、<code>correctStartOffset</code> と <code>correctEndOffset</code> で、フィルタを適用する前のテキストでの位置に直します。位置は、トークンフィルタを適用した後に直してください。文字フィルタが複数あるときは、最後に適用したものから順に直します。</p>
 <p>同じオブジェクトは、名前で指定するフィルタと並べて <code>TokenizerBuilder</code> に追加できます。トークナイザーは追加した順にフィルタを適用し、位置も直すので、上と同じトークンが、元のテキストでの位置で得られます：</p>
 <pre><code class="language-javascript">const { TokenizerBuilder } = require("lindera");
 
@@ -14267,7 +14284,7 @@ const tokenizer = new lindera.TokenizerBuilder()
 <li><strong>ユーザー辞書</strong>: システム辞書をカスタム語彙で拡張</li>
 </ul>
 <h2 id="整数の引数"><a class="header" href="#整数の引数">整数の引数</a></h2>
-<p>整数の引数は、その設定が保持できる値だけを受け付けます。<code>Lindera::Metadata.new</code> の <code>default_word_cost</code> は -32768 から 32767、文脈 ID は 0 から 65535、<code>Lindera::Penalty.new</code> のペナルティは 32 ビットの整数を受け付けます。個数や位置は 0 以上を受け付けます。該当するのは、<code>Lindera::Penalty.new</code> のしきい値、<code>Schema#get_field_name</code> と <code>Token#get_detail</code> の <code>index</code>、<code>Tokenizer#tokenize_nbest</code> の <code>n</code>、<code>FilteredText#correct_offset</code> の <code>offset</code>、<code>Lindera::Token.new</code> と <code>Lindera::TokenDependency.new</code> の整数の引数です。<code>Lindera.train</code> の <code>max_iter</code> と <code>max_threads</code> は 1 以上を受け付けます。<code>Tokenizer#tokenize_nbest</code> の <code>cost_threshold</code> は 64 ビットの整数を受け付けます。範囲外の値は、引数の名前と範囲を含む <code>RangeError</code> を投げます。末尾より先の位置は、これまでどおり <code>nil</code> を返します。</p>
+<p>整数の引数は、その設定が保持できる値だけを受け付けます。<code>Lindera::Metadata.new</code> の <code>default_word_cost</code> は -32768 から 32767、文脈 ID は 0 から 65535、<code>Lindera::Penalty.new</code> のペナルティは 32 ビットの整数を受け付けます。個数や位置は 0 以上を受け付けます。該当するのは、<code>Lindera::Penalty.new</code> のしきい値、<code>Schema#get_field_name</code> と <code>Token#get_detail</code> の <code>index</code>、<code>Tokenizer#tokenize_nbest</code> の <code>n</code>、<code>FilteredText#correct_start_offset</code> と <code>FilteredText#correct_end_offset</code> の <code>offset</code>、<code>Lindera::Token.new</code> と <code>Lindera::TokenDependency.new</code> の整数の引数です。<code>Lindera.train</code> の <code>max_iter</code> と <code>max_threads</code> は 1 以上を受け付けます。<code>Tokenizer#tokenize_nbest</code> の <code>cost_threshold</code> は 64 ビットの整数を受け付けます。範囲外の値は、引数の名前と範囲を含む <code>RangeError</code> を投げます。末尾より先の位置は、これまでどおり <code>nil</code> を返します。</p>
 <pre><code class="language-ruby">require 'lindera'
 
 begin
@@ -14848,7 +14865,7 @@ end
 filtered = normalize.apply('㍿の本')
 puts filtered.text
 # 株式会社の本
-puts filtered.correct_offset(12)
+puts filtered.correct_end_offset(12)
 # 3
 </code></pre>
 <h2 id="filteredtext-5"><a class="header" href="#filteredtext-5">FilteredText</a></h2>
@@ -14857,9 +14874,10 @@ puts filtered.correct_offset(12)
 <tr><td><code>text</code></td><td><code>String</code></td><td>フィルターを適用したテキスト</td></tr>
 </tbody></table>
 </div>
-<h3 id="correct_offsetoffset-1"><a class="header" href="#correct_offsetoffset-1"><code>correct_offset(offset)</code></a></h3>
-<p>適用した後のテキストでの位置が、適用する前のテキストのどこに当たるかを返します。どちらも <code>Token</code> の <code>byte_start</code>・<code>byte_end</code> と同じく、UTF-8 のバイト単位です。末尾より後ろの位置は、末尾として扱います。負の位置では <code>RangeError</code> が発生します（<a href="lindera-ruby/../lindera-ruby.html#%E6%95%B4%E6%95%B0%E3%81%AE%E5%BC%95%E6%95%B0">整数の引数</a>を参照）。</p>
-<p>上の例では、<code>株式会社</code> が適用後のテキストの 0〜12 バイト、<code>㍿</code> が適用前のテキストの 0〜3 バイトなので、位置 12 は 3 に直ります。</p>
+<h3 id="correct_start_offsetoffset--correct_end_offsetoffset-1"><a class="header" href="#correct_start_offsetoffset--correct_end_offsetoffset-1"><code>correct_start_offset(offset)</code> / <code>correct_end_offset(offset)</code></a></h3>
+<p>適用した後のテキストでのトークンの始まりと終わりが、適用する前のテキストのどこに当たるかを返します。位置は <code>Token</code> の <code>byte_start</code>・<code>byte_end</code> と同じく、UTF-8 のバイト単位です。末尾より後ろの位置は、末尾として扱います。負の位置では <code>RangeError</code> が発生します（<a href="lindera-ruby/../lindera-ruby.html#%E6%95%B4%E6%95%B0%E3%81%AE%E5%BC%95%E6%95%B0">整数の引数</a>を参照）。</p>
+<p>上の例では、<code>株式会社</code> が適用後のテキストの 0〜12 バイト、<code>㍿</code> が適用前のテキストの 0〜3 バイトなので、終わりの位置 12 は 3 に直ります。</p>
+<p>2 つのメソッドの結果が違うのは、フィルターが文字を消したところです。トークンは、消した文字の後ろから始まり、前で終わります。<a href="lindera-ruby/../concepts/filters_in_each_language.html#%E3%83%88%E3%83%BC%E3%82%AF%E3%83%B3%E3%81%AE%E5%A7%8B%E3%81%BE%E3%82%8A%E3%81%A8%E7%B5%82%E3%82%8F%E3%82%8A">トークンの始まりと終わり</a>を参照してください。</p>
 <h2 id="tokenfilter-6"><a class="header" href="#tokenfilter-6">TokenFilter</a></h2>
 <p>単独で使えるトークンフィルターです。<code>CharacterFilter</code> と同じく、作った後に変わりません。</p>
 <h3 id="linderatokenfilternewkind-args--nil"><a class="header" href="#linderatokenfilternewkind-args--nil"><code>Lindera::TokenFilter.new(kind, args = nil)</code></a></h3>
@@ -15253,8 +15271,8 @@ tokens = base_form.apply(tokens, dictionary)
 tokens = stop_tags.apply(tokens, dictionary)
 
 tokens.each do |token|
-  first = filtered.correct_offset(token.byte_start)
-  last = filtered.correct_offset(token.byte_end)
+  first = filtered.correct_start_offset(token.byte_start)
+  last = filtered.correct_end_offset(token.byte_end)
   puts "#{token.surface}\t#{first}-#{last}\t#{text.byteslice(first...last)}"
 end
 </code></pre>
@@ -15263,7 +15281,7 @@ end
 本	18-21	本
 読む	24-30	読ん
 </code></pre>
-<p>トークンの位置は <code>filtered.text</code> での位置です。<code>㍿</code> が <code>株式会社</code> に変わっているので、<code>correct_offset</code> で、フィルタを適用する前のテキストでの位置に直します。位置は、トークンフィルタを適用した後に直してください。文字フィルタが複数あるときは、最後に適用したものから順に直します。</p>
+<p>トークンの位置は <code>filtered.text</code> での位置です。<code>㍿</code> が <code>株式会社</code> に変わっているので、<code>correct_start_offset</code> と <code>correct_end_offset</code> で、フィルタを適用する前のテキストでの位置に直します。位置は、トークンフィルタを適用した後に直してください。文字フィルタが複数あるときは、最後に適用したものから順に直します。</p>
 <p>同じオブジェクトは、名前で指定するフィルタと並べて <code>TokenizerBuilder</code> に追加できます。トークナイザーは追加した順にフィルタを適用し、位置も直すので、上と同じトークンが、元のテキストでの位置で得られます：</p>
 <pre><code class="language-ruby">tokenizer = Lindera::TokenizerBuilder.new
                                      .set_dictionary(dictionary)
@@ -15475,7 +15493,7 @@ $results = $tokenizer-&gt;tokenizeNbest('東京都', 2, cost_threshold: (int) $t
 $results = $tokenizer-&gt;tokenizeNbest('東京都', 2, cost_threshold: null);
 </code></pre>
 <p><code>new Lindera\Tokenizer(...)</code> の <code>$space_penalty</code> や、<code>appendCharacterFilter()</code> と <code>appendTokenFilter()</code> の引数など、<code>mixed</code> と宣言した引数は、この規則の対象外です。どの PHP の値も受け取り、値を自分で検査します。</p>
-<p><code>int</code> の引数は、その設定が保持できる値だけを受け付けます。ほとんどの設定の範囲は、PHP の 64 ビットの <code>int</code> より狭いです。<code>Lindera\Metadata</code> の <code>$default_word_cost</code> は -32768 から 32767、文脈 ID は 0 から 65535、<code>Lindera\Penalty</code> のペナルティは 32 ビットの整数を受け付けます。個数や位置は 0 以上を受け付けます。該当するのは、<code>Lindera\Penalty</code> のしきい値、<code>new Lindera\FieldDefinition(...)</code>・<code>Schema::getFieldName()</code>・<code>Token::getDetail()</code> の <code>$index</code>、<code>tokenizeNbest()</code> の <code>$n</code>、<code>FilteredText::correctOffset()</code> の <code>$offset</code>、<code>new Lindera\Token(...)</code> と <code>new Lindera\TokenDependency(...)</code> の整数の引数です。<code>Lindera\Trainer::train()</code> の <code>$max_iter</code> と <code>$max_threads</code> は 1 以上を受け付けます。範囲外の値は、引数の名前と範囲を含む <code>ValueError</code> を投げます。末尾より先の位置は、これまでどおり <code>null</code> を返します。</p>
+<p><code>int</code> の引数は、その設定が保持できる値だけを受け付けます。ほとんどの設定の範囲は、PHP の 64 ビットの <code>int</code> より狭いです。<code>Lindera\Metadata</code> の <code>$default_word_cost</code> は -32768 から 32767、文脈 ID は 0 から 65535、<code>Lindera\Penalty</code> のペナルティは 32 ビットの整数を受け付けます。個数や位置は 0 以上を受け付けます。該当するのは、<code>Lindera\Penalty</code> のしきい値、<code>new Lindera\FieldDefinition(...)</code>・<code>Schema::getFieldName()</code>・<code>Token::getDetail()</code> の <code>$index</code>、<code>tokenizeNbest()</code> の <code>$n</code>、<code>FilteredText::correctStartOffset()</code> と <code>FilteredText::correctEndOffset()</code> の <code>$offset</code>、<code>new Lindera\Token(...)</code> と <code>new Lindera\TokenDependency(...)</code> の整数の引数です。<code>Lindera\Trainer::train()</code> の <code>$max_iter</code> と <code>$max_threads</code> は 1 以上を受け付けます。範囲外の値は、引数の名前と範囲を含む <code>ValueError</code> を投げます。末尾より先の位置は、これまでどおり <code>null</code> を返します。</p>
 <pre><code class="language-php">&lt;?php
 
 try {
@@ -16036,7 +16054,7 @@ foreach ($tokenizer-&gt;tokenize('彼は赤い花を見た。') as $token) {
 $filtered = $normalize-&gt;apply('㍿の本');
 echo $filtered-&gt;text, "\n";
 // 株式会社の本
-echo $filtered-&gt;correctOffset(12), "\n";
+echo $filtered-&gt;correctEndOffset(12), "\n";
 // 3
 </code></pre>
 <h2 id="filteredtext-6"><a class="header" href="#filteredtext-6">FilteredText</a></h2>
@@ -16045,9 +16063,10 @@ echo $filtered-&gt;correctOffset(12), "\n";
 <tr><td><code>text</code></td><td><code>string</code></td><td>フィルターを適用したテキスト</td></tr>
 </tbody></table>
 </div>
-<h3 id="correctoffsetoffset"><a class="header" href="#correctoffsetoffset"><code>correctOffset($offset)</code></a></h3>
-<p>適用した後のテキストでの位置が、適用する前のテキストのどこに当たるかを返します。どちらも <code>Token</code> の <code>byte_start</code>・<code>byte_end</code> と同じく、UTF-8 のバイト単位です。末尾より後ろの位置は、末尾として扱います。負の位置では <code>ValueError</code> をスローします。</p>
-<p>上の例では、<code>株式会社</code> が適用後のテキストの 0〜12 バイト、<code>㍿</code> が適用前のテキストの 0〜3 バイトなので、位置 12 は 3 に直ります。</p>
+<h3 id="correctstartoffsetoffset--correctendoffsetoffset"><a class="header" href="#correctstartoffsetoffset--correctendoffsetoffset"><code>correctStartOffset($offset)</code> / <code>correctEndOffset($offset)</code></a></h3>
+<p>適用した後のテキストでのトークンの始まりと終わりが、適用する前のテキストのどこに当たるかを返します。位置は <code>Token</code> の <code>byte_start</code>・<code>byte_end</code> と同じく、UTF-8 のバイト単位です。末尾より後ろの位置は、末尾として扱います。負の位置では <code>ValueError</code> をスローします。</p>
+<p>上の例では、<code>株式会社</code> が適用後のテキストの 0〜12 バイト、<code>㍿</code> が適用前のテキストの 0〜3 バイトなので、終わりの位置 12 は 3 に直ります。</p>
+<p>2 つのメソッドの結果が違うのは、フィルターが文字を消したところです。トークンは、消した文字の後ろから始まり、前で終わります。<a href="lindera-php/../concepts/filters_in_each_language.html#%E3%83%88%E3%83%BC%E3%82%AF%E3%83%B3%E3%81%AE%E5%A7%8B%E3%81%BE%E3%82%8A%E3%81%A8%E7%B5%82%E3%82%8F%E3%82%8A">トークンの始まりと終わり</a>を参照してください。</p>
 <h2 id="tokenfilter-7"><a class="header" href="#tokenfilter-7">TokenFilter</a></h2>
 <p>単独で使えるトークンフィルターです。<code>CharacterFilter</code> と同じく、作った後に変わりません。</p>
 <h3 id="new-linderatokenfilterkind-args--null"><a class="header" href="#new-linderatokenfilterkind-args--null"><code>new Lindera\TokenFilter($kind, $args = null)</code></a></h3>
@@ -16540,8 +16559,8 @@ $tokens = $baseForm-&gt;apply($tokens, $dictionary);
 $tokens = $stopTags-&gt;apply($tokens, $dictionary);
 
 foreach ($tokens as $token) {
-    $start = $filtered-&gt;correctOffset($token-&gt;byte_start);
-    $end = $filtered-&gt;correctOffset($token-&gt;byte_end);
+    $start = $filtered-&gt;correctStartOffset($token-&gt;byte_start);
+    $end = $filtered-&gt;correctEndOffset($token-&gt;byte_end);
     echo "{$token-&gt;surface}\t{$start}-{$end}\t", substr($text, $start, $end - $start), "\n";
 }
 </code></pre>
@@ -16550,7 +16569,7 @@ foreach ($tokens as $token) {
 本	18-21	本
 読む	24-30	読ん
 </code></pre>
-<p>トークンの位置は <code>$filtered-&gt;text</code> での位置です。<code>㍿</code> が <code>株式会社</code> に変わっているので、<code>correctOffset</code> で、フィルタを適用する前のテキストでの位置に直します。位置は、トークンフィルタを適用した後に直してください。文字フィルタが複数あるときは、最後に適用したものから順に直します。</p>
+<p>トークンの位置は <code>$filtered-&gt;text</code> での位置です。<code>㍿</code> が <code>株式会社</code> に変わっているので、<code>correctStartOffset</code> と <code>correctEndOffset</code> で、フィルタを適用する前のテキストでの位置に直します。位置は、トークンフィルタを適用した後に直してください。文字フィルタが複数あるときは、最後に適用したものから順に直します。</p>
 <p>同じオブジェクトは、名前で指定するフィルタと並べて <code>TokenizerBuilder</code> に追加できます。トークナイザーは追加した順にフィルタを適用し、位置も直すので、上と同じトークンが、元のテキストでの位置で得られます：</p>
 <pre><code class="language-php">$tokenizer = (new Lindera\TokenizerBuilder())
     -&gt;setDictionary($dictionary)
@@ -17277,8 +17296,8 @@ tokens = stopTags.apply(tokens, dictionary);
 
 const original = new TextEncoder().encode(text);
 for (const token of tokens) {
-    const start = filtered.correctOffset(token.byteStart);
-    const end = filtered.correctOffset(token.byteEnd);
+    const start = filtered.correctStartOffset(token.byteStart);
+    const end = filtered.correctEndOffset(token.byteEnd);
     const range = new TextDecoder().decode(original.subarray(start, end));
     console.log(`${token.surface}\t${start}-${end}\t${range}`);
 }
@@ -17288,7 +17307,7 @@ for (const token of tokens) {
 本	18-21	本
 読む	24-30	読ん
 </code></pre>
-<p>トークンの位置は <code>filtered.text</code> での位置です。<code>㍿</code> が <code>株式会社</code> に変わっているので、<code>correctOffset</code> で、フィルターを適用する前のテキストでの位置に直します。位置は、トークンフィルターを適用した後に直してください。文字フィルターが複数あるときは、最後に適用したものから順に直します。</p>
+<p>トークンの位置は <code>filtered.text</code> での位置です。<code>㍿</code> が <code>株式会社</code> に変わっているので、<code>correctStartOffset</code> と <code>correctEndOffset</code> で、フィルターを適用する前のテキストでの位置に直します。位置は、トークンフィルターを適用した後に直してください。文字フィルターが複数あるときは、最後に適用したものから順に直します。</p>
 <p>同じオブジェクトは、名前で指定するフィルターと並べて <code>TokenizerBuilder</code> に追加できます。トークナイザーは追加した順にフィルターを適用し、位置も直すので、上と同じトークンが、元のテキストでの位置で得られます。</p>
 <pre><code class="language-javascript">import { TokenizerBuilder } from '@your-scope/lindera-wasm-ipadic';
 
@@ -17314,22 +17333,24 @@ tokens = tokenizer.tokenize(text);
 <pre><code class="language-javascript">import { CharacterFilter } from 'lindera-wasm';
 
 const normalize = new CharacterFilter("unicode_normalize", { kind: "nfkc" });
-const { text, correctOffset } = normalize.apply("㍿の本");
+const { text, correctEndOffset } = normalize.apply("㍿の本");
 console.log(text);
 // 株式会社の本
-console.log(correctOffset(12));
+console.log(correctEndOffset(12));
 // 3
 </code></pre>
 <h2 id="filteredtext-7"><a class="header" href="#filteredtext-7">FilteredText</a></h2>
 <p>文字フィルターをテキストに適用した結果です。<a href="lindera-wasm/tokenizer_api.html#token"><code>Token</code></a> と同じくプレーンなオブジェクトなので、Rust のヒープには何も残りません。</p>
 <div class="table-wrapper"><table><thead><tr><th>プロパティ</th><th>型</th><th>説明</th></tr></thead><tbody>
 <tr><td><code>text</code></td><td><code>string</code></td><td>フィルターを適用したテキスト</td></tr>
-<tr><td><code>correctOffset</code></td><td><code>(offset: number) =&gt; number</code></td><td>適用した後のテキストでの位置が、適用する前のテキストのどこに当たるかを返す</td></tr>
+<tr><td><code>correctStartOffset</code></td><td><code>(offset: number) =&gt; number</code></td><td>適用した後のテキストでのトークンの始まりが、適用する前のテキストのどこに当たるかを返す</td></tr>
+<tr><td><code>correctEndOffset</code></td><td><code>(offset: number) =&gt; number</code></td><td>適用した後のテキストでのトークンの終わりが、適用する前のテキストのどこに当たるかを返す</td></tr>
 </tbody></table>
 </div>
-<p>位置は、<code>Token</code> の <code>byteStart</code>・<code>byteEnd</code> と同じく、どちらも UTF-8 のバイト単位です。末尾より後ろの位置は、末尾として扱います。0 以上の整数でない値では、エラー文字列が投げられます。<code>correctOffset</code> は <code>this</code> を使わない関数なので、上の例のようにオブジェクトから取り出しても呼べます。</p>
-<p>上の例では、<code>株式会社</code> が適用後のテキストの 0〜12 バイト、<code>㍿</code> が適用前のテキストの 0〜3 バイトなので、位置 12 は 3 に直ります。</p>
-<p><code>correctOffset</code> は関数なので、<code>JSON.stringify</code> では <code>text</code> だけが残り、<code>structuredClone</code> は例外を投げます。トークンを別のスレッドに送るときは、送る前に位置を直してください。</p>
+<p>位置は、<code>Token</code> の <code>byteStart</code>・<code>byteEnd</code> と同じく、UTF-8 のバイト単位です。末尾より後ろの位置は、末尾として扱います。0 以上の整数でない値では、エラー文字列が投げられます。この 2 つは <code>this</code> を使わない関数なので、上の例のようにオブジェクトから取り出しても呼べます。</p>
+<p>上の例では、<code>株式会社</code> が適用後のテキストの 0〜12 バイト、<code>㍿</code> が適用前のテキストの 0〜3 バイトなので、終わりの位置 12 は 3 に直ります。</p>
+<p>2 つの関数の結果が違うのは、フィルターが文字を消したところです。トークンは、消した文字の後ろから始まり、前で終わります。<a href="lindera-wasm/../concepts/filters_in_each_language.html#%E3%83%88%E3%83%BC%E3%82%AF%E3%83%B3%E3%81%AE%E5%A7%8B%E3%81%BE%E3%82%8A%E3%81%A8%E7%B5%82%E3%82%8F%E3%82%8A">トークンの始まりと終わり</a>を参照してください。</p>
+<p><code>text</code> のほかの 2 つは関数なので、<code>JSON.stringify</code> では <code>text</code> だけが残り、<code>structuredClone</code> は例外を投げます。トークンを別のスレッドに送るときは、送る前に位置を直してください。</p>
 <h2 id="tokenfilter-8"><a class="header" href="#tokenfilter-8">TokenFilter</a></h2>
 <p>単独で使えるトークンフィルターです。<code>CharacterFilter</code> と同じく、作った後に変わりません。</p>
 <h3 id="new-tokenfilterkind-args-1"><a class="header" href="#new-tokenfilterkind-args-1"><code>new TokenFilter(kind, args?)</code></a></h3>
@@ -23493,7 +23514,7 @@ decompose モードを調整するには <code>Penalty</code> を渡す。実行
 <h2 id="v73-での引数-compound-と-compound_number"><a class="header" href="#v73-での引数-compound-と-compound_number">v7.3 での引数 <code>compound</code> と <code>compound_number</code></a></h2>
 <p><code>japanese_dependency_pair</code> に、引数 <code>compound</code> と <code>compound_number</code> が増えました（<a href="https://github.com/lindera/lindera/issues/1595">#1595</a>。<a href="./lindera-dependency/token_filter.html#%E8%A4%87%E5%90%88%E5%90%8D%E8%A9%9E">複合名詞</a>を参照）。これらを指定しないか、<code>none</code> と <code>keep</code> を指定すると、v7.3 と同じペアを作ります。v7.3 は、これらの引数を断らずに無視し、主辞のペアを作ります。<code>{"form": "word", "compound": "dependent"}</code> で、東西銀行の新宿支店が開業した。 は、v7.4 では <code>東西銀行&gt;支店</code> と <code>新宿支店&gt;開業</code> に、v7.3 ではエラーなしで <code>銀行&gt;支店</code> と <code>支店&gt;開業</code> になります。</p>
 <div style="break-before: page; page-break-before: always;"></div><h1 id="v74-から-v75-への移行"><a class="header" href="#v74-から-v75-への移行">v7.4 から v7.5 への移行</a></h1>
-<p>このガイドは、v7.5.0 で、既存のコードと設定に影響する変更をまとめたものです。v7.5 では、バインディングで文字フィルターとトークンフィルターをオブジェクトとして使えるようになりました（<a href="https://github.com/lindera/lindera/issues/1699">#1699</a>）。フィルターを単独で作って適用することも、名前で指定するフィルターと並べてビルダーに追加することもできます。名前で指定するフィルターは、これまでどおり動きます。最初に確かめるのは、新しいビルダーを返すようになった <a href="migration_v7_4_to_v7_5.html#php">PHP の <code>fromFile()</code></a> です。コードを直さないと、エラーにならないまま、ファイルの設定が効かなくなります。</p>
+<p>このガイドは、v7.5.0 で、既存のコードと設定に影響する変更をまとめたものです。v7.5 では、バインディングで文字フィルターとトークンフィルターをオブジェクトとして使えるようになりました（<a href="https://github.com/lindera/lindera/issues/1699">#1699</a>）。フィルターを単独で作って適用することも、名前で指定するフィルターと並べてビルダーに追加することもできます。名前で指定するフィルターは、これまでどおり動きます。ただし、トークンの範囲は、文字フィルターが直前で消した文字の後ろから始まるようになりました（<a href="migration_v7_4_to_v7_5.html#%E6%B6%88%E3%81%97%E3%81%9F%E6%96%87%E5%AD%97">消した文字</a>を参照）。最初に確かめるのは、新しいビルダーを返すようになった <a href="migration_v7_4_to_v7_5.html#php">PHP の <code>fromFile()</code></a> です。コードを直さないと、エラーにならないまま、ファイルの設定が効かなくなります。</p>
 <h2 id="概要-9"><a class="header" href="#概要-9">概要</a></h2>
 <div class="table-wrapper"><table><thead><tr><th>変更</th><th>影響を受けるもの</th><th>すること</th></tr></thead><tbody>
 <tr><td><strong>Python の <code>Token.to_dict()</code> に、キー <code>position_length</code> が増えた</strong></td><td>dict の全体を比べる Python のコードや、決まったキーしか受け取らないところに dict を書き出すコード</td><td>このキーがあるものとして扱うか、dict から取り除く</td></tr>
@@ -23510,6 +23531,8 @@ decompose モードを調整するには <code>Penalty</code> を渡す。実行
 <tr><td><strong>.NET の <code>AppendCharacterFilter</code> と <code>AppendTokenFilter</code> が、引数を値でも受け取る</strong></td><td>引数に <code>null</code> をそのまま書いている F# のコードと、C# 12 以前としてコンパイルする C# のコード</td><td>引数を省く</td></tr>
 <tr><td><strong>Java の <code>TokenizerBuilder</code> のメソッドに、オーバーロードが増えた</strong></td><td><code>setDictionary</code>、<code>setUserDictionary</code>、フィルターを追加するメソッドを、呼び出さずに参照する（<code>builder::setDictionary</code>）Java と Kotlin のコードのうち、引数の型がほかから決まらないもの</td><td>引数の型が決まるラムダ式で書く</td></tr>
 <tr><td><strong>値の無いフィルターのリストにも、プログラムがフィルターを追加できる</strong></td><td><code>character_filters:</code> や <code>token_filters:</code> の後に何も書いていない設定ファイルを読み込み、そのビルダーに名前でフィルターを追加するプログラム</td><td>トークンをこれまでと同じにするなら、フィルターを追加する呼び出しを消す</td></tr>
+<tr><td><strong>トークンの範囲が、文字フィルターが直前で消した文字の後ろから始まる</strong></td><td>文字を消す文字フィルター（<code>regex</code>、<code>mapping</code>）を使い、トークンの始まりの位置を強調表示などに使うプログラムや、検索のインデックスに保存しているプログラム</td><td>消した文字を自分で取り除く処理があれば消し、インデックスを作り直す。<a href="migration_v7_4_to_v7_5.html#%E6%B6%88%E3%81%97%E3%81%9F%E6%96%87%E5%AD%97">消した文字</a>を参照</td></tr>
+<tr><td><strong>Rust の <code>OffsetMapping::correct_offset</code> が非推奨になった</strong></td><td>文字フィルターをトークナイザーなしで適用し、位置を直している Rust のコード</td><td>トークンの始まりには <code>correct_start_offset</code>、終わりには <code>correct_end_offset</code> を使う</td></tr>
 <tr><td><strong>SudachiDict が 2026-10-15 のリリースになった</strong></td><td>SudachiDict を使い、検索のインデックスなどにトークンを保存しているプログラム</td><td>インデックスを作り直す。変わるところは <a href="migration_v7_4_to_v7_5.html#sudachidict">SudachiDict</a> を参照</td></tr>
 </tbody></table>
 </div>
@@ -23632,6 +23655,14 @@ character_filters:
 token_filters:
 </code></pre>
 <p>v7.4 は、これをフィルターの無いリストとして扱いましたが、プログラムが名前で追加したフィルターを、エラーを出さずに捨てていました。v7.5 では、追加したフィルターが実行されます。Rust でも、設定ファイルを読み込むバインディングでも同じです。</p>
+<h2 id="消した文字"><a class="header" href="#消した文字">消した文字</a></h2>
+<p>文字フィルターは、文字を消すことがあります。<code>regex</code> と <code>mapping</code> で、テキストを空の文字列に置き換えたときです。v7.4 では、消した文字のすぐ後ろのトークンの範囲が、消した文字の前から始まり、消した文字を含んでいました。v7.5 では、消した文字の後ろから始まります（<a href="https://github.com/lindera/lindera/issues/1722">#1722</a>）。<code>&lt;b&gt;東京&lt;/b&gt;都</code> に、タグを消す <code>regex</code> フィルターを使うと、次のようになります（IPADIC）。</p>
+<div class="table-wrapper"><table><thead><tr><th>トークン</th><th>v7.4</th><th>v7.5</th></tr></thead><tbody>
+<tr><td><code>東京</code></td><td>0〜9：<code>&lt;b&gt;東京</code></td><td>3〜9：<code>東京</code></td></tr>
+<tr><td><code>都</code></td><td>9〜16：<code>&lt;/b&gt;都</code></td><td>13〜16：<code>都</code></td></tr>
+</tbody></table>
+</div>
+<p>数は <code>byte_start</code> と <code>byte_end</code> です。トークンの終わりは、範囲が空のトークンを除いて変わりません。ほかのトークンの始まりも変わりません。トークンの途中で消した文字は、これまでどおり範囲に入ります。範囲は 1 続きなので、<code>東&lt;br&gt;京</code> は全体が <code>東京</code> の範囲です。</p>
 <h2 id="sudachidict"><a class="header" href="#sudachidict">SudachiDict</a></h2>
 <p>SudachiDict を 2026-10-15 のリリースから組むようになりました（<a href="https://github.com/lindera/lindera/issues/1709">#1709</a>）。v7.4 は 2026-07-23 のリリースを使っていました。新しいリリースでは、語の追加と削除があり、品詞・読み・正規化表記・文脈 ID・コストが変わった語もあります。</p>
 <div class="table-wrapper"><table><thead><tr><th>入力（SudachiDict）</th><th>v7.4</th><th>v7.5</th></tr></thead><tbody>
@@ -23645,6 +23676,17 @@ token_filters:
 <p>詳細の <code>dictionary_form_id</code>・<code>split_a</code>・<code>split_b</code>・<code>word_structure</code> は語彙の行番号なので、ほかに変わったところのない語でも変わります。トークンの単語 ID も同じです。v7.4 での値と比べないでください。</p>
 <p>v7.4 の SudachiDict で組んだユーザー辞書は、新しい SudachiDict でも使えます。ただし、システム辞書のエントリと置き換えるために、その文脈 ID とコストを写した詳細形式のエントリ（<a href="./concepts/user_dictionary.html#%E5%90%8C%E7%82%B9%E3%81%AE%E8%A6%8B%E5%87%BA%E3%81%97%E8%AA%9E">同点の見出し語</a>を参照）は確かめてください。新しいリリースでこれらの値が変わっていると、同点にならず、エラーも出ないままシステム辞書のエントリが選ばれることがあります。たとえば <code>へそ天</code> のコストは 18162 から 10000 に変わりました。新しい語彙から値を写し、ユーザー辞書を組み直してください。</p>
 <h2 id="rust"><a class="header" href="#rust">Rust</a></h2>
+<p><code>OffsetMapping</code> の位置を直すメソッドが 2 つになりました。<code>correct_start_offset</code> はトークンの始まり、<code>correct_end_offset</code> は終わりに使います。2 つの結果が違うのは、フィルターが文字を消したところです（<a href="migration_v7_4_to_v7_5.html#%E6%B6%88%E3%81%97%E3%81%9F%E6%96%87%E5%AD%97">消した文字</a>を参照）。<code>correct_offset</code> の結果は、v7.4 と同じく <code>correct_end_offset</code> と同じです。非推奨になり、v8.0.0 で無くなります。</p>
+<pre><pre class="playground"><code class="language-rust"><span class="boring">#![allow(unused)]
+</span><span class="boring">fn main() {
+</span>// v7.4
+let start = mapping.correct_offset(token.byte_start, text.len());
+let end = mapping.correct_offset(token.byte_end, text.len());
+
+// v7.5
+let start = mapping.correct_start_offset(token.byte_start, text.len());
+let end = mapping.correct_end_offset(token.byte_end, text.len());
+<span class="boring">}</span></code></pre></pre>
 <p><code>WordId::new</code> に渡す <code>LexType</code> を、<code>lindera::dictionary</code> が公開するようになりました。未知語の単語 ID を、クレート <code>lindera</code> だけで作れます。</p>
 <div style="break-before: page; page-break-before: always;"></div><h1 id="開発ガイド"><a class="header" href="#開発ガイド">開発ガイド</a></h1>
 <p>このセクションでは、Lindera のビルド、テスト、貢献に関する情報を提供します。</p>

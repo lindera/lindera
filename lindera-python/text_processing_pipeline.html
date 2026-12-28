@@ -321,8 +321,8 @@ tokens = stop_tags.apply(tokens, dictionary)
 
 original = text.encode()
 for token in tokens:
-    start = filtered.correct_offset(token.byte_start)
-    end = filtered.correct_offset(token.byte_end)
+    start = filtered.correct_start_offset(token.byte_start)
+    end = filtered.correct_end_offset(token.byte_end)
     print(f"{token.surface}\t{start}-{end}\t{original[start:end].decode()}")
 </code></pre>
 <pre><code class="language-text">株式会社	0-3	㍿
@@ -330,7 +330,7 @@ for token in tokens:
 本	18-21	本
 読む	24-30	読ん
 </code></pre>
-<p><code>correct_offset</code> gives the offset in the text before the filter: the offsets of the tokens are those of <code>filtered.text</code>, where <code>㍿</code> has become <code>株式会社</code>. Correct them after the token filters, and, with several character filters, by the last one first.</p>
+<p><code>correct_start_offset</code> and <code>correct_end_offset</code> give the offsets in the text before the filter: the offsets of the tokens are those of <code>filtered.text</code>, where <code>㍿</code> has become <code>株式会社</code>. Correct them after the token filters, and, with several character filters, by the last one first.</p>
 <p>The same objects go into a <code>TokenizerBuilder</code>, next to filters given by their names. The tokenizer applies them in that order and corrects the offsets, so it gives the tokens above, with the offsets of the original text:</p>
 <pre><code class="language-python">from lindera import TokenizerBuilder
 

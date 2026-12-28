@@ -480,22 +480,24 @@ for (const token of tokenizer.tokenize("彼は赤い花を見た。")) {
 <pre><code class="language-javascript">const { CharacterFilter } = require("lindera");
 
 const normalize = new CharacterFilter("unicode_normalize", { kind: "nfkc" });
-const { text, correctOffset } = normalize.apply("㍿の本");
+const { text, correctEndOffset } = normalize.apply("㍿の本");
 console.log(text);
 // 株式会社の本
-console.log(correctOffset(12));
+console.log(correctEndOffset(12));
 // 3
 </code></pre>
 <h2 id="filteredtext"><a class="header" href="#filteredtext">FilteredText</a></h2>
 <p>What a character filter made of a text. It is a plain object, a TypeScript <code>interface</code> as <a href="#token"><code>Token</code></a> is, so that a loop over many texts does not collect native memory.</p>
 <div class="table-wrapper"><table><thead><tr><th>Property</th><th>Type</th><th>Description</th></tr></thead><tbody>
 <tr><td><code>text</code></td><td><code>string</code></td><td>The filtered text</td></tr>
-<tr><td><code>correctOffset</code></td><td><code>(offset: number) =&gt; number</code></td><td>Where an offset of the filtered text is in the text before the filter</td></tr>
+<tr><td><code>correctStartOffset</code></td><td><code>(offset: number) =&gt; number</code></td><td>Where the start of a token of the filtered text is in the text before the filter</td></tr>
+<tr><td><code>correctEndOffset</code></td><td><code>(offset: number) =&gt; number</code></td><td>Where the end of a token of the filtered text is in the text before the filter</td></tr>
 </tbody></table>
 </div>
-<p>Both offsets are in bytes of UTF-8, as <code>byteStart</code> and <code>byteEnd</code> of a <code>Token</code> are. An offset past the end is taken as the end; one that is not an integer of 0 or more throws an <code>InvalidArg</code> error. <code>correctOffset</code> is a function that needs no <code>this</code>, so it can be taken out of the object, as above.</p>
-<p>In the example above, <code>株式会社</code> takes the bytes 0 to 12 of the filtered text and <code>㍿</code> the bytes 0 to 3 of the text before it, so the offset 12 is corrected to 3.</p>
-<p><code>JSON.stringify</code> keeps only <code>text</code>, and <code>structuredClone</code> throws, because <code>correctOffset</code> is a function. Correct the offsets of the tokens before they are sent to another thread.</p>
+<p>The offsets are in bytes of UTF-8, as <code>byteStart</code> and <code>byteEnd</code> of a <code>Token</code> are. An offset past the end is taken as the end; one that is not an integer of 0 or more throws an <code>InvalidArg</code> error. The two functions need no <code>this</code>, so they can be taken out of the object, as above.</p>
+<p>In the example above, <code>株式会社</code> takes the bytes 0 to 12 of the filtered text and <code>㍿</code> the bytes 0 to 3 of the text before it, so the end 12 is corrected to 3.</p>
+<p>The two functions differ where the filter deleted characters: a token starts after these and ends before them. See <a href="../concepts/filters_in_each_language.html#the-start-and-the-end-of-a-token">The start and the end of a token</a>.</p>
+<p><code>JSON.stringify</code> keeps only <code>text</code>, and <code>structuredClone</code> throws, because the other two properties are functions. Correct the offsets of the tokens before they are sent to another thread.</p>
 <h2 id="tokenfilter"><a class="header" href="#tokenfilter">TokenFilter</a></h2>
 <p>A token filter on its own. Like a <code>CharacterFilter</code>, it does not change after it is made.</p>
 <h3 id="new-tokenfilterkind-args"><a class="header" href="#new-tokenfilterkind-args"><code>new TokenFilter(kind, args?)</code></a></h3>

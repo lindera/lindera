@@ -345,7 +345,7 @@ for (int i = 0; i &lt; texts.Length; i++)
 <p>文字フィルタをテキストに適用した結果です。.NET の値なので、破棄するものはなく、元のフィルタも必要としません。</p>
 <div class="table-wrapper"><table><thead><tr><th>メンバー</th><th>内容</th></tr></thead><tbody>
 <tr><td><code>Text</code></td><td>フィルタを適用したテキスト</td></tr>
-<tr><td><code>CorrectOffset(int offset)</code></td><td><code>Text</code> での位置が、フィルタを適用する前のテキストのどこに当たるか。トークンの始まりを直すときに使う。どちらも、トークンの <code>Start</code> と <code>End</code> と同じく .NET の文字列の添字。負の位置は 0、末尾より後ろの位置は末尾として扱う</td></tr>
+<tr><td><code>CorrectStartOffset(int offset)</code></td><td><code>Text</code> でのトークンの始まりが、フィルタを適用する前のテキストのどこに当たるか。どちらも、トークンの <code>Start</code> と同じく .NET の文字列の添字。負の位置は 0、末尾より後ろの位置は末尾として扱う</td></tr>
 <tr><td><code>CorrectEndOffset(int offset)</code></td><td>同じことを、トークンの終わりを直すときに使う</td></tr>
 </tbody></table>
 </div>
@@ -354,7 +354,7 @@ for (int i = 0; i &lt; texts.Length; i++)
 int end = "株式会社".Length;
 Console.WriteLine($"{filtered.Text} {end} {filtered.CorrectEndOffset(end)}");
 </code></pre>
-<p>これは <code>株式会社の本 4 1</code> を表示します。<code>株式会社</code> は適用した後のテキストの最初の 4 文字、<code>㍿</code> は適用する前のテキストの最初の 1 文字です。2 つのメソッドの結果が違うのは、フィルタが 1 文字の代わりに書いた文字の間の位置だけです。<code>株式会社</code> の途中の位置 2 は、<code>CorrectOffset</code> では <code>㍿</code> の始まりの 0、<code>CorrectEndOffset</code> では <code>㍿</code> の終わりの 1 になります。</p>
+<p>これは <code>株式会社の本 4 1</code> を表示します。<code>株式会社</code> は適用した後のテキストの最初の 4 文字、<code>㍿</code> は適用する前のテキストの最初の 1 文字です。2 つのメソッドの結果が違うのは、次の 2 つの場合です。フィルタが 1 文字の代わりに書いた文字の間の位置は、<code>CorrectStartOffset</code> では元の文字の始まり、<code>CorrectEndOffset</code> では終わりになります。たとえば <code>株式会社</code> の途中の位置 2 は、<code>㍿</code> の始まりの 0 と、終わりの 1 です。フィルタが文字を消したところは、<code>CorrectStartOffset</code> では消した文字の後ろ、<code>CorrectEndOffset</code> では前になります（<a href="../concepts/filters_in_each_language.html#%E3%83%88%E3%83%BC%E3%82%AF%E3%83%B3%E3%81%AE%E5%A7%8B%E3%81%BE%E3%82%8A%E3%81%A8%E7%B5%82%E3%82%8F%E3%82%8A">トークンの始まりと終わり</a>を参照）。</p>
 <h2 id="tokenfilter"><a class="header" href="#tokenfilter">TokenFilter</a></h2>
 <p>単独で使えるトークンフィルタです。<code>CharacterFilter</code> と同じく、作った後に変わりません。</p>
 <div class="table-wrapper"><table><thead><tr><th>メンバー</th><th>すること</th></tr></thead><tbody>

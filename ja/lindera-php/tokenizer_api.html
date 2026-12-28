@@ -506,7 +506,7 @@ foreach ($tokenizer-&gt;tokenize('彼は赤い花を見た。') as $token) {
 $filtered = $normalize-&gt;apply('㍿の本');
 echo $filtered-&gt;text, "\n";
 // 株式会社の本
-echo $filtered-&gt;correctOffset(12), "\n";
+echo $filtered-&gt;correctEndOffset(12), "\n";
 // 3
 </code></pre>
 <h2 id="filteredtext"><a class="header" href="#filteredtext">FilteredText</a></h2>
@@ -515,9 +515,10 @@ echo $filtered-&gt;correctOffset(12), "\n";
 <tr><td><code>text</code></td><td><code>string</code></td><td>フィルターを適用したテキスト</td></tr>
 </tbody></table>
 </div>
-<h3 id="correctoffsetoffset"><a class="header" href="#correctoffsetoffset"><code>correctOffset($offset)</code></a></h3>
-<p>適用した後のテキストでの位置が、適用する前のテキストのどこに当たるかを返します。どちらも <code>Token</code> の <code>byte_start</code>・<code>byte_end</code> と同じく、UTF-8 のバイト単位です。末尾より後ろの位置は、末尾として扱います。負の位置では <code>ValueError</code> をスローします。</p>
-<p>上の例では、<code>株式会社</code> が適用後のテキストの 0〜12 バイト、<code>㍿</code> が適用前のテキストの 0〜3 バイトなので、位置 12 は 3 に直ります。</p>
+<h3 id="correctstartoffsetoffset--correctendoffsetoffset"><a class="header" href="#correctstartoffsetoffset--correctendoffsetoffset"><code>correctStartOffset($offset)</code> / <code>correctEndOffset($offset)</code></a></h3>
+<p>適用した後のテキストでのトークンの始まりと終わりが、適用する前のテキストのどこに当たるかを返します。位置は <code>Token</code> の <code>byte_start</code>・<code>byte_end</code> と同じく、UTF-8 のバイト単位です。末尾より後ろの位置は、末尾として扱います。負の位置では <code>ValueError</code> をスローします。</p>
+<p>上の例では、<code>株式会社</code> が適用後のテキストの 0〜12 バイト、<code>㍿</code> が適用前のテキストの 0〜3 バイトなので、終わりの位置 12 は 3 に直ります。</p>
+<p>2 つのメソッドの結果が違うのは、フィルターが文字を消したところです。トークンは、消した文字の後ろから始まり、前で終わります。<a href="../concepts/filters_in_each_language.html#%E3%83%88%E3%83%BC%E3%82%AF%E3%83%B3%E3%81%AE%E5%A7%8B%E3%81%BE%E3%82%8A%E3%81%A8%E7%B5%82%E3%82%8F%E3%82%8A">トークンの始まりと終わり</a>を参照してください。</p>
 <h2 id="tokenfilter"><a class="header" href="#tokenfilter">TokenFilter</a></h2>
 <p>単独で使えるトークンフィルターです。<code>CharacterFilter</code> と同じく、作った後に変わりません。</p>
 <h3 id="new-linderatokenfilterkind-args--null"><a class="header" href="#new-linderatokenfilterkind-args--null"><code>new Lindera\TokenFilter($kind, $args = null)</code></a></h3>

@@ -191,7 +191,7 @@ text = "㍿の本"
 filtered = normalize.apply(text)
 tokens = Tokenizer(dictionary).tokenize(filtered.text)
 tokens = stop_tags.apply(tokens, dictionary)
-print([(token.surface, filtered.correct_offset(token.byte_start)) for token in tokens])
+print([(token.surface, filtered.correct_start_offset(token.byte_start)) for token in tokens])
 
 # In a tokenizer
 tokenizer = (
@@ -214,19 +214,29 @@ print([(token.surface, token.byte_start) for token in tokenizer.tokenize(text)])
 <p>フィルタに無い名前と、フィルタが受け取らない引数は、フィルタを作るときに失敗します。フィルタは、作った後に変わりません。1 つのフィルタを、いくつのテキストにも、いくつのビルダーにも使えます。</p>
 <h2 id="単独のフィルタ"><a class="header" href="#単独のフィルタ">単独のフィルタ</a></h2>
 <div class="table-wrapper"><table><thead><tr><th>言語</th><th>フィルタを作る</th><th>文字フィルタを適用する</th><th>適用した後のテキスト</th><th>トークンフィルタを適用する</th></tr></thead><tbody>
-<tr><td>Python</td><td><code>CharacterFilter(kind, args)</code>、<code>TokenFilter(kind, args)</code></td><td><code>filter.apply(text)</code></td><td><code>text</code>、<code>correct_offset(offset)</code></td><td><code>filter.apply(tokens, dictionary)</code></td></tr>
-<tr><td>Node.js、WebAssembly</td><td><code>new CharacterFilter(kind, args)</code>、<code>new TokenFilter(kind, args)</code></td><td><code>filter.apply(text)</code></td><td><code>text</code>、<code>correctOffset(offset)</code></td><td><code>filter.apply(tokens, dictionary)</code></td></tr>
-<tr><td>Ruby</td><td><code>Lindera::CharacterFilter.new(kind, args)</code>、<code>Lindera::TokenFilter.new(kind, args)</code></td><td><code>filter.apply(text)</code></td><td><code>text</code>、<code>correct_offset(offset)</code></td><td><code>filter.apply(tokens, dictionary)</code></td></tr>
-<tr><td>PHP</td><td><code>new Lindera\CharacterFilter($kind, $args)</code>、<code>new Lindera\TokenFilter($kind, $args)</code></td><td><code>$filter-&gt;apply($text)</code></td><td><code>$text</code>、<code>correctOffset($offset)</code></td><td><code>$filter-&gt;apply($tokens, $dictionary)</code></td></tr>
-<tr><td>Go</td><td><code>NewCharacterFilter(kind, args)</code>、<code>NewTokenFilter(kind, args)</code></td><td><code>filter.Apply(text)</code></td><td><code>Text</code>、<code>CorrectOffset(offset)</code></td><td><code>filter.Apply(tokens, dictionary)</code></td></tr>
-<tr><td>.NET</td><td><code>new CharacterFilter(kind, args)</code>、<code>new TokenFilter(kind, args)</code></td><td><code>filter.Apply(text)</code></td><td><code>Text</code>、<code>CorrectOffset(offset)</code>、<code>CorrectEndOffset(offset)</code></td><td><code>filter.Apply(tokens, dictionary)</code></td></tr>
-<tr><td>Java、Kotlin、Android</td><td><code>CharacterFilter.create(kind, args)</code>、<code>TokenFilter.create(kind, args)</code></td><td><code>filter.apply(text)</code></td><td><code>text()</code>、<code>correctOffset(offset)</code>、<code>correctEndOffset(offset)</code></td><td><code>filter.apply(tokens, dictionary)</code></td></tr>
-<tr><td>C</td><td><code>lindera_character_filter_new</code>、<code>lindera_token_filter_new</code></td><td><code>lindera_character_filter_apply</code></td><td><code>lindera_filtered_text_text</code>、<code>lindera_filtered_text_correct_offset</code></td><td><code>lindera_token_filter_apply</code></td></tr>
-<tr><td>Rust</td><td><code>CharacterFilterLoader::load_from_value(kind, &amp;args)</code>、<code>TokenFilterLoader::load_from_value(kind, &amp;args)</code>、または各フィルタの <code>new</code></td><td><code>filter.apply(&amp;mut text)</code></td><td>渡した <code>text</code> と、戻り値の <code>OffsetMapping</code> の <code>correct_offset(offset, text.len())</code></td><td><code>filter.apply(&amp;mut tokens)</code></td></tr>
+<tr><td>Python</td><td><code>CharacterFilter(kind, args)</code>、<code>TokenFilter(kind, args)</code></td><td><code>filter.apply(text)</code></td><td><code>text</code>、<code>correct_start_offset(offset)</code>、<code>correct_end_offset(offset)</code></td><td><code>filter.apply(tokens, dictionary)</code></td></tr>
+<tr><td>Node.js、WebAssembly</td><td><code>new CharacterFilter(kind, args)</code>、<code>new TokenFilter(kind, args)</code></td><td><code>filter.apply(text)</code></td><td><code>text</code>、<code>correctStartOffset(offset)</code>、<code>correctEndOffset(offset)</code></td><td><code>filter.apply(tokens, dictionary)</code></td></tr>
+<tr><td>Ruby</td><td><code>Lindera::CharacterFilter.new(kind, args)</code>、<code>Lindera::TokenFilter.new(kind, args)</code></td><td><code>filter.apply(text)</code></td><td><code>text</code>、<code>correct_start_offset(offset)</code>、<code>correct_end_offset(offset)</code></td><td><code>filter.apply(tokens, dictionary)</code></td></tr>
+<tr><td>PHP</td><td><code>new Lindera\CharacterFilter($kind, $args)</code>、<code>new Lindera\TokenFilter($kind, $args)</code></td><td><code>$filter-&gt;apply($text)</code></td><td><code>$text</code>、<code>correctStartOffset($offset)</code>、<code>correctEndOffset($offset)</code></td><td><code>$filter-&gt;apply($tokens, $dictionary)</code></td></tr>
+<tr><td>Go</td><td><code>NewCharacterFilter(kind, args)</code>、<code>NewTokenFilter(kind, args)</code></td><td><code>filter.Apply(text)</code></td><td><code>Text</code>、<code>CorrectStartOffset(offset)</code>、<code>CorrectEndOffset(offset)</code></td><td><code>filter.Apply(tokens, dictionary)</code></td></tr>
+<tr><td>.NET</td><td><code>new CharacterFilter(kind, args)</code>、<code>new TokenFilter(kind, args)</code></td><td><code>filter.Apply(text)</code></td><td><code>Text</code>、<code>CorrectStartOffset(offset)</code>、<code>CorrectEndOffset(offset)</code></td><td><code>filter.Apply(tokens, dictionary)</code></td></tr>
+<tr><td>Java、Kotlin、Android</td><td><code>CharacterFilter.create(kind, args)</code>、<code>TokenFilter.create(kind, args)</code></td><td><code>filter.apply(text)</code></td><td><code>text()</code>、<code>correctStartOffset(offset)</code>、<code>correctEndOffset(offset)</code></td><td><code>filter.apply(tokens, dictionary)</code></td></tr>
+<tr><td>C</td><td><code>lindera_character_filter_new</code>、<code>lindera_token_filter_new</code></td><td><code>lindera_character_filter_apply</code></td><td><code>lindera_filtered_text_text</code>、<code>lindera_filtered_text_correct_start_offset</code>、<code>lindera_filtered_text_correct_end_offset</code></td><td><code>lindera_token_filter_apply</code></td></tr>
+<tr><td>Rust</td><td><code>CharacterFilterLoader::load_from_value(kind, &amp;args)</code>、<code>TokenFilterLoader::load_from_value(kind, &amp;args)</code>、または各フィルタの <code>new</code></td><td><code>filter.apply(&amp;mut text)</code></td><td>渡した <code>text</code> と、戻り値の <code>OffsetMapping</code> の <code>correct_start_offset(offset, text.len())</code> と <code>correct_end_offset(offset, text.len())</code></td><td><code>filter.apply(&amp;mut tokens)</code></td></tr>
 </tbody></table>
 </div>
 <p>引数の要らないフィルタでは、引数を省けます。省けない Go では <code>nil</code>、C では <code>NULL</code> を渡します。引数は、その言語の値（dict、オブジェクト、マップ）です。Go、.NET、Java では JSON のテキストでも渡せ、C ではいつも JSON のテキストです。</p>
 <p>Rust のフィルタは、渡したテキストとトークンをその場で書き換えます。<code>apply</code> に辞書を渡さないのは、Rust のトークンが辞書を持っているためです。</p>
+<h3 id="トークンの始まりと終わり"><a class="header" href="#トークンの始まりと終わり">トークンの始まりと終わり</a></h3>
+<p>トークンの始まりと終わりは、別のメソッドで直します。2 つの結果が違うのは、フィルタが文字を消したところです。そこでは、適用した後のテキストの 1 つの位置が、適用する前のテキストの 2 つの位置に当たります。<code>&lt;b&gt;東京&lt;/b&gt;都</code> からタグを消した <code>東京都</code> では、位置 6 は、<code>東京</code> の終わりとしては <code>&lt;/b&gt;</code> の前、<code>都</code> の始まりとしては <code>&lt;/b&gt;</code> の後ろです。Python では次のようになります。</p>
+<pre><code class="language-python">without_tags = CharacterFilter("regex", {"pattern": "&lt;[^&gt;]*&gt;", "replacement": ""})
+filtered = without_tags.apply("&lt;b&gt;東京&lt;/b&gt;都")
+print(filtered.text, filtered.correct_end_offset(6), filtered.correct_start_offset(6))
+</code></pre>
+<pre><code class="language-text">東京都 9 13
+</code></pre>
+<p>そのため、フィルタがトークンの前後で消した文字は、トークンの範囲に入りません。トークンの途中で消した文字は入ります。<code>東&lt;br&gt;京</code> は、全体が <code>東京</code> の範囲です。</p>
+<p>文字フィルタが複数あるときは、最後に適用したものから順に直します。このとき、終わりが始まりより前になることがあります。フィルタが 1 文字の代わりに書いた文字の、一部だけのトークンで起きます。その場合は、トークナイザーと同じく、終わりも始まりの位置にしてください。</p>
 <h2 id="プログラムが作るトークン"><a class="header" href="#プログラムが作るトークン">プログラムが作るトークン</a></h2>
 <p>トークンフィルタには、プログラムが作ったトークンも渡せます。表層形、2 つのオフセット、位置が必要です。</p>
 <div class="table-wrapper"><table><thead><tr><th>言語</th><th>トークン</th></tr></thead><tbody>
@@ -255,7 +265,7 @@ print([(token.surface, token.byte_start) for token in tokenizer.tokenize(text)])
 <p>メソッドはビルダーを返すので、呼び出しをつなげて書けます。C では、それぞれの関数がステータスを返します。設定ファイルの内容を持つビルダーは、<code>from_file</code>（Python、Ruby）、<code>fromFile</code>（Node.js、PHP、Java）、<code>FromFile</code>（.NET）、<code>NewTokenizerBuilderFromFile</code>（Go）、<code>lindera_tokenizer_builder_from_file</code>（C）で作ります。WebAssembly にはファイルが無いので、これもありません。</p>
 <h2 id="言語ごとに違うところ"><a class="header" href="#言語ごとに違うところ">言語ごとに違うところ</a></h2>
 <ul>
-<li><strong>オフセット</strong>：テキストの UTF-8 のバイト数で数えます。.NET と Java では、その言語の文字列（UTF-16）の添字です。この 2 つでは、トークンの始まりと終わりを別のメソッドで直します。ほかの言語では、同じ 1 つを両方に使います。</li>
+<li><strong>オフセット</strong>：テキストの UTF-8 のバイト数で数えます。.NET と Java では、その言語の文字列（UTF-16）の添字です。</li>
 <li><strong>エラー</strong>：フィルタに無い名前は、Python と PHP では <code>ValueError</code>、Ruby では <code>RuntimeError</code>、Node.js では <code>Error</code>、.NET と Java では <code>LinderaException</code> になります。WebAssembly は文字列を投げます。Go と C は、エラーを戻り値で返します。</li>
 <li><strong>フィルタの解放</strong>：Go は <code>Close</code>、.NET は <code>Dispose</code>、Java は <code>close</code>、C は <code>lindera_character_filter_free</code> と <code>lindera_token_filter_free</code> を呼びます。ほかの言語では、オブジェクトと一緒に解放されます。</li>
 <li><strong>スレッド</strong>：1 つのフィルタを、同時に複数のスレッドから適用できます。Node.js と WebAssembly では、フィルタは作ったスレッドから出せないので、ワーカーごとに作ります。</li>

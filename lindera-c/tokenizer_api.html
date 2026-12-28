@@ -476,8 +476,10 @@ void lindera_character_filter_free(LinderaCharacterFilter *filter);
 <h2 id="linderafilteredtext"><a class="header" href="#linderafilteredtext">LinderaFilteredText</a></h2>
 <p>What a character filter made of a text. It needs neither the filter nor the text it was made from.</p>
 <pre><code class="language-c">LinderaStr lindera_filtered_text_text(const LinderaFilteredText *filtered_text);
-size_t lindera_filtered_text_correct_offset(const LinderaFilteredText *filtered_text,
-                                            size_t offset);
+size_t lindera_filtered_text_correct_start_offset(const LinderaFilteredText *filtered_text,
+                                                  size_t offset);
+size_t lindera_filtered_text_correct_end_offset(const LinderaFilteredText *filtered_text,
+                                                size_t offset);
 LinderaOffsetCorrections
 lindera_filtered_text_corrections(const LinderaFilteredText *filtered_text);
 LinderaStatus
@@ -488,7 +490,8 @@ void lindera_filtered_text_free(LinderaFilteredText *filtered_text);
 </code></pre>
 <div class="table-wrapper"><table><thead><tr><th>Function</th><th>Returns</th></tr></thead><tbody>
 <tr><td><code>lindera_filtered_text_text</code></td><td>The filtered text, valid until the object is freed; no string (<code>ptr</code> is <code>NULL</code>) for <code>NULL</code></td></tr>
-<tr><td><code>lindera_filtered_text_correct_offset</code></td><td>Where an offset of the filtered text is in the text before the filter. Both are in bytes, as <code>byte_start</code> and <code>byte_end</code> of a token are. An offset past the end is taken as the end. 0 for <code>NULL</code></td></tr>
+<tr><td><code>lindera_filtered_text_correct_start_offset</code></td><td>Where the start of a token of the filtered text is in the text before the filter. Both are in bytes, as <code>byte_start</code> of a token is. An offset past the end is taken as the end. 0 for <code>NULL</code></td></tr>
+<tr><td><code>lindera_filtered_text_correct_end_offset</code></td><td>The same for the end of a token. The two differ where the filter deleted characters (see <a href="../concepts/filters_in_each_language.html#the-start-and-the-end-of-a-token">The start and the end of a token</a>)</td></tr>
 <tr><td><code>lindera_filtered_text_corrections</code></td><td>The same corrections as a table (below), valid until the object is freed; no entry for <code>NULL</code></td></tr>
 <tr><td><code>lindera_filtered_text_corrections_utf16</code></td><td>A status, and in <code>out</code> the table in code units of UTF-16 (below), valid until the object is freed</td></tr>
 </tbody></table>
@@ -503,18 +506,18 @@ lindera_character_filter_new((const uint8_t *)kind, strlen(kind), (const uint8_t
                              &amp;normalize, &amp;error);
 lindera_character_filter_apply(normalize, (const uint8_t *)text, strlen(text), &amp;filtered, &amp;error);
 /* lindera_filtered_text_text(filtered) is 株式会社の本, and
- * lindera_filtered_text_correct_offset(filtered, 12) is 3. */
+ * lindera_filtered_text_correct_end_offset(filtered, 12) is 3. */
 </code></pre>
-<p><code>株式会社</code> takes the bytes 0 to 12 of the filtered text, and <code>㍿</code> the bytes 0 to 3 of the text before it, so the offset 12 is corrected to 3.</p>
+<p><code>株式会社</code> takes the bytes 0 to 12 of the filtered text, and <code>㍿</code> the bytes 0 to 3 of the text before it, so the end 12 is corrected to 3.</p>
 <p>The table is for a program that copies the filtered text out of the library, such as a binding for another language, and corrects offsets without it. <code>LinderaOffsetCorrections</code> has the entries (<code>corrections</code>) and their number (<code>len</code>):</p>
 <div class="table-wrapper"><table><thead><tr><th>Field of <code>LinderaOffsetCorrection</code></th><th>Type</th><th>What it is</th></tr></thead><tbody>
 <tr><td><code>offset</code></td><td><code>size_t</code></td><td>From which offset of the filtered text on the entry applies</td></tr>
 <tr><td><code>start</code></td><td><code>size_t</code></td><td>That offset in the text before the filter, when a token starts there</td></tr>
-<tr><td><code>end</code></td><td><code>size_t</code></td><td>The same, when a token ends there. In bytes it is always <code>start</code>; in UTF-16 it can be more</td></tr>
+<tr><td><code>end</code></td><td><code>size_t</code></td><td>The same, when a token ends there. It is less than <code>start</code> where the filter deleted characters. In UTF-16 it can also be more</td></tr>
 </tbody></table>
 </div>
-<p>An offset belongs to the last entry whose <code>offset</code> is not greater, and is corrected to <code>start</code> plus the difference of the two. Take an offset past the end of the filtered text as the end first.</p>
-<p><code>lindera_filtered_text_corrections_utf16</code> gives the table for a program whose strings count UTF-16. <code>original</code> is the text the filter was applied to, which the object does not keep. UTF-16 cannot point inside a character, so where the filter replaced a character by several, a start between these is moved to the start of the character (<code>start</code>), and an end to its end (<code>end</code> plus the difference).</p>
+<p>An offset belongs to the last entry whose <code>offset</code> is not greater, and is corrected to <code>start</code> plus the difference of the two when it is the start of a token, and to <code>end</code> plus the difference when it is the end of one. Take an offset past the end of the filtered text as the end first.</p>
+<p><code>lindera_filtered_text_corrections_utf16</code> gives the table for a program whose strings count UTF-16. <code>original</code> is the text the filter was applied to, which the object does not keep. UTF-16 cannot point inside a character, so where the filter replaced a character by several, a start between these is moved to the start of the character, and an end to its end.</p>
 <h2 id="linderatokenfilter"><a class="header" href="#linderatokenfilter">LinderaTokenFilter</a></h2>
 <p>A token filter on its own. Like a <code>LinderaCharacterFilter</code>, it does not change after it is made.</p>
 <pre><code class="language-c">LinderaStatus lindera_token_filter_new(const uint8_t *kind, size_t kind_len,

@@ -307,7 +307,7 @@ tokens = stopTags.Apply(tokens, dictionary);
 // The offsets of the tokens are those of the filtered text.
 foreach (Token token in tokens)
 {
-    int start = filtered.CorrectOffset(token.Start);
+    int start = filtered.CorrectStartOffset(token.Start);
     int end = filtered.CorrectEndOffset(token.End);
     Console.WriteLine($"{token.Surface}\t{start}-{end}\t{text[start..end]}");
 }
@@ -318,7 +318,7 @@ foreach (Token token in tokens)
 本	6-7	本
 読む	8-10	読ん
 </code></pre>
-<p>トークンの位置は、フィルタを適用したテキストでの位置です。<code>㍿</code> が <code>株式会社</code> に変わっているので、フィルタを適用する前のテキストでの位置に直します。トークンの始まりは <code>CorrectOffset</code>、終わりは <code>CorrectEndOffset</code> で直します。位置は、トークンフィルタを適用した後に直してください。文字フィルタが複数あるときは、最後に適用したものから順に直します。</p>
+<p>トークンの位置は、フィルタを適用したテキストでの位置です。<code>㍿</code> が <code>株式会社</code> に変わっているので、フィルタを適用する前のテキストでの位置に直します。トークンの始まりは <code>CorrectStartOffset</code>、終わりは <code>CorrectEndOffset</code> で直します。位置は、トークンフィルタを適用した後に直してください。文字フィルタが複数あるときは、最後に適用したものから順に直します。</p>
 <p><code>TokenFilter.Apply</code> には、トークンの辞書を渡します。フィルタが、詳細情報のフィールドの名前を決めるスキーマを読むためです。<code>Apply</code> は新しいトークンを返し、渡したトークンは変わりません。</p>
 <p>同じオブジェクトをトークナイザーで使います：</p>
 <pre><code class="language-csharp">// The tokenizer corrects the offsets itself.

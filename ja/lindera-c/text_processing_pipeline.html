@@ -478,8 +478,8 @@ static LinderaStatus apply_alone(const Filters *filters, const char *text, Linde
     for (i = 0; status == LINDERA_STATUS_OK &amp;&amp; i &lt; tokens.len; i++) {
         const LinderaToken *token = &amp;tokens.tokens[i];
 
-        print_token(token, text, lindera_filtered_text_correct_offset(filtered, token-&gt;byte_start),
-                    lindera_filtered_text_correct_offset(filtered, token-&gt;byte_end));
+        print_token(token, text, lindera_filtered_text_correct_start_offset(filtered, token-&gt;byte_start),
+                    lindera_filtered_text_correct_end_offset(filtered, token-&gt;byte_end));
     }
 
     lindera_result_free(kept);
@@ -584,7 +584,7 @@ The filters in a tokenizer:
 本	18-21	本
 読む	24-30	読ん
 </code></pre>
-<p>トークンの位置は、フィルタを適用したテキストでの位置です。<code>㍿</code> が <code>株式会社</code> に変わっているので、<code>lindera_filtered_text_correct_offset</code> で、フィルタを適用する前のテキストでの位置に直します。位置は、トークンフィルタを適用した後に直してください。文字フィルタが複数あるときは、最後に適用したものから順に直します。</p>
+<p>トークンの位置は、フィルタを適用したテキストでの位置です。<code>㍿</code> が <code>株式会社</code> に変わっているので、<code>lindera_filtered_text_correct_start_offset</code> と <code>lindera_filtered_text_correct_end_offset</code> で、フィルタを適用する前のテキストでの位置に直します。位置は、トークンフィルタを適用した後に直してください。文字フィルタが複数あるときは、最後に適用したものから順に直します。</p>
 <p><code>lindera_tokenizer_builder_append_character_filter_instance</code> と <code>lindera_tokenizer_builder_append_token_filter_instance</code> は、オブジェクトを、名前で指定するフィルタと並べてビルダーに追加します。トークナイザーは追加した順にフィルタを適用し、位置も直すので、同じトークンが得られます。</p>
 <p><code>lindera_token_filter_apply</code> は、呼び出すたびに新しい結果を作ります。結果は、持っているものをすべてコピーとして持つので、1 つ前の結果は、すぐに解放しても、このプログラムのように最後に解放してもかまいません。結果を受け取る変数は、呼び出しごとに分けてください。1 つ前の結果の変数に書き込むと、その結果を解放できなくなります。</p>
 <p>1 つのフィルタは、何度でも、同時に複数のスレッドからも、複数のビルダーでも使えます。ビルダーとトークナイザーは、渡されたフィルタや辞書をその後は必要としないので、プログラムはいつでも解放できます。</p>

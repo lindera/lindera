@@ -179,7 +179,7 @@
                         <h1 id="filters"><a class="header" href="#filters">Filters</a></h1>
 <p>Character filters and token filters are the two pre/post-processing stages of the <code>lindera-analysis</code> <code>Tokenizer</code> pipeline.</p>
 <ul>
-<li><strong>Character filters</strong> transform the input text <em>before</em> segmentation. Byte offsets are corrected automatically so that the resulting tokens still report positions relative to the original, unfiltered text.</li>
+<li><strong>Character filters</strong> transform the input text <em>before</em> segmentation. Byte offsets are corrected automatically so that the resulting tokens still report positions relative to the original, unfiltered text. Characters that a filter deletes before or after a token are not in the range of the token.</li>
 <li><strong>Token filters</strong> transform the list of tokens produced by the segmenter <em>after</em> segmentation.</li>
 </ul>
 <p>Both kinds of filters are configured the same way: a <code>kind</code> string (also used with the CLI's <code>--char-filter</code> / <code>--token-filter</code> flags, in the form <code>kind:{"json": "args"}</code>, or <code>kind</code> alone for a filter without arguments) and a JSON <code>args</code> object with filter-specific parameters.</p>

@@ -325,8 +325,8 @@ tokens = base_form.apply(tokens, dictionary)
 tokens = stop_tags.apply(tokens, dictionary)
 
 tokens.each do |token|
-  first = filtered.correct_offset(token.byte_start)
-  last = filtered.correct_offset(token.byte_end)
+  first = filtered.correct_start_offset(token.byte_start)
+  last = filtered.correct_end_offset(token.byte_end)
   puts "#{token.surface}\t#{first}-#{last}\t#{text.byteslice(first...last)}"
 end
 </code></pre>
@@ -335,7 +335,7 @@ end
 本	18-21	本
 読む	24-30	読ん
 </code></pre>
-<p>トークンの位置は <code>filtered.text</code> での位置です。<code>㍿</code> が <code>株式会社</code> に変わっているので、<code>correct_offset</code> で、フィルタを適用する前のテキストでの位置に直します。位置は、トークンフィルタを適用した後に直してください。文字フィルタが複数あるときは、最後に適用したものから順に直します。</p>
+<p>トークンの位置は <code>filtered.text</code> での位置です。<code>㍿</code> が <code>株式会社</code> に変わっているので、<code>correct_start_offset</code> と <code>correct_end_offset</code> で、フィルタを適用する前のテキストでの位置に直します。位置は、トークンフィルタを適用した後に直してください。文字フィルタが複数あるときは、最後に適用したものから順に直します。</p>
 <p>同じオブジェクトは、名前で指定するフィルタと並べて <code>TokenizerBuilder</code> に追加できます。トークナイザーは追加した順にフィルタを適用し、位置も直すので、上と同じトークンが、元のテキストでの位置で得られます：</p>
 <pre><code class="language-ruby">tokenizer = Lindera::TokenizerBuilder.new
                                      .set_dictionary(dictionary)

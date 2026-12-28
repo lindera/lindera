@@ -476,8 +476,10 @@ void lindera_character_filter_free(LinderaCharacterFilter *filter);
 <h2 id="linderafilteredtext"><a class="header" href="#linderafilteredtext">LinderaFilteredText</a></h2>
 <p>文字フィルタをテキストに適用した結果です。元のフィルタもテキストも、その後は必要としません。</p>
 <pre><code class="language-c">LinderaStr lindera_filtered_text_text(const LinderaFilteredText *filtered_text);
-size_t lindera_filtered_text_correct_offset(const LinderaFilteredText *filtered_text,
-                                            size_t offset);
+size_t lindera_filtered_text_correct_start_offset(const LinderaFilteredText *filtered_text,
+                                                  size_t offset);
+size_t lindera_filtered_text_correct_end_offset(const LinderaFilteredText *filtered_text,
+                                                size_t offset);
 LinderaOffsetCorrections
 lindera_filtered_text_corrections(const LinderaFilteredText *filtered_text);
 LinderaStatus
@@ -488,7 +490,8 @@ void lindera_filtered_text_free(LinderaFilteredText *filtered_text);
 </code></pre>
 <div class="table-wrapper"><table><thead><tr><th>関数</th><th>戻り値</th></tr></thead><tbody>
 <tr><td><code>lindera_filtered_text_text</code></td><td>フィルタを適用したテキスト。オブジェクトを解放するまで有効。<code>NULL</code> には文字列なし（<code>ptr</code> が <code>NULL</code>）</td></tr>
-<tr><td><code>lindera_filtered_text_correct_offset</code></td><td>フィルタを適用した後のテキストでの位置が、適用する前のテキストのどこに当たるか。どちらも、トークンの <code>byte_start</code> と <code>byte_end</code> と同じくバイト単位。末尾より後ろの位置は、末尾として扱う。<code>NULL</code> には 0</td></tr>
+<tr><td><code>lindera_filtered_text_correct_start_offset</code></td><td>フィルタを適用した後のテキストでのトークンの始まりが、適用する前のテキストのどこに当たるか。どちらも、トークンの <code>byte_start</code> と同じくバイト単位。末尾より後ろの位置は、末尾として扱う。<code>NULL</code> には 0</td></tr>
+<tr><td><code>lindera_filtered_text_correct_end_offset</code></td><td>同じことを、トークンの終わりを直すときに使う。2 つの結果が違うのは、フィルタが文字を消したところ（<a href="../concepts/filters_in_each_language.html#%E3%83%88%E3%83%BC%E3%82%AF%E3%83%B3%E3%81%AE%E5%A7%8B%E3%81%BE%E3%82%8A%E3%81%A8%E7%B5%82%E3%82%8F%E3%82%8A">トークンの始まりと終わり</a>を参照）</td></tr>
 <tr><td><code>lindera_filtered_text_corrections</code></td><td>同じ対応を表にしたもの（下で説明）。オブジェクトを解放するまで有効。<code>NULL</code> には要素なし</td></tr>
 <tr><td><code>lindera_filtered_text_corrections_utf16</code></td><td>状態。<code>out</code> に、UTF-16 のコード単位の表（下で説明）を書き込む。オブジェクトを解放するまで有効</td></tr>
 </tbody></table>
@@ -503,18 +506,18 @@ lindera_character_filter_new((const uint8_t *)kind, strlen(kind), (const uint8_t
                              &amp;normalize, &amp;error);
 lindera_character_filter_apply(normalize, (const uint8_t *)text, strlen(text), &amp;filtered, &amp;error);
 /* lindera_filtered_text_text(filtered) は 株式会社の本、
- * lindera_filtered_text_correct_offset(filtered, 12) は 3 */
+ * lindera_filtered_text_correct_end_offset(filtered, 12) は 3 */
 </code></pre>
-<p><code>株式会社</code> は適用した後のテキストの 0〜12 バイト、<code>㍿</code> は適用する前のテキストの 0〜3 バイトなので、位置 12 は 3 に直ります。</p>
+<p><code>株式会社</code> は適用した後のテキストの 0〜12 バイト、<code>㍿</code> は適用する前のテキストの 0〜3 バイトなので、終わりの位置 12 は 3 に直ります。</p>
 <p>表は、ほかの言語のバインディングのように、結果のテキストをライブラリの外にコピーし、位置をライブラリなしで直すプログラムのためのものです。<code>LinderaOffsetCorrections</code> は、要素の配列（<code>corrections</code>）と要素の数（<code>len</code>）を持ちます。</p>
 <div class="table-wrapper"><table><thead><tr><th><code>LinderaOffsetCorrection</code> のフィールド</th><th>型</th><th>内容</th></tr></thead><tbody>
 <tr><td><code>offset</code></td><td><code>size_t</code></td><td>フィルタを適用した後のテキストの、どの位置からこの要素を使うか</td></tr>
 <tr><td><code>start</code></td><td><code>size_t</code></td><td>そこからトークンが始まるときに、適用する前のテキストで当たる位置</td></tr>
-<tr><td><code>end</code></td><td><code>size_t</code></td><td>そこでトークンが終わるときに、適用する前のテキストで当たる位置。バイト単位では、いつも <code>start</code> と同じ。UTF-16 では、<code>start</code> より大きいことがある</td></tr>
+<tr><td><code>end</code></td><td><code>size_t</code></td><td>そこでトークンが終わるときに、適用する前のテキストで当たる位置。フィルタが文字を消したところでは、<code>start</code> より小さい。UTF-16 では、<code>start</code> より大きいこともある</td></tr>
 </tbody></table>
 </div>
-<p>ある位置には、<code>offset</code> がその位置以下の要素のうち、最後のものを使います。直した位置は、<code>start</code> に、位置と <code>offset</code> の差を足したものです。末尾より後ろの位置は、先に末尾に置き換えてください。</p>
-<p><code>lindera_filtered_text_corrections_utf16</code> は、文字列を UTF-16 で数えるプログラムのための表を渡します。<code>original</code> は、フィルタを適用する前のテキストです。オブジェクトはこのテキストを持っていないので、渡す必要があります。UTF-16 では文字の途中を指せません。そのため、フィルタが 1 文字を複数の文字に置き換えたところでは、その文字の間から始まるトークンの始まりを元の文字の始まりに（<code>start</code>）、終わりを元の文字の終わりに（<code>end</code> に差を足したもの）動かします。</p>
+<p>ある位置には、<code>offset</code> がその位置以下の要素のうち、最後のものを使います。直した位置は、トークンの始まりなら <code>start</code> に、終わりなら <code>end</code> に、位置と <code>offset</code> の差を足したものです。末尾より後ろの位置は、先に末尾に置き換えてください。</p>
+<p><code>lindera_filtered_text_corrections_utf16</code> は、文字列を UTF-16 で数えるプログラムのための表を渡します。<code>original</code> は、フィルタを適用する前のテキストです。オブジェクトはこのテキストを持っていないので、渡す必要があります。UTF-16 では文字の途中を指せません。そのため、フィルタが 1 文字を複数の文字に置き換えたところでは、その文字の間から始まるトークンの始まりを元の文字の始まりに、終わりを元の文字の終わりに動かします。</p>
 <h2 id="linderatokenfilter"><a class="header" href="#linderatokenfilter">LinderaTokenFilter</a></h2>
 <p>単独で使えるトークンフィルタです。<code>LinderaCharacterFilter</code> と同じく、作った後に変わりません。</p>
 <pre><code class="language-c">LinderaStatus lindera_token_filter_new(const uint8_t *kind, size_t kind_len,

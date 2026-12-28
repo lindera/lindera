@@ -331,7 +331,7 @@ for _, filter := range []*lindera.TokenFilter{baseForm, stopTags} {
 }
 // The offsets of the tokens are those of the filtered text.
 for _, token := range tokens {
-	start, end := filtered.CorrectOffset(token.ByteStart), filtered.CorrectOffset(token.ByteEnd)
+	start, end := filtered.CorrectStartOffset(token.ByteStart), filtered.CorrectEndOffset(token.ByteEnd)
 	fmt.Printf("%s\t%d-%d\t%s\n", token.Surface, start, end, text[start:end])
 }
 </code></pre>
@@ -341,7 +341,7 @@ for _, token := range tokens {
 本	18-21	本
 読む	24-30	読ん
 </code></pre>
-<p>トークンの位置は、フィルタを適用したテキストでの位置です。<code>㍿</code> が <code>株式会社</code> に変わっているので、<code>CorrectOffset</code> で、フィルタを適用する前のテキストでの位置に直します。位置は、トークンフィルタを適用した後に直してください。文字フィルタが複数あるときは、最後に適用したものから順に直します。</p>
+<p>トークンの位置は、フィルタを適用したテキストでの位置です。<code>㍿</code> が <code>株式会社</code> に変わっているので、<code>CorrectStartOffset</code> と <code>CorrectEndOffset</code> で、フィルタを適用する前のテキストでの位置に直します。位置は、トークンフィルタを適用した後に直してください。文字フィルタが複数あるときは、最後に適用したものから順に直します。</p>
 <p><code>TokenFilter.Apply</code> には、トークンの辞書を渡します。フィルタが、詳細情報のフィールドの名前を決めるスキーマを読むためです。<code>Apply</code> は新しいトークンを返し、渡したトークンは変わりません。</p>
 <p>同じオブジェクトをトークナイザーで使います。</p>
 <pre><code class="language-go">// The tokenizer corrects the offsets itself.

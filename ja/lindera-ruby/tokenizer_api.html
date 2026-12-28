@@ -565,7 +565,7 @@ end
 filtered = normalize.apply('㍿の本')
 puts filtered.text
 # 株式会社の本
-puts filtered.correct_offset(12)
+puts filtered.correct_end_offset(12)
 # 3
 </code></pre>
 <h2 id="filteredtext"><a class="header" href="#filteredtext">FilteredText</a></h2>
@@ -574,9 +574,10 @@ puts filtered.correct_offset(12)
 <tr><td><code>text</code></td><td><code>String</code></td><td>フィルターを適用したテキスト</td></tr>
 </tbody></table>
 </div>
-<h3 id="correct_offsetoffset"><a class="header" href="#correct_offsetoffset"><code>correct_offset(offset)</code></a></h3>
-<p>適用した後のテキストでの位置が、適用する前のテキストのどこに当たるかを返します。どちらも <code>Token</code> の <code>byte_start</code>・<code>byte_end</code> と同じく、UTF-8 のバイト単位です。末尾より後ろの位置は、末尾として扱います。負の位置では <code>RangeError</code> が発生します（<a href="../lindera-ruby.html#%E6%95%B4%E6%95%B0%E3%81%AE%E5%BC%95%E6%95%B0">整数の引数</a>を参照）。</p>
-<p>上の例では、<code>株式会社</code> が適用後のテキストの 0〜12 バイト、<code>㍿</code> が適用前のテキストの 0〜3 バイトなので、位置 12 は 3 に直ります。</p>
+<h3 id="correct_start_offsetoffset--correct_end_offsetoffset"><a class="header" href="#correct_start_offsetoffset--correct_end_offsetoffset"><code>correct_start_offset(offset)</code> / <code>correct_end_offset(offset)</code></a></h3>
+<p>適用した後のテキストでのトークンの始まりと終わりが、適用する前のテキストのどこに当たるかを返します。位置は <code>Token</code> の <code>byte_start</code>・<code>byte_end</code> と同じく、UTF-8 のバイト単位です。末尾より後ろの位置は、末尾として扱います。負の位置では <code>RangeError</code> が発生します（<a href="../lindera-ruby.html#%E6%95%B4%E6%95%B0%E3%81%AE%E5%BC%95%E6%95%B0">整数の引数</a>を参照）。</p>
+<p>上の例では、<code>株式会社</code> が適用後のテキストの 0〜12 バイト、<code>㍿</code> が適用前のテキストの 0〜3 バイトなので、終わりの位置 12 は 3 に直ります。</p>
+<p>2 つのメソッドの結果が違うのは、フィルターが文字を消したところです。トークンは、消した文字の後ろから始まり、前で終わります。<a href="../concepts/filters_in_each_language.html#%E3%83%88%E3%83%BC%E3%82%AF%E3%83%B3%E3%81%AE%E5%A7%8B%E3%81%BE%E3%82%8A%E3%81%A8%E7%B5%82%E3%82%8F%E3%82%8A">トークンの始まりと終わり</a>を参照してください。</p>
 <h2 id="tokenfilter"><a class="header" href="#tokenfilter">TokenFilter</a></h2>
 <p>単独で使えるトークンフィルターです。<code>CharacterFilter</code> と同じく、作った後に変わりません。</p>
 <h3 id="linderatokenfilternewkind-args--nil"><a class="header" href="#linderatokenfilternewkind-args--nil"><code>Lindera::TokenFilter.new(kind, args = nil)</code></a></h3>

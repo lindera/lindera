@@ -506,7 +506,8 @@ for i, tokens := range batch {
 <p>文字フィルタをテキストに適用した結果です。Go の値なので、閉じる必要はなく、元のフィルタも必要としません。</p>
 <div class="table-wrapper"><table><thead><tr><th>フィールド・メソッド</th><th>型</th><th>内容</th></tr></thead><tbody>
 <tr><td><code>Text</code></td><td><code>string</code></td><td>フィルタを適用したテキスト</td></tr>
-<tr><td><code>CorrectOffset(offset int)</code></td><td><code>int</code></td><td><code>Text</code> での位置が、フィルタを適用する前のテキストのどこに当たるか。どちらも、トークンの <code>ByteStart</code> と <code>ByteEnd</code> と同じくバイト単位。負の位置は 0、末尾より後ろの位置は末尾として扱う</td></tr>
+<tr><td><code>CorrectStartOffset(offset int)</code></td><td><code>int</code></td><td><code>Text</code> でのトークンの始まりが、フィルタを適用する前のテキストのどこに当たるか。どちらも、トークンの <code>ByteStart</code> と同じくバイト単位。負の位置は 0、末尾より後ろの位置は末尾として扱う</td></tr>
+<tr><td><code>CorrectEndOffset(offset int)</code></td><td><code>int</code></td><td>同じことを、トークンの終わりを直すときに使う。2 つの結果が違うのは、フィルタが文字を消したところ（<a href="../concepts/filters_in_each_language.html#%E3%83%88%E3%83%BC%E3%82%AF%E3%83%B3%E3%81%AE%E5%A7%8B%E3%81%BE%E3%82%8A%E3%81%A8%E7%B5%82%E3%82%8F%E3%82%8A">トークンの始まりと終わり</a>を参照）</td></tr>
 </tbody></table>
 </div>
 <pre><code class="language-go">filtered, err := normalize.Apply("㍿の本")
@@ -515,7 +516,7 @@ if err != nil {
 }
 // The end of 株式会社, and that of ㍿.
 end := len("株式会社")
-fmt.Println(filtered.Text, end, filtered.CorrectOffset(end))
+fmt.Println(filtered.Text, end, filtered.CorrectEndOffset(end))
 </code></pre>
 <p>これは <code>株式会社の本 12 3</code> を出力します。<code>株式会社</code> は適用した後のテキストの 0〜12 バイト、<code>㍿</code> は適用する前のテキストの 0〜3 バイトです。</p>
 <h2 id="tokenfilter"><a class="header" href="#tokenfilter">TokenFilter</a></h2>

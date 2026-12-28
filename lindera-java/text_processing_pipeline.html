@@ -309,7 +309,7 @@ try (Dictionary dictionary = Dictionary.load("embedded://ipadic");
 
   // The offsets of the tokens are those of the filtered text.
   for (Token token : tokens) {
-    int start = filtered.correctOffset(token.start());
+    int start = filtered.correctStartOffset(token.start());
     int end = filtered.correctEndOffset(token.end());
     System.out.println(
         token.surface() + "\t" + start + "-" + end + "\t" + text.substring(start, end));
@@ -323,7 +323,7 @@ try (Dictionary dictionary = Dictionary.load("embedded://ipadic");
 読む	8-10	読ん
 </code></pre>
 <p>A name that is no filter, and arguments the filter does not take, fail when the filter is made, and not when a tokenizer is built.</p>
-<p>The offsets of the tokens are those of the filtered text, where <code>㍿</code> has become <code>株式会社</code>. <code>correctOffset</code> gives where a token starts in the text before the filter, and <code>correctEndOffset</code> where it ends. Correct the offsets after the token filters, and, with several character filters, by the text of the last one first.</p>
+<p>The offsets of the tokens are those of the filtered text, where <code>㍿</code> has become <code>株式会社</code>. <code>correctStartOffset</code> gives where a token starts in the text before the filter, and <code>correctEndOffset</code> where it ends. Correct the offsets after the token filters, and, with several character filters, by the text of the last one first.</p>
 <p><code>TokenFilter.apply</code> takes the dictionary of the tokens, because the filters read its schema, which names the details. It returns new tokens, and leaves the ones it was given as they are.</p>
 <p>The same objects in a tokenizer:</p>
 <pre><code class="language-java">// The tokenizer corrects the offsets itself.

@@ -1115,7 +1115,7 @@ text = "㍿の本"
 filtered = normalize.apply(text)
 tokens = Tokenizer(dictionary).tokenize(filtered.text)
 tokens = stop_tags.apply(tokens, dictionary)
-print([(token.surface, filtered.correct_offset(token.byte_start)) for token in tokens])
+print([(token.surface, filtered.correct_start_offset(token.byte_start)) for token in tokens])
 
 # In a tokenizer
 tokenizer = (
@@ -1138,19 +1138,29 @@ print([(token.surface, token.byte_start) for token in tokenizer.tokenize(text)])
 <p>A name that is no filter, and arguments the filter does not take, fail when the filter is made. A filter does not change after that: one filter serves any number of texts and builders.</p>
 <h2 id="filters-on-their-own"><a class="header" href="#filters-on-their-own">Filters on their own</a></h2>
 <div class="table-wrapper"><table><thead><tr><th>Language</th><th>Make a filter</th><th>Apply a character filter</th><th>The filtered text</th><th>Apply a token filter</th></tr></thead><tbody>
-<tr><td>Python</td><td><code>CharacterFilter(kind, args)</code>, <code>TokenFilter(kind, args)</code></td><td><code>filter.apply(text)</code></td><td><code>text</code>, <code>correct_offset(offset)</code></td><td><code>filter.apply(tokens, dictionary)</code></td></tr>
-<tr><td>Node.js, WebAssembly</td><td><code>new CharacterFilter(kind, args)</code>, <code>new TokenFilter(kind, args)</code></td><td><code>filter.apply(text)</code></td><td><code>text</code>, <code>correctOffset(offset)</code></td><td><code>filter.apply(tokens, dictionary)</code></td></tr>
-<tr><td>Ruby</td><td><code>Lindera::CharacterFilter.new(kind, args)</code>, <code>Lindera::TokenFilter.new(kind, args)</code></td><td><code>filter.apply(text)</code></td><td><code>text</code>, <code>correct_offset(offset)</code></td><td><code>filter.apply(tokens, dictionary)</code></td></tr>
-<tr><td>PHP</td><td><code>new Lindera\CharacterFilter($kind, $args)</code>, <code>new Lindera\TokenFilter($kind, $args)</code></td><td><code>$filter-&gt;apply($text)</code></td><td><code>$text</code>, <code>correctOffset($offset)</code></td><td><code>$filter-&gt;apply($tokens, $dictionary)</code></td></tr>
-<tr><td>Go</td><td><code>NewCharacterFilter(kind, args)</code>, <code>NewTokenFilter(kind, args)</code></td><td><code>filter.Apply(text)</code></td><td><code>Text</code>, <code>CorrectOffset(offset)</code></td><td><code>filter.Apply(tokens, dictionary)</code></td></tr>
-<tr><td>.NET</td><td><code>new CharacterFilter(kind, args)</code>, <code>new TokenFilter(kind, args)</code></td><td><code>filter.Apply(text)</code></td><td><code>Text</code>, <code>CorrectOffset(offset)</code>, <code>CorrectEndOffset(offset)</code></td><td><code>filter.Apply(tokens, dictionary)</code></td></tr>
-<tr><td>Java, Kotlin, Android</td><td><code>CharacterFilter.create(kind, args)</code>, <code>TokenFilter.create(kind, args)</code></td><td><code>filter.apply(text)</code></td><td><code>text()</code>, <code>correctOffset(offset)</code>, <code>correctEndOffset(offset)</code></td><td><code>filter.apply(tokens, dictionary)</code></td></tr>
-<tr><td>C</td><td><code>lindera_character_filter_new</code>, <code>lindera_token_filter_new</code></td><td><code>lindera_character_filter_apply</code></td><td><code>lindera_filtered_text_text</code>, <code>lindera_filtered_text_correct_offset</code></td><td><code>lindera_token_filter_apply</code></td></tr>
-<tr><td>Rust</td><td><code>CharacterFilterLoader::load_from_value(kind, &amp;args)</code>, <code>TokenFilterLoader::load_from_value(kind, &amp;args)</code>, or the <code>new</code> of a filter</td><td><code>filter.apply(&amp;mut text)</code></td><td>The <code>text</code> that was passed, and <code>correct_offset(offset, text.len())</code> of the <code>OffsetMapping</code> it returns</td><td><code>filter.apply(&amp;mut tokens)</code></td></tr>
+<tr><td>Python</td><td><code>CharacterFilter(kind, args)</code>, <code>TokenFilter(kind, args)</code></td><td><code>filter.apply(text)</code></td><td><code>text</code>, <code>correct_start_offset(offset)</code>, <code>correct_end_offset(offset)</code></td><td><code>filter.apply(tokens, dictionary)</code></td></tr>
+<tr><td>Node.js, WebAssembly</td><td><code>new CharacterFilter(kind, args)</code>, <code>new TokenFilter(kind, args)</code></td><td><code>filter.apply(text)</code></td><td><code>text</code>, <code>correctStartOffset(offset)</code>, <code>correctEndOffset(offset)</code></td><td><code>filter.apply(tokens, dictionary)</code></td></tr>
+<tr><td>Ruby</td><td><code>Lindera::CharacterFilter.new(kind, args)</code>, <code>Lindera::TokenFilter.new(kind, args)</code></td><td><code>filter.apply(text)</code></td><td><code>text</code>, <code>correct_start_offset(offset)</code>, <code>correct_end_offset(offset)</code></td><td><code>filter.apply(tokens, dictionary)</code></td></tr>
+<tr><td>PHP</td><td><code>new Lindera\CharacterFilter($kind, $args)</code>, <code>new Lindera\TokenFilter($kind, $args)</code></td><td><code>$filter-&gt;apply($text)</code></td><td><code>$text</code>, <code>correctStartOffset($offset)</code>, <code>correctEndOffset($offset)</code></td><td><code>$filter-&gt;apply($tokens, $dictionary)</code></td></tr>
+<tr><td>Go</td><td><code>NewCharacterFilter(kind, args)</code>, <code>NewTokenFilter(kind, args)</code></td><td><code>filter.Apply(text)</code></td><td><code>Text</code>, <code>CorrectStartOffset(offset)</code>, <code>CorrectEndOffset(offset)</code></td><td><code>filter.Apply(tokens, dictionary)</code></td></tr>
+<tr><td>.NET</td><td><code>new CharacterFilter(kind, args)</code>, <code>new TokenFilter(kind, args)</code></td><td><code>filter.Apply(text)</code></td><td><code>Text</code>, <code>CorrectStartOffset(offset)</code>, <code>CorrectEndOffset(offset)</code></td><td><code>filter.Apply(tokens, dictionary)</code></td></tr>
+<tr><td>Java, Kotlin, Android</td><td><code>CharacterFilter.create(kind, args)</code>, <code>TokenFilter.create(kind, args)</code></td><td><code>filter.apply(text)</code></td><td><code>text()</code>, <code>correctStartOffset(offset)</code>, <code>correctEndOffset(offset)</code></td><td><code>filter.apply(tokens, dictionary)</code></td></tr>
+<tr><td>C</td><td><code>lindera_character_filter_new</code>, <code>lindera_token_filter_new</code></td><td><code>lindera_character_filter_apply</code></td><td><code>lindera_filtered_text_text</code>, <code>lindera_filtered_text_correct_start_offset</code>, <code>lindera_filtered_text_correct_end_offset</code></td><td><code>lindera_token_filter_apply</code></td></tr>
+<tr><td>Rust</td><td><code>CharacterFilterLoader::load_from_value(kind, &amp;args)</code>, <code>TokenFilterLoader::load_from_value(kind, &amp;args)</code>, or the <code>new</code> of a filter</td><td><code>filter.apply(&amp;mut text)</code></td><td>The <code>text</code> that was passed, and <code>correct_start_offset(offset, text.len())</code> and <code>correct_end_offset(offset, text.len())</code> of the <code>OffsetMapping</code> it returns</td><td><code>filter.apply(&amp;mut tokens)</code></td></tr>
 </tbody></table>
 </div>
 <p>The arguments can be left out for a filter that needs none; Go takes <code>nil</code> there, and C <code>NULL</code>. They are values of the language (a dict, an object, a map). In Go, .NET and Java they can also be JSON text, and in C they always are.</p>
 <p>In Rust the filters change the text and the tokens in place, and <code>apply</code> takes no dictionary, because a token of Rust has it.</p>
+<h3 id="the-start-and-the-end-of-a-token"><a class="header" href="#the-start-and-the-end-of-a-token">The start and the end of a token</a></h3>
+<p>One method corrects the start of a token, and another its end. The two differ where a filter deleted characters. There, one offset of the filtered text stands for two offsets of the text before the filter. In <code>東京都</code>, made from <code>&lt;b&gt;東京&lt;/b&gt;都</code>, the offset 6 is the end of <code>東京</code>, which is before <code>&lt;/b&gt;</code>, and the start of <code>都</code>, which is after it. In Python:</p>
+<pre><code class="language-python">without_tags = CharacterFilter("regex", {"pattern": "&lt;[^&gt;]*&gt;", "replacement": ""})
+filtered = without_tags.apply("&lt;b&gt;東京&lt;/b&gt;都")
+print(filtered.text, filtered.correct_end_offset(6), filtered.correct_start_offset(6))
+</code></pre>
+<pre><code class="language-text">東京都 9 13
+</code></pre>
+<p>So the characters a filter deletes before or after a token are not in the range of the token. Those it deletes inside a token are: <code>東&lt;br&gt;京</code> is the range of <code>東京</code>.</p>
+<p>With several character filters, correct the offsets by the last filter first. An end can then come out before its start, when a token is a small part of what a filter wrote for one character. Take the start for both, as a tokenizer does.</p>
 <h2 id="tokens-of-a-program"><a class="header" href="#tokens-of-a-program">Tokens of a program</a></h2>
 <p>A token filter also takes tokens the program makes. The surface, the two offsets and the position are required:</p>
 <div class="table-wrapper"><table><thead><tr><th>Language</th><th>A token</th></tr></thead><tbody>
@@ -1179,7 +1189,7 @@ print([(token.surface, token.byte_start) for token in tokenizer.tokenize(text)])
 <p>The methods return the builder, so that the calls can be chained; in C each function returns a status. A builder with the settings of a configuration file comes from <code>from_file</code> (Python, Ruby), <code>fromFile</code> (Node.js, PHP, Java), <code>FromFile</code> (.NET), <code>NewTokenizerBuilderFromFile</code> (Go) or <code>lindera_tokenizer_builder_from_file</code> (C). WebAssembly has none, as it has no files.</p>
 <h2 id="what-a-language-does-its-own-way"><a class="header" href="#what-a-language-does-its-own-way">What a language does its own way</a></h2>
 <ul>
-<li><strong>Offsets</strong>: they count the bytes of the UTF-8 of the text, except in .NET and in Java, where they are indexes of a string of the language (UTF-16). These two correct the start and the end of a token by a method each; the others use one for both.</li>
+<li><strong>Offsets</strong>: they count the bytes of the UTF-8 of the text, except in .NET and in Java, where they are indexes of a string of the language (UTF-16).</li>
 <li><strong>Errors</strong>: a name that is no filter is a <code>ValueError</code> in Python and in PHP, a <code>RuntimeError</code> in Ruby, an <code>Error</code> in Node.js, a string that is thrown in WebAssembly, and a <code>LinderaException</code> in .NET and in Java. Go and C return the error.</li>
 <li><strong>Freeing a filter</strong>: <code>Close</code> in Go, <code>Dispose</code> in .NET, <code>close</code> in Java, <code>lindera_character_filter_free</code> and <code>lindera_token_filter_free</code> in C. The other languages free it with the object.</li>
 <li><strong>Threads</strong>: several threads can apply one filter at the same time. In Node.js and in WebAssembly a filter stays in the thread that made it, and each worker makes its own.</li>
@@ -1983,7 +1993,7 @@ fn main() -&gt; LinderaResult&lt;()&gt; {
 <div style="break-before: page; page-break-before: always;"></div><h1 id="filters-1"><a class="header" href="#filters-1">Filters</a></h1>
 <p>Character filters and token filters are the two pre/post-processing stages of the <code>lindera-analysis</code> <code>Tokenizer</code> pipeline.</p>
 <ul>
-<li><strong>Character filters</strong> transform the input text <em>before</em> segmentation. Byte offsets are corrected automatically so that the resulting tokens still report positions relative to the original, unfiltered text.</li>
+<li><strong>Character filters</strong> transform the input text <em>before</em> segmentation. Byte offsets are corrected automatically so that the resulting tokens still report positions relative to the original, unfiltered text. Characters that a filter deletes before or after a token are not in the range of the token.</li>
 <li><strong>Token filters</strong> transform the list of tokens produced by the segmenter <em>after</em> segmentation.</li>
 </ul>
 <p>Both kinds of filters are configured the same way: a <code>kind</code> string (also used with the CLI's <code>--char-filter</code> / <code>--token-filter</code> flags, in the form <code>kind:{"json": "args"}</code>, or <code>kind</code> alone for a filter without arguments) and a JSON <code>args</code> object with filter-specific parameters.</p>
@@ -2582,7 +2592,7 @@ fn main() -&gt; LinderaResult&lt;()&gt; {
 <h2 id="key-components-3"><a class="header" href="#key-components-3">Key Components</a></h2>
 <h3 id="characterfilter"><a class="header" href="#characterfilter">CharacterFilter</a></h3>
 <p>A trait for filters that preprocess text before segmentation. Each implementation provides a <code>name()</code> and an <code>apply(&amp;self, text: &amp;mut String) -&gt; LinderaResult&lt;OffsetMapping&gt;</code> method that rewrites <code>text</code> in place and returns an <code>OffsetMapping</code> describing every transformation it performed.</p>
-<p>The <code>OffsetMapping</code> (built from a list of <code>Transformation</code> records) lets the <code>Tokenizer</code> translate token byte offsets computed against the filtered text back to byte offsets in the original input, even after multiple filters have run in sequence. <code>BoxCharacterFilter</code> wraps any <code>CharacterFilter</code> implementation as a boxed, cloneable trait object, and <code>CharacterFilterLoader</code> builds one from a <code>kind</code> string plus a <code>serde_json::Value</code> of arguments (used both by YAML configuration loading and by CLI flag parsing).</p>
+<p>The <code>OffsetMapping</code> (built from a list of <code>Transformation</code> records) lets the <code>Tokenizer</code> translate token byte offsets computed against the filtered text back to byte offsets in the original input, even after multiple filters have run in sequence. The start and the end of a token are translated by a method each (<code>correct_start_offset</code>, <code>correct_end_offset</code>), because a token starts after the characters a filter deleted and ends before them. <code>BoxCharacterFilter</code> wraps any <code>CharacterFilter</code> implementation as a boxed, cloneable trait object, and <code>CharacterFilterLoader</code> builds one from a <code>kind</code> string plus a <code>serde_json::Value</code> of arguments (used both by YAML configuration loading and by CLI flag parsing).</p>
 <h3 id="tokenfilter"><a class="header" href="#tokenfilter">TokenFilter</a></h3>
 <p>A trait for filters that post-process the tokens produced by the segmenter. Each implementation provides a <code>name()</code> and an <code>apply(&amp;self, tokens: &amp;mut Vec&lt;Token&lt;'_&gt;&gt;) -&gt; LinderaResult&lt;()&gt;</code> method that modifies, merges, reorders, or removes tokens in place. <code>BoxTokenFilter</code> wraps any <code>TokenFilter</code> implementation as a boxed, cloneable trait object, and <code>TokenFilterLoader</code> builds one from a <code>kind</code> string plus a <code>serde_json::Value</code> of arguments, mirroring <code>CharacterFilterLoader</code>.</p>
 <h3 id="tokenizer--tokenizerbuilder"><a class="header" href="#tokenizer--tokenizerbuilder">Tokenizer / TokenizerBuilder</a></h3>
@@ -7046,8 +7056,10 @@ void lindera_character_filter_free(LinderaCharacterFilter *filter);
 <h2 id="linderafilteredtext"><a class="header" href="#linderafilteredtext">LinderaFilteredText</a></h2>
 <p>What a character filter made of a text. It needs neither the filter nor the text it was made from.</p>
 <pre><code class="language-c">LinderaStr lindera_filtered_text_text(const LinderaFilteredText *filtered_text);
-size_t lindera_filtered_text_correct_offset(const LinderaFilteredText *filtered_text,
-                                            size_t offset);
+size_t lindera_filtered_text_correct_start_offset(const LinderaFilteredText *filtered_text,
+                                                  size_t offset);
+size_t lindera_filtered_text_correct_end_offset(const LinderaFilteredText *filtered_text,
+                                                size_t offset);
 LinderaOffsetCorrections
 lindera_filtered_text_corrections(const LinderaFilteredText *filtered_text);
 LinderaStatus
@@ -7058,7 +7070,8 @@ void lindera_filtered_text_free(LinderaFilteredText *filtered_text);
 </code></pre>
 <div class="table-wrapper"><table><thead><tr><th>Function</th><th>Returns</th></tr></thead><tbody>
 <tr><td><code>lindera_filtered_text_text</code></td><td>The filtered text, valid until the object is freed; no string (<code>ptr</code> is <code>NULL</code>) for <code>NULL</code></td></tr>
-<tr><td><code>lindera_filtered_text_correct_offset</code></td><td>Where an offset of the filtered text is in the text before the filter. Both are in bytes, as <code>byte_start</code> and <code>byte_end</code> of a token are. An offset past the end is taken as the end. 0 for <code>NULL</code></td></tr>
+<tr><td><code>lindera_filtered_text_correct_start_offset</code></td><td>Where the start of a token of the filtered text is in the text before the filter. Both are in bytes, as <code>byte_start</code> of a token is. An offset past the end is taken as the end. 0 for <code>NULL</code></td></tr>
+<tr><td><code>lindera_filtered_text_correct_end_offset</code></td><td>The same for the end of a token. The two differ where the filter deleted characters (see <a href="lindera-c/../concepts/filters_in_each_language.html#the-start-and-the-end-of-a-token">The start and the end of a token</a>)</td></tr>
 <tr><td><code>lindera_filtered_text_corrections</code></td><td>The same corrections as a table (below), valid until the object is freed; no entry for <code>NULL</code></td></tr>
 <tr><td><code>lindera_filtered_text_corrections_utf16</code></td><td>A status, and in <code>out</code> the table in code units of UTF-16 (below), valid until the object is freed</td></tr>
 </tbody></table>
@@ -7073,18 +7086,18 @@ lindera_character_filter_new((const uint8_t *)kind, strlen(kind), (const uint8_t
                              &amp;normalize, &amp;error);
 lindera_character_filter_apply(normalize, (const uint8_t *)text, strlen(text), &amp;filtered, &amp;error);
 /* lindera_filtered_text_text(filtered) is 株式会社の本, and
- * lindera_filtered_text_correct_offset(filtered, 12) is 3. */
+ * lindera_filtered_text_correct_end_offset(filtered, 12) is 3. */
 </code></pre>
-<p><code>株式会社</code> takes the bytes 0 to 12 of the filtered text, and <code>㍿</code> the bytes 0 to 3 of the text before it, so the offset 12 is corrected to 3.</p>
+<p><code>株式会社</code> takes the bytes 0 to 12 of the filtered text, and <code>㍿</code> the bytes 0 to 3 of the text before it, so the end 12 is corrected to 3.</p>
 <p>The table is for a program that copies the filtered text out of the library, such as a binding for another language, and corrects offsets without it. <code>LinderaOffsetCorrections</code> has the entries (<code>corrections</code>) and their number (<code>len</code>):</p>
 <div class="table-wrapper"><table><thead><tr><th>Field of <code>LinderaOffsetCorrection</code></th><th>Type</th><th>What it is</th></tr></thead><tbody>
 <tr><td><code>offset</code></td><td><code>size_t</code></td><td>From which offset of the filtered text on the entry applies</td></tr>
 <tr><td><code>start</code></td><td><code>size_t</code></td><td>That offset in the text before the filter, when a token starts there</td></tr>
-<tr><td><code>end</code></td><td><code>size_t</code></td><td>The same, when a token ends there. In bytes it is always <code>start</code>; in UTF-16 it can be more</td></tr>
+<tr><td><code>end</code></td><td><code>size_t</code></td><td>The same, when a token ends there. It is less than <code>start</code> where the filter deleted characters. In UTF-16 it can also be more</td></tr>
 </tbody></table>
 </div>
-<p>An offset belongs to the last entry whose <code>offset</code> is not greater, and is corrected to <code>start</code> plus the difference of the two. Take an offset past the end of the filtered text as the end first.</p>
-<p><code>lindera_filtered_text_corrections_utf16</code> gives the table for a program whose strings count UTF-16. <code>original</code> is the text the filter was applied to, which the object does not keep. UTF-16 cannot point inside a character, so where the filter replaced a character by several, a start between these is moved to the start of the character (<code>start</code>), and an end to its end (<code>end</code> plus the difference).</p>
+<p>An offset belongs to the last entry whose <code>offset</code> is not greater, and is corrected to <code>start</code> plus the difference of the two when it is the start of a token, and to <code>end</code> plus the difference when it is the end of one. Take an offset past the end of the filtered text as the end first.</p>
+<p><code>lindera_filtered_text_corrections_utf16</code> gives the table for a program whose strings count UTF-16. <code>original</code> is the text the filter was applied to, which the object does not keep. UTF-16 cannot point inside a character, so where the filter replaced a character by several, a start between these is moved to the start of the character, and an end to its end.</p>
 <h2 id="linderatokenfilter"><a class="header" href="#linderatokenfilter">LinderaTokenFilter</a></h2>
 <p>A token filter on its own. Like a <code>LinderaCharacterFilter</code>, it does not change after it is made.</p>
 <pre><code class="language-c">LinderaStatus lindera_token_filter_new(const uint8_t *kind, size_t kind_len,
@@ -7742,8 +7755,8 @@ static LinderaStatus apply_alone(const Filters *filters, const char *text, Linde
     for (i = 0; status == LINDERA_STATUS_OK &amp;&amp; i &lt; tokens.len; i++) {
         const LinderaToken *token = &amp;tokens.tokens[i];
 
-        print_token(token, text, lindera_filtered_text_correct_offset(filtered, token-&gt;byte_start),
-                    lindera_filtered_text_correct_offset(filtered, token-&gt;byte_end));
+        print_token(token, text, lindera_filtered_text_correct_start_offset(filtered, token-&gt;byte_start),
+                    lindera_filtered_text_correct_end_offset(filtered, token-&gt;byte_end));
     }
 
     lindera_result_free(kept);
@@ -7848,7 +7861,7 @@ The filters in a tokenizer:
 本	18-21	本
 読む	24-30	読ん
 </code></pre>
-<p>The offsets of the tokens are those of the filtered text, where <code>㍿</code> has become <code>株式会社</code>. <code>lindera_filtered_text_correct_offset</code> gives the offset in the text before the filter. Correct the offsets after the token filters, and, with several character filters, by the text of the last one first.</p>
+<p>The offsets of the tokens are those of the filtered text, where <code>㍿</code> has become <code>株式会社</code>. <code>lindera_filtered_text_correct_start_offset</code> and <code>lindera_filtered_text_correct_end_offset</code> give the offsets in the text before the filter. Correct the offsets after the token filters, and, with several character filters, by the text of the last one first.</p>
 <p><code>lindera_tokenizer_builder_append_character_filter_instance</code> and <code>lindera_tokenizer_builder_append_token_filter_instance</code> append the objects to a builder, next to filters given by their names. The tokenizer applies all of them in the order they were appended and corrects the offsets, so it gives the same tokens.</p>
 <p>Each call of <code>lindera_token_filter_apply</code> gives a result of its own, with copies of all it holds. The result of the call before can be freed at once, or at the end, as in the program. Give each result a variable of its own: a call that stores its result in the variable of the one before leaves nothing to free that one with.</p>
 <p>One filter can be used any number of times, by several threads at the same time, and in several builders. The builder and its tokenizers do not need the filters and the dictionary the program gave them, which the program frees when it likes.</p>
@@ -9102,7 +9115,8 @@ for i, tokens := range batch {
 <p>What a character filter made of a text. It is a Go value: there is nothing to close, and it does not need the filter.</p>
 <div class="table-wrapper"><table><thead><tr><th>Field or method</th><th>Type</th><th>What it is</th></tr></thead><tbody>
 <tr><td><code>Text</code></td><td><code>string</code></td><td>The filtered text</td></tr>
-<tr><td><code>CorrectOffset(offset int)</code></td><td><code>int</code></td><td>Where an offset of <code>Text</code> is in the text before the filter. Both are in bytes, as <code>ByteStart</code> and <code>ByteEnd</code> of a token are. A negative offset is taken as 0, and one past the end as the end</td></tr>
+<tr><td><code>CorrectStartOffset(offset int)</code></td><td><code>int</code></td><td>Where the start of a token of <code>Text</code> is in the text before the filter. Both are in bytes, as <code>ByteStart</code> of a token is. A negative offset is taken as 0, and one past the end as the end</td></tr>
+<tr><td><code>CorrectEndOffset(offset int)</code></td><td><code>int</code></td><td>The same for the end of a token. The two differ where the filter deleted characters (see <a href="lindera-go/../concepts/filters_in_each_language.html#the-start-and-the-end-of-a-token">The start and the end of a token</a>)</td></tr>
 </tbody></table>
 </div>
 <pre><code class="language-go">filtered, err := normalize.Apply("㍿の本")
@@ -9111,7 +9125,7 @@ if err != nil {
 }
 // The end of 株式会社, and that of ㍿.
 end := len("株式会社")
-fmt.Println(filtered.Text, end, filtered.CorrectOffset(end))
+fmt.Println(filtered.Text, end, filtered.CorrectEndOffset(end))
 </code></pre>
 <p>This prints <code>株式会社の本 12 3</code>: <code>株式会社</code> takes the bytes 0 to 12 of the filtered text, and <code>㍿</code> the bytes 0 to 3 of the text before it.</p>
 <h2 id="tokenfilter-1"><a class="header" href="#tokenfilter-1">TokenFilter</a></h2>
@@ -9508,7 +9522,7 @@ for _, filter := range []*lindera.TokenFilter{baseForm, stopTags} {
 }
 // The offsets of the tokens are those of the filtered text.
 for _, token := range tokens {
-	start, end := filtered.CorrectOffset(token.ByteStart), filtered.CorrectOffset(token.ByteEnd)
+	start, end := filtered.CorrectStartOffset(token.ByteStart), filtered.CorrectEndOffset(token.ByteEnd)
 	fmt.Printf("%s\t%d-%d\t%s\n", token.Surface, start, end, text[start:end])
 }
 </code></pre>
@@ -9518,7 +9532,7 @@ for _, token := range tokens {
 本	18-21	本
 読む	24-30	読ん
 </code></pre>
-<p>The offsets of the tokens are those of the filtered text, where <code>㍿</code> has become <code>株式会社</code>. <code>CorrectOffset</code> gives the offset in the text before the filter. Correct the offsets after the token filters, and, with several character filters, by the text of the last one first.</p>
+<p>The offsets of the tokens are those of the filtered text, where <code>㍿</code> has become <code>株式会社</code>. <code>CorrectStartOffset</code> and <code>CorrectEndOffset</code> give the offsets in the text before the filter. Correct the offsets after the token filters, and, with several character filters, by the text of the last one first.</p>
 <p><code>TokenFilter.Apply</code> takes the dictionary of the tokens, because the filters read its schema, which names the details. It returns new tokens, and leaves the ones it was given as they are.</p>
 <p>The same objects in a tokenizer:</p>
 <pre><code class="language-go">// The tokenizer corrects the offsets itself.
@@ -10179,7 +10193,7 @@ for (int i = 0; i &lt; texts.Length; i++)
 <p>What a character filter made of a text. It is a .NET value: there is nothing to dispose, and it does not need the filter.</p>
 <div class="table-wrapper"><table><thead><tr><th>Member</th><th>What it is</th></tr></thead><tbody>
 <tr><td><code>Text</code></td><td>The filtered text</td></tr>
-<tr><td><code>CorrectOffset(int offset)</code></td><td>Where an offset of <code>Text</code> is in the text before the filter, for the start of a token. Both are indexes of a .NET string, as <code>Start</code> and <code>End</code> of a token are. A negative offset is taken as 0, and one past the end as the end</td></tr>
+<tr><td><code>CorrectStartOffset(int offset)</code></td><td>Where the start of a token of <code>Text</code> is in the text before the filter. Both are indexes of a .NET string, as <code>Start</code> of a token is. A negative offset is taken as 0, and one past the end as the end</td></tr>
 <tr><td><code>CorrectEndOffset(int offset)</code></td><td>The same for the end of a token</td></tr>
 </tbody></table>
 </div>
@@ -10188,7 +10202,7 @@ for (int i = 0; i &lt; texts.Length; i++)
 int end = "株式会社".Length;
 Console.WriteLine($"{filtered.Text} {end} {filtered.CorrectEndOffset(end)}");
 </code></pre>
-<p>This prints <code>株式会社の本 4 1</code>: <code>株式会社</code> is the first four characters of the filtered text, and <code>㍿</code> the first character of the text before it. The two methods differ only for an offset between the characters the filter wrote for one character. For the offset 2, inside <code>株式会社</code>, <code>CorrectOffset</code> gives 0, the start of <code>㍿</code>, and <code>CorrectEndOffset</code> 1, its end.</p>
+<p>This prints <code>株式会社の本 4 1</code>: <code>株式会社</code> is the first four characters of the filtered text, and <code>㍿</code> the first character of the text before it. The two methods differ in two cases. For an offset between the characters the filter wrote for one character, such as 2, inside <code>株式会社</code>, <code>CorrectStartOffset</code> gives 0, the start of <code>㍿</code>, and <code>CorrectEndOffset</code> 1, its end. Where the filter deleted characters, <code>CorrectStartOffset</code> gives the offset after these, and <code>CorrectEndOffset</code> the one before them: see <a href="lindera-dotnet/../concepts/filters_in_each_language.html#the-start-and-the-end-of-a-token">The start and the end of a token</a>.</p>
 <h2 id="tokenfilter-2"><a class="header" href="#tokenfilter-2">TokenFilter</a></h2>
 <p>A token filter on its own. Like a <code>CharacterFilter</code>, it does not change after it is made.</p>
 <div class="table-wrapper"><table><thead><tr><th>Member</th><th>What it does</th></tr></thead><tbody>
@@ -10518,7 +10532,7 @@ tokens = stopTags.Apply(tokens, dictionary);
 // The offsets of the tokens are those of the filtered text.
 foreach (Token token in tokens)
 {
-    int start = filtered.CorrectOffset(token.Start);
+    int start = filtered.CorrectStartOffset(token.Start);
     int end = filtered.CorrectEndOffset(token.End);
     Console.WriteLine($"{token.Surface}\t{start}-{end}\t{text[start..end]}");
 }
@@ -10529,7 +10543,7 @@ foreach (Token token in tokens)
 本	6-7	本
 読む	8-10	読ん
 </code></pre>
-<p>The offsets of the tokens are those of the filtered text, where <code>㍿</code> has become <code>株式会社</code>. <code>CorrectOffset</code> gives where a token starts in the text before the filter, and <code>CorrectEndOffset</code> where it ends. Correct the offsets after the token filters, and, with several character filters, by the text of the last one first.</p>
+<p>The offsets of the tokens are those of the filtered text, where <code>㍿</code> has become <code>株式会社</code>. <code>CorrectStartOffset</code> gives where a token starts in the text before the filter, and <code>CorrectEndOffset</code> where it ends. Correct the offsets after the token filters, and, with several character filters, by the text of the last one first.</p>
 <p><code>TokenFilter.Apply</code> takes the dictionary of the tokens, because the filters read its schema, which names the details. It returns new tokens, and leaves the ones it was given as they are.</p>
 <p>The same objects in a tokenizer:</p>
 <pre><code class="language-csharp">// The tokenizer corrects the offsets itself.
@@ -11103,7 +11117,7 @@ for (Token t : tokenizer.tokenize(text)) {
 <p>What a character filter made of a text. It is a Java value: there is nothing to close, and it does not need the filter.</p>
 <div class="table-wrapper"><table><thead><tr><th>Member</th><th>What it is</th></tr></thead><tbody>
 <tr><td><code>text()</code></td><td>The filtered text</td></tr>
-<tr><td><code>correctOffset(int offset)</code></td><td>Where an offset of <code>text()</code> is in the text before the filter, for the start of a token. Both are indexes of a Java string, as <code>start()</code> and <code>end()</code> of a token are. A negative offset is taken as 0, and one past the end as the end</td></tr>
+<tr><td><code>correctStartOffset(int offset)</code></td><td>Where the start of a token of <code>text()</code> is in the text before the filter. Both are indexes of a Java string, as <code>start()</code> of a token is. A negative offset is taken as 0, and one past the end as the end</td></tr>
 <tr><td><code>correctEndOffset(int offset)</code></td><td>The same for the end of a token</td></tr>
 </tbody></table>
 </div>
@@ -11112,7 +11126,7 @@ for (Token t : tokenizer.tokenize(text)) {
 int end = "株式会社".length();
 System.out.println(filtered.text() + " " + end + " " + filtered.correctEndOffset(end));
 </code></pre>
-<p>This prints <code>株式会社の本 4 1</code>: <code>株式会社</code> is the first four characters of the filtered text, and <code>㍿</code> the first character of the text before it. The two methods differ only for an offset between the characters the filter wrote for one character. For the offset 2, inside <code>株式会社</code>, <code>correctOffset</code> gives 0, the start of <code>㍿</code>, and <code>correctEndOffset</code> 1, its end.</p>
+<p>This prints <code>株式会社の本 4 1</code>: <code>株式会社</code> is the first four characters of the filtered text, and <code>㍿</code> the first character of the text before it. The two methods differ in two cases. For an offset between the characters the filter wrote for one character, such as 2, inside <code>株式会社</code>, <code>correctStartOffset</code> gives 0, the start of <code>㍿</code>, and <code>correctEndOffset</code> 1, its end. Where the filter deleted characters, <code>correctStartOffset</code> gives the offset after these, and <code>correctEndOffset</code> the one before them: see <a href="lindera-java/../concepts/filters_in_each_language.html#the-start-and-the-end-of-a-token">The start and the end of a token</a>.</p>
 <h2 id="tokenfilter-3"><a class="header" href="#tokenfilter-3">TokenFilter</a></h2>
 <p>A token filter on its own. Like a <code>CharacterFilter</code>, it does not change after it is made.</p>
 <div class="table-wrapper"><table><thead><tr><th>Member</th><th>What it does</th></tr></thead><tbody>
@@ -11418,7 +11432,7 @@ try (Dictionary dictionary = Dictionary.load("embedded://ipadic");
 
   // The offsets of the tokens are those of the filtered text.
   for (Token token : tokens) {
-    int start = filtered.correctOffset(token.start());
+    int start = filtered.correctStartOffset(token.start());
     int end = filtered.correctEndOffset(token.end());
     System.out.println(
         token.surface() + "\t" + start + "-" + end + "\t" + text.substring(start, end));
@@ -11432,7 +11446,7 @@ try (Dictionary dictionary = Dictionary.load("embedded://ipadic");
 読む	8-10	読ん
 </code></pre>
 <p>A name that is no filter, and arguments the filter does not take, fail when the filter is made, and not when a tokenizer is built.</p>
-<p>The offsets of the tokens are those of the filtered text, where <code>㍿</code> has become <code>株式会社</code>. <code>correctOffset</code> gives where a token starts in the text before the filter, and <code>correctEndOffset</code> where it ends. Correct the offsets after the token filters, and, with several character filters, by the text of the last one first.</p>
+<p>The offsets of the tokens are those of the filtered text, where <code>㍿</code> has become <code>株式会社</code>. <code>correctStartOffset</code> gives where a token starts in the text before the filter, and <code>correctEndOffset</code> where it ends. Correct the offsets after the token filters, and, with several character filters, by the text of the last one first.</p>
 <p><code>TokenFilter.apply</code> takes the dictionary of the tokens, because the filters read its schema, which names the details. It returns new tokens, and leaves the ones it was given as they are.</p>
 <p>The same objects in a tokenizer:</p>
 <pre><code class="language-java">// The tokenizer corrects the offsets itself.
@@ -12404,7 +12418,7 @@ normalize = CharacterFilter("unicode_normalize", {"kind": "nfkc"})
 filtered = normalize.apply("㍿の本")
 print(filtered.text)
 # 株式会社の本
-print(filtered.correct_offset(12))
+print(filtered.correct_end_offset(12))
 # 3
 </code></pre>
 <h2 id="filteredtext-3"><a class="header" href="#filteredtext-3">FilteredText</a></h2>
@@ -12413,9 +12427,10 @@ print(filtered.correct_offset(12))
 <tr><td><code>text</code></td><td><code>str</code></td><td>The filtered text</td></tr>
 </tbody></table>
 </div>
-<h3 id="correct_offsetoffset"><a class="header" href="#correct_offsetoffset"><code>correct_offset(offset)</code></a></h3>
-<p>Returns where an offset of the filtered text is in the text before the filter. Both are in bytes of UTF-8, as <code>byte_start</code> and <code>byte_end</code> of a <code>Token</code> are. An offset past the end is taken as the end.</p>
-<p>In the example above, <code>株式会社</code> takes the bytes 0 to 12 of the filtered text and <code>㍿</code> the bytes 0 to 3 of the text before it, so the offset 12 is corrected to 3.</p>
+<h3 id="correct_start_offsetoffset--correct_end_offsetoffset"><a class="header" href="#correct_start_offsetoffset--correct_end_offsetoffset"><code>correct_start_offset(offset)</code> / <code>correct_end_offset(offset)</code></a></h3>
+<p>Return where the start and the end of a token of the filtered text are in the text before the filter. The offsets are in bytes of UTF-8, as <code>byte_start</code> and <code>byte_end</code> of a <code>Token</code> are. An offset past the end is taken as the end.</p>
+<p>In the example above, <code>株式会社</code> takes the bytes 0 to 12 of the filtered text and <code>㍿</code> the bytes 0 to 3 of the text before it, so the end 12 is corrected to 3.</p>
+<p>The two methods differ where the filter deleted characters: a token starts after these and ends before them. See <a href="lindera-python/../concepts/filters_in_each_language.html#the-start-and-the-end-of-a-token">The start and the end of a token</a>.</p>
 <h2 id="tokenfilter-4"><a class="header" href="#tokenfilter-4">TokenFilter</a></h2>
 <p>A token filter on its own. Like a <code>CharacterFilter</code>, it does not change after it is made.</p>
 <h3 id="tokenfilterkind-argsnone"><a class="header" href="#tokenfilterkind-argsnone"><code>TokenFilter(kind, args=None)</code></a></h3>
@@ -12846,8 +12861,8 @@ tokens = stop_tags.apply(tokens, dictionary)
 
 original = text.encode()
 for token in tokens:
-    start = filtered.correct_offset(token.byte_start)
-    end = filtered.correct_offset(token.byte_end)
+    start = filtered.correct_start_offset(token.byte_start)
+    end = filtered.correct_end_offset(token.byte_end)
     print(f"{token.surface}\t{start}-{end}\t{original[start:end].decode()}")
 </code></pre>
 <pre><code class="language-text">株式会社	0-3	㍿
@@ -12855,7 +12870,7 @@ for token in tokens:
 本	18-21	本
 読む	24-30	読ん
 </code></pre>
-<p><code>correct_offset</code> gives the offset in the text before the filter: the offsets of the tokens are those of <code>filtered.text</code>, where <code>㍿</code> has become <code>株式会社</code>. Correct them after the token filters, and, with several character filters, by the last one first.</p>
+<p><code>correct_start_offset</code> and <code>correct_end_offset</code> give the offsets in the text before the filter: the offsets of the tokens are those of <code>filtered.text</code>, where <code>㍿</code> has become <code>株式会社</code>. Correct them after the token filters, and, with several character filters, by the last one first.</p>
 <p>The same objects go into a <code>TokenizerBuilder</code>, next to filters given by their names. The tokenizer applies them in that order and corrects the offsets, so it gives the tokens above, with the offsets of the original text:</p>
 <pre><code class="language-python">from lindera import TokenizerBuilder
 
@@ -13555,22 +13570,24 @@ for (const token of tokenizer.tokenize("彼は赤い花を見た。")) {
 <pre><code class="language-javascript">const { CharacterFilter } = require("lindera");
 
 const normalize = new CharacterFilter("unicode_normalize", { kind: "nfkc" });
-const { text, correctOffset } = normalize.apply("㍿の本");
+const { text, correctEndOffset } = normalize.apply("㍿の本");
 console.log(text);
 // 株式会社の本
-console.log(correctOffset(12));
+console.log(correctEndOffset(12));
 // 3
 </code></pre>
 <h2 id="filteredtext-4"><a class="header" href="#filteredtext-4">FilteredText</a></h2>
 <p>What a character filter made of a text. It is a plain object, a TypeScript <code>interface</code> as <a href="lindera-nodejs/tokenizer_api.html#token"><code>Token</code></a> is, so that a loop over many texts does not collect native memory.</p>
 <div class="table-wrapper"><table><thead><tr><th>Property</th><th>Type</th><th>Description</th></tr></thead><tbody>
 <tr><td><code>text</code></td><td><code>string</code></td><td>The filtered text</td></tr>
-<tr><td><code>correctOffset</code></td><td><code>(offset: number) =&gt; number</code></td><td>Where an offset of the filtered text is in the text before the filter</td></tr>
+<tr><td><code>correctStartOffset</code></td><td><code>(offset: number) =&gt; number</code></td><td>Where the start of a token of the filtered text is in the text before the filter</td></tr>
+<tr><td><code>correctEndOffset</code></td><td><code>(offset: number) =&gt; number</code></td><td>Where the end of a token of the filtered text is in the text before the filter</td></tr>
 </tbody></table>
 </div>
-<p>Both offsets are in bytes of UTF-8, as <code>byteStart</code> and <code>byteEnd</code> of a <code>Token</code> are. An offset past the end is taken as the end; one that is not an integer of 0 or more throws an <code>InvalidArg</code> error. <code>correctOffset</code> is a function that needs no <code>this</code>, so it can be taken out of the object, as above.</p>
-<p>In the example above, <code>株式会社</code> takes the bytes 0 to 12 of the filtered text and <code>㍿</code> the bytes 0 to 3 of the text before it, so the offset 12 is corrected to 3.</p>
-<p><code>JSON.stringify</code> keeps only <code>text</code>, and <code>structuredClone</code> throws, because <code>correctOffset</code> is a function. Correct the offsets of the tokens before they are sent to another thread.</p>
+<p>The offsets are in bytes of UTF-8, as <code>byteStart</code> and <code>byteEnd</code> of a <code>Token</code> are. An offset past the end is taken as the end; one that is not an integer of 0 or more throws an <code>InvalidArg</code> error. The two functions need no <code>this</code>, so they can be taken out of the object, as above.</p>
+<p>In the example above, <code>株式会社</code> takes the bytes 0 to 12 of the filtered text and <code>㍿</code> the bytes 0 to 3 of the text before it, so the end 12 is corrected to 3.</p>
+<p>The two functions differ where the filter deleted characters: a token starts after these and ends before them. See <a href="lindera-nodejs/../concepts/filters_in_each_language.html#the-start-and-the-end-of-a-token">The start and the end of a token</a>.</p>
+<p><code>JSON.stringify</code> keeps only <code>text</code>, and <code>structuredClone</code> throws, because the other two properties are functions. Correct the offsets of the tokens before they are sent to another thread.</p>
 <h2 id="tokenfilter-5"><a class="header" href="#tokenfilter-5">TokenFilter</a></h2>
 <p>A token filter on its own. Like a <code>CharacterFilter</code>, it does not change after it is made.</p>
 <h3 id="new-tokenfilterkind-args"><a class="header" href="#new-tokenfilterkind-args"><code>new TokenFilter(kind, args?)</code></a></h3>
@@ -14060,8 +14077,8 @@ tokens = stopTags.apply(tokens, dictionary);
 
 const original = Buffer.from(text);
 for (const token of tokens) {
-  const start = filtered.correctOffset(token.byteStart);
-  const end = filtered.correctOffset(token.byteEnd);
+  const start = filtered.correctStartOffset(token.byteStart);
+  const end = filtered.correctEndOffset(token.byteEnd);
   console.log(`${token.surface}\t${start}-${end}\t${original.subarray(start, end)}`);
 }
 </code></pre>
@@ -14070,7 +14087,7 @@ for (const token of tokens) {
 本	18-21	本
 読む	24-30	読ん
 </code></pre>
-<p><code>correctOffset</code> gives the offset in the text before the filter: the offsets of the tokens are those of <code>filtered.text</code>, where <code>㍿</code> has become <code>株式会社</code>. Correct them after the token filters, and, with several character filters, by the last one first.</p>
+<p><code>correctStartOffset</code> and <code>correctEndOffset</code> give the offsets in the text before the filter: the offsets of the tokens are those of <code>filtered.text</code>, where <code>㍿</code> has become <code>株式会社</code>. Correct them after the token filters, and, with several character filters, by the last one first.</p>
 <p>The same objects go into a <code>TokenizerBuilder</code>, next to filters given by their names. The tokenizer applies them in that order and corrects the offsets, so it gives the tokens above, with the offsets of the original text:</p>
 <pre><code class="language-javascript">const { TokenizerBuilder } = require("lindera");
 
@@ -14285,7 +14302,7 @@ const tokenizer = new lindera.TokenizerBuilder()
 <li><strong>User dictionaries</strong>: Extend system dictionaries with custom vocabulary</li>
 </ul>
 <h2 id="integer-arguments"><a class="header" href="#integer-arguments">Integer arguments</a></h2>
-<p>An integer parameter takes only the values its setting can hold. <code>default_word_cost</code> of <code>Lindera::Metadata.new</code> takes -32768 to 32767, the context IDs 0 to 65535, and the penalties of <code>Lindera::Penalty.new</code> a 32-bit integer. A count or an index takes 0 or more: the thresholds of <code>Lindera::Penalty.new</code>, <code>index</code> of <code>Schema#get_field_name</code> and <code>Token#get_detail</code>, <code>n</code> of <code>Tokenizer#tokenize_nbest</code>, <code>offset</code> of <code>FilteredText#correct_offset</code>, and the integers of <code>Lindera::Token.new</code> and <code>Lindera::TokenDependency.new</code>. <code>max_iter</code> and <code>max_threads</code> of <code>Lindera.train</code> take 1 or more. <code>cost_threshold</code> of <code>Tokenizer#tokenize_nbest</code> takes a 64-bit integer. A value outside the range raises a <code>RangeError</code> that names the parameter and the range; an index past the end still returns <code>nil</code>:</p>
+<p>An integer parameter takes only the values its setting can hold. <code>default_word_cost</code> of <code>Lindera::Metadata.new</code> takes -32768 to 32767, the context IDs 0 to 65535, and the penalties of <code>Lindera::Penalty.new</code> a 32-bit integer. A count or an index takes 0 or more: the thresholds of <code>Lindera::Penalty.new</code>, <code>index</code> of <code>Schema#get_field_name</code> and <code>Token#get_detail</code>, <code>n</code> of <code>Tokenizer#tokenize_nbest</code>, <code>offset</code> of <code>FilteredText#correct_start_offset</code> and <code>FilteredText#correct_end_offset</code>, and the integers of <code>Lindera::Token.new</code> and <code>Lindera::TokenDependency.new</code>. <code>max_iter</code> and <code>max_threads</code> of <code>Lindera.train</code> take 1 or more. <code>cost_threshold</code> of <code>Tokenizer#tokenize_nbest</code> takes a 64-bit integer. A value outside the range raises a <code>RangeError</code> that names the parameter and the range; an index past the end still returns <code>nil</code>:</p>
 <pre><code class="language-ruby">require 'lindera'
 
 begin
@@ -14867,7 +14884,7 @@ end
 filtered = normalize.apply('㍿の本')
 puts filtered.text
 # 株式会社の本
-puts filtered.correct_offset(12)
+puts filtered.correct_end_offset(12)
 # 3
 </code></pre>
 <h2 id="filteredtext-5"><a class="header" href="#filteredtext-5">FilteredText</a></h2>
@@ -14876,9 +14893,10 @@ puts filtered.correct_offset(12)
 <tr><td><code>text</code></td><td><code>String</code></td><td>The filtered text</td></tr>
 </tbody></table>
 </div>
-<h3 id="correct_offsetoffset-1"><a class="header" href="#correct_offsetoffset-1"><code>correct_offset(offset)</code></a></h3>
-<p>Returns where an offset of the filtered text is in the text before the filter. Both are in bytes of UTF-8, as <code>byte_start</code> and <code>byte_end</code> of a <code>Token</code> are. An offset past the end is taken as the end. A negative offset raises <code>RangeError</code> (see <a href="lindera-ruby/../lindera-ruby.html#integer-arguments">Integer arguments</a>).</p>
-<p>In the example above, <code>株式会社</code> takes the bytes 0 to 12 of the filtered text and <code>㍿</code> the bytes 0 to 3 of the text before it, so the offset 12 is corrected to 3.</p>
+<h3 id="correct_start_offsetoffset--correct_end_offsetoffset-1"><a class="header" href="#correct_start_offsetoffset--correct_end_offsetoffset-1"><code>correct_start_offset(offset)</code> / <code>correct_end_offset(offset)</code></a></h3>
+<p>Return where the start and the end of a token of the filtered text are in the text before the filter. The offsets are in bytes of UTF-8, as <code>byte_start</code> and <code>byte_end</code> of a <code>Token</code> are. An offset past the end is taken as the end. A negative offset raises <code>RangeError</code> (see <a href="lindera-ruby/../lindera-ruby.html#integer-arguments">Integer arguments</a>).</p>
+<p>In the example above, <code>株式会社</code> takes the bytes 0 to 12 of the filtered text and <code>㍿</code> the bytes 0 to 3 of the text before it, so the end 12 is corrected to 3.</p>
+<p>The two methods differ where the filter deleted characters: a token starts after these and ends before them. See <a href="lindera-ruby/../concepts/filters_in_each_language.html#the-start-and-the-end-of-a-token">The start and the end of a token</a>.</p>
 <h2 id="tokenfilter-6"><a class="header" href="#tokenfilter-6">TokenFilter</a></h2>
 <p>A token filter on its own. Like a <code>CharacterFilter</code>, it does not change after it is made.</p>
 <h3 id="linderatokenfilternewkind-args--nil"><a class="header" href="#linderatokenfilternewkind-args--nil"><code>Lindera::TokenFilter.new(kind, args = nil)</code></a></h3>
@@ -15280,8 +15298,8 @@ tokens = base_form.apply(tokens, dictionary)
 tokens = stop_tags.apply(tokens, dictionary)
 
 tokens.each do |token|
-  first = filtered.correct_offset(token.byte_start)
-  last = filtered.correct_offset(token.byte_end)
+  first = filtered.correct_start_offset(token.byte_start)
+  last = filtered.correct_end_offset(token.byte_end)
   puts "#{token.surface}\t#{first}-#{last}\t#{text.byteslice(first...last)}"
 end
 </code></pre>
@@ -15290,7 +15308,7 @@ end
 本	18-21	本
 読む	24-30	読ん
 </code></pre>
-<p><code>correct_offset</code> gives the offset in the text before the filter: the offsets of the tokens are those of <code>filtered.text</code>, where <code>㍿</code> has become <code>株式会社</code>. Correct them after the token filters, and, with several character filters, by the last one first.</p>
+<p><code>correct_start_offset</code> and <code>correct_end_offset</code> give the offsets in the text before the filter: the offsets of the tokens are those of <code>filtered.text</code>, where <code>㍿</code> has become <code>株式会社</code>. Correct them after the token filters, and, with several character filters, by the last one first.</p>
 <p>The same objects go into a <code>TokenizerBuilder</code>, next to filters given by their names. The tokenizer applies them in that order and corrects the offsets, so it gives the tokens above, with the offsets of the original text:</p>
 <pre><code class="language-ruby">tokenizer = Lindera::TokenizerBuilder.new
                                      .set_dictionary(dictionary)
@@ -15510,7 +15528,7 @@ $results = $tokenizer-&gt;tokenizeNbest('東京都', 2, cost_threshold: (int) $t
 $results = $tokenizer-&gt;tokenizeNbest('東京都', 2, cost_threshold: null);
 </code></pre>
 <p>The parameters declared <code>mixed</code>, such as <code>$space_penalty</code> of <code>new Lindera\Tokenizer(...)</code> and the parameters of <code>appendCharacterFilter()</code> and <code>appendTokenFilter()</code>, are not covered by this rule: they take any PHP value and check it themselves.</p>
-<p>An <code>int</code> parameter also takes only the values its setting can hold, which for most settings is a narrower range than PHP's 64-bit <code>int</code>. <code>$default_word_cost</code> of <code>Lindera\Metadata</code> takes -32768 to 32767, the context IDs 0 to 65535, and the penalties of <code>Lindera\Penalty</code> a 32-bit integer. A count or an index takes 0 or more: the thresholds of <code>Lindera\Penalty</code>, <code>$index</code> of <code>new Lindera\FieldDefinition(...)</code>, <code>Schema::getFieldName()</code> and <code>Token::getDetail()</code>, <code>$n</code> of <code>tokenizeNbest()</code>, <code>$offset</code> of <code>FilteredText::correctOffset()</code>, and the integers of <code>new Lindera\Token(...)</code> and <code>new Lindera\TokenDependency(...)</code>. <code>$max_iter</code> and <code>$max_threads</code> of <code>Lindera\Trainer::train()</code> take 1 or more. A value outside the range throws a <code>ValueError</code> that names the parameter and the range; an index past the end still returns <code>null</code>:</p>
+<p>An <code>int</code> parameter also takes only the values its setting can hold, which for most settings is a narrower range than PHP's 64-bit <code>int</code>. <code>$default_word_cost</code> of <code>Lindera\Metadata</code> takes -32768 to 32767, the context IDs 0 to 65535, and the penalties of <code>Lindera\Penalty</code> a 32-bit integer. A count or an index takes 0 or more: the thresholds of <code>Lindera\Penalty</code>, <code>$index</code> of <code>new Lindera\FieldDefinition(...)</code>, <code>Schema::getFieldName()</code> and <code>Token::getDetail()</code>, <code>$n</code> of <code>tokenizeNbest()</code>, <code>$offset</code> of <code>FilteredText::correctStartOffset()</code> and <code>FilteredText::correctEndOffset()</code>, and the integers of <code>new Lindera\Token(...)</code> and <code>new Lindera\TokenDependency(...)</code>. <code>$max_iter</code> and <code>$max_threads</code> of <code>Lindera\Trainer::train()</code> take 1 or more. A value outside the range throws a <code>ValueError</code> that names the parameter and the range; an index past the end still returns <code>null</code>:</p>
 <pre><code class="language-php">&lt;?php
 
 try {
@@ -16081,7 +16099,7 @@ foreach ($tokenizer-&gt;tokenize('彼は赤い花を見た。') as $token) {
 $filtered = $normalize-&gt;apply('㍿の本');
 echo $filtered-&gt;text, "\n";
 // 株式会社の本
-echo $filtered-&gt;correctOffset(12), "\n";
+echo $filtered-&gt;correctEndOffset(12), "\n";
 // 3
 </code></pre>
 <h2 id="filteredtext-6"><a class="header" href="#filteredtext-6">FilteredText</a></h2>
@@ -16090,9 +16108,10 @@ echo $filtered-&gt;correctOffset(12), "\n";
 <tr><td><code>$text</code></td><td><code>string</code></td><td>The filtered text</td></tr>
 </tbody></table>
 </div>
-<h3 id="correctoffsetoffset"><a class="header" href="#correctoffsetoffset"><code>correctOffset($offset)</code></a></h3>
-<p>Returns where an offset of the filtered text is in the text before the filter. Both are in bytes of UTF-8, as <code>$byte_start</code> and <code>$byte_end</code> of a <code>Token</code> are. An offset past the end is taken as the end. A negative offset throws a <code>ValueError</code>.</p>
-<p>In the example above, <code>株式会社</code> takes the bytes 0 to 12 of the filtered text and <code>㍿</code> the bytes 0 to 3 of the text before it, so the offset 12 is corrected to 3.</p>
+<h3 id="correctstartoffsetoffset--correctendoffsetoffset"><a class="header" href="#correctstartoffsetoffset--correctendoffsetoffset"><code>correctStartOffset($offset)</code> / <code>correctEndOffset($offset)</code></a></h3>
+<p>Return where the start and the end of a token of the filtered text are in the text before the filter. The offsets are in bytes of UTF-8, as <code>$byte_start</code> and <code>$byte_end</code> of a <code>Token</code> are. An offset past the end is taken as the end. A negative offset throws a <code>ValueError</code>.</p>
+<p>In the example above, <code>株式会社</code> takes the bytes 0 to 12 of the filtered text and <code>㍿</code> the bytes 0 to 3 of the text before it, so the end 12 is corrected to 3.</p>
+<p>The two methods differ where the filter deleted characters: a token starts after these and ends before them. See <a href="lindera-php/../concepts/filters_in_each_language.html#the-start-and-the-end-of-a-token">The start and the end of a token</a>.</p>
 <h2 id="tokenfilter-7"><a class="header" href="#tokenfilter-7">TokenFilter</a></h2>
 <p>A token filter on its own. Like a <code>CharacterFilter</code>, it does not change after it is made.</p>
 <h3 id="new-linderatokenfilterkind-args--null"><a class="header" href="#new-linderatokenfilterkind-args--null"><code>new Lindera\TokenFilter($kind, $args = null)</code></a></h3>
@@ -16630,8 +16649,8 @@ $tokens = $baseForm-&gt;apply($tokens, $dictionary);
 $tokens = $stopTags-&gt;apply($tokens, $dictionary);
 
 foreach ($tokens as $token) {
-    $start = $filtered-&gt;correctOffset($token-&gt;byte_start);
-    $end = $filtered-&gt;correctOffset($token-&gt;byte_end);
+    $start = $filtered-&gt;correctStartOffset($token-&gt;byte_start);
+    $end = $filtered-&gt;correctEndOffset($token-&gt;byte_end);
     echo "{$token-&gt;surface}\t{$start}-{$end}\t", substr($text, $start, $end - $start), "\n";
 }
 </code></pre>
@@ -16640,7 +16659,7 @@ foreach ($tokens as $token) {
 本	18-21	本
 読む	24-30	読ん
 </code></pre>
-<p><code>correctOffset</code> gives the offset in the text before the filter: the offsets of the tokens are those of <code>$filtered-&gt;text</code>, where <code>㍿</code> has become <code>株式会社</code>. Correct them after the token filters, and, with several character filters, by the last one first.</p>
+<p><code>correctStartOffset</code> and <code>correctEndOffset</code> give the offsets in the text before the filter: the offsets of the tokens are those of <code>$filtered-&gt;text</code>, where <code>㍿</code> has become <code>株式会社</code>. Correct them after the token filters, and, with several character filters, by the last one first.</p>
 <p>The same objects go into a <code>TokenizerBuilder</code>, next to filters given by their names. The tokenizer applies them in that order and corrects the offsets, so it gives the tokens above, with the offsets of the original text:</p>
 <pre><code class="language-php">$tokenizer = (new Lindera\TokenizerBuilder())
     -&gt;setDictionary($dictionary)
@@ -17411,8 +17430,8 @@ tokens = stopTags.apply(tokens, dictionary);
 
 const original = new TextEncoder().encode(text);
 for (const token of tokens) {
-    const start = filtered.correctOffset(token.byteStart);
-    const end = filtered.correctOffset(token.byteEnd);
+    const start = filtered.correctStartOffset(token.byteStart);
+    const end = filtered.correctEndOffset(token.byteEnd);
     const range = new TextDecoder().decode(original.subarray(start, end));
     console.log(`${token.surface}\t${start}-${end}\t${range}`);
 }
@@ -17422,7 +17441,7 @@ for (const token of tokens) {
 本	18-21	本
 読む	24-30	読ん
 </code></pre>
-<p><code>correctOffset</code> gives the offset in the text before the filter: the offsets of the tokens are those of <code>filtered.text</code>, where <code>㍿</code> has become <code>株式会社</code>. Correct them after the token filters, and, with several character filters, by the last one first.</p>
+<p><code>correctStartOffset</code> and <code>correctEndOffset</code> give the offsets in the text before the filter: the offsets of the tokens are those of <code>filtered.text</code>, where <code>㍿</code> has become <code>株式会社</code>. Correct them after the token filters, and, with several character filters, by the last one first.</p>
 <p>The same objects go into a <code>TokenizerBuilder</code>, next to filters given by their names. The tokenizer applies them in that order and corrects the offsets, so it gives the tokens above, with the offsets of the original text:</p>
 <pre><code class="language-javascript">import { TokenizerBuilder } from '@your-scope/lindera-wasm-ipadic';
 
@@ -17448,22 +17467,24 @@ tokens = tokenizer.tokenize(text);
 <pre><code class="language-javascript">import { CharacterFilter } from 'lindera-wasm';
 
 const normalize = new CharacterFilter("unicode_normalize", { kind: "nfkc" });
-const { text, correctOffset } = normalize.apply("㍿の本");
+const { text, correctEndOffset } = normalize.apply("㍿の本");
 console.log(text);
 // 株式会社の本
-console.log(correctOffset(12));
+console.log(correctEndOffset(12));
 // 3
 </code></pre>
 <h2 id="filteredtext-7"><a class="header" href="#filteredtext-7">FilteredText</a></h2>
 <p>What a character filter made of a text. It is a plain object, as a <a href="lindera-wasm/tokenizer_api.html#token"><code>Token</code></a> is, so nothing of it stays on the Rust heap.</p>
 <div class="table-wrapper"><table><thead><tr><th>Property</th><th>Type</th><th>Description</th></tr></thead><tbody>
 <tr><td><code>text</code></td><td><code>string</code></td><td>The filtered text</td></tr>
-<tr><td><code>correctOffset</code></td><td><code>(offset: number) =&gt; number</code></td><td>Where an offset of the filtered text is in the text before the filter</td></tr>
+<tr><td><code>correctStartOffset</code></td><td><code>(offset: number) =&gt; number</code></td><td>Where the start of a token of the filtered text is in the text before the filter</td></tr>
+<tr><td><code>correctEndOffset</code></td><td><code>(offset: number) =&gt; number</code></td><td>Where the end of a token of the filtered text is in the text before the filter</td></tr>
 </tbody></table>
 </div>
-<p>Both offsets are in bytes of UTF-8, as <code>byteStart</code> and <code>byteEnd</code> of a <code>Token</code> are. An offset past the end is taken as the end; one that is not an integer of 0 or more throws an error string. <code>correctOffset</code> is a function that needs no <code>this</code>, so it can be taken out of the object, as above.</p>
-<p>In the example above, <code>株式会社</code> takes the bytes 0 to 12 of the filtered text and <code>㍿</code> the bytes 0 to 3 of the text before it, so the offset 12 is corrected to 3.</p>
-<p><code>JSON.stringify</code> keeps only <code>text</code>, and <code>structuredClone</code> throws, because <code>correctOffset</code> is a function. Correct the offsets of the tokens before they are sent to another thread.</p>
+<p>The offsets are in bytes of UTF-8, as <code>byteStart</code> and <code>byteEnd</code> of a <code>Token</code> are. An offset past the end is taken as the end; one that is not an integer of 0 or more throws an error string. The two functions need no <code>this</code>, so they can be taken out of the object, as above.</p>
+<p>In the example above, <code>株式会社</code> takes the bytes 0 to 12 of the filtered text and <code>㍿</code> the bytes 0 to 3 of the text before it, so the end 12 is corrected to 3.</p>
+<p>The two functions differ where the filter deleted characters: a token starts after these and ends before them. See <a href="lindera-wasm/../concepts/filters_in_each_language.html#the-start-and-the-end-of-a-token">The start and the end of a token</a>.</p>
+<p><code>JSON.stringify</code> keeps only <code>text</code>, and <code>structuredClone</code> throws, because the other two properties are functions. Correct the offsets of the tokens before they are sent to another thread.</p>
 <h2 id="tokenfilter-8"><a class="header" href="#tokenfilter-8">TokenFilter</a></h2>
 <p>A token filter on its own. Like a <code>CharacterFilter</code>, it does not change after it is made.</p>
 <h3 id="new-tokenfilterkind-args-1"><a class="header" href="#new-tokenfilterkind-args-1"><code>new TokenFilter(kind, args?)</code></a></h3>
@@ -23957,7 +23978,7 @@ CLI warning items.</li>
 <h2 id="the-arguments-compound-and-compound_number-with-v73"><a class="header" href="#the-arguments-compound-and-compound_number-with-v73">The arguments <code>compound</code> and <code>compound_number</code> with v7.3</a></h2>
 <p><code>japanese_dependency_pair</code> has two new arguments, <code>compound</code> and <code>compound_number</code> (<a href="https://github.com/lindera/lindera/issues/1595">#1595</a>; see <a href="./lindera-dependency/token_filter.html#compound-nouns">Compound nouns</a>). Without them, or with <code>none</code> and <code>keep</code>, it gives the pairs of v7.3. v7.3 does not refuse them: it ignores them, and gives the pairs of the head words. With <code>{"form": "word", "compound": "dependent"}</code>, 東西銀行の新宿支店が開業した。 gives <code>東西銀行&gt;支店</code> and <code>新宿支店&gt;開業</code> with v7.4, and <code>銀行&gt;支店</code> and <code>支店&gt;開業</code> with v7.3, without an error.</p>
 <div style="break-before: page; page-break-before: always;"></div><h1 id="migrating-from-v74-to-v75"><a class="header" href="#migrating-from-v74-to-v75">Migrating from v7.4 to v7.5</a></h1>
-<p>This guide lists what v7.5.0 changes for existing code and configurations. v7.5 adds character filters and token filters as objects to the bindings (<a href="https://github.com/lindera/lindera/issues/1699">#1699</a>): a filter can be made and applied on its own, and appended to a builder next to the filters given by their names. The filters given by their names work as before. Look first at <a href="migration_v7_4_to_v7_5.html#php"><code>fromFile()</code> of PHP</a>, which returns a new builder: code that is not changed runs on without an error, but without the settings of the file.</p>
+<p>This guide lists what v7.5.0 changes for existing code and configurations. v7.5 adds character filters and token filters as objects to the bindings (<a href="https://github.com/lindera/lindera/issues/1699">#1699</a>): a filter can be made and applied on its own, and appended to a builder next to the filters given by their names. The filters given by their names work as before, except that a token starts after the characters that a character filter deleted before it (see <a href="migration_v7_4_to_v7_5.html#deleted-characters">Deleted characters</a>). Look first at <a href="migration_v7_4_to_v7_5.html#php"><code>fromFile()</code> of PHP</a>, which returns a new builder: code that is not changed runs on without an error, but without the settings of the file.</p>
 <h2 id="overview-9"><a class="header" href="#overview-9">Overview</a></h2>
 <div class="table-wrapper"><table><thead><tr><th>Change</th><th>Affects</th><th>What you do</th></tr></thead><tbody>
 <tr><td><strong><code>Token.to_dict()</code> of Python has the key <code>position_length</code></strong></td><td>Python code that compares the whole dict, or that writes it where only the known keys are allowed</td><td>Expect the key, or remove it from the dict</td></tr>
@@ -23974,6 +23995,8 @@ CLI warning items.</li>
 <tr><td><strong><code>AppendCharacterFilter</code> and <code>AppendTokenFilter</code> of .NET also take the arguments as values</strong></td><td>F# code, and C# code that is compiled as C# 12 or older, that passes the literal <code>null</code> as the arguments</td><td>Leave the argument out</td></tr>
 <tr><td><strong>Methods of <code>TokenizerBuilder</code> of Java have more overloads</strong></td><td>Java and Kotlin code that refers to <code>setDictionary</code>, <code>setUserDictionary</code> or a method that appends a filter without a call (<code>builder::setDictionary</code>), where nothing else gives the type of the argument</td><td>Write a lambda with the type of its argument</td></tr>
 <tr><td><strong>A list of filters without a value takes the filters a program appends</strong></td><td>A program that reads a configuration file with <code>character_filters:</code> or <code>token_filters:</code> and nothing after it, and appends filters to that builder by name</td><td>Remove the calls that append the filters, if the tokens are to stay as they were</td></tr>
+<tr><td><strong>A token starts after the characters a character filter deleted before it</strong></td><td>Programs with a character filter that deletes characters (<code>regex</code>, <code>mapping</code>) that use the start of a token, for example to highlight it, or that keep it in a search index</td><td>Remove what the program does to leave these characters out, and build the index again. See <a href="migration_v7_4_to_v7_5.html#deleted-characters">Deleted characters</a></td></tr>
+<tr><td><strong><code>OffsetMapping::correct_offset</code> of Rust is deprecated</strong></td><td>Rust code that applies a character filter without a tokenizer and corrects offsets</td><td>Use <code>correct_start_offset</code> for the start of a token, and <code>correct_end_offset</code> for its end</td></tr>
 <tr><td><strong>SudachiDict is the release of 2026-10-15</strong></td><td>Programs that use SudachiDict and keep its tokens, for example in a search index</td><td>Build the index again. See <a href="migration_v7_4_to_v7_5.html#sudachidict">SudachiDict</a> for what changes</td></tr>
 </tbody></table>
 </div>
@@ -24096,6 +24119,14 @@ character_filters:
 token_filters:
 </code></pre>
 <p>v7.4 took it as a list without filters, but dropped the filters that a program appended to it by name, without an error. v7.5 runs them. This is the same for Rust and for the bindings that read a configuration file.</p>
+<h2 id="deleted-characters"><a class="header" href="#deleted-characters">Deleted characters</a></h2>
+<p>A character filter can delete characters: <code>regex</code> and <code>mapping</code> do so when they replace a text by an empty string. In v7.4, the range of the token after the deleted characters started before them, and so had them in it. In v7.5 it starts after them (<a href="https://github.com/lindera/lindera/issues/1722">#1722</a>). For <code>&lt;b&gt;東京&lt;/b&gt;都</code> and a <code>regex</code> filter that deletes the tags (IPADIC):</p>
+<div class="table-wrapper"><table><thead><tr><th>Token</th><th>v7.4</th><th>v7.5</th></tr></thead><tbody>
+<tr><td><code>東京</code></td><td>0 to 9: <code>&lt;b&gt;東京</code></td><td>3 to 9: <code>東京</code></td></tr>
+<tr><td><code>都</code></td><td>9 to 16: <code>&lt;/b&gt;都</code></td><td>13 to 16: <code>都</code></td></tr>
+</tbody></table>
+</div>
+<p>The numbers are <code>byte_start</code> and <code>byte_end</code>. The end of a token does not change, unless its range is empty, and neither do the starts of the other tokens. Characters that a filter deletes inside a token stay in its range, because a range is one piece: <code>東&lt;br&gt;京</code> is the range of <code>東京</code>.</p>
 <h2 id="sudachidict"><a class="header" href="#sudachidict">SudachiDict</a></h2>
 <p>SudachiDict is built from the release of 2026-10-15 (<a href="https://github.com/lindera/lindera/issues/1709">#1709</a>). v7.4 used the release of 2026-07-23. The new release adds words, removes words, and changes the part of speech, the reading, the normalized form, the context IDs or the cost of some words:</p>
 <div class="table-wrapper"><table><thead><tr><th>Input (SudachiDict)</th><th>v7.4</th><th>v7.5</th></tr></thead><tbody>
@@ -24109,6 +24140,17 @@ token_filters:
 <p>The details <code>dictionary_form_id</code>, <code>split_a</code>, <code>split_b</code> and <code>word_structure</code> hold row numbers of the lexicons, so they also change for words that are otherwise the same. So does the word ID of a token. Do not compare them with values from v7.4.</p>
 <p>A user dictionary built with the SudachiDict of v7.4 can be used with the new one. Check the detailed entries that copy the context IDs and the cost of a system entry to take its place (see <a href="./concepts/user_dictionary.html#tied-entries">Tied entries</a>). If the new release changed those values, the entry no longer ties with the system entry, and the system entry can be chosen without an error: the cost of <code>へそ天</code> was 18162 and is 10000. Copy the values from the new lexicons, and build the user dictionary again.</p>
 <h2 id="rust"><a class="header" href="#rust">Rust</a></h2>
+<p><code>OffsetMapping</code> has two methods to correct an offset. <code>correct_start_offset</code> is for the start of a token, and <code>correct_end_offset</code> for its end. The two differ where the filter deleted characters (see <a href="migration_v7_4_to_v7_5.html#deleted-characters">Deleted characters</a>). <code>correct_offset</code> gives what <code>correct_end_offset</code> gives, as in v7.4. It is deprecated, and will be removed in v8.0.0:</p>
+<pre><pre class="playground"><code class="language-rust"><span class="boring">#![allow(unused)]
+</span><span class="boring">fn main() {
+</span>// v7.4
+let start = mapping.correct_offset(token.byte_start, text.len());
+let end = mapping.correct_offset(token.byte_end, text.len());
+
+// v7.5
+let start = mapping.correct_start_offset(token.byte_start, text.len());
+let end = mapping.correct_end_offset(token.byte_end, text.len());
+<span class="boring">}</span></code></pre></pre>
 <p><code>lindera::dictionary</code> exports <code>LexType</code>, which <code>WordId::new</code> takes, so a program can make the word ID of an unknown word with the crate <code>lindera</code> alone.</p>
 <div style="break-before: page; page-break-before: always;"></div><h1 id="development-guide"><a class="header" href="#development-guide">Development Guide</a></h1>
 <p>This section provides information for developers who want to build, test, or contribute to Lindera.</p>
