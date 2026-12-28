@@ -312,7 +312,7 @@ token:  トートバッグ    名詞,一般,*,*,*,*,*,*,*
     JIEBA --&gt; SEGMENTER
     NEOLOGD --&gt; SEGMENTER
     SEGMENTER --&gt; ANALYSIS
-    CRF --&gt;|"console feature"| ANALYSIS
+    CRF --&gt;|"console feature"| SEGMENTER
     SEGMENTER --&gt; LIB
     ANALYSIS -.-&gt;|"analysis feature"| LIB
     LIB --&gt; CLI
@@ -331,7 +331,7 @@ token:  トートバッグ    名詞,一般,*,*,*,*,*,*,*
 </code></pre>
 <h2 id="crate-overview"><a class="header" href="#crate-overview">Crate Overview</a></h2>
 <div class="table-wrapper"><table><thead><tr><th>Crate</th><th>Type</th><th>Description</th></tr></thead><tbody>
-<tr><td><code>lindera-crf</code></td><td>Core</td><td>Pure Rust CRF (Conditional Random Field) implementation. Supports <code>no_std</code>. Uses <code>rkyv</code> for serialization. Its <code>console</code> feature, without the training, writes to the standard streams without panicking; <code>lindera-analysis</code> and <code>lindera-cli</code> use it for their own messages.</td></tr>
+<tr><td><code>lindera-crf</code></td><td>Core</td><td>Pure Rust CRF (Conditional Random Field) implementation. Supports <code>no_std</code>. Uses <code>rkyv</code> for serialization. Its <code>console</code> feature, without the training, writes to the standard streams without panicking; <code>lindera-segmenter</code> and <code>lindera-cli</code> use it for their own messages.</td></tr>
 <tr><td><code>lindera-dictionary</code></td><td>Core</td><td>Dictionary base library. Provides dictionary loading and building.</td></tr>
 <tr><td><code>lindera-trainer</code></td><td>Core</td><td>CRF-based dictionary training pipeline. Builds on <code>lindera-crf</code> and <code>lindera-dictionary</code>; consumed directly or via the <code>lindera</code> facade's <code>train</code> feature.</td></tr>
 <tr><td><code>lindera-segmenter</code></td><td>Core</td><td>Pure morphological segmenter (the <code>lindera</code> crate of v6 and earlier). Integrates the dictionary crates and provides the <code>Segmenter</code> API.</td></tr>
@@ -2029,12 +2029,37 @@ fn main() -&gt; LinderaResult&lt;()&gt; {
 </tbody></table>
 </div>
 <p><code>from_config</code> does not read the environment, while a new builder (<code>TokenizerBuilder::new()</code>) reads the file that <code>LINDERA_CONFIG_FILE</code> names. A library that makes a tokenizer for itself, such as a plugin of a search engine, should start from an empty configuration and set what it needs: its tokens are then the same in every environment.</p>
-<p>The configuration and its <code>segmenter</code> must be mappings, or <code>from_config</code> fails, and so does <code>from_file</code> for a file. Building the tokenizer reports a dictionary, a mode or a filter that is invalid. These mistakes are not reported, in a file as in code, and the setting is ignored:</p>
+<p>The configuration and its <code>segmenter</code> must be mappings, or <code>from_config</code> fails, and so does <code>from_file</code> for a file. Building the tokenizer reports a dictionary, a mode or a filter that is invalid.</p>
+<h2 id="mistakes-in-a-configuration"><a class="header" href="#mistakes-in-a-configuration">Mistakes in a Configuration</a></h2>
+<p>Lindera warns about these mistakes, in a file as in code, and ignores the setting. In v8.0.0 they will be errors:</p>
 <ul>
-<li>A key that Lindera does not know</li>
-<li><code>character_filters</code> or <code>token_filters</code> that is not a list, and a filter without <code>kind</code></li>
-<li><code>user_dictionary</code>, <code>keep_whitespace</code>, <code>use_mmap</code>, <code>max_grouping_len</code> or <code>unknown_word_ladder</code> with a value of another type than the table above says, such as the text <code>"true"</code> for <code>true</code>, and a negative <code>max_grouping_len</code></li>
+<li>A key that Lindera does not know, also in the <code>args</code> of a filter and in <code>space_penalty</code></li>
+<li>A value of another type than the tables of this page and of <a href="lindera-analysis/./filters.html">Filters</a> say, such as the text <code>"true"</code> for <code>true</code>, or a negative <code>max_grouping_len</code>. Some settings, such as <code>skip_whitespace</code>, already fail for one</li>
+<li><code>character_filters</code> or <code>token_filters</code> that is not a list, a filter without <code>kind</code>, and <code>args</code> that is not a mapping</li>
+<li>A value in the <code>mapping</code> of the filters <code>mapping</code> that is not a string, such as <code>1</code> without quotes. To delete a text, write an empty string (<code>""</code>), not <code>null</code></li>
 </ul>
+<p>Elsewhere there is no warning for a setting without a value, which is <code>null</code> in YAML. For most settings it is the same as leaving the key out. A few, such as <code>mode</code>, fail for it, and for <code>tags</code> of <a href="lindera-analysis/./filters.html#korean_number"><code>korean_number</code></a> it stands for every token.</p>
+<p>For example, this configuration has three mistakes:</p>
+<pre><code class="language-yaml">segmenter:
+  mode: "normal"
+  dictionary: "embedded://ipadic"
+  keep_whitespace: "true"
+
+token_filter:
+  - kind: "lowercase"
+
+token_filters:
+  - kind: "length"
+    args:
+      minimum: 2
+</code></pre>
+<p>The warnings name them:</p>
+<pre><code class="language-text">Warning: unknown key `token_filter` in the tokenizer configuration, which takes `segmenter`, `character_filters` and `token_filters`; it is ignored, and will be an error in v8.0.0
+Warning: `keep_whitespace` of `segmenter` must be a boolean, got "true"; it is ignored, and will be an error in v8.0.0
+Warning: unknown argument `minimum` of the token filter `length`, which takes `min` and `max`; it is ignored, and will be an error in v8.0.0
+</code></pre>
+<p>The arguments of a filter are checked in the same way when it is appended to a builder by its name, when it is made on its own, and in the options <code>--character-filter</code> and <code>--token-filter</code> of the CLI.</p>
+<p>The same warning is written once per process, however many tokenizers are made, and no more than 100 different ones are. Warnings go to standard error, in WebAssembly to <code>console.warn</code>, and on Android to the log (logcat) with the tag <code>lindera</code>.</p>
 <div style="break-before: page; page-break-before: always;"></div><h1 id="filters-1"><a class="header" href="#filters-1">Filters</a></h1>
 <p>Character filters and token filters are the two pre/post-processing stages of the <code>lindera-analysis</code> <code>Tokenizer</code> pipeline.</p>
 <ul>
@@ -5369,6 +5394,7 @@ After building with an <code>embed-*</code> feature flag, use the <code>embedded
 [WARN  lindera_segmenter::segmenter] no sentence delimiter (\n, \t, 。, 、) found within 32768 bytes from offset 0; forcing a sentence boundary to bound lattice size (see https://github.com/lindera/lindera/issues/871)
 </code></pre>
 <p>The <code>RUST_LOG</code> environment variable selects the messages, for example <code>RUST_LOG=error</code> for errors only, and <code>RUST_LOG_STYLE=never</code> turns their colors off; see <a href="lindera-cli/../getting_started/environment_variables.html#rust_log">RUST_LOG</a>.</p>
+<p>The warnings that start with <code>Warning:</code>, such as those about <a href="lindera-cli/../lindera-analysis/configuration.html#mistakes-in-a-configuration">mistakes in a configuration</a> and in the arguments of a filter, are written whatever <code>RUST_LOG</code> says.</p>
 <h2 id="errors"><a class="header" href="#errors">Errors</a></h2>
 <p>A command that fails writes the error to standard error and ends with exit code 1. The first line is <code>Error: LinderaError { kind: &lt;kind&gt;, source: &lt;message&gt; }</code>, with the kind of the error and its message, which holds the messages of the errors under it. For example, for a dictionary path that does not exist:</p>
 <pre><code class="language-shell">% echo 東京 | lindera tokenize --dict /no/such/dictionary
@@ -6905,7 +6931,7 @@ LinderaStatus lindera_tokenizer_builder_from_config(const uint8_t *config_json,
 void lindera_tokenizer_builder_free(LinderaTokenizerBuilder *builder);
 </code></pre>
 <p><code>lindera_tokenizer_builder_new</code> makes a builder with the default settings, or with those of the file that the environment variable <a href="lindera-c/../getting_started/environment_variables.html#lindera_config_file"><code>LINDERA_CONFIG_FILE</code></a> names, and <code>lindera_tokenizer_builder_from_file</code> one from a YAML configuration file.</p>
-<p><code>lindera_tokenizer_builder_from_config</code> makes a builder from a configuration, without reading the environment. <code>config_json</code> is a JSON object with what a <a href="lindera-c/../lindera-analysis/configuration.html">configuration file</a> holds, such as <code>{"segmenter":{"dictionary":"embedded://ipadic"},"token_filters":[{"kind":"lowercase"}]}</code>; an empty text and <code>{}</code> are a builder without settings. A library should use it rather than <code>lindera_tokenizer_builder_new</code>, so that its tokens do not depend on the environment. A text, or a <code>segmenter</code> in it, that is not a JSON object is <code>LINDERA_STATUS_INVALID_ARGUMENT</code>; building the tokenizer reports a dictionary, a mode or a filter that is invalid. See <a href="lindera-c/../lindera-analysis/configuration.html#configuration-in-code">Configuration in Code</a>, also for the mistakes that are not reported.</p>
+<p><code>lindera_tokenizer_builder_from_config</code> makes a builder from a configuration, without reading the environment. <code>config_json</code> is a JSON object with what a <a href="lindera-c/../lindera-analysis/configuration.html">configuration file</a> holds, such as <code>{"segmenter":{"dictionary":"embedded://ipadic"},"token_filters":[{"kind":"lowercase"}]}</code>; an empty text and <code>{}</code> are a builder without settings. A library should use it rather than <code>lindera_tokenizer_builder_new</code>, so that its tokens do not depend on the environment. A text, or a <code>segmenter</code> in it, that is not a JSON object is <code>LINDERA_STATUS_INVALID_ARGUMENT</code>; building the tokenizer reports a dictionary, a mode or a filter that is invalid. Other mistakes, such as a key that is misspelled, are warnings on standard error. See <a href="lindera-c/../lindera-analysis/configuration.html#configuration-in-code">Configuration in Code</a> and <a href="lindera-c/../lindera-analysis/configuration.html#mistakes-in-a-configuration">Mistakes in a Configuration</a>.</p>
 <h3 id="settings"><a class="header" href="#settings">Settings</a></h3>
 <p>Each of these functions returns a <code>LinderaStatus</code> and takes <code>LinderaError **error</code> as its last argument.</p>
 <div class="table-wrapper"><table><thead><tr><th>Function</th><th>Arguments</th><th>What it sets</th></tr></thead><tbody>
@@ -8977,7 +9003,7 @@ tokenizer, err := lindera.NewTokenizerBuilder().
 	"token_filters": []any{map[string]any{"kind": "lowercase"}},
 })
 </code></pre>
-<p>A configuration, or a <code>segmenter</code> in it, that is not a JSON object is an error of the kind <code>KindInvalidArgument</code>. <code>Build</code> reports a dictionary, a mode or a filter that is invalid. See <a href="lindera-go/../lindera-analysis/configuration.html#configuration-in-code">Configuration in Code</a>, also for the mistakes that are not reported.</p>
+<p>A configuration, or a <code>segmenter</code> in it, that is not a JSON object is an error of the kind <code>KindInvalidArgument</code>. <code>Build</code> reports a dictionary, a mode or a filter that is invalid. Other mistakes, such as a key that is misspelled, are warnings on standard error. See <a href="lindera-go/../lindera-analysis/configuration.html#configuration-in-code">Configuration in Code</a> and <a href="lindera-go/../lindera-analysis/configuration.html#mistakes-in-a-configuration">Mistakes in a Configuration</a>.</p>
 <h3 id="settings-1"><a class="header" href="#settings-1">Settings</a></h3>
 <p>Each of these methods returns the builder, so that the calls can be chained. None returns an error: the builder keeps the first one, does nothing after it, and <code>Build</code> returns it.</p>
 <div class="table-wrapper"><table><thead><tr><th>Method</th><th>What it sets</th></tr></thead><tbody>
@@ -10153,7 +10179,7 @@ False
     ["token_filters"] = new[] { new Dictionary&lt;string, object?&gt; { ["kind"] = "lowercase" } },
 });
 </code></pre>
-<p>A configuration, or a <code>segmenter</code> in it, that is not an object throws a <code>LinderaException</code>. <code>Build</code> reports a dictionary, a mode or a filter that is invalid. See <a href="lindera-dotnet/../lindera-analysis/configuration.html#configuration-in-code">Configuration in Code</a>, also for the mistakes that are not reported.</p>
+<p>A configuration, or a <code>segmenter</code> in it, that is not an object throws a <code>LinderaException</code>. <code>Build</code> reports a dictionary, a mode or a filter that is invalid. Other mistakes, such as a key that is misspelled, are warnings on standard error. See <a href="lindera-dotnet/../lindera-analysis/configuration.html#configuration-in-code">Configuration in Code</a> and <a href="lindera-dotnet/../lindera-analysis/configuration.html#mistakes-in-a-configuration">Mistakes in a Configuration</a>.</p>
 <h3 id="settings-2"><a class="header" href="#settings-2">Settings</a></h3>
 <p>The setters return the builder, so that they follow each other, and throw at once when the library refuses a value.</p>
 <div class="table-wrapper"><table><thead><tr><th>Method</th><th>What it sets</th></tr></thead><tbody>
@@ -11113,7 +11139,7 @@ for (Token t : tokenizer.tokenize(text)) {
     "segmenter", Map.of("mode", "normal", "dictionary", "embedded://ipadic"),
     "token_filters", List.of(Map.of("kind", "lowercase"))));
 </code></pre>
-<p><code>TokenizerBuilder.fromConfig(String)</code> takes the same as a JSON object. A configuration, or a <code>segmenter</code> in it, that is not an object throws a <code>LinderaException</code>. <code>build()</code> reports a dictionary, a mode or a filter that is invalid. See <a href="lindera-java/../lindera-analysis/configuration.html#configuration-in-code">Configuration in Code</a>, also for the mistakes that are not reported.</p>
+<p><code>TokenizerBuilder.fromConfig(String)</code> takes the same as a JSON object. A configuration, or a <code>segmenter</code> in it, that is not an object throws a <code>LinderaException</code>. <code>build()</code> reports a dictionary, a mode or a filter that is invalid. Other mistakes, such as a key that is misspelled, are warnings on standard error, or in the log (logcat) on Android. See <a href="lindera-java/../lindera-analysis/configuration.html#configuration-in-code">Configuration in Code</a> and <a href="lindera-java/../lindera-analysis/configuration.html#mistakes-in-a-configuration">Mistakes in a Configuration</a>.</p>
 <h3 id="settings-3"><a class="header" href="#settings-3">Settings</a></h3>
 <p>Each setter returns the builder:</p>
 <div class="table-wrapper"><table><thead><tr><th>Setter</th><th>What it sets</th></tr></thead><tbody>
@@ -11838,6 +11864,7 @@ Dictionary.load(directory.path).use { dictionary -&gt;
 <p>With this tokenizer, the surfaces of <code>Ｌｉｎｄｅｒａを読んだ</code> are <code>lindera</code>, <code>を</code>, <code>読む</code> and <code>だ</code>.</p>
 <h2 id="in-an-app"><a class="header" href="#in-an-app">In an app</a></h2>
 <p>Copying a dictionary takes a while, and tokenizing a long text too: do both off the main thread. Make a tokenizer once, and keep it as long as the app needs it; <code>close()</code> frees it.</p>
+<p>The warnings of Lindera, for example about a <a href="lindera-android/../lindera-analysis/configuration.html#mistakes-in-a-configuration">mistake in a configuration</a>, are in the log with the tag <code>lindera</code>: <code>adb logcat -s lindera</code> shows them.</p>
 <p><a href="https://github.com/lindera/lindera/tree/main/lindera-android/example"><code>lindera-android/example</code></a> is an app, with Jetpack Compose, that shows the tokens of what one types. Its view model loads the dictionary, which it <a href="lindera-android/./dictionaries.html#from-a-release">downloads from a release</a> the first time, and tokenizes the text whenever it changes:</p>
 <pre><code class="language-kotlin">// Loading a dictionary and tokenizing a long text take a while: not on the main thread.
 viewModelScope.launch(Dispatchers.IO) {
@@ -12105,7 +12132,7 @@ for a complete example covering <code>segmenter</code>, <code>character_filters<
 <pre><code class="language-python">builder = TokenizerBuilder.from_file("lindera.yml")
 </code></pre>
 <h4 id="tokenizerbuilderfrom_configconfig"><a class="header" href="#tokenizerbuilderfrom_configconfig"><code>TokenizerBuilder.from_config(config)</code></a></h4>
-<p>Creates a new builder from a dict with what a <a href="lindera-python/../lindera-analysis/configuration.html">configuration file</a> holds, without reading the environment. Each key can be left out: <code>{}</code> is a builder without settings. A value that is not a dict raises <code>TypeError</code>, and a <code>segmenter</code> that is not one <code>ValueError</code>. <code>build()</code> reports a dictionary, a mode or a filter that is invalid. See <a href="lindera-python/../lindera-analysis/configuration.html#configuration-in-code">Configuration in Code</a>, also for the mistakes that are not reported.</p>
+<p>Creates a new builder from a dict with what a <a href="lindera-python/../lindera-analysis/configuration.html">configuration file</a> holds, without reading the environment. Each key can be left out: <code>{}</code> is a builder without settings. A value that is not a dict raises <code>TypeError</code>, and a <code>segmenter</code> that is not one <code>ValueError</code>. <code>build()</code> reports a dictionary, a mode or a filter that is invalid. Other mistakes, such as a key that is misspelled, are warnings on standard error. See <a href="lindera-python/../lindera-analysis/configuration.html#configuration-in-code">Configuration in Code</a> and <a href="lindera-python/../lindera-analysis/configuration.html#mistakes-in-a-configuration">Mistakes in a Configuration</a>.</p>
 <pre><code class="language-python">builder = TokenizerBuilder.from_config({
     "segmenter": {"mode": "normal", "dictionary": "embedded://ipadic"},
     "token_filters": [{"kind": "lowercase"}],
@@ -13364,7 +13391,7 @@ const builder = new TokenizerBuilder();
 </code></pre>
 <p>See <a href="https://github.com/lindera/lindera/blob/main/lindera-nodejs/resources/lindera.yml"><code>lindera-nodejs/resources/lindera.yml</code></a> for a complete example configuration file, including dictionary, character filter, and token filter settings.</p>
 <h4 id="tokenizerbuilderfromconfigconfig"><a class="header" href="#tokenizerbuilderfromconfigconfig"><code>TokenizerBuilder.fromConfig(config)</code></a></h4>
-<p>Creates a new builder from an object with what a <a href="lindera-nodejs/../lindera-analysis/configuration.html">configuration file</a> holds, without reading the environment. Each key can be left out: <code>{}</code> is a builder without settings. A <code>config</code> or a <code>segmenter</code> that is not an object throws. <code>build()</code> reports a dictionary, a mode or a filter that is invalid. See <a href="lindera-nodejs/../lindera-analysis/configuration.html#configuration-in-code">Configuration in Code</a>, also for the mistakes that are not reported.</p>
+<p>Creates a new builder from an object with what a <a href="lindera-nodejs/../lindera-analysis/configuration.html">configuration file</a> holds, without reading the environment. Each key can be left out: <code>{}</code> is a builder without settings. A <code>config</code> or a <code>segmenter</code> that is not an object throws. <code>build()</code> reports a dictionary, a mode or a filter that is invalid. Other mistakes, such as a key that is misspelled, are warnings on standard error. See <a href="lindera-nodejs/../lindera-analysis/configuration.html#configuration-in-code">Configuration in Code</a> and <a href="lindera-nodejs/../lindera-analysis/configuration.html#mistakes-in-a-configuration">Mistakes in a Configuration</a>.</p>
 <pre><code class="language-javascript">const builder = TokenizerBuilder.fromConfig({
   segmenter: { mode: "normal", dictionary: "embedded://ipadic" },
   token_filters: [{ kind: "lowercase" }],
@@ -14600,7 +14627,7 @@ method, not chained off an existing instance.</p>
 <pre><code class="language-ruby">builder = Lindera::TokenizerBuilder.from_file('config.json')
 </code></pre>
 <h4 id="linderatokenizerbuilderfrom_configconfig"><a class="header" href="#linderatokenizerbuilderfrom_configconfig"><code>Lindera::TokenizerBuilder.from_config(config)</code></a></h4>
-<p>Creates a new builder from a Hash with what a <a href="lindera-ruby/../lindera-analysis/configuration.html">configuration file</a> holds, without reading the environment. Each key can be left out: <code>{}</code> is a builder without settings. A value that is not a Hash raises <code>TypeError</code>, and a <code>segmenter</code> that is not one <code>RuntimeError</code>. The keys and the values are Strings: a Symbol in the Hash raises <code>TypeError</code>, as in the arguments of a filter. <code>build()</code> reports a dictionary, a mode or a filter that is invalid. See <a href="lindera-ruby/../lindera-analysis/configuration.html#configuration-in-code">Configuration in Code</a>, also for the mistakes that are not reported.</p>
+<p>Creates a new builder from a Hash with what a <a href="lindera-ruby/../lindera-analysis/configuration.html">configuration file</a> holds, without reading the environment. Each key can be left out: <code>{}</code> is a builder without settings. A value that is not a Hash raises <code>TypeError</code>, and a <code>segmenter</code> that is not one <code>RuntimeError</code>. The keys and the values are Strings: a Symbol in the Hash raises <code>TypeError</code>, as in the arguments of a filter. <code>build()</code> reports a dictionary, a mode or a filter that is invalid. Other mistakes, such as a key that is misspelled, are warnings on standard error. See <a href="lindera-ruby/../lindera-analysis/configuration.html#configuration-in-code">Configuration in Code</a> and <a href="lindera-ruby/../lindera-analysis/configuration.html#mistakes-in-a-configuration">Mistakes in a Configuration</a>.</p>
 <pre><code class="language-ruby">builder = Lindera::TokenizerBuilder.from_config({
   'segmenter' =&gt; { 'mode' =&gt; 'normal', 'dictionary' =&gt; 'embedded://ipadic' },
   'token_filters' =&gt; [{ 'kind' =&gt; 'lowercase' }]
@@ -15856,7 +15883,7 @@ $builder = new Lindera\TokenizerBuilder();
 $builder = Lindera\TokenizerBuilder::fromFile('config.json');
 </code></pre>
 <h4 id="linderatokenizerbuilderfromconfigconfig"><a class="header" href="#linderatokenizerbuilderfromconfigconfig"><code>Lindera\TokenizerBuilder::fromConfig($config)</code></a></h4>
-<p>Creates a new builder from an associative array with what a <a href="lindera-php/../lindera-analysis/configuration.html">configuration file</a> holds, without reading the environment. Each key can be left out: <code>[]</code> is a builder without settings. A value that is not an array throws a <code>TypeError</code>, and a list, or a <code>segmenter</code> that is not an associative array, a <code>ValueError</code>. The keys of the arrays <code>character_filters</code> and <code>token_filters</code> can have gaps, as after <code>array_filter</code>. <code>build()</code> reports a dictionary, a mode or a filter that is invalid. See <a href="lindera-php/../lindera-analysis/configuration.html#configuration-in-code">Configuration in Code</a>, also for the mistakes that are not reported.</p>
+<p>Creates a new builder from an associative array with what a <a href="lindera-php/../lindera-analysis/configuration.html">configuration file</a> holds, without reading the environment. Each key can be left out: <code>[]</code> is a builder without settings. A value that is not an array throws a <code>TypeError</code>, and a list, or a <code>segmenter</code> that is not an associative array, a <code>ValueError</code>. The keys of the arrays <code>character_filters</code> and <code>token_filters</code> can have gaps, as after <code>array_filter</code>. <code>build()</code> reports a dictionary, a mode or a filter that is invalid. Other mistakes, such as a key that is misspelled, are warnings on standard error. See <a href="lindera-php/../lindera-analysis/configuration.html#configuration-in-code">Configuration in Code</a> and <a href="lindera-php/../lindera-analysis/configuration.html#mistakes-in-a-configuration">Mistakes in a Configuration</a>.</p>
 <pre><code class="language-php">&lt;?php
 
 $builder = Lindera\TokenizerBuilder::fromConfig([
@@ -17230,7 +17257,7 @@ results.forEach((result, rank) =&gt; {
   token_filters: [{ kind: "lowercase" }],
 });
 </code></pre>
-<p>A <code>config</code> or a <code>segmenter</code> that is not an object throws. <code>build()</code> reports a dictionary, a mode or a filter that is invalid. See <a href="lindera-wasm/../lindera-analysis/configuration.html#configuration-in-code">Configuration in Code</a>, also for the mistakes that are not reported.</p>
+<p>A <code>config</code> or a <code>segmenter</code> that is not an object throws. <code>build()</code> reports a dictionary, a mode or a filter that is invalid. Other mistakes, such as a key that is misspelled, are warnings on the console (<code>console.warn</code>). See <a href="lindera-wasm/../lindera-analysis/configuration.html#configuration-in-code">Configuration in Code</a> and <a href="lindera-wasm/../lindera-analysis/configuration.html#mistakes-in-a-configuration">Mistakes in a Configuration</a>.</p>
 <p>What is bytes or an object in WebAssembly is set on the builder afterwards: a loaded dictionary with <code>setDictionary()</code>, a user dictionary with <code>setUserDictionary()</code>, and the filter <code>japanese_dependency</code> with the bytes of its model with <code>appendTokenFilter()</code>. A filter that is appended runs after those of the configuration.</p>
 <h3 id="methods-1"><a class="header" href="#methods-1">Methods</a></h3>
 <p>Every setter returns a builder handle that shares the same configuration, so
@@ -24114,6 +24141,7 @@ CLI warning items.</li>
 <tr><td><strong><code>AppendCharacterFilter</code> and <code>AppendTokenFilter</code> of .NET also take the arguments as values</strong></td><td>F# code, and C# code that is compiled as C# 12 or older, that passes the literal <code>null</code> as the arguments</td><td>Leave the argument out</td></tr>
 <tr><td><strong>Methods of <code>TokenizerBuilder</code> of Java have more overloads</strong></td><td>Java and Kotlin code that refers to <code>setDictionary</code>, <code>setUserDictionary</code> or a method that appends a filter without a call (<code>builder::setDictionary</code>), where nothing else gives the type of the argument</td><td>Write a lambda with the type of its argument</td></tr>
 <tr><td><strong>A list of filters without a value takes the filters a program appends</strong></td><td>A program that reads a configuration file with <code>character_filters:</code> or <code>token_filters:</code> and nothing after it, and appends filters to that builder by name</td><td>Remove the calls that append the filters, if the tokens are to stay as they were</td></tr>
+<tr><td><strong>Mistakes in a configuration are warnings</strong> (<a href="https://github.com/lindera/lindera/issues/1728">#1728</a>)</td><td>Programs whose configuration, or arguments of a filter, have a key that Lindera does not know or a value of the wrong type, which v7.4 ignored without a word</td><td>Correct what the warning names, before it is an error in v8.0.0. See <a href="migration_v7_4_to_v7_5.html#mistakes-in-a-configuration">Mistakes in a configuration</a></td></tr>
 <tr><td><strong>A token starts after the characters a character filter deleted before it</strong></td><td>Programs with a character filter that deletes characters (<code>regex</code>, <code>mapping</code>) that use the start of a token, for example to highlight it, or that keep it in a search index</td><td>Remove what the program does to leave these characters out, and build the index again. See <a href="migration_v7_4_to_v7_5.html#deleted-characters">Deleted characters</a></td></tr>
 <tr><td><strong>The token filters <code>lowercase</code> and <code>uppercase</code> change titlecase letters</strong> (<a href="https://github.com/lindera/lindera/issues/1723">#1723</a>)</td><td>Programs that use one of them on text with these letters, which hold an uppercase and a lowercase letter in one character (<code>ǅ</code>, <code>ǈ</code>, <code>ǋ</code>, <code>ǲ</code>, and Greek ones such as <code>ᾈ</code>), and keep the tokens in a search index: <code>lowercase</code> left <code>ǅungla</code> as it was, and gives <code>ǆungla</code> now</td><td>Build the index again</td></tr>
 <tr><td><strong><code>OffsetMapping::correct_offset</code> of Rust is deprecated</strong></td><td>Rust code that applies a character filter without a tokenizer and corrects offsets</td><td>Use <code>correct_start_offset</code> for the start of a token, and <code>correct_end_offset</code> for its end</td></tr>
@@ -24242,6 +24270,12 @@ character_filters:
 token_filters:
 </code></pre>
 <p>v7.4 took it as a list without filters, but dropped the filters that a program appended to it by name, without an error. v7.5 runs them. This is the same for Rust and for the bindings that read a configuration file.</p>
+<h2 id="mistakes-in-a-configuration-1"><a class="header" href="#mistakes-in-a-configuration-1">Mistakes in a configuration</a></h2>
+<p>v7.4 ignored a key that it did not know, and for many settings a value of the wrong type, without a word. v7.5 ignores them too, so the tokens are the same, but warns about each, in a configuration file, in <code>from_config</code> and in the arguments of a filter (<a href="https://github.com/lindera/lindera/issues/1728">#1728</a>). For example, for <code>token_filter</code> instead of <code>token_filters</code>:</p>
+<pre><code class="language-text">Warning: unknown key `token_filter` in the tokenizer configuration, which takes `segmenter`, `character_filters` and `token_filters`; it is ignored, and will be an error in v8.0.0
+</code></pre>
+<p>Correct or remove what a warning names before v8.0.0, where it will be an error. A setting that was misspelled takes effect once it is corrected, so the tokens can change. A configuration from before v1.0.0 can have <code>kind</code> in the <code>args</code> of <code>japanese_compound_word</code>, which has had no effect since: remove it.</p>
+<p><a href="./lindera-analysis/configuration.html#mistakes-in-a-configuration">Mistakes in a Configuration</a> lists the mistakes, and says where the warnings go.</p>
 <h2 id="deleted-characters"><a class="header" href="#deleted-characters">Deleted characters</a></h2>
 <p>A character filter can delete characters: <code>regex</code> and <code>mapping</code> do so when they replace a text by an empty string. In v7.4, the range of the token after the deleted characters started before them, and so had them in it. In v7.5 it starts after them (<a href="https://github.com/lindera/lindera/issues/1722">#1722</a>). For <code>&lt;b&gt;東京&lt;/b&gt;都</code> and a <code>regex</code> filter that deletes the tags (IPADIC):</p>
 <div class="table-wrapper"><table><thead><tr><th>Token</th><th>v7.4</th><th>v7.5</th></tr></thead><tbody>
@@ -24458,7 +24492,7 @@ lindera = { version = "7", features = ["embed-ipadic", "embed-ko-dic"] }
 <h3 id="notes"><a class="header" href="#notes">Notes</a></h3>
 <ul>
 <li>Embedding dictionaries increases binary size significantly. Only embed dictionaries you actually need.</li>
-<li>The <code>train</code> feature adds a dependency on <code>lindera-trainer</code> and on the training part of <code>lindera-crf</code> (L-BFGS through <code>argmin</code>), and increases compile time. It is not needed for tokenization-only use cases. Without it, <code>lindera-analysis</code> (the <code>analysis</code> feature) still depends on <code>lindera-crf</code>, with only its <code>console</code> feature, to write its warnings without panicking on a full or closed standard error.</li>
+<li>The <code>train</code> feature adds a dependency on <code>lindera-trainer</code> and on the training part of <code>lindera-crf</code> (L-BFGS through <code>argmin</code>), and increases compile time. It is not needed for tokenization-only use cases. Without it, <code>lindera-segmenter</code> still depends on <code>lindera-crf</code>, with only its <code>console</code> feature, to write warnings without panicking on a full or closed standard error.</li>
 <li>The <code>mmap</code> feature enables memory-mapped dictionary loading for filesystem-based dictionaries, requested via <code>--mmap</code> (CLI) or the <code>use_mmap</code> segmenter config key. Every large component stays lazily paged and costs no anonymous memory: the word-list files (<code>dict.vals</code>/<code>dict.wordsidx</code>/<code>dict.words</code>), the connection-cost matrix (<code>matrix.mtx</code>), and the prefix-dictionary trie (<code>dict.trie</code>), which is walked in place over its serialized bytes. Nothing is fully materialized at load. It has no effect on embedded dictionaries, whose data is read in place from the binary regardless.</li>
 </ul>
 <div style="break-before: page; page-break-before: always;"></div><h1 id="project-structure"><a class="header" href="#project-structure">Project Structure</a></h1>

@@ -211,7 +211,7 @@
     "segmenter", Map.of("mode", "normal", "dictionary", "embedded://ipadic"),
     "token_filters", List.of(Map.of("kind", "lowercase"))));
 </code></pre>
-<p><code>TokenizerBuilder.fromConfig(String)</code> takes the same as a JSON object. A configuration, or a <code>segmenter</code> in it, that is not an object throws a <code>LinderaException</code>. <code>build()</code> reports a dictionary, a mode or a filter that is invalid. See <a href="../lindera-analysis/configuration.html#configuration-in-code">Configuration in Code</a>, also for the mistakes that are not reported.</p>
+<p><code>TokenizerBuilder.fromConfig(String)</code> takes the same as a JSON object. A configuration, or a <code>segmenter</code> in it, that is not an object throws a <code>LinderaException</code>. <code>build()</code> reports a dictionary, a mode or a filter that is invalid. Other mistakes, such as a key that is misspelled, are warnings on standard error, or in the log (logcat) on Android. See <a href="../lindera-analysis/configuration.html#configuration-in-code">Configuration in Code</a> and <a href="../lindera-analysis/configuration.html#mistakes-in-a-configuration">Mistakes in a Configuration</a>.</p>
 <h3 id="settings"><a class="header" href="#settings">Settings</a></h3>
 <p>Each setter returns the builder:</p>
 <div class="table-wrapper"><table><thead><tr><th>Setter</th><th>What it sets</th></tr></thead><tbody>

@@ -246,7 +246,7 @@ False
     ["token_filters"] = new[] { new Dictionary&lt;string, object?&gt; { ["kind"] = "lowercase" } },
 });
 </code></pre>
-<p>A configuration, or a <code>segmenter</code> in it, that is not an object throws a <code>LinderaException</code>. <code>Build</code> reports a dictionary, a mode or a filter that is invalid. See <a href="../lindera-analysis/configuration.html#configuration-in-code">Configuration in Code</a>, also for the mistakes that are not reported.</p>
+<p>A configuration, or a <code>segmenter</code> in it, that is not an object throws a <code>LinderaException</code>. <code>Build</code> reports a dictionary, a mode or a filter that is invalid. Other mistakes, such as a key that is misspelled, are warnings on standard error. See <a href="../lindera-analysis/configuration.html#configuration-in-code">Configuration in Code</a> and <a href="../lindera-analysis/configuration.html#mistakes-in-a-configuration">Mistakes in a Configuration</a>.</p>
 <h3 id="settings"><a class="header" href="#settings">Settings</a></h3>
 <p>The setters return the builder, so that they follow each other, and throw at once when the library refuses a value.</p>
 <div class="table-wrapper"><table><thead><tr><th>Method</th><th>What it sets</th></tr></thead><tbody>

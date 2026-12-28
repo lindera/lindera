@@ -312,7 +312,7 @@ token:  トートバッグ    名詞,一般,*,*,*,*,*,*,*
     JIEBA --&gt; SEGMENTER
     NEOLOGD --&gt; SEGMENTER
     SEGMENTER --&gt; ANALYSIS
-    CRF --&gt;|"console feature"| ANALYSIS
+    CRF --&gt;|"console feature"| SEGMENTER
     SEGMENTER --&gt; LIB
     ANALYSIS -.-&gt;|"analysis feature"| LIB
     LIB --&gt; CLI
@@ -331,7 +331,7 @@ token:  トートバッグ    名詞,一般,*,*,*,*,*,*,*
 </code></pre>
 <h2 id="クレート一覧"><a class="header" href="#クレート一覧">クレート一覧</a></h2>
 <div class="table-wrapper"><table><thead><tr><th>クレート</th><th>種類</th><th>説明</th></tr></thead><tbody>
-<tr><td><code>lindera-crf</code></td><td>コア</td><td>Pure RustによるCRF（条件付き確率場）実装。<code>no_std</code>サポート。シリアライゼーションに<code>rkyv</code>を使用。<code>console</code> featureは、学習なしで、標準ストリームにpanicせずに書く機能を提供し、<code>lindera-analysis</code>と<code>lindera-cli</code>が自身のメッセージに使う。</td></tr>
+<tr><td><code>lindera-crf</code></td><td>コア</td><td>Pure RustによるCRF（条件付き確率場）実装。<code>no_std</code>サポート。シリアライゼーションに<code>rkyv</code>を使用。<code>console</code> featureは、学習なしで、標準ストリームにpanicせずに書く機能を提供し、<code>lindera-segmenter</code>と<code>lindera-cli</code>が自身のメッセージに使う。</td></tr>
 <tr><td><code>lindera-dictionary</code></td><td>コア</td><td>辞書ベースライブラリ。辞書の読み込みとビルドを提供。</td></tr>
 <tr><td><code>lindera-trainer</code></td><td>コア</td><td>CRFベースの辞書学習パイプライン。<code>lindera-crf</code>と<code>lindera-dictionary</code>の上に構築され、直接、または<code>lindera</code>facadeの<code>train</code> feature経由で利用される。</td></tr>
 <tr><td><code>lindera-segmenter</code></td><td>コア</td><td>純粋な形態素セグメンター（v6 以前の <code>lindera</code> クレート）。辞書クレートを統合し、<code>Segmenter</code> APIを提供。</td></tr>
@@ -2034,12 +2034,37 @@ fn main() -&gt; LinderaResult&lt;()&gt; {
 </tbody></table>
 </div>
 <p><code>from_config</code> は環境変数を読みません。新しいビルダー（<code>TokenizerBuilder::new()</code>）は、<code>LINDERA_CONFIG_FILE</code> が指すファイルを読みます。検索エンジンのプラグインのように、自分のためにトークナイザーを作るライブラリは、空の設定から始めて、必要なものだけを設定してください。こうすると、どの環境でも同じトークンになります。</p>
-<p>設定と、その中の <code>segmenter</code> は、マッピングでなければなりません。そうでないときは <code>from_config</code> がエラーを返し、ファイルのときは <code>from_file</code> がエラーを返します。辞書・モード・フィルタの間違いは、トークナイザーを作るときに報告されます。次の間違いは、ファイルでもコードでも報告されず、その設定は無視されます。</p>
+<p>設定と、その中の <code>segmenter</code> は、マッピングでなければなりません。そうでないときは <code>from_config</code> がエラーを返し、ファイルのときは <code>from_file</code> がエラーを返します。辞書・モード・フィルタの間違いは、トークナイザーを作るときに報告されます。</p>
+<h2 id="設定の書き間違い"><a class="header" href="#設定の書き間違い">設定の書き間違い</a></h2>
+<p>次の間違いがあると、ファイルでもコードでも、Lindera は警告を出し、その設定を無視します。v8.0.0 ではエラーになります。</p>
 <ul>
-<li>Lindera が知らないキー</li>
-<li>リストでない <code>character_filters</code> や <code>token_filters</code>、<code>kind</code> の無いフィルタ</li>
-<li><code>user_dictionary</code>、<code>keep_whitespace</code>、<code>use_mmap</code>、<code>max_grouping_len</code>、<code>unknown_word_ladder</code> に渡した、上の表と違う型の値（<code>true</code> の代わりのテキスト <code>"true"</code> など）と、負の <code>max_grouping_len</code></li>
+<li>Lindera が知らないキー。フィルタの <code>args</code> や <code>space_penalty</code> の中のキーも含む</li>
+<li>このページと<a href="lindera-analysis/./filters.html">フィルタ</a>の表と違う型の値。<code>true</code> の代わりのテキスト <code>"true"</code> や、負の <code>max_grouping_len</code> など。<code>skip_whitespace</code> のように、今でもエラーになる設定もある</li>
+<li>リストでない <code>character_filters</code> や <code>token_filters</code>、<code>kind</code> の無いフィルタ、マッピングでない <code>args</code></li>
+<li>フィルタ <code>mapping</code> の <code>mapping</code> にある、文字列でない値。引用符の無い <code>1</code> など。テキストを消すときは、<code>null</code> ではなく空の文字列（<code>""</code>）を書く</li>
 </ul>
+<p>ほかの場所では、値の無い設定（YAML では <code>null</code>）に警告は出ません。ほとんどの設定では、キーを書かないのと同じです。<code>mode</code> のように <code>null</code> をエラーにする設定も一部にあり、<a href="lindera-analysis/./filters.html#korean_number"><code>korean_number</code></a> の <code>tags</code> では、すべてのトークンという意味になります。</p>
+<p>たとえば、次の設定には間違いが 3 つあります。</p>
+<pre><code class="language-yaml">segmenter:
+  mode: "normal"
+  dictionary: "embedded://ipadic"
+  keep_whitespace: "true"
+
+token_filter:
+  - kind: "lowercase"
+
+token_filters:
+  - kind: "length"
+    args:
+      minimum: 2
+</code></pre>
+<p>それぞれについて警告が出ます。</p>
+<pre><code class="language-text">Warning: unknown key `token_filter` in the tokenizer configuration, which takes `segmenter`, `character_filters` and `token_filters`; it is ignored, and will be an error in v8.0.0
+Warning: `keep_whitespace` of `segmenter` must be a boolean, got "true"; it is ignored, and will be an error in v8.0.0
+Warning: unknown argument `minimum` of the token filter `length`, which takes `min` and `max`; it is ignored, and will be an error in v8.0.0
+</code></pre>
+<p>フィルタの引数は、名前でビルダーに追加するとき、フィルタを単独で作るとき、CLI のオプション <code>--character-filter</code> と <code>--token-filter</code> で渡すときも、同じように調べます。</p>
+<p>同じ警告は、トークナイザーをいくつ作っても、1 つのプロセスで 1 回だけ出ます。違う警告も 100 件までです。警告は標準エラー出力に書きます。WebAssembly では <code>console.warn</code> に、Android ではログ（logcat）にタグ <code>lindera</code> で書きます。</p>
 <div style="break-before: page; page-break-before: always;"></div><h1 id="フィルタ-1"><a class="header" href="#フィルタ-1">フィルタ</a></h1>
 <p>文字フィルタ（Character Filter）とトークンフィルタ（Token Filter）は、<code>lindera-analysis</code>の<code>Tokenizer</code>パイプラインにおける前処理・後処理の2つの段階です。</p>
 <ul>
@@ -5373,6 +5398,7 @@ lindera &lt;version&gt;
 [WARN  lindera_segmenter::segmenter] no sentence delimiter (\n, \t, 。, 、) found within 32768 bytes from offset 0; forcing a sentence boundary to bound lattice size (see https://github.com/lindera/lindera/issues/871)
 </code></pre>
 <p>環境変数 <code>RUST_LOG</code> で出すメッセージを選べ（たとえば <code>RUST_LOG=error</code> ならエラーだけ）、<code>RUST_LOG_STYLE=never</code> で色を消せます。<a href="lindera-cli/../getting_started/environment_variables.html#rust_log">RUST_LOG</a> を参照してください。</p>
+<p><code>Warning:</code> で始まる警告は、<code>RUST_LOG</code> に関係なく出ます。<a href="lindera-cli/../lindera-analysis/configuration.html#%E8%A8%AD%E5%AE%9A%E3%81%AE%E6%9B%B8%E3%81%8D%E9%96%93%E9%81%95%E3%81%84">設定の書き間違い</a>や、フィルタの引数の書き間違いの警告などです。</p>
 <h2 id="エラー"><a class="header" href="#エラー">エラー</a></h2>
 <p>失敗したコマンドは、エラーを標準エラー出力に書き、終了コード 1 で終わります。1 行目は <code>Error: LinderaError { kind: &lt;種類&gt;, source: &lt;メッセージ&gt; }</code> で、エラーの種類と、その下のエラーのメッセージも含むメッセージです。たとえば、辞書のパスが存在しないときは次のとおりです：</p>
 <pre><code class="language-shell">% echo 東京 | lindera tokenize --dict /no/such/dictionary
@@ -6909,7 +6935,7 @@ LinderaStatus lindera_tokenizer_builder_from_config(const uint8_t *config_json,
 void lindera_tokenizer_builder_free(LinderaTokenizerBuilder *builder);
 </code></pre>
 <p><code>lindera_tokenizer_builder_new</code> は、デフォルトの設定か、環境変数 <a href="lindera-c/../getting_started/environment_variables.html#lindera_config_file"><code>LINDERA_CONFIG_FILE</code></a> が指すファイルの設定のビルダーを作ります。<code>lindera_tokenizer_builder_from_file</code> は YAML の設定ファイルからビルダーを作ります。</p>
-<p><code>lindera_tokenizer_builder_from_config</code> は、環境変数を読まずに、渡した設定からビルダーを作ります。<code>config_json</code> は、<a href="lindera-c/../lindera-analysis/configuration.html">設定ファイル</a>と同じ内容の JSON のオブジェクトで、たとえば <code>{"segmenter":{"dictionary":"embedded://ipadic"},"token_filters":[{"kind":"lowercase"}]}</code> です。空のテキストか <code>{}</code> を渡すと、何も設定していないビルダーになります。ライブラリの中では、環境によってトークンが変わらないように、<code>lindera_tokenizer_builder_new</code> ではなくこれを使ってください。テキストか、その中の <code>segmenter</code> が JSON のオブジェクトでないときは <code>LINDERA_STATUS_INVALID_ARGUMENT</code> を返します。辞書・モード・フィルタの間違いは、トークナイザーを作るときに報告されます。報告されない間違いなど、詳しくは<a href="lindera-c/../lindera-analysis/configuration.html#%E3%82%B3%E3%83%BC%E3%83%89%E3%81%A7%E6%B8%A1%E3%81%99%E8%A8%AD%E5%AE%9A">コードで渡す設定</a>を参照してください。</p>
+<p><code>lindera_tokenizer_builder_from_config</code> は、環境変数を読まずに、渡した設定からビルダーを作ります。<code>config_json</code> は、<a href="lindera-c/../lindera-analysis/configuration.html">設定ファイル</a>と同じ内容の JSON のオブジェクトで、たとえば <code>{"segmenter":{"dictionary":"embedded://ipadic"},"token_filters":[{"kind":"lowercase"}]}</code> です。空のテキストか <code>{}</code> を渡すと、何も設定していないビルダーになります。ライブラリの中では、環境によってトークンが変わらないように、<code>lindera_tokenizer_builder_new</code> ではなくこれを使ってください。テキストか、その中の <code>segmenter</code> が JSON のオブジェクトでないときは <code>LINDERA_STATUS_INVALID_ARGUMENT</code> を返します。辞書・モード・フィルタの間違いは、トークナイザーを作るときに報告されます。綴りの違うキーなど、そのほかの間違いは、標準エラー出力に警告が出ます。詳しくは<a href="lindera-c/../lindera-analysis/configuration.html#%E3%82%B3%E3%83%BC%E3%83%89%E3%81%A7%E6%B8%A1%E3%81%99%E8%A8%AD%E5%AE%9A">コードで渡す設定</a>と<a href="lindera-c/../lindera-analysis/configuration.html#%E8%A8%AD%E5%AE%9A%E3%81%AE%E6%9B%B8%E3%81%8D%E9%96%93%E9%81%95%E3%81%84">設定の書き間違い</a>を参照してください。</p>
 <h3 id="設定-1"><a class="header" href="#設定-1">設定</a></h3>
 <p>次の関数はどれも <code>LinderaStatus</code> を返し、最後の引数に <code>LinderaError **error</code> を取ります。</p>
 <div class="table-wrapper"><table><thead><tr><th>関数</th><th>引数</th><th>設定する内容</th></tr></thead><tbody>
@@ -8977,7 +9003,7 @@ tokenizer, err := lindera.NewTokenizerBuilder().
 	"token_filters": []any{map[string]any{"kind": "lowercase"}},
 })
 </code></pre>
-<p>設定か、その中の <code>segmenter</code> が JSON のオブジェクトでないときは、種類 <code>KindInvalidArgument</code> のエラーになります。辞書・モード・フィルタの間違いは、<code>Build</code> が報告します。報告されない間違いなど、詳しくは<a href="lindera-go/../lindera-analysis/configuration.html#%E3%82%B3%E3%83%BC%E3%83%89%E3%81%A7%E6%B8%A1%E3%81%99%E8%A8%AD%E5%AE%9A">コードで渡す設定</a>を参照してください。</p>
+<p>設定か、その中の <code>segmenter</code> が JSON のオブジェクトでないときは、種類 <code>KindInvalidArgument</code> のエラーになります。辞書・モード・フィルタの間違いは、<code>Build</code> が報告します。綴りの違うキーなど、そのほかの間違いは、標準エラー出力に警告が出ます。詳しくは<a href="lindera-go/../lindera-analysis/configuration.html#%E3%82%B3%E3%83%BC%E3%83%89%E3%81%A7%E6%B8%A1%E3%81%99%E8%A8%AD%E5%AE%9A">コードで渡す設定</a>と<a href="lindera-go/../lindera-analysis/configuration.html#%E8%A8%AD%E5%AE%9A%E3%81%AE%E6%9B%B8%E3%81%8D%E9%96%93%E9%81%95%E3%81%84">設定の書き間違い</a>を参照してください。</p>
 <h3 id="設定-2"><a class="header" href="#設定-2">設定</a></h3>
 <p>次のメソッドはどれも、呼び出しを続けて書けるように、ビルダーを返します。エラーは返しません。ビルダーは最初のエラーを保持し、その後のメソッドは何もせず、<code>Build</code> がそのエラーを返します。</p>
 <div class="table-wrapper"><table><thead><tr><th>メソッド</th><th>設定する内容</th></tr></thead><tbody>
@@ -10149,7 +10175,7 @@ False
     ["token_filters"] = new[] { new Dictionary&lt;string, object?&gt; { ["kind"] = "lowercase" } },
 });
 </code></pre>
-<p>設定か、その中の <code>segmenter</code> がオブジェクトでないときは、<code>LinderaException</code> を投げます。辞書・モード・フィルタの間違いは、<code>Build</code> が報告します。報告されない間違いなど、詳しくは<a href="lindera-dotnet/../lindera-analysis/configuration.html#%E3%82%B3%E3%83%BC%E3%83%89%E3%81%A7%E6%B8%A1%E3%81%99%E8%A8%AD%E5%AE%9A">コードで渡す設定</a>を参照してください。</p>
+<p>設定か、その中の <code>segmenter</code> がオブジェクトでないときは、<code>LinderaException</code> を投げます。辞書・モード・フィルタの間違いは、<code>Build</code> が報告します。綴りの違うキーなど、そのほかの間違いは、標準エラー出力に警告が出ます。詳しくは<a href="lindera-dotnet/../lindera-analysis/configuration.html#%E3%82%B3%E3%83%BC%E3%83%89%E3%81%A7%E6%B8%A1%E3%81%99%E8%A8%AD%E5%AE%9A">コードで渡す設定</a>と<a href="lindera-dotnet/../lindera-analysis/configuration.html#%E8%A8%AD%E5%AE%9A%E3%81%AE%E6%9B%B8%E3%81%8D%E9%96%93%E9%81%95%E3%81%84">設定の書き間違い</a>を参照してください。</p>
 <h3 id="設定-3"><a class="header" href="#設定-3">設定</a></h3>
 <p>設定のメソッドはビルダーを返すので、続けて書けます。ライブラリが値を断ると、その場で例外を投げます。</p>
 <div class="table-wrapper"><table><thead><tr><th>メソッド</th><th>設定するもの</th></tr></thead><tbody>
@@ -11108,7 +11134,7 @@ for (Token t : tokenizer.tokenize(text)) {
     "segmenter", Map.of("mode", "normal", "dictionary", "embedded://ipadic"),
     "token_filters", List.of(Map.of("kind", "lowercase"))));
 </code></pre>
-<p><code>TokenizerBuilder.fromConfig(String)</code> は、同じ内容を JSON のオブジェクトで受け取ります。設定か、その中の <code>segmenter</code> がオブジェクトでないときは、<code>LinderaException</code> を投げます。辞書・モード・フィルターの間違いは、<code>build()</code> が報告します。報告されない間違いなど、詳しくは<a href="lindera-java/../lindera-analysis/configuration.html#%E3%82%B3%E3%83%BC%E3%83%89%E3%81%A7%E6%B8%A1%E3%81%99%E8%A8%AD%E5%AE%9A">コードで渡す設定</a>を参照してください。</p>
+<p><code>TokenizerBuilder.fromConfig(String)</code> は、同じ内容を JSON のオブジェクトで受け取ります。設定か、その中の <code>segmenter</code> がオブジェクトでないときは、<code>LinderaException</code> を投げます。辞書・モード・フィルターの間違いは、<code>build()</code> が報告します。綴りの違うキーなど、そのほかの間違いは、標準エラー出力（Android ではログ、logcat）に警告が出ます。詳しくは<a href="lindera-java/../lindera-analysis/configuration.html#%E3%82%B3%E3%83%BC%E3%83%89%E3%81%A7%E6%B8%A1%E3%81%99%E8%A8%AD%E5%AE%9A">コードで渡す設定</a>と<a href="lindera-java/../lindera-analysis/configuration.html#%E8%A8%AD%E5%AE%9A%E3%81%AE%E6%9B%B8%E3%81%8D%E9%96%93%E9%81%95%E3%81%84">設定の書き間違い</a>を参照してください。</p>
 <h3 id="設定-4"><a class="header" href="#設定-4">設定</a></h3>
 <p>各セッターはビルダーを返します。</p>
 <div class="table-wrapper"><table><thead><tr><th>セッター</th><th>設定するもの</th></tr></thead><tbody>
@@ -11832,6 +11858,7 @@ Dictionary.load(directory.path).use { dictionary -&gt;
 <p>このトークナイザーでは、<code>Ｌｉｎｄｅｒａを読んだ</code> の表層は <code>lindera</code>、<code>を</code>、<code>読む</code>、<code>だ</code> になります。</p>
 <h2 id="アプリでの使い方"><a class="header" href="#アプリでの使い方">アプリでの使い方</a></h2>
 <p>辞書を写すのにも、長いテキストをトークナイズするのにも時間がかかるので、メインスレッドの外で行ってください。トークナイザーは 1 回だけ作り、使う間は保持します。<code>close()</code> で解放します。</p>
+<p><a href="lindera-android/../lindera-analysis/configuration.html#%E8%A8%AD%E5%AE%9A%E3%81%AE%E6%9B%B8%E3%81%8D%E9%96%93%E9%81%95%E3%81%84">設定の書き間違い</a>などの Lindera の警告は、ログにタグ <code>lindera</code> で出ます。<code>adb logcat -s lindera</code> で見られます。</p>
 <p><a href="https://github.com/lindera/lindera/tree/main/lindera-android/example"><code>lindera-android/example</code></a> は、入力したテキストのトークンを表示する、Jetpack Compose のアプリです。ViewModel は辞書を読み込み（初回は<a href="lindera-android/./dictionaries.html#%E3%83%AA%E3%83%AA%E3%83%BC%E3%82%B9%E3%81%8B%E3%82%89">リリースからダウンロード</a>します）、テキストが変わるたびにトークナイズします。</p>
 <pre><code class="language-kotlin">// Loading a dictionary and tokenizing a long text take a while: not on the main thread.
 viewModelScope.launch(Dispatchers.IO) {
@@ -12100,7 +12127,7 @@ builder = TokenizerBuilder()
 <pre><code class="language-python">builder = TokenizerBuilder.from_file("lindera.yml")
 </code></pre>
 <h4 id="tokenizerbuilderfrom_configconfig"><a class="header" href="#tokenizerbuilderfrom_configconfig"><code>TokenizerBuilder.from_config(config)</code></a></h4>
-<p><a href="lindera-python/../lindera-analysis/configuration.html">設定ファイル</a>と同じ内容の dict から、新しいビルダーを作成します。環境変数は読みません。どのキーも省略でき、<code>{}</code> を渡すと、何も設定していないビルダーになります。dict でない値を渡すと <code>TypeError</code> が、<code>segmenter</code> が dict でないと <code>ValueError</code> が送出されます。辞書・モード・フィルタの間違いは、<code>build()</code> が報告します。報告されない間違いなど、詳しくは<a href="lindera-python/../lindera-analysis/configuration.html#%E3%82%B3%E3%83%BC%E3%83%89%E3%81%A7%E6%B8%A1%E3%81%99%E8%A8%AD%E5%AE%9A">コードで渡す設定</a>を参照してください。</p>
+<p><a href="lindera-python/../lindera-analysis/configuration.html">設定ファイル</a>と同じ内容の dict から、新しいビルダーを作成します。環境変数は読みません。どのキーも省略でき、<code>{}</code> を渡すと、何も設定していないビルダーになります。dict でない値を渡すと <code>TypeError</code> が、<code>segmenter</code> が dict でないと <code>ValueError</code> が送出されます。辞書・モード・フィルタの間違いは、<code>build()</code> が報告します。綴りの違うキーなど、そのほかの間違いは、標準エラー出力に警告が出ます。詳しくは<a href="lindera-python/../lindera-analysis/configuration.html#%E3%82%B3%E3%83%BC%E3%83%89%E3%81%A7%E6%B8%A1%E3%81%99%E8%A8%AD%E5%AE%9A">コードで渡す設定</a>と<a href="lindera-python/../lindera-analysis/configuration.html#%E8%A8%AD%E5%AE%9A%E3%81%AE%E6%9B%B8%E3%81%8D%E9%96%93%E9%81%95%E3%81%84">設定の書き間違い</a>を参照してください。</p>
 <pre><code class="language-python">builder = TokenizerBuilder.from_config({
     "segmenter": {"mode": "normal", "dictionary": "embedded://ipadic"},
     "token_filters": [{"kind": "lowercase"}],
@@ -13354,7 +13381,7 @@ const builder = new TokenizerBuilder();
 <a href="https://github.com/lindera/lindera/blob/main/lindera-nodejs/resources/lindera.yml"><code>lindera-nodejs/resources/lindera.yml</code></a>
 を参照してください。</p>
 <h4 id="tokenizerbuilderfromconfigconfig"><a class="header" href="#tokenizerbuilderfromconfigconfig"><code>TokenizerBuilder.fromConfig(config)</code></a></h4>
-<p><a href="lindera-nodejs/../lindera-analysis/configuration.html">設定ファイル</a>と同じ内容のオブジェクトから、新しいビルダーを作成します。環境変数は読みません。どのキーも省略でき、<code>{}</code> を渡すと、何も設定していないビルダーになります。<code>config</code> か <code>segmenter</code> がオブジェクトでないと、エラーを投げます。辞書・モード・フィルタの間違いは、<code>build()</code> が報告します。報告されない間違いなど、詳しくは<a href="lindera-nodejs/../lindera-analysis/configuration.html#%E3%82%B3%E3%83%BC%E3%83%89%E3%81%A7%E6%B8%A1%E3%81%99%E8%A8%AD%E5%AE%9A">コードで渡す設定</a>を参照してください。</p>
+<p><a href="lindera-nodejs/../lindera-analysis/configuration.html">設定ファイル</a>と同じ内容のオブジェクトから、新しいビルダーを作成します。環境変数は読みません。どのキーも省略でき、<code>{}</code> を渡すと、何も設定していないビルダーになります。<code>config</code> か <code>segmenter</code> がオブジェクトでないと、エラーを投げます。辞書・モード・フィルタの間違いは、<code>build()</code> が報告します。綴りの違うキーなど、そのほかの間違いは、標準エラー出力に警告が出ます。詳しくは<a href="lindera-nodejs/../lindera-analysis/configuration.html#%E3%82%B3%E3%83%BC%E3%83%89%E3%81%A7%E6%B8%A1%E3%81%99%E8%A8%AD%E5%AE%9A">コードで渡す設定</a>と<a href="lindera-nodejs/../lindera-analysis/configuration.html#%E8%A8%AD%E5%AE%9A%E3%81%AE%E6%9B%B8%E3%81%8D%E9%96%93%E9%81%95%E3%81%84">設定の書き間違い</a>を参照してください。</p>
 <pre><code class="language-javascript">const builder = TokenizerBuilder.fromConfig({
   segmenter: { mode: "normal", dictionary: "embedded://ipadic" },
   token_filters: [{ kind: "lowercase" }],
@@ -14581,7 +14608,7 @@ builder = Lindera::TokenizerBuilder.new
 <pre><code class="language-ruby">builder = Lindera::TokenizerBuilder.from_file('config.json')
 </code></pre>
 <h4 id="linderatokenizerbuilderfrom_configconfig"><a class="header" href="#linderatokenizerbuilderfrom_configconfig"><code>Lindera::TokenizerBuilder.from_config(config)</code></a></h4>
-<p><a href="lindera-ruby/../lindera-analysis/configuration.html">設定ファイル</a>と同じ内容の Hash から、新しいビルダーを作成します。環境変数は読みません。どのキーも省略でき、<code>{}</code> を渡すと、何も設定していないビルダーになります。Hash でない値を渡すと <code>TypeError</code> が、<code>segmenter</code> が Hash でないと <code>RuntimeError</code> が発生します。キーと値には String を使ってください。フィルタの引数と同じく、Hash の中に Symbol があると <code>TypeError</code> が発生します。辞書・モード・フィルタの間違いは、<code>build()</code> が報告します。報告されない間違いなど、詳しくは<a href="lindera-ruby/../lindera-analysis/configuration.html#%E3%82%B3%E3%83%BC%E3%83%89%E3%81%A7%E6%B8%A1%E3%81%99%E8%A8%AD%E5%AE%9A">コードで渡す設定</a>を参照してください。</p>
+<p><a href="lindera-ruby/../lindera-analysis/configuration.html">設定ファイル</a>と同じ内容の Hash から、新しいビルダーを作成します。環境変数は読みません。どのキーも省略でき、<code>{}</code> を渡すと、何も設定していないビルダーになります。Hash でない値を渡すと <code>TypeError</code> が、<code>segmenter</code> が Hash でないと <code>RuntimeError</code> が発生します。キーと値には String を使ってください。フィルタの引数と同じく、Hash の中に Symbol があると <code>TypeError</code> が発生します。辞書・モード・フィルタの間違いは、<code>build()</code> が報告します。綴りの違うキーなど、そのほかの間違いは、標準エラー出力に警告が出ます。詳しくは<a href="lindera-ruby/../lindera-analysis/configuration.html#%E3%82%B3%E3%83%BC%E3%83%89%E3%81%A7%E6%B8%A1%E3%81%99%E8%A8%AD%E5%AE%9A">コードで渡す設定</a>と<a href="lindera-ruby/../lindera-analysis/configuration.html#%E8%A8%AD%E5%AE%9A%E3%81%AE%E6%9B%B8%E3%81%8D%E9%96%93%E9%81%95%E3%81%84">設定の書き間違い</a>を参照してください。</p>
 <pre><code class="language-ruby">builder = Lindera::TokenizerBuilder.from_config({
   'segmenter' =&gt; { 'mode' =&gt; 'normal', 'dictionary' =&gt; 'embedded://ipadic' },
   'token_filters' =&gt; [{ 'kind' =&gt; 'lowercase' }]
@@ -15838,7 +15865,7 @@ $builder = new Lindera\TokenizerBuilder();
 $builder = Lindera\TokenizerBuilder::fromFile('config.json');
 </code></pre>
 <h4 id="linderatokenizerbuilderfromconfigconfig"><a class="header" href="#linderatokenizerbuilderfromconfigconfig"><code>Lindera\TokenizerBuilder::fromConfig($config)</code></a></h4>
-<p><a href="lindera-php/../lindera-analysis/configuration.html">設定ファイル</a>と同じ内容の連想配列から、新しいビルダーを作成します。環境変数は読みません。どのキーも省略でき、<code>[]</code> を渡すと、何も設定していないビルダーになります。配列でない値を渡すと <code>TypeError</code> を、リストを渡したときや <code>segmenter</code> が連想配列でないときは <code>ValueError</code> を投げます。配列 <code>character_filters</code> と <code>token_filters</code> の添字は、<code>array_filter</code> の後のように飛んでいてもかまいません。辞書・モード・フィルタの間違いは、<code>build()</code> が報告します。報告されない間違いなど、詳しくは<a href="lindera-php/../lindera-analysis/configuration.html#%E3%82%B3%E3%83%BC%E3%83%89%E3%81%A7%E6%B8%A1%E3%81%99%E8%A8%AD%E5%AE%9A">コードで渡す設定</a>を参照してください。</p>
+<p><a href="lindera-php/../lindera-analysis/configuration.html">設定ファイル</a>と同じ内容の連想配列から、新しいビルダーを作成します。環境変数は読みません。どのキーも省略でき、<code>[]</code> を渡すと、何も設定していないビルダーになります。配列でない値を渡すと <code>TypeError</code> を、リストを渡したときや <code>segmenter</code> が連想配列でないときは <code>ValueError</code> を投げます。配列 <code>character_filters</code> と <code>token_filters</code> の添字は、<code>array_filter</code> の後のように飛んでいてもかまいません。辞書・モード・フィルタの間違いは、<code>build()</code> が報告します。綴りの違うキーなど、そのほかの間違いは、標準エラー出力に警告が出ます。詳しくは<a href="lindera-php/../lindera-analysis/configuration.html#%E3%82%B3%E3%83%BC%E3%83%89%E3%81%A7%E6%B8%A1%E3%81%99%E8%A8%AD%E5%AE%9A">コードで渡す設定</a>と<a href="lindera-php/../lindera-analysis/configuration.html#%E8%A8%AD%E5%AE%9A%E3%81%AE%E6%9B%B8%E3%81%8D%E9%96%93%E9%81%95%E3%81%84">設定の書き間違い</a>を参照してください。</p>
 <pre><code class="language-php">&lt;?php
 
 $builder = Lindera\TokenizerBuilder::fromConfig([
@@ -17099,7 +17126,7 @@ results.forEach((result, rank) =&gt; {
   token_filters: [{ kind: "lowercase" }],
 });
 </code></pre>
-<p><code>config</code> か <code>segmenter</code> がオブジェクトでないと、エラーを投げます。辞書・モード・フィルタの間違いは、<code>build()</code> が報告します。報告されない間違いなど、詳しくは<a href="lindera-wasm/../lindera-analysis/configuration.html#%E3%82%B3%E3%83%BC%E3%83%89%E3%81%A7%E6%B8%A1%E3%81%99%E8%A8%AD%E5%AE%9A">コードで渡す設定</a>を参照してください。</p>
+<p><code>config</code> か <code>segmenter</code> がオブジェクトでないと、エラーを投げます。辞書・モード・フィルタの間違いは、<code>build()</code> が報告します。綴りの違うキーなど、そのほかの間違いは、コンソールに警告（<code>console.warn</code>）が出ます。詳しくは<a href="lindera-wasm/../lindera-analysis/configuration.html#%E3%82%B3%E3%83%BC%E3%83%89%E3%81%A7%E6%B8%A1%E3%81%99%E8%A8%AD%E5%AE%9A">コードで渡す設定</a>と<a href="lindera-wasm/../lindera-analysis/configuration.html#%E8%A8%AD%E5%AE%9A%E3%81%AE%E6%9B%B8%E3%81%8D%E9%96%93%E9%81%95%E3%81%84">設定の書き間違い</a>を参照してください。</p>
 <p>WebAssembly でバイト列やオブジェクトとして渡すものは、作ったビルダーに設定します。読み込んだ辞書は <code>setDictionary()</code>、ユーザー辞書は <code>setUserDictionary()</code>、モデルをバイト列で渡すフィルタ <code>japanese_dependency</code> は <code>appendTokenFilter()</code> を使います。追加したフィルタは、設定にあるフィルタの後に実行されます。</p>
 <h3 id="メソッド-2"><a class="header" href="#メソッド-2">メソッド</a></h3>
 <p>すべてのセッターは同じ設定を共有するビルダーハンドルを返すため、
@@ -23650,6 +23677,7 @@ decompose モードを調整するには <code>Penalty</code> を渡す。実行
 <tr><td><strong>.NET の <code>AppendCharacterFilter</code> と <code>AppendTokenFilter</code> が、引数を値でも受け取る</strong></td><td>引数に <code>null</code> をそのまま書いている F# のコードと、C# 12 以前としてコンパイルする C# のコード</td><td>引数を省く</td></tr>
 <tr><td><strong>Java の <code>TokenizerBuilder</code> のメソッドに、オーバーロードが増えた</strong></td><td><code>setDictionary</code>、<code>setUserDictionary</code>、フィルターを追加するメソッドを、呼び出さずに参照する（<code>builder::setDictionary</code>）Java と Kotlin のコードのうち、引数の型がほかから決まらないもの</td><td>引数の型が決まるラムダ式で書く</td></tr>
 <tr><td><strong>値の無いフィルターのリストにも、プログラムがフィルターを追加できる</strong></td><td><code>character_filters:</code> や <code>token_filters:</code> の後に何も書いていない設定ファイルを読み込み、そのビルダーに名前でフィルターを追加するプログラム</td><td>トークンをこれまでと同じにするなら、フィルターを追加する呼び出しを消す</td></tr>
+<tr><td><strong>設定の書き間違いに警告が出る</strong>（<a href="https://github.com/lindera/lindera/issues/1728">#1728</a>）</td><td>Lindera が知らないキーや、型の違う値が、設定かフィルターの引数にあるプログラム。v7.4 は、何も知らせずに無視していた</td><td>v8.0.0 でエラーになる前に、警告が示すところを直す。<a href="migration_v7_4_to_v7_5.html#%E8%A8%AD%E5%AE%9A%E3%81%AE%E6%9B%B8%E3%81%8D%E9%96%93%E9%81%95%E3%81%84">設定の書き間違い</a>を参照</td></tr>
 <tr><td><strong>トークンの範囲が、文字フィルターが直前で消した文字の後ろから始まる</strong></td><td>文字を消す文字フィルター（<code>regex</code>、<code>mapping</code>）を使い、トークンの始まりの位置を強調表示などに使うプログラムや、検索のインデックスに保存しているプログラム</td><td>消した文字を自分で取り除く処理があれば消し、インデックスを作り直す。<a href="migration_v7_4_to_v7_5.html#%E6%B6%88%E3%81%97%E3%81%9F%E6%96%87%E5%AD%97">消した文字</a>を参照</td></tr>
 <tr><td><strong>トークンフィルターの <code>lowercase</code> と <code>uppercase</code> が、タイトルケースの文字も変換する</strong>（<a href="https://github.com/lindera/lindera/issues/1723">#1723</a>）</td><td>どちらかのフィルターを、これらの文字（大文字と小文字を 1 文字に組み合わせたもの。<code>ǅ</code>、<code>ǈ</code>、<code>ǋ</code>、<code>ǲ</code> と、<code>ᾈ</code> などのギリシャ文字）を含むテキストに使い、検索のインデックスにトークンを保存しているプログラム。<code>lowercase</code> は、これまで <code>ǅungla</code> をそのまま残していたが、<code>ǆungla</code> に変えるようになった</td><td>インデックスを作り直す</td></tr>
 <tr><td><strong>Rust の <code>OffsetMapping::correct_offset</code> が非推奨になった</strong></td><td>文字フィルターをトークナイザーなしで適用し、位置を直している Rust のコード</td><td>トークンの始まりには <code>correct_start_offset</code>、終わりには <code>correct_end_offset</code> を使う</td></tr>
@@ -23778,6 +23806,12 @@ character_filters:
 token_filters:
 </code></pre>
 <p>v7.4 は、これをフィルターの無いリストとして扱いましたが、プログラムが名前で追加したフィルターを、エラーを出さずに捨てていました。v7.5 では、追加したフィルターが実行されます。Rust でも、設定ファイルを読み込むバインディングでも同じです。</p>
+<h2 id="設定の書き間違い-1"><a class="header" href="#設定の書き間違い-1">設定の書き間違い</a></h2>
+<p>v7.4 は、知らないキーと、多くの設定では型の違う値を、何も知らせずに無視していました。v7.5 も無視するので、トークンは変わりませんが、それぞれについて警告を出します（<a href="https://github.com/lindera/lindera/issues/1728">#1728</a>）。設定ファイルでも、<code>from_config</code> でも、フィルターの引数でも同じです。たとえば、<code>token_filters</code> を <code>token_filter</code> と書くと、次の警告が出ます。</p>
+<pre><code class="language-text">Warning: unknown key `token_filter` in the tokenizer configuration, which takes `segmenter`, `character_filters` and `token_filters`; it is ignored, and will be an error in v8.0.0
+</code></pre>
+<p>v8.0.0 ではエラーになるので、それまでに、警告が示すところを直すか消してください。綴りの違いを直すと、その設定が効くようになり、トークンが変わることがあります。v1.0.0 より前からの設定では、<code>japanese_compound_word</code> の <code>args</code> に <code>kind</code> が残っていることがあります。v1.0.0 からは効果が無いので、消してください。</p>
+<p>間違いの一覧と、警告の出る場所は、<a href="./lindera-analysis/configuration.html#%E8%A8%AD%E5%AE%9A%E3%81%AE%E6%9B%B8%E3%81%8D%E9%96%93%E9%81%95%E3%81%84">設定の書き間違い</a>にあります。</p>
 <h2 id="消した文字"><a class="header" href="#消した文字">消した文字</a></h2>
 <p>文字フィルターは、文字を消すことがあります。<code>regex</code> と <code>mapping</code> で、テキストを空の文字列に置き換えたときです。v7.4 では、消した文字のすぐ後ろのトークンの範囲が、消した文字の前から始まり、消した文字を含んでいました。v7.5 では、消した文字の後ろから始まります（<a href="https://github.com/lindera/lindera/issues/1722">#1722</a>）。<code>&lt;b&gt;東京&lt;/b&gt;都</code> に、タグを消す <code>regex</code> フィルターを使うと、次のようになります（IPADIC）。</p>
 <div class="table-wrapper"><table><thead><tr><th>トークン</th><th>v7.4</th><th>v7.5</th></tr></thead><tbody>
@@ -23993,7 +24027,7 @@ lindera = { version = "7", features = ["embed-ipadic", "embed-ko-dic"] }
 <h3 id="注意事項"><a class="header" href="#注意事項">注意事項</a></h3>
 <ul>
 <li>辞書の埋め込みはバイナリサイズを大幅に増加させます。実際に必要な辞書のみを埋め込んでください。</li>
-<li><code>train</code> feature は <code>lindera-trainer</code> と、<code>lindera-crf</code> の学習の部分（<code>argmin</code> による L-BFGS）への依存を追加し、コンパイル時間が増加します。トークナイズのみのユースケースでは不要です。<code>train</code> がなくても、<code>lindera-analysis</code>（<code>analysis</code> feature）は、一杯か閉じた標準エラー出力で panic せずに警告を書くために、<code>console</code> feature だけを有効にした <code>lindera-crf</code> に依存します。</li>
+<li><code>train</code> feature は <code>lindera-trainer</code> と、<code>lindera-crf</code> の学習の部分（<code>argmin</code> による L-BFGS）への依存を追加し、コンパイル時間が増加します。トークナイズのみのユースケースでは不要です。<code>train</code> がなくても、<code>lindera-segmenter</code> は、一杯か閉じた標準エラー出力で panic せずに警告を書くために、<code>console</code> feature だけを有効にした <code>lindera-crf</code> に依存します。</li>
 <li><code>mmap</code> feature はファイルシステム辞書に対するメモリマップド読み込みを有効にします（CLIの<code>--mmap</code>または<code>segmenter</code>設定の<code>use_mmap</code>キーで要求）。辞書フォーマットバージョン 2 以降、トライ（<code>dict.trie</code>/<code>dict.valsidx</code>）もシリアライズ済みバイト列上を直接走査するため、単語リストファイル（<code>dict.vals</code>/<code>dict.wordsidx</code>/<code>dict.words</code>）・接続コスト行列（<code>matrix.mtx</code>）と合わせて、大きなコンポーネントはすべて遅延読み込みされ、匿名メモリを消費しません。ロード時に全体がメモリに展開されるコンポーネントはありません。埋め込み辞書には影響しませんが、埋め込み辞書のトライと接続コスト行列もバイナリ内から直接参照されます。</li>
 </ul>
 <div style="break-before: page; page-break-before: always;"></div><h1 id="プロジェクト構成"><a class="header" href="#プロジェクト構成">プロジェクト構成</a></h1>

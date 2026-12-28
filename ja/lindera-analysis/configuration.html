@@ -334,12 +334,37 @@ fn main() -&gt; LinderaResult&lt;()&gt; {
 </tbody></table>
 </div>
 <p><code>from_config</code> は環境変数を読みません。新しいビルダー（<code>TokenizerBuilder::new()</code>）は、<code>LINDERA_CONFIG_FILE</code> が指すファイルを読みます。検索エンジンのプラグインのように、自分のためにトークナイザーを作るライブラリは、空の設定から始めて、必要なものだけを設定してください。こうすると、どの環境でも同じトークンになります。</p>
-<p>設定と、その中の <code>segmenter</code> は、マッピングでなければなりません。そうでないときは <code>from_config</code> がエラーを返し、ファイルのときは <code>from_file</code> がエラーを返します。辞書・モード・フィルタの間違いは、トークナイザーを作るときに報告されます。次の間違いは、ファイルでもコードでも報告されず、その設定は無視されます。</p>
+<p>設定と、その中の <code>segmenter</code> は、マッピングでなければなりません。そうでないときは <code>from_config</code> がエラーを返し、ファイルのときは <code>from_file</code> がエラーを返します。辞書・モード・フィルタの間違いは、トークナイザーを作るときに報告されます。</p>
+<h2 id="設定の書き間違い"><a class="header" href="#設定の書き間違い">設定の書き間違い</a></h2>
+<p>次の間違いがあると、ファイルでもコードでも、Lindera は警告を出し、その設定を無視します。v8.0.0 ではエラーになります。</p>
 <ul>
-<li>Lindera が知らないキー</li>
-<li>リストでない <code>character_filters</code> や <code>token_filters</code>、<code>kind</code> の無いフィルタ</li>
-<li><code>user_dictionary</code>、<code>keep_whitespace</code>、<code>use_mmap</code>、<code>max_grouping_len</code>、<code>unknown_word_ladder</code> に渡した、上の表と違う型の値（<code>true</code> の代わりのテキスト <code>"true"</code> など）と、負の <code>max_grouping_len</code></li>
+<li>Lindera が知らないキー。フィルタの <code>args</code> や <code>space_penalty</code> の中のキーも含む</li>
+<li>このページと<a href="./filters.html">フィルタ</a>の表と違う型の値。<code>true</code> の代わりのテキスト <code>"true"</code> や、負の <code>max_grouping_len</code> など。<code>skip_whitespace</code> のように、今でもエラーになる設定もある</li>
+<li>リストでない <code>character_filters</code> や <code>token_filters</code>、<code>kind</code> の無いフィルタ、マッピングでない <code>args</code></li>
+<li>フィルタ <code>mapping</code> の <code>mapping</code> にある、文字列でない値。引用符の無い <code>1</code> など。テキストを消すときは、<code>null</code> ではなく空の文字列（<code>""</code>）を書く</li>
 </ul>
+<p>ほかの場所では、値の無い設定（YAML では <code>null</code>）に警告は出ません。ほとんどの設定では、キーを書かないのと同じです。<code>mode</code> のように <code>null</code> をエラーにする設定も一部にあり、<a href="./filters.html#korean_number"><code>korean_number</code></a> の <code>tags</code> では、すべてのトークンという意味になります。</p>
+<p>たとえば、次の設定には間違いが 3 つあります。</p>
+<pre><code class="language-yaml">segmenter:
+  mode: "normal"
+  dictionary: "embedded://ipadic"
+  keep_whitespace: "true"
+
+token_filter:
+  - kind: "lowercase"
+
+token_filters:
+  - kind: "length"
+    args:
+      minimum: 2
+</code></pre>
+<p>それぞれについて警告が出ます。</p>
+<pre><code class="language-text">Warning: unknown key `token_filter` in the tokenizer configuration, which takes `segmenter`, `character_filters` and `token_filters`; it is ignored, and will be an error in v8.0.0
+Warning: `keep_whitespace` of `segmenter` must be a boolean, got "true"; it is ignored, and will be an error in v8.0.0
+Warning: unknown argument `minimum` of the token filter `length`, which takes `min` and `max`; it is ignored, and will be an error in v8.0.0
+</code></pre>
+<p>フィルタの引数は、名前でビルダーに追加するとき、フィルタを単独で作るとき、CLI のオプション <code>--character-filter</code> と <code>--token-filter</code> で渡すときも、同じように調べます。</p>
+<p>同じ警告は、トークナイザーをいくつ作っても、1 つのプロセスで 1 回だけ出ます。違う警告も 100 件までです。警告は標準エラー出力に書きます。WebAssembly では <code>console.warn</code> に、Android ではログ（logcat）にタグ <code>lindera</code> で書きます。</p>
 
                     </main>
 

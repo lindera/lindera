@@ -197,6 +197,7 @@
 [WARN  lindera_segmenter::segmenter] no sentence delimiter (\n, \t, 。, 、) found within 32768 bytes from offset 0; forcing a sentence boundary to bound lattice size (see https://github.com/lindera/lindera/issues/871)
 </code></pre>
 <p>環境変数 <code>RUST_LOG</code> で出すメッセージを選べ（たとえば <code>RUST_LOG=error</code> ならエラーだけ）、<code>RUST_LOG_STYLE=never</code> で色を消せます。<a href="../getting_started/environment_variables.html#rust_log">RUST_LOG</a> を参照してください。</p>
+<p><code>Warning:</code> で始まる警告は、<code>RUST_LOG</code> に関係なく出ます。<a href="../lindera-analysis/configuration.html#%E8%A8%AD%E5%AE%9A%E3%81%AE%E6%9B%B8%E3%81%8D%E9%96%93%E9%81%95%E3%81%84">設定の書き間違い</a>や、フィルタの引数の書き間違いの警告などです。</p>
 <h2 id="エラー"><a class="header" href="#エラー">エラー</a></h2>
 <p>失敗したコマンドは、エラーを標準エラー出力に書き、終了コード 1 で終わります。1 行目は <code>Error: LinderaError { kind: &lt;種類&gt;, source: &lt;メッセージ&gt; }</code> で、エラーの種類と、その下のエラーのメッセージも含むメッセージです。たとえば、辞書のパスが存在しないときは次のとおりです：</p>
 <pre><code class="language-shell">% echo 東京 | lindera tokenize --dict /no/such/dictionary

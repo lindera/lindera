@@ -217,6 +217,7 @@ Dictionary.load(directory.path).use { dictionary -&gt;
 <p>このトークナイザーでは、<code>Ｌｉｎｄｅｒａを読んだ</code> の表層は <code>lindera</code>、<code>を</code>、<code>読む</code>、<code>だ</code> になります。</p>
 <h2 id="アプリでの使い方"><a class="header" href="#アプリでの使い方">アプリでの使い方</a></h2>
 <p>辞書を写すのにも、長いテキストをトークナイズするのにも時間がかかるので、メインスレッドの外で行ってください。トークナイザーは 1 回だけ作り、使う間は保持します。<code>close()</code> で解放します。</p>
+<p><a href="../lindera-analysis/configuration.html#%E8%A8%AD%E5%AE%9A%E3%81%AE%E6%9B%B8%E3%81%8D%E9%96%93%E9%81%95%E3%81%84">設定の書き間違い</a>などの Lindera の警告は、ログにタグ <code>lindera</code> で出ます。<code>adb logcat -s lindera</code> で見られます。</p>
 <p><a href="https://github.com/lindera/lindera/tree/main/lindera-android/example"><code>lindera-android/example</code></a> は、入力したテキストのトークンを表示する、Jetpack Compose のアプリです。ViewModel は辞書を読み込み（初回は<a href="./dictionaries.html#%E3%83%AA%E3%83%AA%E3%83%BC%E3%82%B9%E3%81%8B%E3%82%89">リリースからダウンロード</a>します）、テキストが変わるたびにトークナイズします。</p>
 <pre><code class="language-kotlin">// Loading a dictionary and tokenizing a long text take a while: not on the main thread.
 viewModelScope.launch(Dispatchers.IO) {

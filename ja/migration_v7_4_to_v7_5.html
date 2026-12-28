@@ -194,6 +194,7 @@
 <tr><td><strong>.NET の <code>AppendCharacterFilter</code> と <code>AppendTokenFilter</code> が、引数を値でも受け取る</strong></td><td>引数に <code>null</code> をそのまま書いている F# のコードと、C# 12 以前としてコンパイルする C# のコード</td><td>引数を省く</td></tr>
 <tr><td><strong>Java の <code>TokenizerBuilder</code> のメソッドに、オーバーロードが増えた</strong></td><td><code>setDictionary</code>、<code>setUserDictionary</code>、フィルターを追加するメソッドを、呼び出さずに参照する（<code>builder::setDictionary</code>）Java と Kotlin のコードのうち、引数の型がほかから決まらないもの</td><td>引数の型が決まるラムダ式で書く</td></tr>
 <tr><td><strong>値の無いフィルターのリストにも、プログラムがフィルターを追加できる</strong></td><td><code>character_filters:</code> や <code>token_filters:</code> の後に何も書いていない設定ファイルを読み込み、そのビルダーに名前でフィルターを追加するプログラム</td><td>トークンをこれまでと同じにするなら、フィルターを追加する呼び出しを消す</td></tr>
+<tr><td><strong>設定の書き間違いに警告が出る</strong>（<a href="https://github.com/lindera/lindera/issues/1728">#1728</a>）</td><td>Lindera が知らないキーや、型の違う値が、設定かフィルターの引数にあるプログラム。v7.4 は、何も知らせずに無視していた</td><td>v8.0.0 でエラーになる前に、警告が示すところを直す。<a href="#%E8%A8%AD%E5%AE%9A%E3%81%AE%E6%9B%B8%E3%81%8D%E9%96%93%E9%81%95%E3%81%84">設定の書き間違い</a>を参照</td></tr>
 <tr><td><strong>トークンの範囲が、文字フィルターが直前で消した文字の後ろから始まる</strong></td><td>文字を消す文字フィルター（<code>regex</code>、<code>mapping</code>）を使い、トークンの始まりの位置を強調表示などに使うプログラムや、検索のインデックスに保存しているプログラム</td><td>消した文字を自分で取り除く処理があれば消し、インデックスを作り直す。<a href="#%E6%B6%88%E3%81%97%E3%81%9F%E6%96%87%E5%AD%97">消した文字</a>を参照</td></tr>
 <tr><td><strong>トークンフィルターの <code>lowercase</code> と <code>uppercase</code> が、タイトルケースの文字も変換する</strong>（<a href="https://github.com/lindera/lindera/issues/1723">#1723</a>）</td><td>どちらかのフィルターを、これらの文字（大文字と小文字を 1 文字に組み合わせたもの。<code>ǅ</code>、<code>ǈ</code>、<code>ǋ</code>、<code>ǲ</code> と、<code>ᾈ</code> などのギリシャ文字）を含むテキストに使い、検索のインデックスにトークンを保存しているプログラム。<code>lowercase</code> は、これまで <code>ǅungla</code> をそのまま残していたが、<code>ǆungla</code> に変えるようになった</td><td>インデックスを作り直す</td></tr>
 <tr><td><strong>Rust の <code>OffsetMapping::correct_offset</code> が非推奨になった</strong></td><td>文字フィルターをトークナイザーなしで適用し、位置を直している Rust のコード</td><td>トークンの始まりには <code>correct_start_offset</code>、終わりには <code>correct_end_offset</code> を使う</td></tr>
@@ -322,6 +323,12 @@ character_filters:
 token_filters:
 </code></pre>
 <p>v7.4 は、これをフィルターの無いリストとして扱いましたが、プログラムが名前で追加したフィルターを、エラーを出さずに捨てていました。v7.5 では、追加したフィルターが実行されます。Rust でも、設定ファイルを読み込むバインディングでも同じです。</p>
+<h2 id="設定の書き間違い"><a class="header" href="#設定の書き間違い">設定の書き間違い</a></h2>
+<p>v7.4 は、知らないキーと、多くの設定では型の違う値を、何も知らせずに無視していました。v7.5 も無視するので、トークンは変わりませんが、それぞれについて警告を出します（<a href="https://github.com/lindera/lindera/issues/1728">#1728</a>）。設定ファイルでも、<code>from_config</code> でも、フィルターの引数でも同じです。たとえば、<code>token_filters</code> を <code>token_filter</code> と書くと、次の警告が出ます。</p>
+<pre><code class="language-text">Warning: unknown key `token_filter` in the tokenizer configuration, which takes `segmenter`, `character_filters` and `token_filters`; it is ignored, and will be an error in v8.0.0
+</code></pre>
+<p>v8.0.0 ではエラーになるので、それまでに、警告が示すところを直すか消してください。綴りの違いを直すと、その設定が効くようになり、トークンが変わることがあります。v1.0.0 より前からの設定では、<code>japanese_compound_word</code> の <code>args</code> に <code>kind</code> が残っていることがあります。v1.0.0 からは効果が無いので、消してください。</p>
+<p>間違いの一覧と、警告の出る場所は、<a href="./lindera-analysis/configuration.html#%E8%A8%AD%E5%AE%9A%E3%81%AE%E6%9B%B8%E3%81%8D%E9%96%93%E9%81%95%E3%81%84">設定の書き間違い</a>にあります。</p>
 <h2 id="消した文字"><a class="header" href="#消した文字">消した文字</a></h2>
 <p>文字フィルターは、文字を消すことがあります。<code>regex</code> と <code>mapping</code> で、テキストを空の文字列に置き換えたときです。v7.4 では、消した文字のすぐ後ろのトークンの範囲が、消した文字の前から始まり、消した文字を含んでいました。v7.5 では、消した文字の後ろから始まります（<a href="https://github.com/lindera/lindera/issues/1722">#1722</a>）。<code>&lt;b&gt;東京&lt;/b&gt;都</code> に、タグを消す <code>regex</code> フィルターを使うと、次のようになります（IPADIC）。</p>
 <div class="table-wrapper"><table><thead><tr><th>トークン</th><th>v7.4</th><th>v7.5</th></tr></thead><tbody>

@@ -234,7 +234,7 @@
     JIEBA --&gt; SEGMENTER
     NEOLOGD --&gt; SEGMENTER
     SEGMENTER --&gt; ANALYSIS
-    CRF --&gt;|"console feature"| ANALYSIS
+    CRF --&gt;|"console feature"| SEGMENTER
     SEGMENTER --&gt; LIB
     ANALYSIS -.-&gt;|"analysis feature"| LIB
     LIB --&gt; CLI
@@ -253,7 +253,7 @@
 </code></pre>
 <h2 id="crate-overview"><a class="header" href="#crate-overview">Crate Overview</a></h2>
 <div class="table-wrapper"><table><thead><tr><th>Crate</th><th>Type</th><th>Description</th></tr></thead><tbody>
-<tr><td><code>lindera-crf</code></td><td>Core</td><td>Pure Rust CRF (Conditional Random Field) implementation. Supports <code>no_std</code>. Uses <code>rkyv</code> for serialization. Its <code>console</code> feature, without the training, writes to the standard streams without panicking; <code>lindera-analysis</code> and <code>lindera-cli</code> use it for their own messages.</td></tr>
+<tr><td><code>lindera-crf</code></td><td>Core</td><td>Pure Rust CRF (Conditional Random Field) implementation. Supports <code>no_std</code>. Uses <code>rkyv</code> for serialization. Its <code>console</code> feature, without the training, writes to the standard streams without panicking; <code>lindera-segmenter</code> and <code>lindera-cli</code> use it for their own messages.</td></tr>
 <tr><td><code>lindera-dictionary</code></td><td>Core</td><td>Dictionary base library. Provides dictionary loading and building.</td></tr>
 <tr><td><code>lindera-trainer</code></td><td>Core</td><td>CRF-based dictionary training pipeline. Builds on <code>lindera-crf</code> and <code>lindera-dictionary</code>; consumed directly or via the <code>lindera</code> facade's <code>train</code> feature.</td></tr>
 <tr><td><code>lindera-segmenter</code></td><td>Core</td><td>Pure morphological segmenter (the <code>lindera</code> crate of v6 and earlier). Integrates the dictionary crates and provides the <code>Segmenter</code> API.</td></tr>

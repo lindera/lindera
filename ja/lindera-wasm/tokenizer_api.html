@@ -195,7 +195,7 @@
   token_filters: [{ kind: "lowercase" }],
 });
 </code></pre>
-<p><code>config</code> か <code>segmenter</code> がオブジェクトでないと、エラーを投げます。辞書・モード・フィルタの間違いは、<code>build()</code> が報告します。報告されない間違いなど、詳しくは<a href="../lindera-analysis/configuration.html#%E3%82%B3%E3%83%BC%E3%83%89%E3%81%A7%E6%B8%A1%E3%81%99%E8%A8%AD%E5%AE%9A">コードで渡す設定</a>を参照してください。</p>
+<p><code>config</code> か <code>segmenter</code> がオブジェクトでないと、エラーを投げます。辞書・モード・フィルタの間違いは、<code>build()</code> が報告します。綴りの違うキーなど、そのほかの間違いは、コンソールに警告（<code>console.warn</code>）が出ます。詳しくは<a href="../lindera-analysis/configuration.html#%E3%82%B3%E3%83%BC%E3%83%89%E3%81%A7%E6%B8%A1%E3%81%99%E8%A8%AD%E5%AE%9A">コードで渡す設定</a>と<a href="../lindera-analysis/configuration.html#%E8%A8%AD%E5%AE%9A%E3%81%AE%E6%9B%B8%E3%81%8D%E9%96%93%E9%81%95%E3%81%84">設定の書き間違い</a>を参照してください。</p>
 <p>WebAssembly でバイト列やオブジェクトとして渡すものは、作ったビルダーに設定します。読み込んだ辞書は <code>setDictionary()</code>、ユーザー辞書は <code>setUserDictionary()</code>、モデルをバイト列で渡すフィルタ <code>japanese_dependency</code> は <code>appendTokenFilter()</code> を使います。追加したフィルタは、設定にあるフィルタの後に実行されます。</p>
 <h3 id="メソッド"><a class="header" href="#メソッド">メソッド</a></h3>
 <p>すべてのセッターは同じ設定を共有するビルダーハンドルを返すため、

@@ -195,7 +195,7 @@
   token_filters: [{ kind: "lowercase" }],
 });
 </code></pre>
-<p>A <code>config</code> or a <code>segmenter</code> that is not an object throws. <code>build()</code> reports a dictionary, a mode or a filter that is invalid. See <a href="../lindera-analysis/configuration.html#configuration-in-code">Configuration in Code</a>, also for the mistakes that are not reported.</p>
+<p>A <code>config</code> or a <code>segmenter</code> that is not an object throws. <code>build()</code> reports a dictionary, a mode or a filter that is invalid. Other mistakes, such as a key that is misspelled, are warnings on the console (<code>console.warn</code>). See <a href="../lindera-analysis/configuration.html#configuration-in-code">Configuration in Code</a> and <a href="../lindera-analysis/configuration.html#mistakes-in-a-configuration">Mistakes in a Configuration</a>.</p>
 <p>What is bytes or an object in WebAssembly is set on the builder afterwards: a loaded dictionary with <code>setDictionary()</code>, a user dictionary with <code>setUserDictionary()</code>, and the filter <code>japanese_dependency</code> with the bytes of its model with <code>appendTokenFilter()</code>. A filter that is appended runs after those of the configuration.</p>
 <h3 id="methods"><a class="header" href="#methods">Methods</a></h3>
 <p>Every setter returns a builder handle that shares the same configuration, so

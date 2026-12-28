@@ -217,6 +217,7 @@ Dictionary.load(directory.path).use { dictionary -&gt;
 <p>With this tokenizer, the surfaces of <code>Ｌｉｎｄｅｒａを読んだ</code> are <code>lindera</code>, <code>を</code>, <code>読む</code> and <code>だ</code>.</p>
 <h2 id="in-an-app"><a class="header" href="#in-an-app">In an app</a></h2>
 <p>Copying a dictionary takes a while, and tokenizing a long text too: do both off the main thread. Make a tokenizer once, and keep it as long as the app needs it; <code>close()</code> frees it.</p>
+<p>The warnings of Lindera, for example about a <a href="../lindera-analysis/configuration.html#mistakes-in-a-configuration">mistake in a configuration</a>, are in the log with the tag <code>lindera</code>: <code>adb logcat -s lindera</code> shows them.</p>
 <p><a href="https://github.com/lindera/lindera/tree/main/lindera-android/example"><code>lindera-android/example</code></a> is an app, with Jetpack Compose, that shows the tokens of what one types. Its view model loads the dictionary, which it <a href="./dictionaries.html#from-a-release">downloads from a release</a> the first time, and tokenizes the text whenever it changes:</p>
 <pre><code class="language-kotlin">// Loading a dictionary and tokenizing a long text take a while: not on the main thread.
 viewModelScope.launch(Dispatchers.IO) {

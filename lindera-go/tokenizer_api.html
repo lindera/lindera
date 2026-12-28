@@ -317,7 +317,7 @@ tokenizer, err := lindera.NewTokenizerBuilder().
 	"token_filters": []any{map[string]any{"kind": "lowercase"}},
 })
 </code></pre>
-<p>A configuration, or a <code>segmenter</code> in it, that is not a JSON object is an error of the kind <code>KindInvalidArgument</code>. <code>Build</code> reports a dictionary, a mode or a filter that is invalid. See <a href="../lindera-analysis/configuration.html#configuration-in-code">Configuration in Code</a>, also for the mistakes that are not reported.</p>
+<p>A configuration, or a <code>segmenter</code> in it, that is not a JSON object is an error of the kind <code>KindInvalidArgument</code>. <code>Build</code> reports a dictionary, a mode or a filter that is invalid. Other mistakes, such as a key that is misspelled, are warnings on standard error. See <a href="../lindera-analysis/configuration.html#configuration-in-code">Configuration in Code</a> and <a href="../lindera-analysis/configuration.html#mistakes-in-a-configuration">Mistakes in a Configuration</a>.</p>
 <h3 id="settings"><a class="header" href="#settings">Settings</a></h3>
 <p>Each of these methods returns the builder, so that the calls can be chained. None returns an error: the builder keeps the first one, does nothing after it, and <code>Build</code> returns it.</p>
 <div class="table-wrapper"><table><thead><tr><th>Method</th><th>What it sets</th></tr></thead><tbody>
