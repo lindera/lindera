@@ -596,7 +596,7 @@ lindera-wasm パッケージのバージョン文字列を返します。
 ```javascript
 import { version } from 'lindera-wasm';
 
-console.log(version()); // 例: "7.4.3"
+console.log(version()); // 例: "7.5.0"
 ```
 
 ## ユーティリティクラス

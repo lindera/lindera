@@ -73,7 +73,7 @@ For more details, see the [lindera-java](lindera-java/) directory.
 
 ## Android Library
 
-For Android apps in Kotlin or Java, Lindera provides the AAR `dev.lindera:lindera-android`, with the classes of the Java bindings and the native library for arm64-v8a, armeabi-v7a, x86_64 and x86. It is experimental, needs Android 8.0 (API level 26) or later, and has a version for each release after 7.4.3 on Maven Central:
+For Android apps in Kotlin or Java, Lindera provides the AAR `dev.lindera:lindera-android`, with the classes of the Java bindings and the native library for arm64-v8a, armeabi-v7a, x86_64 and x86. It is experimental, needs Android 8.0 (API level 26) or later, and has a version for each release from 7.5.0, on Maven Central:
 
 ```kotlin
 dependencies {

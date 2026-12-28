@@ -4,7 +4,7 @@ CJK テキストの形態素解析エンジン [Lindera](https://github.com/lind
 
 [English README](README.md)
 
-[`lindera-java`](https://github.com/lindera/lindera/tree/main/lindera-java) を Android 向けにビルドしたもので、クラスは同じです。実験的なライブラリで、Android 8.0（API レベル 26）以降で動きます。7.4.3 より後の Lindera のリリースごとの版が Maven Central にあります。
+[`lindera-java`](https://github.com/lindera/lindera/tree/main/lindera-java) を Android 向けにビルドしたもので、クラスは同じです。実験的なライブラリで、Android 8.0（API レベル 26）以降で動きます。7.5.0 から、Lindera のリリースごとの版が Maven Central にあります。
 
 ```kotlin
 dependencies {

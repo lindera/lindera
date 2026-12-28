@@ -214,6 +214,6 @@ Warning: `keep_whitespace` of `segmenter` must be a boolean, got "true"; it is i
 Warning: unknown argument `minimum` of the token filter `length`, which takes `min` and `max`; it is ignored, and will be an error in v8.0.0
 ```
 
-The arguments of a filter are checked in the same way when it is appended to a builder by its name, when it is made on its own, and in the options `--character-filter` and `--token-filter` of the CLI.
+The arguments of a filter are checked in the same way when it is appended to a builder by its name, when it is made on its own, and in the options `--char-filter` and `--token-filter` of the CLI.
 
 The same warning is written once per process, however many tokenizers are made, and no more than 100 different ones are. Warnings go to standard error, in WebAssembly to `console.warn`, and on Android to the log (logcat) with the tag `lindera`.

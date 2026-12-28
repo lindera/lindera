@@ -214,6 +214,6 @@ Warning: `keep_whitespace` of `segmenter` must be a boolean, got "true"; it is i
 Warning: unknown argument `minimum` of the token filter `length`, which takes `min` and `max`; it is ignored, and will be an error in v8.0.0
 ```
 
-フィルタの引数は、名前でビルダーに追加するとき、フィルタを単独で作るとき、CLI のオプション `--character-filter` と `--token-filter` で渡すときも、同じように調べます。
+フィルタの引数は、名前でビルダーに追加するとき、フィルタを単独で作るとき、CLI のオプション `--char-filter` と `--token-filter` で渡すときも、同じように調べます。
 
 同じ警告は、トークナイザーをいくつ作っても、1 つのプロセスで 1 回だけ出ます。違う警告も 100 件までです。警告は標準エラー出力に書きます。WebAssembly では `console.warn` に、Android ではログ（logcat）にタグ `lindera` で書きます。
