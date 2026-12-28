@@ -74,6 +74,7 @@ fn ko(name: &'static str, text: &'static str, characters: Filters, tokens: Filte
 /// `preserve_order` of serde_json.
 fn cases() -> Vec<Case> {
     let nfkc = || ("unicode_normalize", json!({"kind": "nfkc"}));
+    let without_tags = || ("regex", json!({"pattern": "<[^>]*>", "replacement": ""}));
     let dependency = || {
         (
             "japanese_dependency",
@@ -134,6 +135,24 @@ fn cases() -> Vec<Case> {
             "regex",
             "すもも  もも\t𠮷野家",
             vec![("regex", json!({"pattern": "\\s+", "replacement": ""}))],
+            vec![],
+        ),
+        // What a filter deletes around a token is in the range of no token.
+        ja(
+            "a filter deletes the text around the tokens",
+            "<b>東京</b>都",
+            vec![without_tags()],
+            vec![],
+        ),
+        ja(
+            "three filters delete the text around the tokens",
+            " <p><b> 𠮷野家 </b> <i>の㍿</i></p> 😀 猫<br>\n",
+            vec![
+                without_tags(),
+                nfkc(),
+                ("mapping", json!({"mapping": {"😀": ""}})),
+                ("regex", json!({"pattern": "\\s+", "replacement": ""})),
+            ],
             vec![],
         ),
         ja(
@@ -636,8 +655,8 @@ fn by_hand(
             let mut unit_range = (in_units.start, in_units.end);
             for (original, result) in steps.iter().rev() {
                 range = (
-                    result.correct_offset(range.0),
-                    result.correct_offset(range.1),
+                    result.correct_start_offset(range.0),
+                    result.correct_end_offset(range.1),
                 );
                 let table = result.corrections(original, OffsetUnit::Utf16);
                 let entry =
@@ -925,19 +944,29 @@ fn texts_to_correct() -> Vec<(String, CoreFilteredText)> {
 }
 
 /// What the bindings are told about the corrected offsets: they never
-/// decrease and stay in the text, for every offset of the filtered text, and
-/// the tables give the same in both units.
+/// decrease and stay in the text, for every offset of the filtered text, a
+/// start is not before an end, and the tables give the same in both units.
 #[test]
 fn the_corrected_offsets_never_decrease() {
     let mut changed = 0;
+    let mut apart = 0;
     for (original, result) in texts_to_correct() {
         let text = result.text();
         changed += usize::from(text != original);
-        let corrected: Vec<usize> = (0..=text.len())
-            .map(|offset| result.correct_offset(offset))
+        let corrected: Vec<(usize, usize)> = (0..=text.len())
+            .map(|offset| {
+                (
+                    result.correct_start_offset(offset),
+                    result.correct_end_offset(offset),
+                )
+            })
             .collect();
-        assert!(corrected.is_sorted(), "{original:?}: {corrected:?}");
-        assert!(corrected[text.len()] <= original.len(), "{original:?}");
+        assert!(corrected.iter().is_sorted_by_key(|(start, _)| *start));
+        assert!(corrected.iter().is_sorted_by_key(|(_, end)| *end));
+        assert!(corrected.iter().all(|(start, end)| start >= end));
+        assert_eq!(corrected[0].1, 0, "{original:?}");
+        assert_eq!(corrected[text.len()].0, original.len(), "{original:?}");
+        apart += corrected.iter().filter(|(start, end)| start > end).count();
 
         let read = |unit: OffsetUnit, length: usize| -> Vec<(usize, usize)> {
             let table = result.corrections(&original, unit);
@@ -950,37 +979,42 @@ fn the_corrected_offsets_never_decrease() {
                 })
                 .collect()
         };
-        let pairs: Vec<_> = corrected.iter().map(|offset| (*offset, *offset)).collect();
-        assert_eq!(read(OffsetUnit::Utf8, text.len()), pairs, "{original:?}");
+        assert_eq!(
+            read(OffsetUnit::Utf8, text.len()),
+            corrected,
+            "{original:?}"
+        );
 
         // In UTF-16 each end of a character has the offsets of its bytes,
         // moved to the characters of the original. Between the two units of
         // a character it is one more, but not more than the next.
+        let bounds = |offset: usize| utf16(&original, offset, offset);
         let mut units = Vec::new();
         for (byte, ch) in text.char_indices() {
-            let (start, end) = utf16(&original, corrected[byte], corrected[byte]);
-            units.push((start, end));
+            let (start, end) = corrected[byte];
+            units.push((bounds(start).0, bounds(end).1));
             if ch.len_utf16() == 2 {
+                // The character starts after what was deleted before it.
+                let own = bounds(start);
                 let next = corrected[byte + ch.len_utf8()];
-                let next = utf16(&original, next, next);
-                units.push((next.0.min(start + 1), next.1.min(end + 1)));
+                units.push((
+                    bounds(next.0).0.min(own.0 + 1),
+                    bounds(next.1).1.min(own.1 + 1),
+                ));
             }
         }
-        units.push(utf16(
-            &original,
-            corrected[text.len()],
-            corrected[text.len()],
-        ));
+        let (start, end) = corrected[text.len()];
+        units.push((bounds(start).0, bounds(end).1));
         let length = text.encode_utf16().count();
         assert_eq!(read(OffsetUnit::Utf16, length), units, "{original:?}");
         assert!(units.iter().is_sorted_by_key(|(start, _)| *start));
         assert!(units.iter().is_sorted_by_key(|(_, end)| *end));
-        assert!(units.iter().all(|(start, end)| start <= end));
         if text == original {
             assert!(units.iter().copied().eq((0..=length).map(|at| (at, at))));
         }
     }
     assert!(changed > 1000, "{changed}");
+    assert!(apart > 500, "{apart}");
 }
 
 /// Tokens that no tokenizer gives, as the filters of another library may:

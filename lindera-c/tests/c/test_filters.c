@@ -63,11 +63,13 @@ static int test_filtered_text(void) {
     lindera_character_filter_free(filter);
 
     CHECK(str_is(lindera_filtered_text_text(filtered), "株式会社の本"));
-    CHECK(lindera_filtered_text_correct_offset(filtered, 0) == 0);
-    CHECK(lindera_filtered_text_correct_offset(filtered, 12) == 3);
-    CHECK(lindera_filtered_text_correct_offset(filtered, 18) == 9);
+    CHECK(lindera_filtered_text_correct_start_offset(filtered, 0) == 0);
+    CHECK(lindera_filtered_text_correct_start_offset(filtered, 12) == 3);
+    CHECK(lindera_filtered_text_correct_end_offset(filtered, 12) == 3);
+    CHECK(lindera_filtered_text_correct_end_offset(filtered, 18) == 9);
     /* One past the end is the end. */
-    CHECK(lindera_filtered_text_correct_offset(filtered, 100) == 9);
+    CHECK(lindera_filtered_text_correct_start_offset(filtered, 100) == 9);
+    CHECK(lindera_filtered_text_correct_end_offset(filtered, 100) == 9);
 
     /* The table corrects every offset the same way. */
     table = lindera_filtered_text_corrections(filtered);
@@ -78,7 +80,7 @@ static int test_filtered_text(void) {
             i++;
         }
         CHECK(table.corrections[i].start + (offset - table.corrections[i].offset) ==
-              lindera_filtered_text_correct_offset(filtered, offset));
+              lindera_filtered_text_correct_start_offset(filtered, offset));
         CHECK(table.corrections[i].end == table.corrections[i].start);
     }
     CHECK(i + 1 == table.len);
@@ -95,6 +97,50 @@ static int test_filtered_text(void) {
         CHECK(table.corrections[i].end + (offset - table.corrections[i].offset) ==
               (offset == 0 ? 0 : (offset < 4 ? 1 : offset - 3)));
     }
+    lindera_filtered_text_free(filtered);
+    return 0;
+}
+
+/* What a filter deleted is before the start of a token, and after its end. */
+static int test_deleted_text(void) {
+    LinderaCharacterFilter *filter = character_filter("regex", "{\"pattern\":\"</?b>\",\"replacement\":\"\"}");
+    LinderaFilteredText *filtered = NULL;
+    LinderaOffsetCorrections table = {NULL, 0};
+    const char original[] = "<b>東京</b>都";
+    size_t offset;
+    size_t i = 0;
+
+    CHECK(filter != NULL);
+    CHECK(lindera_character_filter_apply(filter, UTF8(original), &filtered, NULL) == LINDERA_STATUS_OK);
+    lindera_character_filter_free(filter);
+    CHECK(str_is(lindera_filtered_text_text(filtered), "東京都"));
+    CHECK(lindera_filtered_text_correct_start_offset(filtered, 0) == 3);
+    CHECK(lindera_filtered_text_correct_end_offset(filtered, 0) == 0);
+    /* The end of 東京, and the start of 都. */
+    CHECK(lindera_filtered_text_correct_end_offset(filtered, 6) == 9);
+    CHECK(lindera_filtered_text_correct_start_offset(filtered, 6) == 13);
+    CHECK(lindera_filtered_text_correct_start_offset(filtered, 9) == 16);
+    CHECK(lindera_filtered_text_correct_end_offset(filtered, 9) == 16);
+
+    /* The table corrects every offset the same way. */
+    table = lindera_filtered_text_corrections(filtered);
+    for (offset = 0; offset <= 9; offset++) {
+        if (i + 1 < table.len && table.corrections[i + 1].offset == offset) {
+            i++;
+        }
+        CHECK(table.corrections[i].start + (offset - table.corrections[i].offset) ==
+              lindera_filtered_text_correct_start_offset(filtered, offset));
+        CHECK(table.corrections[i].end + (offset - table.corrections[i].offset) ==
+              lindera_filtered_text_correct_end_offset(filtered, offset));
+    }
+    CHECK(i + 1 == table.len);
+
+    /* In UTF-16, 東京 ends at 5 and 都 starts at 9. */
+    CHECK(lindera_filtered_text_corrections_utf16(filtered, UTF8(original), &table, NULL) == LINDERA_STATUS_OK);
+    for (i = 0; i + 1 < table.len && table.corrections[i + 1].offset <= 2; i++) {
+    }
+    CHECK(table.corrections[i].end + (2 - table.corrections[i].offset) == 5);
+    CHECK(table.corrections[i].start + (2 - table.corrections[i].offset) == 9);
     lindera_filtered_text_free(filtered);
     return 0;
 }
@@ -299,13 +345,15 @@ static int test_no_filter(void) {
     lindera_filtered_text_free(NULL);
     lindera_token_filter_free(NULL);
     CHECK(lindera_filtered_text_text(NULL).ptr == NULL);
-    CHECK(lindera_filtered_text_correct_offset(NULL, 3) == 0);
+    CHECK(lindera_filtered_text_correct_start_offset(NULL, 3) == 0);
+    CHECK(lindera_filtered_text_correct_end_offset(NULL, 3) == 0);
     CHECK(lindera_filtered_text_corrections(NULL).len == 0);
     return 0;
 }
 
 int main(void) {
     CHECK(test_filtered_text() == 0);
+    CHECK(test_deleted_text() == 0);
     CHECK(test_tokens_of_a_result() == 0);
     CHECK(test_tokens_of_a_program() == 0);
     CHECK(test_tokens_in_utf16() == 0);

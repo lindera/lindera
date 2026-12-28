@@ -9,7 +9,7 @@
 //! $normalize = new Lindera\CharacterFilter('unicode_normalize', ['kind' => 'nfkc']);
 //! $filtered = $normalize->apply('㍿の本');
 //! echo $filtered->text, "\n"; // 株式会社の本
-//! echo $filtered->correctOffset(12), "\n"; // 3, the end of ㍿
+//! echo $filtered->correctEndOffset(12), "\n"; // 3, the end of ㍿
 //! ```
 
 use ext_php_rs::prelude::*;
@@ -87,13 +87,16 @@ impl PhpFilteredText {
         self.inner.text()
     }
 
-    /// Returns where an offset of the filtered text is in the text before
-    /// the filter, as a tokenizer with the filter corrects the offsets of
-    /// its tokens. Exposed to PHP as `correctOffset`.
+    /// Returns where the start of a token of the filtered text is in the text
+    /// before the filter, as a tokenizer with the filter corrects it. Exposed
+    /// to PHP as `correctStartOffset`.
     ///
-    /// Both offsets are in bytes of UTF-8, as `Token::$byte_start` and
-    /// `Token::$byte_end` are. After several character filters, correct an
-    /// offset by the last one first.
+    /// Where the filter deleted characters, it is the offset after them, as the
+    /// token starts after them, and `correctEndOffset` gives the one before them.
+    /// Everywhere else the two give the same.
+    ///
+    /// Both offsets are in bytes of UTF-8, as `Token::$byte_start` is. After
+    /// several character filters, correct an offset by the last one first.
     ///
     /// # Arguments
     ///
@@ -104,9 +107,33 @@ impl PhpFilteredText {
     ///
     /// The offset in the text before the filter, or a `ValueError` for a
     /// negative offset.
-    pub fn correct_offset(&self, offset: i64) -> PhpResult<i64> {
+    pub fn correct_start_offset(&self, offset: i64) -> PhpResult<i64> {
         let offset: usize = int_arg("offset", offset)?;
-        Ok(self.inner.correct_offset(offset) as i64)
+        Ok(self.inner.correct_start_offset(offset) as i64)
+    }
+
+    /// Returns where the end of a token of the filtered text is in the text
+    /// before the filter, as a tokenizer with the filter corrects it. Exposed
+    /// to PHP as `correctEndOffset`.
+    ///
+    /// Where the filter deleted characters, it is the offset before them. The
+    /// rest is as in `correctStartOffset`, for `Token::$byte_end`.
+    ///
+    /// Where the filter deleted characters, the end of an empty range comes out
+    /// before its start. A tokenizer takes the start for both.
+    ///
+    /// # Arguments
+    ///
+    /// * `offset` - The offset in `text`, 0 or more. One past the end is
+    ///   taken as the end.
+    ///
+    /// # Returns
+    ///
+    /// The offset in the text before the filter, or a `ValueError` for a
+    /// negative offset.
+    pub fn correct_end_offset(&self, offset: i64) -> PhpResult<i64> {
+        let offset: usize = int_arg("offset", offset)?;
+        Ok(self.inner.correct_end_offset(offset) as i64)
     }
 
     /// Returns a string representation.

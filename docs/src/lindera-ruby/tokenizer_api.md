@@ -565,7 +565,7 @@ normalize = Lindera::CharacterFilter.new('unicode_normalize', { 'kind' => 'nfkc'
 filtered = normalize.apply('㍿の本')
 puts filtered.text
 # 株式会社の本
-puts filtered.correct_offset(12)
+puts filtered.correct_end_offset(12)
 # 3
 ```
 
@@ -577,11 +577,13 @@ What a character filter made of a text.
 | --- | --- | --- |
 | `text` | `String` | The filtered text |
 
-### `correct_offset(offset)`
+### `correct_start_offset(offset)` / `correct_end_offset(offset)`
 
-Returns where an offset of the filtered text is in the text before the filter. Both are in bytes of UTF-8, as `byte_start` and `byte_end` of a `Token` are. An offset past the end is taken as the end. A negative offset raises `RangeError` (see [Integer arguments](../lindera-ruby.md#integer-arguments)).
+Return where the start and the end of a token of the filtered text are in the text before the filter. The offsets are in bytes of UTF-8, as `byte_start` and `byte_end` of a `Token` are. An offset past the end is taken as the end. A negative offset raises `RangeError` (see [Integer arguments](../lindera-ruby.md#integer-arguments)).
 
-In the example above, `株式会社` takes the bytes 0 to 12 of the filtered text and `㍿` the bytes 0 to 3 of the text before it, so the offset 12 is corrected to 3.
+In the example above, `株式会社` takes the bytes 0 to 12 of the filtered text and `㍿` the bytes 0 to 3 of the text before it, so the end 12 is corrected to 3.
+
+The two methods differ where the filter deleted characters: a token starts after these and ends before them. See [The start and the end of a token](../concepts/filters_in_each_language.md#the-start-and-the-end-of-a-token).
 
 ## TokenFilter
 

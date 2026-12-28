@@ -18,7 +18,7 @@ text = "㍿の本"
 filtered = normalize.apply(text)
 tokens = Tokenizer(dictionary).tokenize(filtered.text)
 tokens = stop_tags.apply(tokens, dictionary)
-print([(token.surface, filtered.correct_offset(token.byte_start)) for token in tokens])
+print([(token.surface, filtered.correct_start_offset(token.byte_start)) for token in tokens])
 
 # In a tokenizer
 tokenizer = (
@@ -46,19 +46,37 @@ print([(token.surface, token.byte_start) for token in tokenizer.tokenize(text)])
 
 | 言語 | フィルタを作る | 文字フィルタを適用する | 適用した後のテキスト | トークンフィルタを適用する |
 | --- | --- | --- | --- | --- |
-| Python | `CharacterFilter(kind, args)`、`TokenFilter(kind, args)` | `filter.apply(text)` | `text`、`correct_offset(offset)` | `filter.apply(tokens, dictionary)` |
-| Node.js、WebAssembly | `new CharacterFilter(kind, args)`、`new TokenFilter(kind, args)` | `filter.apply(text)` | `text`、`correctOffset(offset)` | `filter.apply(tokens, dictionary)` |
-| Ruby | `Lindera::CharacterFilter.new(kind, args)`、`Lindera::TokenFilter.new(kind, args)` | `filter.apply(text)` | `text`、`correct_offset(offset)` | `filter.apply(tokens, dictionary)` |
-| PHP | `new Lindera\CharacterFilter($kind, $args)`、`new Lindera\TokenFilter($kind, $args)` | `$filter->apply($text)` | `$text`、`correctOffset($offset)` | `$filter->apply($tokens, $dictionary)` |
-| Go | `NewCharacterFilter(kind, args)`、`NewTokenFilter(kind, args)` | `filter.Apply(text)` | `Text`、`CorrectOffset(offset)` | `filter.Apply(tokens, dictionary)` |
-| .NET | `new CharacterFilter(kind, args)`、`new TokenFilter(kind, args)` | `filter.Apply(text)` | `Text`、`CorrectOffset(offset)`、`CorrectEndOffset(offset)` | `filter.Apply(tokens, dictionary)` |
-| Java、Kotlin、Android | `CharacterFilter.create(kind, args)`、`TokenFilter.create(kind, args)` | `filter.apply(text)` | `text()`、`correctOffset(offset)`、`correctEndOffset(offset)` | `filter.apply(tokens, dictionary)` |
-| C | `lindera_character_filter_new`、`lindera_token_filter_new` | `lindera_character_filter_apply` | `lindera_filtered_text_text`、`lindera_filtered_text_correct_offset` | `lindera_token_filter_apply` |
-| Rust | `CharacterFilterLoader::load_from_value(kind, &args)`、`TokenFilterLoader::load_from_value(kind, &args)`、または各フィルタの `new` | `filter.apply(&mut text)` | 渡した `text` と、戻り値の `OffsetMapping` の `correct_offset(offset, text.len())` | `filter.apply(&mut tokens)` |
+| Python | `CharacterFilter(kind, args)`、`TokenFilter(kind, args)` | `filter.apply(text)` | `text`、`correct_start_offset(offset)`、`correct_end_offset(offset)` | `filter.apply(tokens, dictionary)` |
+| Node.js、WebAssembly | `new CharacterFilter(kind, args)`、`new TokenFilter(kind, args)` | `filter.apply(text)` | `text`、`correctStartOffset(offset)`、`correctEndOffset(offset)` | `filter.apply(tokens, dictionary)` |
+| Ruby | `Lindera::CharacterFilter.new(kind, args)`、`Lindera::TokenFilter.new(kind, args)` | `filter.apply(text)` | `text`、`correct_start_offset(offset)`、`correct_end_offset(offset)` | `filter.apply(tokens, dictionary)` |
+| PHP | `new Lindera\CharacterFilter($kind, $args)`、`new Lindera\TokenFilter($kind, $args)` | `$filter->apply($text)` | `$text`、`correctStartOffset($offset)`、`correctEndOffset($offset)` | `$filter->apply($tokens, $dictionary)` |
+| Go | `NewCharacterFilter(kind, args)`、`NewTokenFilter(kind, args)` | `filter.Apply(text)` | `Text`、`CorrectStartOffset(offset)`、`CorrectEndOffset(offset)` | `filter.Apply(tokens, dictionary)` |
+| .NET | `new CharacterFilter(kind, args)`、`new TokenFilter(kind, args)` | `filter.Apply(text)` | `Text`、`CorrectStartOffset(offset)`、`CorrectEndOffset(offset)` | `filter.Apply(tokens, dictionary)` |
+| Java、Kotlin、Android | `CharacterFilter.create(kind, args)`、`TokenFilter.create(kind, args)` | `filter.apply(text)` | `text()`、`correctStartOffset(offset)`、`correctEndOffset(offset)` | `filter.apply(tokens, dictionary)` |
+| C | `lindera_character_filter_new`、`lindera_token_filter_new` | `lindera_character_filter_apply` | `lindera_filtered_text_text`、`lindera_filtered_text_correct_start_offset`、`lindera_filtered_text_correct_end_offset` | `lindera_token_filter_apply` |
+| Rust | `CharacterFilterLoader::load_from_value(kind, &args)`、`TokenFilterLoader::load_from_value(kind, &args)`、または各フィルタの `new` | `filter.apply(&mut text)` | 渡した `text` と、戻り値の `OffsetMapping` の `correct_start_offset(offset, text.len())` と `correct_end_offset(offset, text.len())` | `filter.apply(&mut tokens)` |
 
 引数の要らないフィルタでは、引数を省けます。省けない Go では `nil`、C では `NULL` を渡します。引数は、その言語の値（dict、オブジェクト、マップ）です。Go、.NET、Java では JSON のテキストでも渡せ、C ではいつも JSON のテキストです。
 
 Rust のフィルタは、渡したテキストとトークンをその場で書き換えます。`apply` に辞書を渡さないのは、Rust のトークンが辞書を持っているためです。
+
+### トークンの始まりと終わり
+
+トークンの始まりと終わりは、別のメソッドで直します。2 つの結果が違うのは、フィルタが文字を消したところです。そこでは、適用した後のテキストの 1 つの位置が、適用する前のテキストの 2 つの位置に当たります。`<b>東京</b>都` からタグを消した `東京都` では、位置 6 は、`東京` の終わりとしては `</b>` の前、`都` の始まりとしては `</b>` の後ろです。Python では次のようになります。
+
+```python
+without_tags = CharacterFilter("regex", {"pattern": "<[^>]*>", "replacement": ""})
+filtered = without_tags.apply("<b>東京</b>都")
+print(filtered.text, filtered.correct_end_offset(6), filtered.correct_start_offset(6))
+```
+
+```text
+東京都 9 13
+```
+
+そのため、フィルタがトークンの前後で消した文字は、トークンの範囲に入りません。トークンの途中で消した文字は入ります。`東<br>京` は、全体が `東京` の範囲です。
+
+文字フィルタが複数あるときは、最後に適用したものから順に直します。このとき、終わりが始まりより前になることがあります。フィルタが 1 文字の代わりに書いた文字の、一部だけのトークンで起きます。その場合は、トークナイザーと同じく、終わりも始まりの位置にしてください。
 
 ## プログラムが作るトークン
 
@@ -93,7 +111,7 @@ Rust のフィルタは、渡したテキストとトークンをその場で書
 
 ## 言語ごとに違うところ
 
-- **オフセット**：テキストの UTF-8 のバイト数で数えます。.NET と Java では、その言語の文字列（UTF-16）の添字です。この 2 つでは、トークンの始まりと終わりを別のメソッドで直します。ほかの言語では、同じ 1 つを両方に使います。
+- **オフセット**：テキストの UTF-8 のバイト数で数えます。.NET と Java では、その言語の文字列（UTF-16）の添字です。
 - **エラー**：フィルタに無い名前は、Python と PHP では `ValueError`、Ruby では `RuntimeError`、Node.js では `Error`、.NET と Java では `LinderaException` になります。WebAssembly は文字列を投げます。Go と C は、エラーを戻り値で返します。
 - **フィルタの解放**：Go は `Close`、.NET は `Dispose`、Java は `close`、C は `lindera_character_filter_free` と `lindera_token_filter_free` を呼びます。ほかの言語では、オブジェクトと一緒に解放されます。
 - **スレッド**：1 つのフィルタを、同時に複数のスレッドから適用できます。Node.js と WebAssembly では、フィルタは作ったスレッドから出せないので、ワーカーごとに作ります。

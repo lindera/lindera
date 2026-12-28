@@ -657,9 +657,9 @@ mod tests {
         use crate::character_filter::{
             LinderaCharacterFilter, LinderaFilteredText, LinderaOffsetCorrections,
             lindera_character_filter_apply, lindera_character_filter_free,
-            lindera_character_filter_new, lindera_filtered_text_correct_offset,
-            lindera_filtered_text_corrections_utf16, lindera_filtered_text_free,
-            lindera_filtered_text_text,
+            lindera_character_filter_new, lindera_filtered_text_correct_end_offset,
+            lindera_filtered_text_correct_start_offset, lindera_filtered_text_corrections_utf16,
+            lindera_filtered_text_free, lindera_filtered_text_text,
         };
         use crate::dictionary::{
             LinderaUserDictionary, lindera_dictionary_free, lindera_dictionary_load,
@@ -886,8 +886,12 @@ mod tests {
 
         /// Copies tokens out of a list, in the form of the cases, without the
         /// offsets in UTF-16, which the C API does not give. `correct` maps
-        /// an offset of the tokens to one of the text before the filters.
-        fn read(tokens: LinderaTokens, correct: impl Fn(usize) -> usize) -> Vec<Value> {
+        /// the start and the end of a token to those in the text before the
+        /// filters.
+        fn read(
+            tokens: LinderaTokens,
+            correct: impl Fn((usize, usize)) -> (usize, usize),
+        ) -> Vec<Value> {
             slice(tokens)
                 .iter()
                 .map(|token| {
@@ -899,10 +903,11 @@ mod tests {
                             token.dependency.as_ref(),
                         )
                     };
+                    let (start, end) = correct((token.byte_start, token.byte_end));
                     json!({
                         "surface": text(token.surface),
-                        "byte_start": correct(token.byte_start),
-                        "byte_end": correct(token.byte_end),
+                        "byte_start": start,
+                        "byte_end": end,
                         "position": token.position,
                         "position_length": token.position_length,
                         "word_id": token.word_id,
@@ -1062,9 +1067,12 @@ mod tests {
                         lindera_result_free(result);
                         (result, tokens) = (next, next_tokens);
                     }
-                    let correct = |offset| {
-                        filtered.iter().rev().fold(offset, |offset, filtered| {
-                            lindera_filtered_text_correct_offset(*filtered, offset)
+                    let correct = |range| {
+                        filtered.iter().rev().fold(range, |(start, end), filtered| {
+                            (
+                                lindera_filtered_text_correct_start_offset(*filtered, start),
+                                lindera_filtered_text_correct_end_offset(*filtered, end),
+                            )
                         })
                     };
                     assert_eq!(read(tokens, correct), expected, "{name}: alone");
@@ -1096,12 +1104,12 @@ mod tests {
                     lindera_user_dictionary_free(user_dictionary);
                     let tokenizer = build(builder);
                     let (result, tokens) = tokenize(tokenizer, original);
-                    assert_eq!(read(tokens, |offset| offset), expected, "{name}: appended");
+                    assert_eq!(read(tokens, |range| range), expected, "{name}: appended");
                     lindera_result_free(result);
                     lindera_tokenizer_free(tokenizer);
                 }
             }
-            assert_eq!(run, 32);
+            assert_eq!(run, 34);
             // SAFETY: the dictionary is freed once.
             unsafe { lindera_dictionary_free(dictionary) };
         }
@@ -1142,9 +1150,10 @@ mod tests {
                     unsafe { lindera_result_free(result) };
                     (result, tokens) = (next, next_tokens);
                 }
-                let read = read(tokens.tokens, |offset| {
-                    assert_eq!(offset != LINDERA_NO_OFFSET, known);
-                    offset
+                let read = read(tokens.tokens, |(start, end)| {
+                    let has = [start, end].map(|offset| offset != LINDERA_NO_OFFSET);
+                    assert_eq!(has, [known; 2]);
+                    (start, end)
                 });
                 let expected = case["tokens"].as_array().unwrap();
                 assert_eq!(read.len(), expected.len());

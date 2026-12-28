@@ -328,8 +328,8 @@ static LinderaStatus apply_alone(const Filters *filters, const char *text, Linde
     for (i = 0; status == LINDERA_STATUS_OK && i < tokens.len; i++) {
         const LinderaToken *token = &tokens.tokens[i];
 
-        print_token(token, text, lindera_filtered_text_correct_offset(filtered, token->byte_start),
-                    lindera_filtered_text_correct_offset(filtered, token->byte_end));
+        print_token(token, text, lindera_filtered_text_correct_start_offset(filtered, token->byte_start),
+                    lindera_filtered_text_correct_end_offset(filtered, token->byte_end));
     }
 
     lindera_result_free(kept);
@@ -441,7 +441,7 @@ The filters in a tokenizer:
 読む	24-30	読ん
 ```
 
-トークンの位置は、フィルタを適用したテキストでの位置です。`㍿` が `株式会社` に変わっているので、`lindera_filtered_text_correct_offset` で、フィルタを適用する前のテキストでの位置に直します。位置は、トークンフィルタを適用した後に直してください。文字フィルタが複数あるときは、最後に適用したものから順に直します。
+トークンの位置は、フィルタを適用したテキストでの位置です。`㍿` が `株式会社` に変わっているので、`lindera_filtered_text_correct_start_offset` と `lindera_filtered_text_correct_end_offset` で、フィルタを適用する前のテキストでの位置に直します。位置は、トークンフィルタを適用した後に直してください。文字フィルタが複数あるときは、最後に適用したものから順に直します。
 
 `lindera_tokenizer_builder_append_character_filter_instance` と `lindera_tokenizer_builder_append_token_filter_instance` は、オブジェクトを、名前で指定するフィルタと並べてビルダーに追加します。トークナイザーは追加した順にフィルタを適用し、位置も直すので、同じトークンが得られます。
 

@@ -393,8 +393,8 @@ tokens = stopTags.apply(tokens, dictionary);
 
 const original = new TextEncoder().encode(text);
 for (const token of tokens) {
-    const start = filtered.correctOffset(token.byteStart);
-    const end = filtered.correctOffset(token.byteEnd);
+    const start = filtered.correctStartOffset(token.byteStart);
+    const end = filtered.correctEndOffset(token.byteEnd);
     const range = new TextDecoder().decode(original.subarray(start, end));
     console.log(`${token.surface}\t${start}-${end}\t${range}`);
 }
@@ -407,7 +407,7 @@ for (const token of tokens) {
 読む	24-30	読ん
 ```
 
-トークンの位置は `filtered.text` での位置です。`㍿` が `株式会社` に変わっているので、`correctOffset` で、フィルターを適用する前のテキストでの位置に直します。位置は、トークンフィルターを適用した後に直してください。文字フィルターが複数あるときは、最後に適用したものから順に直します。
+トークンの位置は `filtered.text` での位置です。`㍿` が `株式会社` に変わっているので、`correctStartOffset` と `correctEndOffset` で、フィルターを適用する前のテキストでの位置に直します。位置は、トークンフィルターを適用した後に直してください。文字フィルターが複数あるときは、最後に適用したものから順に直します。
 
 同じオブジェクトは、名前で指定するフィルターと並べて `TokenizerBuilder` に追加できます。トークナイザーは追加した順にフィルターを適用し、位置も直すので、上と同じトークンが、元のテキストでの位置で得られます。
 
@@ -444,10 +444,10 @@ tokens = tokenizer.tokenize(text);
 import { CharacterFilter } from 'lindera-wasm';
 
 const normalize = new CharacterFilter("unicode_normalize", { kind: "nfkc" });
-const { text, correctOffset } = normalize.apply("㍿の本");
+const { text, correctEndOffset } = normalize.apply("㍿の本");
 console.log(text);
 // 株式会社の本
-console.log(correctOffset(12));
+console.log(correctEndOffset(12));
 // 3
 ```
 
@@ -458,13 +458,16 @@ console.log(correctOffset(12));
 | プロパティ | 型 | 説明 |
 | --- | --- | --- |
 | `text` | `string` | フィルターを適用したテキスト |
-| `correctOffset` | `(offset: number) => number` | 適用した後のテキストでの位置が、適用する前のテキストのどこに当たるかを返す |
+| `correctStartOffset` | `(offset: number) => number` | 適用した後のテキストでのトークンの始まりが、適用する前のテキストのどこに当たるかを返す |
+| `correctEndOffset` | `(offset: number) => number` | 適用した後のテキストでのトークンの終わりが、適用する前のテキストのどこに当たるかを返す |
 
-位置は、`Token` の `byteStart`・`byteEnd` と同じく、どちらも UTF-8 のバイト単位です。末尾より後ろの位置は、末尾として扱います。0 以上の整数でない値では、エラー文字列が投げられます。`correctOffset` は `this` を使わない関数なので、上の例のようにオブジェクトから取り出しても呼べます。
+位置は、`Token` の `byteStart`・`byteEnd` と同じく、UTF-8 のバイト単位です。末尾より後ろの位置は、末尾として扱います。0 以上の整数でない値では、エラー文字列が投げられます。この 2 つは `this` を使わない関数なので、上の例のようにオブジェクトから取り出しても呼べます。
 
-上の例では、`株式会社` が適用後のテキストの 0〜12 バイト、`㍿` が適用前のテキストの 0〜3 バイトなので、位置 12 は 3 に直ります。
+上の例では、`株式会社` が適用後のテキストの 0〜12 バイト、`㍿` が適用前のテキストの 0〜3 バイトなので、終わりの位置 12 は 3 に直ります。
 
-`correctOffset` は関数なので、`JSON.stringify` では `text` だけが残り、`structuredClone` は例外を投げます。トークンを別のスレッドに送るときは、送る前に位置を直してください。
+2 つの関数の結果が違うのは、フィルターが文字を消したところです。トークンは、消した文字の後ろから始まり、前で終わります。[トークンの始まりと終わり](../concepts/filters_in_each_language.md#トークンの始まりと終わり)を参照してください。
+
+`text` のほかの 2 つは関数なので、`JSON.stringify` では `text` だけが残り、`structuredClone` は例外を投げます。トークンを別のスレッドに送るときは、送る前に位置を直してください。
 
 ## TokenFilter
 

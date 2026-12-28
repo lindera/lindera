@@ -564,7 +564,7 @@ normalize = Lindera::CharacterFilter.new('unicode_normalize', { 'kind' => 'nfkc'
 filtered = normalize.apply('㍿の本')
 puts filtered.text
 # 株式会社の本
-puts filtered.correct_offset(12)
+puts filtered.correct_end_offset(12)
 # 3
 ```
 
@@ -576,11 +576,13 @@ puts filtered.correct_offset(12)
 | --- | --- | --- |
 | `text` | `String` | フィルターを適用したテキスト |
 
-### `correct_offset(offset)`
+### `correct_start_offset(offset)` / `correct_end_offset(offset)`
 
-適用した後のテキストでの位置が、適用する前のテキストのどこに当たるかを返します。どちらも `Token` の `byte_start`・`byte_end` と同じく、UTF-8 のバイト単位です。末尾より後ろの位置は、末尾として扱います。負の位置では `RangeError` が発生します（[整数の引数](../lindera-ruby.md#整数の引数)を参照）。
+適用した後のテキストでのトークンの始まりと終わりが、適用する前のテキストのどこに当たるかを返します。位置は `Token` の `byte_start`・`byte_end` と同じく、UTF-8 のバイト単位です。末尾より後ろの位置は、末尾として扱います。負の位置では `RangeError` が発生します（[整数の引数](../lindera-ruby.md#整数の引数)を参照）。
 
-上の例では、`株式会社` が適用後のテキストの 0〜12 バイト、`㍿` が適用前のテキストの 0〜3 バイトなので、位置 12 は 3 に直ります。
+上の例では、`株式会社` が適用後のテキストの 0〜12 バイト、`㍿` が適用前のテキストの 0〜3 バイトなので、終わりの位置 12 は 3 に直ります。
+
+2 つのメソッドの結果が違うのは、フィルターが文字を消したところです。トークンは、消した文字の後ろから始まり、前で終わります。[トークンの始まりと終わり](../concepts/filters_in_each_language.md#トークンの始まりと終わり)を参照してください。
 
 ## TokenFilter
 

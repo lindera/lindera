@@ -75,7 +75,7 @@ class PipelineTest {
 
       // The offsets of the tokens are those of the filtered text.
       for (Token token : tokens) {
-        int start = filtered.correctOffset(token.start());
+        int start = filtered.correctStartOffset(token.start());
         int end = filtered.correctEndOffset(token.end());
         lines.add(token.surface() + "\t" + start + "-" + end + "\t" + text.substring(start, end));
       }
@@ -111,7 +111,7 @@ class PipelineTest {
       int end = "株式会社".length();
       assertEquals(
           "株式会社の本 4 1", filtered.text() + " " + end + " " + filtered.correctEndOffset(end));
-      assertEquals(0, filtered.correctOffset(2));
+      assertEquals(0, filtered.correctStartOffset(2));
       assertEquals(1, filtered.correctEndOffset(2));
 
       List<Token> tokens =

@@ -424,7 +424,8 @@ What a character filter made of a text. It is a Go value: there is nothing to cl
 | Field or method | Type | What it is |
 | --- | --- | --- |
 | `Text` | `string` | The filtered text |
-| `CorrectOffset(offset int)` | `int` | Where an offset of `Text` is in the text before the filter. Both are in bytes, as `ByteStart` and `ByteEnd` of a token are. A negative offset is taken as 0, and one past the end as the end |
+| `CorrectStartOffset(offset int)` | `int` | Where the start of a token of `Text` is in the text before the filter. Both are in bytes, as `ByteStart` of a token is. A negative offset is taken as 0, and one past the end as the end |
+| `CorrectEndOffset(offset int)` | `int` | The same for the end of a token. The two differ where the filter deleted characters (see [The start and the end of a token](../concepts/filters_in_each_language.md#the-start-and-the-end-of-a-token)) |
 
 ```go
 filtered, err := normalize.Apply("㍿の本")
@@ -433,7 +434,7 @@ if err != nil {
 }
 // The end of 株式会社, and that of ㍿.
 end := len("株式会社")
-fmt.Println(filtered.Text, end, filtered.CorrectOffset(end))
+fmt.Println(filtered.Text, end, filtered.CorrectEndOffset(end))
 ```
 
 This prints `株式会社の本 12 3`: `株式会社` takes the bytes 0 to 12 of the filtered text, and `㍿` the bytes 0 to 3 of the text before it.

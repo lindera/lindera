@@ -882,8 +882,12 @@ export interface FilteredText {
   /** The filtered text. */
   text: string
   /**
-   * Corrects an offset, such as `byteStart` or `byteEnd` of a token of
-   * the filtered text.
+   * Corrects the start of a token of the filtered text, such as its
+   * `byteStart`.
+   *
+   * Where the filter deleted characters, it is the offset after them, as
+   * the token starts after them, and `correctEndOffset` gives the one
+   * before them. Everywhere else the two give the same.
    *
    * # Arguments
    *
@@ -896,7 +900,29 @@ export interface FilteredText {
    * with code `InvalidArg`, for a number that is not an integer of 0 or
    * more.
    */
-  correctOffset: (offset: number) => number
+  correctStartOffset: (offset: number) => number
+  /**
+   * Corrects the end of a token of the filtered text, such as its
+   * `byteEnd`.
+   *
+   * Where the filter deleted characters, it is the offset before them.
+   * The rest is as in `correctStartOffset`.
+   *
+   * Where the filter deleted characters, the end of an empty range comes
+   * out before its start. A tokenizer takes the start for both.
+   *
+   * # Arguments
+   *
+   * * `offset` - An offset in the filtered text, in bytes of UTF-8. One
+   *   past the end is taken as the end.
+   *
+   * # Returns
+   *
+   * The offset in the text before the filter, in bytes of UTF-8. Throws,
+   * with code `InvalidArg`, for a number that is not an integer of 0 or
+   * more.
+   */
+  correctEndOffset: (offset: number) => number
 }
 
 /**

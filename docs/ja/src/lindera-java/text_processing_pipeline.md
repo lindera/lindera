@@ -162,7 +162,7 @@ try (Dictionary dictionary = Dictionary.load("embedded://ipadic");
 
   // The offsets of the tokens are those of the filtered text.
   for (Token token : tokens) {
-    int start = filtered.correctOffset(token.start());
+    int start = filtered.correctStartOffset(token.start());
     int end = filtered.correctEndOffset(token.end());
     System.out.println(
         token.surface() + "\t" + start + "-" + end + "\t" + text.substring(start, end));
@@ -181,7 +181,7 @@ try (Dictionary dictionary = Dictionary.load("embedded://ipadic");
 
 フィルターでない名前や、フィルターが受け付けない引数は、トークナイザーを作るときではなく、フィルターを作るときに失敗します。
 
-トークンの位置は、フィルターを適用したテキストでの位置です。`㍿` が `株式会社` に変わっているので、フィルターを適用する前のテキストでの位置に直します。トークンの始まりは `correctOffset`、終わりは `correctEndOffset` で直します。位置は、トークンフィルターを適用した後に直してください。文字フィルターが複数あるときは、最後に適用したものから順に直します。
+トークンの位置は、フィルターを適用したテキストでの位置です。`㍿` が `株式会社` に変わっているので、フィルターを適用する前のテキストでの位置に直します。トークンの始まりは `correctStartOffset`、終わりは `correctEndOffset` で直します。位置は、トークンフィルターを適用した後に直してください。文字フィルターが複数あるときは、最後に適用したものから順に直します。
 
 `TokenFilter.apply` には、トークンの辞書を渡します。フィルターが、詳細の欄の名前を決めるスキーマを読むためです。`apply` は新しいトークンを返し、渡したトークンは変わりません。
 

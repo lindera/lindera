@@ -92,9 +92,9 @@ def test_the_filters_applied_by_hand_give_the_case(case):
 
     result = _dicts(tokens)
     for token in result:
-        for key in ("byte_start", "byte_end"):
-            for filtered in reversed(applied):
-                token[key] = filtered.correct_offset(token[key])
+        for filtered in reversed(applied):
+            token["byte_start"] = filtered.correct_start_offset(token["byte_start"])
+            token["byte_end"] = filtered.correct_end_offset(token["byte_end"])
     assert result == _expected(case)
 
 
@@ -170,16 +170,24 @@ def test_a_filtered_text_corrects_offsets():
     filtered = CharacterFilter("unicode_normalize", {"kind": "nfkc"}).apply("㍿の本")
     assert filtered.text == "株式会社の本"
     # The replacement of 12 bytes, の, 本, and offsets past the end.
-    assert filtered.correct_offset(0) == 0
-    assert filtered.correct_offset(12) == 3
-    assert filtered.correct_offset(15) == 6
-    assert filtered.correct_offset(18) == 9
-    assert filtered.correct_offset(1000) == 9
-    with pytest.raises(OverflowError):
-        filtered.correct_offset(-1)
+    for correct in (filtered.correct_start_offset, filtered.correct_end_offset):
+        corrected = [correct(offset) for offset in (0, 12, 15, 18, 1000)]
+        assert corrected == [0, 3, 6, 9, 9]
+        with pytest.raises(OverflowError):
+            correct(-1)
     assert repr(filtered) == "<FilteredText text='株式会社の本'>"
     with pytest.raises(AttributeError):
         filtered.text = "別の本"
+
+
+def test_deleted_text_is_before_a_start_and_after_an_end():
+    args = {"pattern": "</?b>", "replacement": ""}
+    filtered = CharacterFilter("regex", args).apply("<b>東京</b>都")
+    assert filtered.text == "東京都"
+    # The start and the end of the text, and the end of 東京, the start of 都.
+    offsets = (0, 6, 9)
+    assert [filtered.correct_start_offset(o) for o in offsets] == [3, 13, 16]
+    assert [filtered.correct_end_offset(o) for o in offsets] == [0, 9, 16]
 
 
 def test_a_program_makes_tokens():

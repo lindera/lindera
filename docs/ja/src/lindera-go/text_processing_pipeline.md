@@ -181,7 +181,7 @@ for _, filter := range []*lindera.TokenFilter{baseForm, stopTags} {
 }
 // The offsets of the tokens are those of the filtered text.
 for _, token := range tokens {
-	start, end := filtered.CorrectOffset(token.ByteStart), filtered.CorrectOffset(token.ByteEnd)
+	start, end := filtered.CorrectStartOffset(token.ByteStart), filtered.CorrectEndOffset(token.ByteEnd)
 	fmt.Printf("%s\t%d-%d\t%s\n", token.Surface, start, end, text[start:end])
 }
 ```
@@ -195,7 +195,7 @@ for _, token := range tokens {
 読む	24-30	読ん
 ```
 
-トークンの位置は、フィルタを適用したテキストでの位置です。`㍿` が `株式会社` に変わっているので、`CorrectOffset` で、フィルタを適用する前のテキストでの位置に直します。位置は、トークンフィルタを適用した後に直してください。文字フィルタが複数あるときは、最後に適用したものから順に直します。
+トークンの位置は、フィルタを適用したテキストでの位置です。`㍿` が `株式会社` に変わっているので、`CorrectStartOffset` と `CorrectEndOffset` で、フィルタを適用する前のテキストでの位置に直します。位置は、トークンフィルタを適用した後に直してください。文字フィルタが複数あるときは、最後に適用したものから順に直します。
 
 `TokenFilter.Apply` には、トークンの辞書を渡します。フィルタが、詳細情報のフィールドの名前を決めるスキーマを読むためです。`Apply` は新しいトークンを返し、渡したトークンは変わりません。
 

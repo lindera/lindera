@@ -212,9 +212,9 @@ const normalize = new CharacterFilter("unicode_normalize", { kind: "nfkc" });
 const stopTags = new TokenFilter("japanese_stop_tags", { tags: ["助詞,係助詞"] });
 
 // 1 つずつ適用する
-const { text, correctOffset } = normalize.apply("㍿は本を読んだ。");
+const { text, correctEndOffset } = normalize.apply("㍿は本を読んだ。");
 const tokens = stopTags.apply(new Tokenizer(dictionary).tokenize(text), dictionary);
-console.log(correctOffset(tokens[0].byteEnd)); // 3。適用する前のテキストでの ㍿ の終わり
+console.log(correctEndOffset(tokens[0].byteEnd)); // 3。適用する前のテキストでの ㍿ の終わり
 
 // トークナイザーに組み込む
 const tokenizer = new TokenizerBuilder()

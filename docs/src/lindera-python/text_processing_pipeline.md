@@ -188,8 +188,8 @@ tokens = stop_tags.apply(tokens, dictionary)
 
 original = text.encode()
 for token in tokens:
-    start = filtered.correct_offset(token.byte_start)
-    end = filtered.correct_offset(token.byte_end)
+    start = filtered.correct_start_offset(token.byte_start)
+    end = filtered.correct_end_offset(token.byte_end)
     print(f"{token.surface}\t{start}-{end}\t{original[start:end].decode()}")
 ```
 
@@ -200,7 +200,7 @@ for token in tokens:
 読む	24-30	読ん
 ```
 
-`correct_offset` gives the offset in the text before the filter: the offsets of the tokens are those of `filtered.text`, where `㍿` has become `株式会社`. Correct them after the token filters, and, with several character filters, by the last one first.
+`correct_start_offset` and `correct_end_offset` give the offsets in the text before the filter: the offsets of the tokens are those of `filtered.text`, where `㍿` has become `株式会社`. Correct them after the token filters, and, with several character filters, by the last one first.
 
 The same objects go into a `TokenizerBuilder`, next to filters given by their names. The tokenizer applies them in that order and corrects the offsets, so it gives the tokens above, with the offsets of the original text:
 

@@ -180,8 +180,8 @@ tokens = stopTags.apply(tokens, dictionary);
 
 const original = Buffer.from(text);
 for (const token of tokens) {
-  const start = filtered.correctOffset(token.byteStart);
-  const end = filtered.correctOffset(token.byteEnd);
+  const start = filtered.correctStartOffset(token.byteStart);
+  const end = filtered.correctEndOffset(token.byteEnd);
   console.log(`${token.surface}\t${start}-${end}\t${original.subarray(start, end)}`);
 }
 ```
@@ -193,7 +193,7 @@ for (const token of tokens) {
 読む	24-30	読ん
 ```
 
-トークンの位置は `filtered.text` での位置です。`㍿` が `株式会社` に変わっているので、`correctOffset` で、フィルタを適用する前のテキストでの位置に直します。位置は、トークンフィルタを適用した後に直してください。文字フィルタが複数あるときは、最後に適用したものから順に直します。
+トークンの位置は `filtered.text` での位置です。`㍿` が `株式会社` に変わっているので、`correctStartOffset` と `correctEndOffset` で、フィルタを適用する前のテキストでの位置に直します。位置は、トークンフィルタを適用した後に直してください。文字フィルタが複数あるときは、最後に適用したものから順に直します。
 
 同じオブジェクトは、名前で指定するフィルタと並べて `TokenizerBuilder` に追加できます。トークナイザーは追加した順にフィルタを適用し、位置も直すので、上と同じトークンが、元のテキストでの位置で得られます：
 

@@ -849,6 +849,9 @@ impl Tokenizer {
 /// applying the character filters' offset mappings in reverse order (last
 /// filter first). A no-op when `offset_mappings` is empty.
 ///
+/// The range of a token does not have the characters a filter deleted before
+/// or after it (#1722).
+///
 /// Shared by `tokenize_with_lattice`, `tokenize_nbest_with_lattice`, and
 /// `AnalysisWorker`.
 ///
@@ -875,8 +878,8 @@ pub(crate) fn correct_offsets(
     let mut text_len = final_text_len;
     for mapping in offset_mappings.iter().rev() {
         for token in tokens.iter_mut() {
-            token.byte_start = mapping.correct_offset(token.byte_start, text_len);
-            token.byte_end = mapping.correct_offset(token.byte_end, text_len);
+            (token.byte_start, token.byte_end) =
+                mapping.correct_range(token.byte_start, token.byte_end, text_len);
         }
         text_len = mapping.original_len(text_len);
     }

@@ -233,8 +233,8 @@ $tokens = $baseForm->apply($tokens, $dictionary);
 $tokens = $stopTags->apply($tokens, $dictionary);
 
 foreach ($tokens as $token) {
-    $start = $filtered->correctOffset($token->byte_start);
-    $end = $filtered->correctOffset($token->byte_end);
+    $start = $filtered->correctStartOffset($token->byte_start);
+    $end = $filtered->correctEndOffset($token->byte_end);
     echo "{$token->surface}\t{$start}-{$end}\t", substr($text, $start, $end - $start), "\n";
 }
 ```
@@ -246,7 +246,7 @@ foreach ($tokens as $token) {
 読む	24-30	読ん
 ```
 
-`correctOffset` gives the offset in the text before the filter: the offsets of the tokens are those of `$filtered->text`, where `㍿` has become `株式会社`. Correct them after the token filters, and, with several character filters, by the last one first.
+`correctStartOffset` and `correctEndOffset` give the offsets in the text before the filter: the offsets of the tokens are those of `$filtered->text`, where `㍿` has become `株式会社`. Correct them after the token filters, and, with several character filters, by the last one first.
 
 The same objects go into a `TokenizerBuilder`, next to filters given by their names. The tokenizer applies them in that order and corrects the offsets, so it gives the tokens above, with the offsets of the original text:
 

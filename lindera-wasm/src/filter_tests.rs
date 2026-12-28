@@ -117,10 +117,13 @@ fn error(result: Result<JsValue, JsValue>) -> String {
     }
 }
 
-/// `filteredText.correctOffset(offset)`, without a `this`.
-fn correct(filtered: &JsValue, offset: &JsValue) -> Result<JsValue, JsValue> {
-    let correct_offset = js_sys::Function::from(get(filtered, "correctOffset"));
-    correct_offset.call1(&JsValue::UNDEFINED, offset)
+/// The functions of a filtered text that correct an offset.
+const CORRECTIONS: [&str; 2] = ["correctStartOffset", "correctEndOffset"];
+
+/// `filteredText[name](offset)`, without a `this`.
+fn correct(filtered: &JsValue, name: &str, offset: &JsValue) -> Result<JsValue, JsValue> {
+    let correct = js_sys::Function::from(get(filtered, name));
+    correct.call1(&JsValue::UNDEFINED, offset)
 }
 
 /// The shared cases this build can run: those of IPADIC, and with the
@@ -239,8 +242,8 @@ fn the_shared_cases_applied_by_hand() {
 
         for token in js_sys::Array::from(&tokens).iter() {
             for filtered in &applied {
-                for key in ["byteStart", "byteEnd"] {
-                    let corrected = correct(filtered, &get(&token, key)).unwrap();
+                for (key, name) in ["byteStart", "byteEnd"].into_iter().zip(CORRECTIONS) {
+                    let corrected = correct(filtered, name, &get(&token, key)).unwrap();
                     js_sys::Reflect::set(&token, &key.into(), &corrected).unwrap();
                 }
             }
@@ -367,23 +370,38 @@ fn a_filtered_text_corrects_offsets() {
         (19.0, 9.0),
         (4294967295.0, 9.0),
     ] {
-        let found = correct(&filtered, &JsValue::from(offset)).unwrap();
-        assert_eq!(found.as_f64(), Some(corrected), "{offset}");
+        for name in CORRECTIONS {
+            let found = correct(&filtered, name, &JsValue::from(offset)).unwrap();
+            assert_eq!(found.as_f64(), Some(corrected), "{name}({offset})");
+        }
     }
 
     // Every offset as the filtered text of the core gives it.
-    let core = CoreCharacterFilter::new("unicode_normalize", &json!({"kind": "nfkc"})).unwrap();
-    for text in ["", "の本", "㍿の本", "本㍿の㍑ＡＢＣ、ﾘﾝｺﾞ㍿"] {
-        let filtered = call(&nfkc, "apply", &[&text.into()]);
-        let expected = core.apply(text).unwrap();
-        assert_eq!(get(&filtered, "text"), expected.text());
-        for offset in 0..expected.text().len() + 5 {
-            let found = correct(&filtered, &JsValue::from(offset as f64)).unwrap();
-            assert_eq!(
-                found.as_f64(),
-                Some(expected.correct_offset(offset) as f64),
-                "{text} at {offset}"
-            );
+    for (kind, args) in [
+        ("unicode_normalize", json!({"kind": "nfkc"})),
+        ("regex", json!({"pattern": "[本、]+", "replacement": ""})),
+    ] {
+        let core = CoreCharacterFilter::new(kind, &args).unwrap();
+        let filter = character_filter(kind, &args.to_string());
+        for text in ["", "の本", "㍿の本", "本㍿の㍑ＡＢＣ、ﾘﾝｺﾞ㍿"] {
+            let filtered = call(&filter, "apply", &[&text.into()]);
+            let expected = core.apply(text).unwrap();
+            assert_eq!(get(&filtered, "text"), expected.text());
+            for offset in 0..expected.text().len() + 5 {
+                let found = CORRECTIONS.map(|name| {
+                    let found = correct(&filtered, name, &JsValue::from(offset as f64));
+                    found.unwrap().as_f64()
+                });
+                let expected = [
+                    expected.correct_start_offset(offset),
+                    expected.correct_end_offset(offset),
+                ];
+                assert_eq!(
+                    found,
+                    expected.map(|offset| Some(offset as f64)),
+                    "{kind}: {text} at {offset}"
+                );
+            }
         }
     }
 }
@@ -400,11 +418,16 @@ fn a_filtered_text_is_a_plain_object_with_a_table_of_its_own() {
         eval("Object.prototype"),
         "a filtered text is not a plain object"
     );
-    assert_eq!(keys(&first), ["text", "correctOffset"]);
+    assert_eq!(
+        keys(&first),
+        ["text", "correctStartOffset", "correctEndOffset"]
+    );
     for (offset, corrected) in [(15.0, [6.0, 6.0]), (3.0, [1.0, 3.0])] {
         let offset = JsValue::from(offset);
-        let found = [&first, &second].map(|one| correct(one, &offset).unwrap().as_f64());
-        assert_eq!(found, corrected.map(Some));
+        for name in CORRECTIONS {
+            let found = [&first, &second].map(|one| correct(one, name, &offset).unwrap().as_f64());
+            assert_eq!(found, corrected.map(Some));
+        }
     }
 }
 
@@ -421,20 +444,24 @@ fn what_is_not_an_offset_or_a_text_is_refused() {
         (4294967296.0, "4294967296"),
         (1e300, "1e+300"),
     ] {
-        assert_eq!(
-            error(correct(&filtered, &JsValue::from(offset))),
-            integer_argument_message::<u32>("offset", shown)
-        );
+        for name in CORRECTIONS {
+            assert_eq!(
+                error(correct(&filtered, name, &JsValue::from(offset))),
+                integer_argument_message::<u32>("offset", shown)
+            );
+        }
     }
     for (value, found) in [
         ("'1'", "string"),
         ("null", "null"),
         ("undefined", "undefined"),
     ] {
-        assert_eq!(
-            error(correct(&filtered, &eval(value))),
-            format!("offset must be a number, got {found}")
-        );
+        for name in CORRECTIONS {
+            assert_eq!(
+                error(correct(&filtered, name, &eval(value))),
+                format!("offset must be a number, got {found}")
+            );
+        }
         if value != "'1'" {
             assert_eq!(
                 error(call_method(&nfkc, "apply", &[&eval(value)])),

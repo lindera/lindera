@@ -403,8 +403,10 @@ What a character filter made of a text. It needs neither the filter nor the text
 
 ```c
 LinderaStr lindera_filtered_text_text(const LinderaFilteredText *filtered_text);
-size_t lindera_filtered_text_correct_offset(const LinderaFilteredText *filtered_text,
-                                            size_t offset);
+size_t lindera_filtered_text_correct_start_offset(const LinderaFilteredText *filtered_text,
+                                                  size_t offset);
+size_t lindera_filtered_text_correct_end_offset(const LinderaFilteredText *filtered_text,
+                                                size_t offset);
 LinderaOffsetCorrections
 lindera_filtered_text_corrections(const LinderaFilteredText *filtered_text);
 LinderaStatus
@@ -417,7 +419,8 @@ void lindera_filtered_text_free(LinderaFilteredText *filtered_text);
 | Function | Returns |
 | --- | --- |
 | `lindera_filtered_text_text` | The filtered text, valid until the object is freed; no string (`ptr` is `NULL`) for `NULL` |
-| `lindera_filtered_text_correct_offset` | Where an offset of the filtered text is in the text before the filter. Both are in bytes, as `byte_start` and `byte_end` of a token are. An offset past the end is taken as the end. 0 for `NULL` |
+| `lindera_filtered_text_correct_start_offset` | Where the start of a token of the filtered text is in the text before the filter. Both are in bytes, as `byte_start` of a token is. An offset past the end is taken as the end. 0 for `NULL` |
+| `lindera_filtered_text_correct_end_offset` | The same for the end of a token. The two differ where the filter deleted characters (see [The start and the end of a token](../concepts/filters_in_each_language.md#the-start-and-the-end-of-a-token)) |
 | `lindera_filtered_text_corrections` | The same corrections as a table (below), valid until the object is freed; no entry for `NULL` |
 | `lindera_filtered_text_corrections_utf16` | A status, and in `out` the table in code units of UTF-16 (below), valid until the object is freed |
 
@@ -432,10 +435,10 @@ lindera_character_filter_new((const uint8_t *)kind, strlen(kind), (const uint8_t
                              &normalize, &error);
 lindera_character_filter_apply(normalize, (const uint8_t *)text, strlen(text), &filtered, &error);
 /* lindera_filtered_text_text(filtered) is 株式会社の本, and
- * lindera_filtered_text_correct_offset(filtered, 12) is 3. */
+ * lindera_filtered_text_correct_end_offset(filtered, 12) is 3. */
 ```
 
-`株式会社` takes the bytes 0 to 12 of the filtered text, and `㍿` the bytes 0 to 3 of the text before it, so the offset 12 is corrected to 3.
+`株式会社` takes the bytes 0 to 12 of the filtered text, and `㍿` the bytes 0 to 3 of the text before it, so the end 12 is corrected to 3.
 
 The table is for a program that copies the filtered text out of the library, such as a binding for another language, and corrects offsets without it. `LinderaOffsetCorrections` has the entries (`corrections`) and their number (`len`):
 
@@ -443,11 +446,11 @@ The table is for a program that copies the filtered text out of the library, suc
 | --- | --- | --- |
 | `offset` | `size_t` | From which offset of the filtered text on the entry applies |
 | `start` | `size_t` | That offset in the text before the filter, when a token starts there |
-| `end` | `size_t` | The same, when a token ends there. In bytes it is always `start`; in UTF-16 it can be more |
+| `end` | `size_t` | The same, when a token ends there. It is less than `start` where the filter deleted characters. In UTF-16 it can also be more |
 
-An offset belongs to the last entry whose `offset` is not greater, and is corrected to `start` plus the difference of the two. Take an offset past the end of the filtered text as the end first.
+An offset belongs to the last entry whose `offset` is not greater, and is corrected to `start` plus the difference of the two when it is the start of a token, and to `end` plus the difference when it is the end of one. Take an offset past the end of the filtered text as the end first.
 
-`lindera_filtered_text_corrections_utf16` gives the table for a program whose strings count UTF-16. `original` is the text the filter was applied to, which the object does not keep. UTF-16 cannot point inside a character, so where the filter replaced a character by several, a start between these is moved to the start of the character (`start`), and an end to its end (`end` plus the difference).
+`lindera_filtered_text_corrections_utf16` gives the table for a program whose strings count UTF-16. `original` is the text the filter was applied to, which the object does not keep. UTF-16 cannot point inside a character, so where the filter replaced a character by several, a start between these is moved to the start of the character, and an end to its end.
 
 ## LinderaTokenFilter
 

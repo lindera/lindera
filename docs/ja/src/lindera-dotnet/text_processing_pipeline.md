@@ -161,7 +161,7 @@ tokens = stopTags.Apply(tokens, dictionary);
 // The offsets of the tokens are those of the filtered text.
 foreach (Token token in tokens)
 {
-    int start = filtered.CorrectOffset(token.Start);
+    int start = filtered.CorrectStartOffset(token.Start);
     int end = filtered.CorrectEndOffset(token.End);
     Console.WriteLine($"{token.Surface}\t{start}-{end}\t{text[start..end]}");
 }
@@ -176,7 +176,7 @@ foreach (Token token in tokens)
 読む	8-10	読ん
 ```
 
-トークンの位置は、フィルタを適用したテキストでの位置です。`㍿` が `株式会社` に変わっているので、フィルタを適用する前のテキストでの位置に直します。トークンの始まりは `CorrectOffset`、終わりは `CorrectEndOffset` で直します。位置は、トークンフィルタを適用した後に直してください。文字フィルタが複数あるときは、最後に適用したものから順に直します。
+トークンの位置は、フィルタを適用したテキストでの位置です。`㍿` が `株式会社` に変わっているので、フィルタを適用する前のテキストでの位置に直します。トークンの始まりは `CorrectStartOffset`、終わりは `CorrectEndOffset` で直します。位置は、トークンフィルタを適用した後に直してください。文字フィルタが複数あるときは、最後に適用したものから順に直します。
 
 `TokenFilter.Apply` には、トークンの辞書を渡します。フィルタが、詳細情報のフィールドの名前を決めるスキーマを読むためです。`Apply` は新しいトークンを返し、渡したトークンは変わりません。
 

@@ -26,8 +26,8 @@ tokens = stop_tags.apply(tokens, dictionary)
 # The offsets of these tokens are those of the filtered text
 puts "\none by one:"
 tokens.each do |token|
-  first = filtered.correct_offset(token.byte_start)
-  last = filtered.correct_offset(token.byte_end)
+  first = filtered.correct_start_offset(token.byte_start)
+  last = filtered.correct_end_offset(token.byte_end)
   puts "#{token.surface}\t#{first}-#{last}\t#{text.byteslice(first...last)}"
 end
 

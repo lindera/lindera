@@ -88,8 +88,10 @@ pub struct LinderaOffsetCorrection {
     pub offset: usize,
     /// That offset in the text before the filter, for the start of a token.
     pub start: usize,
-    /// The same for the end of a token. In bytes it is `start`. In UTF-16 it
-    /// can be more, when the filter replaced a character by several.
+    /// The same for the end of a token. It is less than `start` where the
+    /// filter deleted characters, which are before a start and after an end.
+    /// In UTF-16 it is more than `start` where the filter replaced a character
+    /// by several. Everywhere else it is `start`.
     pub end: usize,
 }
 
@@ -265,9 +267,13 @@ pub unsafe extern "C" fn lindera_filtered_text_text(
     })
 }
 
-/// Where an offset of the filtered text is in the text before the filter, as
-/// a tokenizer with the filter corrects the offsets of its tokens. Both are
-/// in bytes, as `byte_start` and `byte_end` of a token are.
+/// Where the start of a token of the filtered text is in the text before the
+/// filter, as a tokenizer with the filter corrects it. Both are in bytes, as
+/// `byte_start` of a token is.
+///
+/// Where the filter deleted characters, it is the offset after them, as the
+/// token starts after them, and `lindera_filtered_text_correct_end_offset`
+/// gives the one before them. Everywhere else the two give the same.
 ///
 /// `offset` is an offset in the filtered text; one past the end is taken as
 /// the end. After several character filters, correct an offset with the text
@@ -277,31 +283,59 @@ pub unsafe extern "C" fn lindera_filtered_text_text(
 ///
 /// `filtered_text` is null or a filtered text that was not freed.
 #[unsafe(no_mangle)]
-pub unsafe extern "C" fn lindera_filtered_text_correct_offset(
+pub unsafe extern "C" fn lindera_filtered_text_correct_start_offset(
     filtered_text: *const LinderaFilteredText,
     offset: usize,
 ) -> usize {
     guard_or!(0, {
         // SAFETY: by the contract of this function.
         unsafe { filtered_text.as_ref() }.map_or(0, |filtered_text| {
-            filtered_text.inner.correct_offset(offset)
+            filtered_text.inner.correct_start_offset(offset)
         })
     })
 }
 
-/// How `lindera_filtered_text_correct_offset` corrects every offset, as a
+/// Where the end of a token of the filtered text is in the text before the
+/// filter, as a tokenizer with the filter corrects it. Both are in bytes, as
+/// `byte_end` of a token is.
+///
+/// Where the filter deleted characters, it is the offset before them. The
+/// rest is as in `lindera_filtered_text_correct_start_offset`.
+///
+/// Where the filter deleted characters, the end of an empty range comes out
+/// before its start. A tokenizer takes the start for both.
+///
+/// # Safety
+///
+/// `filtered_text` is null or a filtered text that was not freed.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn lindera_filtered_text_correct_end_offset(
+    filtered_text: *const LinderaFilteredText,
+    offset: usize,
+) -> usize {
+    guard_or!(0, {
+        // SAFETY: by the contract of this function.
+        unsafe { filtered_text.as_ref() }.map_or(0, |filtered_text| {
+            filtered_text.inner.correct_end_offset(offset)
+        })
+    })
+}
+
+/// How `lindera_filtered_text_correct_start_offset` and
+/// `lindera_filtered_text_correct_end_offset` correct every offset, as a
 /// table: for a program that copies the filtered text out of the library and
 /// corrects offsets without it.
 ///
 /// An offset in the filtered text belongs to the last entry whose `offset` is
-/// not greater. With `distance` as the difference of the two, the offset is
-/// `start + distance` in the text before the filter. An offset past the end
-/// of the filtered text has to be taken as the end first: the table does not
-/// know where that is.
+/// not greater. With `distance` as the difference of the two, it is
+/// `start + distance` in the text before the filter for the start of a token,
+/// and `end + distance` for the end of one. An offset past the end of the
+/// filtered text has to be taken as the end first: the table does not know
+/// where that is.
 ///
 /// The first entry has the `offset` 0. A filter that changed no offset gives
-/// that entry alone, with a `start` of 0. The entries are valid until the
-/// object is freed. For null there is no entry.
+/// that entry alone, with a `start` and an `end` of 0. The entries are valid
+/// until the object is freed. For null there is no entry.
 ///
 /// # Safety
 ///
@@ -330,13 +364,10 @@ pub unsafe extern "C" fn lindera_filtered_text_corrections(
 /// applied to, which the object does not keep. The first call reads it and
 /// makes the table; later calls give the same table.
 ///
-/// An offset in the filtered text belongs to the last entry whose `offset` is
-/// not greater. With `distance` as the difference of the two, it is
-/// `start + distance` in `original` for the start of a token, and
-/// `end + distance` for the end of one. UTF-16 cannot point inside a
-/// character, so where the filter replaced a character by several, a start
-/// between these is moved to the start of the character, and an end to its
-/// end. The rest is as in the table in bytes. On a failure, `out->len` is 0.
+/// The table is read as the one in bytes, with offsets in `original`. UTF-16
+/// cannot point inside a character, so where the filter replaced a character
+/// by several, a start between these is moved to the start of the character,
+/// and an end to its end. On a failure, `out->len` is 0.
 ///
 /// # Safety
 ///
@@ -448,7 +479,13 @@ mod tests {
             // The ends of ㍿, of の and of 本, and one past the end.
             for (offset, corrected) in [(0, 0), (12, 3), (15, 6), (18, 9), (usize::MAX, 9)] {
                 assert_eq!(
-                    lindera_filtered_text_correct_offset(filtered, offset),
+                    lindera_filtered_text_correct_end_offset(filtered, offset),
+                    corrected,
+                    "{offset}"
+                );
+                // The filter deletes nothing, so a start gives the same.
+                assert_eq!(
+                    lindera_filtered_text_correct_start_offset(filtered, offset),
                     corrected,
                     "{offset}"
                 );
@@ -491,9 +528,18 @@ mod tests {
                     .iter()
                     .rfind(|entry| entry.offset <= offset)
                     .expect("the first entry is for the offset 0");
-                let expected = lindera_filtered_text_correct_offset(filtered, offset);
-                assert_eq!(entry.start + (offset - entry.offset), expected, "{offset}");
-                assert_eq!(entry.start, entry.end, "{offset}");
+                let distance = offset - entry.offset;
+                let start = lindera_filtered_text_correct_start_offset(filtered, offset);
+                let end = lindera_filtered_text_correct_end_offset(filtered, offset);
+                assert_eq!(entry.start + distance, start, "{offset}");
+                assert_eq!(entry.end + distance, end, "{offset}");
+                // The two differ at the removed character alone, by its bytes.
+                let removed = if offset == "株式会社のL".len() {
+                    "、".len()
+                } else {
+                    0
+                };
+                assert_eq!(start - end, removed, "{offset}");
             }
             lindera_filtered_text_free(filtered);
         }
@@ -552,11 +598,12 @@ mod tests {
                     .rfind(|entry| entry.offset <= offset)
                     .expect("the first entry is for the offset 0");
                 let distance = offset - entry.offset;
-                let original = lindera_filtered_text_correct_offset(filtered, byte);
                 // Inside a character that became several, a start is moved to
                 // the start of the character and an end to its end.
-                let start = input.floor_char_boundary(original);
-                let end = input.ceil_char_boundary(original);
+                let start = lindera_filtered_text_correct_start_offset(filtered, byte);
+                let start = input.floor_char_boundary(start);
+                let end = lindera_filtered_text_correct_end_offset(filtered, byte);
+                let end = input.ceil_char_boundary(end);
                 assert_eq!(entry.start + distance, units(&input[..start]), "{byte}");
                 assert_eq!(entry.end + distance, units(&input[..end]), "{byte}");
             }
@@ -655,7 +702,8 @@ mod tests {
             });
             assert_eq!(status, LINDERA_STATUS_OK);
             assert_eq!(text(lindera_filtered_text_text(filtered)), "");
-            assert_eq!(lindera_filtered_text_correct_offset(filtered, 1), 0);
+            assert_eq!(lindera_filtered_text_correct_start_offset(filtered, 1), 0);
+            assert_eq!(lindera_filtered_text_correct_end_offset(filtered, 1), 0);
             lindera_filtered_text_free(filtered);
             lindera_character_filter_free(filter);
         }
@@ -789,7 +837,14 @@ mod tests {
             assert!(filtered.is_null() && made.is_null());
 
             assert!(lindera_filtered_text_text(std::ptr::null()).ptr.is_null());
-            assert_eq!(lindera_filtered_text_correct_offset(std::ptr::null(), 3), 0);
+            assert_eq!(
+                lindera_filtered_text_correct_start_offset(std::ptr::null(), 3),
+                0
+            );
+            assert_eq!(
+                lindera_filtered_text_correct_end_offset(std::ptr::null(), 3),
+                0
+            );
             let none = lindera_filtered_text_corrections(std::ptr::null());
             assert!(none.corrections.is_null() && none.len == 0);
             lindera_filtered_text_free(std::ptr::null_mut());

@@ -251,7 +251,7 @@ public class DocsExamplesTests
             // The offsets of the tokens are those of the filtered text.
             foreach (Token token in tokens)
             {
-                int start = filtered.CorrectOffset(token.Start);
+                int start = filtered.CorrectStartOffset(token.Start);
                 int end = filtered.CorrectEndOffset(token.End);
                 Console.WriteLine($"{token.Surface}\t{start}-{end}\t{text[start..end]}");
             }
@@ -297,7 +297,7 @@ public class DocsExamplesTests
         Assert.Equal("株式会社の本 4 1\n", printed);
         // What the page says of the offset 2.
         FilteredText filtered = normalize.Apply("㍿の本");
-        Assert.Equal((0, 1), (filtered.CorrectOffset(2), filtered.CorrectEndOffset(2)));
+        Assert.Equal((0, 1), (filtered.CorrectStartOffset(2), filtered.CorrectEndOffset(2)));
     }
 
     [Fact]

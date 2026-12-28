@@ -122,8 +122,8 @@ func (f *CharacterFilter) Close() error {
 type FilteredText struct {
 	// Text is the filtered text.
 	Text string
-	// corrections say how CorrectOffset corrects the offsets, by their
-	// offsets. None is a filter that changed no offset.
+	// corrections say how the offsets are corrected, by their offsets. None
+	// is a filter that changed no offset.
 	corrections []offsetCorrection
 }
 
@@ -132,25 +132,49 @@ type FilteredText struct {
 type offsetCorrection struct {
 	// offset is an offset in the filtered text.
 	offset int
-	// original is that offset in the text before the filter.
-	original int
+	// start is that offset in the text before the filter, for the start of
+	// a token, and end for the end of one.
+	start, end int
 }
 
-// CorrectOffset returns where an offset of Text is in the text before the
-// filter, as a tokenizer with the filter corrects the offsets of its tokens.
-// Both are in bytes, as ByteStart and ByteEnd of a [Token] are.
+// CorrectStartOffset returns where the start of a token of Text is in the text
+// before the filter, as a tokenizer with the filter corrects it. Both are in
+// bytes, as ByteStart of a [Token] is.
+//
+// Where the filter deleted characters, it is the offset after them, as the
+// token starts after them, and [FilteredText.CorrectEndOffset] gives the one
+// before them. Everywhere else the two give the same.
 //
 // A negative offset is taken as 0, and one past the end of Text as the end.
 // After several character filters, correct an offset with the text of the
 // last one first.
-func (t FilteredText) CorrectOffset(offset int) int {
+func (t FilteredText) CorrectStartOffset(offset int) int {
+	offset, c := t.correction(offset)
+	return c.start + offset - c.offset
+}
+
+// CorrectEndOffset returns where the end of a token of Text is in the text
+// before the filter, as a tokenizer with the filter corrects it. Both are in
+// bytes, as ByteEnd of a [Token] is.
+//
+// Where the filter deleted characters, it is the offset before them. The rest
+// is as in [FilteredText.CorrectStartOffset].
+//
+// Where the filter deleted characters, the end of an empty range comes out
+// before its start. A tokenizer takes the start for both.
+func (t FilteredText) CorrectEndOffset(offset int) int {
+	offset, c := t.correction(offset)
+	return c.end + offset - c.offset
+}
+
+// correction returns an offset, moved into Text, and what corrects it.
+func (t FilteredText) correction(offset int) (int, offsetCorrection) {
 	offset = min(max(offset, 0), len(t.Text))
 	after := sort.Search(len(t.corrections), func(i int) bool { return t.corrections[i].offset > offset })
 	if after == 0 {
-		return offset
+		return offset, offsetCorrection{}
 	}
-	last := t.corrections[after-1]
-	return last.original + offset - last.offset
+	return offset, t.corrections[after-1]
 }
 
 // correctionsOf copies the corrections of a filtered text of the library, or
@@ -158,14 +182,12 @@ func (t FilteredText) CorrectOffset(offset int) int {
 // text is freed.
 func correctionsOf(list C.LinderaOffsetCorrections) []offsetCorrection {
 	source := unsafe.Slice(list.corrections, int(list.len))
-	if len(source) == 0 || len(source) == 1 && source[0].start == 0 {
+	if len(source) == 0 || len(source) == 1 && source[0].start == 0 && source[0].end == 0 {
 		return nil
 	}
 	corrections := make([]offsetCorrection, len(source))
 	for i, c := range source {
-		// In bytes the start of a token and its end are corrected the
-		// same way.
-		corrections[i] = offsetCorrection{offset: int(c.offset), original: int(c.start)}
+		corrections[i] = offsetCorrection{offset: int(c.offset), start: int(c.start), end: int(c.end)}
 	}
 	return corrections
 }

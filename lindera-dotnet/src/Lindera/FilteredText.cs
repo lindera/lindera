@@ -37,19 +37,21 @@ public sealed class FilteredText
     public string Text { get; }
 
     /// <summary>
-    /// Where an offset of <see cref="Text"/> is in the text before the
-    /// filter, as a tokenizer with the filter corrects the
+    /// Where the start of a token of <see cref="Text"/> is in the text before
+    /// the filter, as a tokenizer with the filter corrects the
     /// <see cref="Token.Start"/> of its tokens. Both are indexes of .NET
     /// strings (UTF-16 code units).
     /// </summary>
     /// <remarks>
-    /// An offset between the characters the filter wrote for one character
-    /// is the start of that character. <see cref="CorrectEndOffset"/> gives
-    /// its end, and the same as this method for every other offset. A
-    /// negative offset is taken as 0, and one past the end of
-    /// <see cref="Text"/> as the end.
+    /// Where the filter deleted characters, it is the offset after them, as
+    /// the token starts after them, and an offset between the characters the
+    /// filter wrote for one character is the start of that character.
+    /// <see cref="CorrectEndOffset"/> gives the offset before the deleted
+    /// characters and the end of the character, and the same as this method
+    /// for every other offset. A negative offset is taken as 0, and one past
+    /// the end of <see cref="Text"/> as the end.
     /// </remarks>
-    public int CorrectOffset(int offset)
+    public int CorrectStartOffset(int offset)
     {
         offset = Math.Clamp(offset, 0, Text.Length);
         return Find(offset) is { } c ? c.Start + (offset - c.Offset) : offset;
@@ -58,11 +60,16 @@ public sealed class FilteredText
     /// <summary>
     /// Where the end of a token of <see cref="Text"/> is in the text before
     /// the filter, as a tokenizer with the filter corrects the
-    /// <see cref="Token.End"/> of its tokens. It differs from
-    /// <see cref="CorrectOffset"/> for an offset between the characters the
-    /// filter wrote for one character alone, which is the end of that
-    /// character.
+    /// <see cref="Token.End"/> of its tokens.
     /// </summary>
+    /// <remarks>
+    /// Where the filter deleted characters, it is the offset before them, and
+    /// an offset between the characters the filter wrote for one character is
+    /// the end of that character. The rest is as in
+    /// <see cref="CorrectStartOffset"/>. Where the filter deleted characters,
+    /// the end of an empty range comes out before its start; a tokenizer
+    /// takes the start for both.
+    /// </remarks>
     public int CorrectEndOffset(int offset)
     {
         offset = Math.Clamp(offset, 0, Text.Length);

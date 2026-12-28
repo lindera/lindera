@@ -9,7 +9,7 @@
 //! normalize = Lindera::CharacterFilter.new('unicode_normalize', { 'kind' => 'nfkc' })
 //! filtered = normalize.apply('㍿の本')
 //! puts filtered.text # 株式会社の本
-//! puts filtered.correct_offset(12) # 3, the end of ㍿
+//! puts filtered.correct_end_offset(12) # 3, the end of ㍿
 //! ```
 
 use magnus::prelude::*;
@@ -100,13 +100,15 @@ impl RbFilteredText {
         ruby.str_new(rb_self.inner.text())
     }
 
-    /// Returns where an offset of the filtered text is in the text before
-    /// the filter, as a tokenizer with the filter corrects the offsets of
-    /// its tokens.
+    /// Returns where the start of a token of the filtered text is in the text
+    /// before the filter, as a tokenizer with the filter corrects it.
     ///
-    /// Both offsets are in bytes of UTF-8, as `Token#byte_start` and
-    /// `Token#byte_end` are. After several character filters, correct an
-    /// offset by the last one first.
+    /// Where the filter deleted characters, it is the offset after them, as the
+    /// token starts after them, and `correct_end_offset` gives the one before them.
+    /// Everywhere else the two give the same.
+    ///
+    /// Both offsets are in bytes of UTF-8, as `Token#byte_start` is. After
+    /// several character filters, correct an offset by the last one first.
     ///
     /// # Arguments
     ///
@@ -119,9 +121,34 @@ impl RbFilteredText {
     ///
     /// The offset in the text before the filter, or a `RangeError` for an
     /// offset that is negative or larger than a `usize` holds.
-    fn correct_offset(ruby: &Ruby, rb_self: &Self, offset: Integer) -> Result<usize, Error> {
+    fn correct_start_offset(ruby: &Ruby, rb_self: &Self, offset: Integer) -> Result<usize, Error> {
         let offset = integer_arg(ruby, "offset", offset)?;
-        Ok(rb_self.inner.correct_offset(offset))
+        Ok(rb_self.inner.correct_start_offset(offset))
+    }
+
+    /// Returns where the end of a token of the filtered text is in the text
+    /// before the filter, as a tokenizer with the filter corrects it.
+    ///
+    /// Where the filter deleted characters, it is the offset before them. The
+    /// rest is as in `correct_start_offset`, for `Token#byte_end`.
+    ///
+    /// Where the filter deleted characters, the end of an empty range comes out
+    /// before its start. A tokenizer takes the start for both.
+    ///
+    /// # Arguments
+    ///
+    /// * `ruby` - Ruby runtime handle (passed by magnus, not by the caller).
+    /// * `rb_self` - The filtered text.
+    /// * `offset` - The offset in `text`, 0 or more. One past the end is
+    ///   taken as the end.
+    ///
+    /// # Returns
+    ///
+    /// The offset in the text before the filter, or a `RangeError` for an
+    /// offset that is negative or larger than a `usize` holds.
+    fn correct_end_offset(ruby: &Ruby, rb_self: &Self, offset: Integer) -> Result<usize, Error> {
+        let offset = integer_arg(ruby, "offset", offset)?;
+        Ok(rb_self.inner.correct_end_offset(offset))
     }
 
     /// Returns the inspect representation of the filtered text.
@@ -148,7 +175,14 @@ pub fn define(ruby: &Ruby, module: &magnus::RModule) -> Result<(), Error> {
 
     let text_class = module.define_class("FilteredText", ruby.class_object())?;
     text_class.define_method("text", method!(RbFilteredText::text, 0))?;
-    text_class.define_method("correct_offset", method!(RbFilteredText::correct_offset, 1))?;
+    text_class.define_method(
+        "correct_start_offset",
+        method!(RbFilteredText::correct_start_offset, 1),
+    )?;
+    text_class.define_method(
+        "correct_end_offset",
+        method!(RbFilteredText::correct_end_offset, 1),
+    )?;
     text_class.define_method("inspect", method!(RbFilteredText::inspect, 0))?;
 
     Ok(())

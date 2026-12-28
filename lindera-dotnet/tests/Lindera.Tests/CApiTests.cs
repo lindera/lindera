@@ -22,7 +22,8 @@ public partial class CApiTests
         ["lindera_field_definition_new"] = "a schema is made from its field names; a field definition is read from a schema, never made",
         ["lindera_chunker_trainer_config_reset_lambda"] = "the settings of a training are made for each call, so a property that is not set is the default, which needs no reset",
         ["lindera_parser_trainer_config_reset_cost"] = "as lindera_chunker_trainer_config_reset_lambda",
-        ["lindera_filtered_text_correct_offset"] = "a FilteredText corrects offsets by the table of lindera_filtered_text_corrections_utf16, which it has a copy of",
+        ["lindera_filtered_text_correct_start_offset"] = "a FilteredText corrects offsets by the table of lindera_filtered_text_corrections_utf16, which it has a copy of",
+        ["lindera_filtered_text_correct_end_offset"] = "as lindera_filtered_text_correct_start_offset",
         ["lindera_filtered_text_corrections"] = "the table counts bytes; that of lindera_filtered_text_corrections_utf16 counts what a .NET string does",
         ["lindera_token_filter_apply"] = "the offsets of a token are those of a .NET string, which lindera_token_filter_apply_utf16 takes",
     };

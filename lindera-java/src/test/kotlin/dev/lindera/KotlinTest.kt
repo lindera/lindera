@@ -42,7 +42,8 @@ class KotlinTest {
         CharacterFilter.create("unicode_normalize", mapOf("kind" to "nfkc")).use { normalize ->
             val filtered: FilteredText = normalize.apply("㍿の")
             assertEquals("株式会社の", filtered.text())
-            assertEquals(1, filtered.correctOffset(4))
+            assertEquals(1, filtered.correctStartOffset(4))
+            assertEquals(1, filtered.correctEndOffset(4))
         }
         Dictionary.load("embedded://ipadic").use { dictionary ->
             TokenFilter.create("japanese_stop_tags", mapOf("tags" to listOf("助詞,係助詞"))).use { stopTags ->

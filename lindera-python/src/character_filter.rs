@@ -9,7 +9,7 @@
 //! normalize = lindera.CharacterFilter("unicode_normalize", {"kind": "nfkc"})
 //! filtered = normalize.apply("㍿の本")
 //! print(filtered.text)  # 株式会社の本
-//! print(filtered.correct_offset(12))  # 3, the end of ㍿
+//! print(filtered.correct_end_offset(12))  # 3, the end of ㍿
 //! ```
 
 use pyo3::prelude::*;
@@ -82,13 +82,15 @@ impl PyFilteredText {
         self.inner.text()
     }
 
-    /// Returns where an offset of the filtered text is in the text before
-    /// the filter, as a tokenizer with the filter corrects the offsets of
-    /// its tokens.
+    /// Returns where the start of a token of the filtered text is in the text
+    /// before the filter, as a tokenizer with the filter corrects it.
     ///
-    /// Both offsets are in bytes of UTF-8, as `Token.byte_start` and
-    /// `Token.byte_end` are. After several character filters, correct an
-    /// offset by the last one first.
+    /// Where the filter deleted characters, it is the offset after them, as the
+    /// token starts after them, and `correct_end_offset` gives the one before them.
+    /// Everywhere else the two give the same.
+    ///
+    /// Both offsets are in bytes of UTF-8, as `Token.byte_start` is. After
+    /// several character filters, correct an offset by the last one first.
     ///
     /// # Arguments
     ///
@@ -99,8 +101,30 @@ impl PyFilteredText {
     ///
     /// The offset in the text before the filter.
     #[pyo3(signature = (offset))]
-    fn correct_offset(&self, offset: usize) -> usize {
-        self.inner.correct_offset(offset)
+    fn correct_start_offset(&self, offset: usize) -> usize {
+        self.inner.correct_start_offset(offset)
+    }
+
+    /// Returns where the end of a token of the filtered text is in the text
+    /// before the filter, as a tokenizer with the filter corrects it.
+    ///
+    /// Where the filter deleted characters, it is the offset before them. The
+    /// rest is as in `correct_start_offset`, for `Token.byte_end`.
+    ///
+    /// Where the filter deleted characters, the end of an empty range comes out
+    /// before its start. A tokenizer takes the start for both.
+    ///
+    /// # Arguments
+    ///
+    /// * `offset` - The offset in `text`. One past the end is taken as the
+    ///   end.
+    ///
+    /// # Returns
+    ///
+    /// The offset in the text before the filter.
+    #[pyo3(signature = (offset))]
+    fn correct_end_offset(&self, offset: usize) -> usize {
+        self.inner.correct_end_offset(offset)
     }
 
     /// Returns a string representation of the filtered text.

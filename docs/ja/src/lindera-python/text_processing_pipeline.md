@@ -188,8 +188,8 @@ tokens = stop_tags.apply(tokens, dictionary)
 
 original = text.encode()
 for token in tokens:
-    start = filtered.correct_offset(token.byte_start)
-    end = filtered.correct_offset(token.byte_end)
+    start = filtered.correct_start_offset(token.byte_start)
+    end = filtered.correct_end_offset(token.byte_end)
     print(f"{token.surface}\t{start}-{end}\t{original[start:end].decode()}")
 ```
 
@@ -200,7 +200,7 @@ for token in tokens:
 読む	24-30	読ん
 ```
 
-トークンの位置は `filtered.text` での位置です。`㍿` が `株式会社` に変わっているので、`correct_offset` で、フィルタを適用する前のテキストでの位置に直します。位置は、トークンフィルタを適用した後に直してください。文字フィルタが複数あるときは、最後に適用したものから順に直します。
+トークンの位置は `filtered.text` での位置です。`㍿` が `株式会社` に変わっているので、`correct_start_offset` と `correct_end_offset` で、フィルタを適用する前のテキストでの位置に直します。位置は、トークンフィルタを適用した後に直してください。文字フィルタが複数あるときは、最後に適用したものから順に直します。
 
 同じオブジェクトは、名前で指定するフィルタと並べて `TokenizerBuilder` に追加できます。トークナイザーは追加した順にフィルタを適用し、位置も直すので、上と同じトークンが、元のテキストでの位置で得られます：
 

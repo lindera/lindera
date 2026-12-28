@@ -8,7 +8,7 @@ use std::fs;
 use std::path::Path;
 
 /// The functions the layer does not call, by their file, and why.
-const UNUSED: [(&str, &str, &str); 33] = [
+const UNUSED: [(&str, &str, &str); 34] = [
     (
         "argument.rs",
         "argument_too_deep_message",
@@ -57,9 +57,10 @@ const UNUSED: [(&str, &str, &str); 33] = [
     ("error.rs", "runtime", "as validation"),
     (
         "filter.rs",
-        "correct_offset",
+        "correct_start_offset",
         "the layer gives Java the table of the corrections, in UTF-16",
     ),
+    ("filter.rs", "correct_end_offset", "as correct_start_offset"),
     (
         "filter.rs",
         "from_dependency_model",

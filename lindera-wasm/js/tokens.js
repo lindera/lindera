@@ -206,32 +206,39 @@ function packDependency(name, dependency, dependencies) {
  * garbage collector had run, as nothing of a token is.
  *
  * @param {string} text - The filtered text.
- * @param {Uint32Array} table - The length of the filtered text, and then two
+ * @param {Uint32Array} table - The length of the filtered text, and then three
  *   numbers for each range of offsets that are corrected by one difference,
  *   by their order: the first offset of the range in the filtered text, and
- *   that offset in the text before the filter. The first range starts at 0.
- *   All of them count bytes of UTF-8.
- * @returns {{text: string, correctOffset: (offset: number) => number}} The
- *   filtered text. `correctOffset` needs no `this`.
+ *   that offset in the text before the filter, for the start and for the end
+ *   of a token. The first range starts at 0. All of them count bytes of UTF-8.
+ * @returns {{
+ *   text: string,
+ *   correctStartOffset: (offset: number) => number,
+ *   correctEndOffset: (offset: number) => number,
+ * }} The filtered text. The functions need no `this`.
  */
 export function makeFilteredText(text, table) {
-  const correctOffset = (offset) => {
+  const correct = (offset, column) => {
     // An offset past the end is taken as the end.
     const at = Math.min(checkInteger("", "offset", offset), table[0]);
     // The last range that does not start after the offset.
     let low = 0;
-    let high = (table.length - 1) / 2;
+    let high = (table.length - 1) / 3;
     while (high - low > 1) {
       const middle = (low + high) >>> 1;
-      if (table[1 + 2 * middle] <= at) {
+      if (table[1 + 3 * middle] <= at) {
         low = middle;
       } else {
         high = middle;
       }
     }
-    return table[2 + 2 * low] + (at - table[1 + 2 * low]);
+    return table[1 + 3 * low + column] + (at - table[1 + 3 * low]);
   };
-  return { text, correctOffset };
+  return {
+    text,
+    correctStartOffset: (offset) => correct(offset, 1),
+    correctEndOffset: (offset) => correct(offset, 2),
+  };
 }
 
 /**

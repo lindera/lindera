@@ -184,8 +184,8 @@ tokens = stopTags.apply(tokens, dictionary);
 
 const original = Buffer.from(text);
 for (const token of tokens) {
-  const start = filtered.correctOffset(token.byteStart);
-  const end = filtered.correctOffset(token.byteEnd);
+  const start = filtered.correctStartOffset(token.byteStart);
+  const end = filtered.correctEndOffset(token.byteEnd);
   console.log(`${token.surface}\t${start}-${end}\t${original.subarray(start, end)}`);
 }
 ```
@@ -197,7 +197,7 @@ for (const token of tokens) {
 読む	24-30	読ん
 ```
 
-`correctOffset` gives the offset in the text before the filter: the offsets of the tokens are those of `filtered.text`, where `㍿` has become `株式会社`. Correct them after the token filters, and, with several character filters, by the last one first.
+`correctStartOffset` and `correctEndOffset` give the offsets in the text before the filter: the offsets of the tokens are those of `filtered.text`, where `㍿` has become `株式会社`. Correct them after the token filters, and, with several character filters, by the last one first.
 
 The same objects go into a `TokenizerBuilder`, next to filters given by their names. The tokenizer applies them in that order and corrects the offsets, so it gives the tokens above, with the offsets of the original text:
 

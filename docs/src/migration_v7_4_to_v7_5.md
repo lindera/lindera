@@ -1,6 +1,6 @@
 # Migrating from v7.4 to v7.5
 
-This guide lists what v7.5.0 changes for existing code and configurations. v7.5 adds character filters and token filters as objects to the bindings ([#1699](https://github.com/lindera/lindera/issues/1699)): a filter can be made and applied on its own, and appended to a builder next to the filters given by their names. The filters given by their names work as before. Look first at [`fromFile()` of PHP](#php), which returns a new builder: code that is not changed runs on without an error, but without the settings of the file.
+This guide lists what v7.5.0 changes for existing code and configurations. v7.5 adds character filters and token filters as objects to the bindings ([#1699](https://github.com/lindera/lindera/issues/1699)): a filter can be made and applied on its own, and appended to a builder next to the filters given by their names. The filters given by their names work as before, except that a token starts after the characters that a character filter deleted before it (see [Deleted characters](#deleted-characters)). Look first at [`fromFile()` of PHP](#php), which returns a new builder: code that is not changed runs on without an error, but without the settings of the file.
 
 ## Overview
 
@@ -20,6 +20,8 @@ This guide lists what v7.5.0 changes for existing code and configurations. v7.5 
 | **`AppendCharacterFilter` and `AppendTokenFilter` of .NET also take the arguments as values** | F# code, and C# code that is compiled as C# 12 or older, that passes the literal `null` as the arguments | Leave the argument out |
 | **Methods of `TokenizerBuilder` of Java have more overloads** | Java and Kotlin code that refers to `setDictionary`, `setUserDictionary` or a method that appends a filter without a call (`builder::setDictionary`), where nothing else gives the type of the argument | Write a lambda with the type of its argument |
 | **A list of filters without a value takes the filters a program appends** | A program that reads a configuration file with `character_filters:` or `token_filters:` and nothing after it, and appends filters to that builder by name | Remove the calls that append the filters, if the tokens are to stay as they were |
+| **A token starts after the characters a character filter deleted before it** | Programs with a character filter that deletes characters (`regex`, `mapping`) that use the start of a token, for example to highlight it, or that keep it in a search index | Remove what the program does to leave these characters out, and build the index again. See [Deleted characters](#deleted-characters) |
+| **`OffsetMapping::correct_offset` of Rust is deprecated** | Rust code that applies a character filter without a tokenizer and corrects offsets | Use `correct_start_offset` for the start of a token, and `correct_end_offset` for its end |
 | **SudachiDict is the release of 2026-10-15** | Programs that use SudachiDict and keep its tokens, for example in a search index | Build the index again. See [SudachiDict](#sudachidict) for what changes |
 
 ## Python
@@ -195,6 +197,17 @@ token_filters:
 
 v7.4 took it as a list without filters, but dropped the filters that a program appended to it by name, without an error. v7.5 runs them. This is the same for Rust and for the bindings that read a configuration file.
 
+## Deleted characters
+
+A character filter can delete characters: `regex` and `mapping` do so when they replace a text by an empty string. In v7.4, the range of the token after the deleted characters started before them, and so had them in it. In v7.5 it starts after them ([#1722](https://github.com/lindera/lindera/issues/1722)). For `<b>東京</b>都` and a `regex` filter that deletes the tags (IPADIC):
+
+| Token | v7.4 | v7.5 |
+| --- | --- | --- |
+| `東京` | 0 to 9: `<b>東京` | 3 to 9: `東京` |
+| `都` | 9 to 16: `</b>都` | 13 to 16: `都` |
+
+The numbers are `byte_start` and `byte_end`. The end of a token does not change, unless its range is empty, and neither do the starts of the other tokens. Characters that a filter deletes inside a token stay in its range, because a range is one piece: `東<br>京` is the range of `東京`.
+
 ## SudachiDict
 
 SudachiDict is built from the release of 2026-10-15 ([#1709](https://github.com/lindera/lindera/issues/1709)). v7.4 used the release of 2026-07-23. The new release adds words, removes words, and changes the part of speech, the reading, the normalized form, the context IDs or the cost of some words:
@@ -213,5 +226,17 @@ The details `dictionary_form_id`, `split_a`, `split_b` and `word_structure` hold
 A user dictionary built with the SudachiDict of v7.4 can be used with the new one. Check the detailed entries that copy the context IDs and the cost of a system entry to take its place (see [Tied entries](./concepts/user_dictionary.md#tied-entries)). If the new release changed those values, the entry no longer ties with the system entry, and the system entry can be chosen without an error: the cost of `へそ天` was 18162 and is 10000. Copy the values from the new lexicons, and build the user dictionary again.
 
 ## Rust
+
+`OffsetMapping` has two methods to correct an offset. `correct_start_offset` is for the start of a token, and `correct_end_offset` for its end. The two differ where the filter deleted characters (see [Deleted characters](#deleted-characters)). `correct_offset` gives what `correct_end_offset` gives, as in v7.4. It is deprecated, and will be removed in v8.0.0:
+
+```rust
+// v7.4
+let start = mapping.correct_offset(token.byte_start, text.len());
+let end = mapping.correct_offset(token.byte_end, text.len());
+
+// v7.5
+let start = mapping.correct_start_offset(token.byte_start, text.len());
+let end = mapping.correct_end_offset(token.byte_end, text.len());
+```
 
 `lindera::dictionary` exports `LexType`, which `WordId::new` takes, so a program can make the word ID of an unknown word with the crate `lindera` alone.

@@ -117,7 +117,7 @@ $stopTags = new Lindera\TokenFilter('japanese_stop_tags', ['tags' => ['助詞,�
 $filtered = $normalize->apply('㍿は本を読んだ。');
 $tokens = (new Lindera\Tokenizer($dictionary))->tokenize($filtered->text);
 $tokens = $stopTags->apply($tokens, $dictionary);
-echo $filtered->correctOffset($tokens[0]->byte_end); // 3: the end of ㍿ in the text before the filter
+echo $filtered->correctEndOffset($tokens[0]->byte_end); // 3: the end of ㍿ in the text before the filter
 
 // In a tokenizer
 $tokenizer = (new Lindera\TokenizerBuilder())

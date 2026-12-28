@@ -233,8 +233,8 @@ func TestTheSharedCasesOfTheFilters(t *testing.T) {
 			}
 			for i := range tokens {
 				for _, filtered := range slices.Backward(texts) {
-					tokens[i].ByteStart = filtered.CorrectOffset(tokens[i].ByteStart)
-					tokens[i].ByteEnd = filtered.CorrectOffset(tokens[i].ByteEnd)
+					tokens[i].ByteStart = filtered.CorrectStartOffset(tokens[i].ByteStart)
+					tokens[i].ByteEnd = filtered.CorrectEndOffset(tokens[i].ByteEnd)
 				}
 			}
 			wantTokens(t, "each filter applied by hand", tokens, want)
@@ -341,23 +341,25 @@ func TestAFilteredTextCorrectsOffsets(t *testing.T) {
 	if want := "株式会社のL本."; filtered.Text != want {
 		t.Fatalf("the filtered text is %q, want %q", filtered.Text, want)
 	}
-	for _, c := range []struct{ offset, want int }{
+	for _, c := range []struct{ offset, start, end int }{
 		// The start and the end of 株式会社, which replaced ㍿ (3 bytes).
-		{0, 0}, {12, 3},
+		{0, 0, 0}, {12, 3, 3},
 		// の, whose end is the start of リンデラ (12 bytes).
-		{13, 4}, {15, 6},
-		// The end of L is that of リンデラ and not that of the comma
-		// after it.
-		{16, 18},
-		// 本, after the comma, which was removed.
-		{17, 22}, {19, 24},
+		{13, 4, 4}, {15, 6, 6},
+		// The end of L is that of リンデラ, before the comma, which was
+		// removed, and the start of 本 is after the comma.
+		{16, 21, 18},
+		{17, 22, 22}, {19, 24, 24},
 		// A replacement of as many bytes.
-		{20, 25},
+		{20, 25, 25},
 		// Outside of the text.
-		{-1, 0}, {21, 25}, {math.MaxInt, 25}, {math.MinInt, 0},
+		{-1, 0, 0}, {21, 25, 25}, {math.MaxInt, 25, 25}, {math.MinInt, 0, 0},
 	} {
-		if got := filtered.CorrectOffset(c.offset); got != c.want {
-			t.Errorf("CorrectOffset(%d) = %d, want %d", c.offset, got, c.want)
+		if got := filtered.CorrectStartOffset(c.offset); got != c.start {
+			t.Errorf("CorrectStartOffset(%d) = %d, want %d", c.offset, got, c.start)
+		}
+		if got := filtered.CorrectEndOffset(c.offset); got != c.end {
+			t.Errorf("CorrectEndOffset(%d) = %d, want %d", c.offset, got, c.end)
 		}
 	}
 
@@ -367,18 +369,31 @@ func TestAFilteredTextCorrectsOffsets(t *testing.T) {
 		t.Fatal(err)
 	}
 	for _, text := range []FilteredText{unchanged, {Text: "bbnbnb"}} {
-		if text.Text != "bbnbnb" || text.CorrectOffset(4) != 4 || text.CorrectOffset(7) != 6 {
-			t.Errorf("%+v corrects 4 to %d and 7 to %d", text, text.CorrectOffset(4), text.CorrectOffset(7))
+		for name, correct := range map[string]func(int) int{
+			"CorrectStartOffset": text.CorrectStartOffset, "CorrectEndOffset": text.CorrectEndOffset,
+		} {
+			if text.Text != "bbnbnb" || correct(4) != 4 || correct(7) != 6 {
+				t.Errorf("%s of %+v corrects 4 to %d and 7 to %d", name, text, correct(4), correct(7))
+			}
 		}
 	}
-	if got := (FilteredText{}).CorrectOffset(3); got != 0 {
-		t.Errorf("no text corrects 3 to %d", got)
+	var none FilteredText
+	if start, end := none.CorrectStartOffset(3), none.CorrectEndOffset(3); start != 0 || end != 0 {
+		t.Errorf("no text corrects 3 to %d and %d", start, end)
+	}
+	// A filter that deleted the whole text.
+	all, err := newCharacterFilter(t, "regex", map[string]any{"pattern": "a", "replacement": ""}).Apply("aaa")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if start, end := all.CorrectStartOffset(0), all.CorrectEndOffset(0); all.Text != "" || start != 3 || end != 0 {
+		t.Errorf("%q, whose text was deleted, corrects 0 to %d and %d, want 3 and 0", all.Text, start, end)
 	}
 }
 
 // The table of a filtered text is what a tokenizer with the filter corrects
 // the offsets of its tokens by, for every kind of filter and at every token.
-func TestCorrectOffsetIsWhatATokenizerDoes(t *testing.T) {
+func TestTheCorrectionsAreWhatATokenizerDoes(t *testing.T) {
 	dictionary := testLoadedDictionary(t)
 	const text = "㍿リンデラは、㌔㍍の   ﾊﾝｶｸと時々①②③…を　読んだ㌢。"
 	for _, f := range []sharedFilter{
@@ -395,8 +410,8 @@ func TestCorrectOffsetIsWhatATokenizerDoes(t *testing.T) {
 		}
 		tokens := tokenize(t, newTestTokenizer(t, dictionary), filtered.Text)
 		for i := range tokens {
-			tokens[i].ByteStart = filtered.CorrectOffset(tokens[i].ByteStart)
-			tokens[i].ByteEnd = filtered.CorrectOffset(tokens[i].ByteEnd)
+			tokens[i].ByteStart = filtered.CorrectStartOffset(tokens[i].ByteStart)
+			tokens[i].ByteEnd = filtered.CorrectEndOffset(tokens[i].ByteEnd)
 		}
 		builder := NewTokenizerBuilder().SetDictionaryInstance(dictionary).AppendCharacterFilterInstance(filter)
 		defer builder.Close()
@@ -683,7 +698,7 @@ func TestGoroutinesShareAFilter(t *testing.T) {
 		group.Go(func() {
 			for i := 0; ; i++ {
 				filtered, err := normalize.Apply("㍿")
-				if err == nil && (filtered.Text != "株式会社" || filtered.CorrectOffset(12) != 3) {
+				if err == nil && (filtered.Text != "株式会社" || filtered.CorrectEndOffset(12) != 3) {
 					t.Errorf("Apply = %+v", filtered)
 				}
 				got, tokenErr := baseForm.Apply(tokens, dictionary)

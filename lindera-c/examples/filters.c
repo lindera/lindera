@@ -93,8 +93,8 @@ static LinderaStatus apply_alone(const Filters *filters, const char *text, Linde
     for (i = 0; status == LINDERA_STATUS_OK && i < tokens.len; i++) {
         const LinderaToken *token = &tokens.tokens[i];
 
-        print_token(token, text, lindera_filtered_text_correct_offset(filtered, token->byte_start),
-                    lindera_filtered_text_correct_offset(filtered, token->byte_end));
+        print_token(token, text, lindera_filtered_text_correct_start_offset(filtered, token->byte_start),
+                    lindera_filtered_text_correct_end_offset(filtered, token->byte_end));
     }
 
     lindera_result_free(kept);

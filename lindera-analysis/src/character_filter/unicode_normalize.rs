@@ -248,8 +248,8 @@ mod tests {
             let start = 2;
             let end = 4;
             assert_eq!("CD", &text[start..end]);
-            let correct_start = mapping.correct_offset(start, text.len());
-            let correct_end = mapping.correct_offset(end, text.len());
+            let correct_start = mapping.correct_start_offset(start, text.len());
+            let correct_end = mapping.correct_end_offset(end, text.len());
             assert_eq!(6, correct_start);
             assert_eq!(12, correct_end);
             assert_eq!("ＣＤ", &original_text[correct_start..correct_end]);
@@ -275,8 +275,8 @@ mod tests {
             let start = 2;
             let end = 11;
             assert_eq!("ガロン", &text[start..end]);
-            let correct_start = mapping.correct_offset(start, text.len());
-            let correct_end = mapping.correct_offset(end, text.len());
+            let correct_start = mapping.correct_start_offset(start, text.len());
+            let correct_end = mapping.correct_end_offset(end, text.len());
             assert_eq!(6, correct_start);
             assert_eq!(9, correct_end);
             assert_eq!("㌎", &original_text[correct_start..correct_end]);

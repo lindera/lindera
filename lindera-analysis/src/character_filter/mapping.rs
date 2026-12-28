@@ -208,8 +208,8 @@ mod tests {
             let start = 3;
             let end = 6;
             assert_eq!("イ", &text[start..end]);
-            let correct_start = mapping.correct_offset(start, text.len());
-            let correct_end = mapping.correct_offset(end, text.len());
+            let correct_start = mapping.correct_start_offset(start, text.len());
+            let correct_end = mapping.correct_end_offset(end, text.len());
             assert_eq!(3, correct_start);
             assert_eq!(6, correct_end);
             assert_eq!("ｲ", &original_text[correct_start..correct_end]);
@@ -246,8 +246,8 @@ mod tests {
             let start = 6;
             let end = 9;
             assert_eq!("デ", &text[start..end]);
-            let correct_start = mapping.correct_offset(start, text.len());
-            let correct_end = mapping.correct_offset(end, text.len());
+            let correct_start = mapping.correct_start_offset(start, text.len());
+            let correct_end = mapping.correct_end_offset(end, text.len());
             assert_eq!(6, correct_start);
             assert_eq!(12, correct_end);
             assert_eq!("ﾃﾞ", &original_text[correct_start..correct_end]);
@@ -281,8 +281,8 @@ mod tests {
             let start = 0;
             let end = 12;
             assert_eq!("リンデラ", &text[start..end]);
-            let correct_start = mapping.correct_offset(start, text.len());
-            let correct_end = mapping.correct_offset(end, text.len());
+            let correct_start = mapping.correct_start_offset(start, text.len());
+            let correct_end = mapping.correct_end_offset(end, text.len());
             assert_eq!(0, correct_start);
             assert_eq!(15, correct_end);
             assert_eq!("ﾘﾝﾃﾞﾗ", &original_text[correct_start..correct_end]);
@@ -319,8 +319,8 @@ mod tests {
             let start = 25;
             let end = 32;
             assert_eq!("Lindera", &text[start..end]);
-            let correct_start = mapping.correct_offset(start, text.len());
-            let correct_end = mapping.correct_offset(end, text.len());
+            let correct_start = mapping.correct_start_offset(start, text.len());
+            let correct_end = mapping.correct_end_offset(end, text.len());
             assert_eq!(25, correct_start);
             assert_eq!(37, correct_end);
             assert_eq!("リンデラ", &original_text[correct_start..correct_end]);
@@ -328,8 +328,8 @@ mod tests {
             let start = 35;
             let end = 44;
             assert_eq!("日本語", &text[start..end]);
-            let correct_start = mapping.correct_offset(start, text.len());
-            let correct_end = mapping.correct_offset(end, text.len());
+            let correct_start = mapping.correct_start_offset(start, text.len());
+            let correct_end = mapping.correct_end_offset(end, text.len());
             assert_eq!(40, correct_start);
             assert_eq!(49, correct_end);
             assert_eq!("日本語", &original_text[correct_start..correct_end]);
@@ -367,8 +367,8 @@ mod tests {
             let start = 2;
             let end = 14;
             assert_eq!("リットル", &text[start..end]);
-            let correct_start = mapping.correct_offset(start, text.len());
-            let correct_end = mapping.correct_offset(end, text.len());
+            let correct_start = mapping.correct_start_offset(start, text.len());
+            let correct_end = mapping.correct_end_offset(end, text.len());
             assert_eq!(6, correct_start);
             assert_eq!(9, correct_end);
             assert_eq!("㍑", &original_text[correct_start..correct_end]);
