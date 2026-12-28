@@ -4,7 +4,10 @@ import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertThrows;
 import static org.junit.Assert.assertTrue;
 
+import android.system.ErrnoException;
+import android.system.Os;
 import androidx.test.ext.junit.runners.AndroidJUnit4;
+import androidx.test.platform.app.InstrumentationRegistry;
 import java.io.IOException;
 import java.nio.file.Path;
 import java.util.ArrayList;
@@ -63,6 +66,48 @@ public class TokenizerTest {
     try (Dictionary dictionary = Dictionary.load("embedded://ipadic");
         Tokenizer tokenizer = Tokenizer.create(dictionary)) {
       assertTokensOfText(tokenizer.tokenize(TEXT));
+    }
+  }
+
+  /** The surface of a text that a filter changes, with a builder that is closed. */
+  private static String surfaceOfA(TokenizerBuilder builder) {
+    try (builder;
+        Tokenizer tokenizer = builder.setDictionary("embedded://ipadic").build()) {
+      return tokenizer.tokenize("a").get(0).surface();
+    }
+  }
+
+  /**
+   * Whether the device translates the library, as an emulator of x86_64 does with one of arm64. The
+   * library has an environment of its own then, which {@link Os#setenv} does not change.
+   */
+  private static boolean isTranslated() {
+    String directory =
+        InstrumentationRegistry.getInstrumentation()
+            .getTargetContext()
+            .getApplicationInfo()
+            .nativeLibraryDir;
+    String machine = System.getProperty("os.arch", "");
+    return directory.contains("/arm") && !machine.startsWith("arm") && !machine.equals("aarch64");
+  }
+
+  @Test
+  public void aConfigurationDoesNotReadTheEnvironment() throws ErrnoException {
+    String variable = "LINDERA_CONFIG_FILE";
+    assertEquals("a", surfaceOfA(new TokenizerBuilder()));
+    Os.setenv(variable, "/no/such/lindera.yml", true);
+    try {
+      if (!isTranslated()) {
+        assertThrows(LinderaException.class, TokenizerBuilder::new);
+      }
+      assertEquals("a", surfaceOfA(TokenizerBuilder.fromConfig(Map.of())));
+      assertEquals(
+          "A",
+          surfaceOfA(
+              TokenizerBuilder.fromConfig(
+                  Map.of("token_filters", List.of(Map.of("kind", "uppercase"))))));
+    } finally {
+      Os.unsetenv(variable);
     }
   }
 

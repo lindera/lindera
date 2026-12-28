@@ -6,7 +6,7 @@ use std::io::Read;
 use std::path::{Path, PathBuf};
 use std::sync::Once;
 
-use serde_json::{Value, json};
+use serde_json::{Map, Value, json};
 
 use crate::character_filter::{BoxCharacterFilter, CharacterFilterLoader, OffsetMapping};
 use crate::token_filter::{BoxTokenFilter, TokenFilterLoader};
@@ -76,23 +76,60 @@ fn empty_config() -> Value {
     })
 }
 
-/// Ensures that the configuration contains the required keys with default values if absent.
+/// Makes the configuration one that the builder can write its settings into:
+/// a mapping with a mapping `segmenter` and the two lists of filters.
 ///
 /// A list of filters that is not a list is taken as an empty one: a key
 /// without a value (`character_filters:` alone) is `null` in YAML, and a
 /// filter appended to it would be dropped without a word (#1699).
-fn ensure_keys(mut config: Value) -> Value {
-    if config.get("segmenter").is_none() {
-        config["segmenter"] = json!({});
-    }
+///
+/// # Arguments
+///
+/// * `config` - The configuration. `null` is an empty one, for `segmenter`
+///   too.
+///
+/// # Returns
+///
+/// The configuration, or an error when it or its `segmenter` is another
+/// value than a mapping, into which a setter cannot write (#1721).
+fn ensure_keys(config: Value) -> LinderaResult<Value> {
+    let mut config = mapping_or_empty(config, "the tokenizer configuration")?;
+    let segmenter = config.remove("segmenter").unwrap_or_default();
+    let segmenter = mapping_or_empty(segmenter, "`segmenter` of the tokenizer configuration")?;
+    config.insert("segmenter".to_string(), Value::Object(segmenter));
 
     for filters in ["character_filters", "token_filters"] {
-        if !config[filters].is_array() {
-            config[filters] = json!([]);
+        let list = config.entry(filters).or_insert_with(|| json!([]));
+        if !list.is_array() {
+            *list = json!([]);
         }
     }
 
-    config
+    Ok(Value::Object(config))
+}
+
+/// Reads a value of the configuration that must be a mapping.
+///
+/// # Arguments
+///
+/// * `value` - The value.
+/// * `name` - What the value is, for the error.
+///
+/// # Returns
+///
+/// The mapping, which is empty for `null`, or an error that says what the
+/// value is and what it is of.
+fn mapping_or_empty(value: Value, name: &str) -> LinderaResult<Map<String, Value>> {
+    let got = match value {
+        Value::Object(mapping) => return Ok(mapping),
+        Value::Null => return Ok(Map::new()),
+        Value::Bool(_) => "a boolean",
+        Value::Number(_) => "a number",
+        Value::String(_) => "a string",
+        Value::Array(_) => "a list",
+    };
+    Err(LinderaErrorKind::Deserialize
+        .with_error(anyhow::anyhow!("{name} must be a mapping, got {got}")))
 }
 
 /// Environment variable naming the YAML configuration file that
@@ -191,6 +228,9 @@ impl TokenizerBuilder {
     /// `LINDERA_CONFIG_PATH` is ignored. The warning is written at most once
     /// per process.
     ///
+    /// A library should make its builder with [`Self::from_config`] instead,
+    /// so that its tokens do not depend on the environment.
+    ///
     /// # Returns
     ///
     /// The builder, or an error if the configuration file cannot be read or
@@ -211,17 +251,52 @@ impl TokenizerBuilder {
         }
     }
 
+    /// Creates a builder from a YAML configuration file. It does not read the
+    /// environment, as [`Self::new`] does.
+    ///
+    /// # Arguments
+    ///
+    /// * `file_path` - The configuration file.
+    ///
+    /// # Returns
+    ///
+    /// The builder, or an error if the file cannot be read or is not a YAML
+    /// mapping, or if its `segmenter` is not a mapping.
     pub fn from_file(file_path: &Path) -> LinderaResult<Self> {
-        let config = yaml_to_config(file_path)?;
+        // The file is a mapping, so the error is about its `segmenter`.
+        let config = ensure_keys(yaml_to_config(file_path)?).map_err(|err| {
+            err.add_context(format!(
+                "`segmenter` of the config file must be a YAML mapping: {}",
+                file_path.display()
+            ))
+        })?;
 
-        Ok(TokenizerBuilder {
-            config: ensure_keys(config),
-        })
+        Ok(TokenizerBuilder { config })
     }
 
+    /// Creates a builder from a configuration: what a configuration file
+    /// holds, as a value.
+    ///
+    /// It does not read the environment, as [`Self::new`] does, so a library
+    /// that makes a tokenizer with settings of its own should use it: with an
+    /// empty configuration, `json!({})`, the builder has no settings but the
+    /// ones set on it, whatever `LINDERA_CONFIG_FILE` names (#1721).
+    ///
+    /// # Arguments
+    ///
+    /// * `config` - The configuration, a mapping whose keys `segmenter`,
+    ///   `character_filters` and `token_filters` can each be left out. `null`
+    ///   is an empty configuration.
+    ///
+    /// # Returns
+    ///
+    /// The builder, or an error if the configuration or its `segmenter` is not
+    /// a mapping. [`Self::build`] reports a dictionary, a mode or a filter
+    /// that is invalid. Keys it does not know, and filters that are not in a
+    /// list, are ignored, as in a file.
     pub fn from_config(config: TokenizerConfig) -> LinderaResult<Self> {
         Ok(TokenizerBuilder {
-            config: ensure_keys(config),
+            config: ensure_keys(config)?,
         })
     }
 
@@ -925,9 +1000,10 @@ impl Clone for Tokenizer {
 
 #[cfg(test)]
 mod tests {
+    use lindera_segmenter::error::LinderaErrorKind;
     use lindera_segmenter::mode::{Mode, Penalty};
     use lindera_segmenter::space_penalty::{SpacePenaltyConfig, SpacePenaltyRule};
-    use serde_json::json;
+    use serde_json::{Value, json};
 
     use super::TokenizerBuilder;
 
@@ -954,6 +1030,90 @@ mod tests {
                 assert_eq!(list[0]["kind"], kind, "{config}");
             }
         }
+    }
+
+    /// The configurations whose value of `segmenter`, or the configuration
+    /// itself, is no mapping, and what the error calls it.
+    const NO_MAPPINGS: [(&str, &str); 4] = [
+        ("[]", "a list"),
+        ("\"normal\"", "a string"),
+        ("5", "a number"),
+        ("true", "a boolean"),
+    ];
+
+    /// A configuration that is not a mapping, or whose `segmenter` is not
+    /// one, is an error. The setters panicked, as they write into it (#1721).
+    #[test]
+    fn a_configuration_that_is_no_mapping_is_an_error() {
+        for (value, got) in NO_MAPPINGS {
+            let value: Value = serde_json::from_str(value).unwrap();
+            for (config, name) in [
+                (value.clone(), "the tokenizer configuration"),
+                (
+                    json!({ "segmenter": value }),
+                    "`segmenter` of the tokenizer configuration",
+                ),
+            ] {
+                let err = TokenizerBuilder::from_config(config.clone()).unwrap_err();
+                assert_eq!(err.kind(), LinderaErrorKind::Deserialize, "{config}");
+                let message = format!("{name} must be a mapping, got {got}");
+                assert!(err.to_string().contains(&message), "{config}: {err}");
+            }
+        }
+    }
+
+    /// `null` is an empty configuration, and an empty `segmenter`, as a key
+    /// without a value is `null` in YAML.
+    #[test]
+    fn a_configuration_of_null_is_an_empty_one() {
+        for config in [json!(null), json!({"segmenter": null}), json!({})] {
+            let mut builder = TokenizerBuilder::from_config(config.clone()).unwrap();
+            assert_eq!(builder.config, super::empty_config(), "{config}");
+            builder.set_segmenter_dictionary("embedded://ipadic");
+            assert_eq!(
+                builder.config["segmenter"],
+                json!({"dictionary": "embedded://ipadic"}),
+                "{config}"
+            );
+        }
+    }
+
+    /// A configuration keeps its settings, and the keys the builder does not
+    /// know.
+    #[test]
+    fn a_configuration_keeps_its_settings() {
+        let config = json!({
+            "segmenter": {"mode": "normal", "dictionary": "embedded://ipadic"},
+            "character_filters": [{"kind": "unicode_normalize", "args": {"kind": "nfkc"}}],
+            "token_filters": [{"kind": "lowercase"}],
+            "comment": "kept",
+        });
+        let builder = TokenizerBuilder::from_config(config.clone()).unwrap();
+        assert_eq!(builder.config, config);
+    }
+
+    /// The `segmenter` of a configuration file is checked as that of
+    /// [`TokenizerBuilder::from_config`], and the error names the file.
+    #[test]
+    fn a_configuration_file_whose_segmenter_is_no_mapping_is_an_error() {
+        let directory = tempfile::tempdir().unwrap();
+        let path = directory.path().join("lindera.yml");
+        for (value, got) in NO_MAPPINGS {
+            std::fs::write(&path, format!("segmenter: {value}\n")).unwrap();
+            let err = TokenizerBuilder::from_file(&path).unwrap_err();
+            assert_eq!(err.kind(), LinderaErrorKind::Deserialize, "{value}");
+            let message = err.to_string();
+            assert!(
+                message.contains("`segmenter` of the config file must be a YAML mapping")
+                    && message.contains("lindera.yml"),
+                "{value}: {message}"
+            );
+            assert!(format!("{err:?}").contains(got), "{value}: {err:?}");
+        }
+
+        std::fs::write(&path, "segmenter:\n").unwrap();
+        let builder = TokenizerBuilder::from_file(&path).unwrap();
+        assert_eq!(builder.config, super::empty_config());
     }
 
     /// `LINDERA_CONFIG_FILE` names the configuration file, without a

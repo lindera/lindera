@@ -9,13 +9,13 @@ use std::num::NonZeroUsize;
 use std::path::Path;
 
 use ext_php_rs::prelude::*;
-use ext_php_rs::types::{ZendClassObject, Zval};
+use ext_php_rs::types::{ZendClassObject, ZendHashTable, Zval};
 
 use lindera_binding::argument::Positive;
 use lindera_binding::{CoreTokenizer, CoreTokenizerBuilder};
 
 use crate::character_filter::PhpCharacterFilter;
-use crate::convert::{ConvertError, NameOr, int_arg, nullable_int_arg, zval_to_value};
+use crate::convert::{ConvertError, NameOr, config_arg, int_arg, nullable_int_arg, zval_to_value};
 use crate::dictionary::{PhpDictionary, PhpUserDictionary};
 use crate::error::{lindera_type_err, lindera_value_err};
 use crate::mode::PhpMode;
@@ -150,7 +150,9 @@ type Builder = ZendClassObject<PhpTokenizerBuilder>;
 
 #[php_impl]
 impl PhpTokenizerBuilder {
-    /// Creates a new TokenizerBuilder with default configuration.
+    /// Creates a new TokenizerBuilder with the default configuration, or with that of
+    /// the file that the environment variable `LINDERA_CONFIG_FILE` names. A
+    /// library should use `fromConfig`, which does not read the environment.
     ///
     /// # Returns
     ///
@@ -175,6 +177,27 @@ impl PhpTokenizerBuilder {
     pub fn from_file(file_path: String) -> PhpResult<Self> {
         let inner =
             CoreTokenizerBuilder::from_file(Path::new(&file_path)).map_err(lindera_value_err)?;
+        Ok(Self { inner })
+    }
+
+    /// Creates a TokenizerBuilder from a configuration, without reading the
+    /// environment. Exposed to PHP as the static method `fromConfig`.
+    ///
+    /// # Arguments
+    ///
+    /// * `config` - An associative array with what a configuration file
+    ///   holds: `segmenter`, `character_filters` and `token_filters`, each of
+    ///   which can be left out. `[]` is a builder without settings.
+    ///
+    /// # Returns
+    ///
+    /// A new TokenizerBuilder instance, a `TypeError` for another value than
+    /// an array and for something inside it that has no JSON form, or a
+    /// `ValueError` for a list, for a `segmenter` that is not an associative
+    /// array, and for an array that nests too deeply.
+    pub fn from_config(config: &ZendHashTable) -> PhpResult<Self> {
+        let inner =
+            CoreTokenizerBuilder::from_config(config_arg(config)?).map_err(lindera_value_err)?;
         Ok(Self { inner })
     }
 

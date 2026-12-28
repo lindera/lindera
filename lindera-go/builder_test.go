@@ -216,6 +216,95 @@ func TestBuilderFromFile(t *testing.T) {
 	}
 }
 
+// fromConfig is a builder from a configuration, which must be one.
+func fromConfig(t *testing.T, config any) *TokenizerBuilder {
+	t.Helper()
+	builder, err := NewTokenizerBuilderFromConfig(config)
+	if err != nil {
+		t.Fatalf("NewTokenizerBuilderFromConfig(%v): %v", config, err)
+	}
+	t.Cleanup(func() { builder.Close() })
+	return builder
+}
+
+// wantSurface fails the test unless the tokenizer of a builder, with the
+// dictionary of the tests, gives the surface that is wanted for "a", which a
+// filter changes.
+func wantSurface(t *testing.T, what string, builder *TokenizerBuilder, want string) {
+	t.Helper()
+	tokenizer := build(t, builder.SetDictionary(testDictionary(t)))
+	if got := surfaces(tokenize(t, tokenizer, "a")); !reflect.DeepEqual(got, []string{want}) {
+		t.Errorf("%s: surfaces = %q, want %q", what, got, want)
+	}
+}
+
+// A builder from a configuration does not read the file that the environment
+// names (#1721), which NewTokenizerBuilder reads.
+func TestBuilderFromConfigDoesNotReadTheEnvironment(t *testing.T) {
+	withAFilter := repoFile(t, "lindera-analysis/tests/fixtures/uppercase-config.yaml")
+	names := []string{"LINDERA_CONFIG_FILE", "LINDERA_CONFIG_PATH"}
+	for _, name := range names {
+		// Setenv restores the variable after the test.
+		t.Setenv(name, "")
+		os.Unsetenv(name)
+	}
+	wantSurface(t, "without the variables", NewTokenizerBuilder(), "a")
+	for _, name := range names {
+		os.Setenv(name, withAFilter)
+		wantSurface(t, "NewTokenizerBuilder with "+name, NewTokenizerBuilder(), "A")
+		wantSurface(t, "a configuration with "+name, fromConfig(t, nil), "a")
+		os.Unsetenv(name)
+	}
+	os.Setenv("LINDERA_CONFIG_FILE", "/no/such/lindera.yml")
+	if err := NewTokenizerBuilder().Err(); !errors.Is(err, ErrIO) {
+		t.Errorf("NewTokenizerBuilder with a file that is not there: %v", err)
+	}
+	wantSurface(t, "a configuration with a file that is not there", fromConfig(t, map[string]any{}), "a")
+}
+
+func TestBuilderFromConfig(t *testing.T) {
+	type filter struct {
+		Kind string `json:"kind"`
+	}
+	type settings struct {
+		TokenFilters []filter `json:"token_filters"`
+	}
+	for _, config := range []any{
+		map[string]any{"token_filters": []any{map[string]any{"kind": "uppercase"}}},
+		settings{TokenFilters: []filter{{Kind: "uppercase"}}},
+		json.RawMessage(`{"token_filters": [{"kind": "uppercase"}]}`),
+	} {
+		// A filter appended to the builder runs after those of the
+		// configuration.
+		builder := fromConfig(t, config).AppendTokenFilter("mapping", map[string]any{"mapping": map[string]string{"A": "X"}})
+		wantSurface(t, "a configuration", builder, "X")
+	}
+
+	const segmenter = "`segmenter` of the tokenizer configuration must be a mapping, got "
+	for _, c := range []struct {
+		config  any
+		message string
+	}{
+		{[]string{}, "config_json must be a JSON object"},
+		{"lindera.yml", "config_json must be a JSON object"},
+		{map[string]any(nil), "config_json must be a JSON object"},
+		{map[string]any{"segmenter": []string{}}, segmenter + "a list"},
+		{map[string]any{"segmenter": "normal"}, segmenter + "a string"},
+		{make(chan int), "the configuration cannot be encoded as JSON: json: unsupported type: chan int"},
+	} {
+		builder, err := NewTokenizerBuilderFromConfig(c.config)
+		if builder != nil || !errors.Is(err, ErrInvalidArgument) || !strings.HasSuffix(err.Error(), c.message) {
+			t.Errorf("NewTokenizerBuilderFromConfig(%v) = %v, %v, want %q", c.config, builder, err, c.message)
+		}
+	}
+
+	// A filter that does not exist is reported when the tokenizer is built.
+	builder := fromConfig(t, map[string]any{"token_filters": []filter{{Kind: "no_such"}}})
+	if tokenizer, err := builder.SetDictionary(testDictionary(t)).Build(); tokenizer != nil || err == nil {
+		t.Errorf("a filter that does not exist: %v, %v", tokenizer, err)
+	}
+}
+
 func TestBuilderAfterClose(t *testing.T) {
 	builder := ipadicBuilder(t)
 	tokenizer := build(t, builder)

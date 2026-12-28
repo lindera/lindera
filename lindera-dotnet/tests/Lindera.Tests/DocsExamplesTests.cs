@@ -64,6 +64,18 @@ public class DocsExamplesTests
     }
 
     [Fact]
+    public void A_builder_from_a_configuration()
+    {
+        using TokenizerBuilder builder = TokenizerBuilder.FromConfig(new Dictionary<string, object?>
+        {
+            ["segmenter"] = new Dictionary<string, object?> { ["mode"] = "normal", ["dictionary"] = "embedded://ipadic" },
+            ["token_filters"] = new[] { new Dictionary<string, object?> { ["kind"] = "lowercase" } },
+        });
+        using Tokenizer tokenizer = builder.Build();
+        Assert.Equal(["lindera", "を", "使う"], tokenizer.Tokenize("Linderaを使う").Select(t => t.Surface));
+    }
+
+    [Fact]
     public void The_offsets_index_the_string()
     {
         using Tokenizer tokenizer = TestSupport.IpadicTokenizer();

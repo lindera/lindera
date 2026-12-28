@@ -127,3 +127,57 @@ fn main() -> LinderaResult<()> {
     Ok(())
 }
 ```
+
+## Configuration in Code
+
+A program can give the same settings as a value, without a file. `TokenizerBuilder::from_config` takes them in Rust:
+
+```rust
+use lindera::LinderaResult;
+use lindera::analysis::tokenizer::TokenizerBuilder;
+use serde_json::json;
+
+fn main() -> LinderaResult<()> {
+    let tokenizer = TokenizerBuilder::from_config(json!({
+        "segmenter": {"mode": "normal", "dictionary": "embedded://ipadic"},
+        "character_filters": [{"kind": "unicode_normalize", "args": {"kind": "nfkc"}}],
+        "token_filters": [{"kind": "lowercase"}],
+    }))?
+    .build()?;
+
+    for token in tokenizer.tokenize("Ｌｉｎｄｅｒａを使う")? {
+        println!("{}", token.surface);
+    }
+    Ok(())
+}
+```
+
+It prints:
+
+```text
+lindera
+を
+使う
+```
+
+Every binding has the same, with a value of the language or a JSON text:
+
+| Language | Method | Without settings |
+| --- | --- | --- |
+| Rust | `TokenizerBuilder::from_config(json!({...}))` | `json!({})` |
+| Python | `TokenizerBuilder.from_config({...})` | `{}` |
+| Node.js, WebAssembly | `TokenizerBuilder.fromConfig({ ... })` | `{}` |
+| Ruby | `Lindera::TokenizerBuilder.from_config({ ... })` | `{}` |
+| PHP | `Lindera\TokenizerBuilder::fromConfig([...])` | `[]` |
+| Go | `NewTokenizerBuilderFromConfig(config)` | `nil` |
+| .NET | `TokenizerBuilder.FromConfig(config)` | An empty dictionary, or `"{}"` |
+| Java, Kotlin, Android | `TokenizerBuilder.fromConfig(config)` | `Map.of()` or `"{}"` |
+| C | `lindera_tokenizer_builder_from_config` | An empty text, or `"{}"` |
+
+`from_config` does not read the environment, while a new builder (`TokenizerBuilder::new()`) reads the file that `LINDERA_CONFIG_FILE` names. A library that makes a tokenizer for itself, such as a plugin of a search engine, should start from an empty configuration and set what it needs: its tokens are then the same in every environment.
+
+The configuration and its `segmenter` must be mappings, or `from_config` fails, and so does `from_file` for a file. Building the tokenizer reports a dictionary, a mode or a filter that is invalid. These mistakes are not reported, in a file as in code, and the setting is ignored:
+
+- A key that Lindera does not know
+- `character_filters` or `token_filters` that is not a list, and a filter without `kind`
+- `user_dictionary`, `keep_whitespace`, `use_mmap`, `max_grouping_len` or `unknown_word_ladder` with a value of another type than the table above says, such as the text `"true"` for `true`, and a negative `max_grouping_len`

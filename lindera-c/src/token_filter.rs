@@ -675,7 +675,8 @@ mod tests {
             lindera_tokenizer_builder_append_token_filter,
             lindera_tokenizer_builder_append_token_filter_instance,
             lindera_tokenizer_builder_build, lindera_tokenizer_builder_free,
-            lindera_tokenizer_builder_new, lindera_tokenizer_builder_set_dictionary,
+            lindera_tokenizer_builder_from_config, lindera_tokenizer_builder_new,
+            lindera_tokenizer_builder_set_dictionary,
             lindera_tokenizer_builder_set_dictionary_instance, lindera_tokenizer_builder_set_mode,
             lindera_tokenizer_builder_set_user_dictionary_instance, lindera_tokenizer_free,
             lindera_tokenizer_tokenize,
@@ -1112,6 +1113,52 @@ mod tests {
             assert_eq!(run, 34);
             // SAFETY: the dictionary is freed once.
             unsafe { lindera_dictionary_free(dictionary) };
+        }
+
+        /// The settings and the filters of each case as one configuration.
+        #[test]
+        #[cfg(feature = "dependency")]
+        fn a_configuration_gives_the_tokens_of_the_case() {
+            let shared = shared();
+            let mut run = 0;
+            for case in shared["cases"].as_array().unwrap() {
+                if case["dictionary"] != "embedded://ipadic" {
+                    continue;
+                }
+                run += 1;
+                let config = json!({
+                    "segmenter": {
+                        "dictionary": case["dictionary"],
+                        "user_dictionary": case["user_dictionary"],
+                        "mode": case["mode"],
+                    },
+                    "character_filters": case["character_filters"],
+                    "token_filters": case["token_filters"],
+                })
+                .to_string();
+                // SAFETY: the text is alive during the call, and each object
+                // is freed once.
+                unsafe {
+                    let tokenizer = build(made(|out, error| {
+                        lindera_tokenizer_builder_from_config(
+                            config.as_ptr(),
+                            config.len(),
+                            out,
+                            error,
+                        )
+                    }));
+                    let (result, tokens) = tokenize(tokenizer, case["text"].as_str().unwrap());
+                    assert_eq!(
+                        read(tokens, |range| range),
+                        expected(case),
+                        "{}",
+                        case["name"]
+                    );
+                    lindera_result_free(result);
+                    lindera_tokenizer_free(tokenizer);
+                }
+            }
+            assert_eq!(run, 34);
         }
 
         /// Applies the token filters of a case to the tokens with their

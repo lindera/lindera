@@ -8,7 +8,7 @@
 
 #### `TokenizerBuilder()`
 
-デフォルト設定で新しいビルダーを作成します。
+デフォルト設定か、環境変数 [`LINDERA_CONFIG_FILE`](../getting_started/environment_variables.md#lindera_config_file) が指すファイルの設定で、新しいビルダーを作成します。ライブラリの中では、環境変数を読まない [`from_config({})`](#tokenizerbuilderfrom_configconfig) を使ってください。
 
 ```python
 from lindera import TokenizerBuilder
@@ -25,6 +25,17 @@ YAML ファイルから設定を読み込み、新しいビルダーを返しま
 
 ```python
 builder = TokenizerBuilder.from_file("lindera.yml")
+```
+
+#### `TokenizerBuilder.from_config(config)`
+
+[設定ファイル](../lindera-analysis/configuration.md)と同じ内容の dict から、新しいビルダーを作成します。環境変数は読みません。どのキーも省略でき、`{}` を渡すと、何も設定していないビルダーになります。dict でない値を渡すと `TypeError` が、`segmenter` が dict でないと `ValueError` が送出されます。辞書・モード・フィルタの間違いは、`build()` が報告します。報告されない間違いなど、詳しくは[コードで渡す設定](../lindera-analysis/configuration.md#コードで渡す設定)を参照してください。
+
+```python
+builder = TokenizerBuilder.from_config({
+    "segmenter": {"mode": "normal", "dictionary": "embedded://ipadic"},
+    "token_filters": [{"kind": "lowercase"}],
+})
 ```
 
 ### 設定メソッド

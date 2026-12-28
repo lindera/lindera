@@ -14,6 +14,24 @@ const builder = new TokenizerBuilder();
 
 Creates a new builder with default settings.
 
+#### `TokenizerBuilder.fromConfig(config)`
+
+Creates a new builder from an object with what a [configuration file](../lindera-analysis/configuration.md) holds.
+
+- **Parameters**: `config` (object) -- The configuration, with the keys `segmenter`, `character_filters` and `token_filters`. Each can be left out: `{}` is a builder without settings
+- **Returns**: `TokenizerBuilder`
+
+```javascript
+const builder = TokenizerBuilder.fromConfig({
+  segmenter: { mode: "normal", dictionary: "embedded://ipadic" },
+  token_filters: [{ kind: "lowercase" }],
+});
+```
+
+A `config` or a `segmenter` that is not an object throws. `build()` reports a dictionary, a mode or a filter that is invalid. See [Configuration in Code](../lindera-analysis/configuration.md#configuration-in-code), also for the mistakes that are not reported.
+
+What is bytes or an object in WebAssembly is set on the builder afterwards: a loaded dictionary with `setDictionary()`, a user dictionary with `setUserDictionary()`, and the filter `japanese_dependency` with the bytes of its model with `appendTokenFilter()`. A filter that is appended runs after those of the configuration.
+
 ### Methods
 
 Every setter returns a builder handle that shares the same configuration, so

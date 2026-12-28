@@ -8,7 +8,7 @@
 
 #### `Lindera::TokenizerBuilder.new`
 
-Creates a new builder with default configuration.
+Creates a new builder with default configuration, or with that of the file that the environment variable [`LINDERA_CONFIG_FILE`](../getting_started/environment_variables.md#lindera_config_file) names. A library should use [`from_config({})`](#linderatokenizerbuilderfrom_configconfig), which does not read the environment.
 
 ```ruby
 require 'lindera'
@@ -23,6 +23,17 @@ method, not chained off an existing instance.
 
 ```ruby
 builder = Lindera::TokenizerBuilder.from_file('config.json')
+```
+
+#### `Lindera::TokenizerBuilder.from_config(config)`
+
+Creates a new builder from a Hash with what a [configuration file](../lindera-analysis/configuration.md) holds, without reading the environment. Each key can be left out: `{}` is a builder without settings. A value that is not a Hash raises `TypeError`, and a `segmenter` that is not one `RuntimeError`. The keys and the values are Strings: a Symbol in the Hash raises `TypeError`, as in the arguments of a filter. `build()` reports a dictionary, a mode or a filter that is invalid. See [Configuration in Code](../lindera-analysis/configuration.md#configuration-in-code), also for the mistakes that are not reported.
+
+```ruby
+builder = Lindera::TokenizerBuilder.from_config({
+  'segmenter' => { 'mode' => 'normal', 'dictionary' => 'embedded://ipadic' },
+  'token_filters' => [{ 'kind' => 'lowercase' }]
+})
 ```
 
 ### Configuration Methods

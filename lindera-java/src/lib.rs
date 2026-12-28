@@ -75,13 +75,13 @@ use crate::test_hooks::{
 use crate::tokenizer::{
     builder_append_character_filter, builder_append_character_filter_instance,
     builder_append_token_filter, builder_append_token_filter_instance, builder_build, builder_free,
-    builder_from_file, builder_new, builder_reset_break_characters, builder_reset_skip_whitespace,
-    builder_set_break_characters, builder_set_dictionary, builder_set_dictionary_instance,
-    builder_set_keep_whitespace, builder_set_mode, builder_set_skip_whitespace,
-    builder_set_space_penalty, builder_set_user_dictionary, builder_set_user_dictionary_instance,
-    tokenizer_clone, tokenizer_free, tokenizer_new, tokenizer_tokenize, tokenizer_tokenize_batch,
-    tokenizer_tokenize_nbest, tokenizer_tokenize_nbest_batch, tokenizer_tokenize_surfaces,
-    tokenizer_tokenize_surfaces_batch,
+    builder_from_config, builder_from_file, builder_new, builder_reset_break_characters,
+    builder_reset_skip_whitespace, builder_set_break_characters, builder_set_dictionary,
+    builder_set_dictionary_instance, builder_set_keep_whitespace, builder_set_mode,
+    builder_set_skip_whitespace, builder_set_space_penalty, builder_set_user_dictionary,
+    builder_set_user_dictionary_instance, tokenizer_clone, tokenizer_free, tokenizer_new,
+    tokenizer_tokenize, tokenizer_tokenize_batch, tokenizer_tokenize_nbest,
+    tokenizer_tokenize_nbest_batch, tokenizer_tokenize_surfaces, tokenizer_tokenize_surfaces_batch,
 };
 use crate::trainer::{
     trainer_config_free, trainer_config_new, trainer_config_set_file,
@@ -182,6 +182,10 @@ pub(crate) const NATIVES: &[NativeMethod] = &[
     },
     native_method! {
         static fn builder_from_file(path: jbyte[]) -> jlong,
+        error_policy = ThrowLinderaException,
+    },
+    native_method! {
+        static fn builder_from_config(config: jbyte[]) -> jlong,
         error_policy = ThrowLinderaException,
     },
     native_method! {

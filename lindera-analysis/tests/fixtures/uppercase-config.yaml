@@ -1,0 +1,2 @@
+token_filters:
+  - kind: "uppercase"

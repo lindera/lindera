@@ -14,6 +14,24 @@ const builder = new TokenizerBuilder();
 
 デフォルト設定で新しいビルダーを作成します。
 
+#### `TokenizerBuilder.fromConfig(config)`
+
+[設定ファイル](../lindera-analysis/configuration.md)と同じ内容のオブジェクトから、新しいビルダーを作成します。
+
+- **パラメータ**: `config` (object) -- 設定。キーは `segmenter`、`character_filters`、`token_filters`。どれも省略でき、`{}` を渡すと、何も設定していないビルダーになる
+- **戻り値**: `TokenizerBuilder`
+
+```javascript
+const builder = TokenizerBuilder.fromConfig({
+  segmenter: { mode: "normal", dictionary: "embedded://ipadic" },
+  token_filters: [{ kind: "lowercase" }],
+});
+```
+
+`config` か `segmenter` がオブジェクトでないと、エラーを投げます。辞書・モード・フィルタの間違いは、`build()` が報告します。報告されない間違いなど、詳しくは[コードで渡す設定](../lindera-analysis/configuration.md#コードで渡す設定)を参照してください。
+
+WebAssembly でバイト列やオブジェクトとして渡すものは、作ったビルダーに設定します。読み込んだ辞書は `setDictionary()`、ユーザー辞書は `setUserDictionary()`、モデルをバイト列で渡すフィルタ `japanese_dependency` は `appendTokenFilter()` を使います。追加したフィルタは、設定にあるフィルタの後に実行されます。
+
 ### メソッド
 
 すべてのセッターは同じ設定を共有するビルダーハンドルを返すため、

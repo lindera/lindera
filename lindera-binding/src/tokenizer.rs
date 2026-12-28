@@ -7,6 +7,7 @@
 //! [`CoreTokenizer`], leaving each binding to do only its FFI-value conversion
 //! (`serde_json::Value` ⇔ the host language's argument type) and a thin wrapper.
 
+use std::error::Error as _;
 use std::num::NonZeroUsize;
 use std::path::Path;
 use std::sync::{Mutex, MutexGuard};
@@ -158,7 +159,10 @@ pub struct CoreTokenizerBuilder {
 }
 
 impl CoreTokenizerBuilder {
-    /// Creates a builder with the default (empty) configuration.
+    /// Creates a builder with the configuration of the file that the
+    /// environment variable `LINDERA_CONFIG_FILE` names, or with an empty one
+    /// when it is not set (see [`TokenizerBuilder::new`]).
+    /// [`Self::from_config`] does not read the environment.
     pub fn new() -> CoreResult<Self> {
         Ok(Self::from_inner(TokenizerBuilder::new()?))
     }
@@ -177,6 +181,41 @@ impl CoreTokenizerBuilder {
     /// Creates a builder from a YAML configuration file.
     pub fn from_file(file_path: &Path) -> CoreResult<Self> {
         Ok(Self::from_inner(TokenizerBuilder::from_file(file_path)?))
+    }
+
+    /// Creates a builder from a configuration: what a configuration file
+    /// holds, as a value. It does not read the environment, as [`Self::new`]
+    /// does, so a library that makes a tokenizer with settings of its own
+    /// should use it (#1721).
+    ///
+    /// # Arguments
+    ///
+    /// * `config` - The configuration, converted from the binding's native
+    ///   value. An empty object is a builder without settings.
+    ///
+    /// # Returns
+    ///
+    /// The builder, or an invalid-argument error when the configuration or
+    /// its `segmenter` is not an object. `null` is refused for the
+    /// configuration, unlike by [`TokenizerBuilder::from_config`]: it is what
+    /// a variable that was never set is in many languages. Building the
+    /// tokenizer reports a dictionary, a mode or a filter that is invalid.
+    pub fn from_config(config: Value) -> CoreResult<Self> {
+        if config.is_null() {
+            return Err(CoreError::invalid_argument(
+                "the tokenizer configuration must be a mapping, got null",
+            ));
+        }
+        TokenizerBuilder::from_config(config)
+            .map(Self::from_inner)
+            .map_err(|err| {
+                // The sentence alone, without the name and the kind of the
+                // error around it.
+                let sentence = err
+                    .source()
+                    .map_or_else(|| err.to_string(), |s| s.to_string());
+                CoreError::invalid_argument(sentence)
+            })
     }
 
     /// Sets the segmenter mode, with its penalty for decompose mode, as
@@ -994,6 +1033,39 @@ mod tests {
     #[test]
     fn builder_new_succeeds() {
         assert!(CoreTokenizerBuilder::new().is_ok());
+    }
+
+    /// A configuration that is no object is the caller's mistake, and so is
+    /// `null`, which is what a variable that was never set is in many
+    /// languages (#1721).
+    #[test]
+    fn from_config_refuses_what_is_no_object() {
+        for (config, message) in [
+            (
+                serde_json::json!(null),
+                "the tokenizer configuration must be a mapping, got null",
+            ),
+            (
+                serde_json::json!([]),
+                "the tokenizer configuration must be a mapping, got a list",
+            ),
+            (
+                serde_json::json!("lindera.yml"),
+                "the tokenizer configuration must be a mapping, got a string",
+            ),
+            (
+                serde_json::json!({ "segmenter": "normal" }),
+                "`segmenter` of the tokenizer configuration must be a mapping, got a string",
+            ),
+        ] {
+            let err = match CoreTokenizerBuilder::from_config(config.clone()) {
+                Ok(_) => panic!("accepted {config}"),
+                Err(err) => err,
+            };
+            assert_eq!(err.kind(), crate::error::ErrorKind::InvalidArgument);
+            assert_eq!(err.message(), message, "{config}");
+        }
+        assert!(CoreTokenizerBuilder::from_config(serde_json::json!({})).is_ok());
     }
 
     #[test]

@@ -181,6 +181,12 @@ Consumer<String> set = uri -> builder.setDictionary(uri);
 
 新しいオブジェクトについては、[フィルターを単独で使う](./lindera-java/text_processing_pipeline.md#フィルターを単独で使う)を見てください。Android のライブラリにも入っています。
 
+## 環境変数を読まないビルダー
+
+新しいビルダー（Python の `TokenizerBuilder()`、Java の `new TokenizerBuilder()` など）は、v7.4 と同じく、環境変数 `LINDERA_CONFIG_FILE` が指す設定ファイルを読みます。これとは別に、環境変数を読まずに、値で渡した設定からビルダーを作るメソッドが、すべてのバインディングに加わりました（[#1721](https://github.com/lindera/lindera/issues/1721)）。Python と Ruby では `from_config`、Node.js、WebAssembly、PHP、Java では `fromConfig`、.NET では `FromConfig`、Go では `NewTokenizerBuilderFromConfig`、C では `lindera_tokenizer_builder_from_config` です。Rust には、前から `TokenizerBuilder::from_config` があります。
+
+自分のためにトークナイザーを作るライブラリは、`TokenizerBuilder.from_config({})` のように、空の設定を渡して使ってください。環境変数の影響を避けるために空のファイルを `from_file` で読み込んでいたライブラリは、そのファイルを消せます。[コードで渡す設定](./lindera-analysis/configuration.md#コードで渡す設定)を参照してください。
+
 ## 値の無いフィルターのリスト
 
 設定ファイルの値の無いキーは、YAML では `null` です。
@@ -238,5 +244,7 @@ let end = mapping.correct_offset(token.byte_end, text.len());
 let start = mapping.correct_start_offset(token.byte_start, text.len());
 let end = mapping.correct_end_offset(token.byte_end, text.len());
 ```
+
+`TokenizerBuilder::from_config` は、設定がマッピングでないときにエラーを返します。`segmenter` がマッピングでないときは、`from_config` も `from_file` もエラーを返します（[#1721](https://github.com/lindera/lindera/issues/1721)）。v7.4 では、前者は `from_config` が、後者は `set_segmenter_dictionary` など、セグメンターの設定を変えるメソッドがパニックしました。
 
 `WordId::new` に渡す `LexType` を、`lindera::dictionary` が公開するようになりました。未知語の単語 ID を、クレート `lindera` だけで作れます。

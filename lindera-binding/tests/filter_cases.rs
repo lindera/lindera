@@ -911,6 +911,42 @@ fn the_filters_as_objects_give_what_they_give_by_name() {
     assert!(mixed > 3, "{mixed}");
 }
 
+/// The settings and the filters of a case given as one configuration (#1721).
+#[test]
+fn a_configuration_gives_the_tokens_of_the_case() {
+    /// Filters as a configuration has them.
+    fn listed(filters: &Filters) -> Vec<Value> {
+        filters
+            .iter()
+            .map(|(kind, args)| json!({ "kind": kind, "args": at_root(args) }))
+            .collect()
+    }
+
+    for (case, whole) in cases().iter().zip(WHOLE.iter()) {
+        let mut segmenter = json!({ "dictionary": case.dictionary, "mode": case.mode });
+        if let Some(path) = case.user_dictionary {
+            segmenter["user_dictionary"] = path.replace("$ROOT", ROOT).into();
+        }
+        let builder = CoreTokenizerBuilder::from_config(json!({
+            "segmenter": segmenter,
+            "character_filters": listed(&case.character_filters),
+            "token_filters": listed(&case.token_filters),
+        }));
+        let views = builder
+            .unwrap()
+            .build()
+            .unwrap()
+            .tokenize(case.text)
+            .unwrap();
+        assert_eq!(
+            expected(case, &views),
+            expected(case, &whole.tokenize(case.text).unwrap()),
+            "{}",
+            case.name
+        );
+    }
+}
+
 /// The texts of the cases before each of their character filters, and every
 /// text of up to three of some parts that the filters replace, lengthen,
 /// shorten, remove or leave alone.

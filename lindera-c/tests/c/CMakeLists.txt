@@ -28,6 +28,13 @@ if(NOT EXISTS "${LINDERA_TEST_USER_DICTIONARY}")
     message(FATAL_ERROR "${LINDERA_TEST_USER_DICTIONARY} does not exist.")
 endif()
 
+# A configuration file with a filter.
+get_filename_component(LINDERA_TEST_CONFIG
+    "${CMAKE_CURRENT_SOURCE_DIR}/../../../lindera-analysis/tests/fixtures/uppercase-config.yaml" ABSOLUTE)
+if(NOT EXISTS "${LINDERA_TEST_CONFIG}")
+    message(FATAL_ERROR "${LINDERA_TEST_CONFIG} does not exist.")
+endif()
+
 # The source of a small dictionary, which the tests build, and a metadata
 # that ships left-space penalty rules.
 get_filename_component(LINDERA_TEST_FIXTURE
@@ -106,6 +113,7 @@ function(lindera_add_test name)
         target_compile_definitions(${target} PRIVATE
             "LINDERA_TEST_MODEL=\"${LINDERA_TEST_MODEL}\""
             "LINDERA_TEST_USER_DICTIONARY=\"${LINDERA_TEST_USER_DICTIONARY}\""
+            "LINDERA_TEST_CONFIG=\"${LINDERA_TEST_CONFIG}\""
             "LINDERA_TEST_FIXTURE=\"${LINDERA_TEST_FIXTURE}\""
             "LINDERA_TEST_KO_DIC_METADATA=\"${LINDERA_TEST_KO_DIC_METADATA}\""
             "LINDERA_TEST_TRAINING=\"${LINDERA_TEST_TRAINING}\""
@@ -126,6 +134,7 @@ endfunction()
 
 lindera_add_test(basics)
 lindera_add_test(tokenize)
+lindera_add_test(config)
 lindera_add_test(modes)
 lindera_add_test(forms)
 lindera_add_test(pipeline)

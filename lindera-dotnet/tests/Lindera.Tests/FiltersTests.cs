@@ -74,7 +74,7 @@ public class FiltersTests
     [Fact]
     public void The_shared_cases_are_there() => Assert.True(CasesByName.Count >= 30, $"{CasesByName.Count} shared cases");
 
-    /// <summary>Each shared case gives its tokens in three ways: with the filters applied one by one, with the filters appended to a builder as objects, and with the filters appended by their names.</summary>
+    /// <summary>Each shared case gives its tokens in four ways: with the filters applied one by one, with the filters appended to a builder as objects, with the filters appended by their names, and with the settings and the filters as one configuration.</summary>
     [Theory]
     [MemberData(nameof(SharedCases))]
     public void A_shared_case(string name)
@@ -160,7 +160,23 @@ public class FiltersTests
             objects.AppendTokenFilter(filter);
             names.AppendTokenFilter(kind, args);
         }
-        foreach (TokenizerBuilder builder in new[] { objects, names })
+
+        // The settings and the filters as one configuration, as values and as JSON.
+        static object Listed(List<(string Kind, Dictionary<string, object?> Args)> filters) =>
+            filters.Select(f => new Dictionary<string, object?> { ["kind"] = f.Kind, ["args"] = f.Args }).ToList();
+        using TokenizerBuilder values = TokenizerBuilder.FromConfig(new Dictionary<string, object?>
+        {
+            ["segmenter"] = new Dictionary<string, object?> { ["dictionary"] = uri, ["user_dictionary"] = userUri, ["mode"] = shared.GetProperty("mode") },
+            ["character_filters"] = Listed(characterFilters),
+            ["token_filters"] = Listed(tokenFilters),
+        });
+        using TokenizerBuilder json = TokenizerBuilder.FromConfig(new JsonObject
+        {
+            ["segmenter"] = new JsonObject { ["dictionary"] = uri, ["user_dictionary"] = userUri, ["mode"] = shared.GetProperty("mode").GetString() },
+            ["character_filters"] = JsonNode.Parse(shared.GetProperty("character_filters").GetRawText()),
+            ["token_filters"] = JsonNode.Parse(shared.GetProperty("token_filters").GetRawText()),
+        }.ToJsonString());
+        foreach (TokenizerBuilder builder in new[] { objects, names, values, json })
         {
             using Tokenizer tokenizer = builder.Build();
             Assert.Equal(expectedInBoth, tokenizer.Tokenize(original).Select(InBoth));

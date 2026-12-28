@@ -478,7 +478,7 @@ token_filters:
 % export LINDERA_CONFIG_FILE=./resources/config/lindera.yml
 ```
 
-`TokenizerBuilder::new()` reads the file named by `LINDERA_CONFIG_FILE`. To load a file directly, use `TokenizerBuilder::from_file`:
+`TokenizerBuilder::new()` reads the file named by `LINDERA_CONFIG_FILE`. To give the same settings as a value, without reading the environment, use `TokenizerBuilder::from_config`. To load a file directly, use `TokenizerBuilder::from_file`:
 
 ```rust
 use std::path::PathBuf;

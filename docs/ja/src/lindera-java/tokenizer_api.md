@@ -41,6 +41,16 @@ try (TokenizerBuilder builder = new TokenizerBuilder()
 
 `new TokenizerBuilder()` は既定の設定か、環境変数 `LINDERA_CONFIG_FILE` が指す設定ファイルの設定を持ちます。`TokenizerBuilder.fromFile(Path)` は YAML の設定ファイルの設定を持ちます。`close()` が解放します。ビルダーが作ったトークナイザーは、ビルダーを必要としません。
 
+`TokenizerBuilder.fromConfig(Map<String, ?>)` は、[設定ファイル](../lindera-analysis/configuration.md)と同じ内容の `Map` からビルダーを作ります。環境変数は読みません。どのキーも省略でき、`Map.of()` を渡すと、何も設定していないビルダーになります。ライブラリの中では、環境によってトークンが変わらないように、`new TokenizerBuilder()` ではなくこれを使ってください。
+
+```java
+TokenizerBuilder builder = TokenizerBuilder.fromConfig(Map.of(
+    "segmenter", Map.of("mode", "normal", "dictionary", "embedded://ipadic"),
+    "token_filters", List.of(Map.of("kind", "lowercase"))));
+```
+
+`TokenizerBuilder.fromConfig(String)` は、同じ内容を JSON のオブジェクトで受け取ります。設定か、その中の `segmenter` がオブジェクトでないときは、`LinderaException` を投げます。辞書・モード・フィルターの間違いは、`build()` が報告します。報告されない間違いなど、詳しくは[コードで渡す設定](../lindera-analysis/configuration.md#コードで渡す設定)を参照してください。
+
 ### 設定
 
 各セッターはビルダーを返します。

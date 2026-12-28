@@ -316,6 +316,8 @@ class TokenizerBuilder
 
     public function build(): Tokenizer {}
 
+    public static function fromConfig(array $config): TokenizerBuilder {}
+
     public static function fromFile(string $file_path): TokenizerBuilder {}
 
     public function setBreakCharacters(mixed $break_characters): TokenizerBuilder {}

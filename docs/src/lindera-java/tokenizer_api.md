@@ -41,6 +41,16 @@ try (TokenizerBuilder builder = new TokenizerBuilder()
 
 `new TokenizerBuilder()` has the default settings, or those of the configuration file that the environment variable `LINDERA_CONFIG_FILE` names; `TokenizerBuilder.fromFile(Path)` has those of a YAML configuration file. `close()` frees it; a tokenizer it built does not need it.
 
+`TokenizerBuilder.fromConfig(Map<String, ?>)` makes a builder from a map with what a [configuration file](../lindera-analysis/configuration.md) holds, without reading the environment. Each key can be left out: `Map.of()` is a builder without settings. A library should use it rather than `new TokenizerBuilder()`, so that its tokens do not depend on the environment.
+
+```java
+TokenizerBuilder builder = TokenizerBuilder.fromConfig(Map.of(
+    "segmenter", Map.of("mode", "normal", "dictionary", "embedded://ipadic"),
+    "token_filters", List.of(Map.of("kind", "lowercase"))));
+```
+
+`TokenizerBuilder.fromConfig(String)` takes the same as a JSON object. A configuration, or a `segmenter` in it, that is not an object throws a `LinderaException`. `build()` reports a dictionary, a mode or a filter that is invalid. See [Configuration in Code](../lindera-analysis/configuration.md#configuration-in-code), also for the mistakes that are not reported.
+
 ### Settings
 
 Each setter returns the builder:

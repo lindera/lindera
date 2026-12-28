@@ -107,7 +107,7 @@ print(filtered.text, filtered.correct_end_offset(6), filtered.correct_start_offs
 | C | `lindera_tokenizer_builder_append_character_filter`、`lindera_tokenizer_builder_append_token_filter` | 同じ名前に `_instance` を付けたもの | `lindera_tokenizer_builder_set_dictionary_instance`、`lindera_tokenizer_builder_set_user_dictionary_instance` |
 | Rust | `TokenizerBuilder` の `append_character_filter(kind, &args)`、`append_token_filter(kind, &args)` | `Tokenizer` の `append_character_filter(filter)`、`append_token_filter(filter)` | `Segmenter::new(mode, dictionary, user_dictionary)` と `Tokenizer::new(segmenter)` |
 
-メソッドはビルダーを返すので、呼び出しをつなげて書けます。C では、それぞれの関数がステータスを返します。設定ファイルの内容を持つビルダーは、`from_file`（Python、Ruby）、`fromFile`（Node.js、PHP、Java）、`FromFile`（.NET）、`NewTokenizerBuilderFromFile`（Go）、`lindera_tokenizer_builder_from_file`（C）で作ります。WebAssembly にはファイルが無いので、これもありません。
+メソッドはビルダーを返すので、呼び出しをつなげて書けます。C では、それぞれの関数がステータスを返します。設定ファイルの内容を持つビルダーは、`from_file`（Python、Ruby）、`fromFile`（Node.js、PHP、Java）、`FromFile`（.NET）、`NewTokenizerBuilderFromFile`（Go）、`lindera_tokenizer_builder_from_file`（C）で作ります。WebAssembly にはファイルが無いので、これもありません。フィルターも含めて同じ設定を、どの言語でも値で渡せます。[コードで渡す設定](../lindera-analysis/configuration.md#コードで渡す設定)を参照してください。
 
 ## 言語ごとに違うところ
 

@@ -34,8 +34,11 @@ type TokenizerBuilder struct {
 	cleanup runtime.Cleanup
 }
 
-// NewTokenizerBuilder makes a builder with the default settings. A failure
-// to make it is kept as the error of the builder.
+// NewTokenizerBuilder makes a builder with the default settings, or with
+// those of the configuration file that the environment variable
+// LINDERA_CONFIG_FILE names. A library should use
+// [NewTokenizerBuilderFromConfig], which does not read the environment. A
+// failure to make the builder is kept as its error.
 func NewTokenizerBuilder() *TokenizerBuilder {
 	if err := checkLibrary(); err != nil {
 		return &TokenizerBuilder{err: err}
@@ -63,6 +66,35 @@ func NewTokenizerBuilderFromFile(path string) (*TokenizerBuilder, error) {
 	p, n := textArg(path)
 	status := C.lindera_tokenizer_builder_from_file(p, n, &out, &cerr)
 	runtime.KeepAlive(path)
+	if err := takeError(status, cerr); err != nil {
+		return nil, err
+	}
+	return newTokenizerBuilder(out), nil
+}
+
+// NewTokenizerBuilderFromConfig makes a builder from a configuration, without
+// reading the environment. config has what a configuration file holds,
+// "segmenter", "character_filters" and "token_filters", each of which can be
+// left out: nil for a builder without settings, or a value that encoding/json
+// encodes as a JSON object, such as a map[string]any or a struct with json
+// tags (a json.RawMessage is the JSON text it holds).
+//
+// It fails with an error of the kind [KindInvalidArgument] when the
+// configuration, or its segmenter, is not such an object. A dictionary, a mode
+// or a filter that is invalid is reported when the tokenizer is built.
+func NewTokenizerBuilderFromConfig(config any) (*TokenizerBuilder, error) {
+	if err := checkLibrary(); err != nil {
+		return nil, err
+	}
+	encoded, err := objectText("the configuration", config)
+	if err != nil {
+		return nil, err
+	}
+	var out *C.LinderaTokenizerBuilder
+	var cerr *C.LinderaError
+	p, n := textArg(encoded)
+	status := C.lindera_tokenizer_builder_from_config(p, n, &out, &cerr)
+	runtime.KeepAlive(encoded)
 	if err := takeError(status, cerr); err != nil {
 		return nil, err
 	}
@@ -334,12 +366,19 @@ func (b *TokenizerBuilder) AppendTokenFilterInstance(filter *TokenFilter) *Token
 // The arguments of a filter are a JSON object: a string is encoded as a JSON
 // string, which a filter does not take.
 func filterArgs(args any) (string, error) {
-	if args == nil {
+	return objectText("the arguments of the filter", args)
+}
+
+// objectText makes the JSON text of a value that is to be a JSON object: nil
+// is no text, which the library takes as an empty object. what names the
+// value in the error.
+func objectText(what string, value any) (string, error) {
+	if value == nil {
 		return "", nil
 	}
-	encoded, err := json.Marshal(args)
+	encoded, err := json.Marshal(value)
 	if err != nil {
-		return "", invalidArgument("the arguments of the filter cannot be encoded as JSON: "+err.Error(), err)
+		return "", invalidArgument(what+" cannot be encoded as JSON: "+err.Error(), err)
 	}
 	return string(encoded), nil
 }

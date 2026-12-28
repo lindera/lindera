@@ -132,10 +132,16 @@ LinderaStatus lindera_tokenizer_builder_new(LinderaTokenizerBuilder **out, Linde
 LinderaStatus lindera_tokenizer_builder_from_file(const uint8_t *path, size_t path_len,
                                                   LinderaTokenizerBuilder **out,
                                                   LinderaError **error);
+LinderaStatus lindera_tokenizer_builder_from_config(const uint8_t *config_json,
+                                                    size_t config_json_len,
+                                                    LinderaTokenizerBuilder **out,
+                                                    LinderaError **error);
 void lindera_tokenizer_builder_free(LinderaTokenizerBuilder *builder);
 ```
 
-`lindera_tokenizer_builder_new` はデフォルトの設定のビルダーを作り、`lindera_tokenizer_builder_from_file` は YAML の設定ファイルからビルダーを作ります。
+`lindera_tokenizer_builder_new` は、デフォルトの設定か、環境変数 [`LINDERA_CONFIG_FILE`](../getting_started/environment_variables.md#lindera_config_file) が指すファイルの設定のビルダーを作ります。`lindera_tokenizer_builder_from_file` は YAML の設定ファイルからビルダーを作ります。
+
+`lindera_tokenizer_builder_from_config` は、環境変数を読まずに、渡した設定からビルダーを作ります。`config_json` は、[設定ファイル](../lindera-analysis/configuration.md)と同じ内容の JSON のオブジェクトで、たとえば `{"segmenter":{"dictionary":"embedded://ipadic"},"token_filters":[{"kind":"lowercase"}]}` です。空のテキストか `{}` を渡すと、何も設定していないビルダーになります。ライブラリの中では、環境によってトークンが変わらないように、`lindera_tokenizer_builder_new` ではなくこれを使ってください。テキストか、その中の `segmenter` が JSON のオブジェクトでないときは `LINDERA_STATUS_INVALID_ARGUMENT` を返します。辞書・モード・フィルタの間違いは、トークナイザーを作るときに報告されます。報告されない間違いなど、詳しくは[コードで渡す設定](../lindera-analysis/configuration.md#コードで渡す設定)を参照してください。
 
 ### 設定
 

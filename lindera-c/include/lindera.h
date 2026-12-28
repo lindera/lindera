@@ -213,8 +213,9 @@ typedef struct LinderaTokenizer LinderaTokenizer;
 /**
  * A builder of a tokenizer: it collects the settings, and
  * `lindera_tokenizer_builder_build` builds a tokenizer from them.
- * `lindera_tokenizer_builder_new` and `lindera_tokenizer_builder_from_file`
- * make one, and `lindera_tokenizer_builder_free` frees it.
+ * `lindera_tokenizer_builder_new`, `lindera_tokenizer_builder_from_file` and
+ * `lindera_tokenizer_builder_from_config` make one, and
+ * `lindera_tokenizer_builder_free` frees it.
  *
  * The functions that change a builder must not run at the same time on the
  * same builder.
@@ -2499,7 +2500,11 @@ LinderaStatus lindera_token_filter_apply_utf16(const struct LinderaTokenFilter *
                                                struct LinderaError **error);
 
 /**
- * Makes a builder with the default settings, and stores it in `out`.
+ * Makes a builder with the default settings, or with those of the
+ * configuration file that the environment variable `LINDERA_CONFIG_FILE`
+ * names, and stores it in `out`. A library should use
+ * `lindera_tokenizer_builder_from_config`, which does not read the
+ * environment.
  *
  * # Safety
  *
@@ -2524,6 +2529,26 @@ LinderaStatus lindera_tokenizer_builder_from_file(const uint8_t *path,
                                                   size_t path_len,
                                                   struct LinderaTokenizerBuilder **out,
                                                   struct LinderaError **error);
+
+/**
+ * Makes a builder from a configuration, without reading the environment, and
+ * stores it in `out`.
+ *
+ * `config_json` is `config_json_len` bytes of UTF-8: a JSON object with what
+ * a configuration file holds, `segmenter`, `character_filters` and
+ * `token_filters`, each of which can be left out. An empty text and `{}` are
+ * a builder without settings.
+ *
+ * # Safety
+ *
+ * `config_json` is null with a `config_json_len` of 0, or points to
+ * `config_json_len` readable bytes. `out` and `error` are null or pointers
+ * the function may write a pointer through.
+ */
+LinderaStatus lindera_tokenizer_builder_from_config(const uint8_t *config_json,
+                                                    size_t config_json_len,
+                                                    struct LinderaTokenizerBuilder **out,
+                                                    struct LinderaError **error);
 
 /**
  * Frees a builder. Null does nothing. A tokenizer that was built from the

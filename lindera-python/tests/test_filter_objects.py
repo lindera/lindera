@@ -130,6 +130,21 @@ def test_the_filters_by_name_in_a_tokenizer_give_the_case(case):
     assert _dicts(builder.build().tokenize(case["text"])) == _expected(case)
 
 
+@each_case
+def test_a_configuration_with_the_filters_gives_the_case(case):
+    segmenter = {"dictionary": case["dictionary"], "mode": case["mode"]}
+    if case["user_dictionary"]:
+        segmenter["user_dictionary"] = case["user_dictionary"]
+    builder = TokenizerBuilder.from_config(
+        {
+            "segmenter": segmenter,
+            "character_filters": case["character_filters"],
+            "token_filters": case["token_filters"],
+        }
+    )
+    assert _dicts(builder.build().tokenize(case["text"])) == _expected(case)
+
+
 @pytest.mark.parametrize(
     "refused", SHARED["refused"], ids=lambda refused: json.dumps(refused["args"])
 )

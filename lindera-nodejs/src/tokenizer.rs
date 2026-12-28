@@ -41,7 +41,9 @@ pub struct JsTokenizerBuilder {
 
 #[napi]
 impl JsTokenizerBuilder {
-    /// Creates a new TokenizerBuilder with default configuration.
+    /// Creates a new TokenizerBuilder with the default configuration, or with that of
+    /// the file that the environment variable `LINDERA_CONFIG_FILE` names. A
+    /// library should use `TokenizerBuilder.fromConfig`, which does not read the environment.
     #[napi(constructor, catch_unwind)]
     pub fn new() -> napi::Result<Self> {
         let inner = CoreTokenizerBuilder::new().map_err(to_napi_error)?;
@@ -77,6 +79,28 @@ impl JsTokenizerBuilder {
     #[napi(js_name = "fromFile", catch_unwind)]
     pub fn from_file_of_instance(&self, file_path: String) -> napi::Result<JsTokenizerBuilder> {
         Self::from_file(file_path)
+    }
+
+    /// Creates a builder from a configuration, without reading the
+    /// environment.
+    ///
+    /// # Arguments
+    ///
+    /// * `config` - An object with what a configuration file holds:
+    ///   `segmenter`, `character_filters` and `token_filters`, each of which
+    ///   can be left out. `{}` is a builder without settings.
+    ///
+    /// # Returns
+    ///
+    /// A new TokenizerBuilder. Throws for a `config`, or a `segmenter` in it,
+    /// that is not an object, and when `config` nests more than 128 levels
+    /// deep.
+    #[napi(catch_unwind)]
+    pub fn from_config(
+        #[napi(ts_arg_type = "Record<string, any>")] config: JsonArg,
+    ) -> napi::Result<JsTokenizerBuilder> {
+        let inner = CoreTokenizerBuilder::from_config(config.0).map_err(to_napi_error)?;
+        Ok(JsTokenizerBuilder { inner })
     }
 
     /// Sets the tokenization mode.
