@@ -54,6 +54,22 @@ class PipelineTest {
   }
 
   @Test
+  void filtersAsObjects() {
+    try (CharacterFilter normalize =
+            CharacterFilter.create("unicode_normalize", Map.of("kind", "nfkc"));
+        TokenFilter stopTags =
+            TokenFilter.create("japanese_stop_tags", Map.of("tags", List.of("助詞,連体化")));
+        TokenizerBuilder builder =
+            new TokenizerBuilder()
+                .setDictionary("embedded://ipadic")
+                .appendCharacterFilter(normalize)
+                .appendTokenFilter(stopTags);
+        Tokenizer tokenizer = builder.build()) {
+      assertEquals("株式会社 / 本", surfaces(tokenizer, "㍿の本"));
+    }
+  }
+
+  @Test
   void filtersOnTheirOwn() {
     List<String> lines = new ArrayList<>();
     String text = "㍿リンデラの本を読んだ。";

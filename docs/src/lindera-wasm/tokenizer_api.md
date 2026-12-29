@@ -430,19 +430,7 @@ for (const token of tokens) {
 
 `correctStartOffset` and `correctEndOffset` give the offsets in the text before the filter: the offsets of the tokens are those of `filtered.text`, where `㍿` has become `株式会社`. Correct them after the token filters, and, with several character filters, by the last one first.
 
-The same objects go into a `TokenizerBuilder`, next to filters given by their names. The tokenizer applies them in that order and corrects the offsets, so it gives the tokens above, with the offsets of the original text:
-
-```javascript
-import { TokenizerBuilder } from '@your-scope/lindera-wasm-ipadic';
-
-const tokenizer = new TokenizerBuilder()
-    .setDictionary(dictionary)
-    .appendCharacterFilter(normalize)
-    .appendTokenFilter(baseForm)
-    .appendTokenFilter(stopTags)
-    .build();
-tokens = tokenizer.tokenize(text);
-```
+Appended to a `TokenizerBuilder`, as in [Filters as Objects](./quickstart.md#filters-as-objects), the same filters give the tokens above. The tokenizer corrects the offsets itself, so they are those of the original text.
 
 One filter can be used any number of times and in several builders. Each Web Worker makes its own filters, as it makes its own tokenizer: a filter cannot be sent to another thread. Tokens can.
 

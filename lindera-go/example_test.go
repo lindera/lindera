@@ -379,6 +379,40 @@ func ExampleTokenizerBuilder_AppendTokenFilter() {
 	// 晴れ
 }
 
+// Filters made first, as objects, and given to a builder.
+func ExampleTokenizerBuilder_AppendTokenFilterInstance() {
+	normalize, err := lindera.NewCharacterFilter("unicode_normalize", map[string]any{"kind": "nfkc"})
+	if err != nil {
+		log.Fatal(err)
+	}
+	defer normalize.Close()
+	stopTags, err := lindera.NewTokenFilter("japanese_stop_tags", map[string]any{"tags": []string{"助詞,連体化"}})
+	if err != nil {
+		log.Fatal(err)
+	}
+	defer stopTags.Close()
+
+	tokenizer, err := lindera.NewTokenizerBuilder().
+		SetDictionary("embedded://ipadic").
+		AppendCharacterFilterInstance(normalize).
+		AppendTokenFilterInstance(stopTags).
+		Build()
+	if err != nil {
+		log.Fatal(err)
+	}
+	defer tokenizer.Close()
+	tokens, err := tokenizer.Tokenize("㍿の本")
+	if err != nil {
+		log.Fatal(err)
+	}
+	for _, token := range tokens {
+		fmt.Println(token.Surface)
+	}
+	// Output:
+	// 株式会社
+	// 本
+}
+
 // A pipeline: character filters change the text, the tokenizer splits it,
 // and token filters change or remove the tokens.
 func Example_pipeline() {

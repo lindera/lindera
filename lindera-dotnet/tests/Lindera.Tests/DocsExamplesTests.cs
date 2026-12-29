@@ -107,6 +107,24 @@ public class DocsExamplesTests
     }
 
     [Fact]
+    public void Filters_as_objects()
+    {
+        string printed = Printed(() =>
+        {
+            using var normalize = new CharacterFilter("unicode_normalize", """{"kind": "nfkc"}""");
+            using var stopTags = new TokenFilter("japanese_stop_tags", """{"tags": ["助詞,連体化"]}""");
+
+            using TokenizerBuilder builder = new TokenizerBuilder()
+                .SetDictionary("embedded://ipadic")
+                .AppendCharacterFilter(normalize)
+                .AppendTokenFilter(stopTags);
+            using Tokenizer tokenizer = builder.Build();
+            Console.WriteLine(string.Join(" / ", tokenizer.Tokenize("㍿の本").Select(t => t.Surface)));
+        });
+        Assert.Equal("株式会社 / 本\n", printed);
+    }
+
+    [Fact]
     public void A_failure_of_the_library()
     {
         string printed = Printed(() =>

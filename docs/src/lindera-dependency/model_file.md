@@ -162,16 +162,16 @@ One script builds the file from the corpus and the sources of the repository:
 scripts/dependency/build_model.sh
 ```
 
-It gets UD Japanese-GSD at its fixed commit, builds the `lindera` command with a named toolchain and the dependencies of `Cargo.lock`, converts the train file, trains the chunker and the parser, and writes the directory of the archive and the archive to `scripts/dependency/data/model`. It takes about 15 seconds after the build. At its end it names the commit of Lindera, and then says what else it used and what it made. In the release of v7.4.3:
+It gets UD Japanese-GSD at its fixed commit, builds the `lindera` command with a named toolchain and the dependencies of `Cargo.lock`, converts the train file, trains the chunker and the parser, and writes the directory of the archive and the archive to `scripts/dependency/data/model`. It takes about 15 seconds after the build. At its end it names the commit of Lindera, and then says what else it used and what it made. In the release of v7.5.0:
 
 ```text
 corpus: UD Japanese-GSD c662dc96ed5ee5ac0fc8b5e44261557e431f50e6
-toolchain: rustc 1.100.1 (20ddd0171 2026-11-25)
+toolchain: rustc 1.101.0 (4fe83d837 2026-12-22)
 platform: x86_64-unknown-linux-gnu, glibc 2.43
 training data: 5075c95f2518b6af791e6a9ea2bd5f9f63eeaa5b316f3801d8068d71436e5064  train.lattice
 chunker: fc9ab7e0ca83c7cf3f34bed44476a672a53e3b37b755d85c25ae047e6fa6235a  chunker.model
 model: 53ff5be09de7bd3051751fbaaebd4cc9334936ed9ac053979b8f175263019e55  lindera-dependency-ipadic/dependency.model (6304266 bytes)
-archive: 0f67ddc66101df5d8debe0461cb386a4842e7328fb9b2ff5130ad98581ad1abc  lindera-dependency-ipadic-7.4.3.zip
+archive: 1ba66e7246797b597e6c44863058395d5033e1a18889cc52c847c998919af415  lindera-dependency-ipadic-7.5.0.zip
 ```
 
 `--check <sha256>` makes the script fail when the file it built has another SHA-256. The script refuses a tree with uncommitted changes, so that the commit it names is what the file was built from.

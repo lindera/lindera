@@ -120,6 +120,34 @@ async function main() {
 main();
 ```
 
+### フィルタをオブジェクトで渡す
+
+フィルタのオブジェクトを先に作り、同じメソッドに渡すこともできます。`dictionary` は、上の例で読み込んだ辞書です：
+
+```javascript
+import { CharacterFilter, TokenFilter, TokenizerBuilder } from 'lindera-wasm';
+
+const normalize = new CharacterFilter("unicode_normalize", { kind: "nfkc" });
+const stopTags = new TokenFilter("japanese_stop_tags", { tags: ["助詞,連体化"] });
+
+const tokenizer = new TokenizerBuilder()
+    .setDictionaryInstance(dictionary)
+    .appendCharacterFilter(normalize)
+    .appendTokenFilter(stopTags)
+    .build();
+console.log(tokenizer.tokenize("㍿の本").map(token => token.surface).join(" / "));
+```
+
+```text
+株式会社 / 本
+```
+
+トークナイザーは、名前で指定したフィルタも、オブジェクトで渡したフィルタも、追加した順に適用します。1 つのビルダーで両方を使えます。1 つのオブジェクトを、複数のビルダーに渡すこともできます。
+
+フィルタでない名前と、フィルタが処理できない引数（`unicode_normalize` に無い `kind` など）は、オブジェクトを作るときに失敗します。名前で指定したフィルタでは、`build` がトークナイザーを作るときに失敗します。フィルタが知らない引数は、警告が出て、無視されます。[設定の書き間違い](../lindera-analysis/configuration.md#設定の書き間違い)を参照してください。
+
+オブジェクトは、トークナイザーなしで適用することもできます。[フィルターを単独で使う](./tokenizer_api.md#フィルターを単独で使う)を参照してください。
+
 ## N-Best トークナイズ
 
 コスト順にランク付けされた複数のトークナイズ候補を取得します：

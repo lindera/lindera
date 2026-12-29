@@ -427,19 +427,7 @@ for (const token of tokens) {
 
 トークンの位置は `filtered.text` での位置です。`㍿` が `株式会社` に変わっているので、`correctStartOffset` と `correctEndOffset` で、フィルターを適用する前のテキストでの位置に直します。位置は、トークンフィルターを適用した後に直してください。文字フィルターが複数あるときは、最後に適用したものから順に直します。
 
-同じオブジェクトは、名前で指定するフィルターと並べて `TokenizerBuilder` に追加できます。トークナイザーは追加した順にフィルターを適用し、位置も直すので、上と同じトークンが、元のテキストでの位置で得られます。
-
-```javascript
-import { TokenizerBuilder } from '@your-scope/lindera-wasm-ipadic';
-
-const tokenizer = new TokenizerBuilder()
-    .setDictionary(dictionary)
-    .appendCharacterFilter(normalize)
-    .appendTokenFilter(baseForm)
-    .appendTokenFilter(stopTags)
-    .build();
-tokens = tokenizer.tokenize(text);
-```
+同じオブジェクトを `TokenizerBuilder` に渡すと（[フィルタをオブジェクトで渡す](./quickstart.md#フィルタをオブジェクトで渡す)）、上と同じトークンが得られます。位置はトークナイザーが直すので、元のテキストでの位置になります。
 
 1 つのフィルターは、何度でも、複数のビルダーでも使えます。フィルターは別のスレッドに送れないので、Web Worker ごとに、トークナイザーと同じようにフィルターも作ってください。トークンは送れます。
 
