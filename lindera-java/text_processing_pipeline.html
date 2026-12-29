@@ -215,7 +215,7 @@ character and token filter that <code>lindera-analysis</code> ships, including p
 <pre><code class="language-java">.appendTokenFilter("japanese_stop_tags", Map.of("tags", List.of("助詞,係助詞", "助動詞")))
 </code></pre>
 <p>A value is a string, a number, a boolean, null, or a list, an array or a map of these. The jar writes them as JSON itself, and needs no library of JSON. A value of another type, such as an object of a class of the program, is an <code>IllegalArgumentException</code>: make it JSON with the library the program uses (Jackson, Gson), and pass the text.</p>
-<p>JSON that is not valid, or not an object, is a <code>LinderaException</code> of the kind <code>INVALID_ARGUMENT</code>, at once. A name that is no filter, and arguments a filter does not take, fail when <code>build</code> builds the tokenizer.</p>
+<p>JSON that is not valid, or not an object, is a <code>LinderaException</code> of the kind <code>INVALID_ARGUMENT</code>, at once. A name that is no filter, and arguments a filter cannot work with, fail when <code>build</code> builds the tokenizer.</p>
 <p>A tokenizer made with <a href="./tokenizer_api.html#a-tokenizer-from-a-dictionary"><code>Tokenizer.create</code></a> has no filters; a builder makes one with filters.</p>
 <h2 id="filters-as-objects"><a class="header" href="#filters-as-objects">Filters as Objects</a></h2>
 <p>A filter can also be made first, as a <code>CharacterFilter</code> or a <code>TokenFilter</code>, and given to the same methods:</p>
@@ -236,7 +236,7 @@ character and token filter that <code>lindera-analysis</code> ships, including p
 <pre><code class="language-text">株式会社 / 本
 </code></pre>
 <p>The tokenizer applies the filters in the order they were appended, whether they were given by name or as objects, and one builder takes both. One object can go into several builders.</p>
-<p>A name that is no filter fails when the object is made, and so do arguments that the filter cannot work with, such as a <code>kind</code> that <code>unicode_normalize</code> does not have. For a filter given by name, they fail when <code>build</code> builds the tokenizer. An argument that the filter does not know is ignored, with a warning: see <a href="../lindera-analysis/configuration.html#mistakes-in-a-configuration">Mistakes in a Configuration</a>.</p>
+<p>A name that is no filter fails when the object is made, and so do arguments that the filter cannot work with, such as a <code>kind</code> that <code>unicode_normalize</code> does not have. For a filter given by name, they fail when <code>build</code> builds the tokenizer. Some mistakes, such as an argument that the filter does not know, are ignored with a warning in v7, and will be errors in v8.0.0: see <a href="../lindera-analysis/configuration.html#mistakes-in-a-configuration">Mistakes in a Configuration</a>.</p>
 <p>An object can also be applied without a tokenizer: see <a href="#filters-on-their-own">Filters on Their Own</a>.</p>
 <h2 id="character-filters"><a class="header" href="#character-filters">Character Filters</a></h2>
 <p>Character filters transform the input text before tokenization. The last column is what the filter does to a text, with IPADIC.</p>
@@ -343,7 +343,7 @@ try (Dictionary dictionary = Dictionary.load("embedded://ipadic");
 本	6-7	本
 読む	8-10	読ん
 </code></pre>
-<p>A name that is no filter, and arguments the filter does not take, fail when the filter is made, and not when a tokenizer is built.</p>
+<p>A name that is no filter, and arguments the filter cannot work with, fail when the filter is made, and not when a tokenizer is built.</p>
 <p>The offsets of the tokens are those of the filtered text, where <code>㍿</code> has become <code>株式会社</code>. <code>correctStartOffset</code> gives where a token starts in the text before the filter, and <code>correctEndOffset</code> where it ends. Correct the offsets after the token filters, and, with several character filters, by the text of the last one first.</p>
 <p><code>TokenFilter.apply</code> takes the dictionary of the tokens, because the filters read its schema, which names the details. It returns new tokens, and leaves the ones it was given as they are.</p>
 <p>Appended to a <code>TokenizerBuilder</code>, as in <a href="#filters-as-objects">Filters as Objects</a>, the same filters give the tokens above. The tokenizer corrects the offsets itself, so they are those of the original text.</p>

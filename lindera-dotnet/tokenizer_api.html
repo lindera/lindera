@@ -349,7 +349,7 @@ for (int i = 0; i &lt; texts.Length; i++)
 <tr><td><code>Dispose()</code></td><td>Frees the filter</td></tr>
 </tbody></table>
 </div>
-<p>A name that is no character filter, and arguments the filter does not take, are a <code>LinderaException</code> when the filter is made.</p>
+<p>A name that is no character filter, and arguments the filter cannot work with, are a <code>LinderaException</code> when the filter is made. Some mistakes, such as an argument that the filter does not know, are ignored with a warning in v7, and will be errors in v8.0.0: see <a href="../lindera-analysis/configuration.html#mistakes-in-a-configuration">Mistakes in a Configuration</a>.</p>
 <p>A filter does not change after it is made. One filter can be used for any number of texts, by several threads at the same time, and in several builders.</p>
 <h3 id="filteredtext"><a class="header" href="#filteredtext">FilteredText</a></h3>
 <p>What a character filter made of a text. It is a .NET value: there is nothing to dispose, and it does not need the filter.</p>
@@ -373,7 +373,7 @@ Console.WriteLine($"{filtered.Text} {end} {filtered.CorrectEndOffset(end)}");
 <tr><td><code>Dispose()</code></td><td>Frees the filter</td></tr>
 </tbody></table>
 </div>
-<p>A name that is no token filter, arguments the filter does not take, and a file that cannot be read, such as the <code>model</code> of <code>japanese_dependency</code>, are a <code>LinderaException</code> when the filter is made.</p>
+<p>A name that is no token filter, arguments the filter cannot work with, and a file that cannot be read, such as the <code>model</code> of <code>japanese_dependency</code>, are a <code>LinderaException</code> when the filter is made.</p>
 <p><code>dictionary</code> is the dictionary of the tokens: the filter reads its schema, which names the details, and its name, and does not look a word up. The tokens passed in stay as they are, and the ones returned share nothing with them.</p>
 <p>The tokens are those of a tokenizer, or tokens the program makes:</p>
 <pre><code class="language-csharp">Token[] tokens =

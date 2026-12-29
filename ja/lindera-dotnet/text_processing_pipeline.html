@@ -213,7 +213,7 @@ Console.WriteLine(string.Join(" / ", tokenizer.Tokenize("東京は晴れです")
     });
 </code></pre>
 <p>値にできるのは、文字列、数、真偽値、null と、これらのリストか辞書です。<code>System.Text.Json</code> の <code>JsonElement</code> と <code>JsonNode</code> も渡せます。パッケージはこれらを反射なしで JSON にするので、トリミングや Native AOT でビルドするプログラムでも使えます。プログラムのクラスのオブジェクトなど、ほかの型の値は <code>ArgumentException</code> になります。その場合は、<code>System.Text.Json</code> で JSON にした文字列を渡してください。</p>
-<p>正しくない JSON は、その場で種類 <code>InvalidArgument</code> の <code>LinderaException</code> になります。フィルタではない名前や、フィルタが受けない引数は、<code>Build</code> がトークナイザーを作るときに失敗します。</p>
+<p>正しくない JSON は、その場で種類 <code>InvalidArgument</code> の <code>LinderaException</code> になります。フィルタではない名前や、フィルタが処理できない引数は、<code>Build</code> がトークナイザーを作るときに失敗します。</p>
 <p><a href="./tokenizer_api.html#%E8%BE%9E%E6%9B%B8%E3%81%8B%E3%82%89%E3%81%AE%E3%83%88%E3%83%BC%E3%82%AF%E3%83%8A%E3%82%A4%E3%82%B6%E3%83%BC"><code>Tokenizer.Create</code></a> で作ったトークナイザーはフィルタを持ちません。フィルタ付きのトークナイザーはビルダーで作ります。</p>
 <h2 id="フィルタをオブジェクトで渡す"><a class="header" href="#フィルタをオブジェクトで渡す">フィルタをオブジェクトで渡す</a></h2>
 <p>フィルタのオブジェクト（<code>CharacterFilter</code> と <code>TokenFilter</code>）を先に作り、同じメソッドに渡すこともできます：</p>
@@ -231,7 +231,7 @@ Console.WriteLine(string.Join(" / ", tokenizer.Tokenize("㍿の本").Select(t =&
 <pre><code class="language-text">株式会社 / 本
 </code></pre>
 <p>トークナイザーは、名前で指定したフィルタも、オブジェクトで渡したフィルタも、追加した順に適用します。1 つのビルダーで両方を使えます。1 つのオブジェクトを、複数のビルダーに渡すこともできます。</p>
-<p>フィルタでない名前と、フィルタが処理できない引数（<code>unicode_normalize</code> に無い <code>kind</code> など）は、オブジェクトを作るときに失敗します。名前で指定したフィルタでは、<code>Build</code> がトークナイザーを作るときに失敗します。フィルタが知らない引数は、警告が出て、無視されます。<a href="../lindera-analysis/configuration.html#%E8%A8%AD%E5%AE%9A%E3%81%AE%E6%9B%B8%E3%81%8D%E9%96%93%E9%81%95%E3%81%84">設定の書き間違い</a>を参照してください。</p>
+<p>フィルタでない名前と、フィルタが処理できない引数（<code>unicode_normalize</code> に無い <code>kind</code> など）は、オブジェクトを作るときに失敗します。名前で指定したフィルタでは、<code>Build</code> がトークナイザーを作るときに失敗します。フィルタが知らない引数など、一部の誤りは、v7 では警告が出て無視され、v8.0.0 ではエラーになります。<a href="../lindera-analysis/configuration.html#%E8%A8%AD%E5%AE%9A%E3%81%AE%E6%9B%B8%E3%81%8D%E9%96%93%E9%81%95%E3%81%84">設定の書き間違い</a>を参照してください。</p>
 <p>オブジェクトは、トークナイザーなしで適用することもできます。<a href="#%E3%83%95%E3%82%A3%E3%83%AB%E3%82%BF%E3%82%92%E5%8D%98%E7%8B%AC%E3%81%A7%E4%BD%BF%E3%81%86">フィルタを単独で使う</a>を参照してください。</p>
 <h2 id="文字フィルタ"><a class="header" href="#文字フィルタ">文字フィルタ</a></h2>
 <p>文字フィルタは、トークナイズの前にテキストを変えます。最後の列は、IPADIC で、フィルタがテキストをどう変えるかです。</p>
@@ -312,7 +312,7 @@ using var stopTags = new TokenFilter("japanese_stop_tags", new Dictionary&lt;str
     ["tags"] = new[] { "助詞,連体化", "助詞,格助詞,一般", "助動詞", "記号,句点" },
 });
 </code></pre>
-<p>フィルタに無い名前と、フィルタが受け取らない引数は、トークナイザーを作るときではなく、ここで失敗します。</p>
+<p>フィルタに無い名前と、フィルタが処理できない引数は、トークナイザーを作るときではなく、ここで失敗します。</p>
 <pre><code class="language-csharp">// The character filter runs on the text, a tokenizer without
 // filters splits it, and the token filters run on the tokens.
 string text = "㍿リンデラの本を読んだ。";

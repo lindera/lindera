@@ -339,7 +339,7 @@ tokenizer, err := lindera.NewTokenizerBuilder().
 <tr><td><code>AppendTokenFilterInstance(filter *TokenFilter)</code></td><td>Appends a <a href="#tokenfilter">token filter</a> that was made as an object</td></tr>
 </tbody></table>
 </div>
-<p><code>kind</code> is the name of a filter, and <code>args</code> its arguments: <code>nil</code> for none, or a Go value that <code>encoding/json</code> encodes as a JSON object (a map, or a struct with <code>json</code> tags). The filters run in the order they were appended. A name or arguments a filter does not accept are reported when the tokenizer is built. <a href="./text_processing_pipeline.html">Text Processing Pipeline</a> shows the filters at work, and all of them are listed with their arguments in <a href="../lindera-analysis/filters.html">Filters</a>.</p>
+<p><code>kind</code> is the name of a filter, and <code>args</code> its arguments: <code>nil</code> for none, or a Go value that <code>encoding/json</code> encodes as a JSON object (a map, or a struct with <code>json</code> tags). The filters run in the order they were appended. A name that is no filter, and arguments a filter cannot work with, are reported when the tokenizer is built. Some mistakes, such as an argument that the filter does not know, are ignored with a warning in v7, and will be errors in v8.0.0: see <a href="../lindera-analysis/configuration.html#mistakes-in-a-configuration">Mistakes in a Configuration</a>. <a href="./text_processing_pipeline.html">Text Processing Pipeline</a> shows the filters at work, and all of them are listed with their arguments in <a href="../lindera-analysis/filters.html">Filters</a>.</p>
 <p>The methods whose names end in <code>Instance</code> take an object the program made. The program can close it before the builder and its tokenizers, and pass it to other builders. For no object (<code>nil</code>) the error of the builder is of the kind <code>KindInvalidArgument</code>, and for a closed one it is <code>ErrClosed</code>.</p>
 <p>With IPADIC, the break characters and the skipping of whitespace give:</p>
 <div class="table-wrapper"><table><thead><tr><th>Text</th><th>Setting</th><th>Tokens</th></tr></thead><tbody>
@@ -508,7 +508,7 @@ for i, tokens := range batch {
 <tr><td><code>(*CharacterFilter).Close() error</code></td><td>Frees the filter. It waits for the calls that are using it</td></tr>
 </tbody></table>
 </div>
-<p><code>NewCharacterFilter</code> fails for a name that is no character filter and for arguments the filter does not take. <code>Apply</code> fails with an error of the kind <code>KindInvalidArgument</code> for a text that is not UTF-8, and with <code>ErrClosed</code> after <code>Close</code>.</p>
+<p><code>NewCharacterFilter</code> fails for a name that is no character filter and for arguments the filter cannot work with. <code>Apply</code> fails with an error of the kind <code>KindInvalidArgument</code> for a text that is not UTF-8, and with <code>ErrClosed</code> after <code>Close</code>.</p>
 <p>A filter does not change after it is made. One filter can be used for any number of texts, by several goroutines at the same time, and in several builders.</p>
 <h3 id="filteredtext"><a class="header" href="#filteredtext">FilteredText</a></h3>
 <p>What a character filter made of a text. It is a Go value: there is nothing to close, and it does not need the filter.</p>
@@ -535,7 +535,7 @@ fmt.Println(filtered.Text, end, filtered.CorrectEndOffset(end))
 <tr><td><code>(*TokenFilter).Close() error</code></td><td>Frees the filter. It waits for the calls that are using it</td></tr>
 </tbody></table>
 </div>
-<p><code>NewTokenFilter</code> fails for a name that is no token filter, for arguments the filter does not take, and for a file that cannot be read, such as the <code>model</code> of <code>japanese_dependency</code>.</p>
+<p><code>NewTokenFilter</code> fails for a name that is no token filter, for arguments the filter cannot work with, and for a file that cannot be read, such as the <code>model</code> of <code>japanese_dependency</code>.</p>
 <p><code>dictionary</code> is the dictionary of the tokens: the filter reads its schema, which names the details, and its name, and does not look a word up. The tokens passed in stay as they are, and the ones returned share nothing with them.</p>
 <p>The tokens are those of a tokenizer, or tokens the program makes:</p>
 <pre><code class="language-go">tokens := []lindera.Token{

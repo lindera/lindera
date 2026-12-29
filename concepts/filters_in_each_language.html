@@ -211,7 +211,8 @@ print([(token.surface, token.byte_start) for token in tokenizer.tokenize(text)])
 <li>A <strong>token filter</strong> takes the tokens and the dictionary they are of, and gives new tokens. The tokens it was given stay as they are.</li>
 <li>A <strong>tokenizer builder</strong> takes both kinds as objects, next to filters given by their names, and a dictionary that is loaded. The tokenizer it builds applies the filters in the order they were appended and corrects the offsets.</li>
 </ul>
-<p>A name that is no filter, and arguments the filter does not take, fail when the filter is made. A filter does not change after that: one filter serves any number of texts and builders.</p>
+<p>A name that is no filter, and arguments the filter cannot work with, fail when the filter is made. Some mistakes, such as an argument that the filter does not know, are ignored with a warning in v7, and will be errors in v8.0.0: see <a href="../lindera-analysis/configuration.html#mistakes-in-a-configuration">Mistakes in a Configuration</a>.</p>
+<p>A filter does not change after it is made: one filter serves any number of texts and builders.</p>
 <h2 id="filters-on-their-own"><a class="header" href="#filters-on-their-own">Filters on their own</a></h2>
 <div class="table-wrapper"><table><thead><tr><th>Language</th><th>Make a filter</th><th>Apply a character filter</th><th>The filtered text</th><th>Apply a token filter</th></tr></thead><tbody>
 <tr><td>Python</td><td><code>CharacterFilter(kind, args)</code>, <code>TokenFilter(kind, args)</code></td><td><code>filter.apply(text)</code></td><td><code>text</code>, <code>correct_start_offset(offset)</code>, <code>correct_end_offset(offset)</code></td><td><code>filter.apply(tokens, dictionary)</code></td></tr>

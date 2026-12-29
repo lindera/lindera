@@ -207,7 +207,7 @@ tokenizer, err := lindera.NewTokenizerBuilder().
 </code></pre>
 <p>With this filter, <code>東京は晴れです</code> gives <code>東京</code> / <code>晴れ</code>. (<code>embedded://ipadic</code> names the dictionary a library was built with; with the library of a release it is the path of a directory.)</p>
 <p>A <code>json.RawMessage</code> is the JSON text it holds, for arguments a program has as text. A Go string is not: it is encoded as a JSON string, which no filter takes.</p>
-<p>The methods return the builder, and the builder keeps the first error, which <code>Build</code> returns. Arguments that cannot be encoded, or that are no JSON object, are such an error, of the kind <code>KindInvalidArgument</code>. A name that is no filter, and arguments a filter does not take, fail when <code>Build</code> builds the tokenizer.</p>
+<p>The methods return the builder, and the builder keeps the first error, which <code>Build</code> returns. Arguments that cannot be encoded, or that are no JSON object, are such an error, of the kind <code>KindInvalidArgument</code>. A name that is no filter, and arguments a filter cannot work with, fail when <code>Build</code> builds the tokenizer.</p>
 <p>A tokenizer made with <a href="./tokenizer_api.html#a-tokenizer-from-a-dictionary"><code>NewTokenizer</code></a> has no filters; a builder makes one with filters.</p>
 <h2 id="filters-as-objects"><a class="header" href="#filters-as-objects">Filters as Objects</a></h2>
 <p>A filter can also be made first, as a <code>CharacterFilter</code> or a <code>TokenFilter</code>, and given to the builder. The methods for objects have names of their own, <code>AppendCharacterFilterInstance</code> and <code>AppendTokenFilterInstance</code>:</p>
@@ -244,7 +244,7 @@ for _, token := range tokens {
 本
 </code></pre>
 <p>The tokenizer applies the filters in the order they were appended, whether they were given by name or as objects, and one builder takes both. One object can go into several builders.</p>
-<p>A name that is no filter fails when the object is made, and so do arguments that the filter cannot work with, such as a <code>kind</code> that <code>unicode_normalize</code> does not have. For a filter given by name, they fail when <code>Build</code> builds the tokenizer. An argument that the filter does not know is ignored, with a warning: see <a href="../lindera-analysis/configuration.html#mistakes-in-a-configuration">Mistakes in a Configuration</a>.</p>
+<p>A name that is no filter fails when the object is made, and so do arguments that the filter cannot work with, such as a <code>kind</code> that <code>unicode_normalize</code> does not have. For a filter given by name, they fail when <code>Build</code> builds the tokenizer. Some mistakes, such as an argument that the filter does not know, are ignored with a warning in v7, and will be errors in v8.0.0: see <a href="../lindera-analysis/configuration.html#mistakes-in-a-configuration">Mistakes in a Configuration</a>.</p>
 <p>An object can also be applied without a tokenizer: see <a href="#filters-on-their-own">Filters on Their Own</a>.</p>
 <h2 id="character-filters"><a class="header" href="#character-filters">Character Filters</a></h2>
 <p>Character filters transform the input text before tokenization. The last column is what the filter does to a text, with IPADIC.</p>
@@ -347,7 +347,7 @@ if err != nil {
 }
 defer stopTags.Close()
 </code></pre>
-<p>A name that is no filter, and arguments the filter does not take, fail here, and not when a tokenizer is built.</p>
+<p>A name that is no filter, and arguments the filter cannot work with, fail here, and not when a tokenizer is built.</p>
 <pre><code class="language-go">// The character filter runs on the text, a tokenizer without filters
 // splits it, and the token filters run on the tokens.
 text := "㍿リンデラの本を読んだ。"

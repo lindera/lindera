@@ -1132,7 +1132,8 @@ print([(token.surface, token.byte_start) for token in tokenizer.tokenize(text)])
 <li><strong>トークンフィルタ</strong>は、トークンと、そのトークンの辞書を受け取り、新しいトークンを返します。渡したトークンは変わりません。</li>
 <li><strong>トークナイザービルダー</strong>は、両方のフィルタをオブジェクトとして、名前で指定するフィルタと並べて受け取ります。読み込んだ辞書も受け取ります。ビルダーが作るトークナイザーは、追加した順にフィルタを適用し、位置を直します。</li>
 </ul>
-<p>フィルタに無い名前と、フィルタが受け取らない引数は、フィルタを作るときに失敗します。フィルタは、作った後に変わりません。1 つのフィルタを、いくつのテキストにも、いくつのビルダーにも使えます。</p>
+<p>フィルタに無い名前と、フィルタが処理できない引数は、フィルタを作るときに失敗します。フィルタが知らない引数など、一部の誤りは、v7 では警告が出て無視され、v8.0.0 ではエラーになります。<a href="concepts/../lindera-analysis/configuration.html#%E8%A8%AD%E5%AE%9A%E3%81%AE%E6%9B%B8%E3%81%8D%E9%96%93%E9%81%95%E3%81%84">設定の書き間違い</a>を参照してください。</p>
+<p>フィルタは、作った後に変わりません。1 つのフィルタを、いくつのテキストにも、いくつのビルダーにも使えます。</p>
 <h2 id="単独のフィルタ"><a class="header" href="#単独のフィルタ">単独のフィルタ</a></h2>
 <div class="table-wrapper"><table><thead><tr><th>言語</th><th>フィルタを作る</th><th>文字フィルタを適用する</th><th>適用した後のテキスト</th><th>トークンフィルタを適用する</th></tr></thead><tbody>
 <tr><td>Python</td><td><code>CharacterFilter(kind, args)</code>、<code>TokenFilter(kind, args)</code></td><td><code>filter.apply(text)</code></td><td><code>text</code>、<code>correct_start_offset(offset)</code>、<code>correct_end_offset(offset)</code></td><td><code>filter.apply(tokens, dictionary)</code></td></tr>
@@ -6956,7 +6957,7 @@ void lindera_tokenizer_builder_free(LinderaTokenizerBuilder *builder);
 <tr><td><code>lindera_tokenizer_builder_append_token_filter_instance</code></td><td><code>const LinderaTokenFilter *filter</code></td><td>作成済みのトークンフィルタを追加する</td></tr>
 </tbody></table>
 </div>
-<p><code>kind</code> はフィルタの名前で、<code>args_json</code> はその引数を表す JSON のオブジェクトです。空のテキスト（<code>NULL, 0</code>）は、引数なしを表します。JSON のオブジェクトでないテキストは <code>LINDERA_STATUS_INVALID_ARGUMENT</code> になります。フィルタは、追加した順に実行されます。フィルタが受け付けない名前や引数は、トークナイザーを作るときに報告されます。フィルタの使い方の例は<a href="lindera-c/./text_processing_pipeline.html">テキスト処理パイプライン</a>に、すべてのフィルタとその引数の一覧は<a href="lindera-c/../lindera-analysis/filters.html">フィルタ</a>にあります。</p>
+<p><code>kind</code> はフィルタの名前で、<code>args_json</code> はその引数を表す JSON のオブジェクトです。空のテキスト（<code>NULL, 0</code>）は、引数なしを表します。JSON のオブジェクトでないテキストは <code>LINDERA_STATUS_INVALID_ARGUMENT</code> になります。フィルタは、追加した順に実行されます。フィルタでない名前と、フィルタが処理できない引数は、トークナイザーを作るときに報告されます。フィルタが知らない引数など、一部の誤りは、v7 では警告が出て無視され、v8.0.0 ではエラーになります。<a href="lindera-c/../lindera-analysis/configuration.html#%E8%A8%AD%E5%AE%9A%E3%81%AE%E6%9B%B8%E3%81%8D%E9%96%93%E9%81%95%E3%81%84">設定の書き間違い</a>を参照してください。フィルタの使い方の例は<a href="lindera-c/./text_processing_pipeline.html">テキスト処理パイプライン</a>に、すべてのフィルタとその引数の一覧は<a href="lindera-c/../lindera-analysis/filters.html">フィルタ</a>にあります。</p>
 <p><code>_instance</code> で終わる関数は、プログラムが作ったオブジェクト（<a href="lindera-c/tokenizer_api.html#linderadictionary"><code>LinderaDictionary</code></a>、<a href="lindera-c/tokenizer_api.html#linderauserdictionary"><code>LinderaUserDictionary</code></a>、<a href="lindera-c/tokenizer_api.html#linderacharacterfilter"><code>LinderaCharacterFilter</code></a>、<a href="lindera-c/tokenizer_api.html#linderatokenfilter"><code>LinderaTokenFilter</code></a>）を受け取ります。ビルダーは、オブジェクトから必要なものを受け取ります。オブジェクトは、ビルダーとトークナイザーの解放の前でも後でも、プログラムが解放します。辞書がもう一度読み込まれることはありません。</p>
 <p>IPADIC では、区切り文字と空白の読み飛ばしは次のように働きます。</p>
 <div class="table-wrapper"><table><thead><tr><th>テキスト</th><th>設定</th><th>トークン</th></tr></thead><tbody>
@@ -7132,7 +7133,7 @@ LinderaStatus lindera_character_filter_apply(const LinderaCharacterFilter *filte
                                              LinderaFilteredText **out, LinderaError **error);
 void lindera_character_filter_free(LinderaCharacterFilter *filter);
 </code></pre>
-<p><code>lindera_character_filter_new</code> は、名前と引数からフィルタを作ります。どちらも <code>lindera_tokenizer_builder_append_character_filter</code> に渡すものと同じです。文字フィルタに無い名前と、フィルタが受け取らない引数は、ここで失敗します。<code>lindera_character_filter_apply</code> は、フィルタをテキストに適用し、結果のテキストのオブジェクトを <code>out</code> に書き込みます。</p>
+<p><code>lindera_character_filter_new</code> は、名前と引数からフィルタを作ります。どちらも <code>lindera_tokenizer_builder_append_character_filter</code> に渡すものと同じです。文字フィルタに無い名前と、フィルタが処理できない引数は、ここで失敗します。<code>lindera_character_filter_apply</code> は、フィルタをテキストに適用し、結果のテキストのオブジェクトを <code>out</code> に書き込みます。</p>
 <p>フィルタは、作った後に変わりません。1 つのフィルタを、いくつのテキストにも、同時に複数のスレッドからも、複数のビルダーでも使えます。</p>
 <h2 id="linderafilteredtext"><a class="header" href="#linderafilteredtext">LinderaFilteredText</a></h2>
 <p>文字フィルタをテキストに適用した結果です。元のフィルタもテキストも、その後は必要としません。</p>
@@ -7191,7 +7192,7 @@ LinderaStatus lindera_token_filter_apply(const LinderaTokenFilter *filter,
                                          LinderaError **error);
 void lindera_token_filter_free(LinderaTokenFilter *filter);
 </code></pre>
-<p><code>lindera_token_filter_new</code> は、名前と引数からフィルタを作ります。どちらも <code>lindera_tokenizer_builder_append_token_filter</code> に渡すものと同じです。トークンフィルタに無い名前と、フィルタが受け取らない引数は、ここで失敗します。<code>japanese_dependency</code> の <code>model</code> のようなファイルを読み込めないときも、ここで失敗します。</p>
+<p><code>lindera_token_filter_new</code> は、名前と引数からフィルタを作ります。どちらも <code>lindera_tokenizer_builder_append_token_filter</code> に渡すものと同じです。トークンフィルタに無い名前と、フィルタが処理できない引数は、ここで失敗します。<code>japanese_dependency</code> の <code>model</code> のようなファイルを読み込めないときも、ここで失敗します。</p>
 <p><code>lindera_token_filter_apply</code> は、テキストの順に並んだ <code>tokens_len</code> 個のトークンにフィルタを適用し、<code>lindera_tokenizer_tokenize</code> と同じように、結果とそのトークンを書き込みます。<code>dictionary</code> は、トークンの辞書です。フィルタは、詳細情報のフィールドの名前を決めるスキーマと、辞書の名前を読みます。語は引きません。渡したトークンと、それが指すものは、呼び出しの間だけ読まれ、変わりません。新しい結果は、持っているものをすべてコピーとして持つので、呼び出しの後は、渡したトークンを必要としません。</p>
 <p>渡すトークンは、結果のトークン（<code>tokens.tokens</code> と <code>tokens.len</code>）でも、プログラムが値を入れたトークンでもかまいません。プログラムが値を入れるときの規則は、次のとおりです。</p>
 <ul>
@@ -7564,7 +7565,7 @@ lindera_tokenizer_builder_append_character_filter(builder, (const uint8_t *)kind
 lindera_tokenizer_builder_append_token_filter(builder, (const uint8_t *)"lowercase", 9, NULL, 0,
                                               &amp;error);
 </code></pre>
-<p>JSON のオブジェクトでない引数は、その場で <code>LINDERA_STATUS_INVALID_ARGUMENT</code> で失敗します。フィルタでない名前と、フィルタが受け取らない引数は、<code>lindera_tokenizer_builder_build</code> がトークナイザーを作るときに失敗します。</p>
+<p>JSON のオブジェクトでない引数は、その場で <code>LINDERA_STATUS_INVALID_ARGUMENT</code> で失敗します。フィルタでない名前と、フィルタが処理できない引数は、<code>lindera_tokenizer_builder_build</code> がトークナイザーを作るときに失敗します。</p>
 <p><a href="lindera-c/./tokenizer_api.html#%E8%BE%9E%E6%9B%B8%E3%81%8B%E3%82%89%E3%81%AE%E3%83%88%E3%83%BC%E3%82%AF%E3%83%8A%E3%82%A4%E3%82%B6%E3%83%BC"><code>lindera_tokenizer_new</code></a> で作ったトークナイザーにはフィルタがありません。フィルタ付きのトークナイザーは、ビルダーで作ります。</p>
 <h2 id="フィルタをオブジェクトで渡す"><a class="header" href="#フィルタをオブジェクトで渡す">フィルタをオブジェクトで渡す</a></h2>
 <p>フィルタのオブジェクト（<code>LinderaCharacterFilter</code> と <code>LinderaTokenFilter</code>）を先に作り、ビルダーに渡すこともできます。オブジェクトを渡す関数は、名前が別で、<code>_instance</code> で終わります：</p>
@@ -7586,7 +7587,7 @@ lindera_character_filter_free(normalize);
 </code></pre>
 <p>このフィルタがあるトークナイザーは、<code>㍿の本</code> を <code>株式会社</code> と <code>本</code> に分けます。ビルダーは、追加した後のオブジェクトを必要としないので、先に解放してもかまいません。</p>
 <p>トークナイザーは、名前で指定したフィルタも、オブジェクトで渡したフィルタも、追加した順に適用します。1 つのビルダーで両方を使えます。1 つのオブジェクトを、複数のビルダーに渡すこともできます。</p>
-<p>フィルタでない名前と、フィルタが処理できない引数（<code>unicode_normalize</code> に無い <code>kind</code> など）は、オブジェクトを作るときに失敗します。名前で指定したフィルタでは、<code>lindera_tokenizer_builder_build</code> がトークナイザーを作るときに失敗します。フィルタが知らない引数は、警告が出て、無視されます。<a href="lindera-c/../lindera-analysis/configuration.html#%E8%A8%AD%E5%AE%9A%E3%81%AE%E6%9B%B8%E3%81%8D%E9%96%93%E9%81%95%E3%81%84">設定の書き間違い</a>を参照してください。</p>
+<p>フィルタでない名前と、フィルタが処理できない引数（<code>unicode_normalize</code> に無い <code>kind</code> など）は、オブジェクトを作るときに失敗します。名前で指定したフィルタでは、<code>lindera_tokenizer_builder_build</code> がトークナイザーを作るときに失敗します。フィルタが知らない引数など、一部の誤りは、v7 では警告が出て無視され、v8.0.0 ではエラーになります。<a href="lindera-c/../lindera-analysis/configuration.html#%E8%A8%AD%E5%AE%9A%E3%81%AE%E6%9B%B8%E3%81%8D%E9%96%93%E9%81%95%E3%81%84">設定の書き間違い</a>を参照してください。</p>
 <p>オブジェクトは、トークナイザーなしで適用することもできます。<a href="lindera-c/text_processing_pipeline.html#%E3%83%95%E3%82%A3%E3%83%AB%E3%82%BF%E3%82%92%E5%8D%98%E7%8B%AC%E3%81%A7%E4%BD%BF%E3%81%86">フィルタを単独で使う</a>に、両方を行い、呼び出しごとに状態を確かめるプログラムがあります。</p>
 <h2 id="文字フィルタ-2"><a class="header" href="#文字フィルタ-2">文字フィルタ</a></h2>
 <p>文字フィルタはトークナイズ前に入力テキストを変換します。最後の列は、IPADIC で、フィルタがテキストをどう変えるかの例です。</p>
@@ -7702,7 +7703,7 @@ int main(int argc, char **argv) {
             builder, (const uint8_t *)filter-&gt;kind, strlen(filter-&gt;kind), (const uint8_t *)filter-&gt;args,
             filter-&gt;args != NULL ? strlen(filter-&gt;args) : 0, &amp;error);
     }
-    /* A name that is no filter, or arguments a filter does not take, fail
+    /* A name that is no filter, or arguments a filter cannot work with, fail
      * here, when the tokenizer is built. */
     if (status == LINDERA_STATUS_OK) {
         status = lindera_tokenizer_builder_build(builder, &amp;tokenizer, &amp;error);
@@ -7790,7 +7791,7 @@ static LinderaStatus make_filters(const char *dictionary, Filters *filters, Lind
 
     status = lindera_dictionary_load((const uint8_t *)dictionary, strlen(dictionary),
                                      &amp;filters-&gt;dictionary, error);
-    /* A name that is no filter, or arguments a filter does not take, fail
+    /* A name that is no filter, or arguments a filter cannot work with, fail
      * here. */
     if (status == LINDERA_STATUS_OK) {
         status = lindera_character_filter_new((const uint8_t *)"unicode_normalize", 17,
@@ -9046,7 +9047,7 @@ tokenizer, err := lindera.NewTokenizerBuilder().
 <tr><td><code>AppendTokenFilterInstance(filter *TokenFilter)</code></td><td>オブジェクトとして作った<a href="lindera-go/tokenizer_api.html#tokenfilter">トークンフィルタ</a>を追加する</td></tr>
 </tbody></table>
 </div>
-<p><code>kind</code> はフィルタの名前で、<code>args</code> はその引数です。引数なしは <code>nil</code> で、引数があるときは、<code>encoding/json</code> が JSON のオブジェクトにする Go の値（マップか、<code>json</code> タグ付きの構造体）を渡します。フィルタは、追加した順に実行されます。フィルタが受け付けない名前や引数は、トークナイザーを作るときに報告されます。フィルタの使い方の例は<a href="lindera-go/./text_processing_pipeline.html">テキスト処理パイプライン</a>に、すべてのフィルタとその引数の一覧は<a href="lindera-go/../lindera-analysis/filters.html">フィルタ</a>にあります。</p>
+<p><code>kind</code> はフィルタの名前で、<code>args</code> はその引数です。引数なしは <code>nil</code> で、引数があるときは、<code>encoding/json</code> が JSON のオブジェクトにする Go の値（マップか、<code>json</code> タグ付きの構造体）を渡します。フィルタは、追加した順に実行されます。フィルタでない名前と、フィルタが処理できない引数は、トークナイザーを作るときに報告されます。フィルタが知らない引数など、一部の誤りは、v7 では警告が出て無視され、v8.0.0 ではエラーになります。<a href="lindera-go/../lindera-analysis/configuration.html#%E8%A8%AD%E5%AE%9A%E3%81%AE%E6%9B%B8%E3%81%8D%E9%96%93%E9%81%95%E3%81%84">設定の書き間違い</a>を参照してください。フィルタの使い方の例は<a href="lindera-go/./text_processing_pipeline.html">テキスト処理パイプライン</a>に、すべてのフィルタとその引数の一覧は<a href="lindera-go/../lindera-analysis/filters.html">フィルタ</a>にあります。</p>
 <p>名前が <code>Instance</code> で終わるメソッドは、プログラムが作ったオブジェクトを受け取ります。オブジェクトは、ビルダーやトークナイザーより先に閉じても、ほかのビルダーに渡してもかまいません。オブジェクトがない（<code>nil</code>）ときは種類 <code>KindInvalidArgument</code> のエラーが、閉じたオブジェクトのときは <code>ErrClosed</code> が、ビルダーのエラーになります。</p>
 <p>IPADIC では、区切り文字と空白の読み飛ばしは次のように働きます。</p>
 <div class="table-wrapper"><table><thead><tr><th>テキスト</th><th>設定</th><th>トークン</th></tr></thead><tbody>
@@ -9215,7 +9216,7 @@ for i, tokens := range batch {
 <tr><td><code>(*CharacterFilter).Close() error</code></td><td>フィルタを解放する。使用中の呼び出しが終わるのを待つ</td></tr>
 </tbody></table>
 </div>
-<p><code>NewCharacterFilter</code> は、文字フィルタに無い名前と、フィルタが受け取らない引数で失敗します。<code>Apply</code> は、UTF-8 でないテキストでは種類 <code>KindInvalidArgument</code> のエラーで、<code>Close</code> の後では <code>ErrClosed</code> で失敗します。</p>
+<p><code>NewCharacterFilter</code> は、文字フィルタに無い名前と、フィルタが処理できない引数で失敗します。<code>Apply</code> は、UTF-8 でないテキストでは種類 <code>KindInvalidArgument</code> のエラーで、<code>Close</code> の後では <code>ErrClosed</code> で失敗します。</p>
 <p>フィルタは、作った後に変わりません。1 つのフィルタを、いくつのテキストにも、同時に複数の goroutine からも、複数のビルダーでも使えます。</p>
 <h3 id="filteredtext"><a class="header" href="#filteredtext">FilteredText</a></h3>
 <p>文字フィルタをテキストに適用した結果です。Go の値なので、閉じる必要はなく、元のフィルタも必要としません。</p>
@@ -9242,7 +9243,7 @@ fmt.Println(filtered.Text, end, filtered.CorrectEndOffset(end))
 <tr><td><code>(*TokenFilter).Close() error</code></td><td>フィルタを解放する。使用中の呼び出しが終わるのを待つ</td></tr>
 </tbody></table>
 </div>
-<p><code>NewTokenFilter</code> は、トークンフィルタに無い名前と、フィルタが受け取らない引数で失敗します。<code>japanese_dependency</code> の <code>model</code> のようなファイルを読み込めないときも失敗します。</p>
+<p><code>NewTokenFilter</code> は、トークンフィルタに無い名前と、フィルタが処理できない引数で失敗します。<code>japanese_dependency</code> の <code>model</code> のようなファイルを読み込めないときも失敗します。</p>
 <p><code>dictionary</code> は、トークンの辞書です。フィルタは、詳細情報のフィールドの名前を決めるスキーマと、辞書の名前を読みます。語は引きません。渡したトークンは変わらず、返されるトークンは、渡したトークンと何も共有しません。</p>
 <p>渡すトークンは、トークナイザーの結果でも、プログラムが作ったトークンでもかまいません。</p>
 <pre><code class="language-go">tokens := []lindera.Token{
@@ -9499,7 +9500,7 @@ tokenizer, err := lindera.NewTokenizerBuilder().
 </code></pre>
 <p>このフィルタがあると、<code>東京は晴れです</code> は <code>東京</code> / <code>晴れ</code> になります。（<code>embedded://ipadic</code> は、ライブラリに埋め込まれた辞書を指す名前です。リリースのライブラリでは、ここにディレクトリのパスを渡します。）</p>
 <p><code>json.RawMessage</code> は、中の JSON のテキストがそのまま引数になります。引数をテキストで持っているプログラムは、これを使います。Go の文字列は、JSON の文字列になるので、引数になりません。JSON の文字列を引数に取るフィルタはありません。</p>
-<p>メソッドはビルダーを返します。ビルダーは最初のエラーを保持し、<code>Build</code> がそのエラーを返します。JSON にできない引数と、JSON のオブジェクトでない引数は、そのようなエラーになり、種類は <code>KindInvalidArgument</code> です。フィルタでない名前と、フィルタが受け取らない引数は、<code>Build</code> がトークナイザーを作るときに失敗します。</p>
+<p>メソッドはビルダーを返します。ビルダーは最初のエラーを保持し、<code>Build</code> がそのエラーを返します。JSON にできない引数と、JSON のオブジェクトでない引数は、そのようなエラーになり、種類は <code>KindInvalidArgument</code> です。フィルタでない名前と、フィルタが処理できない引数は、<code>Build</code> がトークナイザーを作るときに失敗します。</p>
 <p><a href="lindera-go/./tokenizer_api.html#%E8%BE%9E%E6%9B%B8%E3%81%8B%E3%82%89%E3%81%AE%E3%83%88%E3%83%BC%E3%82%AF%E3%83%8A%E3%82%A4%E3%82%B6%E3%83%BC"><code>NewTokenizer</code></a> で作ったトークナイザーにはフィルタがありません。フィルタ付きのトークナイザーは、ビルダーで作ります。</p>
 <h2 id="フィルタをオブジェクトで渡す-1"><a class="header" href="#フィルタをオブジェクトで渡す-1">フィルタをオブジェクトで渡す</a></h2>
 <p>フィルタのオブジェクト（<code>CharacterFilter</code> と <code>TokenFilter</code>）を先に作り、ビルダーに渡すこともできます。オブジェクトを渡すメソッドは、名前が別です。<code>AppendCharacterFilterInstance</code> と <code>AppendTokenFilterInstance</code> を使います：</p>
@@ -9536,7 +9537,7 @@ for _, token := range tokens {
 本
 </code></pre>
 <p>トークナイザーは、名前で指定したフィルタも、オブジェクトで渡したフィルタも、追加した順に適用します。1 つのビルダーで両方を使えます。1 つのオブジェクトを、複数のビルダーに渡すこともできます。</p>
-<p>フィルタでない名前と、フィルタが処理できない引数（<code>unicode_normalize</code> に無い <code>kind</code> など）は、オブジェクトを作るときに失敗します。名前で指定したフィルタでは、<code>Build</code> がトークナイザーを作るときに失敗します。フィルタが知らない引数は、警告が出て、無視されます。<a href="lindera-go/../lindera-analysis/configuration.html#%E8%A8%AD%E5%AE%9A%E3%81%AE%E6%9B%B8%E3%81%8D%E9%96%93%E9%81%95%E3%81%84">設定の書き間違い</a>を参照してください。</p>
+<p>フィルタでない名前と、フィルタが処理できない引数（<code>unicode_normalize</code> に無い <code>kind</code> など）は、オブジェクトを作るときに失敗します。名前で指定したフィルタでは、<code>Build</code> がトークナイザーを作るときに失敗します。フィルタが知らない引数など、一部の誤りは、v7 では警告が出て無視され、v8.0.0 ではエラーになります。<a href="lindera-go/../lindera-analysis/configuration.html#%E8%A8%AD%E5%AE%9A%E3%81%AE%E6%9B%B8%E3%81%8D%E9%96%93%E9%81%95%E3%81%84">設定の書き間違い</a>を参照してください。</p>
 <p>オブジェクトは、トークナイザーなしで適用することもできます。<a href="lindera-go/text_processing_pipeline.html#%E3%83%95%E3%82%A3%E3%83%AB%E3%82%BF%E3%82%92%E5%8D%98%E7%8B%AC%E3%81%A7%E4%BD%BF%E3%81%86">フィルタを単独で使う</a>を参照してください。</p>
 <h2 id="文字フィルタ-3"><a class="header" href="#文字フィルタ-3">文字フィルタ</a></h2>
 <p>文字フィルタはトークナイズ前に入力テキストを変換します。最後の列は、IPADIC で、フィルタがテキストをどう変えるかの例です。</p>
@@ -9636,7 +9637,7 @@ if err != nil {
 }
 defer stopTags.Close()
 </code></pre>
-<p>フィルタに無い名前と、フィルタが受け取らない引数は、トークナイザーを作るときではなく、ここで失敗します。</p>
+<p>フィルタに無い名前と、フィルタが処理できない引数は、トークナイザーを作るときではなく、ここで失敗します。</p>
 <pre><code class="language-go">// The character filter runs on the text, a tokenizer without filters
 // splits it, and the token filters run on the tokens.
 text := "㍿リンデラの本を読んだ。"
@@ -10310,7 +10311,7 @@ for (int i = 0; i &lt; texts.Length; i++)
 <tr><td><code>Dispose()</code></td><td>フィルタを解放する</td></tr>
 </tbody></table>
 </div>
-<p>文字フィルタに無い名前と、フィルタが受け取らない引数は、フィルタを作るときに <code>LinderaException</code> になります。</p>
+<p>文字フィルタに無い名前と、フィルタが処理できない引数は、フィルタを作るときに <code>LinderaException</code> になります。フィルタが知らない引数など、一部の誤りは、v7 では警告が出て無視され、v8.0.0 ではエラーになります。<a href="lindera-dotnet/../lindera-analysis/configuration.html#%E8%A8%AD%E5%AE%9A%E3%81%AE%E6%9B%B8%E3%81%8D%E9%96%93%E9%81%95%E3%81%84">設定の書き間違い</a>を参照してください。</p>
 <p>フィルタは、作った後に変わりません。1 つのフィルタを、いくつのテキストにも、同時に複数のスレッドからも、複数のビルダーでも使えます。</p>
 <h3 id="filteredtext-1"><a class="header" href="#filteredtext-1">FilteredText</a></h3>
 <p>文字フィルタをテキストに適用した結果です。.NET の値なので、破棄するものはなく、元のフィルタも必要としません。</p>
@@ -10334,7 +10335,7 @@ Console.WriteLine($"{filtered.Text} {end} {filtered.CorrectEndOffset(end)}");
 <tr><td><code>Dispose()</code></td><td>フィルタを解放する</td></tr>
 </tbody></table>
 </div>
-<p>トークンフィルタに無い名前と、フィルタが受け取らない引数は、フィルタを作るときに <code>LinderaException</code> になります。<code>japanese_dependency</code> の <code>model</code> のようなファイルを読み込めないときも同じです。</p>
+<p>トークンフィルタに無い名前と、フィルタが処理できない引数は、フィルタを作るときに <code>LinderaException</code> になります。<code>japanese_dependency</code> の <code>model</code> のようなファイルを読み込めないときも同じです。</p>
 <p><code>dictionary</code> は、トークンの辞書です。フィルタは、詳細情報のフィールドの名前を決めるスキーマと、辞書の名前を読みます。語は引きません。渡したトークンは変わらず、返されるトークンは、渡したトークンと何も共有しません。</p>
 <p>渡すトークンは、トークナイザーの結果でも、プログラムが作ったトークンでもかまいません：</p>
 <pre><code class="language-csharp">Token[] tokens =
@@ -10560,7 +10561,7 @@ Console.WriteLine(string.Join(" / ", tokenizer.Tokenize("東京は晴れです")
     });
 </code></pre>
 <p>値にできるのは、文字列、数、真偽値、null と、これらのリストか辞書です。<code>System.Text.Json</code> の <code>JsonElement</code> と <code>JsonNode</code> も渡せます。パッケージはこれらを反射なしで JSON にするので、トリミングや Native AOT でビルドするプログラムでも使えます。プログラムのクラスのオブジェクトなど、ほかの型の値は <code>ArgumentException</code> になります。その場合は、<code>System.Text.Json</code> で JSON にした文字列を渡してください。</p>
-<p>正しくない JSON は、その場で種類 <code>InvalidArgument</code> の <code>LinderaException</code> になります。フィルタではない名前や、フィルタが受けない引数は、<code>Build</code> がトークナイザーを作るときに失敗します。</p>
+<p>正しくない JSON は、その場で種類 <code>InvalidArgument</code> の <code>LinderaException</code> になります。フィルタではない名前や、フィルタが処理できない引数は、<code>Build</code> がトークナイザーを作るときに失敗します。</p>
 <p><a href="lindera-dotnet/./tokenizer_api.html#%E8%BE%9E%E6%9B%B8%E3%81%8B%E3%82%89%E3%81%AE%E3%83%88%E3%83%BC%E3%82%AF%E3%83%8A%E3%82%A4%E3%82%B6%E3%83%BC"><code>Tokenizer.Create</code></a> で作ったトークナイザーはフィルタを持ちません。フィルタ付きのトークナイザーはビルダーで作ります。</p>
 <h2 id="フィルタをオブジェクトで渡す-2"><a class="header" href="#フィルタをオブジェクトで渡す-2">フィルタをオブジェクトで渡す</a></h2>
 <p>フィルタのオブジェクト（<code>CharacterFilter</code> と <code>TokenFilter</code>）を先に作り、同じメソッドに渡すこともできます：</p>
@@ -10578,7 +10579,7 @@ Console.WriteLine(string.Join(" / ", tokenizer.Tokenize("㍿の本").Select(t =&
 <pre><code class="language-text">株式会社 / 本
 </code></pre>
 <p>トークナイザーは、名前で指定したフィルタも、オブジェクトで渡したフィルタも、追加した順に適用します。1 つのビルダーで両方を使えます。1 つのオブジェクトを、複数のビルダーに渡すこともできます。</p>
-<p>フィルタでない名前と、フィルタが処理できない引数（<code>unicode_normalize</code> に無い <code>kind</code> など）は、オブジェクトを作るときに失敗します。名前で指定したフィルタでは、<code>Build</code> がトークナイザーを作るときに失敗します。フィルタが知らない引数は、警告が出て、無視されます。<a href="lindera-dotnet/../lindera-analysis/configuration.html#%E8%A8%AD%E5%AE%9A%E3%81%AE%E6%9B%B8%E3%81%8D%E9%96%93%E9%81%95%E3%81%84">設定の書き間違い</a>を参照してください。</p>
+<p>フィルタでない名前と、フィルタが処理できない引数（<code>unicode_normalize</code> に無い <code>kind</code> など）は、オブジェクトを作るときに失敗します。名前で指定したフィルタでは、<code>Build</code> がトークナイザーを作るときに失敗します。フィルタが知らない引数など、一部の誤りは、v7 では警告が出て無視され、v8.0.0 ではエラーになります。<a href="lindera-dotnet/../lindera-analysis/configuration.html#%E8%A8%AD%E5%AE%9A%E3%81%AE%E6%9B%B8%E3%81%8D%E9%96%93%E9%81%95%E3%81%84">設定の書き間違い</a>を参照してください。</p>
 <p>オブジェクトは、トークナイザーなしで適用することもできます。<a href="lindera-dotnet/text_processing_pipeline.html#%E3%83%95%E3%82%A3%E3%83%AB%E3%82%BF%E3%82%92%E5%8D%98%E7%8B%AC%E3%81%A7%E4%BD%BF%E3%81%86">フィルタを単独で使う</a>を参照してください。</p>
 <h2 id="文字フィルタ-4"><a class="header" href="#文字フィルタ-4">文字フィルタ</a></h2>
 <p>文字フィルタは、トークナイズの前にテキストを変えます。最後の列は、IPADIC で、フィルタがテキストをどう変えるかです。</p>
@@ -10659,7 +10660,7 @@ using var stopTags = new TokenFilter("japanese_stop_tags", new Dictionary&lt;str
     ["tags"] = new[] { "助詞,連体化", "助詞,格助詞,一般", "助動詞", "記号,句点" },
 });
 </code></pre>
-<p>フィルタに無い名前と、フィルタが受け取らない引数は、トークナイザーを作るときではなく、ここで失敗します。</p>
+<p>フィルタに無い名前と、フィルタが処理できない引数は、トークナイザーを作るときではなく、ここで失敗します。</p>
 <pre><code class="language-csharp">// The character filter runs on the text, a tokenizer without
 // filters splits it, and the token filters run on the tokens.
 string text = "㍿リンデラの本を読んだ。";
@@ -11238,7 +11239,7 @@ for (Token t : tokenizer.tokenize(text)) {
 <tr><td><code>void close()</code></td><td>フィルターを解放する</td></tr>
 </tbody></table>
 </div>
-<p>文字フィルターでない名前と、フィルターが受け付けない引数は、フィルターを作るときに <code>LinderaException</code> になります。</p>
+<p>文字フィルターでない名前と、フィルターが処理できない引数は、フィルターを作るときに <code>LinderaException</code> になります。フィルターが知らない引数など、一部の誤りは、v7 では警告が出て無視され、v8.0.0 ではエラーになります。<a href="lindera-java/../lindera-analysis/configuration.html#%E8%A8%AD%E5%AE%9A%E3%81%AE%E6%9B%B8%E3%81%8D%E9%96%93%E9%81%95%E3%81%84">設定の書き間違い</a>を参照してください。</p>
 <p>フィルターは、作った後に変わりません。1 つのフィルターを、いくつのテキストにも、同時に複数のスレッドからも、複数のビルダーでも使えます。</p>
 <h3 id="filteredtext-2"><a class="header" href="#filteredtext-2">FilteredText</a></h3>
 <p>文字フィルターをテキストに適用した結果です。Java の値なので、閉じるものはなく、元のフィルターも必要としません。</p>
@@ -11262,7 +11263,7 @@ System.out.println(filtered.text() + " " + end + " " + filtered.correctEndOffset
 <tr><td><code>void close()</code></td><td>フィルターを解放する</td></tr>
 </tbody></table>
 </div>
-<p>トークンフィルターでない名前と、フィルターが受け付けない引数は、フィルターを作るときに <code>LinderaException</code> になります。<code>japanese_dependency</code> の <code>model</code> のようなファイルを読み込めないときも同じです。</p>
+<p>トークンフィルターでない名前と、フィルターが処理できない引数は、フィルターを作るときに <code>LinderaException</code> になります。<code>japanese_dependency</code> の <code>model</code> のようなファイルを読み込めないときも同じです。</p>
 <p><code>dictionary</code> は、トークンの辞書です。フィルターは、詳細の欄の名前を決めるスキーマと、辞書の名前を読みます。語は引きません。渡したトークンは変わらず、返されるトークンは、渡したトークンと何も共有しません。</p>
 <p>渡すトークンは、トークナイザーの結果でも、プログラムが作ったトークンでもかまいません。</p>
 <pre><code class="language-java">List&lt;Token&gt; tokens = List.of(
@@ -11465,7 +11466,7 @@ VALIDATION: CSV row has 3 fields but schema requires 6 fields
 <pre><code class="language-java">.appendTokenFilter("japanese_stop_tags", Map.of("tags", List.of("助詞,係助詞", "助動詞")))
 </code></pre>
 <p>値には、文字列、数、真偽値、null と、これらのリスト、配列、<code>Map</code> を使えます。jar が自分で JSON に書くので、JSON のライブラリは要りません。プログラムのクラスのオブジェクトなど、ほかの型の値は <code>IllegalArgumentException</code> になります。そのときは、使っているライブラリ（Jackson、Gson）で JSON にして、テキストで渡してください。</p>
-<p>正しくない JSON や、オブジェクトでない JSON は、その場で種類 <code>INVALID_ARGUMENT</code> の <code>LinderaException</code> になります。フィルターでない名前や、フィルターが受け付けない引数は、<code>build</code> がトークナイザーを作るときに失敗します。</p>
+<p>正しくない JSON や、オブジェクトでない JSON は、その場で種類 <code>INVALID_ARGUMENT</code> の <code>LinderaException</code> になります。フィルターでない名前や、フィルターが処理できない引数は、<code>build</code> がトークナイザーを作るときに失敗します。</p>
 <p><a href="lindera-java/./tokenizer_api.html#%E8%BE%9E%E6%9B%B8%E3%81%8B%E3%82%89%E3%81%AE%E3%83%88%E3%83%BC%E3%82%AF%E3%83%8A%E3%82%A4%E3%82%B6%E3%83%BC"><code>Tokenizer.create</code></a> で作ったトークナイザーにはフィルターがありません。フィルターのあるトークナイザーはビルダーで作ります。</p>
 <h2 id="フィルターをオブジェクトで渡す"><a class="header" href="#フィルターをオブジェクトで渡す">フィルターをオブジェクトで渡す</a></h2>
 <p>フィルターのオブジェクト（<code>CharacterFilter</code> と <code>TokenFilter</code>）を先に作り、同じメソッドに渡すこともできます。</p>
@@ -11486,7 +11487,7 @@ VALIDATION: CSV row has 3 fields but schema requires 6 fields
 <pre><code class="language-text">株式会社 / 本
 </code></pre>
 <p>トークナイザーは、名前で指定したフィルターも、オブジェクトで渡したフィルターも、追加した順に適用します。1 つのビルダーで両方を使えます。1 つのオブジェクトを、複数のビルダーに渡すこともできます。</p>
-<p>フィルターでない名前と、フィルターが処理できない引数（<code>unicode_normalize</code> に無い <code>kind</code> など）は、オブジェクトを作るときに失敗します。名前で指定したフィルターでは、<code>build</code> がトークナイザーを作るときに失敗します。フィルターが知らない引数は、警告が出て、無視されます。<a href="lindera-java/../lindera-analysis/configuration.html#%E8%A8%AD%E5%AE%9A%E3%81%AE%E6%9B%B8%E3%81%8D%E9%96%93%E9%81%95%E3%81%84">設定の書き間違い</a>を参照してください。</p>
+<p>フィルターでない名前と、フィルターが処理できない引数（<code>unicode_normalize</code> に無い <code>kind</code> など）は、オブジェクトを作るときに失敗します。名前で指定したフィルターでは、<code>build</code> がトークナイザーを作るときに失敗します。フィルターが知らない引数など、一部の誤りは、v7 では警告が出て無視され、v8.0.0 ではエラーになります。<a href="lindera-java/../lindera-analysis/configuration.html#%E8%A8%AD%E5%AE%9A%E3%81%AE%E6%9B%B8%E3%81%8D%E9%96%93%E9%81%95%E3%81%84">設定の書き間違い</a>を参照してください。</p>
 <p>オブジェクトは、トークナイザーなしで適用することもできます。<a href="lindera-java/text_processing_pipeline.html#%E3%83%95%E3%82%A3%E3%83%AB%E3%82%BF%E3%83%BC%E3%82%92%E5%8D%98%E7%8B%AC%E3%81%A7%E4%BD%BF%E3%81%86">フィルターを単独で使う</a>を参照してください。</p>
 <h2 id="文字フィルター"><a class="header" href="#文字フィルター">文字フィルター</a></h2>
 <p>文字フィルターは、トークナイズの前に入力のテキストを変えます。最後の列は、IPADIC でフィルターがテキストに対してすることです。</p>
@@ -11592,7 +11593,7 @@ try (Dictionary dictionary = Dictionary.load("embedded://ipadic");
 本	6-7	本
 読む	8-10	読ん
 </code></pre>
-<p>フィルターでない名前や、フィルターが受け付けない引数は、トークナイザーを作るときではなく、フィルターを作るときに失敗します。</p>
+<p>フィルターでない名前や、フィルターが処理できない引数は、トークナイザーを作るときではなく、フィルターを作るときに失敗します。</p>
 <p>トークンの位置は、フィルターを適用したテキストでの位置です。<code>㍿</code> が <code>株式会社</code> に変わっているので、フィルターを適用する前のテキストでの位置に直します。トークンの始まりは <code>correctStartOffset</code>、終わりは <code>correctEndOffset</code> で直します。位置は、トークンフィルターを適用した後に直してください。文字フィルターが複数あるときは、最後に適用したものから順に直します。</p>
 <p><code>TokenFilter.apply</code> には、トークンの辞書を渡します。フィルターが、詳細の欄の名前を決めるスキーマを読むためです。<code>apply</code> は新しいトークンを返し、渡したトークンは変わりません。</p>
 <p>同じオブジェクトを <code>TokenizerBuilder</code> に渡すと（<a href="lindera-java/text_processing_pipeline.html#%E3%83%95%E3%82%A3%E3%83%AB%E3%82%BF%E3%83%BC%E3%82%92%E3%82%AA%E3%83%96%E3%82%B8%E3%82%A7%E3%82%AF%E3%83%88%E3%81%A7%E6%B8%A1%E3%81%99">フィルターをオブジェクトで渡す</a>）、上と同じトークンが得られます。位置はトークナイザーが直すので、元のテキストでの位置になります。</p>
@@ -12283,7 +12284,7 @@ builder.append_token_filter("lowercase", {})
 # 同じフィルターをオブジェクトで渡す
 builder.append_token_filter(TokenFilter("lowercase"))
 </code></pre>
-<p>フィルターは、どちらの形で渡しても、追加した順に実行されます。名前で渡したフィルターは <code>build()</code> が作るので、名前や引数の誤りは <code>build()</code> のエラーになります。オブジェクトでは、オブジェクトを作るときのエラーになります。オブジェクトと一緒に <code>args</code> を渡すと <code>TypeError</code> が送出されます。</p>
+<p>フィルターは、どちらの形で渡しても、追加した順に実行されます。名前で渡したフィルターは <code>build()</code> が作るので、フィルターに無い名前と、フィルターが処理できない引数は、<code>build()</code> のエラーになります。オブジェクトでは、オブジェクトを作るときのエラーになります。フィルターが知らない引数など、一部の誤りは、v7 では警告が出て無視され、v8.0.0 ではエラーになります。<a href="lindera-python/../lindera-analysis/configuration.html#%E8%A8%AD%E5%AE%9A%E3%81%AE%E6%9B%B8%E3%81%8D%E9%96%93%E9%81%95%E3%81%84">設定の書き間違い</a>を参照してください。オブジェクトと一緒に <code>args</code> を渡すと <code>TypeError</code> が送出されます。</p>
 <p><code>set_space_penalty</code>、<code>append_character_filter</code>、<code>append_token_filter</code> の引数は、list と dict の入れ子が 128 段までです。それより深い値や、自分自身を含む値を渡すと <code>ValueError</code> が送出されます。</p>
 <h3 id="ビルド-4"><a class="header" href="#ビルド-4">ビルド</a></h3>
 <h4 id="build-1"><a class="header" href="#build-1"><code>build()</code></a></h4>
@@ -12561,7 +12562,7 @@ for token in tokenizer.tokenize("彼は赤い花を見た。"):
 <p>単独で使える文字フィルターです。ほかの部品との組み合わせ方は、<a href="lindera-python/./text_processing_pipeline.html#%E3%83%95%E3%82%A3%E3%83%AB%E3%82%BF%E3%82%92%E5%8D%98%E7%8B%AC%E3%81%A7%E4%BD%BF%E3%81%86">フィルタを単独で使う</a>を見てください。</p>
 <p>フィルターは、作った後に変わりません。1 つのフィルターを、いくつのテキストにも、複数のスレッドからも、複数のビルダーでも使えます。</p>
 <h3 id="characterfilterkind-argsnone"><a class="header" href="#characterfilterkind-argsnone"><code>CharacterFilter(kind, args=None)</code></a></h3>
-<p>フィルターを名前と引数から作ります。どちらも <a href="lindera-python/tokenizer_api.html#append_character_filterkind-argsnone"><code>append_character_filter</code></a> に渡すものと同じです。文字フィルターに無い名前や、そのフィルターが受け取らない引数では、<code>ValueError</code> が送出されます。<code>args</code> に、タプルのように JSON に対応しない値があれば <code>TypeError</code>、符号付き 64 ビット整数に収まらない整数があれば <code>OverflowError</code> になります。</p>
+<p>フィルターを名前と引数から作ります。どちらも <a href="lindera-python/tokenizer_api.html#append_character_filterkind-argsnone"><code>append_character_filter</code></a> に渡すものと同じです。文字フィルターに無い名前や、そのフィルターが処理できない引数では、<code>ValueError</code> が送出されます。<code>args</code> に、タプルのように JSON に対応しない値があれば <code>TypeError</code>、符号付き 64 ビット整数に収まらない整数があれば <code>OverflowError</code> になります。</p>
 <h3 id="applytext"><a class="header" href="#applytext"><code>apply(text)</code></a></h3>
 <p>フィルターをテキストに適用し、<code>FilteredText</code> を返します。</p>
 <pre><code class="language-python">from lindera import CharacterFilter
@@ -12890,7 +12891,7 @@ print(" / ".join(token.surface for token in tokenizer.tokenize("㍿の本")))
 <pre><code class="language-text">株式会社 / 本
 </code></pre>
 <p>トークナイザーは、名前で指定したフィルタも、オブジェクトで渡したフィルタも、追加した順に適用します。1 つのビルダーで両方を使えます。1 つのオブジェクトを、複数のビルダーに渡すこともできます。</p>
-<p>フィルタでない名前と、フィルタが処理できない引数（<code>unicode_normalize</code> に無い <code>kind</code> など）は、オブジェクトを作るときに失敗します。名前で指定したフィルタでは、<code>build</code> がトークナイザーを作るときに失敗します。フィルタが知らない引数は、警告が出て、無視されます。<a href="lindera-python/../lindera-analysis/configuration.html#%E8%A8%AD%E5%AE%9A%E3%81%AE%E6%9B%B8%E3%81%8D%E9%96%93%E9%81%95%E3%81%84">設定の書き間違い</a>を参照してください。</p>
+<p>フィルタでない名前と、フィルタが処理できない引数（<code>unicode_normalize</code> に無い <code>kind</code> など）は、オブジェクトを作るときに失敗します。名前で指定したフィルタでは、<code>build</code> がトークナイザーを作るときに失敗します。フィルタが知らない引数など、一部の誤りは、v7 では警告が出て無視され、v8.0.0 ではエラーになります。<a href="lindera-python/../lindera-analysis/configuration.html#%E8%A8%AD%E5%AE%9A%E3%81%AE%E6%9B%B8%E3%81%8D%E9%96%93%E9%81%95%E3%81%84">設定の書き間違い</a>を参照してください。</p>
 <p>オブジェクトは、トークナイザーなしで適用することもできます。<a href="lindera-python/text_processing_pipeline.html#%E3%83%95%E3%82%A3%E3%83%AB%E3%82%BF%E3%82%92%E5%8D%98%E7%8B%AC%E3%81%A7%E4%BD%BF%E3%81%86">フィルタを単独で使う</a>を参照してください。</p>
 <h2 id="文字フィルタ-5"><a class="header" href="#文字フィルタ-5">文字フィルタ</a></h2>
 <p>文字フィルタはトークナイズ前に入力テキストを変換します。</p>
@@ -13555,7 +13556,7 @@ builder.appendTokenFilter("lowercase", {});
 // 同じフィルターをオブジェクトで渡す
 builder.appendTokenFilter(new TokenFilter("lowercase"));
 </code></pre>
-<p>フィルターは、どちらの形で渡しても、追加した順に実行されます。名前で渡したフィルターは <code>build()</code> が作るので、名前や引数の誤りは <code>build()</code> のエラーになります。オブジェクトでは、オブジェクトを作るときのエラーになります。オブジェクトと一緒に <code>args</code> を渡すと、<code>InvalidArg</code> のエラーを投げます。</p>
+<p>フィルターは、どちらの形で渡しても、追加した順に実行されます。名前で渡したフィルターは <code>build()</code> が作るので、フィルターに無い名前と、フィルターが処理できない引数は、<code>build()</code> のエラーになります。オブジェクトでは、オブジェクトを作るときのエラーになります。フィルターが知らない引数など、一部の誤りは、v7 では警告が出て無視され、v8.0.0 ではエラーになります。<a href="lindera-nodejs/../lindera-analysis/configuration.html#%E8%A8%AD%E5%AE%9A%E3%81%AE%E6%9B%B8%E3%81%8D%E9%96%93%E9%81%95%E3%81%84">設定の書き間違い</a>を参照してください。オブジェクトと一緒に <code>args</code> を渡すと、<code>InvalidArg</code> のエラーを投げます。</p>
 <p><code>setSpacePenalty</code>、<code>appendCharacterFilter</code>、<code>appendTokenFilter</code> の引数は、配列とオブジェクトの入れ子が 128 段までです。それより深い値や、自分自身を含む値を渡すと <code>Error</code> を投げます。</p>
 <h3 id="ビルド-5"><a class="header" href="#ビルド-5">ビルド</a></h3>
 <h4 id="build-2"><a class="header" href="#build-2"><code>build()</code></a></h4>
@@ -13728,7 +13729,7 @@ for (const token of tokenizer.tokenize("彼は赤い花を見た。")) {
 <p>単独で使える文字フィルターです。ほかの部品との組み合わせ方は、<a href="lindera-nodejs/./text_processing_pipeline.html#%E3%83%95%E3%82%A3%E3%83%AB%E3%82%BF%E3%82%92%E5%8D%98%E7%8B%AC%E3%81%A7%E4%BD%BF%E3%81%86">フィルタを単独で使う</a>を見てください。</p>
 <p>フィルターは、作った後に変わりません。1 つのフィルターを、いくつのテキストにも、複数のビルダーでも使えます。worker には送れないので、worker ごとに作ってください。</p>
 <h3 id="new-characterfilterkind-args"><a class="header" href="#new-characterfilterkind-args"><code>new CharacterFilter(kind, args?)</code></a></h3>
-<p>フィルターを名前と引数から作ります。どちらも <a href="lindera-nodejs/tokenizer_api.html#appendcharacterfilterkind-args"><code>appendCharacterFilter</code></a> に渡すものと同じです。文字フィルターに無い名前や、そのフィルターが受け取らない引数では、<code>Error</code> を投げます。</p>
+<p>フィルターを名前と引数から作ります。どちらも <a href="lindera-nodejs/tokenizer_api.html#appendcharacterfilterkind-args"><code>appendCharacterFilter</code></a> に渡すものと同じです。文字フィルターに無い名前や、そのフィルターが処理できない引数では、<code>Error</code> を投げます。</p>
 <h3 id="characterfilterapplytext"><a class="header" href="#characterfilterapplytext"><code>characterFilter.apply(text)</code></a></h3>
 <p>フィルターをテキストに適用し、<a href="lindera-nodejs/tokenizer_api.html#filteredtext"><code>FilteredText</code></a> を返します。</p>
 <pre><code class="language-javascript">const { CharacterFilter } = require("lindera");
@@ -14123,7 +14124,7 @@ console.log(tokenizer.tokenize("㍿の本").map((token) =&gt; token.surface).joi
 <pre><code class="language-text">株式会社 / 本
 </code></pre>
 <p>トークナイザーは、名前で指定したフィルタも、オブジェクトで渡したフィルタも、追加した順に適用します。1 つのビルダーで両方を使えます。1 つのオブジェクトを、複数のビルダーに渡すこともできます。</p>
-<p>フィルタでない名前と、フィルタが処理できない引数（<code>unicode_normalize</code> に無い <code>kind</code> など）は、オブジェクトを作るときに失敗します。名前で指定したフィルタでは、<code>build</code> がトークナイザーを作るときに失敗します。フィルタが知らない引数は、警告が出て、無視されます。<a href="lindera-nodejs/../lindera-analysis/configuration.html#%E8%A8%AD%E5%AE%9A%E3%81%AE%E6%9B%B8%E3%81%8D%E9%96%93%E9%81%95%E3%81%84">設定の書き間違い</a>を参照してください。</p>
+<p>フィルタでない名前と、フィルタが処理できない引数（<code>unicode_normalize</code> に無い <code>kind</code> など）は、オブジェクトを作るときに失敗します。名前で指定したフィルタでは、<code>build</code> がトークナイザーを作るときに失敗します。フィルタが知らない引数など、一部の誤りは、v7 では警告が出て無視され、v8.0.0 ではエラーになります。<a href="lindera-nodejs/../lindera-analysis/configuration.html#%E8%A8%AD%E5%AE%9A%E3%81%AE%E6%9B%B8%E3%81%8D%E9%96%93%E9%81%95%E3%81%84">設定の書き間違い</a>を参照してください。</p>
 <p>オブジェクトは、トークナイザーなしで適用することもできます。<a href="lindera-nodejs/text_processing_pipeline.html#%E3%83%95%E3%82%A3%E3%83%AB%E3%82%BF%E3%82%92%E5%8D%98%E7%8B%AC%E3%81%A7%E4%BD%BF%E3%81%86">フィルタを単独で使う</a>を参照してください。</p>
 <h2 id="文字フィルタ-6"><a class="header" href="#文字フィルタ-6">文字フィルタ</a></h2>
 <p>文字フィルタはトークナイズ前に入力テキストを変換します。</p>
@@ -14779,7 +14780,7 @@ builder.append_character_filter(Lindera::CharacterFilter.new('unicode_normalize'
 # 同じフィルターをオブジェクトで渡す
 builder.append_token_filter(Lindera::TokenFilter.new('lowercase'))
 </code></pre>
-<p>フィルターは、どちらの形で渡しても、追加した順に実行されます。名前で渡したフィルターは <code>build</code> が作るので、名前や引数の誤りは <code>build</code> のエラーになります。オブジェクトでは、オブジェクトを作るときのエラーになります。オブジェクトと一緒に <code>args</code> を渡すと <code>ArgumentError</code> が発生します。</p>
+<p>フィルターは、どちらの形で渡しても、追加した順に実行されます。名前で渡したフィルターは <code>build</code> が作るので、フィルターに無い名前と、フィルターが処理できない引数は、<code>build</code> のエラーになります。オブジェクトでは、オブジェクトを作るときのエラーになります。フィルターが知らない引数など、一部の誤りは、v7 では警告が出て無視され、v8.0.0 ではエラーになります。<a href="lindera-ruby/../lindera-analysis/configuration.html#%E8%A8%AD%E5%AE%9A%E3%81%AE%E6%9B%B8%E3%81%8D%E9%96%93%E9%81%95%E3%81%84">設定の書き間違い</a>を参照してください。オブジェクトと一緒に <code>args</code> を渡すと <code>ArgumentError</code> が発生します。</p>
 <p><code>set_space_penalty</code>、<code>append_character_filter</code>、<code>append_token_filter</code> の引数は、配列と hash の入れ子が 128 段までです。それより深い値や、自分自身を含む値を渡すと <code>ArgumentError</code> が発生します。</p>
 <h3 id="ビルド-6"><a class="header" href="#ビルド-6">ビルド</a></h3>
 <h4 id="build-3"><a class="header" href="#build-3"><code>build</code></a></h4>
@@ -15048,7 +15049,7 @@ end
 <p>単独で使える文字フィルターです。ほかの部品との組み合わせ方は、<a href="lindera-ruby/./text_processing_pipeline.html#%E3%83%95%E3%82%A3%E3%83%AB%E3%82%BF%E3%82%92%E5%8D%98%E7%8B%AC%E3%81%A7%E4%BD%BF%E3%81%86">フィルタを単独で使う</a>を見てください。</p>
 <p>フィルターは、作った後に変わりません。1 つのフィルターを、いくつのテキストにも、複数のスレッドからも、複数のビルダーでも使えます。</p>
 <h3 id="linderacharacterfilternewkind-args--nil"><a class="header" href="#linderacharacterfilternewkind-args--nil"><code>Lindera::CharacterFilter.new(kind, args = nil)</code></a></h3>
-<p>フィルターを名前と引数から作ります。どちらも <a href="lindera-ruby/tokenizer_api.html#append_character_filterkind-args--nil"><code>append_character_filter</code></a> に渡すものと同じです。文字フィルターに無い名前や、そのフィルターが受け取らない引数では、<code>RuntimeError</code> が発生します。<code>args</code> に、Symbol のように変換できない値があれば <code>TypeError</code> になります。</p>
+<p>フィルターを名前と引数から作ります。どちらも <a href="lindera-ruby/tokenizer_api.html#append_character_filterkind-args--nil"><code>append_character_filter</code></a> に渡すものと同じです。文字フィルターに無い名前や、そのフィルターが処理できない引数では、<code>RuntimeError</code> が発生します。<code>args</code> に、Symbol のように変換できない値があれば <code>TypeError</code> になります。</p>
 <h3 id="applytext-1"><a class="header" href="#applytext-1"><code>apply(text)</code></a></h3>
 <p>フィルターをテキストに適用し、<code>FilteredText</code> を返します。</p>
 <pre><code class="language-ruby">normalize = Lindera::CharacterFilter.new('unicode_normalize', { 'kind' =&gt; 'nfkc' })
@@ -15342,7 +15343,7 @@ puts tokenizer.tokenize('㍿の本').map(&amp;:surface).join(' / ')
 <pre><code class="language-text">株式会社 / 本
 </code></pre>
 <p>トークナイザーは、名前で指定したフィルタも、オブジェクトで渡したフィルタも、追加した順に適用します。1 つのビルダーで両方を使えます。1 つのオブジェクトを、複数のビルダーに渡すこともできます。</p>
-<p>フィルタでない名前と、フィルタが処理できない引数（<code>unicode_normalize</code> に無い <code>kind</code> など）は、オブジェクトを作るときに失敗します。名前で指定したフィルタでは、<code>build</code> がトークナイザーを作るときに失敗します。フィルタが知らない引数は、警告が出て、無視されます。<a href="lindera-ruby/../lindera-analysis/configuration.html#%E8%A8%AD%E5%AE%9A%E3%81%AE%E6%9B%B8%E3%81%8D%E9%96%93%E9%81%95%E3%81%84">設定の書き間違い</a>を参照してください。</p>
+<p>フィルタでない名前と、フィルタが処理できない引数（<code>unicode_normalize</code> に無い <code>kind</code> など）は、オブジェクトを作るときに失敗します。名前で指定したフィルタでは、<code>build</code> がトークナイザーを作るときに失敗します。フィルタが知らない引数など、一部の誤りは、v7 では警告が出て無視され、v8.0.0 ではエラーになります。<a href="lindera-ruby/../lindera-analysis/configuration.html#%E8%A8%AD%E5%AE%9A%E3%81%AE%E6%9B%B8%E3%81%8D%E9%96%93%E9%81%95%E3%81%84">設定の書き間違い</a>を参照してください。</p>
 <p>オブジェクトは、トークナイザーなしで適用することもできます。<a href="lindera-ruby/text_processing_pipeline.html#%E3%83%95%E3%82%A3%E3%83%AB%E3%82%BF%E3%82%92%E5%8D%98%E7%8B%AC%E3%81%A7%E4%BD%BF%E3%81%86">フィルタを単独で使う</a>を参照してください。</p>
 <h2 id="文字フィルタ-7"><a class="header" href="#文字フィルタ-7">文字フィルタ</a></h2>
 <p>文字フィルタはトークナイズ前に入力テキストを変換します。</p>
@@ -16054,7 +16055,7 @@ $builder-&gt;appendCharacterFilter(new Lindera\CharacterFilter('unicode_normaliz
 // 同じフィルターをオブジェクトで渡す
 $builder-&gt;appendTokenFilter(new Lindera\TokenFilter('lowercase'));
 </code></pre>
-<p>フィルターは、どちらの形で渡しても、追加した順に実行されます。名前で渡したフィルターは <code>build()</code> が作るので、名前や引数の誤りは <code>build()</code> のエラーになります。オブジェクトでは、オブジェクトを作るときのエラーになります。オブジェクトと一緒に <code>$args</code> を渡すと <code>ValueError</code> をスローします。</p>
+<p>フィルターは、どちらの形で渡しても、追加した順に実行されます。名前で渡したフィルターは <code>build()</code> が作るので、フィルターに無い名前と、フィルターが処理できない引数は、<code>build()</code> のエラーになります。オブジェクトでは、オブジェクトを作るときのエラーになります。フィルターが知らない引数など、一部の誤りは、v7 では警告が出て無視され、v8.0.0 ではエラーになります。<a href="lindera-php/../lindera-analysis/configuration.html#%E8%A8%AD%E5%AE%9A%E3%81%AE%E6%9B%B8%E3%81%8D%E9%96%93%E9%81%95%E3%81%84">設定の書き間違い</a>を参照してください。オブジェクトと一緒に <code>$args</code> を渡すと <code>ValueError</code> をスローします。</p>
 <p><code>setSpacePenalty</code>、<code>appendCharacterFilter</code>、<code>appendTokenFilter</code> の引数は、配列の入れ子が 128 段までです。それより深い配列を渡すと <code>ValueError</code> をスローします。</p>
 <h3 id="ビルド-7"><a class="header" href="#ビルド-7">ビルド</a></h3>
 <h4 id="build-4"><a class="header" href="#build-4"><code>build()</code></a></h4>
@@ -16257,7 +16258,7 @@ foreach ($tokenizer-&gt;tokenize('彼は赤い花を見た。') as $token) {
 <p>単独で使える文字フィルターです。ほかの部品との組み合わせ方は、<a href="lindera-php/./text_processing_pipeline.html#%E3%83%95%E3%82%A3%E3%83%AB%E3%82%BF%E3%82%92%E5%8D%98%E7%8B%AC%E3%81%A7%E4%BD%BF%E3%81%86">フィルタを単独で使う</a>を見てください。</p>
 <p>フィルターは、作った後に変わりません。1 つのフィルターを、いくつのテキストにも、複数のビルダーでも使えます。</p>
 <h3 id="new-linderacharacterfilterkind-args--null"><a class="header" href="#new-linderacharacterfilterkind-args--null"><code>new Lindera\CharacterFilter($kind, $args = null)</code></a></h3>
-<p>フィルターを名前と引数から作ります。どちらも <a href="lindera-php/tokenizer_api.html#appendcharacterfilterkind-args--null"><code>appendCharacterFilter</code></a> に渡すものと同じです。文字フィルターに無い名前、そのフィルターが受け取らない引数、128 段より深い配列の入れ子では、<code>ValueError</code> をスローします。<code>$args</code> に入れられる値は、<code>null</code>、<code>bool</code>、<code>int</code>、有限の <code>float</code>、<code>string</code> と、それらの配列です。ほかの値があれば <code>TypeError</code> をスローします。</p>
+<p>フィルターを名前と引数から作ります。どちらも <a href="lindera-php/tokenizer_api.html#appendcharacterfilterkind-args--null"><code>appendCharacterFilter</code></a> に渡すものと同じです。文字フィルターに無い名前、そのフィルターが処理できない引数、128 段より深い配列の入れ子では、<code>ValueError</code> をスローします。<code>$args</code> に入れられる値は、<code>null</code>、<code>bool</code>、<code>int</code>、有限の <code>float</code>、<code>string</code> と、それらの配列です。ほかの値があれば <code>TypeError</code> をスローします。</p>
 <h3 id="characterfilterapplytext-1"><a class="header" href="#characterfilterapplytext-1"><code>CharacterFilter::apply($text)</code></a></h3>
 <p>フィルターをテキストに適用し、<code>FilteredText</code> を返します。</p>
 <pre><code class="language-php">$normalize = new Lindera\CharacterFilter('unicode_normalize', ['kind' =&gt; 'nfkc']);
@@ -16620,7 +16621,7 @@ echo implode(' / ', array_column($tokenizer-&gt;tokenize('㍿の本'), 'surface'
 <pre><code class="language-text">株式会社 / 本
 </code></pre>
 <p>トークナイザーは、名前で指定したフィルタも、オブジェクトで渡したフィルタも、追加した順に適用します。1 つのビルダーで両方を使えます。1 つのオブジェクトを、複数のビルダーに渡すこともできます。</p>
-<p>フィルタでない名前と、フィルタが処理できない引数（<code>unicode_normalize</code> に無い <code>kind</code> など）は、オブジェクトを作るときに失敗します。名前で指定したフィルタでは、<code>build</code> がトークナイザーを作るときに失敗します。フィルタが知らない引数は、警告が出て、無視されます。<a href="lindera-php/../lindera-analysis/configuration.html#%E8%A8%AD%E5%AE%9A%E3%81%AE%E6%9B%B8%E3%81%8D%E9%96%93%E9%81%95%E3%81%84">設定の書き間違い</a>を参照してください。</p>
+<p>フィルタでない名前と、フィルタが処理できない引数（<code>unicode_normalize</code> に無い <code>kind</code> など）は、オブジェクトを作るときに失敗します。名前で指定したフィルタでは、<code>build</code> がトークナイザーを作るときに失敗します。フィルタが知らない引数など、一部の誤りは、v7 では警告が出て無視され、v8.0.0 ではエラーになります。<a href="lindera-php/../lindera-analysis/configuration.html#%E8%A8%AD%E5%AE%9A%E3%81%AE%E6%9B%B8%E3%81%8D%E9%96%93%E9%81%95%E3%81%84">設定の書き間違い</a>を参照してください。</p>
 <p>オブジェクトは、トークナイザーなしで適用することもできます。<a href="lindera-php/text_processing_pipeline.html#%E3%83%95%E3%82%A3%E3%83%AB%E3%82%BF%E3%82%92%E5%8D%98%E7%8B%AC%E3%81%A7%E4%BD%BF%E3%81%86">フィルタを単独で使う</a>を参照してください。</p>
 <h2 id="文字フィルタ-8"><a class="header" href="#文字フィルタ-8">文字フィルタ</a></h2>
 <p>文字フィルタはトークナイズ前に入力テキストを変換します。</p>
@@ -17202,7 +17203,7 @@ console.log(tokenizer.tokenize("㍿の本").map(token =&gt; token.surface).join(
 <pre><code class="language-text">株式会社 / 本
 </code></pre>
 <p>トークナイザーは、名前で指定したフィルタも、オブジェクトで渡したフィルタも、追加した順に適用します。1 つのビルダーで両方を使えます。1 つのオブジェクトを、複数のビルダーに渡すこともできます。</p>
-<p>フィルタでない名前と、フィルタが処理できない引数（<code>unicode_normalize</code> に無い <code>kind</code> など）は、オブジェクトを作るときに失敗します。名前で指定したフィルタでは、<code>build</code> がトークナイザーを作るときに失敗します。フィルタが知らない引数は、警告が出て、無視されます。<a href="lindera-wasm/../lindera-analysis/configuration.html#%E8%A8%AD%E5%AE%9A%E3%81%AE%E6%9B%B8%E3%81%8D%E9%96%93%E9%81%95%E3%81%84">設定の書き間違い</a>を参照してください。</p>
+<p>フィルタでない名前と、フィルタが処理できない引数（<code>unicode_normalize</code> に無い <code>kind</code> など）は、オブジェクトを作るときに失敗します。名前で指定したフィルタでは、<code>build</code> がトークナイザーを作るときに失敗します。フィルタが知らない引数など、一部の誤りは、v7 では警告が出て無視され、v8.0.0 ではエラーになります。<a href="lindera-wasm/../lindera-analysis/configuration.html#%E8%A8%AD%E5%AE%9A%E3%81%AE%E6%9B%B8%E3%81%8D%E9%96%93%E9%81%95%E3%81%84">設定の書き間違い</a>を参照してください。</p>
 <p>オブジェクトは、トークナイザーなしで適用することもできます。<a href="lindera-wasm/./tokenizer_api.html#%E3%83%95%E3%82%A3%E3%83%AB%E3%82%BF%E3%83%BC%E3%82%92%E5%8D%98%E7%8B%AC%E3%81%A7%E4%BD%BF%E3%81%86">フィルターを単独で使う</a>を参照してください。</p>
 <h2 id="n-best-トークナイズ-5"><a class="header" href="#n-best-トークナイズ-5">N-Best トークナイズ</a></h2>
 <p>コスト順にランク付けされた複数のトークナイズ候補を取得します：</p>
@@ -17386,7 +17387,7 @@ builder.appendCharacterFilter(new CharacterFilter("unicode_normalize", { kind: "
 // フィルターをオブジェクトで渡す
 builder.appendTokenFilter(new TokenFilter("lowercase"));
 </code></pre>
-<p>フィルターは、どちらの形で渡しても、追加した順に実行されます。名前で渡したフィルターは <code>build()</code> が作るので、名前や引数の誤りは <code>build()</code> のエラーになります。オブジェクトでは、オブジェクトを作るときのエラーになります。オブジェクトと一緒に <code>args</code> を渡すと、エラー文字列が投げられます。</p>
+<p>フィルターは、どちらの形で渡しても、追加した順に実行されます。名前で渡したフィルターは <code>build()</code> が作るので、フィルターに無い名前と、フィルターが処理できない引数は、<code>build()</code> のエラーになります。オブジェクトでは、オブジェクトを作るときのエラーになります。フィルターが知らない引数など、一部の誤りは、v7 では警告が出て無視され、v8.0.0 ではエラーになります。<a href="lindera-wasm/../lindera-analysis/configuration.html#%E8%A8%AD%E5%AE%9A%E3%81%AE%E6%9B%B8%E3%81%8D%E9%96%93%E9%81%95%E3%81%84">設定の書き間違い</a>を参照してください。オブジェクトと一緒に <code>args</code> を渡すと、エラー文字列が投げられます。</p>
 <p><code>setSpacePenalty</code>、<code>appendCharacterFilter</code>、<code>appendTokenFilter</code> の引数は、配列、オブジェクト、<code>Map</code> の入れ子が 128 段までです。それより深い値や、自分自身を含む値を渡すと、エラー文字列が投げられます。</p>
 <h4 id="build-5"><a class="header" href="#build-5"><code>build()</code></a></h4>
 <p>設定済みの <code>Tokenizer</code> インスタンスをビルドして返します。辞書を <code>setDictionary()</code> と <code>setDictionaryInstance()</code> のどちらで設定しても、すべての設定が適用されます。ビルド後もビルダーはそのまま使えるため、同じ設定から複数のトークナイザーをビルドできます。</p>
@@ -17566,7 +17567,7 @@ for (const token of tokens) {
 <h2 id="characterfilter-8"><a class="header" href="#characterfilter-8">CharacterFilter</a></h2>
 <p>単独で使える文字フィルターです。作った後に変わらず、1 つのフィルターを、いくつのテキストにも、複数のビルダーでも使えます。</p>
 <h3 id="new-characterfilterkind-args-1"><a class="header" href="#new-characterfilterkind-args-1"><code>new CharacterFilter(kind, args?)</code></a></h3>
-<p>フィルターを名前と引数から作ります。どちらも <a href="lindera-wasm/tokenizer_api.html#appendcharacterfilterkind-args"><code>appendCharacterFilter()</code></a> に渡すものと同じです。文字フィルターに無い名前や、そのフィルターが受け取らない引数では、エラー文字列が投げられます。</p>
+<p>フィルターを名前と引数から作ります。どちらも <a href="lindera-wasm/tokenizer_api.html#appendcharacterfilterkind-args"><code>appendCharacterFilter()</code></a> に渡すものと同じです。文字フィルターに無い名前や、そのフィルターが処理できない引数では、エラー文字列が投げられます。</p>
 <h3 id="characterfilterapplytext-2"><a class="header" href="#characterfilterapplytext-2"><code>characterFilter.apply(text)</code></a></h3>
 <p>フィルターをテキストに適用し、<a href="lindera-wasm/tokenizer_api.html#filteredtext"><code>FilteredText</code></a> を返します。</p>
 <ul>

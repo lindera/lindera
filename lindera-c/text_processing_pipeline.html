@@ -211,7 +211,7 @@ lindera_tokenizer_builder_append_character_filter(builder, (const uint8_t *)kind
 lindera_tokenizer_builder_append_token_filter(builder, (const uint8_t *)"lowercase", 9, NULL, 0,
                                               &amp;error);
 </code></pre>
-<p>Arguments that are no JSON object fail at once, with <code>LINDERA_STATUS_INVALID_ARGUMENT</code>. A name that is no filter, and arguments a filter does not take, fail when <code>lindera_tokenizer_builder_build</code> builds the tokenizer.</p>
+<p>Arguments that are no JSON object fail at once, with <code>LINDERA_STATUS_INVALID_ARGUMENT</code>. A name that is no filter, and arguments a filter cannot work with, fail when <code>lindera_tokenizer_builder_build</code> builds the tokenizer.</p>
 <p>A tokenizer made with <a href="./tokenizer_api.html#a-tokenizer-from-a-dictionary"><code>lindera_tokenizer_new</code></a> has no filters; a builder makes one with filters.</p>
 <h2 id="filters-as-objects"><a class="header" href="#filters-as-objects">Filters as Objects</a></h2>
 <p>A filter can also be made first, as a <code>LinderaCharacterFilter</code> or a <code>LinderaTokenFilter</code>, and given to the builder. The functions for objects have names of their own, which end in <code>_instance</code>:</p>
@@ -233,7 +233,7 @@ lindera_character_filter_free(normalize);
 </code></pre>
 <p>A tokenizer with these filters splits <code>㍿の本</code> into <code>株式会社</code> and <code>本</code>. The builder does not need the objects after they were appended, so they can be freed before it.</p>
 <p>The tokenizer applies the filters in the order they were appended, whether they were given by name or as objects, and one builder takes both. One object can go into several builders.</p>
-<p>A name that is no filter fails when the object is made, and so do arguments that the filter cannot work with, such as a <code>kind</code> that <code>unicode_normalize</code> does not have. For a filter given by name, they fail when <code>lindera_tokenizer_builder_build</code> builds the tokenizer. An argument that the filter does not know is ignored, with a warning: see <a href="../lindera-analysis/configuration.html#mistakes-in-a-configuration">Mistakes in a Configuration</a>.</p>
+<p>A name that is no filter fails when the object is made, and so do arguments that the filter cannot work with, such as a <code>kind</code> that <code>unicode_normalize</code> does not have. For a filter given by name, they fail when <code>lindera_tokenizer_builder_build</code> builds the tokenizer. Some mistakes, such as an argument that the filter does not know, are ignored with a warning in v7, and will be errors in v8.0.0: see <a href="../lindera-analysis/configuration.html#mistakes-in-a-configuration">Mistakes in a Configuration</a>.</p>
 <p>An object can also be applied without a tokenizer. <a href="#filters-on-their-own">Filters on Their Own</a> has a program that does both, and checks the status of each call.</p>
 <h2 id="character-filters"><a class="header" href="#character-filters">Character Filters</a></h2>
 <p>Character filters transform the input text before tokenization. The last column is what the filter does to a text, with IPADIC.</p>
@@ -352,7 +352,7 @@ int main(int argc, char **argv) {
             builder, (const uint8_t *)filter-&gt;kind, strlen(filter-&gt;kind), (const uint8_t *)filter-&gt;args,
             filter-&gt;args != NULL ? strlen(filter-&gt;args) : 0, &amp;error);
     }
-    /* A name that is no filter, or arguments a filter does not take, fail
+    /* A name that is no filter, or arguments a filter cannot work with, fail
      * here, when the tokenizer is built. */
     if (status == LINDERA_STATUS_OK) {
         status = lindera_tokenizer_builder_build(builder, &amp;tokenizer, &amp;error);
@@ -440,7 +440,7 @@ static LinderaStatus make_filters(const char *dictionary, Filters *filters, Lind
 
     status = lindera_dictionary_load((const uint8_t *)dictionary, strlen(dictionary),
                                      &amp;filters-&gt;dictionary, error);
-    /* A name that is no filter, or arguments a filter does not take, fail
+    /* A name that is no filter, or arguments a filter cannot work with, fail
      * here. */
     if (status == LINDERA_STATUS_OK) {
         status = lindera_character_filter_new((const uint8_t *)"unicode_normalize", 17,
