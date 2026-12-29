@@ -1888,9 +1888,10 @@ jobs:
           distribution: temurin
           java-version: '25'
 
-      # What Gradle downloads: itself, the plugins and the dependencies. One
-      # of the jobs lints and checks the docs, which fetches what the other
-      # does not, so each keeps a cache of its own.
+      # What Gradle downloads: itself, the plugins and the dependencies. The
+      # jobs share one cache, which the job of API level 26 saves: it lints
+      # and checks the docs too, so it fetches all that the other one needs
+      # (#1669).
       - name: Restore the Gradle cache
         id: gradle-cache
         uses: actions/cache/restore@v6
@@ -1898,9 +1899,9 @@ jobs:
           path: |
             ~/.gradle/caches/modules-2
             ~/.gradle/wrapper
-          key: gradle-${{ runner.os }}-api${{ matrix.platform.api }}-${{ hashFiles('lindera-android/**/*.gradle.kts', 'lindera-android/gradle/wrapper/gradle-wrapper.properties') }}
+          key: gradle-${{ runner.os }}-api26-${{ hashFiles('lindera-android/**/*.gradle.kts', 'lindera-android/gradle/wrapper/gradle-wrapper.properties') }}
           restore-keys: |
-            gradle-${{ runner.os }}-api${{ matrix.platform.api }}-
+            gradle-${{ runner.os }}-api26-
 
       # The dictionary of the tests, which lindera-android/build.gradle.kts
       # builds (#1337).
@@ -1934,7 +1935,7 @@ jobs:
       # Saved on `main` alone, whose caches every branch reads (#1669), when
       # the job succeeds and its key was not found.
       - name: Save the Gradle cache
-        if: github.ref == 'refs/heads/main' && steps.gradle-cache.outputs.cache-hit != 'true'
+        if: matrix.platform.api == '26' && github.ref == 'refs/heads/main' && steps.gradle-cache.outputs.cache-hit != 'true'
         uses: actions/cache/save@v6
         with:
           path: |

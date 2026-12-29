@@ -15,6 +15,12 @@ concurrency:
 # that of another tag, and a dry run from another branch saves for that branch
 # alone, so what they saved was never read again and evicted what `main` and
 # the pull requests use from the 10 GB of the repository (#1669).
+#
+# The compiled dependencies (Swatinem/rust-cache) are kept for the builds on
+# macOS alone, the longest without them. With a cache in every job, a dry run
+# saved 9 GB, which evicted the caches of regression.yml, and some of its own
+# before the tag run read them; the other jobs do not decide how long a
+# release takes (#1669).
 jobs:
   format:
     name: Format
@@ -38,7 +44,6 @@ jobs:
     uses: ./.github/workflows/test-crate.yml
     with:
       crate: lindera-crf
-      cache: true
 
   test-lindera-dependency:
     name: Test lindera-dependency
@@ -47,7 +52,6 @@ jobs:
     with:
       crate: lindera-dependency
       features: "--features train,embed-model-ipadic,embed-model-unidic,embed-model-unidic-cwj,embed-model-unidic-csj"
-      cache: true
 
   test-lindera-dictionary:
     name: Test lindera-dictionary (${{ matrix.platform.target }})
@@ -65,8 +69,6 @@ jobs:
       features: "--features build_rs"
       target: ${{ matrix.platform.target }}
       runs-on: ${{ matrix.platform.runner }}
-      cache: true
-      cache-key: ${{ matrix.platform.target }}
 
   test-lindera-trainer:
     name: Test lindera-trainer
@@ -74,7 +76,6 @@ jobs:
     uses: ./.github/workflows/test-crate.yml
     with:
       crate: lindera-trainer
-      cache: true
 
   test-lindera-ipadic:
     name: Test lindera-ipadic
@@ -83,7 +84,6 @@ jobs:
     with:
       crate: lindera-ipadic
       features: "--features embed-ipadic"
-      cache: true
 
   test-lindera-ipadic-neologd:
     name: Test lindera-ipadic-neologd
@@ -92,7 +92,6 @@ jobs:
     with:
       crate: lindera-ipadic-neologd
       features: "--features embed-ipadic-neologd"
-      cache: true
 
   test-lindera-unidic:
     name: Test lindera-unidic
@@ -101,7 +100,6 @@ jobs:
     with:
       crate: lindera-unidic
       features: "--features embed-unidic"
-      cache: true
 
   test-lindera-unidic-cwj:
     name: Test lindera-unidic-cwj
@@ -110,7 +108,6 @@ jobs:
     with:
       crate: lindera-unidic-cwj
       features: "--features embed-unidic-cwj"
-      cache: true
 
   # UniDic CWJ is kept out of the jobs that embed every dictionary at once
   # (#216); this job runs only the tests of lindera that read it.
@@ -121,7 +118,6 @@ jobs:
     with:
       crate: lindera
       features: "--features embed-unidic-cwj --test golden_tokenization --test embedded_zero_copy_matrix"
-      cache: true
 
   test-lindera-unidic-csj:
     name: Test lindera-unidic-csj
@@ -130,7 +126,6 @@ jobs:
     with:
       crate: lindera-unidic-csj
       features: "--features embed-unidic-csj"
-      cache: true
 
   # UniDic CSJ is kept out of the jobs that embed every dictionary at once,
   # as UniDic CWJ is (#1358); this job runs only the tests of lindera that
@@ -142,7 +137,6 @@ jobs:
     with:
       crate: lindera
       features: "--features embed-unidic-csj --test golden_tokenization --test embedded_zero_copy_matrix"
-      cache: true
 
   test-lindera-sudachidict:
     name: Test lindera-sudachidict
@@ -151,7 +145,6 @@ jobs:
     with:
       crate: lindera-sudachidict
       features: "--features embed-sudachidict"
-      cache: true
 
   test-lindera-jumandic:
     name: Test lindera-jumandic
@@ -160,7 +153,6 @@ jobs:
     with:
       crate: lindera-jumandic
       features: "--features embed-jumandic"
-      cache: true
 
   test-lindera-ko-dic:
     name: Test lindera-ko-dic
@@ -169,7 +161,6 @@ jobs:
     with:
       crate: lindera-ko-dic
       features: "--features embed-ko-dic"
-      cache: true
 
   test-lindera-cc-cedict:
     name: Test lindera-cc-cedict
@@ -178,7 +169,6 @@ jobs:
     with:
       crate: lindera-cc-cedict
       features: "--features embed-cc-cedict"
-      cache: true
 
   test-lindera-jieba:
     name: Test lindera-jieba
@@ -187,7 +177,6 @@ jobs:
     with:
       crate: lindera-jieba
       features: "--features embed-jieba"
-      cache: true
 
   test-lindera-segmenter:
     name: Test lindera-segmenter (${{ matrix.platform.target }})
@@ -205,8 +194,6 @@ jobs:
       features: "--features embed-ipadic,embed-ko-dic,train"
       target: ${{ matrix.platform.target }}
       runs-on: ${{ matrix.platform.runner }}
-      cache: true
-      cache-key: ${{ matrix.platform.target }}
 
   # Every dictionary embedded, so the tests gated on the dictionaries other
   # than IPADIC and ko-dic run too (#1153). Linux only, as in regression.yml.
@@ -217,7 +204,6 @@ jobs:
     with:
       crate: lindera-segmenter
       features: "--features embed-ipadic,embed-ipadic-neologd,embed-unidic,embed-sudachidict,embed-jumandic,embed-ko-dic,embed-cc-cedict,embed-jieba"
-      cache: true
 
   test-lindera-analysis:
     name: Test lindera-analysis
@@ -226,7 +212,6 @@ jobs:
     with:
       crate: lindera-analysis
       features: "--features embed-ipadic,embed-ko-dic"
-      cache: true
 
   test-lindera:
     name: Test lindera (${{ matrix.platform.target }})
@@ -244,8 +229,6 @@ jobs:
       features: "--features embed-ipadic,embed-ko-dic,train"
       target: ${{ matrix.platform.target }}
       runs-on: ${{ matrix.platform.runner }}
-      cache: true
-      cache-key: ${{ matrix.platform.target }}
 
   test-lindera-no-default-features:
     name: Test lindera (no default features)
@@ -254,7 +237,6 @@ jobs:
     with:
       crate: lindera
       features: "--no-default-features"
-      cache: true
 
   test-lindera-all-dictionaries:
     name: Test lindera (all dictionaries)
@@ -263,7 +245,6 @@ jobs:
     with:
       crate: lindera
       features: "--features embed-ipadic,embed-ipadic-neologd,embed-unidic,embed-sudachidict,embed-jumandic,embed-ko-dic,embed-cc-cedict,embed-jieba"
-      cache: true
 
   test-lindera-binding:
     name: Test lindera-binding
@@ -272,7 +253,6 @@ jobs:
     with:
       crate: lindera-binding
       features: "--features embed-ipadic,embed-ko-dic"
-      cache: true
 
   test-lindera-cli:
     name: Test lindera-cli
@@ -281,7 +261,6 @@ jobs:
     with:
       crate: lindera-cli
       features: "--features train,embed-ipadic"
-      cache: true
 
   test-lindera-python:
     name: Test lindera-python
@@ -294,11 +273,6 @@ jobs:
 
       - name: Set up Rust
         uses: ./.github/actions/setup-rust
-
-      - name: Cache Cargo
-        uses: Swatinem/rust-cache@v2
-        with:
-          save-if: ${{ github.ref == 'refs/heads/main' }}
 
       - name: Setup Python
         uses: actions/setup-python@v7
@@ -327,11 +301,6 @@ jobs:
 
       - name: Set up Rust
         uses: ./.github/actions/setup-rust
-
-      - name: Cache Cargo
-        uses: Swatinem/rust-cache@v2
-        with:
-          save-if: ${{ github.ref == 'refs/heads/main' }}
 
       - name: Setup Node.js
         uses: actions/setup-node@v7
@@ -363,11 +332,6 @@ jobs:
 
       - name: Set up Rust
         uses: ./.github/actions/setup-rust
-
-      - name: Cache Cargo
-        uses: Swatinem/rust-cache@v2
-        with:
-          save-if: ${{ github.ref == 'refs/heads/main' }}
 
       - name: Setup Ruby
         uses: ruby/setup-ruby@v1
@@ -454,11 +418,6 @@ jobs:
       - name: Set up Rust
         uses: ./.github/actions/setup-rust
 
-      - name: Cache Cargo
-        uses: Swatinem/rust-cache@v2
-        with:
-          save-if: ${{ github.ref == 'refs/heads/main' }}
-
       - name: Set up cbindgen and cargo-c
         uses: ./.github/actions/setup-lindera-c-tools
 
@@ -479,11 +438,6 @@ jobs:
 
       - name: Set up Rust
         uses: ./.github/actions/setup-rust
-
-      - name: Cache Cargo
-        uses: Swatinem/rust-cache@v2
-        with:
-          save-if: ${{ github.ref == 'refs/heads/main' }}
 
       # cargo-c, which installs the library of lindera-c the package is built
       # against.
@@ -521,11 +475,6 @@ jobs:
       - name: Set up Rust
         uses: ./.github/actions/setup-rust
 
-      - name: Cache Cargo
-        uses: Swatinem/rust-cache@v2
-        with:
-          save-if: ${{ github.ref == 'refs/heads/main' }}
-
       # cargo-c, which installs the library of lindera-c the tests load.
       - name: Set up cbindgen and cargo-c
         uses: ./.github/actions/setup-lindera-c-tools
@@ -555,11 +504,6 @@ jobs:
 
       - name: Set up Rust
         uses: ./.github/actions/setup-rust
-
-      - name: Cache Cargo
-        uses: Swatinem/rust-cache@v2
-        with:
-          save-if: ${{ github.ref == 'refs/heads/main' }}
 
       # Java 21, the oldest the jar supports; the regression workflow runs
       # Java 25 too, and the tests on each system.
@@ -748,6 +692,7 @@ jobs:
           target: ${{ matrix.platform.target }}
 
       - name: Cache Cargo
+        if: runner.os == 'macOS'
         uses: Swatinem/rust-cache@v2
         with:
           save-if: ${{ github.ref == 'refs/heads/main' }}
@@ -1306,6 +1251,7 @@ jobs:
           target: ${{ matrix.platform.target }}
 
       - name: Cache Cargo
+        if: runner.os == 'macOS'
         uses: Swatinem/rust-cache@v2
         with:
           save-if: ${{ github.ref == 'refs/heads/main' }}
@@ -1392,6 +1338,7 @@ jobs:
           target: ${{ matrix.platform.target }}
 
       - name: Cache Cargo
+        if: runner.os == 'macOS'
         uses: Swatinem/rust-cache@v2
         with:
           save-if: ${{ github.ref == 'refs/heads/main' }}
@@ -1467,6 +1414,7 @@ jobs:
           target: ${{ matrix.platform.target }}
 
       - name: Cache Cargo
+        if: runner.os == 'macOS'
         uses: Swatinem/rust-cache@v2
         with:
           save-if: ${{ github.ref == 'refs/heads/main' }}

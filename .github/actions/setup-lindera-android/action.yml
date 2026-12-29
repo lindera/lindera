@@ -24,7 +24,7 @@ runs:
 
     - name: Restore cargo-ndk
       id: cache
-      uses: actions/cache@v6
+      uses: actions/cache/restore@v6
       with:
         path: ~/.cargo/bin/cargo-ndk*
         key: lindera-android-tools-${{ runner.os }}-${{ runner.arch }}-cargo-ndk-${{ steps.versions.outputs.cargo-ndk }}
@@ -33,6 +33,15 @@ runs:
       if: steps.cache.outputs.cache-hit != 'true'
       shell: bash
       run: cargo install --locked cargo-ndk --version "${{ steps.versions.outputs.cargo-ndk }}"
+
+    # Saved on `main` alone, whose caches every branch reads: another branch
+    # cannot read what a tag or a pull request saves (#1669).
+    - name: Save cargo-ndk
+      if: steps.cache.outputs.cache-hit != 'true' && github.ref == 'refs/heads/main'
+      uses: actions/cache/save@v6
+      with:
+        path: ~/.cargo/bin/cargo-ndk*
+        key: ${{ steps.cache.outputs.cache-primary-key }}
 
     # /dev/kvm is there on the runners, and only root may open it.
     - name: Let the emulator use KVM
