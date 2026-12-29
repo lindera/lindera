@@ -526,17 +526,7 @@ for (const token of tokens) {
 読む	24-30	読ん
 </code></pre>
 <p><code>correctStartOffset</code> and <code>correctEndOffset</code> give the offsets in the text before the filter: the offsets of the tokens are those of <code>filtered.text</code>, where <code>㍿</code> has become <code>株式会社</code>. Correct them after the token filters, and, with several character filters, by the last one first.</p>
-<p>The same objects go into a <code>TokenizerBuilder</code>, next to filters given by their names. The tokenizer applies them in that order and corrects the offsets, so it gives the tokens above, with the offsets of the original text:</p>
-<pre><code class="language-javascript">import { TokenizerBuilder } from '@your-scope/lindera-wasm-ipadic';
-
-const tokenizer = new TokenizerBuilder()
-    .setDictionary(dictionary)
-    .appendCharacterFilter(normalize)
-    .appendTokenFilter(baseForm)
-    .appendTokenFilter(stopTags)
-    .build();
-tokens = tokenizer.tokenize(text);
-</code></pre>
+<p>Appended to a <code>TokenizerBuilder</code>, as in <a href="./quickstart.html#filters-as-objects">Filters as Objects</a>, the same filters give the tokens above. The tokenizer corrects the offsets itself, so they are those of the original text.</p>
 <p>One filter can be used any number of times and in several builders. Each Web Worker makes its own filters, as it makes its own tokenizer: a filter cannot be sent to another thread. Tokens can.</p>
 <h2 id="characterfilter"><a class="header" href="#characterfilter">CharacterFilter</a></h2>
 <p>A character filter on its own. It does not change after it is made, and one filter can be used for any number of texts and in several builders.</p>

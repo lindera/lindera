@@ -4177,14 +4177,14 @@ cargo build --release -p lindera-cli --features embed-ipadic,embed-dependency-ip
 <p>One script builds the file from the corpus and the sources of the repository:</p>
 <pre><code class="language-shell">scripts/dependency/build_model.sh
 </code></pre>
-<p>It gets UD Japanese-GSD at its fixed commit, builds the <code>lindera</code> command with a named toolchain and the dependencies of <code>Cargo.lock</code>, converts the train file, trains the chunker and the parser, and writes the directory of the archive and the archive to <code>scripts/dependency/data/model</code>. It takes about 15 seconds after the build. At its end it names the commit of Lindera, and then says what else it used and what it made. In the release of v7.4.3:</p>
+<p>It gets UD Japanese-GSD at its fixed commit, builds the <code>lindera</code> command with a named toolchain and the dependencies of <code>Cargo.lock</code>, converts the train file, trains the chunker and the parser, and writes the directory of the archive and the archive to <code>scripts/dependency/data/model</code>. It takes about 15 seconds after the build. At its end it names the commit of Lindera, and then says what else it used and what it made. In the release of v7.5.0:</p>
 <pre><code class="language-text">corpus: UD Japanese-GSD c662dc96ed5ee5ac0fc8b5e44261557e431f50e6
-toolchain: rustc 1.100.1 (20ddd0171 2026-11-25)
+toolchain: rustc 1.101.0 (4fe83d837 2026-12-22)
 platform: x86_64-unknown-linux-gnu, glibc 2.43
 training data: 5075c95f2518b6af791e6a9ea2bd5f9f63eeaa5b316f3801d8068d71436e5064  train.lattice
 chunker: fc9ab7e0ca83c7cf3f34bed44476a672a53e3b37b755d85c25ae047e6fa6235a  chunker.model
 model: 53ff5be09de7bd3051751fbaaebd4cc9334936ed9ac053979b8f175263019e55  lindera-dependency-ipadic/dependency.model (6304266 bytes)
-archive: 0f67ddc66101df5d8debe0461cb386a4842e7328fb9b2ff5130ad98581ad1abc  lindera-dependency-ipadic-7.4.3.zip
+archive: 1ba66e7246797b597e6c44863058395d5033e1a18889cc52c847c998919af415  lindera-dependency-ipadic-7.5.0.zip
 </code></pre>
 <p><code>--check &lt;sha256&gt;</code> makes the script fail when the file it built has another SHA-256. The script refuses a tree with uncommitted changes, so that the commit it names is what the file was built from.</p>
 <p>The same sources, corpus, toolchain and platform give the same bytes: nothing in the training depends on the time, on the number of threads or on the order of a hash table. Whether another platform gives the same bytes is not known. The training of the chunker calls <code>exp</code> and <code>ln_1p</code> of the mathematics library of the platform, and their last bit can differ from one library to another. The notice of a file (<code>NOTICE.txt</code>) names the platform it was built on. The model of a release is built by the runner of the release, so its bytes can differ from those of another machine; the SHA-256 of its archive is in the <code>prebuilt.json</code> of the published crate. The release measures the model it built on dev, test and PUD, and stops when a count is not the one of this documentation (<a href="lindera-dependency/../development/dictionary_release.html#the-model-of-lindera-dependency">Dictionary Release</a>).</p>
@@ -7563,7 +7563,28 @@ lindera_tokenizer_builder_append_token_filter(builder, (const uint8_t *)"lowerca
 </code></pre>
 <p>Arguments that are no JSON object fail at once, with <code>LINDERA_STATUS_INVALID_ARGUMENT</code>. A name that is no filter, and arguments a filter does not take, fail when <code>lindera_tokenizer_builder_build</code> builds the tokenizer.</p>
 <p>A tokenizer made with <a href="lindera-c/./tokenizer_api.html#a-tokenizer-from-a-dictionary"><code>lindera_tokenizer_new</code></a> has no filters; a builder makes one with filters.</p>
-<p>A filter can also be made as an object, which is applied without a tokenizer or appended to a builder: see <a href="lindera-c/text_processing_pipeline.html#filters-on-their-own">Filters on Their Own</a>.</p>
+<h2 id="filters-as-objects"><a class="header" href="#filters-as-objects">Filters as Objects</a></h2>
+<p>A filter can also be made first, as a <code>LinderaCharacterFilter</code> or a <code>LinderaTokenFilter</code>, and given to the builder. The functions for objects have names of their own, which end in <code>_instance</code>:</p>
+<pre><code class="language-c">const char *nfkc = "{\"kind\":\"nfkc\"}";
+const char *tags = "{\"tags\":[\"助詞,連体化\"]}";
+LinderaCharacterFilter *normalize = NULL;
+LinderaTokenFilter *stop_tags = NULL;
+
+lindera_character_filter_new((const uint8_t *)"unicode_normalize", 17,
+                             (const uint8_t *)nfkc, strlen(nfkc), &amp;normalize, &amp;error);
+lindera_token_filter_new((const uint8_t *)"japanese_stop_tags", 18,
+                         (const uint8_t *)tags, strlen(tags), &amp;stop_tags, &amp;error);
+
+lindera_tokenizer_builder_append_character_filter_instance(builder, normalize, &amp;error);
+lindera_tokenizer_builder_append_token_filter_instance(builder, stop_tags, &amp;error);
+
+lindera_token_filter_free(stop_tags);
+lindera_character_filter_free(normalize);
+</code></pre>
+<p>A tokenizer with these filters splits <code>㍿の本</code> into <code>株式会社</code> and <code>本</code>. The builder does not need the objects after they were appended, so they can be freed before it.</p>
+<p>The tokenizer applies the filters in the order they were appended, whether they were given by name or as objects, and one builder takes both. One object can go into several builders.</p>
+<p>A name that is no filter fails when the object is made, and so do arguments that the filter cannot work with, such as a <code>kind</code> that <code>unicode_normalize</code> does not have. For a filter given by name, they fail when <code>lindera_tokenizer_builder_build</code> builds the tokenizer. An argument that the filter does not know is ignored, with a warning: see <a href="lindera-c/../lindera-analysis/configuration.html#mistakes-in-a-configuration">Mistakes in a Configuration</a>.</p>
+<p>An object can also be applied without a tokenizer. <a href="lindera-c/text_processing_pipeline.html#filters-on-their-own">Filters on Their Own</a> has a program that does both, and checks the status of each call.</p>
 <h2 id="character-filters-2"><a class="header" href="#character-filters-2">Character Filters</a></h2>
 <p>Character filters transform the input text before tokenization. The last column is what the filter does to a text, with IPADIC.</p>
 <div class="table-wrapper"><table><thead><tr><th>Filter</th><th>Arguments</th><th>What it does</th><th>Example</th></tr></thead><tbody>
@@ -9480,7 +9501,44 @@ tokenizer, err := lindera.NewTokenizerBuilder().
 <p>With this filter, <code>東京は晴れです</code> gives <code>東京</code> / <code>晴れ</code>. (<code>embedded://ipadic</code> names the dictionary a library was built with; with the library of a release it is the path of a directory.)</p>
 <p>A <code>json.RawMessage</code> is the JSON text it holds, for arguments a program has as text. A Go string is not: it is encoded as a JSON string, which no filter takes.</p>
 <p>The methods return the builder, and the builder keeps the first error, which <code>Build</code> returns. Arguments that cannot be encoded, or that are no JSON object, are such an error, of the kind <code>KindInvalidArgument</code>. A name that is no filter, and arguments a filter does not take, fail when <code>Build</code> builds the tokenizer.</p>
-<p>A tokenizer made with <a href="lindera-go/./tokenizer_api.html#a-tokenizer-from-a-dictionary"><code>NewTokenizer</code></a> has no filters; a builder makes one with filters. A filter can also be made as an object, and applied without a tokenizer: see <a href="lindera-go/text_processing_pipeline.html#filters-on-their-own">Filters on Their Own</a>.</p>
+<p>A tokenizer made with <a href="lindera-go/./tokenizer_api.html#a-tokenizer-from-a-dictionary"><code>NewTokenizer</code></a> has no filters; a builder makes one with filters.</p>
+<h2 id="filters-as-objects-1"><a class="header" href="#filters-as-objects-1">Filters as Objects</a></h2>
+<p>A filter can also be made first, as a <code>CharacterFilter</code> or a <code>TokenFilter</code>, and given to the builder. The methods for objects have names of their own, <code>AppendCharacterFilterInstance</code> and <code>AppendTokenFilterInstance</code>:</p>
+<pre><code class="language-go">normalize, err := lindera.NewCharacterFilter("unicode_normalize", map[string]any{"kind": "nfkc"})
+if err != nil {
+	log.Fatal(err)
+}
+defer normalize.Close()
+stopTags, err := lindera.NewTokenFilter("japanese_stop_tags", map[string]any{"tags": []string{"助詞,連体化"}})
+if err != nil {
+	log.Fatal(err)
+}
+defer stopTags.Close()
+
+tokenizer, err := lindera.NewTokenizerBuilder().
+	SetDictionary("embedded://ipadic").
+	AppendCharacterFilterInstance(normalize).
+	AppendTokenFilterInstance(stopTags).
+	Build()
+if err != nil {
+	log.Fatal(err)
+}
+defer tokenizer.Close()
+tokens, err := tokenizer.Tokenize("㍿の本")
+if err != nil {
+	log.Fatal(err)
+}
+for _, token := range tokens {
+	fmt.Println(token.Surface)
+}
+</code></pre>
+<p>Expected output:</p>
+<pre><code class="language-text">株式会社
+本
+</code></pre>
+<p>The tokenizer applies the filters in the order they were appended, whether they were given by name or as objects, and one builder takes both. One object can go into several builders.</p>
+<p>A name that is no filter fails when the object is made, and so do arguments that the filter cannot work with, such as a <code>kind</code> that <code>unicode_normalize</code> does not have. For a filter given by name, they fail when <code>Build</code> builds the tokenizer. An argument that the filter does not know is ignored, with a warning: see <a href="lindera-go/../lindera-analysis/configuration.html#mistakes-in-a-configuration">Mistakes in a Configuration</a>.</p>
+<p>An object can also be applied without a tokenizer: see <a href="lindera-go/text_processing_pipeline.html#filters-on-their-own">Filters on Their Own</a>.</p>
 <h2 id="character-filters-3"><a class="header" href="#character-filters-3">Character Filters</a></h2>
 <p>Character filters transform the input text before tokenization. The last column is what the filter does to a text, with IPADIC.</p>
 <div class="table-wrapper"><table><thead><tr><th>Filter</th><th>Arguments</th><th>What it does</th><th>Example</th></tr></thead><tbody>
@@ -9619,33 +9677,7 @@ for _, token := range tokens {
 </code></pre>
 <p>The offsets of the tokens are those of the filtered text, where <code>㍿</code> has become <code>株式会社</code>. <code>CorrectStartOffset</code> and <code>CorrectEndOffset</code> give the offsets in the text before the filter. Correct the offsets after the token filters, and, with several character filters, by the text of the last one first.</p>
 <p><code>TokenFilter.Apply</code> takes the dictionary of the tokens, because the filters read its schema, which names the details. It returns new tokens, and leaves the ones it was given as they are.</p>
-<p>The same objects in a tokenizer:</p>
-<pre><code class="language-go">// The tokenizer corrects the offsets itself.
-analyzer, err := lindera.NewTokenizerBuilder().
-	SetDictionaryInstance(dictionary).
-	AppendCharacterFilterInstance(normalize).
-	AppendTokenFilterInstance(baseForm).
-	AppendTokenFilterInstance(stopTags).
-	Build()
-if err != nil {
-	log.Fatal(err)
-}
-defer analyzer.Close()
-tokens, err = analyzer.Tokenize(text)
-if err != nil {
-	log.Fatal(err)
-}
-for _, token := range tokens {
-	fmt.Printf("%s\t%d-%d\n", token.Surface, token.ByteStart, token.ByteEnd)
-}
-</code></pre>
-<p>Expected output:</p>
-<pre><code class="language-text">株式会社	0-3
-リンデラ	3-15
-本	18-21
-読む	24-30
-</code></pre>
-<p><code>AppendCharacterFilterInstance</code> and <code>AppendTokenFilterInstance</code> append the objects next to filters given by their names. The tokenizer applies all of them in the order they were appended and corrects the offsets, so it gives the same tokens.</p>
+<p>Appended to a <code>TokenizerBuilder</code>, as in <a href="lindera-go/text_processing_pipeline.html#filters-as-objects">Filters as Objects</a>, the same filters give the tokens above. The tokenizer corrects the offsets itself, so they are those of the original text.</p>
 <p>One filter can be used any number of times, by several goroutines at the same time, and in several builders. The builder and its tokenizers do not need the filters and the dictionary afterwards, which can be closed before them.</p>
 <p>The code above is an example of the package (<code>Example_filters</code> in <code>lindera-go/example_test.go</code>), which <code>go test</code> runs and whose output it compares.</p>
 <div style="break-before: page; page-break-before: always;"></div><h1 id="training-2"><a class="header" href="#training-2">Training</a></h1>
@@ -10533,7 +10565,25 @@ Console.WriteLine(string.Join(" / ", tokenizer.Tokenize("東京は晴れです")
 </code></pre>
 <p>A value is a string, a number, a boolean, null, or a list or a dictionary of these; a <code>JsonElement</code> and a <code>JsonNode</code> of <code>System.Text.Json</code> are values too. The package writes them as JSON without reflection, so this works in a program that is trimmed or compiled with Native AOT. A value of another type, such as an object of a class of the program, is an <code>ArgumentException</code>: make it JSON with <code>System.Text.Json</code>, and pass the text.</p>
 <p>JSON that is not valid is a <code>LinderaException</code> of the kind <code>InvalidArgument</code>, at once. A name that is no filter, and arguments a filter does not take, fail when <code>Build</code> builds the tokenizer.</p>
-<p>A tokenizer made with <a href="lindera-dotnet/./tokenizer_api.html#a-tokenizer-from-a-dictionary"><code>Tokenizer.Create</code></a> has no filters; a builder makes one with filters. A filter can also be made as an object, and applied without a tokenizer: see <a href="lindera-dotnet/text_processing_pipeline.html#filters-on-their-own">Filters on Their Own</a>.</p>
+<p>A tokenizer made with <a href="lindera-dotnet/./tokenizer_api.html#a-tokenizer-from-a-dictionary"><code>Tokenizer.Create</code></a> has no filters; a builder makes one with filters.</p>
+<h2 id="filters-as-objects-2"><a class="header" href="#filters-as-objects-2">Filters as Objects</a></h2>
+<p>A filter can also be made first, as a <code>CharacterFilter</code> or a <code>TokenFilter</code>, and given to the same methods:</p>
+<pre><code class="language-csharp">using var normalize = new CharacterFilter("unicode_normalize", """{"kind": "nfkc"}""");
+using var stopTags = new TokenFilter("japanese_stop_tags", """{"tags": ["助詞,連体化"]}""");
+
+using TokenizerBuilder builder = new TokenizerBuilder()
+    .SetDictionary("embedded://ipadic")
+    .AppendCharacterFilter(normalize)
+    .AppendTokenFilter(stopTags);
+using Tokenizer tokenizer = builder.Build();
+Console.WriteLine(string.Join(" / ", tokenizer.Tokenize("㍿の本").Select(t =&gt; t.Surface)));
+</code></pre>
+<p>Expected output:</p>
+<pre><code class="language-text">株式会社 / 本
+</code></pre>
+<p>The tokenizer applies the filters in the order they were appended, whether they were given by name or as objects, and one builder takes both. One object can go into several builders.</p>
+<p>A name that is no filter fails when the object is made, and so do arguments that the filter cannot work with, such as a <code>kind</code> that <code>unicode_normalize</code> does not have. For a filter given by name, they fail when <code>Build</code> builds the tokenizer. An argument that the filter does not know is ignored, with a warning: see <a href="lindera-dotnet/../lindera-analysis/configuration.html#mistakes-in-a-configuration">Mistakes in a Configuration</a>.</p>
+<p>An object can also be applied without a tokenizer: see <a href="lindera-dotnet/text_processing_pipeline.html#filters-on-their-own">Filters on Their Own</a>.</p>
 <h2 id="character-filters-4"><a class="header" href="#character-filters-4">Character Filters</a></h2>
 <p>Character filters transform the input text before tokenization. The last column is what the filter does to a text, with IPADIC.</p>
 <div class="table-wrapper"><table><thead><tr><th>Filter</th><th>Arguments</th><th>What it does</th><th>Example</th></tr></thead><tbody>
@@ -10640,26 +10690,7 @@ foreach (Token token in tokens)
 </code></pre>
 <p>The offsets of the tokens are those of the filtered text, where <code>㍿</code> has become <code>株式会社</code>. <code>CorrectStartOffset</code> gives where a token starts in the text before the filter, and <code>CorrectEndOffset</code> where it ends. Correct the offsets after the token filters, and, with several character filters, by the text of the last one first.</p>
 <p><code>TokenFilter.Apply</code> takes the dictionary of the tokens, because the filters read its schema, which names the details. It returns new tokens, and leaves the ones it was given as they are.</p>
-<p>The same objects in a tokenizer:</p>
-<pre><code class="language-csharp">// The tokenizer corrects the offsets itself.
-using TokenizerBuilder builder = new TokenizerBuilder()
-    .SetDictionary(dictionary)
-    .AppendCharacterFilter(normalize)
-    .AppendTokenFilter(baseForm)
-    .AppendTokenFilter(stopTags);
-using Tokenizer analyzer = builder.Build();
-foreach (Token token in analyzer.Tokenize(text))
-{
-    Console.WriteLine($"{token.Surface}\t{token.Start}-{token.End}");
-}
-</code></pre>
-<p>Expected output:</p>
-<pre><code class="language-text">株式会社	0-1
-リンデラ	1-5
-本	6-7
-読む	8-10
-</code></pre>
-<p>The builder takes the objects next to filters given by their names. The tokenizer applies all of them in the order they were appended and corrects the offsets, so it gives the same tokens.</p>
+<p>Appended to a <code>TokenizerBuilder</code>, as in <a href="lindera-dotnet/text_processing_pipeline.html#filters-as-objects">Filters as Objects</a>, the same filters give the tokens above. The tokenizer corrects the offsets itself, so they are those of the original text.</p>
 <p>One filter can be used any number of times, by several threads at the same time, and in several builders. The builder and its tokenizers do not need the filters and the dictionary afterwards, which can be disposed before them.</p>
 <p>The code above is a test of the package (<code>Filters_on_their_own</code> in <code>DocsExamplesTests.cs</code>), which checks its output.</p>
 <div style="break-before: page; page-break-before: always;"></div><h1 id="training-3"><a class="header" href="#training-3">Training</a></h1>
@@ -11440,7 +11471,28 @@ character and token filter that <code>lindera-analysis</code> ships, including p
 </code></pre>
 <p>A value is a string, a number, a boolean, null, or a list, an array or a map of these. The jar writes them as JSON itself, and needs no library of JSON. A value of another type, such as an object of a class of the program, is an <code>IllegalArgumentException</code>: make it JSON with the library the program uses (Jackson, Gson), and pass the text.</p>
 <p>JSON that is not valid, or not an object, is a <code>LinderaException</code> of the kind <code>INVALID_ARGUMENT</code>, at once. A name that is no filter, and arguments a filter does not take, fail when <code>build</code> builds the tokenizer.</p>
-<p>A tokenizer made with <a href="lindera-java/./tokenizer_api.html#a-tokenizer-from-a-dictionary"><code>Tokenizer.create</code></a> has no filters; a builder makes one with filters. A filter can also be made as an object, and applied without a tokenizer: see <a href="lindera-java/text_processing_pipeline.html#filters-on-their-own">Filters on Their Own</a>.</p>
+<p>A tokenizer made with <a href="lindera-java/./tokenizer_api.html#a-tokenizer-from-a-dictionary"><code>Tokenizer.create</code></a> has no filters; a builder makes one with filters.</p>
+<h2 id="filters-as-objects-3"><a class="header" href="#filters-as-objects-3">Filters as Objects</a></h2>
+<p>A filter can also be made first, as a <code>CharacterFilter</code> or a <code>TokenFilter</code>, and given to the same methods:</p>
+<pre><code class="language-java">try (CharacterFilter normalize =
+        CharacterFilter.create("unicode_normalize", Map.of("kind", "nfkc"));
+    TokenFilter stopTags =
+        TokenFilter.create("japanese_stop_tags", Map.of("tags", List.of("助詞,連体化")));
+    TokenizerBuilder builder = new TokenizerBuilder()
+        .setDictionary("embedded://ipadic")
+        .appendCharacterFilter(normalize)
+        .appendTokenFilter(stopTags);
+    Tokenizer tokenizer = builder.build()) {
+  System.out.println(tokenizer.tokenize("㍿の本").stream()
+      .map(Token::surface).collect(Collectors.joining(" / ")));
+}
+</code></pre>
+<p>Expected output:</p>
+<pre><code class="language-text">株式会社 / 本
+</code></pre>
+<p>The tokenizer applies the filters in the order they were appended, whether they were given by name or as objects, and one builder takes both. One object can go into several builders.</p>
+<p>A name that is no filter fails when the object is made, and so do arguments that the filter cannot work with, such as a <code>kind</code> that <code>unicode_normalize</code> does not have. For a filter given by name, they fail when <code>build</code> builds the tokenizer. An argument that the filter does not know is ignored, with a warning: see <a href="lindera-java/../lindera-analysis/configuration.html#mistakes-in-a-configuration">Mistakes in a Configuration</a>.</p>
+<p>An object can also be applied without a tokenizer: see <a href="lindera-java/text_processing_pipeline.html#filters-on-their-own">Filters on Their Own</a>.</p>
 <h2 id="character-filters-5"><a class="header" href="#character-filters-5">Character Filters</a></h2>
 <p>Character filters transform the input text before tokenization. The last column is what the filter does to a text, with IPADIC.</p>
 <div class="table-wrapper"><table><thead><tr><th>Filter</th><th>Arguments</th><th>What it does</th><th>Example</th></tr></thead><tbody>
@@ -11549,26 +11601,7 @@ try (Dictionary dictionary = Dictionary.load("embedded://ipadic");
 <p>A name that is no filter, and arguments the filter does not take, fail when the filter is made, and not when a tokenizer is built.</p>
 <p>The offsets of the tokens are those of the filtered text, where <code>㍿</code> has become <code>株式会社</code>. <code>correctStartOffset</code> gives where a token starts in the text before the filter, and <code>correctEndOffset</code> where it ends. Correct the offsets after the token filters, and, with several character filters, by the text of the last one first.</p>
 <p><code>TokenFilter.apply</code> takes the dictionary of the tokens, because the filters read its schema, which names the details. It returns new tokens, and leaves the ones it was given as they are.</p>
-<p>The same objects in a tokenizer:</p>
-<pre><code class="language-java">// The tokenizer corrects the offsets itself.
-try (TokenizerBuilder builder = new TokenizerBuilder()
-        .setDictionary(dictionary)
-        .appendCharacterFilter(normalize)
-        .appendTokenFilter(baseForm)
-        .appendTokenFilter(stopTags);
-    Tokenizer analyzer = builder.build()) {
-  for (Token token : analyzer.tokenize(text)) {
-    System.out.println(token.surface() + "\t" + token.start() + "-" + token.end());
-  }
-}
-</code></pre>
-<p>Expected output:</p>
-<pre><code class="language-text">株式会社	0-1
-リンデラ	1-5
-本	6-7
-読む	8-10
-</code></pre>
-<p>The builder takes the objects next to filters given by their names. The tokenizer applies all of them in the order they were appended and corrects the offsets, so it gives the same tokens.</p>
+<p>Appended to a <code>TokenizerBuilder</code>, as in <a href="lindera-java/text_processing_pipeline.html#filters-as-objects">Filters as Objects</a>, the same filters give the tokens above. The tokenizer corrects the offsets itself, so they are those of the original text.</p>
 <p>One filter can be used any number of times, by several threads at the same time, and in several builders. The builder and its tokenizers do not need the filters and the dictionary afterwards, which can be closed before them.</p>
 <p>The code above is a test of the jar (<code>filtersOnTheirOwn</code> in <code>PipelineTest.java</code>), which checks its output. <a href="lindera-java/../concepts/filters_in_each_language.html">Filters in Each Language</a> has the names of the other languages.</p>
 <div style="break-before: page; page-break-before: always;"></div><h1 id="training-4"><a class="header" href="#training-4">Training</a></h1>
@@ -11862,6 +11895,21 @@ Dictionary.load(directory.path).use { dictionary -&gt;
     }
 </code></pre>
 <p>With this tokenizer, the surfaces of <code>Ｌｉｎｄｅｒａを読んだ</code> are <code>lindera</code>, <code>を</code>, <code>読む</code> and <code>だ</code>.</p>
+<p>A filter can also be made first, as an object, and given to the same methods:</p>
+<pre><code class="language-kotlin">val normalize = CharacterFilter.create("unicode_normalize", """{"kind": "nfkc"}""")
+val stopTags = TokenFilter.create("japanese_stop_tags", """{"tags": ["助詞,連体化"]}""")
+val tokenizer =
+    TokenizerBuilder().use { builder -&gt;
+        builder
+            .setDictionary(directory.path)
+            .appendCharacterFilter(normalize)
+            .appendTokenFilter(stopTags)
+            .build()
+    }
+stopTags.close()
+normalize.close()
+</code></pre>
+<p>With this tokenizer, the surfaces of <code>㍿の本</code> are <code>株式会社</code> and <code>本</code>. The tokenizer does not need the filters afterwards, so they can be closed before it.</p>
 <h2 id="in-an-app"><a class="header" href="#in-an-app">In an app</a></h2>
 <p>Copying a dictionary takes a while, and tokenizing a long text too: do both off the main thread. Make a tokenizer once, and keep it as long as the app needs it; <code>close()</code> frees it.</p>
 <p>The warnings of Lindera, for example about a <a href="lindera-android/../lindera-analysis/configuration.html#mistakes-in-a-configuration">mistake in a configuration</a>, are in the log with the tag <code>lindera</code>: <code>adb logcat -s lindera</code> shows them.</p>
@@ -12833,6 +12881,27 @@ schema.validate_record([
   --&gt; Token Filters (postprocessing)
   --&gt; Output Tokens
 </code></pre>
+<h2 id="filters-as-objects-4"><a class="header" href="#filters-as-objects-4">Filters as Objects</a></h2>
+<p>The sections below append a filter by its name and its arguments. A filter can also be made first, as an object, and given to the same methods of the <code>TokenizerBuilder</code>:</p>
+<pre><code class="language-python">from lindera import CharacterFilter, TokenFilter, TokenizerBuilder
+
+normalize = CharacterFilter("unicode_normalize", {"kind": "nfkc"})
+stop_tags = TokenFilter("japanese_stop_tags", {"tags": ["助詞,連体化"]})
+
+tokenizer = (
+    TokenizerBuilder()
+    .set_dictionary("embedded://ipadic")
+    .append_character_filter(normalize)
+    .append_token_filter(stop_tags)
+    .build()
+)
+print(" / ".join(token.surface for token in tokenizer.tokenize("㍿の本")))
+</code></pre>
+<pre><code class="language-text">株式会社 / 本
+</code></pre>
+<p>The tokenizer applies the filters in the order they were appended, whether they were given by name or as objects, and one builder takes both. One object can go into several builders.</p>
+<p>A name that is no filter fails when the object is made, and so do arguments that the filter cannot work with, such as a <code>kind</code> that <code>unicode_normalize</code> does not have. For a filter given by name, they fail when <code>build</code> builds the tokenizer. An argument that the filter does not know is ignored, with a warning: see <a href="lindera-python/../lindera-analysis/configuration.html#mistakes-in-a-configuration">Mistakes in a Configuration</a>.</p>
+<p>An object can also be applied without a tokenizer: see <a href="lindera-python/text_processing_pipeline.html#filters-on-their-own">Filters on Their Own</a>.</p>
 <h2 id="character-filters-6"><a class="header" href="#character-filters-6">Character Filters</a></h2>
 <p>Character filters transform the input text before tokenization.</p>
 <h3 id="unicode_normalize-1"><a class="header" href="#unicode_normalize-1">unicode_normalize</a></h3>
@@ -12980,19 +13049,7 @@ for token in tokens:
 読む	24-30	読ん
 </code></pre>
 <p><code>correct_start_offset</code> and <code>correct_end_offset</code> give the offsets in the text before the filter: the offsets of the tokens are those of <code>filtered.text</code>, where <code>㍿</code> has become <code>株式会社</code>. Correct them after the token filters, and, with several character filters, by the last one first.</p>
-<p>The same objects go into a <code>TokenizerBuilder</code>, next to filters given by their names. The tokenizer applies them in that order and corrects the offsets, so it gives the tokens above, with the offsets of the original text:</p>
-<pre><code class="language-python">from lindera import TokenizerBuilder
-
-tokenizer = (
-    TokenizerBuilder()
-    .set_dictionary(dictionary)
-    .append_character_filter(normalize)
-    .append_token_filter(base_form)
-    .append_token_filter(stop_tags)
-    .build()
-)
-tokens = tokenizer.tokenize(text)
-</code></pre>
+<p>Appended to a <code>TokenizerBuilder</code>, as in <a href="lindera-python/text_processing_pipeline.html#filters-as-objects">Filters as Objects</a>, the same filters give the tokens above. The tokenizer corrects the offsets itself, so they are those of the original text.</p>
 <p>One filter can be used any number of times, by several threads, and in several builders.</p>
 <div style="break-before: page; page-break-before: always;"></div><h1 id="training-5"><a class="header" href="#training-5">Training</a></h1>
 <p>Lindera Python supports training custom CRF-based morphological analysis models from annotated corpora. This functionality requires the <code>train</code> feature.</p>
@@ -14064,6 +14121,25 @@ This page shows a few commonly used filters as examples -- it is <strong>not</st
 See <a href="lindera-nodejs/../lindera-analysis/filters.html">Filters</a> for the full, authoritative catalogue of every
 character and token filter that <code>lindera-analysis</code> ships, including parameters and examples.</p>
 </blockquote>
+<h2 id="filters-as-objects-5"><a class="header" href="#filters-as-objects-5">Filters as Objects</a></h2>
+<p>The sections below append a filter by its name and its arguments. A filter can also be made first, as an object, and given to the same methods of the <code>TokenizerBuilder</code>:</p>
+<pre><code class="language-javascript">const { CharacterFilter, TokenFilter, TokenizerBuilder } = require("lindera");
+
+const normalize = new CharacterFilter("unicode_normalize", { kind: "nfkc" });
+const stopTags = new TokenFilter("japanese_stop_tags", { tags: ["助詞,連体化"] });
+
+const tokenizer = new TokenizerBuilder()
+  .setDictionary("embedded://ipadic")
+  .appendCharacterFilter(normalize)
+  .appendTokenFilter(stopTags)
+  .build();
+console.log(tokenizer.tokenize("㍿の本").map((token) =&gt; token.surface).join(" / "));
+</code></pre>
+<pre><code class="language-text">株式会社 / 本
+</code></pre>
+<p>The tokenizer applies the filters in the order they were appended, whether they were given by name or as objects, and one builder takes both. One object can go into several builders.</p>
+<p>A name that is no filter fails when the object is made, and so do arguments that the filter cannot work with, such as a <code>kind</code> that <code>unicode_normalize</code> does not have. For a filter given by name, they fail when <code>build</code> builds the tokenizer. An argument that the filter does not know is ignored, with a warning: see <a href="lindera-nodejs/../lindera-analysis/configuration.html#mistakes-in-a-configuration">Mistakes in a Configuration</a>.</p>
+<p>An object can also be applied without a tokenizer: see <a href="lindera-nodejs/text_processing_pipeline.html#filters-on-their-own">Filters on Their Own</a>.</p>
 <h2 id="character-filters-7"><a class="header" href="#character-filters-7">Character Filters</a></h2>
 <p>Character filters transform the input text before tokenization.</p>
 <h3 id="unicode_normalize-2"><a class="header" href="#unicode_normalize-2">unicode_normalize</a></h3>
@@ -14205,17 +14281,7 @@ for (const token of tokens) {
 読む	24-30	読ん
 </code></pre>
 <p><code>correctStartOffset</code> and <code>correctEndOffset</code> give the offsets in the text before the filter: the offsets of the tokens are those of <code>filtered.text</code>, where <code>㍿</code> has become <code>株式会社</code>. Correct them after the token filters, and, with several character filters, by the last one first.</p>
-<p>The same objects go into a <code>TokenizerBuilder</code>, next to filters given by their names. The tokenizer applies them in that order and corrects the offsets, so it gives the tokens above, with the offsets of the original text:</p>
-<pre><code class="language-javascript">const { TokenizerBuilder } = require("lindera");
-
-const tokenizer = new TokenizerBuilder()
-  .setDictionary(dictionary)
-  .appendCharacterFilter(normalize)
-  .appendTokenFilter(baseForm)
-  .appendTokenFilter(stopTags)
-  .build();
-tokens = tokenizer.tokenize(text);
-</code></pre>
+<p>Appended to a <code>TokenizerBuilder</code>, as in <a href="lindera-nodejs/text_processing_pipeline.html#filters-as-objects">Filters as Objects</a>, the same filters give the tokens above. The tokenizer corrects the offsets itself, so they are those of the original text.</p>
 <p>One filter can be used any number of times and in several builders. Each worker makes its own filters, as it makes its own tokenizer: a filter cannot be sent to another thread. Tokens can.</p>
 <div style="break-before: page; page-break-before: always;"></div><h1 id="training-6"><a class="header" href="#training-6">Training</a></h1>
 <p>Lindera Node.js supports training custom CRF-based morphological analysis models from annotated corpora. This functionality requires the <code>train</code> feature.</p>
@@ -15283,6 +15349,25 @@ This page shows a few commonly used filters as examples -- it is <strong>not</st
 See <a href="lindera-ruby/../lindera-analysis/filters.html">Filters</a> for the full, authoritative catalogue of every
 character and token filter that <code>lindera-analysis</code> ships, including parameters and examples.</p>
 </blockquote>
+<h2 id="filters-as-objects-6"><a class="header" href="#filters-as-objects-6">Filters as Objects</a></h2>
+<p>The sections below append a filter by its name and its arguments. A filter can also be made first, as an object, and given to the same methods of the <code>TokenizerBuilder</code>:</p>
+<pre><code class="language-ruby">require 'lindera'
+
+normalize = Lindera::CharacterFilter.new('unicode_normalize', { 'kind' =&gt; 'nfkc' })
+stop_tags = Lindera::TokenFilter.new('japanese_stop_tags', { 'tags' =&gt; ['助詞,連体化'] })
+
+tokenizer = Lindera::TokenizerBuilder.new
+                                     .set_dictionary('embedded://ipadic')
+                                     .append_character_filter(normalize)
+                                     .append_token_filter(stop_tags)
+                                     .build
+puts tokenizer.tokenize('㍿の本').map(&amp;:surface).join(' / ')
+</code></pre>
+<pre><code class="language-text">株式会社 / 本
+</code></pre>
+<p>The tokenizer applies the filters in the order they were appended, whether they were given by name or as objects, and one builder takes both. One object can go into several builders.</p>
+<p>A name that is no filter fails when the object is made, and so do arguments that the filter cannot work with, such as a <code>kind</code> that <code>unicode_normalize</code> does not have. For a filter given by name, they fail when <code>build</code> builds the tokenizer. An argument that the filter does not know is ignored, with a warning: see <a href="lindera-ruby/../lindera-analysis/configuration.html#mistakes-in-a-configuration">Mistakes in a Configuration</a>.</p>
+<p>An object can also be applied without a tokenizer: see <a href="lindera-ruby/text_processing_pipeline.html#filters-on-their-own">Filters on Their Own</a>.</p>
 <h2 id="character-filters-8"><a class="header" href="#character-filters-8">Character Filters</a></h2>
 <p>Character filters transform the input text before tokenization.</p>
 <h3 id="unicode_normalize-3"><a class="header" href="#unicode_normalize-3">unicode_normalize</a></h3>
@@ -15433,15 +15518,7 @@ end
 読む	24-30	読ん
 </code></pre>
 <p><code>correct_start_offset</code> and <code>correct_end_offset</code> give the offsets in the text before the filter: the offsets of the tokens are those of <code>filtered.text</code>, where <code>㍿</code> has become <code>株式会社</code>. Correct them after the token filters, and, with several character filters, by the last one first.</p>
-<p>The same objects go into a <code>TokenizerBuilder</code>, next to filters given by their names. The tokenizer applies them in that order and corrects the offsets, so it gives the tokens above, with the offsets of the original text:</p>
-<pre><code class="language-ruby">tokenizer = Lindera::TokenizerBuilder.new
-                                     .set_dictionary(dictionary)
-                                     .append_character_filter(normalize)
-                                     .append_token_filter(base_form)
-                                     .append_token_filter(stop_tags)
-                                     .build
-tokens = tokenizer.tokenize(text)
-</code></pre>
+<p>Appended to a <code>TokenizerBuilder</code>, as in <a href="lindera-ruby/text_processing_pipeline.html#filters-as-objects">Filters as Objects</a>, the same filters give the tokens above. The tokenizer corrects the offsets itself, so they are those of the original text.</p>
 <p>One filter can be used any number of times, by several threads, and in several builders.</p>
 <div style="break-before: page; page-break-before: always;"></div><h1 id="training-7"><a class="header" href="#training-7">Training</a></h1>
 <p>Lindera Ruby supports training custom CRF-based morphological analysis models from annotated corpora. This functionality requires the <code>train</code> feature.</p>
@@ -16607,6 +16684,25 @@ This page shows a few commonly used filters as examples -- it is <strong>not</st
 See <a href="lindera-php/../lindera-analysis/filters.html">Filters</a> for the full, authoritative catalogue of every
 character and token filter that <code>lindera-analysis</code> ships, including parameters and examples.</p>
 </blockquote>
+<h2 id="filters-as-objects-7"><a class="header" href="#filters-as-objects-7">Filters as Objects</a></h2>
+<p>The sections below append a filter by its name and its arguments. A filter can also be made first, as an object, and given to the same methods of the <code>TokenizerBuilder</code>:</p>
+<pre><code class="language-php">&lt;?php
+
+$normalize = new Lindera\CharacterFilter('unicode_normalize', ['kind' =&gt; 'nfkc']);
+$stopTags = new Lindera\TokenFilter('japanese_stop_tags', ['tags' =&gt; ['助詞,連体化']]);
+
+$tokenizer = (new Lindera\TokenizerBuilder())
+    -&gt;setDictionary('embedded://ipadic')
+    -&gt;appendCharacterFilter($normalize)
+    -&gt;appendTokenFilter($stopTags)
+    -&gt;build();
+echo implode(' / ', array_column($tokenizer-&gt;tokenize('㍿の本'), 'surface')), "\n";
+</code></pre>
+<pre><code class="language-text">株式会社 / 本
+</code></pre>
+<p>The tokenizer applies the filters in the order they were appended, whether they were given by name or as objects, and one builder takes both. One object can go into several builders.</p>
+<p>A name that is no filter fails when the object is made, and so do arguments that the filter cannot work with, such as a <code>kind</code> that <code>unicode_normalize</code> does not have. For a filter given by name, they fail when <code>build</code> builds the tokenizer. An argument that the filter does not know is ignored, with a warning: see <a href="lindera-php/../lindera-analysis/configuration.html#mistakes-in-a-configuration">Mistakes in a Configuration</a>.</p>
+<p>An object can also be applied without a tokenizer: see <a href="lindera-php/text_processing_pipeline.html#filters-on-their-own">Filters on Their Own</a>.</p>
 <h2 id="character-filters-9"><a class="header" href="#character-filters-9">Character Filters</a></h2>
 <p>Character filters transform the input text before tokenization.</p>
 <h3 id="unicode_normalize-4"><a class="header" href="#unicode_normalize-4">unicode_normalize</a></h3>
@@ -16793,15 +16889,7 @@ foreach ($tokens as $token) {
 読む	24-30	読ん
 </code></pre>
 <p><code>correctStartOffset</code> and <code>correctEndOffset</code> give the offsets in the text before the filter: the offsets of the tokens are those of <code>$filtered-&gt;text</code>, where <code>㍿</code> has become <code>株式会社</code>. Correct them after the token filters, and, with several character filters, by the last one first.</p>
-<p>The same objects go into a <code>TokenizerBuilder</code>, next to filters given by their names. The tokenizer applies them in that order and corrects the offsets, so it gives the tokens above, with the offsets of the original text:</p>
-<pre><code class="language-php">$tokenizer = (new Lindera\TokenizerBuilder())
-    -&gt;setDictionary($dictionary)
-    -&gt;appendCharacterFilter($normalize)
-    -&gt;appendTokenFilter($baseForm)
-    -&gt;appendTokenFilter($stopTags)
-    -&gt;build();
-$tokens = $tokenizer-&gt;tokenize($text);
-</code></pre>
+<p>Appended to a <code>TokenizerBuilder</code>, as in <a href="lindera-php/text_processing_pipeline.html#filters-as-objects">Filters as Objects</a>, the same filters give the tokens above. The tokenizer corrects the offsets itself, so they are those of the original text.</p>
 <p>One filter can be used any number of times and in several builders.</p>
 <div style="break-before: page; page-break-before: always;"></div><h1 id="training-8"><a class="header" href="#training-8">Training</a></h1>
 <p>Lindera PHP supports training custom CRF-based morphological analysis models from annotated corpora. This functionality requires the <code>train</code> feature.</p>
@@ -17228,6 +17316,25 @@ async function main() {
 
 main();
 </code></pre>
+<h3 id="filters-as-objects-8"><a class="header" href="#filters-as-objects-8">Filters as Objects</a></h3>
+<p>A filter can also be made first, as an object, and given to the same methods. With the <code>dictionary</code> of the example above:</p>
+<pre><code class="language-javascript">import { CharacterFilter, TokenFilter, TokenizerBuilder } from 'lindera-wasm';
+
+const normalize = new CharacterFilter("unicode_normalize", { kind: "nfkc" });
+const stopTags = new TokenFilter("japanese_stop_tags", { tags: ["助詞,連体化"] });
+
+const tokenizer = new TokenizerBuilder()
+    .setDictionaryInstance(dictionary)
+    .appendCharacterFilter(normalize)
+    .appendTokenFilter(stopTags)
+    .build();
+console.log(tokenizer.tokenize("㍿の本").map(token =&gt; token.surface).join(" / "));
+</code></pre>
+<pre><code class="language-text">株式会社 / 本
+</code></pre>
+<p>The tokenizer applies the filters in the order they were appended, whether they were given by name or as objects, and one builder takes both. One object can go into several builders.</p>
+<p>A name that is no filter fails when the object is made, and so do arguments that the filter cannot work with, such as a <code>kind</code> that <code>unicode_normalize</code> does not have. For a filter given by name, they fail when <code>build</code> builds the tokenizer. An argument that the filter does not know is ignored, with a warning: see <a href="lindera-wasm/../lindera-analysis/configuration.html#mistakes-in-a-configuration">Mistakes in a Configuration</a>.</p>
+<p>An object can also be applied without a tokenizer: see <a href="lindera-wasm/./tokenizer_api.html#filters-on-their-own">Filters on Their Own</a>.</p>
 <h2 id="n-best-tokenization-6"><a class="header" href="#n-best-tokenization-6">N-Best Tokenization</a></h2>
 <p>Retrieve multiple tokenization candidates ranked by cost:</p>
 <pre><code class="language-javascript">const results = tokenizer.tokenizeNbest("すもももももももものうち", 3);
@@ -17588,17 +17695,7 @@ for (const token of tokens) {
 読む	24-30	読ん
 </code></pre>
 <p><code>correctStartOffset</code> and <code>correctEndOffset</code> give the offsets in the text before the filter: the offsets of the tokens are those of <code>filtered.text</code>, where <code>㍿</code> has become <code>株式会社</code>. Correct them after the token filters, and, with several character filters, by the last one first.</p>
-<p>The same objects go into a <code>TokenizerBuilder</code>, next to filters given by their names. The tokenizer applies them in that order and corrects the offsets, so it gives the tokens above, with the offsets of the original text:</p>
-<pre><code class="language-javascript">import { TokenizerBuilder } from '@your-scope/lindera-wasm-ipadic';
-
-const tokenizer = new TokenizerBuilder()
-    .setDictionary(dictionary)
-    .appendCharacterFilter(normalize)
-    .appendTokenFilter(baseForm)
-    .appendTokenFilter(stopTags)
-    .build();
-tokens = tokenizer.tokenize(text);
-</code></pre>
+<p>Appended to a <code>TokenizerBuilder</code>, as in <a href="lindera-wasm/./quickstart.html#filters-as-objects">Filters as Objects</a>, the same filters give the tokens above. The tokenizer corrects the offsets itself, so they are those of the original text.</p>
 <p>One filter can be used any number of times and in several builders. Each Web Worker makes its own filters, as it makes its own tokenizer: a filter cannot be sent to another thread. Tokens can.</p>
 <h2 id="characterfilter-8"><a class="header" href="#characterfilter-8">CharacterFilter</a></h2>
 <p>A character filter on its own. It does not change after it is made, and one filter can be used for any number of texts and in several builders.</p>

@@ -212,7 +212,28 @@ lindera_tokenizer_builder_append_token_filter(builder, (const uint8_t *)"lowerca
 </code></pre>
 <p>JSON のオブジェクトでない引数は、その場で <code>LINDERA_STATUS_INVALID_ARGUMENT</code> で失敗します。フィルタでない名前と、フィルタが受け取らない引数は、<code>lindera_tokenizer_builder_build</code> がトークナイザーを作るときに失敗します。</p>
 <p><a href="./tokenizer_api.html#%E8%BE%9E%E6%9B%B8%E3%81%8B%E3%82%89%E3%81%AE%E3%83%88%E3%83%BC%E3%82%AF%E3%83%8A%E3%82%A4%E3%82%B6%E3%83%BC"><code>lindera_tokenizer_new</code></a> で作ったトークナイザーにはフィルタがありません。フィルタ付きのトークナイザーは、ビルダーで作ります。</p>
-<p>フィルタは、オブジェクトとしても作れます。オブジェクトは、トークナイザーなしで適用することも、ビルダーに追加することもできます。<a href="#%E3%83%95%E3%82%A3%E3%83%AB%E3%82%BF%E3%82%92%E5%8D%98%E7%8B%AC%E3%81%A7%E4%BD%BF%E3%81%86">フィルタを単独で使う</a>を参照してください。</p>
+<h2 id="フィルタをオブジェクトで渡す"><a class="header" href="#フィルタをオブジェクトで渡す">フィルタをオブジェクトで渡す</a></h2>
+<p>フィルタのオブジェクト（<code>LinderaCharacterFilter</code> と <code>LinderaTokenFilter</code>）を先に作り、ビルダーに渡すこともできます。オブジェクトを渡す関数は、名前が別で、<code>_instance</code> で終わります：</p>
+<pre><code class="language-c">const char *nfkc = "{\"kind\":\"nfkc\"}";
+const char *tags = "{\"tags\":[\"助詞,連体化\"]}";
+LinderaCharacterFilter *normalize = NULL;
+LinderaTokenFilter *stop_tags = NULL;
+
+lindera_character_filter_new((const uint8_t *)"unicode_normalize", 17,
+                             (const uint8_t *)nfkc, strlen(nfkc), &amp;normalize, &amp;error);
+lindera_token_filter_new((const uint8_t *)"japanese_stop_tags", 18,
+                         (const uint8_t *)tags, strlen(tags), &amp;stop_tags, &amp;error);
+
+lindera_tokenizer_builder_append_character_filter_instance(builder, normalize, &amp;error);
+lindera_tokenizer_builder_append_token_filter_instance(builder, stop_tags, &amp;error);
+
+lindera_token_filter_free(stop_tags);
+lindera_character_filter_free(normalize);
+</code></pre>
+<p>このフィルタがあるトークナイザーは、<code>㍿の本</code> を <code>株式会社</code> と <code>本</code> に分けます。ビルダーは、追加した後のオブジェクトを必要としないので、先に解放してもかまいません。</p>
+<p>トークナイザーは、名前で指定したフィルタも、オブジェクトで渡したフィルタも、追加した順に適用します。1 つのビルダーで両方を使えます。1 つのオブジェクトを、複数のビルダーに渡すこともできます。</p>
+<p>フィルタでない名前と、フィルタが処理できない引数（<code>unicode_normalize</code> に無い <code>kind</code> など）は、オブジェクトを作るときに失敗します。名前で指定したフィルタでは、<code>lindera_tokenizer_builder_build</code> がトークナイザーを作るときに失敗します。フィルタが知らない引数は、警告が出て、無視されます。<a href="../lindera-analysis/configuration.html#%E8%A8%AD%E5%AE%9A%E3%81%AE%E6%9B%B8%E3%81%8D%E9%96%93%E9%81%95%E3%81%84">設定の書き間違い</a>を参照してください。</p>
+<p>オブジェクトは、トークナイザーなしで適用することもできます。<a href="#%E3%83%95%E3%82%A3%E3%83%AB%E3%82%BF%E3%82%92%E5%8D%98%E7%8B%AC%E3%81%A7%E4%BD%BF%E3%81%86">フィルタを単独で使う</a>に、両方を行い、呼び出しごとに状態を確かめるプログラムがあります。</p>
 <h2 id="文字フィルタ"><a class="header" href="#文字フィルタ">文字フィルタ</a></h2>
 <p>文字フィルタはトークナイズ前に入力テキストを変換します。最後の列は、IPADIC で、フィルタがテキストをどう変えるかの例です。</p>
 <div class="table-wrapper"><table><thead><tr><th>フィルタ</th><th>引数</th><th>内容</th><th>例</th></tr></thead><tbody>

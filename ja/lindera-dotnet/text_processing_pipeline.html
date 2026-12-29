@@ -214,7 +214,25 @@ Console.WriteLine(string.Join(" / ", tokenizer.Tokenize("東京は晴れです")
 </code></pre>
 <p>値にできるのは、文字列、数、真偽値、null と、これらのリストか辞書です。<code>System.Text.Json</code> の <code>JsonElement</code> と <code>JsonNode</code> も渡せます。パッケージはこれらを反射なしで JSON にするので、トリミングや Native AOT でビルドするプログラムでも使えます。プログラムのクラスのオブジェクトなど、ほかの型の値は <code>ArgumentException</code> になります。その場合は、<code>System.Text.Json</code> で JSON にした文字列を渡してください。</p>
 <p>正しくない JSON は、その場で種類 <code>InvalidArgument</code> の <code>LinderaException</code> になります。フィルタではない名前や、フィルタが受けない引数は、<code>Build</code> がトークナイザーを作るときに失敗します。</p>
-<p><a href="./tokenizer_api.html#%E8%BE%9E%E6%9B%B8%E3%81%8B%E3%82%89%E3%81%AE%E3%83%88%E3%83%BC%E3%82%AF%E3%83%8A%E3%82%A4%E3%82%B6%E3%83%BC"><code>Tokenizer.Create</code></a> で作ったトークナイザーはフィルタを持ちません。フィルタ付きのトークナイザーはビルダーで作ります。フィルタをオブジェクトとして作り、トークナイザーなしで適用することもできます（<a href="#%E3%83%95%E3%82%A3%E3%83%AB%E3%82%BF%E3%82%92%E5%8D%98%E7%8B%AC%E3%81%A7%E4%BD%BF%E3%81%86">フィルタを単独で使う</a>）。</p>
+<p><a href="./tokenizer_api.html#%E8%BE%9E%E6%9B%B8%E3%81%8B%E3%82%89%E3%81%AE%E3%83%88%E3%83%BC%E3%82%AF%E3%83%8A%E3%82%A4%E3%82%B6%E3%83%BC"><code>Tokenizer.Create</code></a> で作ったトークナイザーはフィルタを持ちません。フィルタ付きのトークナイザーはビルダーで作ります。</p>
+<h2 id="フィルタをオブジェクトで渡す"><a class="header" href="#フィルタをオブジェクトで渡す">フィルタをオブジェクトで渡す</a></h2>
+<p>フィルタのオブジェクト（<code>CharacterFilter</code> と <code>TokenFilter</code>）を先に作り、同じメソッドに渡すこともできます：</p>
+<pre><code class="language-csharp">using var normalize = new CharacterFilter("unicode_normalize", """{"kind": "nfkc"}""");
+using var stopTags = new TokenFilter("japanese_stop_tags", """{"tags": ["助詞,連体化"]}""");
+
+using TokenizerBuilder builder = new TokenizerBuilder()
+    .SetDictionary("embedded://ipadic")
+    .AppendCharacterFilter(normalize)
+    .AppendTokenFilter(stopTags);
+using Tokenizer tokenizer = builder.Build();
+Console.WriteLine(string.Join(" / ", tokenizer.Tokenize("㍿の本").Select(t =&gt; t.Surface)));
+</code></pre>
+<p>期待される出力：</p>
+<pre><code class="language-text">株式会社 / 本
+</code></pre>
+<p>トークナイザーは、名前で指定したフィルタも、オブジェクトで渡したフィルタも、追加した順に適用します。1 つのビルダーで両方を使えます。1 つのオブジェクトを、複数のビルダーに渡すこともできます。</p>
+<p>フィルタでない名前と、フィルタが処理できない引数（<code>unicode_normalize</code> に無い <code>kind</code> など）は、オブジェクトを作るときに失敗します。名前で指定したフィルタでは、<code>Build</code> がトークナイザーを作るときに失敗します。フィルタが知らない引数は、警告が出て、無視されます。<a href="../lindera-analysis/configuration.html#%E8%A8%AD%E5%AE%9A%E3%81%AE%E6%9B%B8%E3%81%8D%E9%96%93%E9%81%95%E3%81%84">設定の書き間違い</a>を参照してください。</p>
+<p>オブジェクトは、トークナイザーなしで適用することもできます。<a href="#%E3%83%95%E3%82%A3%E3%83%AB%E3%82%BF%E3%82%92%E5%8D%98%E7%8B%AC%E3%81%A7%E4%BD%BF%E3%81%86">フィルタを単独で使う</a>を参照してください。</p>
 <h2 id="文字フィルタ"><a class="header" href="#文字フィルタ">文字フィルタ</a></h2>
 <p>文字フィルタは、トークナイズの前にテキストを変えます。最後の列は、IPADIC で、フィルタがテキストをどう変えるかです。</p>
 <div class="table-wrapper"><table><thead><tr><th>フィルタ</th><th>引数</th><th>すること</th><th>例</th></tr></thead><tbody>
@@ -320,26 +338,7 @@ foreach (Token token in tokens)
 </code></pre>
 <p>トークンの位置は、フィルタを適用したテキストでの位置です。<code>㍿</code> が <code>株式会社</code> に変わっているので、フィルタを適用する前のテキストでの位置に直します。トークンの始まりは <code>CorrectStartOffset</code>、終わりは <code>CorrectEndOffset</code> で直します。位置は、トークンフィルタを適用した後に直してください。文字フィルタが複数あるときは、最後に適用したものから順に直します。</p>
 <p><code>TokenFilter.Apply</code> には、トークンの辞書を渡します。フィルタが、詳細情報のフィールドの名前を決めるスキーマを読むためです。<code>Apply</code> は新しいトークンを返し、渡したトークンは変わりません。</p>
-<p>同じオブジェクトをトークナイザーで使います：</p>
-<pre><code class="language-csharp">// The tokenizer corrects the offsets itself.
-using TokenizerBuilder builder = new TokenizerBuilder()
-    .SetDictionary(dictionary)
-    .AppendCharacterFilter(normalize)
-    .AppendTokenFilter(baseForm)
-    .AppendTokenFilter(stopTags);
-using Tokenizer analyzer = builder.Build();
-foreach (Token token in analyzer.Tokenize(text))
-{
-    Console.WriteLine($"{token.Surface}\t{token.Start}-{token.End}");
-}
-</code></pre>
-<p>期待される出力：</p>
-<pre><code class="language-text">株式会社	0-1
-リンデラ	1-5
-本	6-7
-読む	8-10
-</code></pre>
-<p>ビルダーは、オブジェクトを、名前で指定するフィルタと並べて受け取ります。トークナイザーは追加した順にフィルタを適用し、位置も直すので、同じトークンが得られます。</p>
+<p>同じオブジェクトを <code>TokenizerBuilder</code> に渡すと（<a href="#%E3%83%95%E3%82%A3%E3%83%AB%E3%82%BF%E3%82%92%E3%82%AA%E3%83%96%E3%82%B8%E3%82%A7%E3%82%AF%E3%83%88%E3%81%A7%E6%B8%A1%E3%81%99">フィルタをオブジェクトで渡す</a>）、上と同じトークンが得られます。位置はトークナイザーが直すので、元のテキストでの位置になります。</p>
 <p>1 つのフィルタは、何度でも、同時に複数のスレッドからも、複数のビルダーでも使えます。ビルダーとトークナイザーは、渡されたフィルタや辞書をその後は必要としないので、先に破棄してもかまいません。</p>
 <p>上のコードはパッケージのテスト（<code>DocsExamplesTests.cs</code> の <code>Filters_on_their_own</code>）で、出力を確かめています。</p>
 

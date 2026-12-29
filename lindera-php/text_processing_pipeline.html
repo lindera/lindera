@@ -190,6 +190,25 @@ This page shows a few commonly used filters as examples -- it is <strong>not</st
 See <a href="../lindera-analysis/filters.html">Filters</a> for the full, authoritative catalogue of every
 character and token filter that <code>lindera-analysis</code> ships, including parameters and examples.</p>
 </blockquote>
+<h2 id="filters-as-objects"><a class="header" href="#filters-as-objects">Filters as Objects</a></h2>
+<p>The sections below append a filter by its name and its arguments. A filter can also be made first, as an object, and given to the same methods of the <code>TokenizerBuilder</code>:</p>
+<pre><code class="language-php">&lt;?php
+
+$normalize = new Lindera\CharacterFilter('unicode_normalize', ['kind' =&gt; 'nfkc']);
+$stopTags = new Lindera\TokenFilter('japanese_stop_tags', ['tags' =&gt; ['助詞,連体化']]);
+
+$tokenizer = (new Lindera\TokenizerBuilder())
+    -&gt;setDictionary('embedded://ipadic')
+    -&gt;appendCharacterFilter($normalize)
+    -&gt;appendTokenFilter($stopTags)
+    -&gt;build();
+echo implode(' / ', array_column($tokenizer-&gt;tokenize('㍿の本'), 'surface')), "\n";
+</code></pre>
+<pre><code class="language-text">株式会社 / 本
+</code></pre>
+<p>The tokenizer applies the filters in the order they were appended, whether they were given by name or as objects, and one builder takes both. One object can go into several builders.</p>
+<p>A name that is no filter fails when the object is made, and so do arguments that the filter cannot work with, such as a <code>kind</code> that <code>unicode_normalize</code> does not have. For a filter given by name, they fail when <code>build</code> builds the tokenizer. An argument that the filter does not know is ignored, with a warning: see <a href="../lindera-analysis/configuration.html#mistakes-in-a-configuration">Mistakes in a Configuration</a>.</p>
+<p>An object can also be applied without a tokenizer: see <a href="#filters-on-their-own">Filters on Their Own</a>.</p>
 <h2 id="character-filters"><a class="header" href="#character-filters">Character Filters</a></h2>
 <p>Character filters transform the input text before tokenization.</p>
 <h3 id="unicode_normalize"><a class="header" href="#unicode_normalize">unicode_normalize</a></h3>
@@ -376,15 +395,7 @@ foreach ($tokens as $token) {
 読む	24-30	読ん
 </code></pre>
 <p><code>correctStartOffset</code> and <code>correctEndOffset</code> give the offsets in the text before the filter: the offsets of the tokens are those of <code>$filtered-&gt;text</code>, where <code>㍿</code> has become <code>株式会社</code>. Correct them after the token filters, and, with several character filters, by the last one first.</p>
-<p>The same objects go into a <code>TokenizerBuilder</code>, next to filters given by their names. The tokenizer applies them in that order and corrects the offsets, so it gives the tokens above, with the offsets of the original text:</p>
-<pre><code class="language-php">$tokenizer = (new Lindera\TokenizerBuilder())
-    -&gt;setDictionary($dictionary)
-    -&gt;appendCharacterFilter($normalize)
-    -&gt;appendTokenFilter($baseForm)
-    -&gt;appendTokenFilter($stopTags)
-    -&gt;build();
-$tokens = $tokenizer-&gt;tokenize($text);
-</code></pre>
+<p>Appended to a <code>TokenizerBuilder</code>, as in <a href="#filters-as-objects">Filters as Objects</a>, the same filters give the tokens above. The tokenizer corrects the offsets itself, so they are those of the original text.</p>
 <p>One filter can be used any number of times and in several builders.</p>
 
                     </main>

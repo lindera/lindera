@@ -189,6 +189,25 @@
 このページではよく使われる一部のフィルタのみを例として紹介しています。<strong>これが全リストではありません。</strong>
 <code>lindera-analysis</code> が提供する全フィルタ（パラメータ・使用例を含む）の正式なカタログについては<a href="../lindera-analysis/filters.html">フィルタ</a>を参照してください。</p>
 </blockquote>
+<h2 id="フィルタをオブジェクトで渡す"><a class="header" href="#フィルタをオブジェクトで渡す">フィルタをオブジェクトで渡す</a></h2>
+<p>この後の節の例では、フィルタを名前と引数で指定しています。フィルタのオブジェクトを先に作り、<code>TokenizerBuilder</code> の同じメソッドに渡すこともできます：</p>
+<pre><code class="language-javascript">const { CharacterFilter, TokenFilter, TokenizerBuilder } = require("lindera");
+
+const normalize = new CharacterFilter("unicode_normalize", { kind: "nfkc" });
+const stopTags = new TokenFilter("japanese_stop_tags", { tags: ["助詞,連体化"] });
+
+const tokenizer = new TokenizerBuilder()
+  .setDictionary("embedded://ipadic")
+  .appendCharacterFilter(normalize)
+  .appendTokenFilter(stopTags)
+  .build();
+console.log(tokenizer.tokenize("㍿の本").map((token) =&gt; token.surface).join(" / "));
+</code></pre>
+<pre><code class="language-text">株式会社 / 本
+</code></pre>
+<p>トークナイザーは、名前で指定したフィルタも、オブジェクトで渡したフィルタも、追加した順に適用します。1 つのビルダーで両方を使えます。1 つのオブジェクトを、複数のビルダーに渡すこともできます。</p>
+<p>フィルタでない名前と、フィルタが処理できない引数（<code>unicode_normalize</code> に無い <code>kind</code> など）は、オブジェクトを作るときに失敗します。名前で指定したフィルタでは、<code>build</code> がトークナイザーを作るときに失敗します。フィルタが知らない引数は、警告が出て、無視されます。<a href="../lindera-analysis/configuration.html#%E8%A8%AD%E5%AE%9A%E3%81%AE%E6%9B%B8%E3%81%8D%E9%96%93%E9%81%95%E3%81%84">設定の書き間違い</a>を参照してください。</p>
+<p>オブジェクトは、トークナイザーなしで適用することもできます。<a href="#%E3%83%95%E3%82%A3%E3%83%AB%E3%82%BF%E3%82%92%E5%8D%98%E7%8B%AC%E3%81%A7%E4%BD%BF%E3%81%86">フィルタを単独で使う</a>を参照してください。</p>
 <h2 id="文字フィルタ"><a class="header" href="#文字フィルタ">文字フィルタ</a></h2>
 <p>文字フィルタはトークナイズ前に入力テキストを変換します。</p>
 <h3 id="unicode_normalize"><a class="header" href="#unicode_normalize">unicode_normalize</a></h3>
@@ -327,17 +346,7 @@ for (const token of tokens) {
 読む	24-30	読ん
 </code></pre>
 <p>トークンの位置は <code>filtered.text</code> での位置です。<code>㍿</code> が <code>株式会社</code> に変わっているので、<code>correctStartOffset</code> と <code>correctEndOffset</code> で、フィルタを適用する前のテキストでの位置に直します。位置は、トークンフィルタを適用した後に直してください。文字フィルタが複数あるときは、最後に適用したものから順に直します。</p>
-<p>同じオブジェクトは、名前で指定するフィルタと並べて <code>TokenizerBuilder</code> に追加できます。トークナイザーは追加した順にフィルタを適用し、位置も直すので、上と同じトークンが、元のテキストでの位置で得られます：</p>
-<pre><code class="language-javascript">const { TokenizerBuilder } = require("lindera");
-
-const tokenizer = new TokenizerBuilder()
-  .setDictionary(dictionary)
-  .appendCharacterFilter(normalize)
-  .appendTokenFilter(baseForm)
-  .appendTokenFilter(stopTags)
-  .build();
-tokens = tokenizer.tokenize(text);
-</code></pre>
+<p>同じオブジェクトを <code>TokenizerBuilder</code> に渡すと（<a href="#%E3%83%95%E3%82%A3%E3%83%AB%E3%82%BF%E3%82%92%E3%82%AA%E3%83%96%E3%82%B8%E3%82%A7%E3%82%AF%E3%83%88%E3%81%A7%E6%B8%A1%E3%81%99">フィルタをオブジェクトで渡す</a>）、上と同じトークンが得られます。位置はトークナイザーが直すので、元のテキストでの位置になります。</p>
 <p>1 つのフィルタは、何度でも、複数のビルダーでも使えます。フィルタは別のスレッドに送れないので、worker ごとに、トークナイザーと同じようにフィルタも作ってください。トークンは送れます。</p>
 
                     </main>
