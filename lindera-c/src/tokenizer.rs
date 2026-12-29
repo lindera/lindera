@@ -513,8 +513,10 @@ pub unsafe extern "C" fn lindera_tokenizer_builder_reset_break_characters(
 /// name of the filter, for example `unicode_normalize`, and `args_json`
 /// (`args_json_len` bytes) its arguments as a JSON object, for example
 /// `{"kind":"nfkc"}`; an empty text is no arguments. The filters run in the
-/// order they were appended. A name or arguments the filter does not accept
-/// are reported when the tokenizer is built.
+/// order they were appended. A name that is no filter, and arguments the filter
+/// cannot work with, are reported when the tokenizer is built. Some mistakes,
+/// such as an argument that the filter does not know, are ignored with a
+/// warning in v7, and will be errors in v8.0.0.
 ///
 /// # Safety
 ///
@@ -573,9 +575,11 @@ pub unsafe extern "C" fn lindera_tokenizer_builder_append_character_filter_insta
 /// Appends a token filter. `kind` (`kind_len` bytes of UTF-8) is the name of
 /// the filter, for example `lowercase`, and `args_json` (`args_json_len`
 /// bytes) its arguments as a JSON object, for example `{"min":2}` for
-/// `length`; an empty text is no arguments. The filters run in the order
-/// they were appended. A name or arguments the filter does not accept are
-/// reported when the tokenizer is built.
+/// `length`; an empty text is no arguments. The filters run in the order they
+/// were appended. A name that is no filter, and arguments the filter cannot
+/// work with, are reported when the tokenizer is built. Some mistakes, such as
+/// an argument that the filter does not know, are ignored with a warning in v7,
+/// and will be errors in v8.0.0.
 ///
 /// # Safety
 ///

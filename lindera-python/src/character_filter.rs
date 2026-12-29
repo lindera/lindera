@@ -43,8 +43,10 @@ impl PyCharacterFilter {
     /// # Returns
     ///
     /// The filter, or `ValueError` for a type that is not a character filter
-    /// and for arguments it does not take, and `TypeError` or `OverflowError`
-    /// for a value of `args` that cannot be converted.
+    /// and for arguments it cannot work with, and `TypeError` or
+    /// `OverflowError` for a value of `args` that cannot be converted. Some
+    /// mistakes, such as an argument that the filter does not know, are ignored
+    /// with a warning in v7, and will be errors in v8.0.0.
     #[new]
     #[pyo3(signature = (kind, args=None))]
     fn new(kind: &str, args: Option<&Bound<'_, PyDict>>) -> PyResult<Self> {

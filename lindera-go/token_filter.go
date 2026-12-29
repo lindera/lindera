@@ -35,8 +35,10 @@ type TokenFilter struct {
 // [TokenizerBuilder.AppendTokenFilter]: nil for none, or a value that
 // encoding/json encodes as a JSON object.
 //
-// It fails when the name is not that of a token filter, when the filter does
-// not take the arguments, and when a file they name cannot be read.
+// It fails when the name is not that of a token filter, when the filter cannot
+// work with the arguments, and when a file they name cannot be read. Some
+// mistakes, such as an argument that the filter does not know, are ignored with
+// a warning in v7, and will be errors in v8.0.0.
 func NewTokenFilter(kind string, args any) (*TokenFilter, error) {
 	if err := checkLibrary(); err != nil {
 		return nil, err

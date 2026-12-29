@@ -29,9 +29,13 @@ public sealed class CharacterFilter : IDisposable
     /// <c>unicode_normalize</c>), with its arguments as a JSON object, or
     /// null for none.
     /// </summary>
+    /// <remarks>
+    /// Some mistakes, such as an argument that the filter does not know, are
+    /// ignored with a warning in v7, and will be errors in v8.0.0.
+    /// </remarks>
     /// <exception cref="ArgumentNullException"><paramref name="kind"/> is null.</exception>
     /// <exception cref="ArgumentException">A string has a lone surrogate.</exception>
-    /// <exception cref="LinderaException">The name is not that of a character filter, or the filter does not take the arguments.</exception>
+    /// <exception cref="LinderaException">The name is not that of a character filter, or the filter cannot work with the arguments.</exception>
     [OverloadResolutionPriority(1)]
     public CharacterFilter(string kind, string? argsJson = null)
         : this(kind, argsJson, nameof(argsJson))
@@ -42,9 +46,13 @@ public sealed class CharacterFilter : IDisposable
     /// Makes a character filter, by its name, with its arguments: strings,
     /// numbers, booleans, null, and lists and dictionaries of these.
     /// </summary>
+    /// <remarks>
+    /// Some mistakes, such as an argument that the filter does not know, are
+    /// ignored with a warning in v7, and will be errors in v8.0.0.
+    /// </remarks>
     /// <exception cref="ArgumentNullException"><paramref name="kind"/> or <paramref name="args"/> is null.</exception>
     /// <exception cref="ArgumentException">An argument has no JSON, or a string has a lone surrogate.</exception>
-    /// <exception cref="LinderaException">The name is not that of a character filter, or the filter does not take the arguments.</exception>
+    /// <exception cref="LinderaException">The name is not that of a character filter, or the filter cannot work with the arguments.</exception>
     public CharacterFilter(string kind, IReadOnlyDictionary<string, object?> args)
         : this(kind, JsonArgs.Write(args, nameof(args)), nameof(args))
     {

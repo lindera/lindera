@@ -155,8 +155,10 @@ unsafe fn tokens_arg(tokens: *const LinderaToken, len: usize) -> CoreResult<Vec<
 /// `args_json` (`args_json_len` bytes) its arguments as a JSON object, for
 /// example `{"tags":["助動詞"]}`; an empty text is no arguments.
 ///
-/// Fails when the name is not that of a token filter, when the filter does
-/// not take the arguments, and when a file they name cannot be read.
+/// Fails when the name is not that of a token filter, when the filter cannot
+/// work with the arguments, and when a file they name cannot be read. Some
+/// mistakes, such as an argument that the filter does not know, are ignored
+/// with a warning in v7, and will be errors in v8.0.0.
 ///
 /// # Safety
 ///

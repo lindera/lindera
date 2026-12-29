@@ -45,9 +45,11 @@ impl PyTokenFilter {
     /// # Returns
     ///
     /// The filter, or `ValueError` for a type that is not a token filter and
-    /// for arguments it does not take, `IOError` for a file it cannot read,
+    /// for arguments it cannot work with, `IOError` for a file it cannot read,
     /// such as a dependency model, and `TypeError` or `OverflowError` for a
-    /// value of `args` that cannot be converted.
+    /// value of `args` that cannot be converted. Some mistakes, such as an
+    /// argument that the filter does not know, are ignored with a warning in
+    /// v7, and will be errors in v8.0.0.
     #[new]
     #[pyo3(signature = (kind, args=None))]
     fn new(kind: &str, args: Option<&Bound<'_, PyDict>>) -> PyResult<Self> {

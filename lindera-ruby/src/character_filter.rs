@@ -44,10 +44,12 @@ impl RbCharacterFilter {
     ///
     /// # Returns
     ///
-    /// The filter, a `RuntimeError` for a type that is not a character
-    /// filter and for arguments it does not take, an `ArgumentError` for a
-    /// wrong number of arguments, or a `TypeError` for a value of `args`
-    /// that cannot be converted.
+    /// The filter, a `RuntimeError` for a type that is not a character filter
+    /// and for arguments it cannot work with, an `ArgumentError` for a wrong
+    /// number of arguments, or a `TypeError` for a value of `args` that cannot
+    /// be converted. Some mistakes, such as an argument that the filter does
+    /// not know, are ignored with a warning in v7, and will be errors in
+    /// v8.0.0.
     fn new(ruby: &Ruby, args: &[Value]) -> Result<Self, Error> {
         let args = scan_args::<(String,), (Option<Option<RHash>>,), (), (), (), ()>(args)?;
         let (kind,) = args.required;

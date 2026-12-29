@@ -41,7 +41,7 @@ lindera_tokenizer_builder_append_token_filter(builder, (const uint8_t *)"lowerca
                                               &error);
 ```
 
-JSON のオブジェクトでない引数は、その場で `LINDERA_STATUS_INVALID_ARGUMENT` で失敗します。フィルタでない名前と、フィルタが受け取らない引数は、`lindera_tokenizer_builder_build` がトークナイザーを作るときに失敗します。
+JSON のオブジェクトでない引数は、その場で `LINDERA_STATUS_INVALID_ARGUMENT` で失敗します。フィルタでない名前と、フィルタが処理できない引数は、`lindera_tokenizer_builder_build` がトークナイザーを作るときに失敗します。
 
 [`lindera_tokenizer_new`](./tokenizer_api.md#辞書からのトークナイザー) で作ったトークナイザーにはフィルタがありません。フィルタ付きのトークナイザーは、ビルダーで作ります。
 
@@ -71,7 +71,7 @@ lindera_character_filter_free(normalize);
 
 トークナイザーは、名前で指定したフィルタも、オブジェクトで渡したフィルタも、追加した順に適用します。1 つのビルダーで両方を使えます。1 つのオブジェクトを、複数のビルダーに渡すこともできます。
 
-フィルタでない名前と、フィルタが処理できない引数（`unicode_normalize` に無い `kind` など）は、オブジェクトを作るときに失敗します。名前で指定したフィルタでは、`lindera_tokenizer_builder_build` がトークナイザーを作るときに失敗します。フィルタが知らない引数は、警告が出て、無視されます。[設定の書き間違い](../lindera-analysis/configuration.md#設定の書き間違い)を参照してください。
+フィルタでない名前と、フィルタが処理できない引数（`unicode_normalize` に無い `kind` など）は、オブジェクトを作るときに失敗します。名前で指定したフィルタでは、`lindera_tokenizer_builder_build` がトークナイザーを作るときに失敗します。フィルタが知らない引数など、一部の誤りは、v7 では警告が出て無視され、v8.0.0 ではエラーになります。[設定の書き間違い](../lindera-analysis/configuration.md#設定の書き間違い)を参照してください。
 
 オブジェクトは、トークナイザーなしで適用することもできます。[フィルタを単独で使う](#フィルタを単独で使う)に、両方を行い、呼び出しごとに状態を確かめるプログラムがあります。
 
@@ -195,7 +195,7 @@ int main(int argc, char **argv) {
             builder, (const uint8_t *)filter->kind, strlen(filter->kind), (const uint8_t *)filter->args,
             filter->args != NULL ? strlen(filter->args) : 0, &error);
     }
-    /* A name that is no filter, or arguments a filter does not take, fail
+    /* A name that is no filter, or arguments a filter cannot work with, fail
      * here, when the tokenizer is built. */
     if (status == LINDERA_STATUS_OK) {
         status = lindera_tokenizer_builder_build(builder, &tokenizer, &error);
@@ -293,7 +293,7 @@ static LinderaStatus make_filters(const char *dictionary, Filters *filters, Lind
 
     status = lindera_dictionary_load((const uint8_t *)dictionary, strlen(dictionary),
                                      &filters->dictionary, error);
-    /* A name that is no filter, or arguments a filter does not take, fail
+    /* A name that is no filter, or arguments a filter cannot work with, fail
      * here. */
     if (status == LINDERA_STATUS_OK) {
         status = lindera_character_filter_new((const uint8_t *)"unicode_normalize", 17,

@@ -86,7 +86,7 @@ int main(int argc, char **argv) {
             builder, (const uint8_t *)filter->kind, strlen(filter->kind), (const uint8_t *)filter->args,
             filter->args != NULL ? strlen(filter->args) : 0, &error);
     }
-    /* A name that is no filter, or arguments a filter does not take, fail
+    /* A name that is no filter, or arguments a filter cannot work with, fail
      * here, when the tokenizer is built. */
     if (status == LINDERA_STATUS_OK) {
         status = lindera_tokenizer_builder_build(builder, &tokenizer, &error);

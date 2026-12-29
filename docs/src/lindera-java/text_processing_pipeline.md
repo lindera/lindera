@@ -52,7 +52,7 @@ They can also be a map of values:
 
 A value is a string, a number, a boolean, null, or a list, an array or a map of these. The jar writes them as JSON itself, and needs no library of JSON. A value of another type, such as an object of a class of the program, is an `IllegalArgumentException`: make it JSON with the library the program uses (Jackson, Gson), and pass the text.
 
-JSON that is not valid, or not an object, is a `LinderaException` of the kind `INVALID_ARGUMENT`, at once. A name that is no filter, and arguments a filter does not take, fail when `build` builds the tokenizer.
+JSON that is not valid, or not an object, is a `LinderaException` of the kind `INVALID_ARGUMENT`, at once. A name that is no filter, and arguments a filter cannot work with, fail when `build` builds the tokenizer.
 
 A tokenizer made with [`Tokenizer.create`](./tokenizer_api.md#a-tokenizer-from-a-dictionary) has no filters; a builder makes one with filters.
 
@@ -83,7 +83,7 @@ Expected output:
 
 The tokenizer applies the filters in the order they were appended, whether they were given by name or as objects, and one builder takes both. One object can go into several builders.
 
-A name that is no filter fails when the object is made, and so do arguments that the filter cannot work with, such as a `kind` that `unicode_normalize` does not have. For a filter given by name, they fail when `build` builds the tokenizer. An argument that the filter does not know is ignored, with a warning: see [Mistakes in a Configuration](../lindera-analysis/configuration.md#mistakes-in-a-configuration).
+A name that is no filter fails when the object is made, and so do arguments that the filter cannot work with, such as a `kind` that `unicode_normalize` does not have. For a filter given by name, they fail when `build` builds the tokenizer. Some mistakes, such as an argument that the filter does not know, are ignored with a warning in v7, and will be errors in v8.0.0: see [Mistakes in a Configuration](../lindera-analysis/configuration.md#mistakes-in-a-configuration).
 
 An object can also be applied without a tokenizer: see [Filters on Their Own](#filters-on-their-own).
 
@@ -211,7 +211,7 @@ Expected output:
 読む	8-10	読ん
 ```
 
-A name that is no filter, and arguments the filter does not take, fail when the filter is made, and not when a tokenizer is built.
+A name that is no filter, and arguments the filter cannot work with, fail when the filter is made, and not when a tokenizer is built.
 
 The offsets of the tokens are those of the filtered text, where `㍿` has become `株式会社`. `correctStartOffset` gives where a token starts in the text before the filter, and `correctEndOffset` where it ends. Correct the offsets after the token filters, and, with several character filters, by the text of the last one first.
 

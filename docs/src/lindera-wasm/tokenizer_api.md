@@ -212,7 +212,7 @@ builder.appendTokenFilter("japanese_stop_tags", {
 builder.appendTokenFilter(new TokenFilter("lowercase"));
 ```
 
-The filters run in the order they were appended, whichever way each was given. A filter given by its name is made by `build()`, which throws the error of a wrong name or wrong arguments; an object threw it when it was made. `args` next to an object throws an error string.
+The filters run in the order they were appended, whichever way each was given. A filter given by its name is made by `build()`, which throws the error of a name that is no filter or of arguments the filter cannot work with; an object threw it when it was made. Some mistakes, such as an argument that the filter does not know, are ignored with a warning in v7, and will be errors in v8.0.0: see [Mistakes in a Configuration](../lindera-analysis/configuration.md#mistakes-in-a-configuration). `args` next to an object throws an error string.
 
 The arguments of `setSpacePenalty`, `appendCharacterFilter` and `appendTokenFilter` may nest arrays, objects and `Map`s at most 128 levels deep. A deeper value, or one that contains itself, throws an error string.
 
@@ -440,7 +440,7 @@ A character filter on its own. It does not change after it is made, and one filt
 
 ### `new CharacterFilter(kind, args?)`
 
-Makes a filter from its name and its arguments, which are the ones [`appendCharacterFilter()`](#appendcharacterfilterkind-args) takes. It throws an error string for a name that is not a character filter and for arguments the filter does not take.
+Makes a filter from its name and its arguments, which are the ones [`appendCharacterFilter()`](#appendcharacterfilterkind-args) takes. It throws an error string for a name that is not a character filter and for arguments the filter cannot work with.
 
 ### `characterFilter.apply(text)`
 

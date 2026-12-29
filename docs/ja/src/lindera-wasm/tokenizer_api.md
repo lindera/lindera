@@ -212,7 +212,7 @@ builder.appendTokenFilter("japanese_stop_tags", {
 builder.appendTokenFilter(new TokenFilter("lowercase"));
 ```
 
-フィルターは、どちらの形で渡しても、追加した順に実行されます。名前で渡したフィルターは `build()` が作るので、名前や引数の誤りは `build()` のエラーになります。オブジェクトでは、オブジェクトを作るときのエラーになります。オブジェクトと一緒に `args` を渡すと、エラー文字列が投げられます。
+フィルターは、どちらの形で渡しても、追加した順に実行されます。名前で渡したフィルターは `build()` が作るので、フィルターに無い名前と、フィルターが処理できない引数は、`build()` のエラーになります。オブジェクトでは、オブジェクトを作るときのエラーになります。フィルターが知らない引数など、一部の誤りは、v7 では警告が出て無視され、v8.0.0 ではエラーになります。[設定の書き間違い](../lindera-analysis/configuration.md#設定の書き間違い)を参照してください。オブジェクトと一緒に `args` を渡すと、エラー文字列が投げられます。
 
 `setSpacePenalty`、`appendCharacterFilter`、`appendTokenFilter` の引数は、配列、オブジェクト、`Map` の入れ子が 128 段までです。それより深い値や、自分自身を含む値を渡すと、エラー文字列が投げられます。
 
@@ -437,7 +437,7 @@ for (const token of tokens) {
 
 ### `new CharacterFilter(kind, args?)`
 
-フィルターを名前と引数から作ります。どちらも [`appendCharacterFilter()`](#appendcharacterfilterkind-args) に渡すものと同じです。文字フィルターに無い名前や、そのフィルターが受け取らない引数では、エラー文字列が投げられます。
+フィルターを名前と引数から作ります。どちらも [`appendCharacterFilter()`](#appendcharacterfilterkind-args) に渡すものと同じです。文字フィルターに無い名前や、そのフィルターが処理できない引数では、エラー文字列が投げられます。
 
 ### `characterFilter.apply(text)`
 

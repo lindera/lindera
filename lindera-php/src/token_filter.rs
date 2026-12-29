@@ -47,9 +47,10 @@ impl PhpTokenFilter {
     /// # Returns
     ///
     /// The filter, a `ValueError` for a type that is not a token filter, for
-    /// arguments it does not take and for a file it cannot read, such as a
-    /// dependency model, or a `TypeError` for an object or a non-finite
-    /// float in `args`.
+    /// arguments it cannot work with and for a file it cannot read, such as a
+    /// dependency model, or a `TypeError` for an object or a non-finite float
+    /// in `args`. Some mistakes, such as an argument that the filter does not
+    /// know, are ignored with a warning in v7, and will be errors in v8.0.0.
     pub fn __construct(kind: String, args: Option<&ZendHashTable>) -> PhpResult<Self> {
         let inner = CoreTokenFilter::new(&kind, &filter_args(args)?).map_err(lindera_value_err)?;
         Ok(Self { inner })

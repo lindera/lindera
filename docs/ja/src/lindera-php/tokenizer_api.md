@@ -184,7 +184,7 @@ $builder->appendTokenFilter('lowercase');
 $builder->appendTokenFilter(new Lindera\TokenFilter('lowercase'));
 ```
 
-フィルターは、どちらの形で渡しても、追加した順に実行されます。名前で渡したフィルターは `build()` が作るので、名前や引数の誤りは `build()` のエラーになります。オブジェクトでは、オブジェクトを作るときのエラーになります。オブジェクトと一緒に `$args` を渡すと `ValueError` をスローします。
+フィルターは、どちらの形で渡しても、追加した順に実行されます。名前で渡したフィルターは `build()` が作るので、フィルターに無い名前と、フィルターが処理できない引数は、`build()` のエラーになります。オブジェクトでは、オブジェクトを作るときのエラーになります。フィルターが知らない引数など、一部の誤りは、v7 では警告が出て無視され、v8.0.0 ではエラーになります。[設定の書き間違い](../lindera-analysis/configuration.md#設定の書き間違い)を参照してください。オブジェクトと一緒に `$args` を渡すと `ValueError` をスローします。
 
 `setSpacePenalty`、`appendCharacterFilter`、`appendTokenFilter` の引数は、配列の入れ子が 128 段までです。それより深い配列を渡すと `ValueError` をスローします。
 
@@ -475,7 +475,7 @@ foreach ($tokenizer->tokenize('彼は赤い花を見た。') as $token) {
 
 ### `new Lindera\CharacterFilter($kind, $args = null)`
 
-フィルターを名前と引数から作ります。どちらも [`appendCharacterFilter`](#appendcharacterfilterkind-args--null) に渡すものと同じです。文字フィルターに無い名前、そのフィルターが受け取らない引数、128 段より深い配列の入れ子では、`ValueError` をスローします。`$args` に入れられる値は、`null`、`bool`、`int`、有限の `float`、`string` と、それらの配列です。ほかの値があれば `TypeError` をスローします。
+フィルターを名前と引数から作ります。どちらも [`appendCharacterFilter`](#appendcharacterfilterkind-args--null) に渡すものと同じです。文字フィルターに無い名前、そのフィルターが処理できない引数、128 段より深い配列の入れ子では、`ValueError` をスローします。`$args` に入れられる値は、`null`、`bool`、`int`、有限の `float`、`string` と、それらの配列です。ほかの値があれば `TypeError` をスローします。
 
 ### `CharacterFilter::apply($text)`
 

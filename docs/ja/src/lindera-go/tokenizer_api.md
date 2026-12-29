@@ -205,7 +205,7 @@ builder, err := lindera.NewTokenizerBuilderFromConfig(map[string]any{
 | `AppendCharacterFilterInstance(filter *CharacterFilter)` | オブジェクトとして作った[文字フィルタ](#characterfilter)を追加する |
 | `AppendTokenFilterInstance(filter *TokenFilter)` | オブジェクトとして作った[トークンフィルタ](#tokenfilter)を追加する |
 
-`kind` はフィルタの名前で、`args` はその引数です。引数なしは `nil` で、引数があるときは、`encoding/json` が JSON のオブジェクトにする Go の値（マップか、`json` タグ付きの構造体）を渡します。フィルタは、追加した順に実行されます。フィルタが受け付けない名前や引数は、トークナイザーを作るときに報告されます。フィルタの使い方の例は[テキスト処理パイプライン](./text_processing_pipeline.md)に、すべてのフィルタとその引数の一覧は[フィルタ](../lindera-analysis/filters.md)にあります。
+`kind` はフィルタの名前で、`args` はその引数です。引数なしは `nil` で、引数があるときは、`encoding/json` が JSON のオブジェクトにする Go の値（マップか、`json` タグ付きの構造体）を渡します。フィルタは、追加した順に実行されます。フィルタでない名前と、フィルタが処理できない引数は、トークナイザーを作るときに報告されます。フィルタが知らない引数など、一部の誤りは、v7 では警告が出て無視され、v8.0.0 ではエラーになります。[設定の書き間違い](../lindera-analysis/configuration.md#設定の書き間違い)を参照してください。フィルタの使い方の例は[テキスト処理パイプライン](./text_processing_pipeline.md)に、すべてのフィルタとその引数の一覧は[フィルタ](../lindera-analysis/filters.md)にあります。
 
 名前が `Instance` で終わるメソッドは、プログラムが作ったオブジェクトを受け取ります。オブジェクトは、ビルダーやトークナイザーより先に閉じても、ほかのビルダーに渡してもかまいません。オブジェクトがない（`nil`）ときは種類 `KindInvalidArgument` のエラーが、閉じたオブジェクトのときは `ErrClosed` が、ビルダーのエラーになります。
 
@@ -425,7 +425,7 @@ for i, tokens := range batch {
 | `(*CharacterFilter).Apply(text string) (FilteredText, error)` | フィルタをテキストに適用する |
 | `(*CharacterFilter).Close() error` | フィルタを解放する。使用中の呼び出しが終わるのを待つ |
 
-`NewCharacterFilter` は、文字フィルタに無い名前と、フィルタが受け取らない引数で失敗します。`Apply` は、UTF-8 でないテキストでは種類 `KindInvalidArgument` のエラーで、`Close` の後では `ErrClosed` で失敗します。
+`NewCharacterFilter` は、文字フィルタに無い名前と、フィルタが処理できない引数で失敗します。`Apply` は、UTF-8 でないテキストでは種類 `KindInvalidArgument` のエラーで、`Close` の後では `ErrClosed` で失敗します。
 
 フィルタは、作った後に変わりません。1 つのフィルタを、いくつのテキストにも、同時に複数の goroutine からも、複数のビルダーでも使えます。
 
@@ -461,7 +461,7 @@ fmt.Println(filtered.Text, end, filtered.CorrectEndOffset(end))
 | `(*TokenFilter).Apply(tokens []Token, dictionary *Dictionary) ([]Token, error)` | テキストの順に並んだトークンにフィルタを適用し、結果のトークンを返す |
 | `(*TokenFilter).Close() error` | フィルタを解放する。使用中の呼び出しが終わるのを待つ |
 
-`NewTokenFilter` は、トークンフィルタに無い名前と、フィルタが受け取らない引数で失敗します。`japanese_dependency` の `model` のようなファイルを読み込めないときも失敗します。
+`NewTokenFilter` は、トークンフィルタに無い名前と、フィルタが処理できない引数で失敗します。`japanese_dependency` の `model` のようなファイルを読み込めないときも失敗します。
 
 `dictionary` は、トークンの辞書です。フィルタは、詳細情報のフィールドの名前を決めるスキーマと、辞書の名前を読みます。語は引きません。渡したトークンは変わらず、返されるトークンは、渡したトークンと何も共有しません。
 
