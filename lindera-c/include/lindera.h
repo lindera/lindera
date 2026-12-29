@@ -697,7 +697,9 @@ extern "C" {
  * arguments.
  *
  * Fails when the name is not that of a character filter, and when the filter
- * does not take the arguments.
+ * cannot work with the arguments. Some mistakes, such as an argument that the
+ * filter does not know, are ignored with a warning in v7, and will be errors
+ * in v8.0.0.
  *
  * # Safety
  *
@@ -2400,8 +2402,10 @@ const char *lindera_field_type_name(LinderaFieldType field_type);
  * `args_json` (`args_json_len` bytes) its arguments as a JSON object, for
  * example `{"tags":["助動詞"]}`; an empty text is no arguments.
  *
- * Fails when the name is not that of a token filter, when the filter does
- * not take the arguments, and when a file they name cannot be read.
+ * Fails when the name is not that of a token filter, when the filter cannot
+ * work with the arguments, and when a file they name cannot be read. Some
+ * mistakes, such as an argument that the filter does not know, are ignored
+ * with a warning in v7, and will be errors in v8.0.0.
  *
  * # Safety
  *
@@ -2675,8 +2679,10 @@ LinderaStatus lindera_tokenizer_builder_reset_break_characters(struct LinderaTok
  * name of the filter, for example `unicode_normalize`, and `args_json`
  * (`args_json_len` bytes) its arguments as a JSON object, for example
  * `{"kind":"nfkc"}`; an empty text is no arguments. The filters run in the
- * order they were appended. A name or arguments the filter does not accept
- * are reported when the tokenizer is built.
+ * order they were appended. A name that is no filter, and arguments the filter
+ * cannot work with, are reported when the tokenizer is built. Some mistakes,
+ * such as an argument that the filter does not know, are ignored with a
+ * warning in v7, and will be errors in v8.0.0.
  *
  * # Safety
  *
@@ -2711,9 +2717,11 @@ LinderaStatus lindera_tokenizer_builder_append_character_filter_instance(struct 
  * Appends a token filter. `kind` (`kind_len` bytes of UTF-8) is the name of
  * the filter, for example `lowercase`, and `args_json` (`args_json_len`
  * bytes) its arguments as a JSON object, for example `{"min":2}` for
- * `length`; an empty text is no arguments. The filters run in the order
- * they were appended. A name or arguments the filter does not accept are
- * reported when the tokenizer is built.
+ * `length`; an empty text is no arguments. The filters run in the order they
+ * were appended. A name that is no filter, and arguments the filter cannot
+ * work with, are reported when the tokenizer is built. Some mistakes, such as
+ * an argument that the filter does not know, are ignored with a warning in v7,
+ * and will be errors in v8.0.0.
  *
  * # Safety
  *

@@ -40,7 +40,9 @@ print([(token.surface, token.byte_start) for token in tokenizer.tokenize(text)])
 - A **token filter** takes the tokens and the dictionary they are of, and gives new tokens. The tokens it was given stay as they are.
 - A **tokenizer builder** takes both kinds as objects, next to filters given by their names, and a dictionary that is loaded. The tokenizer it builds applies the filters in the order they were appended and corrects the offsets.
 
-A name that is no filter, and arguments the filter does not take, fail when the filter is made. A filter does not change after that: one filter serves any number of texts and builders.
+A name that is no filter, and arguments the filter cannot work with, fail when the filter is made. Some mistakes, such as an argument that the filter does not know, are ignored with a warning in v7, and will be errors in v8.0.0: see [Mistakes in a Configuration](../lindera-analysis/configuration.md#mistakes-in-a-configuration).
+
+A filter does not change after it is made: one filter serves any number of texts and builders.
 
 ## Filters on their own
 

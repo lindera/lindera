@@ -165,7 +165,7 @@ Each of these functions returns a `LinderaStatus` and takes `LinderaError **erro
 | `lindera_tokenizer_builder_append_token_filter` | `kind`, `args_json` | Appends a token filter |
 | `lindera_tokenizer_builder_append_token_filter_instance` | `const LinderaTokenFilter *filter` | Appends a token filter that is already made |
 
-`kind` is the name of a filter, and `args_json` its arguments as a JSON object; an empty text (`NULL, 0`) is no arguments. Text that is not a JSON object is `LINDERA_STATUS_INVALID_ARGUMENT`. The filters run in the order they were appended. A name or arguments a filter does not accept are reported when the tokenizer is built. [Text Processing Pipeline](./text_processing_pipeline.md) shows the filters at work, and all of them are listed with their arguments in [Filters](../lindera-analysis/filters.md).
+`kind` is the name of a filter, and `args_json` its arguments as a JSON object; an empty text (`NULL, 0`) is no arguments. Text that is not a JSON object is `LINDERA_STATUS_INVALID_ARGUMENT`. The filters run in the order they were appended. A name that is no filter, and arguments a filter cannot work with, are reported when the tokenizer is built. Some mistakes, such as an argument that the filter does not know, are ignored with a warning in v7, and will be errors in v8.0.0: see [Mistakes in a Configuration](../lindera-analysis/configuration.md#mistakes-in-a-configuration). [Text Processing Pipeline](./text_processing_pipeline.md) shows the filters at work, and all of them are listed with their arguments in [Filters](../lindera-analysis/filters.md).
 
 The functions that end with `_instance` take an object the program made ([`LinderaDictionary`](#linderadictionary), [`LinderaUserDictionary`](#linderauserdictionary), [`LinderaCharacterFilter`](#linderacharacterfilter), [`LinderaTokenFilter`](#linderatokenfilter)). The builder takes what it needs of it: the program still frees the object, before or after the builder and its tokenizers. A dictionary is not loaded again.
 
@@ -399,7 +399,7 @@ LinderaStatus lindera_character_filter_apply(const LinderaCharacterFilter *filte
 void lindera_character_filter_free(LinderaCharacterFilter *filter);
 ```
 
-`lindera_character_filter_new` makes a filter from its name and its arguments, which are those `lindera_tokenizer_builder_append_character_filter` takes. A name that is no character filter and arguments the filter does not take fail here. `lindera_character_filter_apply` applies the filter to a text and stores a filtered text in `out`.
+`lindera_character_filter_new` makes a filter from its name and its arguments, which are those `lindera_tokenizer_builder_append_character_filter` takes. A name that is no character filter and arguments the filter cannot work with fail here. `lindera_character_filter_apply` applies the filter to a text and stores a filtered text in `out`.
 
 A filter does not change after it is made. One filter can be used for any number of texts, by several threads at the same time, and in several builders.
 
@@ -474,7 +474,7 @@ LinderaStatus lindera_token_filter_apply(const LinderaTokenFilter *filter,
 void lindera_token_filter_free(LinderaTokenFilter *filter);
 ```
 
-`lindera_token_filter_new` makes a filter from its name and its arguments, which are those `lindera_tokenizer_builder_append_token_filter` takes. A name that is no token filter, arguments the filter does not take, and a file that cannot be read, such as the `model` of `japanese_dependency`, fail here.
+`lindera_token_filter_new` makes a filter from its name and its arguments, which are those `lindera_tokenizer_builder_append_token_filter` takes. A name that is no token filter, arguments the filter cannot work with, and a file that cannot be read, such as the `model` of `japanese_dependency`, fail here.
 
 `lindera_token_filter_apply` applies the filter to `tokens_len` tokens, in the order of the text, and stores a result and its tokens as `lindera_tokenizer_tokenize` does. `dictionary` is the dictionary of the tokens: the filter reads its schema, which names the details, and its name, and does not look a word up. The tokens passed in, and what they point to, are read during the call and stay as they are. The new result has copies of all it holds, so it does not need them afterwards.
 

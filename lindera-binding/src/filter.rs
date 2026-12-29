@@ -55,7 +55,9 @@ impl CoreCharacterFilter {
     /// # Returns
     ///
     /// The filter, or an error for a name that is not a character filter and
-    /// for arguments the filter does not take.
+    /// for arguments the filter cannot work with. Some mistakes, such as an
+    /// argument that the filter does not know, are ignored with a warning in
+    /// v7, and will be errors in v8.0.0.
     pub fn new(kind: &str, args: &Value) -> CoreResult<Self> {
         let filter = CharacterFilterLoader::load_from_value(kind, args)?;
         Ok(Self { filter })
@@ -340,7 +342,9 @@ impl CoreTokenFilter {
     /// # Returns
     ///
     /// The filter, or an error for a name that is not a token filter and for
-    /// arguments the filter does not take.
+    /// arguments the filter cannot work with. Some mistakes, such as an
+    /// argument that the filter does not know, are ignored with a warning in
+    /// v7, and will be errors in v8.0.0.
     pub fn new(kind: &str, args: &Value) -> CoreResult<Self> {
         let filter = TokenFilterLoader::load_from_value(kind, args)?;
         Ok(Self { filter })

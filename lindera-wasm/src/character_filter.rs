@@ -93,8 +93,10 @@ impl CharacterFilter {
     ///
     /// # Returns
     ///
-    /// The filter, or an error string for a type that is not a character
-    /// filter and for arguments the filter does not take.
+    /// The filter, or an error string for a type that is not a character filter
+    /// and for arguments the filter cannot work with. Some mistakes, such as an
+    /// argument that the filter does not know, are ignored with a warning in
+    /// v7, and will be errors in v8.0.0.
     #[wasm_bindgen(constructor)]
     pub fn new(
         #[wasm_bindgen(unchecked_param_type = "string")] kind: JsValue,

@@ -42,7 +42,7 @@ lindera_tokenizer_builder_append_token_filter(builder, (const uint8_t *)"lowerca
                                               &error);
 ```
 
-Arguments that are no JSON object fail at once, with `LINDERA_STATUS_INVALID_ARGUMENT`. A name that is no filter, and arguments a filter does not take, fail when `lindera_tokenizer_builder_build` builds the tokenizer.
+Arguments that are no JSON object fail at once, with `LINDERA_STATUS_INVALID_ARGUMENT`. A name that is no filter, and arguments a filter cannot work with, fail when `lindera_tokenizer_builder_build` builds the tokenizer.
 
 A tokenizer made with [`lindera_tokenizer_new`](./tokenizer_api.md#a-tokenizer-from-a-dictionary) has no filters; a builder makes one with filters.
 
@@ -72,7 +72,7 @@ A tokenizer with these filters splits `㍿の本` into `株式会社` and `本`.
 
 The tokenizer applies the filters in the order they were appended, whether they were given by name or as objects, and one builder takes both. One object can go into several builders.
 
-A name that is no filter fails when the object is made, and so do arguments that the filter cannot work with, such as a `kind` that `unicode_normalize` does not have. For a filter given by name, they fail when `lindera_tokenizer_builder_build` builds the tokenizer. An argument that the filter does not know is ignored, with a warning: see [Mistakes in a Configuration](../lindera-analysis/configuration.md#mistakes-in-a-configuration).
+A name that is no filter fails when the object is made, and so do arguments that the filter cannot work with, such as a `kind` that `unicode_normalize` does not have. For a filter given by name, they fail when `lindera_tokenizer_builder_build` builds the tokenizer. Some mistakes, such as an argument that the filter does not know, are ignored with a warning in v7, and will be errors in v8.0.0: see [Mistakes in a Configuration](../lindera-analysis/configuration.md#mistakes-in-a-configuration).
 
 An object can also be applied without a tokenizer. [Filters on Their Own](#filters-on-their-own) has a program that does both, and checks the status of each call.
 
@@ -199,7 +199,7 @@ int main(int argc, char **argv) {
             builder, (const uint8_t *)filter->kind, strlen(filter->kind), (const uint8_t *)filter->args,
             filter->args != NULL ? strlen(filter->args) : 0, &error);
     }
-    /* A name that is no filter, or arguments a filter does not take, fail
+    /* A name that is no filter, or arguments a filter cannot work with, fail
      * here, when the tokenizer is built. */
     if (status == LINDERA_STATUS_OK) {
         status = lindera_tokenizer_builder_build(builder, &tokenizer, &error);
@@ -297,7 +297,7 @@ static LinderaStatus make_filters(const char *dictionary, Filters *filters, Lind
 
     status = lindera_dictionary_load((const uint8_t *)dictionary, strlen(dictionary),
                                      &filters->dictionary, error);
-    /* A name that is no filter, or arguments a filter does not take, fail
+    /* A name that is no filter, or arguments a filter cannot work with, fail
      * here. */
     if (status == LINDERA_STATUS_OK) {
         status = lindera_character_filter_new((const uint8_t *)"unicode_normalize", 17,

@@ -165,7 +165,7 @@ void lindera_tokenizer_builder_free(LinderaTokenizerBuilder *builder);
 | `lindera_tokenizer_builder_append_token_filter` | `kind`、`args_json` | トークンフィルタを追加する |
 | `lindera_tokenizer_builder_append_token_filter_instance` | `const LinderaTokenFilter *filter` | 作成済みのトークンフィルタを追加する |
 
-`kind` はフィルタの名前で、`args_json` はその引数を表す JSON のオブジェクトです。空のテキスト（`NULL, 0`）は、引数なしを表します。JSON のオブジェクトでないテキストは `LINDERA_STATUS_INVALID_ARGUMENT` になります。フィルタは、追加した順に実行されます。フィルタが受け付けない名前や引数は、トークナイザーを作るときに報告されます。フィルタの使い方の例は[テキスト処理パイプライン](./text_processing_pipeline.md)に、すべてのフィルタとその引数の一覧は[フィルタ](../lindera-analysis/filters.md)にあります。
+`kind` はフィルタの名前で、`args_json` はその引数を表す JSON のオブジェクトです。空のテキスト（`NULL, 0`）は、引数なしを表します。JSON のオブジェクトでないテキストは `LINDERA_STATUS_INVALID_ARGUMENT` になります。フィルタは、追加した順に実行されます。フィルタでない名前と、フィルタが処理できない引数は、トークナイザーを作るときに報告されます。フィルタが知らない引数など、一部の誤りは、v7 では警告が出て無視され、v8.0.0 ではエラーになります。[設定の書き間違い](../lindera-analysis/configuration.md#設定の書き間違い)を参照してください。フィルタの使い方の例は[テキスト処理パイプライン](./text_processing_pipeline.md)に、すべてのフィルタとその引数の一覧は[フィルタ](../lindera-analysis/filters.md)にあります。
 
 `_instance` で終わる関数は、プログラムが作ったオブジェクト（[`LinderaDictionary`](#linderadictionary)、[`LinderaUserDictionary`](#linderauserdictionary)、[`LinderaCharacterFilter`](#linderacharacterfilter)、[`LinderaTokenFilter`](#linderatokenfilter)）を受け取ります。ビルダーは、オブジェクトから必要なものを受け取ります。オブジェクトは、ビルダーとトークナイザーの解放の前でも後でも、プログラムが解放します。辞書がもう一度読み込まれることはありません。
 
@@ -399,7 +399,7 @@ LinderaStatus lindera_character_filter_apply(const LinderaCharacterFilter *filte
 void lindera_character_filter_free(LinderaCharacterFilter *filter);
 ```
 
-`lindera_character_filter_new` は、名前と引数からフィルタを作ります。どちらも `lindera_tokenizer_builder_append_character_filter` に渡すものと同じです。文字フィルタに無い名前と、フィルタが受け取らない引数は、ここで失敗します。`lindera_character_filter_apply` は、フィルタをテキストに適用し、結果のテキストのオブジェクトを `out` に書き込みます。
+`lindera_character_filter_new` は、名前と引数からフィルタを作ります。どちらも `lindera_tokenizer_builder_append_character_filter` に渡すものと同じです。文字フィルタに無い名前と、フィルタが処理できない引数は、ここで失敗します。`lindera_character_filter_apply` は、フィルタをテキストに適用し、結果のテキストのオブジェクトを `out` に書き込みます。
 
 フィルタは、作った後に変わりません。1 つのフィルタを、いくつのテキストにも、同時に複数のスレッドからも、複数のビルダーでも使えます。
 
@@ -474,7 +474,7 @@ LinderaStatus lindera_token_filter_apply(const LinderaTokenFilter *filter,
 void lindera_token_filter_free(LinderaTokenFilter *filter);
 ```
 
-`lindera_token_filter_new` は、名前と引数からフィルタを作ります。どちらも `lindera_tokenizer_builder_append_token_filter` に渡すものと同じです。トークンフィルタに無い名前と、フィルタが受け取らない引数は、ここで失敗します。`japanese_dependency` の `model` のようなファイルを読み込めないときも、ここで失敗します。
+`lindera_token_filter_new` は、名前と引数からフィルタを作ります。どちらも `lindera_tokenizer_builder_append_token_filter` に渡すものと同じです。トークンフィルタに無い名前と、フィルタが処理できない引数は、ここで失敗します。`japanese_dependency` の `model` のようなファイルを読み込めないときも、ここで失敗します。
 
 `lindera_token_filter_apply` は、テキストの順に並んだ `tokens_len` 個のトークンにフィルタを適用し、`lindera_tokenizer_tokenize` と同じように、結果とそのトークンを書き込みます。`dictionary` は、トークンの辞書です。フィルタは、詳細情報のフィールドの名前を決めるスキーマと、辞書の名前を読みます。語は引きません。渡したトークンと、それが指すものは、呼び出しの間だけ読まれ、変わりません。新しい結果は、持っているものをすべてコピーとして持つので、呼び出しの後は、渡したトークンを必要としません。
 

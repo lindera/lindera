@@ -46,11 +46,12 @@ impl RbTokenFilter {
     ///
     /// # Returns
     ///
-    /// The filter, a `RuntimeError` for a type that is not a token filter,
-    /// for arguments it does not take and for a file it cannot read, such as
-    /// a dependency model, an `ArgumentError` for a wrong number of
-    /// arguments, or a `TypeError` for a value of `args` that cannot be
-    /// converted.
+    /// The filter, a `RuntimeError` for a type that is not a token filter, for
+    /// arguments it cannot work with and for a file it cannot read, such as a
+    /// dependency model, an `ArgumentError` for a wrong number of arguments, or
+    /// a `TypeError` for a value of `args` that cannot be converted. Some
+    /// mistakes, such as an argument that the filter does not know, are ignored
+    /// with a warning in v7, and will be errors in v8.0.0.
     fn new(ruby: &Ruby, args: &[Value]) -> Result<Self, Error> {
         let args = scan_args::<(String,), (Option<Option<RHash>>,), (), (), (), ()>(args)?;
         let (kind,) = args.required;

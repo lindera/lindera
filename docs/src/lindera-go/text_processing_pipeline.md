@@ -38,7 +38,7 @@ With this filter, `東京は晴れです` gives `東京` / `晴れ`. (`embedded:
 
 A `json.RawMessage` is the JSON text it holds, for arguments a program has as text. A Go string is not: it is encoded as a JSON string, which no filter takes.
 
-The methods return the builder, and the builder keeps the first error, which `Build` returns. Arguments that cannot be encoded, or that are no JSON object, are such an error, of the kind `KindInvalidArgument`. A name that is no filter, and arguments a filter does not take, fail when `Build` builds the tokenizer.
+The methods return the builder, and the builder keeps the first error, which `Build` returns. Arguments that cannot be encoded, or that are no JSON object, are such an error, of the kind `KindInvalidArgument`. A name that is no filter, and arguments a filter cannot work with, fail when `Build` builds the tokenizer.
 
 A tokenizer made with [`NewTokenizer`](./tokenizer_api.md#a-tokenizer-from-a-dictionary) has no filters; a builder makes one with filters.
 
@@ -85,7 +85,7 @@ Expected output:
 
 The tokenizer applies the filters in the order they were appended, whether they were given by name or as objects, and one builder takes both. One object can go into several builders.
 
-A name that is no filter fails when the object is made, and so do arguments that the filter cannot work with, such as a `kind` that `unicode_normalize` does not have. For a filter given by name, they fail when `Build` builds the tokenizer. An argument that the filter does not know is ignored, with a warning: see [Mistakes in a Configuration](../lindera-analysis/configuration.md#mistakes-in-a-configuration).
+A name that is no filter fails when the object is made, and so do arguments that the filter cannot work with, such as a `kind` that `unicode_normalize` does not have. For a filter given by name, they fail when `Build` builds the tokenizer. Some mistakes, such as an argument that the filter does not know, are ignored with a warning in v7, and will be errors in v8.0.0: see [Mistakes in a Configuration](../lindera-analysis/configuration.md#mistakes-in-a-configuration).
 
 An object can also be applied without a tokenizer: see [Filters on Their Own](#filters-on-their-own).
 
@@ -205,7 +205,7 @@ if err != nil {
 defer stopTags.Close()
 ```
 
-A name that is no filter, and arguments the filter does not take, fail here, and not when a tokenizer is built.
+A name that is no filter, and arguments the filter cannot work with, fail here, and not when a tokenizer is built.
 
 ```go
 // The character filter runs on the text, a tokenizer without filters

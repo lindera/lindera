@@ -179,7 +179,7 @@ builder.append_token_filter("lowercase", {})
 builder.append_token_filter(TokenFilter("lowercase"))
 ```
 
-フィルターは、どちらの形で渡しても、追加した順に実行されます。名前で渡したフィルターは `build()` が作るので、名前や引数の誤りは `build()` のエラーになります。オブジェクトでは、オブジェクトを作るときのエラーになります。オブジェクトと一緒に `args` を渡すと `TypeError` が送出されます。
+フィルターは、どちらの形で渡しても、追加した順に実行されます。名前で渡したフィルターは `build()` が作るので、フィルターに無い名前と、フィルターが処理できない引数は、`build()` のエラーになります。オブジェクトでは、オブジェクトを作るときのエラーになります。フィルターが知らない引数など、一部の誤りは、v7 では警告が出て無視され、v8.0.0 ではエラーになります。[設定の書き間違い](../lindera-analysis/configuration.md#設定の書き間違い)を参照してください。オブジェクトと一緒に `args` を渡すと `TypeError` が送出されます。
 
 `set_space_penalty`、`append_character_filter`、`append_token_filter` の引数は、list と dict の入れ子が 128 段までです。それより深い値や、自分自身を含む値を渡すと `ValueError` が送出されます。
 
@@ -579,7 +579,7 @@ for token in tokenizer.tokenize("彼は赤い花を見た。"):
 
 ### `CharacterFilter(kind, args=None)`
 
-フィルターを名前と引数から作ります。どちらも [`append_character_filter`](#append_character_filterkind-argsnone) に渡すものと同じです。文字フィルターに無い名前や、そのフィルターが受け取らない引数では、`ValueError` が送出されます。`args` に、タプルのように JSON に対応しない値があれば `TypeError`、符号付き 64 ビット整数に収まらない整数があれば `OverflowError` になります。
+フィルターを名前と引数から作ります。どちらも [`append_character_filter`](#append_character_filterkind-argsnone) に渡すものと同じです。文字フィルターに無い名前や、そのフィルターが処理できない引数では、`ValueError` が送出されます。`args` に、タプルのように JSON に対応しない値があれば `TypeError`、符号付き 64 ビット整数に収まらない整数があれば `OverflowError` になります。
 
 ### `apply(text)`
 

@@ -50,11 +50,14 @@ public final class CharacterFilter implements AutoCloseable {
   /**
    * Makes a character filter, with its arguments as JSON.
    *
+   * <p>Some mistakes, such as an argument that the filter does not know, are ignored with a warning
+   * in v7, and will be errors in v8.0.0.
+   *
    * @param kind the kind of the filter, such as {@code unicode_normalize}
    * @param argsJson its arguments, as a JSON object, such as {@code {"kind": "nfkc"}}
    * @return the filter
-   * @throws LinderaException the kind is not that of a character filter, or the filter does not
-   *     take the arguments
+   * @throws LinderaException the kind is not that of a character filter, or the filter cannot work
+   *     with the arguments
    */
   public static CharacterFilter create(String kind, String argsJson) {
     return create(kind, Utf8.encode(Objects.requireNonNull(argsJson, "argsJson"), "argsJson"));
@@ -63,13 +66,16 @@ public final class CharacterFilter implements AutoCloseable {
   /**
    * Makes a character filter, with its arguments as values.
    *
+   * <p>Some mistakes, such as an argument that the filter does not know, are ignored with a warning
+   * in v7, and will be errors in v8.0.0.
+   *
    * @param kind the kind of the filter, such as {@code unicode_normalize}
    * @param args its arguments, by their names: strings, numbers, booleans, null, and collections,
    *     arrays and maps of these
    * @return the filter
    * @throws IllegalArgumentException an argument has no JSON
-   * @throws LinderaException the kind is not that of a character filter, or the filter does not
-   *     take the arguments
+   * @throws LinderaException the kind is not that of a character filter, or the filter cannot work
+   *     with the arguments
    */
   public static CharacterFilter create(String kind, Map<String, ?> args) {
     return create(kind, JsonWriter.object(args, "args"));

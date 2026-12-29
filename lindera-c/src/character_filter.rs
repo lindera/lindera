@@ -160,7 +160,9 @@ pub(crate) unsafe fn character_filter_ref<'a>(
 /// arguments.
 ///
 /// Fails when the name is not that of a character filter, and when the filter
-/// does not take the arguments.
+/// cannot work with the arguments. Some mistakes, such as an argument that the
+/// filter does not know, are ignored with a warning in v7, and will be errors
+/// in v8.0.0.
 ///
 /// # Safety
 ///

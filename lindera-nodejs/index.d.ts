@@ -29,7 +29,9 @@ export declare class CharacterFilter {
    * # Returns
    *
    * The filter. Throws for a type that is not a character filter and for
-   * arguments it does not take.
+   * arguments it cannot work with. Some mistakes, such as an argument that
+   * the filter does not know, are ignored with a warning in v7, and will be
+   * errors in v8.0.0.
    */
   constructor(kind: string, args?: any | undefined | null)
   /**
@@ -358,9 +360,10 @@ export declare class TokenFilter {
    *
    * # Returns
    *
-   * The filter. Throws for a type that is not a token filter, for
-   * arguments it does not take, and for a file it cannot read, such as a
-   * dependency model.
+   * The filter. Throws for a type that is not a token filter, for arguments
+   * it cannot work with, and for a file it cannot read, such as a dependency
+   * model. Some mistakes, such as an argument that the filter does not know,
+   * are ignored with a warning in v7, and will be errors in v8.0.0.
    */
   constructor(kind: string, args?: any | undefined | null)
   /**

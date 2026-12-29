@@ -311,7 +311,7 @@ impl TokenFilterLoader {
     ///
     /// - If the CLI flag cannot be parsed, an error is returned: a flag is `<name>`, for a filter
     ///   with no arguments, or `<name>:<JSON of the arguments>`.
-    /// - If the filter kind or its configuration is invalid, an error is returned during the filter loading process.
+    /// - If the filter kind is not supported, or the filter cannot work with its configuration, an error is returned during the filter loading process. Some mistakes, such as an argument that the filter does not know, are ignored with a warning in v7, and will be errors in v8.0.0.
     ///
     /// # Details
     ///

@@ -49,11 +49,14 @@ public final class TokenFilter implements AutoCloseable {
   /**
    * Makes a token filter, with its arguments as JSON.
    *
+   * <p>Some mistakes, such as an argument that the filter does not know, are ignored with a warning
+   * in v7, and will be errors in v8.0.0.
+   *
    * @param kind the kind of the filter, such as {@code japanese_stop_tags}
    * @param argsJson its arguments, as a JSON object, such as {@code {"tags": ["助詞,係助詞"]}}
    * @return the filter
-   * @throws LinderaException the kind is not that of a token filter, the filter does not take the
-   *     arguments, or a file they name cannot be read
+   * @throws LinderaException the kind is not that of a token filter, the filter cannot work with
+   *     the arguments, or a file they name cannot be read
    */
   public static TokenFilter create(String kind, String argsJson) {
     return create(kind, Utf8.encode(Objects.requireNonNull(argsJson, "argsJson"), "argsJson"));
@@ -62,13 +65,16 @@ public final class TokenFilter implements AutoCloseable {
   /**
    * Makes a token filter, with its arguments as values.
    *
+   * <p>Some mistakes, such as an argument that the filter does not know, are ignored with a warning
+   * in v7, and will be errors in v8.0.0.
+   *
    * @param kind the kind of the filter, such as {@code japanese_stop_tags}
    * @param args its arguments, by their names: strings, numbers, booleans, null, and collections,
    *     arrays and maps of these
    * @return the filter
    * @throws IllegalArgumentException an argument has no JSON
-   * @throws LinderaException the kind is not that of a token filter, the filter does not take the
-   *     arguments, or a file they name cannot be read
+   * @throws LinderaException the kind is not that of a token filter, the filter cannot work with
+   *     the arguments, or a file they name cannot be read
    */
   public static TokenFilter create(String kind, Map<String, ?> args) {
     return create(kind, JsonWriter.object(args, "args"));

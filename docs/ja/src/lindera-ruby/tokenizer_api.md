@@ -175,7 +175,7 @@ builder.append_token_filter('lowercase')
 builder.append_token_filter(Lindera::TokenFilter.new('lowercase'))
 ```
 
-フィルターは、どちらの形で渡しても、追加した順に実行されます。名前で渡したフィルターは `build` が作るので、名前や引数の誤りは `build` のエラーになります。オブジェクトでは、オブジェクトを作るときのエラーになります。オブジェクトと一緒に `args` を渡すと `ArgumentError` が発生します。
+フィルターは、どちらの形で渡しても、追加した順に実行されます。名前で渡したフィルターは `build` が作るので、フィルターに無い名前と、フィルターが処理できない引数は、`build` のエラーになります。オブジェクトでは、オブジェクトを作るときのエラーになります。フィルターが知らない引数など、一部の誤りは、v7 では警告が出て無視され、v8.0.0 ではエラーになります。[設定の書き間違い](../lindera-analysis/configuration.md#設定の書き間違い)を参照してください。オブジェクトと一緒に `args` を渡すと `ArgumentError` が発生します。
 
 `set_space_penalty`、`append_character_filter`、`append_token_filter` の引数は、配列と hash の入れ子が 128 段までです。それより深い値や、自分自身を含む値を渡すと `ArgumentError` が発生します。
 
@@ -564,7 +564,7 @@ end
 
 ### `Lindera::CharacterFilter.new(kind, args = nil)`
 
-フィルターを名前と引数から作ります。どちらも [`append_character_filter`](#append_character_filterkind-args--nil) に渡すものと同じです。文字フィルターに無い名前や、そのフィルターが受け取らない引数では、`RuntimeError` が発生します。`args` に、Symbol のように変換できない値があれば `TypeError` になります。
+フィルターを名前と引数から作ります。どちらも [`append_character_filter`](#append_character_filterkind-args--nil) に渡すものと同じです。文字フィルターに無い名前や、そのフィルターが処理できない引数では、`RuntimeError` が発生します。`args` に、Symbol のように変換できない値があれば `TypeError` になります。
 
 ### `apply(text)`
 

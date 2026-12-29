@@ -30,7 +30,7 @@ static LinderaStatus make_filters(const char *dictionary, Filters *filters, Lind
 
     status = lindera_dictionary_load((const uint8_t *)dictionary, strlen(dictionary),
                                      &filters->dictionary, error);
-    /* A name that is no filter, or arguments a filter does not take, fail
+    /* A name that is no filter, or arguments a filter cannot work with, fail
      * here. */
     if (status == LINDERA_STATUS_OK) {
         status = lindera_character_filter_new((const uint8_t *)"unicode_normalize", 17,

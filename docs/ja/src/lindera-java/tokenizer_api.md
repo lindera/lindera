@@ -145,7 +145,7 @@ try (Dictionary dictionary = Dictionary.load("/path/to/lindera-ipadic");
 | `FilteredText apply(String text)` | フィルターをテキストに適用する |
 | `void close()` | フィルターを解放する |
 
-文字フィルターでない名前と、フィルターが受け付けない引数は、フィルターを作るときに `LinderaException` になります。
+文字フィルターでない名前と、フィルターが処理できない引数は、フィルターを作るときに `LinderaException` になります。フィルターが知らない引数など、一部の誤りは、v7 では警告が出て無視され、v8.0.0 ではエラーになります。[設定の書き間違い](../lindera-analysis/configuration.md#設定の書き間違い)を参照してください。
 
 フィルターは、作った後に変わりません。1 つのフィルターを、いくつのテキストにも、同時に複数のスレッドからも、複数のビルダーでも使えます。
 
@@ -178,7 +178,7 @@ System.out.println(filtered.text() + " " + end + " " + filtered.correctEndOffset
 | `List<Token> apply(List<Token> tokens, Dictionary dictionary)` | テキストの順に並んだトークンにフィルターを適用し、結果のトークンを返す |
 | `void close()` | フィルターを解放する |
 
-トークンフィルターでない名前と、フィルターが受け付けない引数は、フィルターを作るときに `LinderaException` になります。`japanese_dependency` の `model` のようなファイルを読み込めないときも同じです。
+トークンフィルターでない名前と、フィルターが処理できない引数は、フィルターを作るときに `LinderaException` になります。`japanese_dependency` の `model` のようなファイルを読み込めないときも同じです。
 
 `dictionary` は、トークンの辞書です。フィルターは、詳細の欄の名前を決めるスキーマと、辞書の名前を読みます。語は引きません。渡したトークンは変わらず、返されるトークンは、渡したトークンと何も共有しません。
 

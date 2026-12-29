@@ -293,9 +293,11 @@ func (b *TokenizerBuilder) ResetBreakCharacters() *TokenizerBuilder {
 // filter, for example "unicode_normalize", and args its arguments: nil for
 // none, or a value that encoding/json encodes as a JSON object, such as a
 // map[string]any or a struct with json tags (a json.RawMessage is the JSON
-// text it holds). The filters run in the order they were appended. A name or
-// arguments the filter does not accept are reported when the tokenizer is
-// built.
+// text it holds). The filters run in the order they were appended. A name that
+// is no filter, and arguments the filter cannot work with, are reported when
+// the tokenizer is built. Some mistakes, such as an argument that the filter
+// does not know, are ignored with a warning in v7, and will be errors in
+// v8.0.0.
 func (b *TokenizerBuilder) AppendCharacterFilter(kind string, args any) *TokenizerBuilder {
 	encoded, err := filterArgs(args)
 	if err != nil {
@@ -314,8 +316,10 @@ func (b *TokenizerBuilder) AppendCharacterFilter(kind string, args any) *Tokeniz
 // for example "lowercase", and args its arguments, as those of
 // AppendCharacterFilter: nil for none, or a value that encoding/json encodes
 // as a JSON object. The filters run in the order they were appended. A name
-// or arguments the filter does not accept are reported when the tokenizer is
-// built.
+// that is no filter, and arguments the filter cannot work with, are reported
+// when the tokenizer is built. Some mistakes, such as an argument that the
+// filter does not know, are ignored with a warning in v7, and will be errors in
+// v8.0.0.
 func (b *TokenizerBuilder) AppendTokenFilter(kind string, args any) *TokenizerBuilder {
 	encoded, err := filterArgs(args)
 	if err != nil {

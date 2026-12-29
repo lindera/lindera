@@ -176,7 +176,7 @@ builder.append_token_filter('lowercase')
 builder.append_token_filter(Lindera::TokenFilter.new('lowercase'))
 ```
 
-The filters run in the order they were appended, whichever way each was given. A filter given by its name is made by `build`, which raises the error of a wrong name or wrong arguments; an object raised it when it was made. `args` next to an object raises `ArgumentError`.
+The filters run in the order they were appended, whichever way each was given. A filter given by its name is made by `build`, which raises the error of a name that is no filter or of arguments the filter cannot work with; an object raised it when it was made. Some mistakes, such as an argument that the filter does not know, are ignored with a warning in v7, and will be errors in v8.0.0: see [Mistakes in a Configuration](../lindera-analysis/configuration.md#mistakes-in-a-configuration). `args` next to an object raises `ArgumentError`.
 
 The arguments of `set_space_penalty`, `append_character_filter` and `append_token_filter` may nest arrays and hashes at most 128 levels deep. A deeper value, or one that contains itself, raises `ArgumentError`.
 
@@ -565,7 +565,7 @@ A filter does not change after it is made. One filter can be used for any number
 
 ### `Lindera::CharacterFilter.new(kind, args = nil)`
 
-Makes a filter from its name and its arguments, which are the ones [`append_character_filter`](#append_character_filterkind-args--nil) takes. A name that is not a character filter and arguments the filter does not take raise `RuntimeError`. A value in `args` that cannot be converted, such as a Symbol, raises `TypeError`.
+Makes a filter from its name and its arguments, which are the ones [`append_character_filter`](#append_character_filterkind-args--nil) takes. A name that is not a character filter and arguments the filter cannot work with raise `RuntimeError`. A value in `args` that cannot be converted, such as a Symbol, raises `TypeError`.
 
 ### `apply(text)`
 

@@ -224,7 +224,7 @@ A character filter on its own. See [Filters on Their Own](./text_processing_pipe
 | `Apply(string text)` | Applies the filter to a text, and returns a `FilteredText` |
 | `Dispose()` | Frees the filter |
 
-A name that is no character filter, and arguments the filter does not take, are a `LinderaException` when the filter is made.
+A name that is no character filter, and arguments the filter cannot work with, are a `LinderaException` when the filter is made. Some mistakes, such as an argument that the filter does not know, are ignored with a warning in v7, and will be errors in v8.0.0: see [Mistakes in a Configuration](../lindera-analysis/configuration.md#mistakes-in-a-configuration).
 
 A filter does not change after it is made. One filter can be used for any number of texts, by several threads at the same time, and in several builders.
 
@@ -257,7 +257,7 @@ A token filter on its own. Like a `CharacterFilter`, it does not change after it
 | `Apply(IReadOnlyList<Token> tokens, Dictionary dictionary)` | Applies the filter to tokens, in the order of the text, and returns the filtered tokens |
 | `Dispose()` | Frees the filter |
 
-A name that is no token filter, arguments the filter does not take, and a file that cannot be read, such as the `model` of `japanese_dependency`, are a `LinderaException` when the filter is made.
+A name that is no token filter, arguments the filter cannot work with, and a file that cannot be read, such as the `model` of `japanese_dependency`, are a `LinderaException` when the filter is made.
 
 `dictionary` is the dictionary of the tokens: the filter reads its schema, which names the details, and its name, and does not look a word up. The tokens passed in stay as they are, and the ones returned share nothing with them.
 

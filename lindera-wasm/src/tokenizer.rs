@@ -388,7 +388,9 @@ impl TokenizerBuilder {
     /// chaining, or an error for another `kind`, for `args` next to a
     /// `CharacterFilter`, and for `args` that have no JSON form or nest too
     /// deeply. `build()` reports a type that does not exist and arguments the
-    /// filter does not take.
+    /// filter cannot work with. Some mistakes, such as an argument that the
+    /// filter does not know, are ignored with a warning in v7, and will be
+    /// errors in v8.0.0.
     #[wasm_bindgen(js_name = "appendCharacterFilter")]
     pub fn js_append_character_filter(
         &self,

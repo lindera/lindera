@@ -47,7 +47,7 @@ using TokenizerBuilder builder = new TokenizerBuilder()
 
 A value is a string, a number, a boolean, null, or a list or a dictionary of these; a `JsonElement` and a `JsonNode` of `System.Text.Json` are values too. The package writes them as JSON without reflection, so this works in a program that is trimmed or compiled with Native AOT. A value of another type, such as an object of a class of the program, is an `ArgumentException`: make it JSON with `System.Text.Json`, and pass the text.
 
-JSON that is not valid is a `LinderaException` of the kind `InvalidArgument`, at once. A name that is no filter, and arguments a filter does not take, fail when `Build` builds the tokenizer.
+JSON that is not valid is a `LinderaException` of the kind `InvalidArgument`, at once. A name that is no filter, and arguments a filter cannot work with, fail when `Build` builds the tokenizer.
 
 A tokenizer made with [`Tokenizer.Create`](./tokenizer_api.md#a-tokenizer-from-a-dictionary) has no filters; a builder makes one with filters.
 
@@ -75,7 +75,7 @@ Expected output:
 
 The tokenizer applies the filters in the order they were appended, whether they were given by name or as objects, and one builder takes both. One object can go into several builders.
 
-A name that is no filter fails when the object is made, and so do arguments that the filter cannot work with, such as a `kind` that `unicode_normalize` does not have. For a filter given by name, they fail when `Build` builds the tokenizer. An argument that the filter does not know is ignored, with a warning: see [Mistakes in a Configuration](../lindera-analysis/configuration.md#mistakes-in-a-configuration).
+A name that is no filter fails when the object is made, and so do arguments that the filter cannot work with, such as a `kind` that `unicode_normalize` does not have. For a filter given by name, they fail when `Build` builds the tokenizer. Some mistakes, such as an argument that the filter does not know, are ignored with a warning in v7, and will be errors in v8.0.0: see [Mistakes in a Configuration](../lindera-analysis/configuration.md#mistakes-in-a-configuration).
 
 An object can also be applied without a tokenizer: see [Filters on Their Own](#filters-on-their-own).
 
@@ -175,7 +175,7 @@ using var stopTags = new TokenFilter("japanese_stop_tags", new Dictionary<string
 });
 ```
 
-A name that is no filter, and arguments the filter does not take, fail here, and not when a tokenizer is built.
+A name that is no filter, and arguments the filter cannot work with, fail here, and not when a tokenizer is built.
 
 ```csharp
 // The character filter runs on the text, a tokenizer without

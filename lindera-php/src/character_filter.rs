@@ -43,9 +43,11 @@ impl PhpCharacterFilter {
     ///
     /// # Returns
     ///
-    /// The filter, a `ValueError` for a type that is not a character filter
-    /// and for arguments it does not take, or a `TypeError` for an object or
-    /// a non-finite float in `args`.
+    /// The filter, a `ValueError` for a type that is not a character filter and
+    /// for arguments it cannot work with, or a `TypeError` for an object or a
+    /// non-finite float in `args`. Some mistakes, such as an argument that the
+    /// filter does not know, are ignored with a warning in v7, and will be
+    /// errors in v8.0.0.
     pub fn __construct(kind: String, args: Option<&ZendHashTable>) -> PhpResult<Self> {
         let inner =
             CoreCharacterFilter::new(&kind, &filter_args(args)?).map_err(lindera_value_err)?;

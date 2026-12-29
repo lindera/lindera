@@ -205,7 +205,7 @@ Each of these methods returns the builder, so that the calls can be chained. Non
 | `AppendCharacterFilterInstance(filter *CharacterFilter)` | Appends a [character filter](#characterfilter) that was made as an object |
 | `AppendTokenFilterInstance(filter *TokenFilter)` | Appends a [token filter](#tokenfilter) that was made as an object |
 
-`kind` is the name of a filter, and `args` its arguments: `nil` for none, or a Go value that `encoding/json` encodes as a JSON object (a map, or a struct with `json` tags). The filters run in the order they were appended. A name or arguments a filter does not accept are reported when the tokenizer is built. [Text Processing Pipeline](./text_processing_pipeline.md) shows the filters at work, and all of them are listed with their arguments in [Filters](../lindera-analysis/filters.md).
+`kind` is the name of a filter, and `args` its arguments: `nil` for none, or a Go value that `encoding/json` encodes as a JSON object (a map, or a struct with `json` tags). The filters run in the order they were appended. A name that is no filter, and arguments a filter cannot work with, are reported when the tokenizer is built. Some mistakes, such as an argument that the filter does not know, are ignored with a warning in v7, and will be errors in v8.0.0: see [Mistakes in a Configuration](../lindera-analysis/configuration.md#mistakes-in-a-configuration). [Text Processing Pipeline](./text_processing_pipeline.md) shows the filters at work, and all of them are listed with their arguments in [Filters](../lindera-analysis/filters.md).
 
 The methods whose names end in `Instance` take an object the program made. The program can close it before the builder and its tokenizers, and pass it to other builders. For no object (`nil`) the error of the builder is of the kind `KindInvalidArgument`, and for a closed one it is `ErrClosed`.
 
@@ -425,7 +425,7 @@ A character filter on its own. See [Filters on Their Own](./text_processing_pipe
 | `(*CharacterFilter).Apply(text string) (FilteredText, error)` | Applies the filter to a text |
 | `(*CharacterFilter).Close() error` | Frees the filter. It waits for the calls that are using it |
 
-`NewCharacterFilter` fails for a name that is no character filter and for arguments the filter does not take. `Apply` fails with an error of the kind `KindInvalidArgument` for a text that is not UTF-8, and with `ErrClosed` after `Close`.
+`NewCharacterFilter` fails for a name that is no character filter and for arguments the filter cannot work with. `Apply` fails with an error of the kind `KindInvalidArgument` for a text that is not UTF-8, and with `ErrClosed` after `Close`.
 
 A filter does not change after it is made. One filter can be used for any number of texts, by several goroutines at the same time, and in several builders.
 
@@ -461,7 +461,7 @@ A token filter on its own. Like a `CharacterFilter`, it does not change after it
 | `(*TokenFilter).Apply(tokens []Token, dictionary *Dictionary) ([]Token, error)` | Applies the filter to tokens, in the order of the text, and returns the filtered tokens |
 | `(*TokenFilter).Close() error` | Frees the filter. It waits for the calls that are using it |
 
-`NewTokenFilter` fails for a name that is no token filter, for arguments the filter does not take, and for a file that cannot be read, such as the `model` of `japanese_dependency`.
+`NewTokenFilter` fails for a name that is no token filter, for arguments the filter cannot work with, and for a file that cannot be read, such as the `model` of `japanese_dependency`.
 
 `dictionary` is the dictionary of the tokens: the filter reads its schema, which names the details, and its name, and does not look a word up. The tokens passed in stay as they are, and the ones returned share nothing with them.
 

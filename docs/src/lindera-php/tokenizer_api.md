@@ -202,7 +202,7 @@ $builder->appendTokenFilter('lowercase');
 $builder->appendTokenFilter(new Lindera\TokenFilter('lowercase'));
 ```
 
-The filters run in the order they were appended, whichever way each was given. A filter given by its name is made by `build()`, which throws the error of a wrong name or wrong arguments; an object threw it when it was made. `$args` next to an object throws a `ValueError`.
+The filters run in the order they were appended, whichever way each was given. A filter given by its name is made by `build()`, which throws the error of a name that is no filter or of arguments the filter cannot work with; an object threw it when it was made. Some mistakes, such as an argument that the filter does not know, are ignored with a warning in v7, and will be errors in v8.0.0: see [Mistakes in a Configuration](../lindera-analysis/configuration.md#mistakes-in-a-configuration). `$args` next to an object throws a `ValueError`.
 
 The arguments of `setSpacePenalty`, `appendCharacterFilter` and `appendTokenFilter` may nest arrays at most 128 levels deep. A deeper array throws a `ValueError`.
 
@@ -502,7 +502,7 @@ A filter does not change after it is made. One filter can be used for any number
 
 ### `new Lindera\CharacterFilter($kind, $args = null)`
 
-Makes a filter from its name and its arguments, which are the ones [`appendCharacterFilter`](#appendcharacterfilterkind-args--null) takes. A name that is not a character filter and arguments the filter does not take throw a `ValueError`, and so do arrays nested more than 128 levels deep. A value in `$args` that is not `null`, a `bool`, an `int`, a finite `float`, a `string` or an array of these throws a `TypeError`.
+Makes a filter from its name and its arguments, which are the ones [`appendCharacterFilter`](#appendcharacterfilterkind-args--null) takes. A name that is not a character filter and arguments the filter cannot work with throw a `ValueError`, and so do arrays nested more than 128 levels deep. A value in `$args` that is not `null`, a `bool`, an `int`, a finite `float`, a `string` or an array of these throws a `TypeError`.
 
 ### `CharacterFilter::apply($text)`
 

@@ -47,7 +47,7 @@ using TokenizerBuilder builder = new TokenizerBuilder()
 
 値にできるのは、文字列、数、真偽値、null と、これらのリストか辞書です。`System.Text.Json` の `JsonElement` と `JsonNode` も渡せます。パッケージはこれらを反射なしで JSON にするので、トリミングや Native AOT でビルドするプログラムでも使えます。プログラムのクラスのオブジェクトなど、ほかの型の値は `ArgumentException` になります。その場合は、`System.Text.Json` で JSON にした文字列を渡してください。
 
-正しくない JSON は、その場で種類 `InvalidArgument` の `LinderaException` になります。フィルタではない名前や、フィルタが受けない引数は、`Build` がトークナイザーを作るときに失敗します。
+正しくない JSON は、その場で種類 `InvalidArgument` の `LinderaException` になります。フィルタではない名前や、フィルタが処理できない引数は、`Build` がトークナイザーを作るときに失敗します。
 
 [`Tokenizer.Create`](./tokenizer_api.md#辞書からのトークナイザー) で作ったトークナイザーはフィルタを持ちません。フィルタ付きのトークナイザーはビルダーで作ります。
 
@@ -75,7 +75,7 @@ Console.WriteLine(string.Join(" / ", tokenizer.Tokenize("㍿の本").Select(t =>
 
 トークナイザーは、名前で指定したフィルタも、オブジェクトで渡したフィルタも、追加した順に適用します。1 つのビルダーで両方を使えます。1 つのオブジェクトを、複数のビルダーに渡すこともできます。
 
-フィルタでない名前と、フィルタが処理できない引数（`unicode_normalize` に無い `kind` など）は、オブジェクトを作るときに失敗します。名前で指定したフィルタでは、`Build` がトークナイザーを作るときに失敗します。フィルタが知らない引数は、警告が出て、無視されます。[設定の書き間違い](../lindera-analysis/configuration.md#設定の書き間違い)を参照してください。
+フィルタでない名前と、フィルタが処理できない引数（`unicode_normalize` に無い `kind` など）は、オブジェクトを作るときに失敗します。名前で指定したフィルタでは、`Build` がトークナイザーを作るときに失敗します。フィルタが知らない引数など、一部の誤りは、v7 では警告が出て無視され、v8.0.0 ではエラーになります。[設定の書き間違い](../lindera-analysis/configuration.md#設定の書き間違い)を参照してください。
 
 オブジェクトは、トークナイザーなしで適用することもできます。[フィルタを単独で使う](#フィルタを単独で使う)を参照してください。
 
@@ -174,7 +174,7 @@ using var stopTags = new TokenFilter("japanese_stop_tags", new Dictionary<string
 });
 ```
 
-フィルタに無い名前と、フィルタが受け取らない引数は、トークナイザーを作るときではなく、ここで失敗します。
+フィルタに無い名前と、フィルタが処理できない引数は、トークナイザーを作るときではなく、ここで失敗します。
 
 ```csharp
 // The character filter runs on the text, a tokenizer without

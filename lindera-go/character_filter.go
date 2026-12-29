@@ -33,8 +33,10 @@ type CharacterFilter struct {
 // of [TokenizerBuilder.AppendCharacterFilter]: nil for none, or a value that
 // encoding/json encodes as a JSON object.
 //
-// It fails when the name is not that of a character filter, and when the
-// filter does not take the arguments.
+// It fails when the name is not that of a character filter, and when the filter
+// cannot work with the arguments. Some mistakes, such as an argument that the
+// filter does not know, are ignored with a warning in v7, and will be errors in
+// v8.0.0.
 func NewCharacterFilter(kind string, args any) (*CharacterFilter, error) {
 	if err := checkLibrary(); err != nil {
 		return nil, err
