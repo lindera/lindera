@@ -39,7 +39,54 @@ tokenizer, err := lindera.NewTokenizerBuilder().
 
 メソッドはビルダーを返します。ビルダーは最初のエラーを保持し、`Build` がそのエラーを返します。JSON にできない引数と、JSON のオブジェクトでない引数は、そのようなエラーになり、種類は `KindInvalidArgument` です。フィルタでない名前と、フィルタが受け取らない引数は、`Build` がトークナイザーを作るときに失敗します。
 
-[`NewTokenizer`](./tokenizer_api.md#辞書からのトークナイザー) で作ったトークナイザーにはフィルタがありません。フィルタ付きのトークナイザーは、ビルダーで作ります。フィルタをオブジェクトとして作り、トークナイザーなしで適用することもできます（[フィルタを単独で使う](#フィルタを単独で使う)）。
+[`NewTokenizer`](./tokenizer_api.md#辞書からのトークナイザー) で作ったトークナイザーにはフィルタがありません。フィルタ付きのトークナイザーは、ビルダーで作ります。
+
+## フィルタをオブジェクトで渡す
+
+フィルタのオブジェクト（`CharacterFilter` と `TokenFilter`）を先に作り、ビルダーに渡すこともできます。オブジェクトを渡すメソッドは、名前が別です。`AppendCharacterFilterInstance` と `AppendTokenFilterInstance` を使います：
+
+```go
+normalize, err := lindera.NewCharacterFilter("unicode_normalize", map[string]any{"kind": "nfkc"})
+if err != nil {
+	log.Fatal(err)
+}
+defer normalize.Close()
+stopTags, err := lindera.NewTokenFilter("japanese_stop_tags", map[string]any{"tags": []string{"助詞,連体化"}})
+if err != nil {
+	log.Fatal(err)
+}
+defer stopTags.Close()
+
+tokenizer, err := lindera.NewTokenizerBuilder().
+	SetDictionary("embedded://ipadic").
+	AppendCharacterFilterInstance(normalize).
+	AppendTokenFilterInstance(stopTags).
+	Build()
+if err != nil {
+	log.Fatal(err)
+}
+defer tokenizer.Close()
+tokens, err := tokenizer.Tokenize("㍿の本")
+if err != nil {
+	log.Fatal(err)
+}
+for _, token := range tokens {
+	fmt.Println(token.Surface)
+}
+```
+
+期待される出力：
+
+```text
+株式会社
+本
+```
+
+トークナイザーは、名前で指定したフィルタも、オブジェクトで渡したフィルタも、追加した順に適用します。1 つのビルダーで両方を使えます。1 つのオブジェクトを、複数のビルダーに渡すこともできます。
+
+フィルタでない名前と、フィルタが処理できない引数（`unicode_normalize` に無い `kind` など）は、オブジェクトを作るときに失敗します。名前で指定したフィルタでは、`Build` がトークナイザーを作るときに失敗します。フィルタが知らない引数は、警告が出て、無視されます。[設定の書き間違い](../lindera-analysis/configuration.md#設定の書き間違い)を参照してください。
+
+オブジェクトは、トークナイザーなしで適用することもできます。[フィルタを単独で使う](#フィルタを単独で使う)を参照してください。
 
 ## 文字フィルタ
 
@@ -199,39 +246,7 @@ for _, token := range tokens {
 
 `TokenFilter.Apply` には、トークンの辞書を渡します。フィルタが、詳細情報のフィールドの名前を決めるスキーマを読むためです。`Apply` は新しいトークンを返し、渡したトークンは変わりません。
 
-同じオブジェクトをトークナイザーで使います。
-
-```go
-// The tokenizer corrects the offsets itself.
-analyzer, err := lindera.NewTokenizerBuilder().
-	SetDictionaryInstance(dictionary).
-	AppendCharacterFilterInstance(normalize).
-	AppendTokenFilterInstance(baseForm).
-	AppendTokenFilterInstance(stopTags).
-	Build()
-if err != nil {
-	log.Fatal(err)
-}
-defer analyzer.Close()
-tokens, err = analyzer.Tokenize(text)
-if err != nil {
-	log.Fatal(err)
-}
-for _, token := range tokens {
-	fmt.Printf("%s\t%d-%d\n", token.Surface, token.ByteStart, token.ByteEnd)
-}
-```
-
-期待される出力：
-
-```text
-株式会社	0-3
-リンデラ	3-15
-本	18-21
-読む	24-30
-```
-
-`AppendCharacterFilterInstance` と `AppendTokenFilterInstance` は、オブジェクトを、名前で指定するフィルタと並べてビルダーに追加します。トークナイザーは追加した順にフィルタを適用し、位置も直すので、同じトークンが得られます。
+同じオブジェクトを `TokenizerBuilder` に渡すと（[フィルタをオブジェクトで渡す](#フィルタをオブジェクトで渡す)）、上と同じトークンが得られます。位置はトークナイザーが直すので、元のテキストでの位置になります。
 
 1 つのフィルタは、何度でも、同時に複数の goroutine からも、複数のビルダーでも使えます。ビルダーとトークナイザーは、渡されたフィルタや辞書をその後は必要としないので、先に閉じてもかまいません。
 

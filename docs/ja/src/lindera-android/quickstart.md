@@ -54,6 +54,25 @@ val tokenizer =
 
 このトークナイザーでは、`Ｌｉｎｄｅｒａを読んだ` の表層は `lindera`、`を`、`読む`、`だ` になります。
 
+フィルターのオブジェクトを先に作り、同じメソッドに渡すこともできます。
+
+```kotlin
+val normalize = CharacterFilter.create("unicode_normalize", """{"kind": "nfkc"}""")
+val stopTags = TokenFilter.create("japanese_stop_tags", """{"tags": ["助詞,連体化"]}""")
+val tokenizer =
+    TokenizerBuilder().use { builder ->
+        builder
+            .setDictionary(directory.path)
+            .appendCharacterFilter(normalize)
+            .appendTokenFilter(stopTags)
+            .build()
+    }
+stopTags.close()
+normalize.close()
+```
+
+このトークナイザーでは、`㍿の本` の表層は `株式会社`、`本` になります。トークナイザーは、渡されたフィルターをその後は必要としないので、フィルターを先に閉じてもかまいません。
+
 ## アプリでの使い方
 
 辞書を写すのにも、長いテキストをトークナイズするのにも時間がかかるので、メインスレッドの外で行ってください。トークナイザーは 1 回だけ作り、使う間は保持します。`close()` で解放します。

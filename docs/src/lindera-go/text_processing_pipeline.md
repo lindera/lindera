@@ -40,7 +40,54 @@ A `json.RawMessage` is the JSON text it holds, for arguments a program has as te
 
 The methods return the builder, and the builder keeps the first error, which `Build` returns. Arguments that cannot be encoded, or that are no JSON object, are such an error, of the kind `KindInvalidArgument`. A name that is no filter, and arguments a filter does not take, fail when `Build` builds the tokenizer.
 
-A tokenizer made with [`NewTokenizer`](./tokenizer_api.md#a-tokenizer-from-a-dictionary) has no filters; a builder makes one with filters. A filter can also be made as an object, and applied without a tokenizer: see [Filters on Their Own](#filters-on-their-own).
+A tokenizer made with [`NewTokenizer`](./tokenizer_api.md#a-tokenizer-from-a-dictionary) has no filters; a builder makes one with filters.
+
+## Filters as Objects
+
+A filter can also be made first, as a `CharacterFilter` or a `TokenFilter`, and given to the builder. The methods for objects have names of their own, `AppendCharacterFilterInstance` and `AppendTokenFilterInstance`:
+
+```go
+normalize, err := lindera.NewCharacterFilter("unicode_normalize", map[string]any{"kind": "nfkc"})
+if err != nil {
+	log.Fatal(err)
+}
+defer normalize.Close()
+stopTags, err := lindera.NewTokenFilter("japanese_stop_tags", map[string]any{"tags": []string{"助詞,連体化"}})
+if err != nil {
+	log.Fatal(err)
+}
+defer stopTags.Close()
+
+tokenizer, err := lindera.NewTokenizerBuilder().
+	SetDictionary("embedded://ipadic").
+	AppendCharacterFilterInstance(normalize).
+	AppendTokenFilterInstance(stopTags).
+	Build()
+if err != nil {
+	log.Fatal(err)
+}
+defer tokenizer.Close()
+tokens, err := tokenizer.Tokenize("㍿の本")
+if err != nil {
+	log.Fatal(err)
+}
+for _, token := range tokens {
+	fmt.Println(token.Surface)
+}
+```
+
+Expected output:
+
+```text
+株式会社
+本
+```
+
+The tokenizer applies the filters in the order they were appended, whether they were given by name or as objects, and one builder takes both. One object can go into several builders.
+
+A name that is no filter fails when the object is made, and so do arguments that the filter cannot work with, such as a `kind` that `unicode_normalize` does not have. For a filter given by name, they fail when `Build` builds the tokenizer. An argument that the filter does not know is ignored, with a warning: see [Mistakes in a Configuration](../lindera-analysis/configuration.md#mistakes-in-a-configuration).
+
+An object can also be applied without a tokenizer: see [Filters on Their Own](#filters-on-their-own).
 
 ## Character Filters
 
@@ -203,39 +250,7 @@ The offsets of the tokens are those of the filtered text, where `㍿` has become
 
 `TokenFilter.Apply` takes the dictionary of the tokens, because the filters read its schema, which names the details. It returns new tokens, and leaves the ones it was given as they are.
 
-The same objects in a tokenizer:
-
-```go
-// The tokenizer corrects the offsets itself.
-analyzer, err := lindera.NewTokenizerBuilder().
-	SetDictionaryInstance(dictionary).
-	AppendCharacterFilterInstance(normalize).
-	AppendTokenFilterInstance(baseForm).
-	AppendTokenFilterInstance(stopTags).
-	Build()
-if err != nil {
-	log.Fatal(err)
-}
-defer analyzer.Close()
-tokens, err = analyzer.Tokenize(text)
-if err != nil {
-	log.Fatal(err)
-}
-for _, token := range tokens {
-	fmt.Printf("%s\t%d-%d\n", token.Surface, token.ByteStart, token.ByteEnd)
-}
-```
-
-Expected output:
-
-```text
-株式会社	0-3
-リンデラ	3-15
-本	18-21
-読む	24-30
-```
-
-`AppendCharacterFilterInstance` and `AppendTokenFilterInstance` append the objects next to filters given by their names. The tokenizer applies all of them in the order they were appended and corrects the offsets, so it gives the same tokens.
+Appended to a `TokenizerBuilder`, as in [Filters as Objects](#filters-as-objects), the same filters give the tokens above. The tokenizer corrects the offsets itself, so they are those of the original text.
 
 One filter can be used any number of times, by several goroutines at the same time, and in several builders. The builder and its tokenizers do not need the filters and the dictionary afterwards, which can be closed before them.
 

@@ -10,6 +10,36 @@ Input Text
   --> Output Tokens
 ```
 
+## Filters as Objects
+
+The sections below append a filter by its name and its arguments. A filter can also be made first, as an object, and given to the same methods of the `TokenizerBuilder`:
+
+```python
+from lindera import CharacterFilter, TokenFilter, TokenizerBuilder
+
+normalize = CharacterFilter("unicode_normalize", {"kind": "nfkc"})
+stop_tags = TokenFilter("japanese_stop_tags", {"tags": ["助詞,連体化"]})
+
+tokenizer = (
+    TokenizerBuilder()
+    .set_dictionary("embedded://ipadic")
+    .append_character_filter(normalize)
+    .append_token_filter(stop_tags)
+    .build()
+)
+print(" / ".join(token.surface for token in tokenizer.tokenize("㍿の本")))
+```
+
+```text
+株式会社 / 本
+```
+
+The tokenizer applies the filters in the order they were appended, whether they were given by name or as objects, and one builder takes both. One object can go into several builders.
+
+A name that is no filter fails when the object is made, and so do arguments that the filter cannot work with, such as a `kind` that `unicode_normalize` does not have. For a filter given by name, they fail when `build` builds the tokenizer. An argument that the filter does not know is ignored, with a warning: see [Mistakes in a Configuration](../lindera-analysis/configuration.md#mistakes-in-a-configuration).
+
+An object can also be applied without a tokenizer: see [Filters on Their Own](#filters-on-their-own).
+
 ## Character Filters
 
 Character filters transform the input text before tokenization.
@@ -202,20 +232,6 @@ for token in tokens:
 
 `correct_start_offset` and `correct_end_offset` give the offsets in the text before the filter: the offsets of the tokens are those of `filtered.text`, where `㍿` has become `株式会社`. Correct them after the token filters, and, with several character filters, by the last one first.
 
-The same objects go into a `TokenizerBuilder`, next to filters given by their names. The tokenizer applies them in that order and corrects the offsets, so it gives the tokens above, with the offsets of the original text:
-
-```python
-from lindera import TokenizerBuilder
-
-tokenizer = (
-    TokenizerBuilder()
-    .set_dictionary(dictionary)
-    .append_character_filter(normalize)
-    .append_token_filter(base_form)
-    .append_token_filter(stop_tags)
-    .build()
-)
-tokens = tokenizer.tokenize(text)
-```
+Appended to a `TokenizerBuilder`, as in [Filters as Objects](#filters-as-objects), the same filters give the tokens above. The tokenizer corrects the offsets itself, so they are those of the original text.
 
 One filter can be used any number of times, by several threads, and in several builders.

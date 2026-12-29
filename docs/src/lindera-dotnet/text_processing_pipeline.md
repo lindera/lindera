@@ -49,7 +49,35 @@ A value is a string, a number, a boolean, null, or a list or a dictionary of the
 
 JSON that is not valid is a `LinderaException` of the kind `InvalidArgument`, at once. A name that is no filter, and arguments a filter does not take, fail when `Build` builds the tokenizer.
 
-A tokenizer made with [`Tokenizer.Create`](./tokenizer_api.md#a-tokenizer-from-a-dictionary) has no filters; a builder makes one with filters. A filter can also be made as an object, and applied without a tokenizer: see [Filters on Their Own](#filters-on-their-own).
+A tokenizer made with [`Tokenizer.Create`](./tokenizer_api.md#a-tokenizer-from-a-dictionary) has no filters; a builder makes one with filters.
+
+## Filters as Objects
+
+A filter can also be made first, as a `CharacterFilter` or a `TokenFilter`, and given to the same methods:
+
+```csharp
+using var normalize = new CharacterFilter("unicode_normalize", """{"kind": "nfkc"}""");
+using var stopTags = new TokenFilter("japanese_stop_tags", """{"tags": ["助詞,連体化"]}""");
+
+using TokenizerBuilder builder = new TokenizerBuilder()
+    .SetDictionary("embedded://ipadic")
+    .AppendCharacterFilter(normalize)
+    .AppendTokenFilter(stopTags);
+using Tokenizer tokenizer = builder.Build();
+Console.WriteLine(string.Join(" / ", tokenizer.Tokenize("㍿の本").Select(t => t.Surface)));
+```
+
+Expected output:
+
+```text
+株式会社 / 本
+```
+
+The tokenizer applies the filters in the order they were appended, whether they were given by name or as objects, and one builder takes both. One object can go into several builders.
+
+A name that is no filter fails when the object is made, and so do arguments that the filter cannot work with, such as a `kind` that `unicode_normalize` does not have. For a filter given by name, they fail when `Build` builds the tokenizer. An argument that the filter does not know is ignored, with a warning: see [Mistakes in a Configuration](../lindera-analysis/configuration.md#mistakes-in-a-configuration).
+
+An object can also be applied without a tokenizer: see [Filters on Their Own](#filters-on-their-own).
 
 ## Character Filters
 
@@ -181,32 +209,7 @@ The offsets of the tokens are those of the filtered text, where `㍿` has become
 
 `TokenFilter.Apply` takes the dictionary of the tokens, because the filters read its schema, which names the details. It returns new tokens, and leaves the ones it was given as they are.
 
-The same objects in a tokenizer:
-
-```csharp
-// The tokenizer corrects the offsets itself.
-using TokenizerBuilder builder = new TokenizerBuilder()
-    .SetDictionary(dictionary)
-    .AppendCharacterFilter(normalize)
-    .AppendTokenFilter(baseForm)
-    .AppendTokenFilter(stopTags);
-using Tokenizer analyzer = builder.Build();
-foreach (Token token in analyzer.Tokenize(text))
-{
-    Console.WriteLine($"{token.Surface}\t{token.Start}-{token.End}");
-}
-```
-
-Expected output:
-
-```text
-株式会社	0-1
-リンデラ	1-5
-本	6-7
-読む	8-10
-```
-
-The builder takes the objects next to filters given by their names. The tokenizer applies all of them in the order they were appended and corrects the offsets, so it gives the same tokens.
+Appended to a `TokenizerBuilder`, as in [Filters as Objects](#filters-as-objects), the same filters give the tokens above. The tokenizer corrects the offsets itself, so they are those of the original text.
 
 One filter can be used any number of times, by several threads at the same time, and in several builders. The builder and its tokenizers do not need the filters and the dictionary afterwards, which can be disposed before them.
 

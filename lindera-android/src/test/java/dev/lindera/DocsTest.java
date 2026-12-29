@@ -99,7 +99,7 @@ public class DocsTest {
       }
     }
     assertEquals("blocks that add the dependency", 4, dependencies);
-    // 4 of the Quick Start and 2 of the dictionaries, in two languages, and 1 of each README.
-    assertEquals("blocks of code", 14, blocks);
+    // 5 of the Quick Start and 2 of the dictionaries, in two languages, and 1 of each README.
+    assertEquals("blocks of code", 16, blocks);
   }
 }

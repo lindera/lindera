@@ -118,6 +118,34 @@ async function main() {
 main();
 ```
 
+### Filters as Objects
+
+A filter can also be made first, as an object, and given to the same methods. With the `dictionary` of the example above:
+
+```javascript
+import { CharacterFilter, TokenFilter, TokenizerBuilder } from 'lindera-wasm';
+
+const normalize = new CharacterFilter("unicode_normalize", { kind: "nfkc" });
+const stopTags = new TokenFilter("japanese_stop_tags", { tags: ["助詞,連体化"] });
+
+const tokenizer = new TokenizerBuilder()
+    .setDictionaryInstance(dictionary)
+    .appendCharacterFilter(normalize)
+    .appendTokenFilter(stopTags)
+    .build();
+console.log(tokenizer.tokenize("㍿の本").map(token => token.surface).join(" / "));
+```
+
+```text
+株式会社 / 本
+```
+
+The tokenizer applies the filters in the order they were appended, whether they were given by name or as objects, and one builder takes both. One object can go into several builders.
+
+A name that is no filter fails when the object is made, and so do arguments that the filter cannot work with, such as a `kind` that `unicode_normalize` does not have. For a filter given by name, they fail when `build` builds the tokenizer. An argument that the filter does not know is ignored, with a warning: see [Mistakes in a Configuration](../lindera-analysis/configuration.md#mistakes-in-a-configuration).
+
+An object can also be applied without a tokenizer: see [Filters on Their Own](./tokenizer_api.md#filters-on-their-own).
+
 ## N-Best Tokenization
 
 Retrieve multiple tokenization candidates ranked by cost:

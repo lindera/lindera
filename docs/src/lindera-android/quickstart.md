@@ -54,6 +54,25 @@ val tokenizer =
 
 With this tokenizer, the surfaces of `Ｌｉｎｄｅｒａを読んだ` are `lindera`, `を`, `読む` and `だ`.
 
+A filter can also be made first, as an object, and given to the same methods:
+
+```kotlin
+val normalize = CharacterFilter.create("unicode_normalize", """{"kind": "nfkc"}""")
+val stopTags = TokenFilter.create("japanese_stop_tags", """{"tags": ["助詞,連体化"]}""")
+val tokenizer =
+    TokenizerBuilder().use { builder ->
+        builder
+            .setDictionary(directory.path)
+            .appendCharacterFilter(normalize)
+            .appendTokenFilter(stopTags)
+            .build()
+    }
+stopTags.close()
+normalize.close()
+```
+
+With this tokenizer, the surfaces of `㍿の本` are `株式会社` and `本`. The tokenizer does not need the filters afterwards, so they can be closed before it.
+
 ## In an app
 
 Copying a dictionary takes a while, and tokenizing a long text too: do both off the main thread. Make a tokenizer once, and keep it as long as the app needs it; `close()` frees it.

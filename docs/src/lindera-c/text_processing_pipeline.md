@@ -46,7 +46,35 @@ Arguments that are no JSON object fail at once, with `LINDERA_STATUS_INVALID_ARG
 
 A tokenizer made with [`lindera_tokenizer_new`](./tokenizer_api.md#a-tokenizer-from-a-dictionary) has no filters; a builder makes one with filters.
 
-A filter can also be made as an object, which is applied without a tokenizer or appended to a builder: see [Filters on Their Own](#filters-on-their-own).
+## Filters as Objects
+
+A filter can also be made first, as a `LinderaCharacterFilter` or a `LinderaTokenFilter`, and given to the builder. The functions for objects have names of their own, which end in `_instance`:
+
+```c
+const char *nfkc = "{\"kind\":\"nfkc\"}";
+const char *tags = "{\"tags\":[\"助詞,連体化\"]}";
+LinderaCharacterFilter *normalize = NULL;
+LinderaTokenFilter *stop_tags = NULL;
+
+lindera_character_filter_new((const uint8_t *)"unicode_normalize", 17,
+                             (const uint8_t *)nfkc, strlen(nfkc), &normalize, &error);
+lindera_token_filter_new((const uint8_t *)"japanese_stop_tags", 18,
+                         (const uint8_t *)tags, strlen(tags), &stop_tags, &error);
+
+lindera_tokenizer_builder_append_character_filter_instance(builder, normalize, &error);
+lindera_tokenizer_builder_append_token_filter_instance(builder, stop_tags, &error);
+
+lindera_token_filter_free(stop_tags);
+lindera_character_filter_free(normalize);
+```
+
+A tokenizer with these filters splits `㍿の本` into `株式会社` and `本`. The builder does not need the objects after they were appended, so they can be freed before it.
+
+The tokenizer applies the filters in the order they were appended, whether they were given by name or as objects, and one builder takes both. One object can go into several builders.
+
+A name that is no filter fails when the object is made, and so do arguments that the filter cannot work with, such as a `kind` that `unicode_normalize` does not have. For a filter given by name, they fail when `lindera_tokenizer_builder_build` builds the tokenizer. An argument that the filter does not know is ignored, with a warning: see [Mistakes in a Configuration](../lindera-analysis/configuration.md#mistakes-in-a-configuration).
+
+An object can also be applied without a tokenizer. [Filters on Their Own](#filters-on-their-own) has a program that does both, and checks the status of each call.
 
 ## Character Filters
 

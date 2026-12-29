@@ -85,4 +85,25 @@ class DocsExamplesTest {
         }
         assertEquals("lindera / を / 読む / だ\n", printed.toString())
     }
+
+    @Test
+    fun filtersAsObjects() {
+        val directory = dictionaryOfAssets(context, "lindera-ipadic")
+        val normalize = CharacterFilter.create("unicode_normalize", """{"kind": "nfkc"}""")
+        val stopTags = TokenFilter.create("japanese_stop_tags", """{"tags": ["助詞,連体化"]}""")
+        val tokenizer =
+            TokenizerBuilder().use { builder ->
+                builder
+                    .setDictionary(directory.path)
+                    .appendCharacterFilter(normalize)
+                    .appendTokenFilter(stopTags)
+                    .build()
+            }
+        stopTags.close()
+        normalize.close()
+        tokenizer.use {
+            println(it.tokenize("㍿の本").joinToString(" / ") { token -> token.surface() })
+        }
+        assertEquals("株式会社 / 本\n", printed.toString())
+    }
 }

@@ -45,7 +45,35 @@ JSON のオブジェクトでない引数は、その場で `LINDERA_STATUS_INVA
 
 [`lindera_tokenizer_new`](./tokenizer_api.md#辞書からのトークナイザー) で作ったトークナイザーにはフィルタがありません。フィルタ付きのトークナイザーは、ビルダーで作ります。
 
-フィルタは、オブジェクトとしても作れます。オブジェクトは、トークナイザーなしで適用することも、ビルダーに追加することもできます。[フィルタを単独で使う](#フィルタを単独で使う)を参照してください。
+## フィルタをオブジェクトで渡す
+
+フィルタのオブジェクト（`LinderaCharacterFilter` と `LinderaTokenFilter`）を先に作り、ビルダーに渡すこともできます。オブジェクトを渡す関数は、名前が別で、`_instance` で終わります：
+
+```c
+const char *nfkc = "{\"kind\":\"nfkc\"}";
+const char *tags = "{\"tags\":[\"助詞,連体化\"]}";
+LinderaCharacterFilter *normalize = NULL;
+LinderaTokenFilter *stop_tags = NULL;
+
+lindera_character_filter_new((const uint8_t *)"unicode_normalize", 17,
+                             (const uint8_t *)nfkc, strlen(nfkc), &normalize, &error);
+lindera_token_filter_new((const uint8_t *)"japanese_stop_tags", 18,
+                         (const uint8_t *)tags, strlen(tags), &stop_tags, &error);
+
+lindera_tokenizer_builder_append_character_filter_instance(builder, normalize, &error);
+lindera_tokenizer_builder_append_token_filter_instance(builder, stop_tags, &error);
+
+lindera_token_filter_free(stop_tags);
+lindera_character_filter_free(normalize);
+```
+
+このフィルタがあるトークナイザーは、`㍿の本` を `株式会社` と `本` に分けます。ビルダーは、追加した後のオブジェクトを必要としないので、先に解放してもかまいません。
+
+トークナイザーは、名前で指定したフィルタも、オブジェクトで渡したフィルタも、追加した順に適用します。1 つのビルダーで両方を使えます。1 つのオブジェクトを、複数のビルダーに渡すこともできます。
+
+フィルタでない名前と、フィルタが処理できない引数（`unicode_normalize` に無い `kind` など）は、オブジェクトを作るときに失敗します。名前で指定したフィルタでは、`lindera_tokenizer_builder_build` がトークナイザーを作るときに失敗します。フィルタが知らない引数は、警告が出て、無視されます。[設定の書き間違い](../lindera-analysis/configuration.md#設定の書き間違い)を参照してください。
+
+オブジェクトは、トークナイザーなしで適用することもできます。[フィルタを単独で使う](#フィルタを単独で使う)に、両方を行い、呼び出しごとに状態を確かめるプログラムがあります。
 
 ## 文字フィルタ
 

@@ -15,6 +15,34 @@ Input Text
 > See [Filters](../lindera-analysis/filters.md) for the full, authoritative catalogue of every
 > character and token filter that `lindera-analysis` ships, including parameters and examples.
 
+## Filters as Objects
+
+The sections below append a filter by its name and its arguments. A filter can also be made first, as an object, and given to the same methods of the `TokenizerBuilder`:
+
+```javascript
+const { CharacterFilter, TokenFilter, TokenizerBuilder } = require("lindera");
+
+const normalize = new CharacterFilter("unicode_normalize", { kind: "nfkc" });
+const stopTags = new TokenFilter("japanese_stop_tags", { tags: ["助詞,連体化"] });
+
+const tokenizer = new TokenizerBuilder()
+  .setDictionary("embedded://ipadic")
+  .appendCharacterFilter(normalize)
+  .appendTokenFilter(stopTags)
+  .build();
+console.log(tokenizer.tokenize("㍿の本").map((token) => token.surface).join(" / "));
+```
+
+```text
+株式会社 / 本
+```
+
+The tokenizer applies the filters in the order they were appended, whether they were given by name or as objects, and one builder takes both. One object can go into several builders.
+
+A name that is no filter fails when the object is made, and so do arguments that the filter cannot work with, such as a `kind` that `unicode_normalize` does not have. For a filter given by name, they fail when `build` builds the tokenizer. An argument that the filter does not know is ignored, with a warning: see [Mistakes in a Configuration](../lindera-analysis/configuration.md#mistakes-in-a-configuration).
+
+An object can also be applied without a tokenizer: see [Filters on Their Own](#filters-on-their-own).
+
 ## Character Filters
 
 Character filters transform the input text before tokenization.
@@ -199,18 +227,6 @@ for (const token of tokens) {
 
 `correctStartOffset` and `correctEndOffset` give the offsets in the text before the filter: the offsets of the tokens are those of `filtered.text`, where `㍿` has become `株式会社`. Correct them after the token filters, and, with several character filters, by the last one first.
 
-The same objects go into a `TokenizerBuilder`, next to filters given by their names. The tokenizer applies them in that order and corrects the offsets, so it gives the tokens above, with the offsets of the original text:
-
-```javascript
-const { TokenizerBuilder } = require("lindera");
-
-const tokenizer = new TokenizerBuilder()
-  .setDictionary(dictionary)
-  .appendCharacterFilter(normalize)
-  .appendTokenFilter(baseForm)
-  .appendTokenFilter(stopTags)
-  .build();
-tokens = tokenizer.tokenize(text);
-```
+Appended to a `TokenizerBuilder`, as in [Filters as Objects](#filters-as-objects), the same filters give the tokens above. The tokenizer corrects the offsets itself, so they are those of the original text.
 
 One filter can be used any number of times and in several builders. Each worker makes its own filters, as it makes its own tokenizer: a filter cannot be sent to another thread. Tokens can.

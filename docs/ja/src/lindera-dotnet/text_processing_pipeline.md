@@ -49,7 +49,35 @@ using TokenizerBuilder builder = new TokenizerBuilder()
 
 正しくない JSON は、その場で種類 `InvalidArgument` の `LinderaException` になります。フィルタではない名前や、フィルタが受けない引数は、`Build` がトークナイザーを作るときに失敗します。
 
-[`Tokenizer.Create`](./tokenizer_api.md#辞書からのトークナイザー) で作ったトークナイザーはフィルタを持ちません。フィルタ付きのトークナイザーはビルダーで作ります。フィルタをオブジェクトとして作り、トークナイザーなしで適用することもできます（[フィルタを単独で使う](#フィルタを単独で使う)）。
+[`Tokenizer.Create`](./tokenizer_api.md#辞書からのトークナイザー) で作ったトークナイザーはフィルタを持ちません。フィルタ付きのトークナイザーはビルダーで作ります。
+
+## フィルタをオブジェクトで渡す
+
+フィルタのオブジェクト（`CharacterFilter` と `TokenFilter`）を先に作り、同じメソッドに渡すこともできます：
+
+```csharp
+using var normalize = new CharacterFilter("unicode_normalize", """{"kind": "nfkc"}""");
+using var stopTags = new TokenFilter("japanese_stop_tags", """{"tags": ["助詞,連体化"]}""");
+
+using TokenizerBuilder builder = new TokenizerBuilder()
+    .SetDictionary("embedded://ipadic")
+    .AppendCharacterFilter(normalize)
+    .AppendTokenFilter(stopTags);
+using Tokenizer tokenizer = builder.Build();
+Console.WriteLine(string.Join(" / ", tokenizer.Tokenize("㍿の本").Select(t => t.Surface)));
+```
+
+期待される出力：
+
+```text
+株式会社 / 本
+```
+
+トークナイザーは、名前で指定したフィルタも、オブジェクトで渡したフィルタも、追加した順に適用します。1 つのビルダーで両方を使えます。1 つのオブジェクトを、複数のビルダーに渡すこともできます。
+
+フィルタでない名前と、フィルタが処理できない引数（`unicode_normalize` に無い `kind` など）は、オブジェクトを作るときに失敗します。名前で指定したフィルタでは、`Build` がトークナイザーを作るときに失敗します。フィルタが知らない引数は、警告が出て、無視されます。[設定の書き間違い](../lindera-analysis/configuration.md#設定の書き間違い)を参照してください。
+
+オブジェクトは、トークナイザーなしで適用することもできます。[フィルタを単独で使う](#フィルタを単独で使う)を参照してください。
 
 ## 文字フィルタ
 
@@ -180,32 +208,7 @@ foreach (Token token in tokens)
 
 `TokenFilter.Apply` には、トークンの辞書を渡します。フィルタが、詳細情報のフィールドの名前を決めるスキーマを読むためです。`Apply` は新しいトークンを返し、渡したトークンは変わりません。
 
-同じオブジェクトをトークナイザーで使います：
-
-```csharp
-// The tokenizer corrects the offsets itself.
-using TokenizerBuilder builder = new TokenizerBuilder()
-    .SetDictionary(dictionary)
-    .AppendCharacterFilter(normalize)
-    .AppendTokenFilter(baseForm)
-    .AppendTokenFilter(stopTags);
-using Tokenizer analyzer = builder.Build();
-foreach (Token token in analyzer.Tokenize(text))
-{
-    Console.WriteLine($"{token.Surface}\t{token.Start}-{token.End}");
-}
-```
-
-期待される出力：
-
-```text
-株式会社	0-1
-リンデラ	1-5
-本	6-7
-読む	8-10
-```
-
-ビルダーは、オブジェクトを、名前で指定するフィルタと並べて受け取ります。トークナイザーは追加した順にフィルタを適用し、位置も直すので、同じトークンが得られます。
+同じオブジェクトを `TokenizerBuilder` に渡すと（[フィルタをオブジェクトで渡す](#フィルタをオブジェクトで渡す)）、上と同じトークンが得られます。位置はトークナイザーが直すので、元のテキストでの位置になります。
 
 1 つのフィルタは、何度でも、同時に複数のスレッドからも、複数のビルダーでも使えます。ビルダーとトークナイザーは、渡されたフィルタや辞書をその後は必要としないので、先に破棄してもかまいません。
 

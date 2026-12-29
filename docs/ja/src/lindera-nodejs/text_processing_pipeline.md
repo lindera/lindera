@@ -14,6 +14,34 @@ Input Text
 > このページではよく使われる一部のフィルタのみを例として紹介しています。**これが全リストではありません。**
 > `lindera-analysis` が提供する全フィルタ（パラメータ・使用例を含む）の正式なカタログについては[フィルタ](../lindera-analysis/filters.md)を参照してください。
 
+## フィルタをオブジェクトで渡す
+
+この後の節の例では、フィルタを名前と引数で指定しています。フィルタのオブジェクトを先に作り、`TokenizerBuilder` の同じメソッドに渡すこともできます：
+
+```javascript
+const { CharacterFilter, TokenFilter, TokenizerBuilder } = require("lindera");
+
+const normalize = new CharacterFilter("unicode_normalize", { kind: "nfkc" });
+const stopTags = new TokenFilter("japanese_stop_tags", { tags: ["助詞,連体化"] });
+
+const tokenizer = new TokenizerBuilder()
+  .setDictionary("embedded://ipadic")
+  .appendCharacterFilter(normalize)
+  .appendTokenFilter(stopTags)
+  .build();
+console.log(tokenizer.tokenize("㍿の本").map((token) => token.surface).join(" / "));
+```
+
+```text
+株式会社 / 本
+```
+
+トークナイザーは、名前で指定したフィルタも、オブジェクトで渡したフィルタも、追加した順に適用します。1 つのビルダーで両方を使えます。1 つのオブジェクトを、複数のビルダーに渡すこともできます。
+
+フィルタでない名前と、フィルタが処理できない引数（`unicode_normalize` に無い `kind` など）は、オブジェクトを作るときに失敗します。名前で指定したフィルタでは、`build` がトークナイザーを作るときに失敗します。フィルタが知らない引数は、警告が出て、無視されます。[設定の書き間違い](../lindera-analysis/configuration.md#設定の書き間違い)を参照してください。
+
+オブジェクトは、トークナイザーなしで適用することもできます。[フィルタを単独で使う](#フィルタを単独で使う)を参照してください。
+
 ## 文字フィルタ
 
 文字フィルタはトークナイズ前に入力テキストを変換します。
@@ -195,18 +223,6 @@ for (const token of tokens) {
 
 トークンの位置は `filtered.text` での位置です。`㍿` が `株式会社` に変わっているので、`correctStartOffset` と `correctEndOffset` で、フィルタを適用する前のテキストでの位置に直します。位置は、トークンフィルタを適用した後に直してください。文字フィルタが複数あるときは、最後に適用したものから順に直します。
 
-同じオブジェクトは、名前で指定するフィルタと並べて `TokenizerBuilder` に追加できます。トークナイザーは追加した順にフィルタを適用し、位置も直すので、上と同じトークンが、元のテキストでの位置で得られます：
-
-```javascript
-const { TokenizerBuilder } = require("lindera");
-
-const tokenizer = new TokenizerBuilder()
-  .setDictionary(dictionary)
-  .appendCharacterFilter(normalize)
-  .appendTokenFilter(baseForm)
-  .appendTokenFilter(stopTags)
-  .build();
-tokens = tokenizer.tokenize(text);
-```
+同じオブジェクトを `TokenizerBuilder` に渡すと（[フィルタをオブジェクトで渡す](#フィルタをオブジェクトで渡す)）、上と同じトークンが得られます。位置はトークナイザーが直すので、元のテキストでの位置になります。
 
 1 つのフィルタは、何度でも、複数のビルダーでも使えます。フィルタは別のスレッドに送れないので、worker ごとに、トークナイザーと同じようにフィルタも作ってください。トークンは送れます。
