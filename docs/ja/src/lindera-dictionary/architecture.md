@@ -38,9 +38,11 @@ lindera-dictionary/src/
 
 `DictionaryLoader`はコンパイル済み辞書を読み込むためのtraitです。`FSDictionaryLoader`はファイルシステムベースの実装で、ディレクトリから辞書ファイルを読み込みます。オプションでメモリマップドファイルをサポートします。
 
+コンパイル済み辞書は、どの方法で読み込んでも、`Dictionary`の 1 つの非公開関数に行き着きます。この関数がファイル名を持ち、ほかのファイルを読む前に[フォーマットバージョン](#辞書フォーマットバージョン)を検査します。`Dictionary::load_from_path`はディレクトリのファイルを、`Dictionary::load_from_bytes`は呼び出し側がメモリに持つ中身を、この関数に渡します。
+
 ### 埋め込み辞書マクロ
 
-`embedded_dictionary!`マクロ（`lindera-dictionary/src/macros.rs`、`#[macro_export]`）は、各辞書クレートがコンパイル済み辞書をバイナリに埋め込むために必要なボイラープレートを生成します。具体的には、`include_bytes!`経由で辞書コンポーネントを読み込む`load()`関数と、`DictionaryLoader`を実装するローダー構造体です。各辞書クレート（`lindera-ipadic`、`lindera-ipadic-neologd`、`lindera-unidic`、`lindera-ko-dic`、`lindera-cc-cedict`、`lindera-jieba`）の`embedded.rs`は、読み込みロジックを重複実装する代わりにこのマクロを呼び出します。
+`embedded_dictionary!`マクロ（`lindera-dictionary/src/macros.rs`、`#[macro_export]`）は、各辞書クレートがコンパイル済み辞書をバイナリに埋め込むために必要なボイラープレートを生成します。具体的には、`include_bytes!`で埋め込んだファイルを`Dictionary::load_from_bytes`に渡す`load()`関数と、`DictionaryLoader`を実装するローダー構造体です。各辞書クレート（`lindera-ipadic`、`lindera-ipadic-neologd`、`lindera-unidic`、`lindera-ko-dic`、`lindera-cc-cedict`、`lindera-jieba`）の`embedded.rs`は、読み込みロジックを重複実装する代わりにこのマクロを呼び出します。
 
 ### Viterbi (Lattice, Edge)
 

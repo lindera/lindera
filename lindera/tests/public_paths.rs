@@ -100,6 +100,11 @@ use lindera::dictionary::core::unknown_dictionary::UnknownDictionary;
 use lindera::dictionary::core::{Dictionary, UserDictionary};
 use lindera::dictionary::embedded_dictionary;
 use lindera::dictionary::viterbi::Lattice;
+// Dictionaries from the contents of their files (#1741).
+use lindera::dictionary::{
+    load_dictionary_from_bytes, load_user_dictionary_bin_from_bytes,
+    load_user_dictionary_from_bytes, load_user_dictionary_from_bytes_for,
+};
 
 #[test]
 fn facade_reports_a_version() {

@@ -607,6 +607,57 @@ pub fn load_dictionary_with_options(uri: &str, use_mmap: bool) -> LinderaResult<
     }
 }
 
+/// Load a dictionary from the contents of its files, for a program that has
+/// them but no directory with them: the assets of an app, the resources of an
+/// archive, files embedded in the program.
+///
+/// Where there is a directory, prefer [`load_dictionary`]: it maps the large
+/// files into memory (with the `mmap` feature), while the contents given here
+/// stay in memory as a whole.
+///
+/// # Arguments
+///
+/// * `files` - The name of each file with its content, such as a
+///   `HashMap<String, Vec<u8>>` or an array of pairs. The names are those in
+///   the directory of a built dictionary, without the directory:
+///   `metadata.json`, `dict.trie` and so on. Other files are ignored. See
+///   [`Dictionary::load_from_bytes`](core::Dictionary::load_from_bytes).
+///
+/// # Returns
+///
+/// A `Dictionary`, or an error if a file is missing, which the error names,
+/// if the dictionary has another format version than this build reads, or if
+/// a content is malformed.
+///
+/// # Example
+///
+/// ```no_run
+/// use std::collections::HashMap;
+/// use std::fs;
+///
+/// use lindera_segmenter::dictionary::load_dictionary_from_bytes;
+///
+/// # fn main() -> Result<(), Box<dyn std::error::Error>> {
+/// let mut files = HashMap::new();
+/// for entry in fs::read_dir("/path/to/lindera-ipadic")? {
+///     let entry = entry?;
+///     let name = entry.file_name().to_string_lossy().into_owned();
+///     files.insert(name, fs::read(entry.path())?);
+/// }
+/// let dictionary = load_dictionary_from_bytes(files)?;
+/// # Ok(())
+/// # }
+/// ```
+pub fn load_dictionary_from_bytes<K, D>(
+    files: impl IntoIterator<Item = (K, D)>,
+) -> LinderaResult<Dictionary>
+where
+    K: AsRef<str>,
+    D: Into<util::Data>,
+{
+    Dictionary::load_from_bytes(files)
+}
+
 pub fn load_user_dictionary_from_csv(
     metadata: &Metadata,
     path: &Path,
@@ -694,10 +745,79 @@ pub fn load_user_dictionary_for(
     uri: &str,
     dictionary: &Dictionary,
 ) -> LinderaResult<UserDictionary> {
-    load_user_dictionary_with(uri, || {
-        DictionaryBuilder::new((*dictionary.metadata).clone())
-            .with_system_matrix(&dictionary.connection_cost_matrix)
-    })
+    load_user_dictionary_with(uri, || user_dictionary_builder_for(dictionary))
+}
+
+/// Build a user dictionary from the content of a CSV file, as
+/// [`load_user_dictionary`] builds one from its path.
+///
+/// # Arguments
+///
+/// * `csv` - The content of the CSV file, in UTF-8.
+/// * `metadata` - The metadata to build the CSV with, normally that of the
+///   system dictionary the user dictionary is used with.
+///
+/// # Returns
+///
+/// The user dictionary, or an error if the CSV cannot be built.
+pub fn load_user_dictionary_from_bytes(
+    csv: &[u8],
+    metadata: &Metadata,
+) -> LinderaResult<UserDictionary> {
+    DictionaryBuilder::new(metadata.clone()).build_user_dict_from_reader(csv)
+}
+
+/// Build a user dictionary for the system dictionary `dictionary` from the
+/// content of a CSV file, as [`load_user_dictionary_for`] builds one from its
+/// path: with the metadata of `dictionary`, and checked against its
+/// connection matrix.
+///
+/// # Arguments
+///
+/// * `csv` - The content of the CSV file, in UTF-8.
+/// * `dictionary` - The system dictionary the user dictionary is used with.
+///
+/// # Returns
+///
+/// The user dictionary, or an error if the CSV cannot be built, or if a row
+/// has a context ID outside `dictionary`'s connection matrix; the error names
+/// its CSV line and surface.
+pub fn load_user_dictionary_from_bytes_for(
+    csv: &[u8],
+    dictionary: &Dictionary,
+) -> LinderaResult<UserDictionary> {
+    user_dictionary_builder_for(dictionary).build_user_dict_from_reader(csv)
+}
+
+/// Load a user dictionary from the content of a `.bin` file, which
+/// `lindera dictionary build --user` writes.
+///
+/// # Arguments
+///
+/// * `bytes` - The content of the `.bin` file.
+///
+/// # Returns
+///
+/// The user dictionary, or an error if the content is not a user dictionary
+/// that this build reads.
+pub fn load_user_dictionary_bin_from_bytes(bytes: &[u8]) -> LinderaResult<UserDictionary> {
+    UserDictionary::load(bytes)
+}
+
+/// Make the builder of a user dictionary for the system dictionary
+/// `dictionary`: with its metadata, and with its connection matrix to check
+/// the context IDs of the rows against.
+///
+/// # Arguments
+///
+/// * `dictionary` - The system dictionary the user dictionary is used with.
+///
+/// # Returns
+///
+/// The builder.
+fn user_dictionary_builder_for(dictionary: &Dictionary) -> DictionaryBuilder {
+    DictionaryBuilder::new((*dictionary.metadata).clone())
+        .with_system_matrix(&dictionary.connection_cost_matrix)
 }
 
 /// Resolve a user dictionary URI or path and load the file by its

@@ -38,9 +38,11 @@ Fluent API for building dictionaries from source CSV files. It compiles MeCab-fo
 
 `DictionaryLoader` is a trait for loading compiled dictionaries. `FSDictionaryLoader` is the filesystem-based implementation that reads dictionary files from a directory, with optional memory-mapped file support.
 
+Every way to load a compiled dictionary ends in one private function of `Dictionary`, which knows the names of the files and checks the [format version](#dictionary-format-version) before it reads the other files. `Dictionary::load_from_path` gives it the files of a directory, and `Dictionary::load_from_bytes` the contents that a caller has in memory.
+
 ### Embedded Dictionary Macro
 
-The `embedded_dictionary!` macro (`lindera-dictionary/src/macros.rs`, `#[macro_export]`) generates the boilerplate each dictionary crate needs to bake its compiled dictionary into the binary: a `load()` function that reads the dictionary components via `include_bytes!` and a loader struct implementing `DictionaryLoader`. Every dictionary crate's `embedded.rs` (`lindera-ipadic`, `lindera-ipadic-neologd`, `lindera-unidic`, `lindera-ko-dic`, `lindera-cc-cedict`, `lindera-jieba`) invokes this macro instead of duplicating the loading logic.
+The `embedded_dictionary!` macro (`lindera-dictionary/src/macros.rs`, `#[macro_export]`) generates the boilerplate each dictionary crate needs to bake its compiled dictionary into the binary: a `load()` function that gives the files, embedded via `include_bytes!`, to `Dictionary::load_from_bytes`, and a loader struct implementing `DictionaryLoader`. Every dictionary crate's `embedded.rs` (`lindera-ipadic`, `lindera-ipadic-neologd`, `lindera-unidic`, `lindera-ko-dic`, `lindera-cc-cedict`, `lindera-jieba`) invokes this macro instead of duplicating the loading logic.
 
 ### Viterbi (Lattice, Edge)
 

@@ -88,6 +88,63 @@ use lindera::dictionary::load_dictionary;
 let dictionary = load_dictionary("/path/to/dictionary")?;
 ```
 
+### Dictionaries in Memory
+
+A program can have the files of a dictionary but no directory with them: in the assets of an app, in an archive, or in an object storage. `load_dictionary_from_bytes` takes the contents of the files by their names:
+
+```rust
+use std::collections::HashMap;
+use std::fs;
+
+use lindera::dictionary::load_dictionary_from_bytes;
+
+let mut files = HashMap::new();
+for name in [
+    "metadata.json",
+    "char_def.bin",
+    "matrix.mtx",
+    "dict.trie",
+    "dict.valsidx",
+    "dict.vals",
+    "dict.wordsidx",
+    "dict.words",
+    "unk.bin",
+] {
+    // Read the file from where the program has it.
+    files.insert(name, fs::read(format!("/path/to/lindera-ipadic/{name}"))?);
+}
+let dictionary = load_dictionary_from_bytes(files)?;
+```
+
+The names are those in the directory of a built dictionary, without the directory. Other files, such as `NOTICE.txt`, are ignored, so all the files of the directory can be given. A missing file fails with an error that names it. Any list of pairs of a name and a content is accepted. A `Vec<u8>` is moved into the dictionary, and a `&'static [u8]` is read in place.
+
+For files embedded with `include_bytes!`, write the type of the list. The macro returns a reference to an array of the length of the file, so without the type the list does not compile:
+
+```rust
+let files: [(&str, &'static [u8]); 9] = [
+    ("metadata.json", include_bytes!("lindera-ipadic/metadata.json")),
+    ("char_def.bin", include_bytes!("lindera-ipadic/char_def.bin")),
+    ("matrix.mtx", include_bytes!("lindera-ipadic/matrix.mtx")),
+    ("dict.trie", include_bytes!("lindera-ipadic/dict.trie")),
+    ("dict.valsidx", include_bytes!("lindera-ipadic/dict.valsidx")),
+    ("dict.vals", include_bytes!("lindera-ipadic/dict.vals")),
+    ("dict.wordsidx", include_bytes!("lindera-ipadic/dict.wordsidx")),
+    ("dict.words", include_bytes!("lindera-ipadic/dict.words")),
+    ("unk.bin", include_bytes!("lindera-ipadic/unk.bin")),
+];
+let dictionary = load_dictionary_from_bytes(files)?;
+```
+
+Where there is a directory, prefer `load_dictionary`. It maps the large files into memory (with the `mmap` feature, which is on by default), so that only the parts that are used are read. A dictionary loaded from bytes stays in memory as a whole: 47.5 MB for the IPADIC dictionary of v7.5.0.
+
+A user dictionary is one file, and has a function for each form of it:
+
+| Function | Loads |
+| --- | --- |
+| `load_user_dictionary_from_bytes(csv, metadata)` | the content of a CSV file, built with the metadata |
+| `load_user_dictionary_from_bytes_for(csv, dictionary)` | the content of a CSV file, built for a loaded system dictionary and [checked against it](../concepts/user_dictionary.md#context-ids) |
+| `load_user_dictionary_bin_from_bytes(bytes)` | the content of a `.bin` file |
+
 ## Using with Tokenizer
 
 The `Segmenter` is typically used through the `Tokenizer`, which adds support for character filters and token filters:
