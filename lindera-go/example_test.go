@@ -279,6 +279,41 @@ func ExampleLoadUserDictionaryFor() {
 	// 最寄り駅	名詞
 }
 
+// Loads a user dictionary from the content of a CSV file, such as one that is
+// embedded in the program.
+func ExampleLoadUserDictionaryFromBytesFor() {
+	dictionary, err := lindera.LoadDictionary("embedded://ipadic")
+	if err != nil {
+		log.Fatal(err)
+	}
+	defer dictionary.Close()
+
+	csv := []byte("東京スカイツリー,カスタム名詞,トウキョウスカイツリー\n")
+	userDictionary, err := lindera.LoadUserDictionaryFromBytesFor(csv, dictionary)
+	if err != nil {
+		log.Fatal(err)
+	}
+	defer userDictionary.Close()
+
+	tokenizer, err := lindera.NewTokenizer(dictionary, lindera.WithUserDictionary(userDictionary))
+	if err != nil {
+		log.Fatal(err)
+	}
+	defer tokenizer.Close()
+
+	tokens, err := tokenizer.Tokenize("東京スカイツリーの最寄り駅")
+	if err != nil {
+		log.Fatal(err)
+	}
+	for _, token := range tokens {
+		fmt.Printf("%s\t%s\n", token.Surface, token.Details[0])
+	}
+	// Output:
+	// 東京スカイツリー	カスタム名詞
+	// の	助詞
+	// 最寄り駅	名詞
+}
+
 // The surfaces alone: the words and where they are, without their details.
 func ExampleTokenizer_TokenizeSurfaces() {
 	tokenizer, err := lindera.NewTokenizerBuilder().

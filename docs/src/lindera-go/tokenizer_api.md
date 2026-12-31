@@ -23,7 +23,7 @@ A dictionary that is loaded.
 | `(*Dictionary).Encoding() string` | The character encoding the metadata records (`"UTF-8"`) |
 | `(*Dictionary).Close() error` | Frees the dictionary |
 
-`uri` is the path of a directory that holds a built dictionary, or `embedded://<name>` (for example `embedded://ipadic`) for a dictionary the library was built with. `LoadDictionary` fails with an error of the kind `KindIO` when the path does not exist, and of the kind `KindDictionary` when the library was not built with the embedded dictionary.
+`uri` is the path of a directory that holds a built dictionary, or `embedded://<name>` (for example `embedded://ipadic`) for a dictionary the library was built with. `LoadDictionary` fails with an error of the kind `KindIO` when the path does not exist, and of the kind `KindDictionary` when the library was not built with the embedded dictionary. A program that has the files of a dictionary in memory, such as those it embeds with `go:embed`, loads them with `LoadDictionaryFromBytes` (see [Dictionaries in memory](./dictionary_management.md#dictionaries-in-memory)).
 
 A dictionary that is loaded makes a tokenizer with [`NewTokenizer`](#a-tokenizer-from-a-dictionary), and a user dictionary is loaded for it. A tokenizer that was made from the dictionary does not need it afterwards. The whole metadata of a dictionary (its `Metadata` method), with its schema, and building a dictionary are in [Dictionary Management](./dictionary_management.md).
 
@@ -76,7 +76,7 @@ With the line above, `東京スカイツリー` is one token, whose first detail
 最寄り駅    名詞
 ```
 
-Building a user dictionary into a `.bin` file, and loading one with a metadata in place of a dictionary (`LoadUserDictionary`), are in [Dictionary Management](./dictionary_management.md#building-a-user-dictionary).
+Building a user dictionary into a `.bin` file, and loading one with a metadata in place of a dictionary (`LoadUserDictionary`), are in [Dictionary Management](./dictionary_management.md#building-a-user-dictionary). So are the functions that load one [from memory](./dictionary_management.md#dictionaries-in-memory).
 
 ## Penalty and Mode
 

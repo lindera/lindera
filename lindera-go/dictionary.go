@@ -8,9 +8,10 @@ import (
 	"sync"
 )
 
-// Dictionary is a dictionary that is loaded. [LoadDictionary] gives one, and
-// Close frees it. [NewTokenizer] makes a tokenizer from one, and
-// [LoadUserDictionaryFor] loads a user dictionary for one.
+// Dictionary is a dictionary that is loaded. [LoadDictionary] and
+// [LoadDictionaryFromBytes] give one, and Close frees it. [NewTokenizer]
+// makes a tokenizer from one, and [LoadUserDictionaryFor] loads a user
+// dictionary for one.
 //
 // Goroutines may use one Dictionary at the same time.
 type Dictionary struct {
@@ -33,7 +34,8 @@ type Dictionary struct {
 //
 // It fails with an error of the kind [KindIO] when the path does not exist,
 // and of the kind [KindDictionary] when the library was not built with the
-// embedded dictionary that is named.
+// embedded dictionary that is named. [LoadDictionaryFromBytes] loads a
+// dictionary whose files are in memory.
 func LoadDictionary(uri string) (*Dictionary, error) {
 	if err := checkLibrary(); err != nil {
 		return nil, err
@@ -46,15 +48,21 @@ func LoadDictionary(uri string) (*Dictionary, error) {
 	if err := takeError(status, cerr); err != nil {
 		return nil, err
 	}
+	return newDictionary(out), nil
+}
+
+// newDictionary makes the Dictionary of a dictionary of the library, which it
+// owns from then on.
+func newDictionary(ptr *C.LinderaDictionary) *Dictionary {
 	d := &Dictionary{
-		ptr:      out,
-		name:     goString(C.lindera_dictionary_metadata_name(out)),
-		encoding: goString(C.lindera_dictionary_metadata_encoding(out)),
+		ptr:      ptr,
+		name:     goString(C.lindera_dictionary_metadata_name(ptr)),
+		encoding: goString(C.lindera_dictionary_metadata_encoding(ptr)),
 	}
 	d.cleanup = runtime.AddCleanup(d, func(ptr *C.LinderaDictionary) {
 		C.lindera_dictionary_free(ptr)
-	}, out)
-	return d, nil
+	}, ptr)
+	return d
 }
 
 // Name returns the name of the dictionary, from its metadata (for example

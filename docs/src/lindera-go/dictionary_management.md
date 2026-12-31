@@ -1,6 +1,6 @@
 # Dictionary Management
 
-The functions and the types of the package `lindera` for the dictionaries themselves: building a dictionary and a user dictionary, the metadata of a dictionary, and its schema. Loading a dictionary for a tokenizer is in [Tokenizer API](./tokenizer_api.md#dictionary). What the types share (who closes an object, how an error is returned, what goroutines may do) is in [Lindera Go](../lindera-go.md#how-the-package-works).
+The functions and the types of the package `lindera` for the dictionaries themselves: building a dictionary and a user dictionary, loading them from memory, the metadata of a dictionary, and its schema. Loading a dictionary for a tokenizer is in [Tokenizer API](./tokenizer_api.md#dictionary). What the types share (who closes an object, how an error is returned, what goroutines may do) is in [Lindera Go](../lindera-go.md#how-the-package-works).
 
 ## Building a dictionary
 
@@ -106,6 +106,153 @@ if err != nil {
 }
 defer userDictionary.Close()
 ```
+
+## Dictionaries in memory
+
+| Function | What it does |
+| --- | --- |
+| `LoadDictionaryFromBytes(files map[string][]byte) (*Dictionary, error)` | Loads a dictionary from the contents of its files |
+| `LoadUserDictionaryFromBytesFor(csv []byte, dictionary *Dictionary) (*UserDictionary, error)` | Loads a user dictionary for a dictionary from the content of a CSV file |
+| `LoadUserDictionaryFromBytes(csv []byte, metadata *Metadata) (*UserDictionary, error)` | The same, with a metadata |
+| `LoadUserDictionaryBinFromBytes(bin []byte) (*UserDictionary, error)` | Loads a user dictionary from the content of a `.bin` file |
+
+A program can have the files of a dictionary but no directory with them: embedded in the program (`go:embed`), in an archive, or in an object storage. `LoadDictionaryFromBytes` takes the content of each file by its name in the directory of a built dictionary: `metadata.json`, `char_def.bin`, `matrix.mtx`, `dict.trie`, `dict.valsidx`, `dict.vals`, `dict.wordsidx`, `dict.words` and `unk.bin`. Other files, such as `NOTICE.txt`, are ignored, so all the files of the directory can be given.
+
+The program below is `lindera-go/examples/embed/main.go`. It embeds the directory `dictionary`, fills the map from the `embed.FS`, loads the dictionary, and tokenizes a text:
+
+```go
+// Tokenizes a text with a dictionary that is embedded in the program, and
+// prints each token with its details, one per line.
+//
+//	embed [<text>]
+//
+// The directory dictionary has the files of a built dictionary when the
+// program is compiled: the program then needs no file when it runs. In the
+// repository of Lindera the directory has only a README.md, so the files are
+// put there first. <text> is UTF-8.
+package main
+
+import (
+	"embed"
+	"fmt"
+	"io/fs"
+	"os"
+	"path"
+	"strings"
+
+	"github.com/lindera/lindera/lindera-go/v7"
+)
+
+//go:embed dictionary
+var embedded embed.FS
+
+func main() {
+	text := "関西国際空港限定トートバッグ"
+	if len(os.Args) > 1 {
+		text = os.Args[1]
+	}
+	if err := tokenize(text); err != nil {
+		fmt.Fprintln(os.Stderr, err)
+		os.Exit(1)
+	}
+}
+
+// loadDictionary loads a dictionary from the files of a directory of fsys.
+func loadDictionary(fsys fs.FS, directory string) (*lindera.Dictionary, error) {
+	entries, err := fs.ReadDir(fsys, directory)
+	if err != nil {
+		return nil, err
+	}
+	// The content of each file by its name, without the directory. The
+	// files a dictionary does not have, such as README.md, are ignored.
+	files := make(map[string][]byte, len(entries))
+	for _, entry := range entries {
+		content, err := fs.ReadFile(fsys, path.Join(directory, entry.Name()))
+		if err != nil {
+			return nil, err
+		}
+		files[entry.Name()] = content
+	}
+	return lindera.LoadDictionaryFromBytes(files)
+}
+
+func tokenize(text string) error {
+	dictionary, err := loadDictionary(embedded, "dictionary")
+	if err != nil {
+		return err
+	}
+	defer dictionary.Close()
+
+	// The dictionary is one like any other.
+	tokenizer, err := lindera.NewTokenizer(dictionary)
+	if err != nil {
+		return err
+	}
+	defer tokenizer.Close()
+
+	tokens, err := tokenizer.Tokenize(text)
+	if err != nil {
+		return err
+	}
+	for _, token := range tokens {
+		fmt.Printf("%s\t%s\n", token.Surface, strings.Join(token.Details, ","))
+	}
+	fmt.Println("EOS")
+	return nil
+}
+```
+
+Copy it into a module that requires `github.com/lindera/lindera/lindera-go/v7`, with the library installed (see [Installation](./installation.md)). Put the files of a dictionary in the directory `dictionary` next to it, and build it:
+
+```bash
+mkdir -p dictionary
+cp /path/to/lindera-ipadic/* dictionary/
+go build -o embed .
+./embed
+```
+
+Expected output:
+
+```text
+関西国際空港	名詞,固有名詞,組織,*,*,*,関西国際空港,カンサイコクサイクウコウ,カンサイコクサイクーコー
+限定	名詞,サ変接続,*,*,*,*,限定,ゲンテイ,ゲンテイ
+トートバッグ	名詞,一般,*,*,*,*,*,*,*
+EOS
+```
+
+The dictionary is in the program, which needs no other file for it when it runs.
+
+The library copies the contents, so the program can change them, or let go of them, as soon as the call returns.
+
+Where there is a directory, prefer [`LoadDictionary`](./tokenizer_api.md#dictionary). It maps the large files into memory, so that only the parts that are used are read. A dictionary loaded from bytes stays in memory as a whole: 47.5 MB for the IPADIC dictionary of v7.5.0. During the call there are also the contents in the map, which are a copy when they are read from an `embed.FS`. Measured on Linux (x86_64) with that dictionary, the program above takes about 157 MB at its peak, and that of the [Quick Start](./quickstart.md), which loads the dictionary from its directory, about 17 MB.
+
+A user dictionary is one file, and has a function for each form of it:
+
+| Function | Loads | The context IDs of a row |
+| --- | --- | --- |
+| `LoadUserDictionaryFromBytesFor` | The content of a CSV file, built with the metadata of `dictionary` | Checked against the connection matrix of the dictionary. The message of the error names the line and the surface |
+| `LoadUserDictionaryFromBytes` | The content of a CSV file, built with `metadata`, which cannot be `nil` | Not checked here, but when a tokenizer is made with the user dictionary |
+| `LoadUserDictionaryBinFromBytes` | The content of a `.bin` file that `BuildUserDictionaryFor` or `BuildUserDictionary` wrote | Not checked here, but when a tokenizer is made with the user dictionary |
+
+```go
+csv := []byte("東京スカイツリー,カスタム名詞,トウキョウスカイツリー\n")
+userDictionary, err := lindera.LoadUserDictionaryFromBytesFor(csv, dictionary)
+if err != nil {
+	log.Fatal(err)
+}
+defer userDictionary.Close()
+```
+
+The library copies what it keeps of these contents too.
+
+| Kind | When |
+| --- | --- |
+| `KindInvalidArgument` | `metadata` or `dictionary` is `nil`, or the name of a file is not UTF-8 |
+| `KindDictionary` | A file of the dictionary is missing. The message names it |
+| `KindParse` | The dictionary has another [format version](../lindera-dictionary/architecture.md#dictionary-format-version) than the library reads, or a content cannot be read: a CSV that is not one of a user dictionary, for example |
+| `KindBuild` | More than 255 rows of the CSV of a user dictionary have the same surface |
+
+The message of the last three starts with `Failed to load dictionary from bytes:` or `Failed to load user dictionary from bytes:`.
 
 ## Metadata
 

@@ -23,7 +23,7 @@
 | `(*Dictionary).Encoding() string` | メタデータに記録された文字エンコーディング（`"UTF-8"`） |
 | `(*Dictionary).Close() error` | 辞書を解放する |
 
-`uri` に指定できるのは、ビルド済み辞書のディレクトリのパスか、ライブラリに埋め込まれた辞書を指す `embedded://<name>`（たとえば `embedded://ipadic`）です。`LoadDictionary` は、パスが存在しないときは種類が `KindIO` のエラーで、ライブラリがその埋め込みの辞書付きでビルドされていないときは種類が `KindDictionary` のエラーで失敗します。
+`uri` に指定できるのは、ビルド済み辞書のディレクトリのパスか、ライブラリに埋め込まれた辞書を指す `embedded://<name>`（たとえば `embedded://ipadic`）です。`LoadDictionary` は、パスが存在しないときは種類が `KindIO` のエラーで、ライブラリがその埋め込みの辞書付きでビルドされていないときは種類が `KindDictionary` のエラーで失敗します。`go:embed` で埋め込んだファイルのように、辞書のファイルをメモリに持つプログラムは、`LoadDictionaryFromBytes` で読み込みます（[メモリ上の辞書](./dictionary_management.md#メモリ上の辞書) を参照）。
 
 読み込んだ辞書からは、[`NewTokenizer`](#辞書からのトークナイザー) でトークナイザーを作れます。ユーザー辞書も、読み込んだ辞書に対して読み込みます。辞書から作ったトークナイザーは、その後その辞書を必要としません。辞書のメタデータの全体（`Metadata` メソッド）とスキーマ、辞書のビルドは、[辞書管理](./dictionary_management.md) にあります。
 
@@ -76,7 +76,7 @@ for _, token := range tokens {
 最寄り駅    名詞
 ```
 
-ユーザー辞書を `.bin` のファイルにビルドする方法と、辞書の代わりにメタデータで読み込む方法（`LoadUserDictionary`）は、[辞書管理](./dictionary_management.md#ユーザー辞書のビルド) にあります。
+ユーザー辞書を `.bin` のファイルにビルドする方法と、辞書の代わりにメタデータで読み込む方法（`LoadUserDictionary`）は、[辞書管理](./dictionary_management.md#ユーザー辞書のビルド) にあります。[メモリから](./dictionary_management.md#メモリ上の辞書)読み込む関数も、同じページにあります。
 
 ## Penalty と Mode
 

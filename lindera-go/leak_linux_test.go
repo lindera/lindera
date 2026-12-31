@@ -263,6 +263,24 @@ func TestCloseFreesTheUserDictionary(t *testing.T) {
 	}
 }
 
+// Close frees a dictionary, of which the library has a copy when it is
+// loaded from the contents of its files.
+func TestCloseFreesADictionaryFromBytes(t *testing.T) {
+	files := contentsOf(t, builtDictionary(t))
+	const calls = 300
+	grown := growth(t, calls, func() {
+		dictionary, err := LoadDictionaryFromBytes(files)
+		if err != nil {
+			t.Fatal(err)
+		}
+		dictionary.Close()
+	})
+	t.Logf("the memory grew by %.1f MiB over %d dictionaries", float64(grown)/mebibyte, calls)
+	if grown > 16*mebibyte {
+		t.Errorf("the memory grew by %.1f MiB over %d dictionaries: Close does not free them", float64(grown)/mebibyte, calls)
+	}
+}
+
 // Close frees a tokenizer that was made from a dictionary, with a mode and a
 // user dictionary.
 func TestCloseFreesTheTokenizerOfADictionary(t *testing.T) {
