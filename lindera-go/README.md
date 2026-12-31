@@ -10,7 +10,7 @@ lindera-go is a Go module over the C API of Lindera ([lindera-c](../lindera-c/))
 - **Modes and User Dictionaries**: the normal mode and the decompose mode with its penalty, and words a program adds to a dictionary
 - **N-best Results and Batches**: the N best tokenizations of a text, and several texts in one call
 - **Character Filters and Token Filters**: appended to a builder by name, with their arguments as Go values, or made as objects and applied on their own
-- **Dictionary Management**: build a dictionary and a user dictionary from their source files, and read the metadata and the schema of a dictionary
+- **Dictionary Management**: build a dictionary and a user dictionary from their source files, load them from memory, and read the metadata and the schema of a dictionary
 - **Training**: train a dictionary from an annotated corpus, and the chunker and the parser of a dependency model
 - **Tokens as Go Values**: a tokenization returns a slice of structs, with nothing to free
 - **Goroutines in Parallel**: goroutines tokenize with one tokenizer at the same time
@@ -45,6 +45,8 @@ go build
 
 Pre-built dictionaries are available from [GitHub Releases](https://github.com/lindera/lindera/releases).
 Download a dictionary archive (e.g. `lindera-ipadic-*.zip`) and extract it: the archive holds one directory (`lindera-ipadic`), which is the path a program passes.
+
+A program can also embed the files of the directory with `go:embed`, and load the dictionary from them with `LoadDictionaryFromBytes`, as [`examples/embed/main.go`](examples/embed/main.go) does. See [Dictionaries in memory](https://lindera.github.io/lindera/lindera-go/dictionary_management.html#dictionaries-in-memory).
 
 ## Usage
 

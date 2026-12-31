@@ -38,20 +38,28 @@ func hasLines(source, block []string) bool {
 
 // The Go code of the documentation is code of this module that is compiled
 // and run: each `go` block of the pages of the chapter, in English and in
-// Japanese, and of the README is the example of the Quick Start
-// (examples/tokenize/main.go) or lines of the examples of the package
-// (example_test.go), whose output `go test` compares. A page that shows code
-// of its own would show code nothing checks.
+// Japanese, and of the README is one of the programs in examples, the one of
+// the Quick Start (tokenize) and the one that embeds a dictionary (embed), or
+// lines of the examples of the package (example_test.go), whose output
+// `go test` compares. A page that shows code of its own would show code
+// nothing checks.
 func TestTheDocumentationQuotesCodeThatRuns(t *testing.T) {
-	program, err := os.ReadFile(filepath.Join("examples", "tokenize", "main.go"))
-	if err != nil {
-		t.Fatal(err)
-	}
 	examples, err := os.ReadFile("example_test.go")
 	if err != nil {
 		t.Fatal(err)
 	}
-	sources := [][]string{trimmedLines(string(program)), trimmedLines(string(examples))}
+	sources := [][]string{trimmedLines(string(examples))}
+	// The programs, and the number of pages that show the whole of each.
+	programs := map[string]string{}
+	whole := map[string]int{}
+	for _, name := range []string{"tokenize", "embed"} {
+		program, err := os.ReadFile(filepath.Join("examples", name, "main.go"))
+		if err != nil {
+			t.Fatal(err)
+		}
+		programs[name] = strings.TrimSpace(strings.ReplaceAll(string(program), "\r\n", "\n"))
+		sources = append(sources, trimmedLines(string(program)))
+	}
 
 	pages := []string{"README.md"}
 	for _, book := range []string{"docs/src", "docs/ja/src"} {
@@ -67,7 +75,6 @@ func TestTheDocumentationQuotesCodeThatRuns(t *testing.T) {
 	}
 
 	blocks := 0
-	whole := 0
 	goBlock := regexp.MustCompile("(?s)```go\n(.*?)\n```")
 	for _, page := range pages {
 		text, err := os.ReadFile(page)
@@ -85,18 +92,23 @@ func TestTheDocumentationQuotesCodeThatRuns(t *testing.T) {
 				}
 			}
 			if !found {
-				t.Errorf("%s has Go code that is neither of examples/tokenize/main.go nor of example_test.go:\n%s", page, match[1])
+				t.Errorf("%s has Go code that is neither of a program in examples nor of example_test.go:\n%s", page, match[1])
 			}
-			if strings.TrimSpace(match[1]) == strings.TrimSpace(strings.ReplaceAll(string(program), "\r\n", "\n")) {
-				whole++
+			for name, program := range programs {
+				if strings.TrimSpace(match[1]) == program {
+					whole[name]++
+				}
 			}
 		}
 	}
-	// The Quick Start of each language shows the whole program.
-	if whole != 2 {
-		t.Errorf("%d pages show the whole of examples/tokenize/main.go, want 2 (the Quick Start in English and in Japanese)", whole)
+	// A page of each language shows the whole of each program: the Quick
+	// Start, and Dictionary Management.
+	for name := range programs {
+		if whole[name] != 2 {
+			t.Errorf("%d pages show the whole of examples/%s/main.go, want 2 (in English and in Japanese)", whole[name], name)
+		}
 	}
-	if blocks < 24 {
+	if blocks < 28 {
 		t.Errorf("the pages have %d blocks of Go code: the test did not find the pages it expects", blocks)
 	}
 }

@@ -22,14 +22,14 @@ import (
 // growthWhileCollecting is how much the resident memory grows over calls
 // that make objects the garbage collector frees: an object without Close is
 // freed by a cleanup, which runs some time after the collection that found
-// the object unreachable. It collects every few calls, so that the memory of
-// the objects that were freed is used for the next ones, and the memory
-// grows by what a few calls make. Without the cleanups it grows by what all
-// the calls make. (Collecting once, after the calls, would tell nothing: the
-// allocator of C keeps what is freed, and the resident memory stays.)
-func growthWhileCollecting(t *testing.T, calls int, call func()) int64 {
+// the object unreachable. It collects after so many calls (every), so that
+// the memory of the objects that were freed is used for the next ones, and
+// the memory grows by what a few calls make: fewer calls for larger objects.
+// Without the cleanups it grows by what all the calls make. (Collecting once,
+// after the calls, would tell nothing: the allocator of C keeps what is
+// freed, and the resident memory stays.)
+func growthWhileCollecting(t *testing.T, calls, every int, call func()) int64 {
 	t.Helper()
-	const every = 500
 	collect := func() {
 		// The cleanups run on goroutines of their own, after the
 		// collection. Each of the two rounds waits for the cleanup of
@@ -76,7 +76,7 @@ func growthWhileCollecting(t *testing.T, calls int, call func()) int64 {
 func TestMetadataAndSchemasAreFreedWhenUnreachable(t *testing.T) {
 	names := []string{"surface", "left_context_id", "right_context_id", "cost", "part_of_speech", "reading"}
 	const calls = 30000
-	grown := growthWhileCollecting(t, calls, func() {
+	grown := growthWhileCollecting(t, calls, 500, func() {
 		metadata, err := NewMetadata()
 		if err != nil {
 			t.Fatal(err)
@@ -105,7 +105,7 @@ func TestMetadataThatAreReadAreFreedWhenUnreachable(t *testing.T) {
 	dictionary := testLoadedDictionary(t)
 	file := fixtureFile(t, "metadata.json")
 	const calls = 20000
-	grown := growthWhileCollecting(t, calls, func() {
+	grown := growthWhileCollecting(t, calls, 500, func() {
 		if _, err := dictionary.Metadata(); err != nil {
 			t.Fatal(err)
 		}
@@ -122,7 +122,7 @@ func TestMetadataThatAreReadAreFreedWhenUnreachable(t *testing.T) {
 // A filter that is not closed is freed when it is no longer reachable.
 func TestFiltersAreFreedWhenUnreachable(t *testing.T) {
 	const calls = 3000
-	grown := growthWhileCollecting(t, calls, func() {
+	grown := growthWhileCollecting(t, calls, 500, func() {
 		if _, err := largeCharacterFilter(); err != nil {
 			t.Fatal(err)
 		}
@@ -133,5 +133,22 @@ func TestFiltersAreFreedWhenUnreachable(t *testing.T) {
 	t.Logf("the memory grew by %.1f MiB over %d rounds", float64(grown)/mebibyte, calls)
 	if grown > 32*mebibyte {
 		t.Errorf("the memory grew by %.1f MiB over %d rounds: the filters are not freed", float64(grown)/mebibyte, calls)
+	}
+}
+
+// A dictionary that is not closed is freed when it is no longer reachable.
+func TestDictionariesAreFreedWhenUnreachable(t *testing.T) {
+	files := contentsOf(t, builtDictionary(t))
+	// A dictionary takes half a mebibyte: 300 MiB for all of them. What the
+	// allocator of C keeps of those that were freed varies by some tens.
+	const calls = 600
+	grown := growthWhileCollecting(t, calls, 20, func() {
+		if _, err := LoadDictionaryFromBytes(files); err != nil {
+			t.Fatal(err)
+		}
+	})
+	t.Logf("the memory grew by %.1f MiB over %d dictionaries", float64(grown)/mebibyte, calls)
+	if grown > 128*mebibyte {
+		t.Errorf("the memory grew by %.1f MiB over %d dictionaries: they are not freed", float64(grown)/mebibyte, calls)
 	}
 }

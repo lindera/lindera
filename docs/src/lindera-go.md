@@ -11,7 +11,7 @@ Lindera Go is the Go binding of the Lindera morphological analysis engine: the m
 - **Modes and user dictionaries**: The normal mode and the decompose mode with its penalty, and words a program adds to those of a dictionary
 - **N-best results and batches**: The N best tokenizations of a text, and several texts in one call, on threads of the library
 - **Text processing pipeline**: Compose character filters and token filters, with their arguments as Go values; they can also be applied on their own
-- **Dictionary management**: Build a dictionary and a user dictionary from their source files, and read the metadata and the schema of a dictionary
+- **Dictionary management**: Build a dictionary and a user dictionary from their source files, load them from memory, and read the metadata and the schema of a dictionary
 - **Training**: Train a dictionary from an annotated corpus, with the settings of `lindera dictionary train`, and the chunker and the parser of a dependency model
 - **Dependency analysis**: The token filter `japanese_dependency` writes the bunsetsu of each token and what it depends on
 - **Tokens as Go values**: A tokenization returns a slice of structs, with nothing to free
@@ -84,6 +84,6 @@ Goroutines may use one `Dictionary`, one `UserDictionary`, one `Schema`, one `Ch
 - [Installation](./lindera-go/installation.md) -- Installing the library, and building a program with the module
 - [Quick Start](./lindera-go/quickstart.md) -- A program that tokenizes
 - [Tokenizer API](./lindera-go/tokenizer_api.md) -- The dictionary, the mode, the builder, the tokenizer and the tokens
-- [Dictionary Management](./lindera-go/dictionary_management.md) -- Building dictionaries, the metadata and the schema
+- [Dictionary Management](./lindera-go/dictionary_management.md) -- Building dictionaries, loading them from memory, the metadata and the schema
 - [Text Processing Pipeline](./lindera-go/text_processing_pipeline.md) -- Character filters and token filters
 - [Training](./lindera-go/training.md) -- Training a dictionary from a corpus, and a dependency model

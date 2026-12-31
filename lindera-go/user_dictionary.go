@@ -11,7 +11,8 @@ import (
 // UserDictionary is a user dictionary that is loaded: words a program adds
 // to those of a dictionary. [LoadUserDictionaryFor] gives one for a
 // dictionary and [LoadUserDictionary] one with a metadata, and Close frees
-// it.
+// it. [LoadUserDictionaryFromBytesFor], [LoadUserDictionaryFromBytes] and
+// [LoadUserDictionaryBinFromBytes] give one from the content of its file.
 //
 // A tokenizer that was made with a user dictionary has a copy of it, and
 // does not need it afterwards. Goroutines may use one UserDictionary at the
