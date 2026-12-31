@@ -177,7 +177,7 @@
                 <div id="content" class="content">
                     <main>
                         <h1 id="dictionary-management"><a class="header" href="#dictionary-management">Dictionary Management</a></h1>
-<p>The functions and the types of the package <code>lindera</code> for the dictionaries themselves: building a dictionary and a user dictionary, the metadata of a dictionary, and its schema. Loading a dictionary for a tokenizer is in <a href="./tokenizer_api.html#dictionary">Tokenizer API</a>. What the types share (who closes an object, how an error is returned, what goroutines may do) is in <a href="../lindera-go.html#how-the-package-works">Lindera Go</a>.</p>
+<p>The functions and the types of the package <code>lindera</code> for the dictionaries themselves: building a dictionary and a user dictionary, loading them from memory, the metadata of a dictionary, and its schema. Loading a dictionary for a tokenizer is in <a href="./tokenizer_api.html#dictionary">Tokenizer API</a>. What the types share (who closes an object, how an error is returned, what goroutines may do) is in <a href="../lindera-go.html#how-the-package-works">Lindera Go</a>.</p>
 <h2 id="building-a-dictionary"><a class="header" href="#building-a-dictionary">Building a dictionary</a></h2>
 <div class="table-wrapper"><table><thead><tr><th>Function</th><th>What it does</th></tr></thead><tbody>
 <tr><td><code>BuildDictionary(inputDir, outputDir string, metadata *Metadata, opts ...BuildOption) error</code></td><td>Builds a dictionary from its source files</td></tr>
@@ -266,6 +266,134 @@ if err != nil {
 }
 defer userDictionary.Close()
 </code></pre>
+<h2 id="dictionaries-in-memory"><a class="header" href="#dictionaries-in-memory">Dictionaries in memory</a></h2>
+<div class="table-wrapper"><table><thead><tr><th>Function</th><th>What it does</th></tr></thead><tbody>
+<tr><td><code>LoadDictionaryFromBytes(files map[string][]byte) (*Dictionary, error)</code></td><td>Loads a dictionary from the contents of its files</td></tr>
+<tr><td><code>LoadUserDictionaryFromBytesFor(csv []byte, dictionary *Dictionary) (*UserDictionary, error)</code></td><td>Loads a user dictionary for a dictionary from the content of a CSV file</td></tr>
+<tr><td><code>LoadUserDictionaryFromBytes(csv []byte, metadata *Metadata) (*UserDictionary, error)</code></td><td>The same, with a metadata</td></tr>
+<tr><td><code>LoadUserDictionaryBinFromBytes(bin []byte) (*UserDictionary, error)</code></td><td>Loads a user dictionary from the content of a <code>.bin</code> file</td></tr>
+</tbody></table>
+</div>
+<p>A program can have the files of a dictionary but no directory with them: embedded in the program (<code>go:embed</code>), in an archive, or in an object storage. <code>LoadDictionaryFromBytes</code> takes the content of each file by its name in the directory of a built dictionary: <code>metadata.json</code>, <code>char_def.bin</code>, <code>matrix.mtx</code>, <code>dict.trie</code>, <code>dict.valsidx</code>, <code>dict.vals</code>, <code>dict.wordsidx</code>, <code>dict.words</code> and <code>unk.bin</code>. Other files, such as <code>NOTICE.txt</code>, are ignored, so all the files of the directory can be given.</p>
+<p>The program below is <code>lindera-go/examples/embed/main.go</code>. It embeds the directory <code>dictionary</code>, fills the map from the <code>embed.FS</code>, loads the dictionary, and tokenizes a text:</p>
+<pre><code class="language-go">// Tokenizes a text with a dictionary that is embedded in the program, and
+// prints each token with its details, one per line.
+//
+//	embed [&lt;text&gt;]
+//
+// The directory dictionary has the files of a built dictionary when the
+// program is compiled: the program then needs no file when it runs. In the
+// repository of Lindera the directory has only a README.md, so the files are
+// put there first. &lt;text&gt; is UTF-8.
+package main
+
+import (
+	"embed"
+	"fmt"
+	"io/fs"
+	"os"
+	"path"
+	"strings"
+
+	"github.com/lindera/lindera/lindera-go/v7"
+)
+
+//go:embed dictionary
+var embedded embed.FS
+
+func main() {
+	text := "関西国際空港限定トートバッグ"
+	if len(os.Args) &gt; 1 {
+		text = os.Args[1]
+	}
+	if err := tokenize(text); err != nil {
+		fmt.Fprintln(os.Stderr, err)
+		os.Exit(1)
+	}
+}
+
+// loadDictionary loads a dictionary from the files of a directory of fsys.
+func loadDictionary(fsys fs.FS, directory string) (*lindera.Dictionary, error) {
+	entries, err := fs.ReadDir(fsys, directory)
+	if err != nil {
+		return nil, err
+	}
+	// The content of each file by its name, without the directory. The
+	// files a dictionary does not have, such as README.md, are ignored.
+	files := make(map[string][]byte, len(entries))
+	for _, entry := range entries {
+		content, err := fs.ReadFile(fsys, path.Join(directory, entry.Name()))
+		if err != nil {
+			return nil, err
+		}
+		files[entry.Name()] = content
+	}
+	return lindera.LoadDictionaryFromBytes(files)
+}
+
+func tokenize(text string) error {
+	dictionary, err := loadDictionary(embedded, "dictionary")
+	if err != nil {
+		return err
+	}
+	defer dictionary.Close()
+
+	// The dictionary is one like any other.
+	tokenizer, err := lindera.NewTokenizer(dictionary)
+	if err != nil {
+		return err
+	}
+	defer tokenizer.Close()
+
+	tokens, err := tokenizer.Tokenize(text)
+	if err != nil {
+		return err
+	}
+	for _, token := range tokens {
+		fmt.Printf("%s\t%s\n", token.Surface, strings.Join(token.Details, ","))
+	}
+	fmt.Println("EOS")
+	return nil
+}
+</code></pre>
+<p>Copy it into a module that requires <code>github.com/lindera/lindera/lindera-go/v7</code>, with the library installed (see <a href="./installation.html">Installation</a>). Put the files of a dictionary in the directory <code>dictionary</code> next to it, and build it:</p>
+<pre><code class="language-bash">mkdir -p dictionary
+cp /path/to/lindera-ipadic/* dictionary/
+go build -o embed .
+./embed
+</code></pre>
+<p>Expected output:</p>
+<pre><code class="language-text">関西国際空港	名詞,固有名詞,組織,*,*,*,関西国際空港,カンサイコクサイクウコウ,カンサイコクサイクーコー
+限定	名詞,サ変接続,*,*,*,*,限定,ゲンテイ,ゲンテイ
+トートバッグ	名詞,一般,*,*,*,*,*,*,*
+EOS
+</code></pre>
+<p>The dictionary is in the program, which needs no other file for it when it runs.</p>
+<p>The library copies the contents, so the program can change them, or let go of them, as soon as the call returns.</p>
+<p>Where there is a directory, prefer <a href="./tokenizer_api.html#dictionary"><code>LoadDictionary</code></a>. It maps the large files into memory, so that only the parts that are used are read. A dictionary loaded from bytes stays in memory as a whole: 47.5 MB for the IPADIC dictionary of v7.5.0. During the call there are also the contents in the map, which are a copy when they are read from an <code>embed.FS</code>. Measured on Linux (x86_64) with that dictionary, the program above takes about 157 MB at its peak, and that of the <a href="./quickstart.html">Quick Start</a>, which loads the dictionary from its directory, about 17 MB.</p>
+<p>A user dictionary is one file, and has a function for each form of it:</p>
+<div class="table-wrapper"><table><thead><tr><th>Function</th><th>Loads</th><th>The context IDs of a row</th></tr></thead><tbody>
+<tr><td><code>LoadUserDictionaryFromBytesFor</code></td><td>The content of a CSV file, built with the metadata of <code>dictionary</code></td><td>Checked against the connection matrix of the dictionary. The message of the error names the line and the surface</td></tr>
+<tr><td><code>LoadUserDictionaryFromBytes</code></td><td>The content of a CSV file, built with <code>metadata</code>, which cannot be <code>nil</code></td><td>Not checked here, but when a tokenizer is made with the user dictionary</td></tr>
+<tr><td><code>LoadUserDictionaryBinFromBytes</code></td><td>The content of a <code>.bin</code> file that <code>BuildUserDictionaryFor</code> or <code>BuildUserDictionary</code> wrote</td><td>Not checked here, but when a tokenizer is made with the user dictionary</td></tr>
+</tbody></table>
+</div>
+<pre><code class="language-go">csv := []byte("東京スカイツリー,カスタム名詞,トウキョウスカイツリー\n")
+userDictionary, err := lindera.LoadUserDictionaryFromBytesFor(csv, dictionary)
+if err != nil {
+	log.Fatal(err)
+}
+defer userDictionary.Close()
+</code></pre>
+<p>The library copies what it keeps of these contents too.</p>
+<div class="table-wrapper"><table><thead><tr><th>Kind</th><th>When</th></tr></thead><tbody>
+<tr><td><code>KindInvalidArgument</code></td><td><code>metadata</code> or <code>dictionary</code> is <code>nil</code>, or the name of a file is not UTF-8</td></tr>
+<tr><td><code>KindDictionary</code></td><td>A file of the dictionary is missing. The message names it</td></tr>
+<tr><td><code>KindParse</code></td><td>The dictionary has another <a href="../lindera-dictionary/architecture.html#dictionary-format-version">format version</a> than the library reads, or a content cannot be read: a CSV that is not one of a user dictionary, for example</td></tr>
+<tr><td><code>KindBuild</code></td><td>More than 255 rows of the CSV of a user dictionary have the same surface</td></tr>
+</tbody></table>
+</div>
+<p>The message of the last three starts with <code>Failed to load dictionary from bytes:</code> or <code>Failed to load user dictionary from bytes:</code>.</p>
 <h2 id="metadata"><a class="header" href="#metadata">Metadata</a></h2>
 <p>The metadata of a dictionary: what its <code>metadata.json</code> holds.</p>
 <div class="table-wrapper"><table><thead><tr><th>Function or method</th><th>What it does</th></tr></thead><tbody>

@@ -243,7 +243,7 @@ go build -tags lindera_flags
 <pre><code class="language-bash">go clean -cache
 </code></pre>
 <h2 id="obtaining-dictionaries"><a class="header" href="#obtaining-dictionaries">Obtaining Dictionaries</a></h2>
-<p>The library of an archive embeds no dictionary. A program loads one from a directory.</p>
+<p>The library of an archive embeds no dictionary. A program loads one from a directory, or embeds its files with <code>go:embed</code> and loads them <a href="./dictionary_management.html#dictionaries-in-memory">from memory</a>.</p>
 <p>Pre-built dictionaries are available on the <a href="https://github.com/lindera/lindera/releases">GitHub Releases</a> page. Download and extract the dictionary archive; the archive holds one directory, <code>lindera-ipadic</code> for IPADIC:</p>
 <pre><code class="language-bash"># Example: download and extract the IPADIC dictionary
 curl -LO https://github.com/lindera/lindera/releases/download/v&lt;version&gt;/lindera-ipadic-&lt;version&gt;.zip

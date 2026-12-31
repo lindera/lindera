@@ -243,7 +243,7 @@ go build -tags lindera_flags
 <pre><code class="language-bash">go clean -cache
 </code></pre>
 <h2 id="辞書の入手"><a class="header" href="#辞書の入手">辞書の入手</a></h2>
-<p>アーカイブのライブラリは辞書を埋め込んでいません。プログラムは、ディレクトリから辞書を読み込みます。</p>
+<p>アーカイブのライブラリは辞書を埋め込んでいません。プログラムは、ディレクトリから辞書を読み込むか、辞書のファイルを <code>go:embed</code> で埋め込んで<a href="./dictionary_management.html#%E3%83%A1%E3%83%A2%E3%83%AA%E4%B8%8A%E3%81%AE%E8%BE%9E%E6%9B%B8">メモリから</a>読み込みます。</p>
 <p>ビルド済み辞書は <a href="https://github.com/lindera/lindera/releases">GitHub Releases</a> ページから入手できます。辞書アーカイブをダウンロードして展開してください。アーカイブにはディレクトリが 1 つ入っています（IPADIC なら <code>lindera-ipadic</code>）：</p>
 <pre><code class="language-bash"># 例: IPADIC 辞書のダウンロードと展開
 curl -LO https://github.com/lindera/lindera/releases/download/v&lt;version&gt;/lindera-ipadic-&lt;version&gt;.zip

@@ -177,7 +177,7 @@
                 <div id="content" class="content">
                     <main>
                         <h1 id="辞書管理"><a class="header" href="#辞書管理">辞書管理</a></h1>
-<p>パッケージ <code>lindera</code> の、辞書そのものを扱う関数と型です。辞書とユーザー辞書のビルド、辞書のメタデータ、スキーマを扱います。トークナイザーのための辞書の読み込みは、<a href="./tokenizer_api.html#dictionary">トークナイザー API</a> にあります。型に共通する決まり（オブジェクトを誰が閉じるか、エラーの返し方、goroutine からの使い方）は、<a href="../lindera-go.html#%E3%83%91%E3%83%83%E3%82%B1%E3%83%BC%E3%82%B8%E3%81%AE%E5%8B%95%E3%81%8D">Lindera Go</a> にあります。</p>
+<p>パッケージ <code>lindera</code> の、辞書そのものを扱う関数と型です。辞書とユーザー辞書のビルド、メモリからの読み込み、辞書のメタデータ、スキーマを扱います。トークナイザーのための辞書の読み込みは、<a href="./tokenizer_api.html#dictionary">トークナイザー API</a> にあります。型に共通する決まり（オブジェクトを誰が閉じるか、エラーの返し方、goroutine からの使い方）は、<a href="../lindera-go.html#%E3%83%91%E3%83%83%E3%82%B1%E3%83%BC%E3%82%B8%E3%81%AE%E5%8B%95%E3%81%8D">Lindera Go</a> にあります。</p>
 <h2 id="辞書のビルド"><a class="header" href="#辞書のビルド">辞書のビルド</a></h2>
 <div class="table-wrapper"><table><thead><tr><th>関数</th><th>内容</th></tr></thead><tbody>
 <tr><td><code>BuildDictionary(inputDir, outputDir string, metadata *Metadata, opts ...BuildOption) error</code></td><td>ソースファイルから辞書をビルドする</td></tr>
@@ -266,6 +266,134 @@ if err != nil {
 }
 defer userDictionary.Close()
 </code></pre>
+<h2 id="メモリ上の辞書"><a class="header" href="#メモリ上の辞書">メモリ上の辞書</a></h2>
+<div class="table-wrapper"><table><thead><tr><th>関数</th><th>内容</th></tr></thead><tbody>
+<tr><td><code>LoadDictionaryFromBytes(files map[string][]byte) (*Dictionary, error)</code></td><td>辞書を、ファイルの中身から読み込む</td></tr>
+<tr><td><code>LoadUserDictionaryFromBytesFor(csv []byte, dictionary *Dictionary) (*UserDictionary, error)</code></td><td>CSV ファイルの中身から、辞書に対してユーザー辞書を読み込む</td></tr>
+<tr><td><code>LoadUserDictionaryFromBytes(csv []byte, metadata *Metadata) (*UserDictionary, error)</code></td><td>同じことを、メタデータで行う</td></tr>
+<tr><td><code>LoadUserDictionaryBinFromBytes(bin []byte) (*UserDictionary, error)</code></td><td><code>.bin</code> ファイルの中身から、ユーザー辞書を読み込む</td></tr>
+</tbody></table>
+</div>
+<p>辞書のファイルはあっても、それを置いたディレクトリが無いプログラムがあります。ファイルがプログラムに埋め込まれている（<code>go:embed</code>）場合や、アーカイブやオブジェクトストレージの中にある場合です。<code>LoadDictionaryFromBytes</code> は、ビルド済み辞書のディレクトリでの名前をキーにして、各ファイルの中身を受け取ります。名前は <code>metadata.json</code>、<code>char_def.bin</code>、<code>matrix.mtx</code>、<code>dict.trie</code>、<code>dict.valsidx</code>、<code>dict.vals</code>、<code>dict.wordsidx</code>、<code>dict.words</code>、<code>unk.bin</code> です。<code>NOTICE.txt</code> などのほかのファイルは無視されるので、ディレクトリのファイルをすべて渡せます。</p>
+<p>次のプログラムは <code>lindera-go/examples/embed/main.go</code> です。ディレクトリ <code>dictionary</code> を埋め込み、<code>embed.FS</code> からマップを作って辞書を読み込み、テキストをトークナイズします：</p>
+<pre><code class="language-go">// Tokenizes a text with a dictionary that is embedded in the program, and
+// prints each token with its details, one per line.
+//
+//	embed [&lt;text&gt;]
+//
+// The directory dictionary has the files of a built dictionary when the
+// program is compiled: the program then needs no file when it runs. In the
+// repository of Lindera the directory has only a README.md, so the files are
+// put there first. &lt;text&gt; is UTF-8.
+package main
+
+import (
+	"embed"
+	"fmt"
+	"io/fs"
+	"os"
+	"path"
+	"strings"
+
+	"github.com/lindera/lindera/lindera-go/v7"
+)
+
+//go:embed dictionary
+var embedded embed.FS
+
+func main() {
+	text := "関西国際空港限定トートバッグ"
+	if len(os.Args) &gt; 1 {
+		text = os.Args[1]
+	}
+	if err := tokenize(text); err != nil {
+		fmt.Fprintln(os.Stderr, err)
+		os.Exit(1)
+	}
+}
+
+// loadDictionary loads a dictionary from the files of a directory of fsys.
+func loadDictionary(fsys fs.FS, directory string) (*lindera.Dictionary, error) {
+	entries, err := fs.ReadDir(fsys, directory)
+	if err != nil {
+		return nil, err
+	}
+	// The content of each file by its name, without the directory. The
+	// files a dictionary does not have, such as README.md, are ignored.
+	files := make(map[string][]byte, len(entries))
+	for _, entry := range entries {
+		content, err := fs.ReadFile(fsys, path.Join(directory, entry.Name()))
+		if err != nil {
+			return nil, err
+		}
+		files[entry.Name()] = content
+	}
+	return lindera.LoadDictionaryFromBytes(files)
+}
+
+func tokenize(text string) error {
+	dictionary, err := loadDictionary(embedded, "dictionary")
+	if err != nil {
+		return err
+	}
+	defer dictionary.Close()
+
+	// The dictionary is one like any other.
+	tokenizer, err := lindera.NewTokenizer(dictionary)
+	if err != nil {
+		return err
+	}
+	defer tokenizer.Close()
+
+	tokens, err := tokenizer.Tokenize(text)
+	if err != nil {
+		return err
+	}
+	for _, token := range tokens {
+		fmt.Printf("%s\t%s\n", token.Surface, strings.Join(token.Details, ","))
+	}
+	fmt.Println("EOS")
+	return nil
+}
+</code></pre>
+<p><code>github.com/lindera/lindera/lindera-go/v7</code> を require するモジュールに、このプログラムをコピーします。ライブラリはインストールしておきます（<a href="./installation.html">インストール</a>を参照）。隣のディレクトリ <code>dictionary</code> に辞書のファイルを置いて、ビルドします：</p>
+<pre><code class="language-bash">mkdir -p dictionary
+cp /path/to/lindera-ipadic/* dictionary/
+go build -o embed .
+./embed
+</code></pre>
+<p>期待される出力：</p>
+<pre><code class="language-text">関西国際空港	名詞,固有名詞,組織,*,*,*,関西国際空港,カンサイコクサイクウコウ,カンサイコクサイクーコー
+限定	名詞,サ変接続,*,*,*,*,限定,ゲンテイ,ゲンテイ
+トートバッグ	名詞,一般,*,*,*,*,*,*,*
+EOS
+</code></pre>
+<p>辞書はプログラムの中にあるので、実行するときに辞書のファイルは要りません。</p>
+<p>ライブラリは中身をコピーします。呼び出しが返ったら、プログラムは中身を書き換えることも、手放すこともできます。</p>
+<p>ディレクトリがある場合は <a href="./tokenizer_api.html#dictionary"><code>LoadDictionary</code></a> を使ってください。大きなファイルをメモリマップするので、使う部分だけが読み込まれます。バイト列から読み込んだ辞書は、全体がメモリに載ります。v7.5.0 の IPADIC の辞書では 47.5 MB です。呼び出しの間は、マップの中身もメモリにあります。<code>embed.FS</code> から読んだ中身は、埋め込まれたファイルのコピーです。この辞書を使って Linux（x86_64）で測ると、使うメモリの最大値は、上のプログラムで約 157 MB、ディレクトリから辞書を読み込む<a href="./quickstart.html">クイックスタート</a>のプログラムで約 17 MB でした。</p>
+<p>ユーザー辞書は 1 つのファイルで、形式ごとに関数があります：</p>
+<div class="table-wrapper"><table><thead><tr><th>関数</th><th>読み込むもの</th><th>行の文脈 ID</th></tr></thead><tbody>
+<tr><td><code>LoadUserDictionaryFromBytesFor</code></td><td>CSV ファイルの中身。<code>dictionary</code> のメタデータでビルドする</td><td>辞書の連接コスト行列と照合する。エラーのメッセージに、行と表層形が入る</td></tr>
+<tr><td><code>LoadUserDictionaryFromBytes</code></td><td>CSV ファイルの中身。<code>metadata</code> でビルドする。<code>metadata</code> は <code>nil</code> にできない</td><td>ここでは照合しない。トークナイザーが、そのユーザー辞書で作られるときに照合する</td></tr>
+<tr><td><code>LoadUserDictionaryBinFromBytes</code></td><td><code>BuildUserDictionaryFor</code> か <code>BuildUserDictionary</code> が書き出した <code>.bin</code> ファイルの中身</td><td>ここでは照合しない。トークナイザーが、そのユーザー辞書で作られるときに照合する</td></tr>
+</tbody></table>
+</div>
+<pre><code class="language-go">csv := []byte("東京スカイツリー,カスタム名詞,トウキョウスカイツリー\n")
+userDictionary, err := lindera.LoadUserDictionaryFromBytesFor(csv, dictionary)
+if err != nil {
+	log.Fatal(err)
+}
+defer userDictionary.Close()
+</code></pre>
+<p>ライブラリは、これらの中身も、必要な分をコピーします。</p>
+<div class="table-wrapper"><table><thead><tr><th>種類</th><th>どんなとき</th></tr></thead><tbody>
+<tr><td><code>KindInvalidArgument</code></td><td><code>metadata</code> か <code>dictionary</code> が <code>nil</code> か、ファイルの名前が UTF-8 でない</td></tr>
+<tr><td><code>KindDictionary</code></td><td>辞書のファイルが足りない。メッセージに、その名前が入る</td></tr>
+<tr><td><code>KindParse</code></td><td>辞書の<a href="../lindera-dictionary/architecture.html#%E8%BE%9E%E6%9B%B8%E3%83%95%E3%82%A9%E3%83%BC%E3%83%9E%E3%83%83%E3%83%88%E3%83%90%E3%83%BC%E3%82%B8%E3%83%A7%E3%83%B3">フォーマットバージョン</a>が、ライブラリの読めるものと違う。または、中身を読めない（ユーザー辞書の CSV でない、など）</td></tr>
+<tr><td><code>KindBuild</code></td><td>ユーザー辞書の CSV に、同じ表層形の行が 255 行を超えてある</td></tr>
+</tbody></table>
+</div>
+<p>後の 3 つのメッセージは、<code>Failed to load dictionary from bytes:</code> か <code>Failed to load user dictionary from bytes:</code> で始まります。</p>
 <h2 id="metadata"><a class="header" href="#metadata">Metadata</a></h2>
 <p>辞書のメタデータです。辞書の <code>metadata.json</code> の内容にあたります。</p>
 <div class="table-wrapper"><table><thead><tr><th>関数・メソッド</th><th>内容</th></tr></thead><tbody>

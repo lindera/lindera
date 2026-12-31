@@ -958,14 +958,14 @@ let results = tokenizer.tokenize_nbest_with_lattice(text, &amp;mut lattice, 3, f
 <ul>
 <li><code>lindera dictionary build --user</code> when <code>--system-dict</code> names the system dictionary (<code>DictionaryBuilder::with_system_matrix</code> in the Rust API; see <a href="concepts/../lindera-cli/commands.html#context-id-check">Context ID check</a>)</li>
 <li>a <code>.csv</code> user dictionary that the configuration names (<code>Segmenter::from_config</code>, <code>TokenizerBuilder</code>), that <code>lindera tokenize --user-dict</code> names, or that the <code>TokenizerBuilder</code> of the Python, Node.js, Ruby and PHP bindings is given by path</li>
-<li>the loaders that load a user dictionary for a loaded system dictionary: <code>load_user_dictionary_for</code> in the Rust API, Python and Ruby, <code>load_user_dictionary_from_bytes_for</code> in the Rust API, <code>loadUserDictionaryFor</code> in Node.js, <code>Lindera\Dictionary::loadUserFor</code> in PHP, <code>loadUserDictionaryFromBytesFor</code> in WebAssembly, and <code>lindera_user_dictionary_load_for</code> and <code>lindera_user_dictionary_load_from_bytes_for</code> in C</li>
-<li>the builders that build a user dictionary for a loaded system dictionary: <code>build_user_dictionary_for</code> in Python and Ruby, <code>buildUserDictionaryFor</code> in Node.js, and <code>Lindera\Dictionary::buildUserFor</code> in PHP</li>
+<li>the loaders that load a user dictionary for a loaded system dictionary: <code>load_user_dictionary_for</code> in the Rust API, Python and Ruby, <code>load_user_dictionary_from_bytes_for</code> in the Rust API, <code>loadUserDictionaryFor</code> in Node.js, <code>Lindera\Dictionary::loadUserFor</code> in PHP, <code>loadUserDictionaryFromBytesFor</code> in WebAssembly, <code>lindera_user_dictionary_load_for</code> and <code>lindera_user_dictionary_load_from_bytes_for</code> in C, and <code>LoadUserDictionaryFor</code> and <code>LoadUserDictionaryFromBytesFor</code> in Go</li>
+<li>the builders that build a user dictionary for a loaded system dictionary: <code>build_user_dictionary_for</code> in Python and Ruby, <code>buildUserDictionaryFor</code> in Node.js, <code>Lindera\Dictionary::buildUserFor</code> in PHP, and <code>BuildUserDictionaryFor</code> in Go</li>
 </ul>
 <p>For example, with a <code>userdic.csv</code> whose first row lies inside IPADIC's matrix and whose second row has the left context ID 60000:</p>
 <pre><code class="language-text">$ echo 東京スカイツリーへ行く | lindera tokenize -d embedded://ipadic -u userdic.csv
 Error: LinderaError { kind: Parse, source: failed to build tokenizer: LinderaError(kind=Content, source=user dictionary line 2 (surface: '東京スカイツリー'): left context id 60000 is out of range for the connection matrix (matrix.def size 1316 1316; left context ids must be below 1316)) }
 </code></pre>
-<p>Otherwise the user dictionary is built without the system dictionary: a <code>.bin</code> that <code>lindera dictionary build --user</code> wrote without <code>--system-dict</code> or that a builder of the bindings wrote with metadata only (<code>build_user_dictionary</code> in Python and Ruby, <code>buildUserDictionary</code> in Node.js, <code>Lindera\Dictionary::buildUser</code> in PHP), or a user dictionary loaded with metadata only (<code>load_user_dictionary</code> in the Rust API, Python and Ruby, <code>load_user_dictionary_from_bytes</code> in the Rust API, <code>loadUserDictionary</code> in Node.js, <code>Lindera\Dictionary::loadUser</code> in PHP, <code>loadUserDictionaryFromBytes</code> in WebAssembly, <code>lindera_user_dictionary_load</code> and <code>lindera_user_dictionary_load_from_bytes</code> in C). Its IDs are checked when the two dictionaries are combined: <code>Segmenter::try_new</code>, the configuration path, <code>lindera tokenize --user-dict</code>, and the <code>Tokenizer</code> constructors and builders of the language bindings return an error for the first entry outside the matrix. The error names the entry by its word id, which counts the rows from 0 in the order of their surfaces, and by its detail fields. The <code>.bin</code> built from the <code>userdic.csv</code> above gives:</p>
+<p>Otherwise the user dictionary is built without the system dictionary: a <code>.bin</code> that <code>lindera dictionary build --user</code> wrote without <code>--system-dict</code> or that a builder of the bindings wrote with metadata only (<code>build_user_dictionary</code> in Python and Ruby, <code>buildUserDictionary</code> in Node.js, <code>Lindera\Dictionary::buildUser</code> in PHP, <code>BuildUserDictionary</code> in Go), or a user dictionary loaded with metadata only (<code>load_user_dictionary</code> in the Rust API, Python and Ruby, <code>load_user_dictionary_from_bytes</code> in the Rust API, <code>loadUserDictionary</code> in Node.js, <code>Lindera\Dictionary::loadUser</code> in PHP, <code>loadUserDictionaryFromBytes</code> in WebAssembly, <code>lindera_user_dictionary_load</code> and <code>lindera_user_dictionary_load_from_bytes</code> in C, <code>LoadUserDictionary</code> and <code>LoadUserDictionaryFromBytes</code> in Go). Its IDs are checked when the two dictionaries are combined: <code>Segmenter::try_new</code>, the configuration path, <code>lindera tokenize --user-dict</code>, and the <code>Tokenizer</code> constructors and builders of the language bindings return an error for the first entry outside the matrix. The error names the entry by its word id, which counts the rows from 0 in the order of their surfaces, and by its detail fields. The <code>.bin</code> built from the <code>userdic.csv</code> above gives:</p>
 <pre><code class="language-text">$ echo 東京スカイツリーへ行く | lindera tokenize -d embedded://ipadic -u user_dict/userdic.bin
 Error: LinderaError { kind: Parse, source: failed to build tokenizer: LinderaError(kind=Content, source=user dictionary entry 1 (名詞,固有名詞,一般,*,*,*,東京スカイツリー,トウキョウスカイツリー,トウキョウスカイツリー): left context id 60000 is out of range for the connection matrix (matrix.def size 1316 1316; left context ids must be below 1316)) }
 </code></pre>
@@ -8862,7 +8862,7 @@ The binding is experimental, as the C API it calls is (<a href="./lindera-c.html
 <li><strong>Modes and user dictionaries</strong>: The normal mode and the decompose mode with its penalty, and words a program adds to those of a dictionary</li>
 <li><strong>N-best results and batches</strong>: The N best tokenizations of a text, and several texts in one call, on threads of the library</li>
 <li><strong>Text processing pipeline</strong>: Compose character filters and token filters, with their arguments as Go values; they can also be applied on their own</li>
-<li><strong>Dictionary management</strong>: Build a dictionary and a user dictionary from their source files, and read the metadata and the schema of a dictionary</li>
+<li><strong>Dictionary management</strong>: Build a dictionary and a user dictionary from their source files, load them from memory, and read the metadata and the schema of a dictionary</li>
 <li><strong>Training</strong>: Train a dictionary from an annotated corpus, with the settings of <code>lindera dictionary train</code>, and the chunker and the parser of a dependency model</li>
 <li><strong>Dependency analysis</strong>: The token filter <code>japanese_dependency</code> writes the bunsetsu of each token and what it depends on</li>
 <li><strong>Tokens as Go values</strong>: A tokenization returns a slice of structs, with nothing to free</li>
@@ -8913,7 +8913,7 @@ if errors.As(err, &amp;e) {
 <li><a href="./lindera-go/installation.html">Installation</a> -- Installing the library, and building a program with the module</li>
 <li><a href="./lindera-go/quickstart.html">Quick Start</a> -- A program that tokenizes</li>
 <li><a href="./lindera-go/tokenizer_api.html">Tokenizer API</a> -- The dictionary, the mode, the builder, the tokenizer and the tokens</li>
-<li><a href="./lindera-go/dictionary_management.html">Dictionary Management</a> -- Building dictionaries, the metadata and the schema</li>
+<li><a href="./lindera-go/dictionary_management.html">Dictionary Management</a> -- Building dictionaries, loading them from memory, the metadata and the schema</li>
 <li><a href="./lindera-go/text_processing_pipeline.html">Text Processing Pipeline</a> -- Character filters and token filters</li>
 <li><a href="./lindera-go/training.html">Training</a> -- Training a dictionary from a corpus, and a dependency model</li>
 </ul>
@@ -8984,7 +8984,7 @@ go build -tags lindera_flags
 <pre><code class="language-bash">go clean -cache
 </code></pre>
 <h2 id="obtaining-dictionaries-3"><a class="header" href="#obtaining-dictionaries-3">Obtaining Dictionaries</a></h2>
-<p>The library of an archive embeds no dictionary. A program loads one from a directory.</p>
+<p>The library of an archive embeds no dictionary. A program loads one from a directory, or embeds its files with <code>go:embed</code> and loads them <a href="lindera-go/./dictionary_management.html#dictionaries-in-memory">from memory</a>.</p>
 <p>Pre-built dictionaries are available on the <a href="https://github.com/lindera/lindera/releases">GitHub Releases</a> page. Download and extract the dictionary archive; the archive holds one directory, <code>lindera-ipadic</code> for IPADIC:</p>
 <pre><code class="language-bash"># Example: download and extract the IPADIC dictionary
 curl -LO https://github.com/lindera/lindera/releases/download/v&lt;version&gt;/lindera-ipadic-&lt;version&gt;.zip
@@ -9143,7 +9143,7 @@ Part of speech: 名詞
 <tr><td><code>(*Dictionary).Close() error</code></td><td>Frees the dictionary</td></tr>
 </tbody></table>
 </div>
-<p><code>uri</code> is the path of a directory that holds a built dictionary, or <code>embedded://&lt;name&gt;</code> (for example <code>embedded://ipadic</code>) for a dictionary the library was built with. <code>LoadDictionary</code> fails with an error of the kind <code>KindIO</code> when the path does not exist, and of the kind <code>KindDictionary</code> when the library was not built with the embedded dictionary.</p>
+<p><code>uri</code> is the path of a directory that holds a built dictionary, or <code>embedded://&lt;name&gt;</code> (for example <code>embedded://ipadic</code>) for a dictionary the library was built with. <code>LoadDictionary</code> fails with an error of the kind <code>KindIO</code> when the path does not exist, and of the kind <code>KindDictionary</code> when the library was not built with the embedded dictionary. A program that has the files of a dictionary in memory, such as those it embeds with <code>go:embed</code>, loads them with <code>LoadDictionaryFromBytes</code> (see <a href="lindera-go/./dictionary_management.html#dictionaries-in-memory">Dictionaries in memory</a>).</p>
 <p>A dictionary that is loaded makes a tokenizer with <a href="lindera-go/tokenizer_api.html#a-tokenizer-from-a-dictionary"><code>NewTokenizer</code></a>, and a user dictionary is loaded for it. A tokenizer that was made from the dictionary does not need it afterwards. The whole metadata of a dictionary (its <code>Metadata</code> method), with its schema, and building a dictionary are in <a href="lindera-go/./dictionary_management.html">Dictionary Management</a>.</p>
 <h2 id="userdictionary"><a class="header" href="#userdictionary">UserDictionary</a></h2>
 <p>A user dictionary: words a program adds to those of a dictionary.</p>
@@ -9182,7 +9182,7 @@ for _, token := range tokens {
 の    助詞
 最寄り駅    名詞
 </code></pre>
-<p>Building a user dictionary into a <code>.bin</code> file, and loading one with a metadata in place of a dictionary (<code>LoadUserDictionary</code>), are in <a href="lindera-go/./dictionary_management.html#building-a-user-dictionary">Dictionary Management</a>.</p>
+<p>Building a user dictionary into a <code>.bin</code> file, and loading one with a metadata in place of a dictionary (<code>LoadUserDictionary</code>), are in <a href="lindera-go/./dictionary_management.html#building-a-user-dictionary">Dictionary Management</a>. So are the functions that load one <a href="lindera-go/./dictionary_management.html#dictionaries-in-memory">from memory</a>.</p>
 <h2 id="penalty-and-mode"><a class="header" href="#penalty-and-mode">Penalty and Mode</a></h2>
 <p>A tokenizer runs in the normal mode, or in the decompose mode, which prefers the shorter words a long word is made of. The decompose mode has a penalty: a word of more characters than a threshold costs the penalty for each character over it, and words of kanji alone have a threshold and a penalty of their own.</p>
 <p><code>Penalty</code> is a struct:</p>
@@ -9502,7 +9502,7 @@ if err != nil {
 </ul>
 <p>A token that breaks one of these rules, or has a <code>Role</code> that is none, fails the call with an error of the kind <code>KindInvalidArgument</code>. So does no dictionary (<code>nil</code>). A closed filter or a closed dictionary is <code>ErrClosed</code>.</p>
 <div style="break-before: page; page-break-before: always;"></div><h1 id="dictionary-management-1"><a class="header" href="#dictionary-management-1">Dictionary Management</a></h1>
-<p>The functions and the types of the package <code>lindera</code> for the dictionaries themselves: building a dictionary and a user dictionary, the metadata of a dictionary, and its schema. Loading a dictionary for a tokenizer is in <a href="lindera-go/./tokenizer_api.html#dictionary">Tokenizer API</a>. What the types share (who closes an object, how an error is returned, what goroutines may do) is in <a href="lindera-go/../lindera-go.html#how-the-package-works">Lindera Go</a>.</p>
+<p>The functions and the types of the package <code>lindera</code> for the dictionaries themselves: building a dictionary and a user dictionary, loading them from memory, the metadata of a dictionary, and its schema. Loading a dictionary for a tokenizer is in <a href="lindera-go/./tokenizer_api.html#dictionary">Tokenizer API</a>. What the types share (who closes an object, how an error is returned, what goroutines may do) is in <a href="lindera-go/../lindera-go.html#how-the-package-works">Lindera Go</a>.</p>
 <h2 id="building-a-dictionary-1"><a class="header" href="#building-a-dictionary-1">Building a dictionary</a></h2>
 <div class="table-wrapper"><table><thead><tr><th>Function</th><th>What it does</th></tr></thead><tbody>
 <tr><td><code>BuildDictionary(inputDir, outputDir string, metadata *Metadata, opts ...BuildOption) error</code></td><td>Builds a dictionary from its source files</td></tr>
@@ -9591,6 +9591,134 @@ if err != nil {
 }
 defer userDictionary.Close()
 </code></pre>
+<h2 id="dictionaries-in-memory-2"><a class="header" href="#dictionaries-in-memory-2">Dictionaries in memory</a></h2>
+<div class="table-wrapper"><table><thead><tr><th>Function</th><th>What it does</th></tr></thead><tbody>
+<tr><td><code>LoadDictionaryFromBytes(files map[string][]byte) (*Dictionary, error)</code></td><td>Loads a dictionary from the contents of its files</td></tr>
+<tr><td><code>LoadUserDictionaryFromBytesFor(csv []byte, dictionary *Dictionary) (*UserDictionary, error)</code></td><td>Loads a user dictionary for a dictionary from the content of a CSV file</td></tr>
+<tr><td><code>LoadUserDictionaryFromBytes(csv []byte, metadata *Metadata) (*UserDictionary, error)</code></td><td>The same, with a metadata</td></tr>
+<tr><td><code>LoadUserDictionaryBinFromBytes(bin []byte) (*UserDictionary, error)</code></td><td>Loads a user dictionary from the content of a <code>.bin</code> file</td></tr>
+</tbody></table>
+</div>
+<p>A program can have the files of a dictionary but no directory with them: embedded in the program (<code>go:embed</code>), in an archive, or in an object storage. <code>LoadDictionaryFromBytes</code> takes the content of each file by its name in the directory of a built dictionary: <code>metadata.json</code>, <code>char_def.bin</code>, <code>matrix.mtx</code>, <code>dict.trie</code>, <code>dict.valsidx</code>, <code>dict.vals</code>, <code>dict.wordsidx</code>, <code>dict.words</code> and <code>unk.bin</code>. Other files, such as <code>NOTICE.txt</code>, are ignored, so all the files of the directory can be given.</p>
+<p>The program below is <code>lindera-go/examples/embed/main.go</code>. It embeds the directory <code>dictionary</code>, fills the map from the <code>embed.FS</code>, loads the dictionary, and tokenizes a text:</p>
+<pre><code class="language-go">// Tokenizes a text with a dictionary that is embedded in the program, and
+// prints each token with its details, one per line.
+//
+//	embed [&lt;text&gt;]
+//
+// The directory dictionary has the files of a built dictionary when the
+// program is compiled: the program then needs no file when it runs. In the
+// repository of Lindera the directory has only a README.md, so the files are
+// put there first. &lt;text&gt; is UTF-8.
+package main
+
+import (
+	"embed"
+	"fmt"
+	"io/fs"
+	"os"
+	"path"
+	"strings"
+
+	"github.com/lindera/lindera/lindera-go/v7"
+)
+
+//go:embed dictionary
+var embedded embed.FS
+
+func main() {
+	text := "関西国際空港限定トートバッグ"
+	if len(os.Args) &gt; 1 {
+		text = os.Args[1]
+	}
+	if err := tokenize(text); err != nil {
+		fmt.Fprintln(os.Stderr, err)
+		os.Exit(1)
+	}
+}
+
+// loadDictionary loads a dictionary from the files of a directory of fsys.
+func loadDictionary(fsys fs.FS, directory string) (*lindera.Dictionary, error) {
+	entries, err := fs.ReadDir(fsys, directory)
+	if err != nil {
+		return nil, err
+	}
+	// The content of each file by its name, without the directory. The
+	// files a dictionary does not have, such as README.md, are ignored.
+	files := make(map[string][]byte, len(entries))
+	for _, entry := range entries {
+		content, err := fs.ReadFile(fsys, path.Join(directory, entry.Name()))
+		if err != nil {
+			return nil, err
+		}
+		files[entry.Name()] = content
+	}
+	return lindera.LoadDictionaryFromBytes(files)
+}
+
+func tokenize(text string) error {
+	dictionary, err := loadDictionary(embedded, "dictionary")
+	if err != nil {
+		return err
+	}
+	defer dictionary.Close()
+
+	// The dictionary is one like any other.
+	tokenizer, err := lindera.NewTokenizer(dictionary)
+	if err != nil {
+		return err
+	}
+	defer tokenizer.Close()
+
+	tokens, err := tokenizer.Tokenize(text)
+	if err != nil {
+		return err
+	}
+	for _, token := range tokens {
+		fmt.Printf("%s\t%s\n", token.Surface, strings.Join(token.Details, ","))
+	}
+	fmt.Println("EOS")
+	return nil
+}
+</code></pre>
+<p>Copy it into a module that requires <code>github.com/lindera/lindera/lindera-go/v7</code>, with the library installed (see <a href="lindera-go/./installation.html">Installation</a>). Put the files of a dictionary in the directory <code>dictionary</code> next to it, and build it:</p>
+<pre><code class="language-bash">mkdir -p dictionary
+cp /path/to/lindera-ipadic/* dictionary/
+go build -o embed .
+./embed
+</code></pre>
+<p>Expected output:</p>
+<pre><code class="language-text">関西国際空港	名詞,固有名詞,組織,*,*,*,関西国際空港,カンサイコクサイクウコウ,カンサイコクサイクーコー
+限定	名詞,サ変接続,*,*,*,*,限定,ゲンテイ,ゲンテイ
+トートバッグ	名詞,一般,*,*,*,*,*,*,*
+EOS
+</code></pre>
+<p>The dictionary is in the program, which needs no other file for it when it runs.</p>
+<p>The library copies the contents, so the program can change them, or let go of them, as soon as the call returns.</p>
+<p>Where there is a directory, prefer <a href="lindera-go/./tokenizer_api.html#dictionary"><code>LoadDictionary</code></a>. It maps the large files into memory, so that only the parts that are used are read. A dictionary loaded from bytes stays in memory as a whole: 47.5 MB for the IPADIC dictionary of v7.5.0. During the call there are also the contents in the map, which are a copy when they are read from an <code>embed.FS</code>. Measured on Linux (x86_64) with that dictionary, the program above takes about 157 MB at its peak, and that of the <a href="lindera-go/./quickstart.html">Quick Start</a>, which loads the dictionary from its directory, about 17 MB.</p>
+<p>A user dictionary is one file, and has a function for each form of it:</p>
+<div class="table-wrapper"><table><thead><tr><th>Function</th><th>Loads</th><th>The context IDs of a row</th></tr></thead><tbody>
+<tr><td><code>LoadUserDictionaryFromBytesFor</code></td><td>The content of a CSV file, built with the metadata of <code>dictionary</code></td><td>Checked against the connection matrix of the dictionary. The message of the error names the line and the surface</td></tr>
+<tr><td><code>LoadUserDictionaryFromBytes</code></td><td>The content of a CSV file, built with <code>metadata</code>, which cannot be <code>nil</code></td><td>Not checked here, but when a tokenizer is made with the user dictionary</td></tr>
+<tr><td><code>LoadUserDictionaryBinFromBytes</code></td><td>The content of a <code>.bin</code> file that <code>BuildUserDictionaryFor</code> or <code>BuildUserDictionary</code> wrote</td><td>Not checked here, but when a tokenizer is made with the user dictionary</td></tr>
+</tbody></table>
+</div>
+<pre><code class="language-go">csv := []byte("東京スカイツリー,カスタム名詞,トウキョウスカイツリー\n")
+userDictionary, err := lindera.LoadUserDictionaryFromBytesFor(csv, dictionary)
+if err != nil {
+	log.Fatal(err)
+}
+defer userDictionary.Close()
+</code></pre>
+<p>The library copies what it keeps of these contents too.</p>
+<div class="table-wrapper"><table><thead><tr><th>Kind</th><th>When</th></tr></thead><tbody>
+<tr><td><code>KindInvalidArgument</code></td><td><code>metadata</code> or <code>dictionary</code> is <code>nil</code>, or the name of a file is not UTF-8</td></tr>
+<tr><td><code>KindDictionary</code></td><td>A file of the dictionary is missing. The message names it</td></tr>
+<tr><td><code>KindParse</code></td><td>The dictionary has another <a href="lindera-go/../lindera-dictionary/architecture.html#dictionary-format-version">format version</a> than the library reads, or a content cannot be read: a CSV that is not one of a user dictionary, for example</td></tr>
+<tr><td><code>KindBuild</code></td><td>More than 255 rows of the CSV of a user dictionary have the same surface</td></tr>
+</tbody></table>
+</div>
+<p>The message of the last three starts with <code>Failed to load dictionary from bytes:</code> or <code>Failed to load user dictionary from bytes:</code>.</p>
 <h2 id="metadata"><a class="header" href="#metadata">Metadata</a></h2>
 <p>The metadata of a dictionary: what its <code>metadata.json</code> holds.</p>
 <div class="table-wrapper"><table><thead><tr><th>Function or method</th><th>What it does</th></tr></thead><tbody>

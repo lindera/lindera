@@ -195,7 +195,7 @@
 <tr><td><code>(*Dictionary).Close() error</code></td><td>辞書を解放する</td></tr>
 </tbody></table>
 </div>
-<p><code>uri</code> に指定できるのは、ビルド済み辞書のディレクトリのパスか、ライブラリに埋め込まれた辞書を指す <code>embedded://&lt;name&gt;</code>（たとえば <code>embedded://ipadic</code>）です。<code>LoadDictionary</code> は、パスが存在しないときは種類が <code>KindIO</code> のエラーで、ライブラリがその埋め込みの辞書付きでビルドされていないときは種類が <code>KindDictionary</code> のエラーで失敗します。</p>
+<p><code>uri</code> に指定できるのは、ビルド済み辞書のディレクトリのパスか、ライブラリに埋め込まれた辞書を指す <code>embedded://&lt;name&gt;</code>（たとえば <code>embedded://ipadic</code>）です。<code>LoadDictionary</code> は、パスが存在しないときは種類が <code>KindIO</code> のエラーで、ライブラリがその埋め込みの辞書付きでビルドされていないときは種類が <code>KindDictionary</code> のエラーで失敗します。<code>go:embed</code> で埋め込んだファイルのように、辞書のファイルをメモリに持つプログラムは、<code>LoadDictionaryFromBytes</code> で読み込みます（<a href="./dictionary_management.html#%E3%83%A1%E3%83%A2%E3%83%AA%E4%B8%8A%E3%81%AE%E8%BE%9E%E6%9B%B8">メモリ上の辞書</a> を参照）。</p>
 <p>読み込んだ辞書からは、<a href="#%E8%BE%9E%E6%9B%B8%E3%81%8B%E3%82%89%E3%81%AE%E3%83%88%E3%83%BC%E3%82%AF%E3%83%8A%E3%82%A4%E3%82%B6%E3%83%BC"><code>NewTokenizer</code></a> でトークナイザーを作れます。ユーザー辞書も、読み込んだ辞書に対して読み込みます。辞書から作ったトークナイザーは、その後その辞書を必要としません。辞書のメタデータの全体（<code>Metadata</code> メソッド）とスキーマ、辞書のビルドは、<a href="./dictionary_management.html">辞書管理</a> にあります。</p>
 <h2 id="userdictionary"><a class="header" href="#userdictionary">UserDictionary</a></h2>
 <p>ユーザー辞書です。辞書の語に、プログラムが語を足します。</p>
@@ -234,7 +234,7 @@ for _, token := range tokens {
 の    助詞
 最寄り駅    名詞
 </code></pre>
-<p>ユーザー辞書を <code>.bin</code> のファイルにビルドする方法と、辞書の代わりにメタデータで読み込む方法（<code>LoadUserDictionary</code>）は、<a href="./dictionary_management.html#%E3%83%A6%E3%83%BC%E3%82%B6%E3%83%BC%E8%BE%9E%E6%9B%B8%E3%81%AE%E3%83%93%E3%83%AB%E3%83%89">辞書管理</a> にあります。</p>
+<p>ユーザー辞書を <code>.bin</code> のファイルにビルドする方法と、辞書の代わりにメタデータで読み込む方法（<code>LoadUserDictionary</code>）は、<a href="./dictionary_management.html#%E3%83%A6%E3%83%BC%E3%82%B6%E3%83%BC%E8%BE%9E%E6%9B%B8%E3%81%AE%E3%83%93%E3%83%AB%E3%83%89">辞書管理</a> にあります。<a href="./dictionary_management.html#%E3%83%A1%E3%83%A2%E3%83%AA%E4%B8%8A%E3%81%AE%E8%BE%9E%E6%9B%B8">メモリから</a>読み込む関数も、同じページにあります。</p>
 <h2 id="penalty-と-mode"><a class="header" href="#penalty-と-mode">Penalty と Mode</a></h2>
 <p>トークナイザーは、normal モードか decompose モードで動きます。decompose モードは、長い語よりも、その語を構成する短い語を優先します。decompose モードにはペナルティがあります。しきい値より文字数の多い語には、超えた 1 文字ごとにペナルティのコストが加わり、漢字だけの語には専用のしきい値とペナルティがあります。</p>
 <p><code>Penalty</code> は構造体です。</p>

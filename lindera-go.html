@@ -188,7 +188,7 @@ The binding is experimental, as the C API it calls is (<a href="./lindera-c.html
 <li><strong>Modes and user dictionaries</strong>: The normal mode and the decompose mode with its penalty, and words a program adds to those of a dictionary</li>
 <li><strong>N-best results and batches</strong>: The N best tokenizations of a text, and several texts in one call, on threads of the library</li>
 <li><strong>Text processing pipeline</strong>: Compose character filters and token filters, with their arguments as Go values; they can also be applied on their own</li>
-<li><strong>Dictionary management</strong>: Build a dictionary and a user dictionary from their source files, and read the metadata and the schema of a dictionary</li>
+<li><strong>Dictionary management</strong>: Build a dictionary and a user dictionary from their source files, load them from memory, and read the metadata and the schema of a dictionary</li>
 <li><strong>Training</strong>: Train a dictionary from an annotated corpus, with the settings of <code>lindera dictionary train</code>, and the chunker and the parser of a dependency model</li>
 <li><strong>Dependency analysis</strong>: The token filter <code>japanese_dependency</code> writes the bunsetsu of each token and what it depends on</li>
 <li><strong>Tokens as Go values</strong>: A tokenization returns a slice of structs, with nothing to free</li>
@@ -239,7 +239,7 @@ if errors.As(err, &amp;e) {
 <li><a href="./lindera-go/installation.html">Installation</a> -- Installing the library, and building a program with the module</li>
 <li><a href="./lindera-go/quickstart.html">Quick Start</a> -- A program that tokenizes</li>
 <li><a href="./lindera-go/tokenizer_api.html">Tokenizer API</a> -- The dictionary, the mode, the builder, the tokenizer and the tokens</li>
-<li><a href="./lindera-go/dictionary_management.html">Dictionary Management</a> -- Building dictionaries, the metadata and the schema</li>
+<li><a href="./lindera-go/dictionary_management.html">Dictionary Management</a> -- Building dictionaries, loading them from memory, the metadata and the schema</li>
 <li><a href="./lindera-go/text_processing_pipeline.html">Text Processing Pipeline</a> -- Character filters and token filters</li>
 <li><a href="./lindera-go/training.html">Training</a> -- Training a dictionary from a corpus, and a dependency model</li>
 </ul>

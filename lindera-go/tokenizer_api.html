@@ -195,7 +195,7 @@
 <tr><td><code>(*Dictionary).Close() error</code></td><td>Frees the dictionary</td></tr>
 </tbody></table>
 </div>
-<p><code>uri</code> is the path of a directory that holds a built dictionary, or <code>embedded://&lt;name&gt;</code> (for example <code>embedded://ipadic</code>) for a dictionary the library was built with. <code>LoadDictionary</code> fails with an error of the kind <code>KindIO</code> when the path does not exist, and of the kind <code>KindDictionary</code> when the library was not built with the embedded dictionary.</p>
+<p><code>uri</code> is the path of a directory that holds a built dictionary, or <code>embedded://&lt;name&gt;</code> (for example <code>embedded://ipadic</code>) for a dictionary the library was built with. <code>LoadDictionary</code> fails with an error of the kind <code>KindIO</code> when the path does not exist, and of the kind <code>KindDictionary</code> when the library was not built with the embedded dictionary. A program that has the files of a dictionary in memory, such as those it embeds with <code>go:embed</code>, loads them with <code>LoadDictionaryFromBytes</code> (see <a href="./dictionary_management.html#dictionaries-in-memory">Dictionaries in memory</a>).</p>
 <p>A dictionary that is loaded makes a tokenizer with <a href="#a-tokenizer-from-a-dictionary"><code>NewTokenizer</code></a>, and a user dictionary is loaded for it. A tokenizer that was made from the dictionary does not need it afterwards. The whole metadata of a dictionary (its <code>Metadata</code> method), with its schema, and building a dictionary are in <a href="./dictionary_management.html">Dictionary Management</a>.</p>
 <h2 id="userdictionary"><a class="header" href="#userdictionary">UserDictionary</a></h2>
 <p>A user dictionary: words a program adds to those of a dictionary.</p>
@@ -234,7 +234,7 @@ for _, token := range tokens {
 の    助詞
 最寄り駅    名詞
 </code></pre>
-<p>Building a user dictionary into a <code>.bin</code> file, and loading one with a metadata in place of a dictionary (<code>LoadUserDictionary</code>), are in <a href="./dictionary_management.html#building-a-user-dictionary">Dictionary Management</a>.</p>
+<p>Building a user dictionary into a <code>.bin</code> file, and loading one with a metadata in place of a dictionary (<code>LoadUserDictionary</code>), are in <a href="./dictionary_management.html#building-a-user-dictionary">Dictionary Management</a>. So are the functions that load one <a href="./dictionary_management.html#dictionaries-in-memory">from memory</a>.</p>
 <h2 id="penalty-and-mode"><a class="header" href="#penalty-and-mode">Penalty and Mode</a></h2>
 <p>A tokenizer runs in the normal mode, or in the decompose mode, which prefers the shorter words a long word is made of. The decompose mode has a penalty: a word of more characters than a threshold costs the penalty for each character over it, and words of kanji alone have a threshold and a penalty of their own.</p>
 <p><code>Penalty</code> is a struct:</p>
