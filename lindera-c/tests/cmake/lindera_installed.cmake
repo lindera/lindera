@@ -39,6 +39,9 @@ set(CMAKE_CXX_EXTENSIONS OFF)
 if(MSVC)
     # /utf-8: the sources have Japanese text in their string literals.
     add_compile_options(/W4 /WX /utf-8)
+    # The functions of standard C that MSVC would replace with its own
+    # (`fopen` with `fopen_s`) are no warning: the sources are portable C.
+    add_compile_definitions(_CRT_SECURE_NO_WARNINGS)
 else()
     add_compile_options(-pedantic -Wall -Wextra -Werror)
 endif()
