@@ -1,6 +1,6 @@
 # 辞書管理
 
-`lindera.h` の、辞書そのものを扱う関数と型です。辞書とユーザー辞書のビルド、辞書のメタデータ、スキーマを扱います。トークナイザーのための辞書の読み込みは、[トークナイザー API](./tokenizer_api.md#linderadictionary) にあります。関数に共通する規則（オブジェクトを誰が解放するか、エラーをどう返すか、テキストをどう渡すか）は、[Lindera C](../lindera-c.md#api-の規則) にあります。
+`lindera.h` の、辞書そのものを扱う関数と型です。辞書とユーザー辞書のビルド、メモリからの読み込み、辞書のメタデータ、スキーマを扱います。パスからの辞書の読み込みは、[トークナイザー API](./tokenizer_api.md#linderadictionary) にあります。関数に共通する規則（オブジェクトを誰が解放するか、エラーをどう返すか、テキストをどう渡すか）は、[Lindera C](../lindera-c.md#api-の規則) にあります。
 
 以下のプロトタイプでは、テキストは `const uint8_t *ptr, size_t len` の 2 つの引数で渡します。`len` バイトの UTF-8 で、末尾の NUL は要りません。パスもテキストです。
 
@@ -188,6 +188,212 @@ if (lindera_user_dictionary_build_for(csv, csv_len, bin, bin_len, dictionary, &e
     lindera_user_dictionary_load_for(bin, bin_len, dictionary, &user_dictionary, &error);
 }
 ```
+
+## メモリ上の辞書
+
+```c
+typedef struct LinderaFile {
+    LinderaStr name;
+    const uint8_t *content;
+    size_t content_len;
+} LinderaFile;
+
+LinderaStatus lindera_dictionary_load_from_bytes(const LinderaFile *files, size_t files_len,
+                                                 LinderaDictionary **out, LinderaError **error);
+LinderaStatus lindera_user_dictionary_load_from_bytes(const uint8_t *csv, size_t csv_len,
+                                                      const LinderaMetadata *metadata,
+                                                      LinderaUserDictionary **out,
+                                                      LinderaError **error);
+LinderaStatus lindera_user_dictionary_load_from_bytes_for(const uint8_t *csv, size_t csv_len,
+                                                          const LinderaDictionary *dictionary,
+                                                          LinderaUserDictionary **out,
+                                                          LinderaError **error);
+LinderaStatus lindera_user_dictionary_load_bin_from_bytes(const uint8_t *bytes, size_t bytes_len,
+                                                          LinderaUserDictionary **out,
+                                                          LinderaError **error);
+```
+
+プログラムのバイナリ、アーカイブ、オブジェクトストレージの中など、辞書のファイルはあってもディレクトリがない場合があります。`lindera_dictionary_load_from_bytes` は、ファイルの中身をファイル名と組にして、`LinderaFile` の配列で受け取ります。
+
+| フィールド | 内容 |
+| --- | --- |
+| `name` | ビルド済みの辞書のディレクトリにあるファイル名。ディレクトリの部分は付けない。`metadata.json`、`char_def.bin`、`matrix.mtx`、`dict.trie`、`dict.valsidx`、`dict.vals`、`dict.wordsidx`、`dict.words`、`unk.bin` のどれか。UTF-8 のテキスト |
+| `content`、`content_len` | ファイルの中身。UTF-8 に限らず、どんなバイト列でもよい |
+
+9 個のファイルの順番は問いません。`NOTICE.txt` などのほかのファイルは無視するので、ディレクトリのファイルをすべて渡しても構いません。
+
+ライブラリは中身をコピーするので、プログラムは呼び出しが返ったらすぐに中身を解放できます。次のプログラムは `lindera-c/examples/load_from_bytes.c` です。辞書のファイルをメモリに読み、そこから辞書を読み込み、ファイルの中身を解放してから、テキストをトークナイズします：
+
+```c
+/* Loads a dictionary from the contents of its files, and tokenizes a text
+ * with it.
+ *
+ *     load_from_bytes <dictionary directory> [<text>]
+ *
+ * The program reads the files of <dictionary directory>, a built dictionary,
+ * into memory. A program that has them somewhere else, such as in its own
+ * binary or in an archive, fills the same array. <text> is UTF-8.
+ */
+
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+
+#include "lindera.h"
+
+#define FILES_LEN 9
+
+/* The files a dictionary is loaded from. */
+static const char *const NAMES[FILES_LEN] = {
+    "metadata.json", "char_def.bin",  "matrix.mtx", "dict.trie", "dict.valsidx",
+    "dict.vals",     "dict.wordsidx", "dict.words", "unk.bin",
+};
+
+/* Prints what failed with the message of the error, frees the error, and
+ * returns the exit code of a failure. */
+static int fail(const char *what, LinderaStatus status, LinderaError *error) {
+    LinderaStr message = lindera_error_message(error);
+
+    fprintf(stderr, "%s: %s: %.*s\n", what, lindera_status_name(status), (int)message.len,
+            (const char *)message.ptr);
+    lindera_error_free(error);
+    return 1;
+}
+
+/* Reads a file into a buffer the caller frees; NULL when it cannot. */
+static uint8_t *read_file(const char *directory, const char *name, size_t *len) {
+    char path[4096];
+    FILE *file = NULL;
+    uint8_t *content = NULL;
+    long size = 0;
+
+    if (snprintf(path, sizeof(path), "%s/%s", directory, name) >= (int)sizeof(path)) {
+        return NULL;
+    }
+    file = fopen(path, "rb");
+    if (file == NULL) {
+        return NULL;
+    }
+    if (fseek(file, 0, SEEK_END) == 0 && (size = ftell(file)) > 0 && fseek(file, 0, SEEK_SET) == 0) {
+        content = malloc((size_t)size);
+    }
+    if (content != NULL && fread(content, 1, (size_t)size, file) != (size_t)size) {
+        free(content);
+        content = NULL;
+    }
+    fclose(file);
+    *len = (size_t)size;
+    return content;
+}
+
+int main(int argc, char **argv) {
+    const char *text = argc > 2 ? argv[2] : "東京都";
+    uint8_t *contents[FILES_LEN] = {NULL};
+    LinderaFile files[FILES_LEN];
+    LinderaDictionary *dictionary = NULL;
+    LinderaTokenizer *tokenizer = NULL;
+    LinderaResult *result = NULL;
+    LinderaTokens tokens;
+    LinderaError *error = NULL;
+    LinderaStatus status;
+    size_t i;
+    size_t j;
+
+    if (argc < 2) {
+        fprintf(stderr, "usage: load_from_bytes <dictionary directory> [<text>]\n");
+        return 2;
+    }
+
+    /* Each file is its name, without the directory, and its content. */
+    for (i = 0; i < FILES_LEN; i++) {
+        size_t len = 0;
+
+        contents[i] = read_file(argv[1], NAMES[i], &len);
+        if (contents[i] == NULL) {
+            fprintf(stderr, "cannot read %s of %s\n", NAMES[i], argv[1]);
+            return 1;
+        }
+        files[i].name.ptr = (const uint8_t *)NAMES[i];
+        files[i].name.len = strlen(NAMES[i]);
+        files[i].content = contents[i];
+        files[i].content_len = len;
+    }
+
+    status = lindera_dictionary_load_from_bytes(files, FILES_LEN, &dictionary, &error);
+    /* The library has a copy of the contents. */
+    for (i = 0; i < FILES_LEN; i++) {
+        free(contents[i]);
+    }
+    if (status != LINDERA_STATUS_OK) {
+        return fail("lindera_dictionary_load_from_bytes", status, error);
+    }
+
+    /* The dictionary is one like any other. */
+    status = lindera_tokenizer_new(dictionary, NULL, NULL, NULL, 0, &tokenizer, &error);
+    lindera_dictionary_free(dictionary);
+    if (status != LINDERA_STATUS_OK) {
+        return fail("lindera_tokenizer_new", status, error);
+    }
+
+    status = lindera_tokenizer_tokenize(tokenizer, (const uint8_t *)text, strlen(text), &result,
+                                        &tokens, &error);
+    if (status != LINDERA_STATUS_OK) {
+        lindera_tokenizer_free(tokenizer);
+        return fail("lindera_tokenizer_tokenize", status, error);
+    }
+    for (i = 0; i < tokens.len; i++) {
+        const LinderaToken *token = &tokens.tokens[i];
+
+        printf("%.*s\t", (int)token->surface.len, (const char *)token->surface.ptr);
+        for (j = 0; j < token->details_len; j++) {
+            printf("%s%.*s", j == 0 ? "" : ",", (int)token->details[j].len,
+                   (const char *)token->details[j].ptr);
+        }
+        printf("\n");
+    }
+    printf("EOS\n");
+
+    lindera_result_free(result);
+    lindera_tokenizer_free(tokenizer);
+    return 0;
+}
+```
+
+[辞書のビルド](#辞書のビルド) のプログラムが書き出した辞書を指定して実行します：
+
+```bash
+cc -o load_from_bytes lindera-c/examples/load_from_bytes.c $(pkg-config --cflags --libs lindera)
+LD_LIBRARY_PATH="$PWD/dist/lib" ./load_from_bytes /tmp/lindera-example-dictionary
+```
+
+期待される出力：
+
+```text
+東京	名詞,固有名詞,地域,一般,*,*,東京,トウキョウ,トウキョウ
+都	名詞,一般,*,*,*,*,*,*,*
+EOS
+```
+
+ディレクトリがある場合は [`lindera_dictionary_load`](./tokenizer_api.md#linderadictionary) を使ってください。大きなファイルをメモリマップするので、使う部分だけが読み込まれます。バイト列から読み込んだ辞書は、全体がメモリに載ります。v7.5.0 の IPADIC の辞書では 47.5 MB です。呼び出しの間は、プログラムの分とライブラリの分の 2 つがメモリにあります。
+
+ユーザー辞書は 1 つのファイルで、形式ごとに関数があります：
+
+| 関数 | 読み込むもの | 行の文脈 ID |
+| --- | --- | --- |
+| `lindera_user_dictionary_load_from_bytes_for` | CSV ファイルの中身。`dictionary` のメタデータでビルドする | 辞書の連接コスト行列と照合する。エラーのメッセージに、行と表層形が入る |
+| `lindera_user_dictionary_load_from_bytes` | CSV ファイルの中身。`metadata` でビルドする。`metadata` は `NULL` にできない | ここでは照合しない。トークナイザーが、そのユーザー辞書で作られるときに照合する |
+| `lindera_user_dictionary_load_bin_from_bytes` | `lindera_user_dictionary_build` か `lindera_user_dictionary_build_for` が書き出した `.bin` ファイルの中身 | ここでは照合しない。トークナイザーが、そのユーザー辞書で作られるときに照合する |
+
+ライブラリは、これらの中身も、必要な分をコピーします。
+
+| 状態 | どんなとき |
+| --- | --- |
+| `LINDERA_STATUS_INVALID_ARGUMENT` | `out`、`metadata`、`dictionary` のどれかが `NULL` か、ファイルの名前が UTF-8 でない |
+| `LINDERA_STATUS_DICTIONARY` | 辞書のファイルが足りない。メッセージに、その名前が入る |
+| `LINDERA_STATUS_PARSE` | 辞書の[フォーマットバージョン](../lindera-dictionary/architecture.md#辞書フォーマットバージョン)が、ライブラリの読めるものと違う。または、中身を読めない（ユーザー辞書の CSV でない、など） |
+| `LINDERA_STATUS_BUILD` | ユーザー辞書の CSV に、同じ表層形の行が 255 行を超えてある |
+
+後の 3 つのメッセージは、`Failed to load dictionary from bytes:` か `Failed to load user dictionary from bytes:` で始まります。
 
 ## LinderaMetadata
 

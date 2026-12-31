@@ -49,7 +49,7 @@ LinderaStr lindera_dictionary_metadata_name(const LinderaDictionary *dictionary)
 LinderaStr lindera_dictionary_metadata_encoding(const LinderaDictionary *dictionary);
 ```
 
-`lindera_dictionary_load` loads the dictionary at `uri`: the path of a directory that holds a built dictionary, or `embedded://<name>` (for example `embedded://ipadic`) for a dictionary the library was built with. It fails with `LINDERA_STATUS_IO` when the path does not exist, and with `LINDERA_STATUS_DICTIONARY` when the library was not built with the embedded dictionary.
+`lindera_dictionary_load` loads the dictionary at `uri`: the path of a directory that holds a built dictionary, or `embedded://<name>` (for example `embedded://ipadic`) for a dictionary the library was built with. It fails with `LINDERA_STATUS_IO` when the path does not exist, and with `LINDERA_STATUS_DICTIONARY` when the library was not built with the embedded dictionary. A program that has the files of a dictionary in memory loads them with `lindera_dictionary_load_from_bytes` (see [Dictionaries in memory](./dictionary_management.md#dictionaries-in-memory)).
 
 `lindera_dictionary_metadata_name` and `lindera_dictionary_metadata_encoding` return the name (`"ipadic"`) and the character encoding (`"UTF-8"`) the metadata of the dictionary records. The strings are valid until the dictionary is freed.
 
@@ -77,7 +77,7 @@ A line of the simplest CSV is a surface, a part of speech and a reading:
 
 With it, `東京スカイツリー` is one token, whose first detail is `カスタム名詞`.
 
-Building a user dictionary into a `.bin` file, and loading one with a metadata in place of a dictionary (`lindera_user_dictionary_load`), are in [Dictionary Management](./dictionary_management.md#building-a-user-dictionary).
+Building a user dictionary into a `.bin` file, and loading one with a metadata in place of a dictionary (`lindera_user_dictionary_load`), are in [Dictionary Management](./dictionary_management.md#building-a-user-dictionary). So are the functions that load one [from memory](./dictionary_management.md#dictionaries-in-memory).
 
 ## LinderaPenalty and LinderaMode
 

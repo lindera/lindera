@@ -205,6 +205,31 @@ if(LINDERA_SANITIZE)
         ENVIRONMENT "ASAN_OPTIONS=detect_leaks=1;UBSAN_OPTIONS=halt_on_error=1")
 endif()
 
+# lindera-c/examples/load_from_bytes.c is the program of the section of the
+# same page on dictionaries in memory: it reads the files of a dictionary and
+# loads the dictionary from their contents. It is given the dictionary that
+# example.build_dictionary built. Its exit code and what it prints are two
+# tests, as for the other examples.
+add_executable(example_load_from_bytes ../../examples/load_from_bytes.c)
+target_link_libraries(example_load_from_bytes PRIVATE lindera_shared)
+add_test(NAME example.load_from_bytes
+    COMMAND ${LINDERA_TEST_LAUNCHER} $<TARGET_FILE:example_load_from_bytes> "${example_output}/checked")
+set_tests_properties(example.load_from_bytes PROPERTIES DEPENDS example.build_dictionary)
+if(WIN32)
+    set_tests_properties(example.load_from_bytes PROPERTIES
+        ENVIRONMENT_MODIFICATION "PATH=path_list_prepend:${LINDERA_PREFIX}/bin")
+else()
+    add_test(NAME example.load_from_bytes.output COMMAND example_load_from_bytes "${example_output}/checked")
+    set_tests_properties(example.load_from_bytes.output PROPERTIES
+        DEPENDS example.build_dictionary
+        PASS_REGULAR_EXPRESSION
+        "^東京\t名詞,固有名詞,地域,一般,[*],[*],東京,トウキョウ,トウキョウ\n都\t名詞,一般,[*],[*],[*],[*],[*],[*],[*]\nEOS\n$")
+endif()
+if(LINDERA_SANITIZE)
+    set_tests_properties(example.load_from_bytes PROPERTIES
+        ENVIRONMENT "ASAN_OPTIONS=detect_leaks=1;UBSAN_OPTIONS=halt_on_error=1")
+endif()
+
 # lindera-c/examples/train_dictionary.c is the program of the page of the
 # documentation on training: it trains a model from the files of
 # resources/training, exports the source files of a dictionary, builds the

@@ -49,7 +49,7 @@ LinderaStr lindera_dictionary_metadata_name(const LinderaDictionary *dictionary)
 LinderaStr lindera_dictionary_metadata_encoding(const LinderaDictionary *dictionary);
 ```
 
-`lindera_dictionary_load` は、`uri` の辞書を読み込みます。指定できるのは、ビルド済み辞書のディレクトリのパスか、ライブラリに埋め込まれた辞書を指す `embedded://<name>`（たとえば `embedded://ipadic`）です。パスが存在しないときは `LINDERA_STATUS_IO` で、ライブラリがその埋め込みの辞書付きでビルドされていないときは `LINDERA_STATUS_DICTIONARY` で失敗します。
+`lindera_dictionary_load` は、`uri` の辞書を読み込みます。指定できるのは、ビルド済み辞書のディレクトリのパスか、ライブラリに埋め込まれた辞書を指す `embedded://<name>`（たとえば `embedded://ipadic`）です。パスが存在しないときは `LINDERA_STATUS_IO` で、ライブラリがその埋め込みの辞書付きでビルドされていないときは `LINDERA_STATUS_DICTIONARY` で失敗します。辞書のファイルをメモリに持つプログラムは、`lindera_dictionary_load_from_bytes` で読み込みます（[メモリ上の辞書](./dictionary_management.md#メモリ上の辞書) を参照）。
 
 `lindera_dictionary_metadata_name` と `lindera_dictionary_metadata_encoding` は、辞書のメタデータに記録された名前（`"ipadic"`）と文字エンコーディング（`"UTF-8"`）を返します。文字列は、辞書を解放するまで有効です。
 
@@ -77,7 +77,7 @@ void lindera_user_dictionary_free(LinderaUserDictionary *user_dictionary);
 
 これを読み込むと、`東京スカイツリー` は 1 つのトークンになり、その最初の詳細情報は `カスタム名詞` です。
 
-ユーザー辞書を `.bin` のファイルにビルドする方法と、辞書の代わりにメタデータで読み込む方法（`lindera_user_dictionary_load`）は、[辞書管理](./dictionary_management.md#ユーザー辞書のビルド) にあります。
+ユーザー辞書を `.bin` のファイルにビルドする方法と、辞書の代わりにメタデータで読み込む方法（`lindera_user_dictionary_load`）は、[辞書管理](./dictionary_management.md#ユーザー辞書のビルド) にあります。[メモリから](./dictionary_management.md#メモリ上の辞書)読み込む関数も、同じページにあります。
 
 ## LinderaPenalty と LinderaMode
 

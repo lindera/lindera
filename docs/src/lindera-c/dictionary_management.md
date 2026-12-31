@@ -1,6 +1,6 @@
 # Dictionary Management
 
-The functions and the types of `lindera.h` for the dictionaries themselves: building a dictionary and a user dictionary, the metadata of a dictionary, and its schema. Loading a dictionary for a tokenizer is in [Tokenizer API](./tokenizer_api.md#linderadictionary). The rules the functions share (who frees an object, how an error is returned, how text is passed) are in [Lindera C](../lindera-c.md#the-rules-of-the-api).
+The functions and the types of `lindera.h` for the dictionaries themselves: building a dictionary and a user dictionary, loading them from memory, the metadata of a dictionary, and its schema. Loading a dictionary from its path is in [Tokenizer API](./tokenizer_api.md#linderadictionary). The rules the functions share (who frees an object, how an error is returned, how text is passed) are in [Lindera C](../lindera-c.md#the-rules-of-the-api).
 
 In the prototypes below, text is a pair of arguments, `const uint8_t *ptr, size_t len`: `len` bytes of UTF-8, with no NUL needed at the end. A path is text.
 
@@ -188,6 +188,212 @@ if (lindera_user_dictionary_build_for(csv, csv_len, bin, bin_len, dictionary, &e
     lindera_user_dictionary_load_for(bin, bin_len, dictionary, &user_dictionary, &error);
 }
 ```
+
+## Dictionaries in memory
+
+```c
+typedef struct LinderaFile {
+    LinderaStr name;
+    const uint8_t *content;
+    size_t content_len;
+} LinderaFile;
+
+LinderaStatus lindera_dictionary_load_from_bytes(const LinderaFile *files, size_t files_len,
+                                                 LinderaDictionary **out, LinderaError **error);
+LinderaStatus lindera_user_dictionary_load_from_bytes(const uint8_t *csv, size_t csv_len,
+                                                      const LinderaMetadata *metadata,
+                                                      LinderaUserDictionary **out,
+                                                      LinderaError **error);
+LinderaStatus lindera_user_dictionary_load_from_bytes_for(const uint8_t *csv, size_t csv_len,
+                                                          const LinderaDictionary *dictionary,
+                                                          LinderaUserDictionary **out,
+                                                          LinderaError **error);
+LinderaStatus lindera_user_dictionary_load_bin_from_bytes(const uint8_t *bytes, size_t bytes_len,
+                                                          LinderaUserDictionary **out,
+                                                          LinderaError **error);
+```
+
+A program can have the files of a dictionary but no directory with them: in its own binary, in an archive, or in an object storage. `lindera_dictionary_load_from_bytes` takes the contents of the files by their names, as an array of `LinderaFile`.
+
+| Field | What it is |
+| --- | --- |
+| `name` | The name of the file in the directory of a built dictionary, without the directory: `metadata.json`, `char_def.bin`, `matrix.mtx`, `dict.trie`, `dict.valsidx`, `dict.vals`, `dict.wordsidx`, `dict.words` or `unk.bin`. It is text, in UTF-8 |
+| `content`, `content_len` | The content of the file: any bytes, not only UTF-8 |
+
+The nine files can be in any order. Other files, such as `NOTICE.txt`, are ignored, so all the files of the directory can be given.
+
+The library copies the contents, so the program can free them as soon as the call returns. The program below is `lindera-c/examples/load_from_bytes.c`. It reads the files of a dictionary into memory, loads the dictionary from them, frees them, and tokenizes a text:
+
+```c
+/* Loads a dictionary from the contents of its files, and tokenizes a text
+ * with it.
+ *
+ *     load_from_bytes <dictionary directory> [<text>]
+ *
+ * The program reads the files of <dictionary directory>, a built dictionary,
+ * into memory. A program that has them somewhere else, such as in its own
+ * binary or in an archive, fills the same array. <text> is UTF-8.
+ */
+
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+
+#include "lindera.h"
+
+#define FILES_LEN 9
+
+/* The files a dictionary is loaded from. */
+static const char *const NAMES[FILES_LEN] = {
+    "metadata.json", "char_def.bin",  "matrix.mtx", "dict.trie", "dict.valsidx",
+    "dict.vals",     "dict.wordsidx", "dict.words", "unk.bin",
+};
+
+/* Prints what failed with the message of the error, frees the error, and
+ * returns the exit code of a failure. */
+static int fail(const char *what, LinderaStatus status, LinderaError *error) {
+    LinderaStr message = lindera_error_message(error);
+
+    fprintf(stderr, "%s: %s: %.*s\n", what, lindera_status_name(status), (int)message.len,
+            (const char *)message.ptr);
+    lindera_error_free(error);
+    return 1;
+}
+
+/* Reads a file into a buffer the caller frees; NULL when it cannot. */
+static uint8_t *read_file(const char *directory, const char *name, size_t *len) {
+    char path[4096];
+    FILE *file = NULL;
+    uint8_t *content = NULL;
+    long size = 0;
+
+    if (snprintf(path, sizeof(path), "%s/%s", directory, name) >= (int)sizeof(path)) {
+        return NULL;
+    }
+    file = fopen(path, "rb");
+    if (file == NULL) {
+        return NULL;
+    }
+    if (fseek(file, 0, SEEK_END) == 0 && (size = ftell(file)) > 0 && fseek(file, 0, SEEK_SET) == 0) {
+        content = malloc((size_t)size);
+    }
+    if (content != NULL && fread(content, 1, (size_t)size, file) != (size_t)size) {
+        free(content);
+        content = NULL;
+    }
+    fclose(file);
+    *len = (size_t)size;
+    return content;
+}
+
+int main(int argc, char **argv) {
+    const char *text = argc > 2 ? argv[2] : "東京都";
+    uint8_t *contents[FILES_LEN] = {NULL};
+    LinderaFile files[FILES_LEN];
+    LinderaDictionary *dictionary = NULL;
+    LinderaTokenizer *tokenizer = NULL;
+    LinderaResult *result = NULL;
+    LinderaTokens tokens;
+    LinderaError *error = NULL;
+    LinderaStatus status;
+    size_t i;
+    size_t j;
+
+    if (argc < 2) {
+        fprintf(stderr, "usage: load_from_bytes <dictionary directory> [<text>]\n");
+        return 2;
+    }
+
+    /* Each file is its name, without the directory, and its content. */
+    for (i = 0; i < FILES_LEN; i++) {
+        size_t len = 0;
+
+        contents[i] = read_file(argv[1], NAMES[i], &len);
+        if (contents[i] == NULL) {
+            fprintf(stderr, "cannot read %s of %s\n", NAMES[i], argv[1]);
+            return 1;
+        }
+        files[i].name.ptr = (const uint8_t *)NAMES[i];
+        files[i].name.len = strlen(NAMES[i]);
+        files[i].content = contents[i];
+        files[i].content_len = len;
+    }
+
+    status = lindera_dictionary_load_from_bytes(files, FILES_LEN, &dictionary, &error);
+    /* The library has a copy of the contents. */
+    for (i = 0; i < FILES_LEN; i++) {
+        free(contents[i]);
+    }
+    if (status != LINDERA_STATUS_OK) {
+        return fail("lindera_dictionary_load_from_bytes", status, error);
+    }
+
+    /* The dictionary is one like any other. */
+    status = lindera_tokenizer_new(dictionary, NULL, NULL, NULL, 0, &tokenizer, &error);
+    lindera_dictionary_free(dictionary);
+    if (status != LINDERA_STATUS_OK) {
+        return fail("lindera_tokenizer_new", status, error);
+    }
+
+    status = lindera_tokenizer_tokenize(tokenizer, (const uint8_t *)text, strlen(text), &result,
+                                        &tokens, &error);
+    if (status != LINDERA_STATUS_OK) {
+        lindera_tokenizer_free(tokenizer);
+        return fail("lindera_tokenizer_tokenize", status, error);
+    }
+    for (i = 0; i < tokens.len; i++) {
+        const LinderaToken *token = &tokens.tokens[i];
+
+        printf("%.*s\t", (int)token->surface.len, (const char *)token->surface.ptr);
+        for (j = 0; j < token->details_len; j++) {
+            printf("%s%.*s", j == 0 ? "" : ",", (int)token->details[j].len,
+                   (const char *)token->details[j].ptr);
+        }
+        printf("\n");
+    }
+    printf("EOS\n");
+
+    lindera_result_free(result);
+    lindera_tokenizer_free(tokenizer);
+    return 0;
+}
+```
+
+Run with the dictionary that the program of [Building a dictionary](#building-a-dictionary) wrote:
+
+```bash
+cc -o load_from_bytes lindera-c/examples/load_from_bytes.c $(pkg-config --cflags --libs lindera)
+LD_LIBRARY_PATH="$PWD/dist/lib" ./load_from_bytes /tmp/lindera-example-dictionary
+```
+
+Expected output:
+
+```text
+東京	名詞,固有名詞,地域,一般,*,*,東京,トウキョウ,トウキョウ
+都	名詞,一般,*,*,*,*,*,*,*
+EOS
+```
+
+Where there is a directory, prefer [`lindera_dictionary_load`](./tokenizer_api.md#linderadictionary). It maps the large files into memory, so that only the parts that are used are read. A dictionary loaded from bytes stays in memory as a whole: 47.5 MB for the IPADIC dictionary of v7.5.0. During the call there are two copies, that of the program and that of the library.
+
+A user dictionary is one file, and has a function for each form of it:
+
+| Function | Loads | The context IDs of a row |
+| --- | --- | --- |
+| `lindera_user_dictionary_load_from_bytes_for` | The content of a CSV file, built with the metadata of `dictionary` | Checked against the connection matrix of the dictionary. The message of the error names the line and the surface |
+| `lindera_user_dictionary_load_from_bytes` | The content of a CSV file, built with `metadata`, which cannot be `NULL` | Not checked here, but when a tokenizer is made with the user dictionary |
+| `lindera_user_dictionary_load_bin_from_bytes` | The content of a `.bin` file that `lindera_user_dictionary_build` or `lindera_user_dictionary_build_for` wrote | Not checked here, but when a tokenizer is made with the user dictionary |
+
+The library copies what it keeps of these contents too.
+
+| Status | When |
+| --- | --- |
+| `LINDERA_STATUS_INVALID_ARGUMENT` | `out`, `metadata` or `dictionary` is `NULL`, or the name of a file is not UTF-8 |
+| `LINDERA_STATUS_DICTIONARY` | A file of the dictionary is missing. The message names it |
+| `LINDERA_STATUS_PARSE` | The dictionary has another [format version](../lindera-dictionary/architecture.md#dictionary-format-version) than the library reads, or a content cannot be read: a CSV that is not one of a user dictionary, for example |
+| `LINDERA_STATUS_BUILD` | More than 255 rows of the CSV of a user dictionary have the same surface |
+
+The message of the last three starts with `Failed to load dictionary from bytes:` or `Failed to load user dictionary from bytes:`.
 
 ## LinderaMetadata
 

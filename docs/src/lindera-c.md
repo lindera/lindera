@@ -69,7 +69,7 @@ if (status != LINDERA_STATUS_OK) {
 
 ### Text
 
-Text goes into the library as a pointer and a length (`const uint8_t *ptr, size_t len`), in UTF-8. It needs no NUL at its end, and may have one inside. Bytes that are not UTF-8 are `LINDERA_STATUS_INVALID_ARGUMENT`. A path is text too.
+Text goes into the library as a pointer and a length (`const uint8_t *ptr, size_t len`), in UTF-8. It needs no NUL at its end, and may have one inside. Bytes that are not UTF-8 are `LINDERA_STATUS_INVALID_ARGUMENT`. A path is text too. The content of a file, for a function that takes it in place of a path (`*_from_bytes`), is a pointer and a length as well, but of any bytes; the library copies what it keeps of it.
 
 Text comes out as a `LinderaStr`, a pointer and a length. It borrows from the object it was read from, and is valid until that object is freed. It does not end with a NUL: print it with `%.*s`, or copy it. Only static text (a version, the name of a status) is a `const char *` that ends with a NUL.
 

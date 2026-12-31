@@ -26,6 +26,10 @@ public partial class CApiTests
         ["lindera_filtered_text_correct_end_offset"] = "as lindera_filtered_text_correct_start_offset",
         ["lindera_filtered_text_corrections"] = "the table counts bytes; that of lindera_filtered_text_corrections_utf16 counts what a .NET string does",
         ["lindera_token_filter_apply"] = "the offsets of a token are those of a .NET string, which lindera_token_filter_apply_utf16 takes",
+        ["lindera_dictionary_load_from_bytes"] = "the package does not load a dictionary from memory yet (#1744)",
+        ["lindera_user_dictionary_load_from_bytes"] = "as lindera_dictionary_load_from_bytes",
+        ["lindera_user_dictionary_load_from_bytes_for"] = "as lindera_dictionary_load_from_bytes",
+        ["lindera_user_dictionary_load_bin_from_bytes"] = "as lindera_dictionary_load_from_bytes",
     };
 
     /// <summary>The constants of the header, and their values in the package; null for one the package does not need, with the reason in the comment.</summary>

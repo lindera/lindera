@@ -1,4 +1,5 @@
-/* Building a dictionary and a user dictionary, and loading what was built.
+/* Building a dictionary and a user dictionary, and loading what was built,
+ * from its path and from the contents of its files.
  *
  * The dictionary is built from resources/connection_id_mapping, the source
  * of a dictionary with one entry (東京). The files go under
@@ -239,9 +240,182 @@ static int test_user_dictionary_for_ipadic(void) {
     return 0;
 }
 
+/* Overwrites the content of a file and frees it, as a program may do right
+ * after the call that took it. (Through a volatile pointer: a compiler
+ * leaves out a write to memory that is freed next.) */
+static void wipe(unsigned char *content, size_t len) {
+    volatile unsigned char *bytes = content;
+    size_t i;
+
+    for (i = 0; i < len; i++) {
+        bytes[i] = 0;
+    }
+    free(content);
+}
+
+#define FILES_LEN 10
+
+/* The files of the dictionary that test_build_dictionary built, loaded from
+ * their contents. */
+static int test_dictionary_from_bytes(void) {
+    /* The first is no file of a dictionary, and is ignored. */
+    static const char *const NAMES[FILES_LEN] = {
+        "NOTICE.txt",   "metadata.json", "char_def.bin",  "matrix.mtx", "dict.trie",
+        "dict.valsidx", "dict.vals",     "dict.wordsidx", "dict.words", "unk.bin",
+    };
+    unsigned char *contents[FILES_LEN] = {NULL};
+    LinderaFile files[FILES_LEN];
+    LinderaDictionary *dictionary = NULL;
+    LinderaDictionary *from_directory = NULL;
+    LinderaTokenizer *tokenizer = NULL;
+    LinderaResult *result = NULL;
+    LinderaResult *expected_result = NULL;
+    LinderaTokens tokens;
+    LinderaTokens expected;
+    LinderaError *error = NULL;
+    LinderaStatus status;
+    size_t i;
+
+    for (i = 0; i < FILES_LEN; i++) {
+        size_t len = 0;
+
+        if (i == 0) {
+            contents[i] = calloc(6, 1);
+            len = 6;
+        } else {
+            char path[4096];
+
+            CHECK(snprintf(path, sizeof(path), "%s/%s", LINDERA_TEST_OUTPUT "/dictionary", NAMES[i]) <
+                  (int)sizeof(path));
+            contents[i] = read_file(path, &len);
+        }
+        CHECK(contents[i] != NULL);
+        files[i].name.ptr = (const uint8_t *)NAMES[i];
+        files[i].name.len = strlen(NAMES[i]);
+        files[i].content = contents[i];
+        files[i].content_len = len;
+    }
+
+    /* Without its last file, and without any file. */
+    CHECK(lindera_dictionary_load_from_bytes(files, FILES_LEN - 1, &dictionary, &error) ==
+          LINDERA_STATUS_DICTIONARY);
+    CHECK(dictionary == NULL);
+    CHECK(str_is(lindera_error_message(error),
+                 "Failed to load dictionary from bytes: LinderaError(kind=NotFound, source=The files of the "
+                 "dictionary have no unk.bin)"));
+    lindera_error_free(error);
+    error = NULL;
+    CHECK(lindera_dictionary_load_from_bytes(NULL, 0, &dictionary, &error) == LINDERA_STATUS_DICTIONARY);
+    CHECK(dictionary == NULL);
+    lindera_error_free(error);
+    error = NULL;
+    CHECK(lindera_dictionary_load_from_bytes(files, FILES_LEN, NULL, &error) == LINDERA_STATUS_INVALID_ARGUMENT);
+    CHECK(str_is(lindera_error_message(error), "out is null"));
+    lindera_error_free(error);
+    error = NULL;
+
+    status = lindera_dictionary_load_from_bytes(files, FILES_LEN, &dictionary, &error);
+    for (i = 0; i < FILES_LEN; i++) {
+        wipe(contents[i], files[i].content_len);
+    }
+    if (status != LINDERA_STATUS_OK) {
+        print_error("lindera_dictionary_load_from_bytes", status, error);
+        return 1;
+    }
+    CHECK(str_is(lindera_dictionary_metadata_name(dictionary), "connection_id_mapping"));
+
+    /* The tokens are those of the dictionary loaded from its directory. */
+    CHECK(lindera_dictionary_load(UTF8(LINDERA_TEST_OUTPUT "/dictionary"), &from_directory, NULL) ==
+          LINDERA_STATUS_OK);
+    CHECK(lindera_tokenizer_new(from_directory, NULL, NULL, NULL, 0, &tokenizer, NULL) == LINDERA_STATUS_OK);
+    lindera_dictionary_free(from_directory);
+    CHECK(lindera_tokenizer_tokenize(tokenizer, UTF8("東京都"), &expected_result, &expected, NULL) ==
+          LINDERA_STATUS_OK);
+    lindera_tokenizer_free(tokenizer);
+    CHECK(expected.len == 2);
+    tokenizer = NULL;
+    CHECK(lindera_tokenizer_new(dictionary, NULL, NULL, NULL, 0, &tokenizer, NULL) == LINDERA_STATUS_OK);
+    lindera_dictionary_free(dictionary);
+    CHECK(lindera_tokenizer_tokenize(tokenizer, UTF8("東京都"), &result, &tokens, NULL) == LINDERA_STATUS_OK);
+    lindera_tokenizer_free(tokenizer);
+    CHECK(same_tokens(tokens, expected) == 0);
+    lindera_result_free(expected_result);
+    lindera_result_free(result);
+    return 0;
+}
+
+/* A user dictionary for IPADIC, from the content of its CSV and from that of
+ * the .bin that test_user_dictionary_for_ipadic built. */
+static int test_user_dictionary_from_bytes(void) {
+    LinderaDictionary *dictionary = ipadic_dictionary();
+    LinderaMetadata *metadata = lindera_dictionary_metadata(dictionary);
+    LinderaUserDictionary *user_dictionary = NULL;
+    LinderaError *error = NULL;
+    LinderaStatus status;
+    unsigned char *content = NULL;
+    size_t len = 0;
+
+    CHECK(dictionary != NULL && metadata != NULL);
+
+    content = read_file(LINDERA_TEST_USER_DICTIONARY, &len);
+    CHECK(content != NULL);
+    status = lindera_user_dictionary_load_from_bytes(content, len, metadata, &user_dictionary, &error);
+    wipe(content, len);
+    if (status != LINDERA_STATUS_OK) {
+        print_error("lindera_user_dictionary_load_from_bytes", status, error);
+        return 1;
+    }
+    CHECK(adds_its_word(dictionary, user_dictionary));
+    lindera_user_dictionary_free(user_dictionary);
+
+    user_dictionary = NULL;
+    content = read_file(LINDERA_TEST_USER_DICTIONARY, &len);
+    CHECK(content != NULL);
+    status = lindera_user_dictionary_load_from_bytes_for(content, len, dictionary, &user_dictionary, &error);
+    wipe(content, len);
+    if (status != LINDERA_STATUS_OK) {
+        print_error("lindera_user_dictionary_load_from_bytes_for", status, error);
+        return 1;
+    }
+    CHECK(adds_its_word(dictionary, user_dictionary));
+    lindera_user_dictionary_free(user_dictionary);
+
+    user_dictionary = NULL;
+    content = read_file(LINDERA_TEST_OUTPUT "/for-ipadic/userdic.bin", &len);
+    CHECK(content != NULL);
+    status = lindera_user_dictionary_load_bin_from_bytes(content, len, &user_dictionary, &error);
+    wipe(content, len);
+    if (status != LINDERA_STATUS_OK) {
+        print_error("lindera_user_dictionary_load_bin_from_bytes", status, error);
+        return 1;
+    }
+    CHECK(adds_its_word(dictionary, user_dictionary));
+    lindera_user_dictionary_free(user_dictionary);
+
+    /* A row outside the connection matrix of IPADIC, with its line. */
+    user_dictionary = NULL;
+    CHECK(lindera_user_dictionary_load_from_bytes_for(UTF8("東京都,60000,0,0,名詞,*,*,*,*,*,*,*,*\n"), dictionary,
+                                                      &user_dictionary, &error) == LINDERA_STATUS_PARSE);
+    CHECK(user_dictionary == NULL);
+    CHECK(lindera_error_message(error).len > 0);
+    lindera_error_free(error);
+    error = NULL;
+    /* Bytes that are not those of a .bin. */
+    CHECK(lindera_user_dictionary_load_bin_from_bytes(UTF8("userdic"), &user_dictionary, &error) ==
+          LINDERA_STATUS_PARSE);
+    CHECK(user_dictionary == NULL);
+    lindera_error_free(error);
+
+    lindera_metadata_free(metadata);
+    lindera_dictionary_free(dictionary);
+    return 0;
+}
+
 int main(void) {
     CHECK(test_build_dictionary() == 0);
     CHECK(test_user_dictionary_with_a_metadata() == 0);
     CHECK(test_user_dictionary_for_ipadic() == 0);
+    CHECK(test_dictionary_from_bytes() == 0);
+    CHECK(test_user_dictionary_from_bytes() == 0);
     return 0;
 }
