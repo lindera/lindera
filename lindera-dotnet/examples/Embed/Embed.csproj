@@ -1,0 +1,24 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- The example of a dictionary that is embedded in a program
+       (Dictionary Management in the documentation). A test builds it with a
+       dictionary and runs it. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+
+  <!-- The files of the dictionary are resources of the program, each by its
+       name. DictionaryDirectory is where they are when it is compiled. -->
+  <PropertyGroup>
+    <DictionaryDirectory Condition="'$(DictionaryDirectory)' == ''">dictionary</DictionaryDirectory>
+  </PropertyGroup>
+  <ItemGroup>
+    <EmbeddedResource Include="$(DictionaryDirectory)/*" LogicalName="dictionary/%(Filename)%(Extension)" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="../../src/Lindera/Lindera.csproj" />
+  </ItemGroup>
+
+</Project>

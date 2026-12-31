@@ -48,7 +48,7 @@ A Native AOT program that links the library statically does not read the variabl
 
 ## Obtaining Dictionaries
 
-The library of the package embeds no dictionary. A program loads one from a directory.
+The library of the package embeds no dictionary. A program loads one from a directory, or embeds its files as resources and loads them [from memory](./dictionary_management.md#dictionaries-in-memory).
 
 Pre-built dictionaries are available on the [GitHub Releases](https://github.com/lindera/lindera/releases) page. Download and extract the dictionary archive; the archive holds one directory, `lindera-ipadic` for IPADIC:
 

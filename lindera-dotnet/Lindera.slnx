@@ -6,6 +6,7 @@
     <Project Path="tests/Lindera.Tests/Lindera.Tests.csproj" />
   </Folder>
   <Folder Name="/examples/">
+    <Project Path="examples/Embed/Embed.csproj" />
     <Project Path="examples/Tokenize/Tokenize.csproj" />
   </Folder>
 </Solution>

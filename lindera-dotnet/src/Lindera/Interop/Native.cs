@@ -65,6 +65,9 @@ internal static unsafe partial class Native
     internal static partial uint lindera_dictionary_load(byte* uri, nuint uriLen, out DictionaryHandle dictionary, out nint error);
 
     [LibraryImport(Library)]
+    internal static partial uint lindera_dictionary_load_from_bytes(LinderaFile* files, nuint filesLen, out DictionaryHandle dictionary, out nint error);
+
+    [LibraryImport(Library)]
     internal static partial void lindera_dictionary_free(nint dictionary);
 
     [LibraryImport(Library)]
@@ -86,6 +89,15 @@ internal static unsafe partial class Native
 
     [LibraryImport(Library)]
     internal static partial uint lindera_user_dictionary_load_for(byte* uri, nuint uriLen, DictionaryHandle dictionary, out UserDictionaryHandle userDictionary, out nint error);
+
+    [LibraryImport(Library)]
+    internal static partial uint lindera_user_dictionary_load_from_bytes(byte* csv, nuint csvLen, MetadataHandle metadata, out UserDictionaryHandle userDictionary, out nint error);
+
+    [LibraryImport(Library)]
+    internal static partial uint lindera_user_dictionary_load_from_bytes_for(byte* csv, nuint csvLen, DictionaryHandle dictionary, out UserDictionaryHandle userDictionary, out nint error);
+
+    [LibraryImport(Library)]
+    internal static partial uint lindera_user_dictionary_load_bin_from_bytes(byte* bytes, nuint bytesLen, out UserDictionaryHandle userDictionary, out nint error);
 
     [LibraryImport(Library)]
     internal static partial void lindera_user_dictionary_free(nint userDictionary);

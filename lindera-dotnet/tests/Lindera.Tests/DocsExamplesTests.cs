@@ -11,7 +11,7 @@ public sealed class RedirectsTheConsole;
 /// <summary>
 /// The code the pages of the documentation show, run with its output
 /// checked. <see cref="DocsTests"/> checks that each block of C# of the pages
-/// is lines of this file or of the example of the Quick Start.
+/// is lines of this file or of an example.
 /// </summary>
 [Collection(nameof(RedirectsTheConsole))]
 public class DocsExamplesTests
@@ -457,6 +457,20 @@ public class DocsExamplesTests
         {
             temp.Delete(recursive: true);
         }
+    }
+
+    [Fact]
+    public void A_user_dictionary_from_memory()
+    {
+        using Dictionary dictionary = Dictionary.Load("embedded://ipadic");
+
+        byte[] csv = "東京スカイツリー,カスタム名詞,トウキョウスカイツリー\n"u8.ToArray();
+        using UserDictionary userDictionary = UserDictionary.LoadFromBytesFor(csv, dictionary);
+
+        using Tokenizer tokenizer = Tokenizer.Create(dictionary, new TokenizerOptions { UserDictionary = userDictionary });
+        Token token = tokenizer.Tokenize("東京スカイツリーの最寄り駅")[0];
+        Assert.Equal("東京スカイツリー", token.Surface);
+        Assert.Equal("カスタム名詞", token.Details[0]);
     }
 
     [Fact]

@@ -5,10 +5,12 @@ namespace Lindera.Tests;
 /// <summary>
 /// The C# code of the documentation is code that is compiled and run: each
 /// <c>csharp</c> block of the pages of the chapter, in English and in
-/// Japanese, and of the README is the example of the Quick Start
-/// (examples/Tokenize/Program.cs) or lines of <see cref="DocsExamplesTests"/>,
-/// whose output the tests check. A page that shows code of its own would show
-/// code nothing checks. (As lindera-go/docs_test.go.)
+/// Japanese, and of the README is an example (the Program.cs of
+/// examples/Tokenize and of examples/Embed) or lines of
+/// <see cref="DocsExamplesTests"/>, whose output the tests check. Each
+/// <c>xml</c> block is lines of examples/Embed/Embed.csproj. A page that
+/// shows code of its own would show code nothing checks. (As
+/// lindera-go/docs_test.go.)
 /// </summary>
 public partial class DocsTests
 {
@@ -29,15 +31,25 @@ public partial class DocsTests
         return false;
     }
 
-    [GeneratedRegex("```csharp\n(.*?)\n```", RegexOptions.Singleline)]
-    private static partial Regex CSharpBlock();
+    [GeneratedRegex("```(csharp|xml)\n(.*?)\n```", RegexOptions.Singleline)]
+    private static partial Regex CodeBlock();
+
+    /// <summary>The text of a file of an example.</summary>
+    private static string Example(string name, string file) =>
+        File.ReadAllText(TestSupport.RepositoryFile("lindera-dotnet", "examples", name, file)).ReplaceLineEndings("\n");
 
     [Fact]
     public void The_documentation_quotes_code_that_runs()
     {
-        string program = File.ReadAllText(TestSupport.RepositoryFile("lindera-dotnet", "examples", "Tokenize", "Program.cs")).ReplaceLineEndings("\n");
+        // The programs, with the page of each language that shows the whole.
+        (string Program, string Page)[] programs =
+        [
+            (Example("Tokenize", "Program.cs"), "quickstart.md"),
+            (Example("Embed", "Program.cs"), "dictionary_management.md"),
+        ];
         string examples = File.ReadAllText(TestSupport.RepositoryFile("lindera-dotnet", "tests", "Lindera.Tests", "DocsExamplesTests.cs"));
-        string[][] sources = [TrimmedLines(program), TrimmedLines(examples)];
+        string[][] sources = [.. programs.Select(p => TrimmedLines(p.Program)), TrimmedLines(examples)];
+        string[] project = TrimmedLines(Example("Embed", "Embed.csproj"));
 
         var pages = new List<string> { TestSupport.RepositoryFile("lindera-dotnet", "README.md") };
         foreach (string book in new[] { Path.Combine("docs", "src"), Path.Combine("docs", "ja", "src") })
@@ -49,26 +61,31 @@ public partial class DocsTests
         }
 
         int blocks = 0;
-        int whole = 0;
+        int projects = 0;
+        var whole = new List<string>();
         foreach (string page in pages)
         {
             string text = File.ReadAllText(page).ReplaceLineEndings("\n");
-            foreach (Match match in CSharpBlock().Matches(text))
+            foreach (Match match in CodeBlock().Matches(text))
             {
-                blocks++;
-                string code = match.Groups[1].Value;
+                string code = match.Groups[2].Value;
                 string[] block = TrimmedLines(code);
+                if (match.Groups[1].Value == "xml")
+                {
+                    projects++;
+                    Assert.True(HasLines(project, block), $"{page} has lines of a project that are not of examples/Embed/Embed.csproj:\n{code}");
+                    continue;
+                }
+                blocks++;
                 Assert.True(
                     sources.Any(source => HasLines(source, block)),
-                    $"{page} has C# code that is neither of examples/Tokenize/Program.cs nor of DocsExamplesTests.cs:\n{code}");
-                if (code.Trim() == program.Trim())
-                {
-                    whole++;
-                }
+                    $"{page} has C# code that is neither of a Program.cs of the examples nor of DocsExamplesTests.cs:\n{code}");
+                whole.AddRange(programs.Where(p => code.Trim() == p.Program.Trim()).Select(p => $"{p.Page} in {Path.GetFileName(page)}"));
             }
         }
-        // The Quick Start of each language shows the whole program.
-        Assert.True(whole == 2, $"{whole} pages show the whole of examples/Tokenize/Program.cs, want 2 (the Quick Start in English and in Japanese)");
+        // English and Japanese.
+        Assert.Equal(programs.SelectMany(p => Enumerable.Repeat($"{p.Page} in {p.Page}", 2)).Order(StringComparer.Ordinal), whole.Order(StringComparer.Ordinal));
+        Assert.True(projects == 2, $"{projects} pages show the lines of examples/Embed/Embed.csproj, want 2 (in English and in Japanese)");
         Assert.True(blocks >= 10, $"the pages have {blocks} blocks of C#: the test did not find the pages it expects");
     }
 }
