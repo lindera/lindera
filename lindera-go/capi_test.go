@@ -22,6 +22,10 @@ var notUsed = map[string]string{
 	"lindera_field_definition_new":                "a FieldDefinition is a Go struct, and no function of the library takes a definition",
 	"lindera_chunker_trainer_config_reset_lambda": "the settings of a training are made for each call, so an option that is not given is the default, which needs no reset",
 	"lindera_parser_trainer_config_reset_cost":    "as lindera_chunker_trainer_config_reset_lambda",
+	"lindera_dictionary_load_from_bytes":          "the package does not load a dictionary from memory yet (#1743)",
+	"lindera_user_dictionary_load_from_bytes":     "as lindera_dictionary_load_from_bytes",
+	"lindera_user_dictionary_load_from_bytes_for": "as lindera_dictionary_load_from_bytes",
+	"lindera_user_dictionary_load_bin_from_bytes": "as lindera_dictionary_load_from_bytes",
 }
 
 // usedOfC are the names the sources of the package take from C (C.<name>),

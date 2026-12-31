@@ -19,6 +19,11 @@ _Static_assert(sizeof(LinderaStrs) == 16, "LinderaStrs");
 _Static_assert(offsetof(LinderaStrs, ptr) == 0, "LinderaStrs.ptr");
 _Static_assert(offsetof(LinderaStrs, len) == 8, "LinderaStrs.len");
 
+_Static_assert(sizeof(LinderaFile) == 32, "LinderaFile");
+_Static_assert(offsetof(LinderaFile, name) == 0, "LinderaFile.name");
+_Static_assert(offsetof(LinderaFile, content) == 16, "LinderaFile.content");
+_Static_assert(offsetof(LinderaFile, content_len) == 24, "LinderaFile.content_len");
+
 _Static_assert(sizeof(LinderaOffsetCorrection) == 24, "LinderaOffsetCorrection");
 _Static_assert(offsetof(LinderaOffsetCorrection, offset) == 0, "LinderaOffsetCorrection.offset");
 _Static_assert(offsetof(LinderaOffsetCorrection, start) == 8, "LinderaOffsetCorrection.start");

@@ -27,6 +27,10 @@
 //! - **Strings in.** Text is `const uint8_t *ptr, size_t len`: UTF-8, with no
 //!   NUL needed at the end, and a NUL allowed inside. Text that is not UTF-8
 //!   is `LINDERA_STATUS_INVALID_ARGUMENT`.
+//! - **Files in.** The content of a file, for a function that takes it in
+//!   place of a path, is a pointer and a length too, of any bytes. The
+//!   library copies what it keeps, so the caller can free the content when
+//!   the function returns.
 //! - **Strings out.** A `LinderaStr` borrows from the object it was read
 //!   from, and is valid until that object is freed or the value is set
 //!   again. It does not end with a NUL. Only static text (a version, a name
@@ -56,6 +60,7 @@ pub mod character_filter;
 pub mod dependency_trainer;
 pub mod dictionary;
 pub mod error;
+mod file;
 pub mod metadata;
 pub mod mode;
 mod part;
@@ -70,6 +75,7 @@ pub mod tokenizer;
 pub mod trainer;
 pub mod version;
 
+pub use file::LinderaFile;
 pub use string::{LinderaStr, LinderaStrs};
 
 #[cfg(test)]

@@ -13,6 +13,10 @@
  *   frees with lindera_error_free. Nothing is kept per thread.
  * - Text goes in as a pointer and a length: UTF-8, with no NUL needed at the
  *   end. Text that is not UTF-8 is LINDERA_STATUS_INVALID_ARGUMENT.
+ * - The content of a file, for a function that takes it in place of a path
+ *   (*_from_bytes), goes in as a pointer and a length too, of any bytes. The
+ *   library copies what it keeps, so the content can be freed when the
+ *   function returns.
  * - Text comes out as a LinderaStr, which borrows from the object it was read
  *   from: it is valid until that object is freed, or the value is set again,
  *   and does not end with a NUL. Only static text (a version, the name of a
@@ -96,7 +100,8 @@ typedef struct LinderaCharacterFilter LinderaCharacterFilter;
 typedef struct LinderaChunkerTrainerConfig LinderaChunkerTrainerConfig;
 
 /**
- * A dictionary that is loaded. `lindera_dictionary_load` gives one and
+ * A dictionary that is loaded. `lindera_dictionary_load` and
+ * `lindera_dictionary_load_from_bytes` give one and
  * `lindera_dictionary_free` frees it.
  */
 typedef struct LinderaDictionary LinderaDictionary;
@@ -231,9 +236,9 @@ typedef struct LinderaTrainerConfig LinderaTrainerConfig;
 
 /**
  * A user dictionary that is loaded: words a program adds to those of a
- * dictionary. `lindera_user_dictionary_load` and
- * `lindera_user_dictionary_load_for` give one and
- * `lindera_user_dictionary_free` frees it.
+ * dictionary. `lindera_user_dictionary_load`,
+ * `lindera_user_dictionary_load_for` and the functions that load one from
+ * bytes give one and `lindera_user_dictionary_free` frees it.
  */
 typedef struct LinderaUserDictionary LinderaUserDictionary;
 
@@ -300,6 +305,28 @@ typedef struct LinderaOffsetCorrections {
      */
     size_t len;
 } LinderaOffsetCorrections;
+
+/**
+ * A file in memory: its name, and its content as `content_len` bytes at
+ * `content`. A function that takes files reads them during the call alone
+ * and copies what it keeps, so the caller can free the contents when it
+ * returns.
+ */
+typedef struct LinderaFile {
+    /**
+     * The name of the file, without a directory (for example `dict.trie`).
+     */
+    struct LinderaStr name;
+    /**
+     * The first byte of the content, or null when `content_len` is 0. The
+     * content is any bytes, not only UTF-8.
+     */
+    const uint8_t *content;
+    /**
+     * The number of bytes of the content.
+     */
+    size_t content_len;
+} LinderaFile;
 
 /**
  * What a token is in its bunsetsu: one of the `LINDERA_BUNSETSU_ROLE_*`
@@ -1428,6 +1455,42 @@ LinderaStatus lindera_dictionary_load(const uint8_t *uri,
                                       struct LinderaError **error);
 
 /**
+ * Loads a dictionary from the contents of its files, and stores it in
+ * `out`. For a program that has the files in memory and no directory with
+ * them.
+ *
+ * `files` is `files_len` files, in any order. Their names are those in the
+ * directory of a built dictionary, without the directory: `metadata.json`,
+ * `char_def.bin`, `matrix.mtx`, `dict.trie`, `dict.valsidx`, `dict.vals`,
+ * `dict.wordsidx`, `dict.words` and `unk.bin`. Other files, such as
+ * `NOTICE.txt`, are ignored, so all the files of the directory can be
+ * given. The library copies the contents, which can be freed when the
+ * function returns.
+ *
+ * Where there is a directory, prefer `lindera_dictionary_load`: it maps the
+ * large files into memory, while a dictionary loaded from bytes stays in
+ * memory as a whole.
+ *
+ * Fails with `LINDERA_STATUS_INVALID_ARGUMENT` when `out` is null or a name
+ * is not UTF-8, with `LINDERA_STATUS_DICTIONARY` when a file is missing,
+ * which the message names, and with `LINDERA_STATUS_PARSE` when the
+ * dictionary has another format version than the library reads or a content
+ * cannot be read. The message of the last two starts with
+ * `Failed to load dictionary from bytes: `.
+ *
+ * # Safety
+ *
+ * `files` is null with a `files_len` of 0, or points to `files_len`
+ * readable files. The name and the content of each are null with a length
+ * of 0, or point to that many readable bytes. `out` and `error` are null or
+ * pointers the function may write a pointer through.
+ */
+LinderaStatus lindera_dictionary_load_from_bytes(const struct LinderaFile *files,
+                                                 size_t files_len,
+                                                 struct LinderaDictionary **out,
+                                                 struct LinderaError **error);
+
+/**
  * Frees a dictionary. Null does nothing. A tokenizer that was built from
  * the dictionary keeps what it needs of it.
  *
@@ -1514,6 +1577,93 @@ LinderaStatus lindera_user_dictionary_load_for(const uint8_t *uri,
                                                const struct LinderaDictionary *dictionary,
                                                struct LinderaUserDictionary **out,
                                                struct LinderaError **error);
+
+/**
+ * Loads a user dictionary from the content of a CSV file with a metadata,
+ * and stores it in `out`, as `lindera_user_dictionary_load` loads one from
+ * the path of the file.
+ *
+ * `csv` is `csv_len` bytes, the content of the file. The CSV is built with
+ * `metadata`, normally that of the dictionary the user dictionary is used
+ * with. The context IDs are not checked here: a tokenizer checks them when
+ * it is made with the user dictionary, and names an entry outside the
+ * connection matrix by its word ID.
+ * `lindera_user_dictionary_load_from_bytes_for` checks them as it builds the
+ * CSV, and names the line. The library copies what it keeps of the content,
+ * which can be freed when the function returns.
+ *
+ * Fails with `LINDERA_STATUS_INVALID_ARGUMENT` when `out` or `metadata` is
+ * null, with `LINDERA_STATUS_PARSE` when the content is not a CSV of a user
+ * dictionary, in UTF-8, and with `LINDERA_STATUS_BUILD` when more than 255
+ * rows have the same surface. The message of the last two starts with
+ * `Failed to load user dictionary from bytes: `.
+ *
+ * # Safety
+ *
+ * `csv` is null with a `csv_len` of 0, or points to `csv_len` readable
+ * bytes. `metadata` is null or a metadata that was not freed. `out` and
+ * `error` are null or pointers the function may write a pointer through.
+ */
+LinderaStatus lindera_user_dictionary_load_from_bytes(const uint8_t *csv,
+                                                      size_t csv_len,
+                                                      const struct LinderaMetadata *metadata,
+                                                      struct LinderaUserDictionary **out,
+                                                      struct LinderaError **error);
+
+/**
+ * Loads a user dictionary from the content of a CSV file for a dictionary,
+ * and stores it in `out`, as `lindera_user_dictionary_load_for` loads one
+ * from the path of the file.
+ *
+ * `csv` is `csv_len` bytes, the content of the file. The CSV is built with
+ * the metadata of `dictionary` and checked against its connection matrix. A
+ * line the dictionary cannot hold (a context ID outside its matrix, for one)
+ * fails the call, with the line and the surface in the message. The library
+ * copies what it keeps of the content, which can be freed when the function
+ * returns.
+ *
+ * Fails with `LINDERA_STATUS_INVALID_ARGUMENT` when `out` or `dictionary` is
+ * null, with `LINDERA_STATUS_PARSE` when the content is not a CSV of a user
+ * dictionary for `dictionary`, in UTF-8, and with `LINDERA_STATUS_BUILD`
+ * when more than 255 rows have the same surface. The message of the last two
+ * starts with `Failed to load user dictionary from bytes: `.
+ *
+ * # Safety
+ *
+ * `csv` is null with a `csv_len` of 0, or points to `csv_len` readable
+ * bytes. `dictionary` is null or a dictionary that was not freed. `out` and
+ * `error` are null or pointers the function may write a pointer through.
+ */
+LinderaStatus lindera_user_dictionary_load_from_bytes_for(const uint8_t *csv,
+                                                          size_t csv_len,
+                                                          const struct LinderaDictionary *dictionary,
+                                                          struct LinderaUserDictionary **out,
+                                                          struct LinderaError **error);
+
+/**
+ * Loads a user dictionary from the content of a `.bin` file, a user
+ * dictionary that was built before (`lindera_user_dictionary_build`,
+ * `lindera_user_dictionary_build_for`), and stores it in `out`.
+ *
+ * `bytes` is `bytes_len` bytes, the content of the file. The library copies
+ * what it keeps of the content, which can be freed when the function
+ * returns.
+ *
+ * Fails with `LINDERA_STATUS_INVALID_ARGUMENT` when `out` is null, and with
+ * `LINDERA_STATUS_PARSE` when the content is not a user dictionary that the
+ * library reads. The message of the latter starts with
+ * `Failed to load user dictionary from bytes: `.
+ *
+ * # Safety
+ *
+ * `bytes` is null with a `bytes_len` of 0, or points to `bytes_len` readable
+ * bytes. `out` and `error` are null or pointers the function may write a
+ * pointer through.
+ */
+LinderaStatus lindera_user_dictionary_load_bin_from_bytes(const uint8_t *bytes,
+                                                          size_t bytes_len,
+                                                          struct LinderaUserDictionary **out,
+                                                          struct LinderaError **error);
 
 /**
  * Frees a user dictionary. Null does nothing. A tokenizer that was made

@@ -4,6 +4,7 @@
 #define LINDERA_TESTS_CHECK_H
 
 #include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 
 #include "lindera.h"
@@ -99,6 +100,49 @@ static inline int surfaces_are(LinderaTokens tokens, const char *const *expected
         }
     }
     return 1;
+}
+
+/* Two lists of tokens have the same surfaces, positions and details:
+ * 0 when they do, as CHECK has it. */
+static inline int same_tokens(LinderaTokens given, LinderaTokens expected) {
+    size_t i;
+    size_t j;
+
+    CHECK(given.len == expected.len);
+    for (i = 0; i < given.len; i++) {
+        const LinderaToken *a = &given.tokens[i];
+        const LinderaToken *b = &expected.tokens[i];
+
+        CHECK(a->surface.len == b->surface.len);
+        CHECK(memcmp(a->surface.ptr, b->surface.ptr, a->surface.len) == 0);
+        CHECK(a->byte_start == b->byte_start && a->byte_end == b->byte_end);
+        CHECK(a->position == b->position && a->word_id == b->word_id && a->flags == b->flags);
+        CHECK(a->details_len == b->details_len);
+        for (j = 0; j < a->details_len; j++) {
+            CHECK(a->details[j].len == b->details[j].len);
+            CHECK(memcmp(a->details[j].ptr, b->details[j].ptr, a->details[j].len) == 0);
+        }
+    }
+    return 0;
+}
+
+/* Reads a file into a buffer the caller frees; NULL when it cannot. */
+static inline unsigned char *read_file(const char *path, size_t *len) {
+    FILE *file = fopen(path, "rb");
+    unsigned char *bytes = NULL;
+    long size = 0;
+
+    if (file == NULL) {
+        return NULL;
+    }
+    if (fseek(file, 0, SEEK_END) == 0 && (size = ftell(file)) > 0 && fseek(file, 0, SEEK_SET) == 0 &&
+        (bytes = malloc((size_t)size)) != NULL && fread(bytes, 1, (size_t)size, file) != (size_t)size) {
+        free(bytes);
+        bytes = NULL;
+    }
+    fclose(file);
+    *len = bytes == NULL ? 0 : (size_t)size;
+    return bytes;
 }
 
 /* Loads the dictionary the tests are built with (IPADIC, embedded). Returns

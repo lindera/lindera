@@ -54,6 +54,8 @@ Download a dictionary archive (e.g. `lindera-ipadic-*.zip`) and extract it: the 
 
 A library built with a Cargo feature such as `--features embed-ipadic` holds the dictionary, which a program names as `embedded://ipadic`.
 
+A program that has the files of a dictionary in memory, and no directory with them, loads the dictionary with `lindera_dictionary_load_from_bytes` ([Dictionaries in memory](https://lindera.github.io/lindera/lindera-c/dictionary_management.html#dictionaries-in-memory)).
+
 ## Usage
 
 [`lindera-c/examples/tokenize.c`](https://github.com/lindera/lindera/blob/main/lindera-c/examples/tokenize.c), the program of the [Quick Start](https://lindera.github.io/lindera/lindera-c/quickstart.html), builds a tokenizer, tokenizes a text and prints the tokens. With the program saved as `tokenize.c`:

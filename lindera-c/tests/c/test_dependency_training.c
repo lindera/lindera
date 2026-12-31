@@ -6,8 +6,6 @@
  * LINDERA_TEST_DEPENDENCY_TRAINING. The model files go under
  * LINDERA_TEST_OUTPUT, a directory of this test alone. */
 
-#include <stdlib.h>
-
 #include "check.h"
 
 /* Tells whether the message of an error starts with a C string, and frees
@@ -23,25 +21,6 @@ static int failed_with(LinderaError *error, const char *expected) {
     }
     lindera_error_free(error);
     return same;
-}
-
-/* Reads a file into a buffer the caller frees; NULL when it cannot. */
-static unsigned char *read_file(const char *path, size_t *len) {
-    FILE *file = fopen(path, "rb");
-    unsigned char *bytes = NULL;
-    long size = 0;
-
-    if (file == NULL) {
-        return NULL;
-    }
-    if (fseek(file, 0, SEEK_END) == 0 && (size = ftell(file)) > 0 && fseek(file, 0, SEEK_SET) == 0 &&
-        (bytes = malloc((size_t)size)) != NULL && fread(bytes, 1, (size_t)size, file) != (size_t)size) {
-        free(bytes);
-        bytes = NULL;
-    }
-    fclose(file);
-    *len = bytes == NULL ? 0 : (size_t)size;
-    return bytes;
 }
 
 /* Tells whether two files have the same bytes. */

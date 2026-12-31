@@ -342,9 +342,9 @@ fn the_header_declares_the_exported_functions() {
 
 /// Each example is quoted whole in a page of the documentation, in English
 /// and in Japanese: `examples/tokenize.c` in the quick start,
-/// `examples/build_dictionary.c` in the page on dictionaries,
-/// `examples/pipeline.c` and `examples/filters.c` in the page on the text
-/// processing pipeline, and `examples/train_dictionary.c` and
+/// `examples/build_dictionary.c` and `examples/load_from_bytes.c` in the page
+/// on dictionaries, `examples/pipeline.c` and `examples/filters.c` in the page
+/// on the text processing pipeline, and `examples/train_dictionary.c` and
 /// `examples/train_dependency.c` in the page on training. The C tests compile
 /// and run the examples, so a page that quotes one shows a program that
 /// works.
@@ -356,6 +356,10 @@ fn the_examples_are_quoted_in_the_documentation() {
         ("examples/tokenize.c", "lindera-c/quickstart.md"),
         (
             "examples/build_dictionary.c",
+            "lindera-c/dictionary_management.md",
+        ),
+        (
+            "examples/load_from_bytes.c",
             "lindera-c/dictionary_management.md",
         ),
         (

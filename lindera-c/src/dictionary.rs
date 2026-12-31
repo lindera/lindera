@@ -3,17 +3,20 @@
 use std::path::Path;
 
 use lindera::dictionary::{
-    Dictionary, DictionaryBuilder, Metadata, UserDictionary, load_dictionary, load_user_dictionary,
-    load_user_dictionary_for,
+    Dictionary, DictionaryBuilder, Metadata, UserDictionary, load_dictionary,
+    load_dictionary_from_bytes, load_user_dictionary, load_user_dictionary_bin_from_bytes,
+    load_user_dictionary_for, load_user_dictionary_from_bytes, load_user_dictionary_from_bytes_for,
 };
 use lindera_binding::dictionary::{build_dictionary, build_user_dictionary_for};
 use lindera_binding::{CoreError, CoreMetadata};
 
 use crate::error::{LinderaError, LinderaStatus};
+use crate::file::{LinderaFile, files_arg};
 use crate::metadata::{LinderaMetadata, metadata_ref};
-use crate::string::{LinderaStr, text_arg};
+use crate::string::{LinderaStr, slice_arg, text_arg};
 
-/// A dictionary that is loaded. `lindera_dictionary_load` gives one and
+/// A dictionary that is loaded. `lindera_dictionary_load` and
+/// `lindera_dictionary_load_from_bytes` give one and
 /// `lindera_dictionary_free` frees it.
 pub struct LinderaDictionary {
     /// The dictionary of lindera.
@@ -28,9 +31,9 @@ impl LinderaDictionary {
 }
 
 /// A user dictionary that is loaded: words a program adds to those of a
-/// dictionary. `lindera_user_dictionary_load` and
-/// `lindera_user_dictionary_load_for` give one and
-/// `lindera_user_dictionary_free` frees it.
+/// dictionary. `lindera_user_dictionary_load`,
+/// `lindera_user_dictionary_load_for` and the functions that load one from
+/// bytes give one and `lindera_user_dictionary_free` frees it.
 pub struct LinderaUserDictionary {
     /// The user dictionary of lindera.
     inner: UserDictionary,
@@ -79,6 +82,77 @@ pub unsafe extern "C" fn lindera_dictionary_load(
                 format!("Failed to load dictionary from '{uri}': {err}"),
             )
         })?;
+        // SAFETY: `out` is not null and, by the contract of this function,
+        // may be written through.
+        unsafe { *out = Box::into_raw(Box::new(LinderaDictionary { inner })) };
+        Ok(())
+    })
+}
+
+/// The error of a load from bytes, with what was loaded before the message
+/// of lindera.
+///
+/// # Arguments
+///
+/// * `what` - What was loaded: `"dictionary"` or `"user dictionary"`.
+/// * `err` - The error of lindera.
+///
+/// # Returns
+///
+/// An error of the kind of `err`, whose message starts with
+/// `Failed to load <what> from bytes: `.
+fn load_from_bytes_error(what: &str, err: lindera::error::LinderaError) -> CoreError {
+    let err = CoreError::from(err);
+    CoreError::new(
+        err.kind(),
+        format!("Failed to load {what} from bytes: {err}"),
+    )
+}
+
+/// Loads a dictionary from the contents of its files, and stores it in
+/// `out`. For a program that has the files in memory and no directory with
+/// them.
+///
+/// `files` is `files_len` files, in any order. Their names are those in the
+/// directory of a built dictionary, without the directory: `metadata.json`,
+/// `char_def.bin`, `matrix.mtx`, `dict.trie`, `dict.valsidx`, `dict.vals`,
+/// `dict.wordsidx`, `dict.words` and `unk.bin`. Other files, such as
+/// `NOTICE.txt`, are ignored, so all the files of the directory can be
+/// given. The library copies the contents, which can be freed when the
+/// function returns.
+///
+/// Where there is a directory, prefer `lindera_dictionary_load`: it maps the
+/// large files into memory, while a dictionary loaded from bytes stays in
+/// memory as a whole.
+///
+/// Fails with `LINDERA_STATUS_INVALID_ARGUMENT` when `out` is null or a name
+/// is not UTF-8, with `LINDERA_STATUS_DICTIONARY` when a file is missing,
+/// which the message names, and with `LINDERA_STATUS_PARSE` when the
+/// dictionary has another format version than the library reads or a content
+/// cannot be read. The message of the last two starts with
+/// `Failed to load dictionary from bytes: `.
+///
+/// # Safety
+///
+/// `files` is null with a `files_len` of 0, or points to `files_len`
+/// readable files. The name and the content of each are null with a length
+/// of 0, or point to that many readable bytes. `out` and `error` are null or
+/// pointers the function may write a pointer through.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn lindera_dictionary_load_from_bytes(
+    files: *const LinderaFile,
+    files_len: usize,
+    out: *mut *mut LinderaDictionary,
+    error: *mut *mut LinderaError,
+) -> LinderaStatus {
+    guard_status!(error, {
+        if out.is_null() {
+            return Err(CoreError::invalid_argument("out is null"));
+        }
+        // SAFETY: by the contract of this function.
+        let files = unsafe { files_arg("files", files, files_len) }?;
+        let inner = load_dictionary_from_bytes(files)
+            .map_err(|err| load_from_bytes_error("dictionary", err))?;
         // SAFETY: `out` is not null and, by the contract of this function,
         // may be written through.
         unsafe { *out = Box::into_raw(Box::new(LinderaDictionary { inner })) };
@@ -246,6 +320,143 @@ pub unsafe extern "C" fn lindera_user_dictionary_load_for(
                 format!("Failed to load user dictionary from '{uri}': {err}"),
             )
         })?;
+        // SAFETY: `out` is not null and, by the contract of this function,
+        // may be written through.
+        unsafe { *out = Box::into_raw(Box::new(LinderaUserDictionary { inner })) };
+        Ok(())
+    })
+}
+
+/// Loads a user dictionary from the content of a CSV file with a metadata,
+/// and stores it in `out`, as `lindera_user_dictionary_load` loads one from
+/// the path of the file.
+///
+/// `csv` is `csv_len` bytes, the content of the file. The CSV is built with
+/// `metadata`, normally that of the dictionary the user dictionary is used
+/// with. The context IDs are not checked here: a tokenizer checks them when
+/// it is made with the user dictionary, and names an entry outside the
+/// connection matrix by its word ID.
+/// `lindera_user_dictionary_load_from_bytes_for` checks them as it builds the
+/// CSV, and names the line. The library copies what it keeps of the content,
+/// which can be freed when the function returns.
+///
+/// Fails with `LINDERA_STATUS_INVALID_ARGUMENT` when `out` or `metadata` is
+/// null, with `LINDERA_STATUS_PARSE` when the content is not a CSV of a user
+/// dictionary, in UTF-8, and with `LINDERA_STATUS_BUILD` when more than 255
+/// rows have the same surface. The message of the last two starts with
+/// `Failed to load user dictionary from bytes: `.
+///
+/// # Safety
+///
+/// `csv` is null with a `csv_len` of 0, or points to `csv_len` readable
+/// bytes. `metadata` is null or a metadata that was not freed. `out` and
+/// `error` are null or pointers the function may write a pointer through.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn lindera_user_dictionary_load_from_bytes(
+    csv: *const u8,
+    csv_len: usize,
+    metadata: *const LinderaMetadata,
+    out: *mut *mut LinderaUserDictionary,
+    error: *mut *mut LinderaError,
+) -> LinderaStatus {
+    guard_status!(error, {
+        if out.is_null() {
+            return Err(CoreError::invalid_argument("out is null"));
+        }
+        // SAFETY: by the contract of this function.
+        let csv = unsafe { slice_arg("csv", csv, csv_len) }?;
+        // SAFETY: by the contract of this function.
+        let metadata = unsafe { metadata_ref(metadata) }?;
+        let inner = load_user_dictionary_from_bytes(csv, &metadata.to_lindera())
+            .map_err(|err| load_from_bytes_error("user dictionary", err))?;
+        // SAFETY: `out` is not null and, by the contract of this function,
+        // may be written through.
+        unsafe { *out = Box::into_raw(Box::new(LinderaUserDictionary { inner })) };
+        Ok(())
+    })
+}
+
+/// Loads a user dictionary from the content of a CSV file for a dictionary,
+/// and stores it in `out`, as `lindera_user_dictionary_load_for` loads one
+/// from the path of the file.
+///
+/// `csv` is `csv_len` bytes, the content of the file. The CSV is built with
+/// the metadata of `dictionary` and checked against its connection matrix. A
+/// line the dictionary cannot hold (a context ID outside its matrix, for one)
+/// fails the call, with the line and the surface in the message. The library
+/// copies what it keeps of the content, which can be freed when the function
+/// returns.
+///
+/// Fails with `LINDERA_STATUS_INVALID_ARGUMENT` when `out` or `dictionary` is
+/// null, with `LINDERA_STATUS_PARSE` when the content is not a CSV of a user
+/// dictionary for `dictionary`, in UTF-8, and with `LINDERA_STATUS_BUILD`
+/// when more than 255 rows have the same surface. The message of the last two
+/// starts with `Failed to load user dictionary from bytes: `.
+///
+/// # Safety
+///
+/// `csv` is null with a `csv_len` of 0, or points to `csv_len` readable
+/// bytes. `dictionary` is null or a dictionary that was not freed. `out` and
+/// `error` are null or pointers the function may write a pointer through.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn lindera_user_dictionary_load_from_bytes_for(
+    csv: *const u8,
+    csv_len: usize,
+    dictionary: *const LinderaDictionary,
+    out: *mut *mut LinderaUserDictionary,
+    error: *mut *mut LinderaError,
+) -> LinderaStatus {
+    guard_status!(error, {
+        if out.is_null() {
+            return Err(CoreError::invalid_argument("out is null"));
+        }
+        // SAFETY: by the contract of this function.
+        let csv = unsafe { slice_arg("csv", csv, csv_len) }?;
+        // SAFETY: by the contract of this function.
+        let dictionary = unsafe { dictionary.as_ref() }
+            .ok_or_else(|| CoreError::invalid_argument("dictionary is null"))?;
+        let inner = load_user_dictionary_from_bytes_for(csv, &dictionary.inner)
+            .map_err(|err| load_from_bytes_error("user dictionary", err))?;
+        // SAFETY: `out` is not null and, by the contract of this function,
+        // may be written through.
+        unsafe { *out = Box::into_raw(Box::new(LinderaUserDictionary { inner })) };
+        Ok(())
+    })
+}
+
+/// Loads a user dictionary from the content of a `.bin` file, a user
+/// dictionary that was built before (`lindera_user_dictionary_build`,
+/// `lindera_user_dictionary_build_for`), and stores it in `out`.
+///
+/// `bytes` is `bytes_len` bytes, the content of the file. The library copies
+/// what it keeps of the content, which can be freed when the function
+/// returns.
+///
+/// Fails with `LINDERA_STATUS_INVALID_ARGUMENT` when `out` is null, and with
+/// `LINDERA_STATUS_PARSE` when the content is not a user dictionary that the
+/// library reads. The message of the latter starts with
+/// `Failed to load user dictionary from bytes: `.
+///
+/// # Safety
+///
+/// `bytes` is null with a `bytes_len` of 0, or points to `bytes_len` readable
+/// bytes. `out` and `error` are null or pointers the function may write a
+/// pointer through.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn lindera_user_dictionary_load_bin_from_bytes(
+    bytes: *const u8,
+    bytes_len: usize,
+    out: *mut *mut LinderaUserDictionary,
+    error: *mut *mut LinderaError,
+) -> LinderaStatus {
+    guard_status!(error, {
+        if out.is_null() {
+            return Err(CoreError::invalid_argument("out is null"));
+        }
+        // SAFETY: by the contract of this function.
+        let bytes = unsafe { slice_arg("bytes", bytes, bytes_len) }?;
+        let inner = load_user_dictionary_bin_from_bytes(bytes)
+            .map_err(|err| load_from_bytes_error("user dictionary", err))?;
         // SAFETY: `out` is not null and, by the contract of this function,
         // may be written through.
         unsafe { *out = Box::into_raw(Box::new(LinderaUserDictionary { inner })) };
@@ -680,16 +891,22 @@ mod tests {
     mod builds {
         use std::path::{Path, PathBuf};
 
+        use lindera::mode::Mode;
+        use lindera_binding::CoreTokenizer;
+
         use super::super::*;
         use super::load;
-        use crate::error::{LINDERA_STATUS_INVALID_ARGUMENT, LINDERA_STATUS_IO, LINDERA_STATUS_OK};
+        use crate::error::{
+            LINDERA_STATUS_BUILD, LINDERA_STATUS_DICTIONARY, LINDERA_STATUS_INVALID_ARGUMENT,
+            LINDERA_STATUS_IO, LINDERA_STATUS_OK, LINDERA_STATUS_PARSE,
+        };
         use crate::metadata::{
             lindera_metadata_dictionary_schema, lindera_metadata_free,
             lindera_metadata_from_json_file, lindera_metadata_name, lindera_metadata_new,
-            lindera_metadata_set_default_word_cost,
+            lindera_metadata_set_default_field_value, lindera_metadata_set_default_word_cost,
         };
         use crate::schema::{lindera_schema_field_name, lindera_schema_free};
-        use crate::test_support::{outcome, text};
+        use crate::test_support::{lend, outcome, text};
 
         /// The directory of the fixture.
         fn fixture() -> PathBuf {
@@ -1042,6 +1259,458 @@ mod tests {
 
                 assert!(lindera_dictionary_metadata(std::ptr::null()).is_null());
                 lindera_metadata_free(metadata);
+            }
+        }
+
+        /// A CSV with one word whose context IDs lie inside the 4 x 4
+        /// connection matrix of the fixture.
+        const DETAILED_CSV: &str =
+            "東京都,2,2,-1000,カスタム名詞,*,*,*,*,*,東京都,トウキョウト,トウキョウト\n";
+
+        /// Builds the dictionary of the fixture into a directory, and gives
+        /// its path.
+        fn built(dir: &Path) -> PathBuf {
+            let output = dir.join("dictionary");
+            let metadata = fixture_metadata();
+            let (status, message) = build(
+                utf8(&fixture().join("source")).as_bytes(),
+                utf8(&output).as_bytes(),
+                metadata,
+                None,
+            );
+            assert_eq!(status, LINDERA_STATUS_OK, "{message}");
+            // SAFETY: the metadata is live and freed once.
+            unsafe { lindera_metadata_free(metadata) };
+            output
+        }
+
+        /// The files of a directory: the name and the content of each.
+        fn contents(dir: &Path) -> Vec<(String, Vec<u8>)> {
+            std::fs::read_dir(dir)
+                .unwrap()
+                .map(|entry| {
+                    let entry = entry.unwrap();
+                    let name = entry.file_name().into_string().unwrap();
+                    (name, std::fs::read(entry.path()).unwrap())
+                })
+                .collect()
+        }
+
+        /// Loads a dictionary from the contents of its files; the status,
+        /// the message of the error and the dictionary (null on a failure).
+        fn load_files(
+            files: &[(String, Vec<u8>)],
+        ) -> (LinderaStatus, String, *mut LinderaDictionary) {
+            let files: Vec<LinderaFile> = files
+                .iter()
+                .map(|(name, content)| LinderaFile {
+                    name: lend(name),
+                    content: content.as_ptr(),
+                    content_len: content.len(),
+                })
+                .collect();
+            let mut dictionary = std::ptr::null_mut();
+            // SAFETY: the pointers and the lengths are those of live bytes.
+            let (status, message) = outcome(|error| unsafe {
+                lindera_dictionary_load_from_bytes(
+                    files.as_ptr(),
+                    files.len(),
+                    &mut dictionary,
+                    error,
+                )
+            });
+            (status, message, dictionary)
+        }
+
+        /// The tokens of a text, each with its range and its details,
+        /// tokenized with a dictionary and a user dictionary (null for
+        /// none).
+        fn tokens(
+            dictionary: *const LinderaDictionary,
+            user_dictionary: *const LinderaUserDictionary,
+            text: &str,
+        ) -> Vec<String> {
+            // SAFETY: the dictionary is live, and the user dictionary is
+            // null or live.
+            let (dictionary, user_dictionary) = unsafe {
+                (
+                    (*dictionary).inner.clone(),
+                    user_dictionary
+                        .as_ref()
+                        .map(|user_dictionary| user_dictionary.inner.clone()),
+                )
+            };
+            CoreTokenizer::from_segmenter(Mode::Normal, dictionary, user_dictionary)
+                .unwrap()
+                .tokenize(text)
+                .unwrap()
+                .into_iter()
+                .map(|token| {
+                    let details: Vec<&str> = token.details().collect();
+                    format!(
+                        "{} {}-{} {}",
+                        token.surface(),
+                        token.byte_start,
+                        token.byte_end,
+                        details.join(",")
+                    )
+                })
+                .collect()
+        }
+
+        #[test]
+        fn a_dictionary_is_loaded_from_the_contents_of_its_files() {
+            let dir = tempfile::tempdir().unwrap();
+            let output = built(dir.path());
+            let (status, from_directory, message) = load(utf8(&output).as_bytes());
+            assert_eq!(status, LINDERA_STATUS_OK, "{message:?}");
+            let expected = tokens(from_directory, std::ptr::null(), "東京都");
+            assert_eq!(expected.len(), 2, "fixture assumption: {expected:?}");
+            assert_eq!(
+                expected[0],
+                "東京 0-6 名詞,固有名詞,地域,一般,*,*,東京,トウキョウ,トウキョウ"
+            );
+
+            // With a file a published dictionary has beside those it is
+            // loaded from.
+            let mut files = contents(&output);
+            files.insert(0, ("NOTICE.txt".to_string(), b"notice".to_vec()));
+            assert_eq!(files.len(), 10);
+            let (status, message, from_bytes) = load_files(&files);
+            assert_eq!(status, LINDERA_STATUS_OK, "{message}");
+            // The library has a copy of the contents.
+            for (_, content) in &mut files {
+                content.fill(0);
+            }
+            assert_eq!(tokens(from_bytes, std::ptr::null(), "東京都"), expected);
+
+            // SAFETY: the dictionaries are live and freed once.
+            unsafe {
+                assert_eq!(
+                    text(lindera_dictionary_metadata_name(from_bytes)),
+                    "connection_id_mapping"
+                );
+                lindera_dictionary_free(from_directory);
+                lindera_dictionary_free(from_bytes);
+            }
+        }
+
+        #[test]
+        fn a_dictionary_that_is_not_loaded_from_bytes_says_why() {
+            let dir = tempfile::tempdir().unwrap();
+            let files = contents(&built(dir.path()));
+            assert_eq!(files.len(), 9);
+
+            // Whichever file is missing, the message names it.
+            let mut wrong = Vec::new();
+            for (missing, _) in &files {
+                let mut given = files.clone();
+                given.retain(|(name, _)| name != missing);
+                let (status, message, dictionary) = load_files(&given);
+                if status != LINDERA_STATUS_DICTIONARY
+                    || !message.starts_with("Failed to load dictionary from bytes: ")
+                    || !message.contains(&format!("The files of the dictionary have no {missing}"))
+                    || !dictionary.is_null()
+                {
+                    wrong.push((missing, status, message));
+                }
+            }
+            assert!(wrong.is_empty(), "{wrong:?}");
+
+            // A dictionary of another format version.
+            let mut given = files.clone();
+            for (name, content) in &mut given {
+                if name == "metadata.json" {
+                    let mut metadata: serde_json::Value = serde_json::from_slice(content).unwrap();
+                    let version = metadata["format_version"].as_u64().unwrap();
+                    metadata["format_version"] = (version + 1).into();
+                    *content = serde_json::to_vec(&metadata).unwrap();
+                }
+            }
+            let (status, message, dictionary) = load_files(&given);
+            assert_eq!(status, LINDERA_STATUS_PARSE, "{message}");
+            assert!(
+                message.starts_with("Failed to load dictionary from bytes: ")
+                    && message.contains("has format version"),
+                "{message}"
+            );
+            assert!(dictionary.is_null());
+
+            // SAFETY: null with a length of 0 is no file, and a null `out`
+            // is refused.
+            unsafe {
+                let mut dictionary = std::ptr::null_mut();
+                let (status, message) = outcome(|error| {
+                    lindera_dictionary_load_from_bytes(std::ptr::null(), 0, &mut dictionary, error)
+                });
+                assert_eq!(status, LINDERA_STATUS_DICTIONARY, "{message}");
+                assert!(message.contains("no metadata.json"), "{message}");
+                assert!(dictionary.is_null());
+
+                let (status, message) = outcome(|error| {
+                    lindera_dictionary_load_from_bytes(std::ptr::null(), 2, &mut dictionary, error)
+                });
+                assert_eq!(status, LINDERA_STATUS_INVALID_ARGUMENT);
+                assert_eq!(message, "files is null with a length of 2");
+
+                let (status, message) = outcome(|error| {
+                    lindera_dictionary_load_from_bytes(
+                        std::ptr::null(),
+                        0,
+                        std::ptr::null_mut(),
+                        error,
+                    )
+                });
+                assert_eq!(status, LINDERA_STATUS_INVALID_ARGUMENT);
+                assert_eq!(message, "out is null");
+            }
+        }
+
+        /// The three ways to load a user dictionary from bytes: with a
+        /// metadata, for a dictionary, and the `.bin`.
+        #[derive(Clone, Copy, Debug)]
+        enum From {
+            Csv(*const LinderaMetadata),
+            CsvFor(*const LinderaDictionary),
+            Bin,
+        }
+
+        /// Loads a user dictionary from bytes; the status, the message of
+        /// the error and the user dictionary (null on a failure).
+        fn load_user_bytes(
+            bytes: &[u8],
+            from: From,
+        ) -> (LinderaStatus, String, *mut LinderaUserDictionary) {
+            let (ptr, len) = (bytes.as_ptr(), bytes.len());
+            let mut out = std::ptr::null_mut();
+            // SAFETY: the pointer and the length are those of `bytes`, and
+            // the metadata and the dictionary are null or live.
+            let (status, message) = outcome(|error| unsafe {
+                match from {
+                    From::Csv(metadata) => {
+                        lindera_user_dictionary_load_from_bytes(ptr, len, metadata, &mut out, error)
+                    }
+                    From::CsvFor(dictionary) => lindera_user_dictionary_load_from_bytes_for(
+                        ptr, len, dictionary, &mut out, error,
+                    ),
+                    From::Bin => {
+                        lindera_user_dictionary_load_bin_from_bytes(ptr, len, &mut out, error)
+                    }
+                }
+            });
+            (status, message, out)
+        }
+
+        #[test]
+        fn a_user_dictionary_is_loaded_from_bytes() {
+            let dir = tempfile::tempdir().unwrap();
+            let (status, dictionary, message) = load(utf8(&built(dir.path())).as_bytes());
+            assert_eq!(status, LINDERA_STATUS_OK, "{message:?}");
+            let metadata = fixture_metadata();
+
+            let csv = dir.path().join("userdic.csv");
+            std::fs::write(&csv, DETAILED_CSV).unwrap();
+            let bin = dir.path().join("userdic.bin");
+            let (status, message) =
+                build_user(utf8(&csv).as_bytes(), utf8(&bin).as_bytes(), metadata);
+            assert_eq!(status, LINDERA_STATUS_OK, "{message}");
+
+            let (status, message, from_path) = load_user(utf8(&csv).as_bytes(), metadata);
+            assert_eq!(status, LINDERA_STATUS_OK, "{message}");
+            let expected = tokens(dictionary, from_path, "東京都");
+            assert_eq!(
+                expected,
+                ["東京都 0-9 カスタム名詞,*,*,*,*,*,東京都,トウキョウト,トウキョウト"]
+            );
+            // SAFETY: the user dictionary is live and freed once.
+            unsafe { lindera_user_dictionary_free(from_path) };
+
+            for (mut bytes, from) in [
+                (DETAILED_CSV.as_bytes().to_vec(), From::Csv(metadata)),
+                (DETAILED_CSV.as_bytes().to_vec(), From::CsvFor(dictionary)),
+                (std::fs::read(&bin).unwrap(), From::Bin),
+            ] {
+                let (status, message, user_dictionary) = load_user_bytes(&bytes, from);
+                assert_eq!(status, LINDERA_STATUS_OK, "{from:?}: {message}");
+                // The library has a copy of what it needs.
+                bytes.fill(0);
+                assert_eq!(
+                    tokens(dictionary, user_dictionary, "東京都"),
+                    expected,
+                    "{from:?}"
+                );
+                // SAFETY: the user dictionary is live and freed once.
+                unsafe { lindera_user_dictionary_free(user_dictionary) };
+            }
+
+            // The metadata is what the entries are built with: a simple
+            // entry gets its default field value.
+            // SAFETY: the metadata is live.
+            let status = unsafe {
+                lindera_metadata_set_default_field_value(
+                    metadata,
+                    b"-".as_ptr(),
+                    1,
+                    std::ptr::null_mut(),
+                )
+            };
+            assert_eq!(status, LINDERA_STATUS_OK);
+            let (status, message, user_dictionary) = load_user_bytes(
+                "東京都,カスタム名詞,トウキョウト\n".as_bytes(),
+                From::Csv(metadata),
+            );
+            assert_eq!(status, LINDERA_STATUS_OK, "{message}");
+            assert_eq!(
+                tokens(dictionary, user_dictionary, "東京都"),
+                ["東京都 0-9 カスタム名詞,-,-,-,-,-,-,トウキョウト,-"]
+            );
+
+            // SAFETY: each handle is live and freed once.
+            unsafe {
+                lindera_user_dictionary_free(user_dictionary);
+                lindera_metadata_free(metadata);
+                lindera_dictionary_free(dictionary);
+            }
+        }
+
+        #[test]
+        fn a_user_dictionary_that_is_not_loaded_from_bytes_says_why() {
+            const START: &str = "Failed to load user dictionary from bytes: ";
+
+            let dir = tempfile::tempdir().unwrap();
+            let (status, dictionary, message) = load(utf8(&built(dir.path())).as_bytes());
+            assert_eq!(status, LINDERA_STATUS_OK, "{message:?}");
+            let metadata = fixture_metadata();
+
+            // A CSV that is not UTF-8 is the content of a file and no text
+            // argument: the error is that of the path of the file.
+            let mut not_utf8 = DETAILED_CSV.as_bytes().to_vec();
+            not_utf8.extend_from_slice(&[0xff, 0xfe, b'\n']);
+            let csv = dir.path().join("not-utf8.csv");
+            std::fs::write(&csv, &not_utf8).unwrap();
+            let (path_status, path_message, _) = load_user(utf8(&csv).as_bytes(), metadata);
+            assert_eq!(path_status, LINDERA_STATUS_PARSE, "{path_message}");
+            let (_, reason) = path_message.split_once("': ").unwrap();
+            for from in [From::Csv(metadata), From::CsvFor(dictionary)] {
+                let (status, message, user_dictionary) = load_user_bytes(&not_utf8, from);
+                assert_eq!(status, LINDERA_STATUS_PARSE, "{from:?}: {message}");
+                assert_eq!(message, format!("{START}{reason}"), "{from:?}");
+                assert!(user_dictionary.is_null(), "{from:?}");
+            }
+
+            // A row outside the 4 x 4 connection matrix of the dictionary is
+            // refused with its line for the dictionary, and not seen with
+            // the metadata, as the functions document.
+            let out_of_range = format!("{DETAILED_CSV}{}", DETAILED_CSV.replace(",2,2,", ",4,2,"));
+            let (status, message, user_dictionary) =
+                load_user_bytes(out_of_range.as_bytes(), From::CsvFor(dictionary));
+            assert_eq!(status, LINDERA_STATUS_PARSE, "{message}");
+            assert!(
+                message.starts_with(START)
+                    && message.contains("line 2 (surface: '東京都')")
+                    && message.contains("left context id 4 is out of range"),
+                "{message}"
+            );
+            assert!(user_dictionary.is_null());
+            let (status, message, user_dictionary) =
+                load_user_bytes(out_of_range.as_bytes(), From::Csv(metadata));
+            assert_eq!(status, LINDERA_STATUS_OK, "{message}");
+            // SAFETY: the user dictionary is live and freed once.
+            unsafe { lindera_user_dictionary_free(user_dictionary) };
+
+            // More rows of one surface than a dictionary can hold.
+            for from in [From::Csv(metadata), From::CsvFor(dictionary)] {
+                let (status, message, user_dictionary) =
+                    load_user_bytes(DETAILED_CSV.repeat(255).as_bytes(), from);
+                assert_eq!(status, LINDERA_STATUS_OK, "{from:?}: {message}");
+                // SAFETY: the user dictionary is live and freed once.
+                unsafe { lindera_user_dictionary_free(user_dictionary) };
+                let (status, message, user_dictionary) =
+                    load_user_bytes(DETAILED_CSV.repeat(256).as_bytes(), from);
+                assert_eq!(status, LINDERA_STATUS_BUILD, "{from:?}: {message}");
+                assert!(message.starts_with(START), "{from:?}: {message}");
+                assert!(user_dictionary.is_null(), "{from:?}");
+            }
+
+            // Bytes that are not those of a `.bin`.
+            for bytes in [&b""[..], DETAILED_CSV.as_bytes()] {
+                let (status, message, user_dictionary) = load_user_bytes(bytes, From::Bin);
+                assert_eq!(status, LINDERA_STATUS_PARSE, "{message}");
+                assert!(message.starts_with(START), "{message}");
+                assert!(user_dictionary.is_null());
+            }
+
+            for (from, expected) in [
+                (From::Csv(std::ptr::null()), "metadata is null"),
+                (From::CsvFor(std::ptr::null()), "dictionary is null"),
+            ] {
+                let (status, message, user_dictionary) =
+                    load_user_bytes(DETAILED_CSV.as_bytes(), from);
+                assert_eq!(status, LINDERA_STATUS_INVALID_ARGUMENT);
+                assert_eq!(message, expected);
+                assert!(user_dictionary.is_null());
+            }
+
+            // SAFETY: a null pointer is not read, and a null `out` is
+            // refused; the handles are live and freed once.
+            unsafe {
+                let null = std::ptr::null();
+                let no_out = std::ptr::null_mut();
+                let mut out = std::ptr::null_mut();
+                for (message, expected) in [
+                    (
+                        outcome(|error| {
+                            lindera_user_dictionary_load_from_bytes(
+                                null, 0, metadata, no_out, error,
+                            )
+                        }),
+                        "out is null",
+                    ),
+                    (
+                        outcome(|error| {
+                            lindera_user_dictionary_load_from_bytes_for(
+                                null, 0, dictionary, no_out, error,
+                            )
+                        }),
+                        "out is null",
+                    ),
+                    (
+                        outcome(|error| {
+                            lindera_user_dictionary_load_bin_from_bytes(null, 0, no_out, error)
+                        }),
+                        "out is null",
+                    ),
+                    (
+                        outcome(|error| {
+                            lindera_user_dictionary_load_from_bytes(
+                                null, 3, metadata, &mut out, error,
+                            )
+                        }),
+                        "csv is null with a length of 3",
+                    ),
+                    (
+                        outcome(|error| {
+                            lindera_user_dictionary_load_from_bytes_for(
+                                null, 3, dictionary, &mut out, error,
+                            )
+                        }),
+                        "csv is null with a length of 3",
+                    ),
+                    (
+                        outcome(|error| {
+                            lindera_user_dictionary_load_bin_from_bytes(null, 3, &mut out, error)
+                        }),
+                        "bytes is null with a length of 3",
+                    ),
+                ] {
+                    assert_eq!(
+                        message,
+                        (LINDERA_STATUS_INVALID_ARGUMENT, expected.to_string())
+                    );
+                }
+                assert!(out.is_null());
+                lindera_metadata_free(metadata);
+                lindera_dictionary_free(dictionary);
             }
         }
     }

@@ -26,29 +26,6 @@ static void texts_as_strings(LinderaStr *strings) {
     }
 }
 
-/* Two lists of tokens have the same surfaces, positions and details. */
-static int same_tokens(LinderaTokens given, LinderaTokens expected) {
-    size_t i;
-    size_t j;
-
-    CHECK(given.len == expected.len);
-    for (i = 0; i < given.len; i++) {
-        const LinderaToken *a = &given.tokens[i];
-        const LinderaToken *b = &expected.tokens[i];
-
-        CHECK(a->surface.len == b->surface.len);
-        CHECK(memcmp(a->surface.ptr, b->surface.ptr, a->surface.len) == 0);
-        CHECK(a->byte_start == b->byte_start && a->byte_end == b->byte_end);
-        CHECK(a->position == b->position && a->word_id == b->word_id && a->flags == b->flags);
-        CHECK(a->details_len == b->details_len);
-        for (j = 0; j < a->details_len; j++) {
-            CHECK(a->details[j].len == b->details[j].len);
-            CHECK(memcmp(a->details[j].ptr, b->details[j].ptr, a->details[j].len) == 0);
-        }
-    }
-    return 0;
-}
-
 /* The surfaces alone are the surfaces and the positions of the tokens. */
 static int test_surfaces(void) {
     LinderaTokenizer *tokenizer = build_and_free(ipadic_builder());

@@ -31,6 +31,10 @@ header = """
  *   frees with lindera_error_free. Nothing is kept per thread.
  * - Text goes in as a pointer and a length: UTF-8, with no NUL needed at the
  *   end. Text that is not UTF-8 is LINDERA_STATUS_INVALID_ARGUMENT.
+ * - The content of a file, for a function that takes it in place of a path
+ *   (*_from_bytes), goes in as a pointer and a length too, of any bytes. The
+ *   library copies what it keeps, so the content can be freed when the
+ *   function returns.
  * - Text comes out as a LinderaStr, which borrows from the object it was read
  *   from: it is valid until that object is freed, or the value is set again,
  *   and does not end with a NUL. Only static text (a version, the name of a
