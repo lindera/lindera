@@ -81,6 +81,6 @@ System.out.println(Lindera.hasFeature("train"));
 - [インストール](./lindera-java/installation.md) -- jar の追加、プラットフォーム、自前のライブラリ
 - [クイックスタート](./lindera-java/quickstart.md) -- トークナイズするプログラム
 - [トークナイザー API](./lindera-java/tokenizer_api.md) -- 辞書、モード、ビルダー、トークナイザー、トークン
-- [辞書管理](./lindera-java/dictionary_management.md) -- 辞書のビルド、メタデータ、スキーマ
+- [辞書管理](./lindera-java/dictionary_management.md) -- 辞書のビルド、メモリからの読み込み、メタデータ、スキーマ
 - [テキスト処理パイプライン](./lindera-java/text_processing_pipeline.md) -- 文字フィルターとトークンフィルター
 - [学習](./lindera-java/training.md) -- コーパスからの辞書の学習と、係り受けのモデルの学習

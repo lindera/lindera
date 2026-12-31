@@ -81,6 +81,6 @@ The package is `@NullMarked` ([JSpecify](https://jspecify.dev/)): a type is non-
 - [Installation](./lindera-java/installation.md) -- Adding the jar, the platforms, and a library of one's own
 - [Quick Start](./lindera-java/quickstart.md) -- A program that tokenizes
 - [Tokenizer API](./lindera-java/tokenizer_api.md) -- The dictionary, the mode, the builder, the tokenizer and the tokens
-- [Dictionary Management](./lindera-java/dictionary_management.md) -- Building dictionaries, the metadata and the schema
+- [Dictionary Management](./lindera-java/dictionary_management.md) -- Building dictionaries, loading them from memory, the metadata and the schema
 - [Text Processing Pipeline](./lindera-java/text_processing_pipeline.md) -- Character filters and token filters
 - [Training](./lindera-java/training.md) -- Training a dictionary from a corpus, and a dependency model

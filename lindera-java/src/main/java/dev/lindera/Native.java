@@ -46,6 +46,9 @@ final class Native {
   /** Loads a dictionary from a directory or {@code embedded://<name>}. */
   static native long dictionaryLoad(byte[] uri);
 
+  /** Loads a dictionary from its files: the name of each, and its content. */
+  static native long dictionaryLoadFromBytes(byte[][] names, byte[][] contents);
+
   static native void dictionaryFree(long handle);
 
   static native String dictionaryName(long handle);
@@ -130,6 +133,15 @@ final class Native {
 
   /** Loads a user dictionary with a metadata. */
   static native long userDictionaryLoad(byte[] uri, long metadata);
+
+  /** Loads a user dictionary from the content of a CSV file, for a dictionary. */
+  static native long userDictionaryLoadFromBytesFor(byte[] csv, long dictionary);
+
+  /** Loads a user dictionary from the content of a CSV file, with a metadata. */
+  static native long userDictionaryLoadFromBytes(byte[] csv, long metadata);
+
+  /** Loads a user dictionary from the content of a {@code .bin} file. */
+  static native long userDictionaryLoadBinFromBytes(byte[] bin);
 
   /** A copy of the metadata of a dictionary. */
   static native long dictionaryMetadata(long handle);

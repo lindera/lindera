@@ -81,7 +81,7 @@ cargo build --release -p lindera-java --features embed-ipadic
 
 ## 辞書の入手
 
-jar のネイティブライブラリは辞書を埋め込んでいません。プログラムは、ディレクトリから辞書を読み込みます。
+jar のネイティブライブラリは辞書を埋め込んでいません。プログラムは、ディレクトリから辞書を読み込むか、自分の jar のリソースに辞書のファイルを入れて[メモリから](./dictionary_management.md#メモリ上の辞書)読み込みます。
 
 ビルド済みの辞書は [GitHub Releases](https://github.com/lindera/lindera/releases) のページにあります。辞書のアーカイブをダウンロードして展開します。アーカイブはディレクトリを 1 つ持ち、IPADIC なら `lindera-ipadic` です：
 

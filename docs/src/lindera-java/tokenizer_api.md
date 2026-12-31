@@ -7,6 +7,7 @@ The classes of the package `dev.lindera`. The classes that hold memory of the na
 | Member | What it does |
 | --- | --- |
 | `static Dictionary load(String uri)` | Loads a dictionary: a directory that holds a built dictionary, or `embedded://<name>` |
+| `static Dictionary loadFromBytes(Map<String, byte[]> files)` | Loads a dictionary from the contents of its files, such as those in the resources of a jar ([Dictionary Management](./dictionary_management.md#dictionaries-in-memory)) |
 | `String name()`, `String encoding()` | The name and the encoding of the metadata of the dictionary |
 | `void close()` | Frees it; a tokenizer made with it keeps what it needs of it |
 
@@ -15,6 +16,7 @@ The classes of the package `dev.lindera`. The classes that hold memory of the na
 | Member | What it does |
 | --- | --- |
 | `static UserDictionary loadFor(String uri, Dictionary dictionary)` | Loads a user dictionary (a CSV file of words, or a built user dictionary) with the metadata of a dictionary |
+| `static UserDictionary loadFromBytesFor(byte[] csv, Dictionary dictionary)`, `static UserDictionary loadFromBytes(byte[] csv, Metadata metadata)`, `static UserDictionary loadBinFromBytes(byte[] bin)` | Load a user dictionary from the content of a file ([Dictionary Management](./dictionary_management.md#dictionaries-in-memory)) |
 | `void close()` | Frees it; a tokenizer made with it keeps a copy |
 
 ## Penalty and Mode

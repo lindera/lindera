@@ -1,14 +1,15 @@
-//! `dev.lindera.Dictionary`: a dictionary loaded from a directory or an
-//! embedded one.
+//! `dev.lindera.Dictionary`: a dictionary loaded from a directory or from the
+//! contents of its files, or an embedded one.
 
 use jni::Env;
-use jni::objects::{JByteArray, JClass, JString};
+use jni::objects::{JByteArray, JClass, JObjectArray, JString};
 use jni::sys::jlong;
 use std::path::Path;
 
 use lindera::dictionary::{
-    Dictionary, DictionaryBuilder, UserDictionary, load_dictionary, load_user_dictionary,
-    load_user_dictionary_for,
+    Dictionary, DictionaryBuilder, UserDictionary, load_dictionary, load_dictionary_from_bytes,
+    load_user_dictionary, load_user_dictionary_bin_from_bytes, load_user_dictionary_for,
+    load_user_dictionary_from_bytes, load_user_dictionary_from_bytes_for,
 };
 use lindera_binding::CoreError;
 use lindera_binding::CoreMetadata;
@@ -17,7 +18,7 @@ use lindera_binding::dictionary::{build_dictionary, build_user_dictionary_for};
 use crate::error::{NativeError, NativeResult};
 use crate::handle::{borrow, free, into_handle};
 use crate::metadata::metadata;
-use crate::text::utf8;
+use crate::text::{bytes, utf8};
 
 /// A failure to build, with what was built.
 fn build_error(what: &str, err: lindera::error::LinderaError) -> NativeError {
@@ -26,6 +27,39 @@ fn build_error(what: &str, err: lindera::error::LinderaError) -> NativeError {
         err.kind(),
         format!("Failed to build {what}: {err}"),
     ))
+}
+
+/// A failure to load from bytes, with what was loaded.
+fn load_from_bytes_error(what: &str, err: lindera::error::LinderaError) -> NativeError {
+    let err = CoreError::from(err);
+    NativeError::from(CoreError::new(
+        err.kind(),
+        format!("Failed to load {what} from bytes: {err}"),
+    ))
+}
+
+/// The files of a dictionary: the name of each, in UTF-8, with a copy of its
+/// content, which the dictionary takes without another copy.
+fn files_arg<'local>(
+    env: &mut Env<'local>,
+    names: &JObjectArray<'local, JByteArray<'local>>,
+    contents: &JObjectArray<'local, JByteArray<'local>>,
+) -> NativeResult<Vec<(String, Vec<u8>)>> {
+    let len = names.len(env)?;
+    let mut files = Vec::with_capacity(len);
+    for index in 0..len {
+        let name = names.get_element(env, index)?;
+        let content = contents.get_element(env, index)?;
+        files.push((
+            utf8(env, &name, "the name of a file")?,
+            bytes(env, &content, "the content of a file")?,
+        ));
+        // Java can give many files, which the dictionary ignores: each local
+        // reference is let go at once.
+        env.delete_local_ref(name);
+        env.delete_local_ref(content);
+    }
+    Ok(files)
 }
 
 /// `Native.dictionaryLoad(byte[])`: loads a dictionary, and gives its
@@ -43,6 +77,20 @@ pub(crate) fn dictionary_load<'local>(
             format!("Failed to load dictionary from '{uri}': {err}"),
         ))
     })?;
+    Ok(into_handle(dictionary))
+}
+
+/// `Native.dictionaryLoadFromBytes(byte[][], byte[][])`: loads a dictionary
+/// from the names and the contents of its files, and gives its address.
+pub(crate) fn dictionary_load_from_bytes<'local>(
+    env: &mut Env<'local>,
+    _class: JClass<'local>,
+    names: JObjectArray<'local, JByteArray<'local>>,
+    contents: JObjectArray<'local, JByteArray<'local>>,
+) -> NativeResult<jlong> {
+    let files = files_arg(env, &names, &contents)?;
+    let dictionary = load_dictionary_from_bytes(files)
+        .map_err(|err| load_from_bytes_error("dictionary", err))?;
     Ok(into_handle(dictionary))
 }
 
@@ -85,6 +133,53 @@ pub(crate) fn user_dictionary_load<'local>(
             format!("Failed to load user dictionary from '{uri}': {err}"),
         ))
     })?;
+    Ok(into_handle(user_dictionary))
+}
+
+/// `Native.userDictionaryLoadFromBytesFor(byte[], long)`: loads a user
+/// dictionary from the content of a CSV file for a dictionary, whose
+/// connection matrix its context ids must fit, and gives its address.
+pub(crate) fn user_dictionary_load_from_bytes_for<'local>(
+    env: &mut Env<'local>,
+    _class: JClass<'local>,
+    csv: JByteArray<'local>,
+    dictionary: jlong,
+) -> NativeResult<jlong> {
+    let csv = bytes(env, &csv, "csv")?;
+    // SAFETY: the Java library passes the address of a live dictionary.
+    let dictionary = unsafe { borrow::<Dictionary>(dictionary, "dictionary") }?;
+    let user_dictionary = load_user_dictionary_from_bytes_for(&csv, dictionary)
+        .map_err(|err| load_from_bytes_error("user dictionary", err))?;
+    Ok(into_handle(user_dictionary))
+}
+
+/// `Native.userDictionaryLoadFromBytes(byte[], long)`: loads a user
+/// dictionary from the content of a CSV file with a metadata, and gives its
+/// address.
+pub(crate) fn user_dictionary_load_from_bytes<'local>(
+    env: &mut Env<'local>,
+    _class: JClass<'local>,
+    csv: JByteArray<'local>,
+    metadata_handle: jlong,
+) -> NativeResult<jlong> {
+    let csv = bytes(env, &csv, "csv")?;
+    // SAFETY: the Java library passes the address of a live metadata.
+    let metadata = unsafe { metadata(metadata_handle) }?.clone().into();
+    let user_dictionary = load_user_dictionary_from_bytes(&csv, &metadata)
+        .map_err(|err| load_from_bytes_error("user dictionary", err))?;
+    Ok(into_handle(user_dictionary))
+}
+
+/// `Native.userDictionaryLoadBinFromBytes(byte[])`: loads a user dictionary
+/// from the content of a `.bin` file, and gives its address.
+pub(crate) fn user_dictionary_load_bin_from_bytes<'local>(
+    env: &mut Env<'local>,
+    _class: JClass<'local>,
+    bin: JByteArray<'local>,
+) -> NativeResult<jlong> {
+    let bin = bytes(env, &bin, "bin")?;
+    let user_dictionary = load_user_dictionary_bin_from_bytes(&bin)
+        .map_err(|err| load_from_bytes_error("user dictionary", err))?;
     Ok(into_handle(user_dictionary))
 }
 

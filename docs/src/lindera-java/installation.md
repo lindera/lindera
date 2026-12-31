@@ -81,7 +81,7 @@ The native library is that of the crate `lindera-java`, which is not the library
 
 ## Obtaining Dictionaries
 
-The native library of the jar embeds no dictionary. A program loads one from a directory.
+The native library of the jar embeds no dictionary. A program loads one from a directory, or has its files in the resources of its own jar and loads them [from memory](./dictionary_management.md#dictionaries-in-memory).
 
 Pre-built dictionaries are available on the [GitHub Releases](https://github.com/lindera/lindera/releases) page. Download and extract the dictionary archive; the archive holds one directory, `lindera-ipadic` for IPADIC:
 

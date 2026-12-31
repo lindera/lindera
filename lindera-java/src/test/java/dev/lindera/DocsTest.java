@@ -1,35 +1,46 @@
 package dev.lindera;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.List;
+import java.util.regex.Pattern;
 import org.junit.jupiter.api.Test;
 
-/** The documentation quotes the example as it is. */
+/** The documentation quotes the examples as they are. */
 class DocsTest {
-  /** The first code block of Java of a page. */
-  private static String firstJavaBlock(Path page) throws IOException {
+  /** The code blocks of Java of a page. */
+  private static List<String> javaBlocks(Path page) throws IOException {
     String text = Files.readString(page).replace("\r\n", "\n");
-    int start = text.indexOf("```java\n");
-    assertTrue(start >= 0, page + " has no code block of Java");
-    start += "```java\n".length();
-    int end = text.indexOf("```\n", start);
-    return text.substring(start, end);
+    return Pattern.compile("^```java\n(.*?)^```$", Pattern.DOTALL | Pattern.MULTILINE)
+        .matcher(text)
+        .results()
+        .map(block -> block.group(1))
+        .toList();
+  }
+
+  /** A page quotes a program once, in both books. */
+  private static void quotes(String name, String... example) throws IOException {
+    String program =
+        Files.readString(TestSupport.repositoryFile("lindera-java", example)).replace("\r\n", "\n");
+    for (String book : new String[] {"docs/src", "docs/ja/src"}) {
+      Path page = TestSupport.repositoryFile(book).resolve(Path.of("lindera-java", name));
+      assertEquals(
+          List.of(program),
+          javaBlocks(page).stream().filter(block -> block.contains("void main(")).toList(),
+          page.toString());
+    }
   }
 
   @Test
   void theQuickStartQuotesTheExample() throws IOException {
-    String example =
-        Files.readString(
-                TestSupport.repositoryFile("lindera-java", "examples", "tokenize", "Tokenize.java"))
-            .replace("\r\n", "\n");
-    for (String book : new String[] {"docs/src", "docs/ja/src"}) {
-      Path page =
-          TestSupport.repositoryFile(book).resolve(Path.of("lindera-java", "quickstart.md"));
-      assertEquals(example, firstJavaBlock(page), page.toString());
-    }
+    quotes("quickstart.md", "examples", "tokenize", "Tokenize.java");
+  }
+
+  @Test
+  void theDictionariesInMemoryQuoteTheExample() throws IOException {
+    quotes("dictionary_management.md", "examples", "embed", "Embed.java");
   }
 }

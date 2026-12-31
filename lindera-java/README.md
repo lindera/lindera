@@ -10,6 +10,7 @@ The binding is experimental. It has what the C API of Lindera has: tokenizing (w
 - `pom.xml`, `src/main/java`, `src/desktop/java` and `src/main/java-templates`: the Java library, the package `dev.lindera`, which Maven builds with the Maven Wrapper (`mvnw`). The Android library, [`lindera-android`](../lindera-android), compiles `src/main/java` too, and has its own versions of the classes of `src/desktop/java`.
 - `src/test/java` and `src/test/kotlin`: the tests, in Java and in Kotlin.
 - `examples/tokenize`: the example of the Quick Start.
+- `examples/embed`: a program that has a dictionary in the resources of its jar.
 
 ## Usage
 
@@ -27,6 +28,8 @@ try (TokenizerBuilder builder = new TokenizerBuilder().setDictionary("/path/to/l
 ```
 
 On Java 24 and later, run the program with `--enable-native-access=ALL-UNNAMED`, or the JVM warns when the native library is loaded. The whole program is `examples/tokenize/Tokenize.java`.
+
+A program can also have the files of the directory in the resources of its jar, and load the dictionary from them with `Dictionary.loadFromBytes`, as `examples/embed/Embed.java` does. See [Dictionaries in memory](https://lindera.github.io/lindera/lindera-java/dictionary_management.html#dictionaries-in-memory).
 
 ## Development
 

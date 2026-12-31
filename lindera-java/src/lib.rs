@@ -52,9 +52,11 @@ use crate::dependency_trainer::{
     parser_config_set_seed, parser_config_set_text, parser_train,
 };
 use crate::dictionary::{
-    dictionary_build, dictionary_encoding, dictionary_free, dictionary_load, dictionary_metadata,
-    dictionary_name, user_dictionary_build, user_dictionary_build_for, user_dictionary_free,
-    user_dictionary_load, user_dictionary_load_for,
+    dictionary_build, dictionary_encoding, dictionary_free, dictionary_load,
+    dictionary_load_from_bytes, dictionary_metadata, dictionary_name, user_dictionary_build,
+    user_dictionary_build_for, user_dictionary_free, user_dictionary_load,
+    user_dictionary_load_bin_from_bytes, user_dictionary_load_for, user_dictionary_load_from_bytes,
+    user_dictionary_load_from_bytes_for,
 };
 use crate::error::ThrowLinderaException;
 use crate::filter::{
@@ -140,6 +142,10 @@ pub(crate) const NATIVES: &[NativeMethod] = &[
     },
     native_method! {
         static fn dictionary_load(uri: jbyte[]) -> jlong,
+        error_policy = ThrowLinderaException,
+    },
+    native_method! {
+        static fn dictionary_load_from_bytes(names: jbyte[][], contents: jbyte[][]) -> jlong,
         error_policy = ThrowLinderaException,
     },
     native_method! {
@@ -312,6 +318,18 @@ pub(crate) const NATIVES: &[NativeMethod] = &[
     },
     native_method! {
         static fn user_dictionary_load(uri: jbyte[], metadata: jlong) -> jlong,
+        error_policy = ThrowLinderaException,
+    },
+    native_method! {
+        static fn user_dictionary_load_from_bytes_for(csv: jbyte[], dictionary: jlong) -> jlong,
+        error_policy = ThrowLinderaException,
+    },
+    native_method! {
+        static fn user_dictionary_load_from_bytes(csv: jbyte[], metadata: jlong) -> jlong,
+        error_policy = ThrowLinderaException,
+    },
+    native_method! {
+        static fn user_dictionary_load_bin_from_bytes(bin: jbyte[]) -> jlong,
         error_policy = ThrowLinderaException,
     },
     native_method! {

@@ -7,6 +7,7 @@
 | メンバー | すること |
 | --- | --- |
 | `static Dictionary load(String uri)` | 辞書を読み込む。ビルド済みの辞書を持つディレクトリか、`embedded://<name>` |
+| `static Dictionary loadFromBytes(Map<String, byte[]> files)` | 辞書を、ファイルの中身から読み込む。jar のリソースに入れたファイルなどに使う（[辞書管理](./dictionary_management.md#メモリ上の辞書)） |
 | `String name()`、`String encoding()` | 辞書のメタデータの名前と符号化方式 |
 | `void close()` | 解放する。それで作ったトークナイザーは、必要なものを持ち続ける |
 
@@ -15,6 +16,7 @@
 | メンバー | すること |
 | --- | --- |
 | `static UserDictionary loadFor(String uri, Dictionary dictionary)` | ユーザー辞書（語の CSV ファイルか、ビルド済みのユーザー辞書）を、辞書のメタデータで読み込む |
+| `static UserDictionary loadFromBytesFor(byte[] csv, Dictionary dictionary)`、`static UserDictionary loadFromBytes(byte[] csv, Metadata metadata)`、`static UserDictionary loadBinFromBytes(byte[] bin)` | ユーザー辞書を、ファイルの中身から読み込む（[辞書管理](./dictionary_management.md#メモリ上の辞書)） |
 | `void close()` | 解放する。それで作ったトークナイザーは写しを持つ |
 
 ## Penalty と Mode
