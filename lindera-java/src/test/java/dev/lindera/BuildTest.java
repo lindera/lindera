@@ -1,14 +1,18 @@
 package dev.lindera;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.io.IOException;
+import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.Optional;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.function.Executable;
 import org.junit.jupiter.api.io.TempDir;
 
 /**
@@ -138,6 +142,35 @@ class BuildTest {
                   DictionaryBuilder.buildUserDictionaryFor(
                       directory.resolve("no-such.csv"), directory.resolve("x.bin"), dictionary));
       assertTrue(e.getMessage().startsWith("Failed to build user dictionary: "), e.getMessage());
+    }
+  }
+
+  // A row whose context IDs are outside the connection matrix fails, with its line and its surface:
+  // when the user dictionary is built or loaded for a dictionary, and when a builder has its path.
+  @Test
+  void aRowOutsideTheConnectionMatrixFails() throws IOException {
+    Path outside = directory.resolve("outside.csv");
+    Files.writeString(
+        outside,
+        "東京スカイツリー,カスタム名詞,トウキョウスカイツリー\n"
+            + "東武スカイツリーライン,5000,5000,1000,カスタム名詞,*,*,*,*,*,"
+            + "東武スカイツリーライン,トウブスカイツリーライン,トウブスカイツリーライン\n");
+    Path notWritten = directory.resolve("outside.bin");
+    try (Dictionary dictionary = Dictionary.load("embedded://ipadic");
+        TokenizerBuilder builder =
+            new TokenizerBuilder()
+                .setDictionary("embedded://ipadic")
+                .setUserDictionary(outside.toString())) {
+      for (Executable call :
+          List.<Executable>of(
+              () -> DictionaryBuilder.buildUserDictionaryFor(outside, notWritten, dictionary),
+              () -> UserDictionary.loadFor(outside.toString(), dictionary),
+              builder::build)) {
+        LinderaException e = assertThrows(LinderaException.class, call);
+        assertEquals(LinderaException.Kind.PARSE, e.kind());
+        assertTrue(e.getMessage().contains("line 2 (surface: '東武スカイツリーライン')"), e.getMessage());
+      }
+      assertFalse(Files.exists(notWritten));
     }
   }
 }
