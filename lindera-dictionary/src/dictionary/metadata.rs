@@ -300,17 +300,10 @@ impl Metadata {
     /// Load metadata from binary data (JSON format).
     /// This provides a consistent interface with other dictionary components.
     pub fn load(data: &[u8]) -> crate::LinderaResult<Self> {
-        // If data is empty, return an error since metadata is required
-        if data.is_empty() {
-            return Err(crate::error::LinderaErrorKind::Io
-                .with_error(anyhow::anyhow!("Empty metadata data")));
-        }
-
-        // Deserialize as JSON
         serde_json::from_slice(data).map_err(|err| {
             crate::error::LinderaErrorKind::Deserialize
                 .with_error(anyhow::anyhow!(err))
-                .add_context("Failed to deserialize metadata from JSON")
+                .add_context("Failed to deserialize metadata.json file")
         })
     }
 

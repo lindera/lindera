@@ -27,7 +27,7 @@ impl UnknownDictionary {
         let mut aligned = rkyv::util::AlignedVec::<16>::new();
         aligned.extend_from_slice(unknown_data);
         rkyv::from_bytes::<UnknownDictionary, rkyv::rancor::Error>(&aligned).map_err(|err| {
-            LinderaErrorKind::Deserialize.with_error(anyhow::anyhow!(err.to_string()))
+            LinderaErrorKind::Deserialize.with_error(anyhow::anyhow!("unk.bin: {err}"))
         })
     }
 

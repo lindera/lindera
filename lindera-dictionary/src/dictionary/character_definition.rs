@@ -406,7 +406,7 @@ impl CharacterDefinition {
         aligned.extend_from_slice(char_def_data);
         let mut definition = rkyv::from_bytes::<CharacterDefinition, rkyv::rancor::Error>(&aligned)
             .map_err(|err| {
-                LinderaErrorKind::Deserialize.with_error(anyhow::anyhow!(err.to_string()))
+                LinderaErrorKind::Deserialize.with_error(anyhow::anyhow!("char_def.bin: {err}"))
             })?;
         // The flags must have one entry per row in the Sudachi format and
         // none in the MeCab format; `flags_of` indexes them by row.

@@ -24,12 +24,9 @@ use crate::dictionary::metadata::Metadata;
 use crate::dictionary::prefix_dictionary::{PrefixDictionary, UserPrefixDictionary};
 use crate::dictionary::unknown_dictionary::UnknownDictionary;
 use crate::error::LinderaErrorKind;
-use crate::loader::character_definition::CharacterDefinitionLoader;
-use crate::loader::connection_cost_matrix::ConnectionCostMatrixLoader;
-use crate::loader::metadata::MetadataLoader;
-use crate::loader::prefix_dictionary::PrefixDictionaryLoader;
-use crate::loader::unknown_dictionary::UnknownDictionaryLoader;
-use crate::util::{Data, JoinedDetails, detail_field_count};
+#[cfg(feature = "mmap")]
+use crate::util::mmap_file;
+use crate::util::{Data, JoinedDetails, detail_field_count, read_file};
 use crate::viterbi::WordEntry;
 
 /// The single field the unknown-word sentinel consists of.
@@ -338,43 +335,114 @@ impl Dictionary {
             )));
         }
 
-        // Load each component from the dictionary directory. The format check
-        // comes first: the remaining artifacts are headerless raw arrays, so a
-        // stale dictionary decodes into garbage rather than failing, and the
-        // error would surface far from its cause.
-        let metadata = MetadataLoader::load(dict_path)?;
+        Self::load_with(|name, in_place| {
+            let path = dict_path.join(name);
+            #[cfg(feature = "mmap")]
+            if use_mmap && in_place {
+                return Ok(mmap_file(&path)?.into());
+            }
+            // Only the `mmap` branch reads the two; without the feature every
+            // component is plain-read, whatever they say (#1370).
+            #[cfg(not(feature = "mmap"))]
+            let _ = (use_mmap, in_place);
+            Ok(read_file(&path)?.into())
+        })
+    }
+
+    /// Loads a dictionary from the contents of its files, for a program that
+    /// has them but no directory with them: the assets of an app, the
+    /// resources of an archive, files embedded in the program.
+    ///
+    /// Where there is a directory, prefer [`Dictionary::load_from_path`]: it
+    /// maps the large files into memory (with the `mmap` feature), while the
+    /// contents given here stay in memory as a whole.
+    ///
+    /// # Arguments
+    ///
+    /// * `files` - The name of each file with its content, such as a
+    ///   `HashMap<String, Vec<u8>>` or an array of pairs. The names are those
+    ///   in the directory of a built dictionary, without the directory:
+    ///   `metadata.json`, `dict.trie` and so on. A file that the dictionary
+    ///   is not loaded from, such as `NOTICE.txt`, is ignored. A `Vec<u8>` is
+    ///   moved into the dictionary and a `&'static [u8]` is read in place, so
+    ///   neither copies the large files.
+    ///
+    /// # Returns
+    ///
+    /// The dictionary, or an error if a file is missing, which the error
+    /// names, if the dictionary has another format version than this build
+    /// reads, or if a content is malformed.
+    ///
+    /// # Example
+    ///
+    /// ```no_run
+    /// use std::collections::HashMap;
+    /// use std::fs;
+    ///
+    /// use lindera_dictionary::dictionary::Dictionary;
+    ///
+    /// # fn main() -> Result<(), Box<dyn std::error::Error>> {
+    /// let mut files = HashMap::new();
+    /// for entry in fs::read_dir("/path/to/lindera-ipadic")? {
+    ///     let entry = entry?;
+    ///     let name = entry.file_name().to_string_lossy().into_owned();
+    ///     files.insert(name, fs::read(entry.path())?);
+    /// }
+    /// let dictionary = Dictionary::load_from_bytes(files)?;
+    /// # Ok(())
+    /// # }
+    /// ```
+    pub fn load_from_bytes<K, D>(files: impl IntoIterator<Item = (K, D)>) -> LinderaResult<Self>
+    where
+        K: AsRef<str>,
+        D: Into<Data>,
+    {
+        let mut files: Vec<(K, Data)> = files
+            .into_iter()
+            .map(|(name, content)| (name, content.into()))
+            .collect();
+        Self::load_with(|name, _| {
+            match files.iter().position(|(given, _)| given.as_ref() == name) {
+                Some(index) => Ok(files.swap_remove(index).1),
+                None => Err(LinderaErrorKind::NotFound.with_error(anyhow::anyhow!(
+                    "The files of the dictionary have no {name}"
+                ))),
+            }
+        })
+    }
+
+    /// Puts a dictionary together from the files that `read` gives. Every way
+    /// to load a built dictionary ends here, so the names of the files and
+    /// the check of the format are in this one place.
+    ///
+    /// # Arguments
+    ///
+    /// * `read` - Returns the content of the file with the name it is given.
+    ///   Its second argument tells whether the dictionary keeps the content
+    ///   and reads it in place, which makes a memory map worthwhile; the
+    ///   other files are small and are decoded while loading.
+    ///
+    /// # Returns
+    ///
+    /// The dictionary, or the first error of `read`, of the check of the
+    /// format, or of a component.
+    fn load_with(mut read: impl FnMut(&str, bool) -> LinderaResult<Data>) -> LinderaResult<Self> {
+        // The format check comes first: the remaining artifacts are headerless
+        // raw arrays, so a stale dictionary decodes into garbage rather than
+        // failing, and the error would surface far from its cause.
+        let metadata = Metadata::load(&read("metadata.json", false)?)?;
         metadata.validate_format_version()?;
 
-        let character_definition = CharacterDefinitionLoader::load(dict_path)?;
-
-        // Only the `mmap` branches below read `use_mmap`; without the feature
-        // every component is plain-read, whatever it says (#1370).
-        #[cfg(not(feature = "mmap"))]
-        let _ = use_mmap;
-
-        let connection_cost_matrix = {
-            #[cfg(feature = "mmap")]
-            if use_mmap {
-                ConnectionCostMatrixLoader::load_mmap(dict_path)?
-            } else {
-                ConnectionCostMatrixLoader::load(dict_path)?
-            }
-            #[cfg(not(feature = "mmap"))]
-            ConnectionCostMatrixLoader::load(dict_path)?
-        };
-
-        let prefix_dictionary = {
-            #[cfg(feature = "mmap")]
-            if use_mmap {
-                PrefixDictionaryLoader::load_mmap(dict_path)?
-            } else {
-                PrefixDictionaryLoader::load(dict_path)?
-            }
-            #[cfg(not(feature = "mmap"))]
-            PrefixDictionaryLoader::load(dict_path)?
-        };
-
-        let unknown_dictionary = UnknownDictionaryLoader::load(dict_path)?;
+        let character_definition = CharacterDefinition::load(&read("char_def.bin", false)?)?;
+        let connection_cost_matrix = ConnectionCostMatrix::load(read("matrix.mtx", true)?)?;
+        let prefix_dictionary = PrefixDictionary::load(
+            read("dict.trie", true)?,
+            read("dict.valsidx", true)?,
+            read("dict.vals", true)?,
+            read("dict.wordsidx", true)?,
+            read("dict.words", true)?,
+        )?;
+        let unknown_dictionary = UnknownDictionary::load(&read("unk.bin", false)?)?;
 
         Ok(Dictionary {
             prefix_dictionary: Arc::new(prefix_dictionary),
@@ -536,10 +604,14 @@ impl UserDictionary {
 mod tests {
     use daachorse::DoubleArrayAhoCorasickBuilder;
 
-    use super::{DetailFields, UNK, UserDictionary};
+    use super::{DetailFields, Dictionary, UNK, UserDictionary};
+    use crate::builder::DictionaryBuilder;
     use crate::builder::user_dictionary::UserDictionaryBuilderOptions;
     use crate::dictionary::connection_cost_matrix::zero_matrix;
+    use crate::dictionary::metadata::{DICTIONARY_FORMAT_VERSION, Metadata};
     use crate::dictionary::prefix_dictionary::UserPrefixDictionary;
+    use crate::error::LinderaErrorKind;
+    use crate::util::Data;
 
     /// Packs `entries` the way `builder::user_dictionary` writes them: each
     /// entry a 4-byte LE length followed by its NUL-joined fields, and the
@@ -791,5 +863,185 @@ mod tests {
         assert_eq!(DetailFields::empty().len(), 0);
         assert_eq!(DetailFields::unk().collect::<Vec<_>>(), UNK.to_vec());
         assert_eq!(DetailFields::unk().len(), 1);
+    }
+
+    /// Builds a small dictionary, and returns the name and the content of
+    /// every file in its directory.
+    fn built_files() -> Vec<(String, Vec<u8>)> {
+        let source = tempfile::tempdir().unwrap();
+        for (name, content) in [
+            (
+                "char.def",
+                "DEFAULT 0 1 0\nKANJI 0 0 2\n0x4E00..0x9FFF KANJI\n",
+            ),
+            (
+                "unk.def",
+                "DEFAULT,0,0,10000,補助記号,一般,*,*,*,*,*,*,*\n\
+                 KANJI,0,0,10000,名詞,一般,*,*,*,*,*,*,*\n",
+            ),
+            (
+                "lex.csv",
+                "東京,0,0,0,名詞,固有名詞,地域,一般,*,*,東京,トウキョウ,トウキョウ\n",
+            ),
+            ("matrix.def", "1 1\n0 0 0\n"),
+        ] {
+            std::fs::write(source.path().join(name), content).unwrap();
+        }
+        let output = tempfile::tempdir().unwrap();
+        DictionaryBuilder::new(Metadata::default())
+            .build_dictionary(source.path(), output.path())
+            .unwrap();
+        std::fs::read_dir(output.path())
+            .unwrap()
+            .map(|entry| {
+                let entry = entry.unwrap();
+                let name = entry.file_name().into_string().unwrap();
+                (name, std::fs::read(entry.path()).unwrap())
+            })
+            .collect()
+    }
+
+    /// The message of the error that loading `files` fails with, and its kind.
+    fn load_error(files: Vec<(String, Vec<u8>)>) -> (LinderaErrorKind, String) {
+        match Dictionary::load_from_bytes(files) {
+            Ok(_) => panic!("the dictionary was loaded"),
+            Err(err) => (err.kind(), err.to_string()),
+        }
+    }
+
+    /// A dictionary is loaded from every file that a build writes, and from
+    /// no other: each is read once, `metadata.json` first.
+    #[test]
+    fn load_with_reads_each_file_of_a_build_once() {
+        let files = built_files();
+        let mut read = Vec::new();
+        Dictionary::load_with(|name, _| {
+            read.push(name.to_string());
+            let (_, content) = files.iter().find(|(given, _)| given == name).unwrap();
+            Ok(content.clone().into())
+        })
+        .unwrap();
+        assert_eq!(read[0], "metadata.json");
+
+        let mut names: Vec<&String> = files.iter().map(|(name, _)| name).collect();
+        names.sort();
+        read.sort();
+        assert_eq!(read.iter().collect::<Vec<_>>(), names);
+    }
+
+    /// The files other than `metadata.json` have no header, so a dictionary
+    /// of another format version has to fail before any of them is read.
+    #[test]
+    fn load_with_checks_the_format_before_it_reads_the_other_files() {
+        let metadata = Metadata {
+            format_version: DICTIONARY_FORMAT_VERSION - 1,
+            ..Default::default()
+        };
+        let mut read = Vec::new();
+        let result = Dictionary::load_with(|name, _| {
+            read.push(name.to_string());
+            Ok(serde_json::to_vec(&metadata).unwrap().into())
+        });
+        assert_eq!(read, ["metadata.json"]);
+        assert_eq!(
+            result.err().unwrap().to_string(),
+            metadata.validate_format_version().unwrap_err().to_string()
+        );
+    }
+
+    /// Whichever file is missing, the error names it.
+    #[test]
+    fn load_from_bytes_names_a_missing_file() {
+        let files = built_files();
+        assert_eq!(files.len(), 9);
+        let mut wrong = Vec::new();
+        for (missing, _) in &files {
+            let mut given = files.clone();
+            given.retain(|(name, _)| name != missing);
+            let (kind, message) = load_error(given);
+            if kind != LinderaErrorKind::NotFound || !message.contains(&format!("no {missing}")) {
+                wrong.push((missing, kind, message));
+            }
+        }
+        assert!(wrong.is_empty(), "{wrong:?}");
+    }
+
+    /// The files that are decoded while loading, whose decoders do not say
+    /// which file is damaged. An interrupted copy leaves an empty file or the
+    /// start of one.
+    #[test]
+    fn load_from_bytes_names_a_damaged_file() {
+        let mut wrong = Vec::new();
+        for damaged in ["metadata.json", "char_def.bin", "unk.bin"] {
+            for length in [0, 1] {
+                let mut files = built_files();
+                for (name, content) in &mut files {
+                    if name == damaged {
+                        content.truncate(length);
+                    }
+                }
+                let (kind, message) = load_error(files);
+                if kind != LinderaErrorKind::Deserialize || !message.contains(damaged) {
+                    wrong.push((damaged, length, kind, message));
+                }
+            }
+        }
+        assert!(wrong.is_empty(), "{wrong:?}");
+    }
+
+    /// The files of a directory can be given as they are, with the license
+    /// and the notes that a published dictionary has.
+    #[test]
+    fn load_from_bytes_ignores_other_files() {
+        let mut files = built_files();
+        files.insert(0, ("NOTICE.txt".to_string(), b"notice".to_vec()));
+        let dictionary = Dictionary::load_from_bytes(files).unwrap();
+        assert_eq!(dictionary.word_details(0)[6], "東京");
+    }
+
+    /// Where the dictionary keeps the bytes that it reads in place, for each
+    /// of the large files that it gives access to.
+    fn kept_bytes(dictionary: &Dictionary) -> Vec<(&'static str, *const u8)> {
+        let words = &dictionary.prefix_dictionary;
+        vec![
+            ("dict.vals", words.vals_data.as_ptr()),
+            ("dict.wordsidx", words.words_idx_data().as_ptr()),
+            ("dict.words", words.words_data().as_ptr()),
+        ]
+    }
+
+    /// A `Vec` is moved into the dictionary: the bytes stay where the caller
+    /// had them.
+    #[test]
+    fn load_from_bytes_moves_a_vec() {
+        let files = built_files();
+        let given: Vec<(String, *const u8)> = files
+            .iter()
+            .map(|(name, content)| (name.clone(), content.as_ptr()))
+            .collect();
+        let dictionary = Dictionary::load_from_bytes(files).unwrap();
+        for (name, kept) in kept_bytes(&dictionary) {
+            let (_, given) = given.iter().find(|(given, _)| given == name).unwrap();
+            assert_eq!(kept, *given, "{name} was copied");
+        }
+        assert!(dictionary.connection_cost_matrix.is_zero_copy());
+    }
+
+    /// Embedded bytes are read in place.
+    #[test]
+    fn load_from_bytes_borrows_static_bytes() {
+        let files: Vec<(String, &'static [u8])> = built_files()
+            .into_iter()
+            .map(|(name, content)| (name, &*content.leak()))
+            .collect();
+        let dictionary = Dictionary::load_from_bytes(files.clone()).unwrap();
+        for (name, kept) in kept_bytes(&dictionary) {
+            let (_, given) = files.iter().find(|(given, _)| given == name).unwrap();
+            assert_eq!(kept, given.as_ptr(), "{name} was copied");
+        }
+        assert!(matches!(
+            dictionary.prefix_dictionary.vals_data,
+            Data::Static(_)
+        ));
     }
 }

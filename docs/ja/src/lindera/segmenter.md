@@ -88,6 +88,63 @@ use lindera::dictionary::load_dictionary;
 let dictionary = load_dictionary("/path/to/dictionary")?;
 ```
 
+### メモリ上の辞書
+
+アプリの assets、アーカイブ、オブジェクトストレージの中など、辞書のファイルはあってもディレクトリがない場合があります。`load_dictionary_from_bytes` は、ファイルの中身をファイル名と組にして受け取ります：
+
+```rust
+use std::collections::HashMap;
+use std::fs;
+
+use lindera::dictionary::load_dictionary_from_bytes;
+
+let mut files = HashMap::new();
+for name in [
+    "metadata.json",
+    "char_def.bin",
+    "matrix.mtx",
+    "dict.trie",
+    "dict.valsidx",
+    "dict.vals",
+    "dict.wordsidx",
+    "dict.words",
+    "unk.bin",
+] {
+    // プログラムがファイルを持っている場所から読み込む
+    files.insert(name, fs::read(format!("/path/to/lindera-ipadic/{name}"))?);
+}
+let dictionary = load_dictionary_from_bytes(files)?;
+```
+
+ファイル名は、ビルド済みの辞書のディレクトリにあるもので、ディレクトリの部分は付けません。`NOTICE.txt` などのほかのファイルは無視するので、ディレクトリのファイルをすべて渡しても構いません。足りないファイルがあると、その名前を示すエラーになります。名前と中身の組の並びであれば、どの型でも渡せます。`Vec<u8>` はコピーせずに辞書へ移し、`&'static [u8]` はその場で読みます。
+
+`include_bytes!` で埋め込んだファイルを渡すときは、並びの型を書きます。このマクロは、ファイルの長さの配列への参照を返すので、型を書かないとコンパイルできません：
+
+```rust
+let files: [(&str, &'static [u8]); 9] = [
+    ("metadata.json", include_bytes!("lindera-ipadic/metadata.json")),
+    ("char_def.bin", include_bytes!("lindera-ipadic/char_def.bin")),
+    ("matrix.mtx", include_bytes!("lindera-ipadic/matrix.mtx")),
+    ("dict.trie", include_bytes!("lindera-ipadic/dict.trie")),
+    ("dict.valsidx", include_bytes!("lindera-ipadic/dict.valsidx")),
+    ("dict.vals", include_bytes!("lindera-ipadic/dict.vals")),
+    ("dict.wordsidx", include_bytes!("lindera-ipadic/dict.wordsidx")),
+    ("dict.words", include_bytes!("lindera-ipadic/dict.words")),
+    ("unk.bin", include_bytes!("lindera-ipadic/unk.bin")),
+];
+let dictionary = load_dictionary_from_bytes(files)?;
+```
+
+ディレクトリがある場合は `load_dictionary` を使ってください。大きなファイルをメモリマップするので（`mmap` feature。デフォルトで有効）、使う部分だけが読み込まれます。バイト列から読み込んだ辞書は、全体がメモリに載ります。v7.5.0 の IPADIC の辞書では 47.5 MB です。
+
+ユーザー辞書は 1 つのファイルで、形式ごとに関数があります：
+
+| 関数 | 読み込むもの |
+| --- | --- |
+| `load_user_dictionary_from_bytes(csv, metadata)` | CSV ファイルの中身。メタデータを使ってビルドする |
+| `load_user_dictionary_from_bytes_for(csv, dictionary)` | CSV ファイルの中身。読み込み済みのシステム辞書に合わせてビルドし、[その辞書と照らして確認する](../concepts/user_dictionary.md#文脈-id) |
+| `load_user_dictionary_bin_from_bytes(bytes)` | `.bin` ファイルの中身 |
+
 ## Tokenizer との連携
 
 `Segmenter` は通常、Character Filter と Token Filter のサポートを追加する `Tokenizer` を通じて使用されます：
