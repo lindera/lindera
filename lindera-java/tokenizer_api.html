@@ -181,6 +181,7 @@
 <h2 id="dictionary"><a class="header" href="#dictionary">Dictionary</a></h2>
 <div class="table-wrapper"><table><thead><tr><th>Member</th><th>What it does</th></tr></thead><tbody>
 <tr><td><code>static Dictionary load(String uri)</code></td><td>Loads a dictionary: a directory that holds a built dictionary, or <code>embedded://&lt;name&gt;</code></td></tr>
+<tr><td><code>static Dictionary loadFromBytes(Map&lt;String, byte[]&gt; files)</code></td><td>Loads a dictionary from the contents of its files, such as those in the resources of a jar (<a href="./dictionary_management.html#dictionaries-in-memory">Dictionary Management</a>)</td></tr>
 <tr><td><code>String name()</code>, <code>String encoding()</code></td><td>The name and the encoding of the metadata of the dictionary</td></tr>
 <tr><td><code>void close()</code></td><td>Frees it; a tokenizer made with it keeps what it needs of it</td></tr>
 </tbody></table>
@@ -188,6 +189,7 @@
 <h2 id="userdictionary"><a class="header" href="#userdictionary">UserDictionary</a></h2>
 <div class="table-wrapper"><table><thead><tr><th>Member</th><th>What it does</th></tr></thead><tbody>
 <tr><td><code>static UserDictionary loadFor(String uri, Dictionary dictionary)</code></td><td>Loads a user dictionary (a CSV file of words, or a built user dictionary) with the metadata of a dictionary</td></tr>
+<tr><td><code>static UserDictionary loadFromBytesFor(byte[] csv, Dictionary dictionary)</code>, <code>static UserDictionary loadFromBytes(byte[] csv, Metadata metadata)</code>, <code>static UserDictionary loadBinFromBytes(byte[] bin)</code></td><td>Load a user dictionary from the content of a file (<a href="./dictionary_management.html#dictionaries-in-memory">Dictionary Management</a>)</td></tr>
 <tr><td><code>void close()</code></td><td>Frees it; a tokenizer made with it keeps a copy</td></tr>
 </tbody></table>
 </div>

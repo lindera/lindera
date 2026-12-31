@@ -229,7 +229,7 @@ export LINDERA_JAVA_LIBRARY_FILE=/path/to/liblindera_java.so
 <p>A file that is not there, or cannot be loaded, is an <code>UnsatisfiedLinkError</code> that names it, and the jar does not fall back to its own library. The library must be of the version of the jar (see <a href="../lindera-java.html#versions-and-features">Versions and features</a>).</p>
 <p>The native library is that of the crate <code>lindera-java</code>, which is not the library of the C API (<code>LINDERA_LIBRARY_FILE</code> of <a href="../lindera-dotnet/installation.html">Lindera .NET</a> names that one).</p>
 <h2 id="obtaining-dictionaries"><a class="header" href="#obtaining-dictionaries">Obtaining Dictionaries</a></h2>
-<p>The native library of the jar embeds no dictionary. A program loads one from a directory.</p>
+<p>The native library of the jar embeds no dictionary. A program loads one from a directory, or has its files in the resources of its own jar and loads them <a href="./dictionary_management.html#dictionaries-in-memory">from memory</a>.</p>
 <p>Pre-built dictionaries are available on the <a href="https://github.com/lindera/lindera/releases">GitHub Releases</a> page. Download and extract the dictionary archive; the archive holds one directory, <code>lindera-ipadic</code> for IPADIC:</p>
 <pre><code class="language-bash"># Example: download and extract the IPADIC dictionary
 curl -LO https://github.com/lindera/lindera/releases/download/v&lt;version&gt;/lindera-ipadic-&lt;version&gt;.zip

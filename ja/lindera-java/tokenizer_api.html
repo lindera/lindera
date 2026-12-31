@@ -181,6 +181,7 @@
 <h2 id="dictionary"><a class="header" href="#dictionary">Dictionary</a></h2>
 <div class="table-wrapper"><table><thead><tr><th>メンバー</th><th>すること</th></tr></thead><tbody>
 <tr><td><code>static Dictionary load(String uri)</code></td><td>辞書を読み込む。ビルド済みの辞書を持つディレクトリか、<code>embedded://&lt;name&gt;</code></td></tr>
+<tr><td><code>static Dictionary loadFromBytes(Map&lt;String, byte[]&gt; files)</code></td><td>辞書を、ファイルの中身から読み込む。jar のリソースに入れたファイルなどに使う（<a href="./dictionary_management.html#%E3%83%A1%E3%83%A2%E3%83%AA%E4%B8%8A%E3%81%AE%E8%BE%9E%E6%9B%B8">辞書管理</a>）</td></tr>
 <tr><td><code>String name()</code>、<code>String encoding()</code></td><td>辞書のメタデータの名前と符号化方式</td></tr>
 <tr><td><code>void close()</code></td><td>解放する。それで作ったトークナイザーは、必要なものを持ち続ける</td></tr>
 </tbody></table>
@@ -188,6 +189,7 @@
 <h2 id="userdictionary"><a class="header" href="#userdictionary">UserDictionary</a></h2>
 <div class="table-wrapper"><table><thead><tr><th>メンバー</th><th>すること</th></tr></thead><tbody>
 <tr><td><code>static UserDictionary loadFor(String uri, Dictionary dictionary)</code></td><td>ユーザー辞書（語の CSV ファイルか、ビルド済みのユーザー辞書）を、辞書のメタデータで読み込む</td></tr>
+<tr><td><code>static UserDictionary loadFromBytesFor(byte[] csv, Dictionary dictionary)</code>、<code>static UserDictionary loadFromBytes(byte[] csv, Metadata metadata)</code>、<code>static UserDictionary loadBinFromBytes(byte[] bin)</code></td><td>ユーザー辞書を、ファイルの中身から読み込む（<a href="./dictionary_management.html#%E3%83%A1%E3%83%A2%E3%83%AA%E4%B8%8A%E3%81%AE%E8%BE%9E%E6%9B%B8">辞書管理</a>）</td></tr>
 <tr><td><code>void close()</code></td><td>解放する。それで作ったトークナイザーは写しを持つ</td></tr>
 </tbody></table>
 </div>

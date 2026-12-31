@@ -229,7 +229,7 @@ export LINDERA_JAVA_LIBRARY_FILE=/path/to/liblindera_java.so
 <p>ファイルがない、または読み込めないときは、そのファイルを書いた <code>UnsatisfiedLinkError</code> になり、jar のライブラリには戻りません。ライブラリは jar と同じ版でなければなりません（<a href="../lindera-java.html#%E7%89%88%E3%81%A8-feature">版と feature</a> を参照）。</p>
 <p>このネイティブライブラリはクレート <code>lindera-java</code> のもので、C の API のライブラリではありません（<a href="../lindera-dotnet/installation.html">Lindera .NET</a> の <code>LINDERA_LIBRARY_FILE</code> が指すのはそちらです）。</p>
 <h2 id="辞書の入手"><a class="header" href="#辞書の入手">辞書の入手</a></h2>
-<p>jar のネイティブライブラリは辞書を埋め込んでいません。プログラムは、ディレクトリから辞書を読み込みます。</p>
+<p>jar のネイティブライブラリは辞書を埋め込んでいません。プログラムは、ディレクトリから辞書を読み込むか、自分の jar のリソースに辞書のファイルを入れて<a href="./dictionary_management.html#%E3%83%A1%E3%83%A2%E3%83%AA%E4%B8%8A%E3%81%AE%E8%BE%9E%E6%9B%B8">メモリから</a>読み込みます。</p>
 <p>ビルド済みの辞書は <a href="https://github.com/lindera/lindera/releases">GitHub Releases</a> のページにあります。辞書のアーカイブをダウンロードして展開します。アーカイブはディレクトリを 1 つ持ち、IPADIC なら <code>lindera-ipadic</code> です：</p>
 <pre><code class="language-bash"># 例: IPADIC 辞書をダウンロードして展開する
 curl -LO https://github.com/lindera/lindera/releases/download/v&lt;version&gt;/lindera-ipadic-&lt;version&gt;.zip

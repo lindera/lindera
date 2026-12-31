@@ -177,7 +177,7 @@
                 <div id="content" class="content">
                     <main>
                         <h1 id="辞書管理"><a class="header" href="#辞書管理">辞書管理</a></h1>
-<p>辞書そのものを扱う、パッケージ <code>dev.lindera</code> のクラスです。辞書とユーザー辞書のビルド、辞書のメタデータ、スキーマを扱います。トークナイザーのための辞書の読み込みは<a href="./tokenizer_api.html#dictionary">トークナイザー API</a>にあります。クラスに共通すること（寿命、エラー、スレッド）は <a href="../lindera-java.html#%E3%83%90%E3%82%A4%E3%83%B3%E3%83%87%E3%82%A3%E3%83%B3%E3%82%B0%E3%81%AE%E4%BB%95%E7%B5%84%E3%81%BF">Lindera Java</a> にあります。</p>
+<p>辞書そのものを扱う、パッケージ <code>dev.lindera</code> のクラスです。辞書とユーザー辞書のビルド、メモリからの読み込み、辞書のメタデータ、スキーマを扱います。トークナイザーのための辞書の読み込みは<a href="./tokenizer_api.html#dictionary">トークナイザー API</a>にあります。クラスに共通すること（寿命、エラー、スレッド）は <a href="../lindera-java.html#%E3%83%90%E3%82%A4%E3%83%B3%E3%83%87%E3%82%A3%E3%83%B3%E3%82%B0%E3%81%AE%E4%BB%95%E7%B5%84%E3%81%BF">Lindera Java</a> にあります。</p>
 <h2 id="辞書のビルド"><a class="header" href="#辞書のビルド">辞書のビルド</a></h2>
 <div class="table-wrapper"><table><thead><tr><th>メンバー</th><th>すること</th></tr></thead><tbody>
 <tr><td><code>DictionaryBuilder.build(Path inputDir, Path outputDir, Metadata metadata)</code></td><td>ソースファイルから辞書をビルドする</td></tr>
@@ -226,6 +226,124 @@ try (UserDictionary user = UserDictionary.loadFor(bin.toString(), dictionary)) {
   // ...
 }
 </code></pre>
+<h2 id="メモリ上の辞書"><a class="header" href="#メモリ上の辞書">メモリ上の辞書</a></h2>
+<div class="table-wrapper"><table><thead><tr><th>メンバー</th><th>すること</th></tr></thead><tbody>
+<tr><td><code>Dictionary.loadFromBytes(Map&lt;String, byte[]&gt; files)</code></td><td>辞書を、ファイルの中身から読み込む</td></tr>
+<tr><td><code>UserDictionary.loadFromBytesFor(byte[] csv, Dictionary dictionary)</code></td><td>CSV ファイルの中身から、辞書に合わせてユーザー辞書を読み込む</td></tr>
+<tr><td><code>UserDictionary.loadFromBytes(byte[] csv, Metadata metadata)</code></td><td>同じことを、メタデータでする</td></tr>
+<tr><td><code>UserDictionary.loadBinFromBytes(byte[] bin)</code></td><td><code>.bin</code> ファイルの中身から、ユーザー辞書を読み込む</td></tr>
+</tbody></table>
+</div>
+<p>辞書のファイルはあっても、それを置いたディレクトリが無いプログラムがあります。ファイルが jar のリソース、アーカイブ、オブジェクトストレージの中にある場合です。<code>Dictionary.loadFromBytes</code> は、ビルド済みの辞書のディレクトリでの名前をキーにして、各ファイルの中身を受け取ります。名前は <code>metadata.json</code>、<code>char_def.bin</code>、<code>matrix.mtx</code>、<code>dict.trie</code>、<code>dict.valsidx</code>、<code>dict.vals</code>、<code>dict.wordsidx</code>、<code>dict.words</code>、<code>unk.bin</code> です。<code>NOTICE.txt</code> などのほかのファイルは無視されるので、ディレクトリのファイルをすべて渡せます。</p>
+<p>次のプログラムは <code>lindera-java/examples/embed/Embed.java</code> です。リソースからファイルを読み、辞書を読み込んで、テキストをトークナイズします。</p>
+<pre><code class="language-java">// Tokenizes a text with a dictionary that is in the resources of the program,
+// and prints each token with its details, one per line.
+//
+//     java --enable-native-access=ALL-UNNAMED Embed [&lt;text&gt;]
+//
+// The files of a built dictionary are in the directory lindera-ipadic of the
+// resources (src/main/resources/lindera-ipadic in a project), and so in the
+// jar of the program, which then needs no directory for the dictionary.
+
+import dev.lindera.Dictionary;
+import dev.lindera.LinderaException;
+import dev.lindera.Token;
+import dev.lindera.Tokenizer;
+import java.io.IOException;
+import java.io.InputStream;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+
+public final class Embed {
+  // The files a dictionary is loaded from. A program cannot list its
+  // resources, so it has their names.
+  private static final List&lt;String&gt; FILES =
+      List.of(
+          "metadata.json",
+          "char_def.bin",
+          "matrix.mtx",
+          "dict.trie",
+          "dict.valsidx",
+          "dict.vals",
+          "dict.wordsidx",
+          "dict.words",
+          "unk.bin");
+
+  public static void main(String[] args) throws IOException {
+    String text = args.length &gt; 0 ? args[0] : "関西国際空港限定トートバッグ";
+
+    // The dictionary is one like any other.
+    try (Dictionary dictionary = Dictionary.loadFromBytes(resources("/lindera-ipadic"));
+        Tokenizer tokenizer = Tokenizer.create(dictionary)) {
+      for (Token token : tokenizer.tokenize(text)) {
+        System.out.println(token.surface() + "\t" + String.join(",", token.details()));
+      }
+      System.out.println("EOS");
+    } catch (LinderaException e) {
+      System.err.println(e.kind() + ": " + e.getMessage());
+      System.exit(1);
+    }
+  }
+
+  // The content of each file of a dictionary by its name, from a directory of
+  // the resources. A file that is not there is left out: loadFromBytes names
+  // it.
+  private static Map&lt;String, byte[]&gt; resources(String directory) throws IOException {
+    Map&lt;String, byte[]&gt; files = new HashMap&lt;&gt;();
+    for (String name : FILES) {
+      try (InputStream content = Embed.class.getResourceAsStream(directory + "/" + name)) {
+        if (content != null) {
+          files.put(name, content.readAllBytes());
+        }
+      }
+    }
+    return files;
+  }
+}
+</code></pre>
+<p>jar を持つ Maven のプロジェクト（<a href="./installation.html">インストール</a>を参照）の <code>src/main/java</code> にこのプログラムを、<code>src/main/resources</code> に辞書のディレクトリを置き、ネイティブアクセスを有効にして実行します。</p>
+<pre><code class="language-bash">cd embed
+mkdir -p src/main/resources
+cp -r /path/to/lindera-ipadic src/main/resources/
+mvn -q package dependency:copy-dependencies
+java --enable-native-access=ALL-UNNAMED -cp "target/classes:target/dependency/*" Embed
+</code></pre>
+<p>期待される出力:</p>
+<pre><code class="language-text">関西国際空港	名詞,固有名詞,組織,*,*,*,関西国際空港,カンサイコクサイクウコウ,カンサイコクサイクーコー
+限定	名詞,サ変接続,*,*,*,*,限定,ゲンテイ,ゲンテイ
+トートバッグ	名詞,一般,*,*,*,*,*,*,*
+EOS
+</code></pre>
+<p>プロジェクトの jar にも辞書が入るので、実行するときに辞書のファイルは要りません。</p>
+<p>Maven がリソースを写し直すのは、ファイルが前の写しより新しいときだけです。<code>unzip</code> で展開したファイルの日時はアーカイブの中の日時なので、前の写しより古いことがあります。辞書のファイルを置き換えたら、プロジェクト全体をビルドし直してください。</p>
+<pre><code class="language-bash">mvn -q clean package dependency:copy-dependencies
+</code></pre>
+<p>ライブラリは中身をコピーします。メソッドが返ったら、プログラムは配列を書き換えることも、手放すこともできます。</p>
+<p>ディレクトリがある場合は <a href="./tokenizer_api.html#dictionary"><code>Dictionary.load</code></a> を使ってください。大きなファイルをメモリマップするので、使う部分だけが読み込まれます。バイト列から読み込んだ辞書は、全体が Java のヒープの外のメモリに載ります。v7.5.0 の IPADIC の辞書では 47.5 MB です。呼び出しの間は、プログラムが渡す中身も Java のヒープにあります。この辞書を使うと、上のプログラムは <code>-Xmx96m</code> で動き、<code>-Xmx80m</code> では <code>OutOfMemoryError</code> で終わります。Linux（x86_64）の Java 25 で測ると、使うメモリの最大値は、上のプログラムで約 237 MB、ディレクトリから辞書を読み込む<a href="./quickstart.html">クイックスタート</a>のプログラムで約 98 MB でした。</p>
+<p>ユーザー辞書は 1 つのファイルで、形式ごとにメソッドがあります。</p>
+<div class="table-wrapper"><table><thead><tr><th>メソッド</th><th>読み込むもの</th><th>行の文脈 ID</th></tr></thead><tbody>
+<tr><td><code>UserDictionary.loadFromBytesFor</code></td><td>CSV ファイルの中身。<code>dictionary</code> のメタデータでビルドする</td><td>辞書の接続表と照らし合わせる。例外の文言に、行と表層形が入る</td></tr>
+<tr><td><code>UserDictionary.loadFromBytes</code></td><td>CSV ファイルの中身。<code>metadata</code> でビルドする</td><td>ここでは照らし合わせない。そのユーザー辞書でトークナイザーを作るときに照らし合わせる</td></tr>
+<tr><td><code>UserDictionary.loadBinFromBytes</code></td><td><code>buildUserDictionaryFor</code> か <code>buildUserDictionary</code> が書き出した <code>.bin</code> ファイルの中身</td><td>ここでは照らし合わせない。そのユーザー辞書でトークナイザーを作るときに照らし合わせる</td></tr>
+</tbody></table>
+</div>
+<pre><code class="language-java">byte[] csv = "東京スカイツリー,カスタム名詞,トウキョウスカイツリー\n".getBytes(StandardCharsets.UTF_8);
+try (UserDictionary user = UserDictionary.loadFromBytesFor(csv, dictionary)) {
+  // ...
+}
+</code></pre>
+<p>ライブラリは、これらの中身も、必要な分をコピーします。</p>
+<div class="table-wrapper"><table><thead><tr><th>例外</th><th>どんなとき</th></tr></thead><tbody>
+<tr><td><code>NullPointerException</code></td><td>引数か、ファイルの名前か中身が null。中身のときは、文言にファイルの名前が入る</td></tr>
+<tr><td><code>IllegalArgumentException</code></td><td>ファイルの名前に、対になっていないサロゲートがある（UTF-8 にできない）</td></tr>
+<tr><td><code>IllegalStateException</code></td><td><code>dictionary</code> か <code>metadata</code> が閉じられている</td></tr>
+<tr><td>種類が <code>DICTIONARY</code> の <code>LinderaException</code></td><td>辞書のファイルが足りない。文言に、その名前が入る</td></tr>
+<tr><td>種類が <code>PARSE</code> の <code>LinderaException</code></td><td>辞書の<a href="../lindera-dictionary/architecture.html#%E8%BE%9E%E6%9B%B8%E3%83%95%E3%82%A9%E3%83%BC%E3%83%9E%E3%83%83%E3%83%88%E3%83%90%E3%83%BC%E3%82%B8%E3%83%A7%E3%83%B3">フォーマットバージョン</a>が、ライブラリの読めるものと違う。または、中身を読めない（ユーザー辞書の CSV でない、など）</td></tr>
+<tr><td>種類が <code>BUILD</code> の <code>LinderaException</code></td><td>ユーザー辞書の CSV に、同じ表層形の行が 255 行を超えてある</td></tr>
+</tbody></table>
+</div>
+<p>これらの <code>LinderaException</code> の文言は、<code>Failed to load dictionary from bytes:</code> か <code>Failed to load user dictionary from bytes:</code> で始まります。</p>
 <h2 id="metadata"><a class="header" href="#metadata">Metadata</a></h2>
 <p>辞書のメタデータで、辞書の <code>metadata.json</code> が持つものです。</p>
 <div class="table-wrapper"><table><thead><tr><th>メンバー</th><th>すること</th></tr></thead><tbody>

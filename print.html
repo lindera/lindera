@@ -958,14 +958,14 @@ let results = tokenizer.tokenize_nbest_with_lattice(text, &amp;mut lattice, 3, f
 <ul>
 <li><code>lindera dictionary build --user</code> when <code>--system-dict</code> names the system dictionary (<code>DictionaryBuilder::with_system_matrix</code> in the Rust API; see <a href="concepts/../lindera-cli/commands.html#context-id-check">Context ID check</a>)</li>
 <li>a <code>.csv</code> user dictionary that the configuration names (<code>Segmenter::from_config</code>, <code>TokenizerBuilder</code>), that <code>lindera tokenize --user-dict</code> names, or that the <code>TokenizerBuilder</code> of the Python, Node.js, Ruby, PHP, Go, .NET and Java bindings, or the <code>LinderaTokenizerBuilder</code> of C, is given by path</li>
-<li>the loaders that load a user dictionary for a loaded system dictionary: <code>load_user_dictionary_for</code> in the Rust API, Python and Ruby, <code>load_user_dictionary_from_bytes_for</code> in the Rust API, <code>loadUserDictionaryFor</code> in Node.js, <code>Lindera\Dictionary::loadUserFor</code> in PHP, <code>loadUserDictionaryFromBytesFor</code> in WebAssembly, <code>lindera_user_dictionary_load_for</code> and <code>lindera_user_dictionary_load_from_bytes_for</code> in C, <code>LoadUserDictionaryFor</code> and <code>LoadUserDictionaryFromBytesFor</code> in Go, <code>UserDictionary.LoadFor</code> and <code>UserDictionary.LoadFromBytesFor</code> in .NET, and <code>UserDictionary.loadFor</code> in Java</li>
+<li>the loaders that load a user dictionary for a loaded system dictionary: <code>load_user_dictionary_for</code> in the Rust API, Python and Ruby, <code>load_user_dictionary_from_bytes_for</code> in the Rust API, <code>loadUserDictionaryFor</code> in Node.js, <code>Lindera\Dictionary::loadUserFor</code> in PHP, <code>loadUserDictionaryFromBytesFor</code> in WebAssembly, <code>lindera_user_dictionary_load_for</code> and <code>lindera_user_dictionary_load_from_bytes_for</code> in C, <code>LoadUserDictionaryFor</code> and <code>LoadUserDictionaryFromBytesFor</code> in Go, <code>UserDictionary.LoadFor</code> and <code>UserDictionary.LoadFromBytesFor</code> in .NET, and <code>UserDictionary.loadFor</code> and <code>UserDictionary.loadFromBytesFor</code> in Java</li>
 <li>the builders that build a user dictionary for a loaded system dictionary: <code>build_user_dictionary_for</code> in Python and Ruby, <code>buildUserDictionaryFor</code> in Node.js, <code>Lindera\Dictionary::buildUserFor</code> in PHP, <code>lindera_user_dictionary_build_for</code> in C, <code>BuildUserDictionaryFor</code> in Go, <code>DictionaryBuilder.BuildUserDictionaryFor</code> in .NET, and <code>DictionaryBuilder.buildUserDictionaryFor</code> in Java</li>
 </ul>
 <p>For example, with a <code>userdic.csv</code> whose first row lies inside IPADIC's matrix and whose second row has the left context ID 60000:</p>
 <pre><code class="language-text">$ echo 東京スカイツリーへ行く | lindera tokenize -d embedded://ipadic -u userdic.csv
 Error: LinderaError { kind: Parse, source: failed to build tokenizer: LinderaError(kind=Content, source=user dictionary line 2 (surface: '東京スカイツリー'): left context id 60000 is out of range for the connection matrix (matrix.def size 1316 1316; left context ids must be below 1316)) }
 </code></pre>
-<p>Otherwise the user dictionary is built without the system dictionary: a <code>.bin</code> that <code>lindera dictionary build --user</code> wrote without <code>--system-dict</code> or that a builder of the bindings wrote with metadata only (<code>build_user_dictionary</code> in Python and Ruby, <code>buildUserDictionary</code> in Node.js, <code>Lindera\Dictionary::buildUser</code> in PHP, <code>lindera_user_dictionary_build</code> in C, <code>BuildUserDictionary</code> in Go, <code>DictionaryBuilder.BuildUserDictionary</code> in .NET, <code>DictionaryBuilder.buildUserDictionary</code> in Java), or a user dictionary loaded with metadata only (<code>load_user_dictionary</code> in the Rust API, Python and Ruby, <code>load_user_dictionary_from_bytes</code> in the Rust API, <code>loadUserDictionary</code> in Node.js, <code>Lindera\Dictionary::loadUser</code> in PHP, <code>loadUserDictionaryFromBytes</code> in WebAssembly, <code>lindera_user_dictionary_load</code> and <code>lindera_user_dictionary_load_from_bytes</code> in C, <code>LoadUserDictionary</code> and <code>LoadUserDictionaryFromBytes</code> in Go, <code>UserDictionary.Load</code> and <code>UserDictionary.LoadFromBytes</code> in .NET, <code>UserDictionary.load</code> in Java). Its IDs are checked when the two dictionaries are combined: <code>Segmenter::try_new</code>, the configuration path, <code>lindera tokenize --user-dict</code>, and the <code>Tokenizer</code> constructors and builders of the language bindings return an error for the first entry outside the matrix. The error names the entry by its word id, which counts the rows from 0 in the order of their surfaces, and by its detail fields. The <code>.bin</code> built from the <code>userdic.csv</code> above gives:</p>
+<p>Otherwise the user dictionary is built without the system dictionary: a <code>.bin</code> that <code>lindera dictionary build --user</code> wrote without <code>--system-dict</code> or that a builder of the bindings wrote with metadata only (<code>build_user_dictionary</code> in Python and Ruby, <code>buildUserDictionary</code> in Node.js, <code>Lindera\Dictionary::buildUser</code> in PHP, <code>lindera_user_dictionary_build</code> in C, <code>BuildUserDictionary</code> in Go, <code>DictionaryBuilder.BuildUserDictionary</code> in .NET, <code>DictionaryBuilder.buildUserDictionary</code> in Java), or a user dictionary loaded with metadata only (<code>load_user_dictionary</code> in the Rust API, Python and Ruby, <code>load_user_dictionary_from_bytes</code> in the Rust API, <code>loadUserDictionary</code> in Node.js, <code>Lindera\Dictionary::loadUser</code> in PHP, <code>loadUserDictionaryFromBytes</code> in WebAssembly, <code>lindera_user_dictionary_load</code> and <code>lindera_user_dictionary_load_from_bytes</code> in C, <code>LoadUserDictionary</code> and <code>LoadUserDictionaryFromBytes</code> in Go, <code>UserDictionary.Load</code> and <code>UserDictionary.LoadFromBytes</code> in .NET, <code>UserDictionary.load</code> and <code>UserDictionary.loadFromBytes</code> in Java). Its IDs are checked when the two dictionaries are combined: <code>Segmenter::try_new</code>, the configuration path, <code>lindera tokenize --user-dict</code>, and the <code>Tokenizer</code> constructors and builders of the language bindings return an error for the first entry outside the matrix. The error names the entry by its word id, which counts the rows from 0 in the order of their surfaces, and by its detail fields. The <code>.bin</code> built from the <code>userdic.csv</code> above gives:</p>
 <pre><code class="language-text">$ echo 東京スカイツリーへ行く | lindera tokenize -d embedded://ipadic -u user_dict/userdic.bin
 Error: LinderaError { kind: Parse, source: failed to build tokenizer: LinderaError(kind=Content, source=user dictionary entry 1 (名詞,固有名詞,一般,*,*,*,東京スカイツリー,トウキョウスカイツリー,トウキョウスカイツリー): left context id 60000 is out of range for the connection matrix (matrix.def size 1316 1316; left context ids must be below 1316)) }
 </code></pre>
@@ -11404,7 +11404,7 @@ System.out.println(Lindera.hasFeature("train"));
 <li><a href="./lindera-java/installation.html">Installation</a> -- Adding the jar, the platforms, and a library of one's own</li>
 <li><a href="./lindera-java/quickstart.html">Quick Start</a> -- A program that tokenizes</li>
 <li><a href="./lindera-java/tokenizer_api.html">Tokenizer API</a> -- The dictionary, the mode, the builder, the tokenizer and the tokens</li>
-<li><a href="./lindera-java/dictionary_management.html">Dictionary Management</a> -- Building dictionaries, the metadata and the schema</li>
+<li><a href="./lindera-java/dictionary_management.html">Dictionary Management</a> -- Building dictionaries, loading them from memory, the metadata and the schema</li>
 <li><a href="./lindera-java/text_processing_pipeline.html">Text Processing Pipeline</a> -- Character filters and token filters</li>
 <li><a href="./lindera-java/training.html">Training</a> -- Training a dictionary from a corpus, and a dependency model</li>
 </ul>
@@ -11461,7 +11461,7 @@ export LINDERA_JAVA_LIBRARY_FILE=/path/to/liblindera_java.so
 <p>A file that is not there, or cannot be loaded, is an <code>UnsatisfiedLinkError</code> that names it, and the jar does not fall back to its own library. The library must be of the version of the jar (see <a href="lindera-java/../lindera-java.html#versions-and-features">Versions and features</a>).</p>
 <p>The native library is that of the crate <code>lindera-java</code>, which is not the library of the C API (<code>LINDERA_LIBRARY_FILE</code> of <a href="lindera-java/../lindera-dotnet/installation.html">Lindera .NET</a> names that one).</p>
 <h2 id="obtaining-dictionaries-5"><a class="header" href="#obtaining-dictionaries-5">Obtaining Dictionaries</a></h2>
-<p>The native library of the jar embeds no dictionary. A program loads one from a directory.</p>
+<p>The native library of the jar embeds no dictionary. A program loads one from a directory, or has its files in the resources of its own jar and loads them <a href="lindera-java/./dictionary_management.html#dictionaries-in-memory">from memory</a>.</p>
 <p>Pre-built dictionaries are available on the <a href="https://github.com/lindera/lindera/releases">GitHub Releases</a> page. Download and extract the dictionary archive; the archive holds one directory, <code>lindera-ipadic</code> for IPADIC:</p>
 <pre><code class="language-bash"># Example: download and extract the IPADIC dictionary
 curl -LO https://github.com/lindera/lindera/releases/download/v&lt;version&gt;/lindera-ipadic-&lt;version&gt;.zip
@@ -11621,6 +11621,7 @@ for (Token t : tokenizer.tokenize(text)) {
 <h2 id="dictionary-3"><a class="header" href="#dictionary-3">Dictionary</a></h2>
 <div class="table-wrapper"><table><thead><tr><th>Member</th><th>What it does</th></tr></thead><tbody>
 <tr><td><code>static Dictionary load(String uri)</code></td><td>Loads a dictionary: a directory that holds a built dictionary, or <code>embedded://&lt;name&gt;</code></td></tr>
+<tr><td><code>static Dictionary loadFromBytes(Map&lt;String, byte[]&gt; files)</code></td><td>Loads a dictionary from the contents of its files, such as those in the resources of a jar (<a href="lindera-java/./dictionary_management.html#dictionaries-in-memory">Dictionary Management</a>)</td></tr>
 <tr><td><code>String name()</code>, <code>String encoding()</code></td><td>The name and the encoding of the metadata of the dictionary</td></tr>
 <tr><td><code>void close()</code></td><td>Frees it; a tokenizer made with it keeps what it needs of it</td></tr>
 </tbody></table>
@@ -11628,6 +11629,7 @@ for (Token t : tokenizer.tokenize(text)) {
 <h2 id="userdictionary-2"><a class="header" href="#userdictionary-2">UserDictionary</a></h2>
 <div class="table-wrapper"><table><thead><tr><th>Member</th><th>What it does</th></tr></thead><tbody>
 <tr><td><code>static UserDictionary loadFor(String uri, Dictionary dictionary)</code></td><td>Loads a user dictionary (a CSV file of words, or a built user dictionary) with the metadata of a dictionary</td></tr>
+<tr><td><code>static UserDictionary loadFromBytesFor(byte[] csv, Dictionary dictionary)</code>, <code>static UserDictionary loadFromBytes(byte[] csv, Metadata metadata)</code>, <code>static UserDictionary loadBinFromBytes(byte[] bin)</code></td><td>Load a user dictionary from the content of a file (<a href="lindera-java/./dictionary_management.html#dictionaries-in-memory">Dictionary Management</a>)</td></tr>
 <tr><td><code>void close()</code></td><td>Frees it; a tokenizer made with it keeps a copy</td></tr>
 </tbody></table>
 </div>
@@ -11764,7 +11766,7 @@ List&lt;Token&gt; filtered = stopTags.apply(tokens, dictionary);
 </ul>
 <p><code>apply</code> throws a <code>LinderaException</code> of the kind <code>INVALID_ARGUMENT</code> for a token that breaks one of these rules. <code>wordId</code> of the builder throws <code>IllegalArgumentException</code> for a number that is not an unsigned 32-bit one.</p>
 <div style="break-before: page; page-break-before: always;"></div><h1 id="dictionary-management-3"><a class="header" href="#dictionary-management-3">Dictionary Management</a></h1>
-<p>The classes of the package <code>dev.lindera</code> for the dictionaries themselves: building a dictionary and a user dictionary, the metadata of a dictionary, and its schema. Loading a dictionary for a tokenizer is in <a href="lindera-java/./tokenizer_api.html#dictionary">Tokenizer API</a>. What the classes share (lifetimes, errors and threads) is in <a href="lindera-java/../lindera-java.html#how-the-binding-works">Lindera Java</a>.</p>
+<p>The classes of the package <code>dev.lindera</code> for the dictionaries themselves: building a dictionary and a user dictionary, loading them from memory, the metadata of a dictionary, and its schema. Loading a dictionary for a tokenizer is in <a href="lindera-java/./tokenizer_api.html#dictionary">Tokenizer API</a>. What the classes share (lifetimes, errors and threads) is in <a href="lindera-java/../lindera-java.html#how-the-binding-works">Lindera Java</a>.</p>
 <h2 id="building-a-dictionary-3"><a class="header" href="#building-a-dictionary-3">Building a dictionary</a></h2>
 <div class="table-wrapper"><table><thead><tr><th>Member</th><th>What it does</th></tr></thead><tbody>
 <tr><td><code>DictionaryBuilder.build(Path inputDir, Path outputDir, Metadata metadata)</code></td><td>Builds a dictionary from its source files</td></tr>
@@ -11813,6 +11815,124 @@ try (UserDictionary user = UserDictionary.loadFor(bin.toString(), dictionary)) {
   // ...
 }
 </code></pre>
+<h2 id="dictionaries-in-memory-4"><a class="header" href="#dictionaries-in-memory-4">Dictionaries in memory</a></h2>
+<div class="table-wrapper"><table><thead><tr><th>Member</th><th>What it does</th></tr></thead><tbody>
+<tr><td><code>Dictionary.loadFromBytes(Map&lt;String, byte[]&gt; files)</code></td><td>Loads a dictionary from the contents of its files</td></tr>
+<tr><td><code>UserDictionary.loadFromBytesFor(byte[] csv, Dictionary dictionary)</code></td><td>Loads a user dictionary for a dictionary from the content of a CSV file</td></tr>
+<tr><td><code>UserDictionary.loadFromBytes(byte[] csv, Metadata metadata)</code></td><td>The same, with a metadata</td></tr>
+<tr><td><code>UserDictionary.loadBinFromBytes(byte[] bin)</code></td><td>Loads a user dictionary from the content of a <code>.bin</code> file</td></tr>
+</tbody></table>
+</div>
+<p>A program can have the files of a dictionary but no directory with them: in the resources of its jar, in an archive, or in an object storage. <code>Dictionary.loadFromBytes</code> takes the content of each file by its name in the directory of a built dictionary: <code>metadata.json</code>, <code>char_def.bin</code>, <code>matrix.mtx</code>, <code>dict.trie</code>, <code>dict.valsidx</code>, <code>dict.vals</code>, <code>dict.wordsidx</code>, <code>dict.words</code> and <code>unk.bin</code>. Other files, such as <code>NOTICE.txt</code>, are ignored, so all the files of the directory can be given.</p>
+<p>The program below is <code>lindera-java/examples/embed/Embed.java</code>. It reads the files from its resources, loads the dictionary, and tokenizes a text:</p>
+<pre><code class="language-java">// Tokenizes a text with a dictionary that is in the resources of the program,
+// and prints each token with its details, one per line.
+//
+//     java --enable-native-access=ALL-UNNAMED Embed [&lt;text&gt;]
+//
+// The files of a built dictionary are in the directory lindera-ipadic of the
+// resources (src/main/resources/lindera-ipadic in a project), and so in the
+// jar of the program, which then needs no directory for the dictionary.
+
+import dev.lindera.Dictionary;
+import dev.lindera.LinderaException;
+import dev.lindera.Token;
+import dev.lindera.Tokenizer;
+import java.io.IOException;
+import java.io.InputStream;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+
+public final class Embed {
+  // The files a dictionary is loaded from. A program cannot list its
+  // resources, so it has their names.
+  private static final List&lt;String&gt; FILES =
+      List.of(
+          "metadata.json",
+          "char_def.bin",
+          "matrix.mtx",
+          "dict.trie",
+          "dict.valsidx",
+          "dict.vals",
+          "dict.wordsidx",
+          "dict.words",
+          "unk.bin");
+
+  public static void main(String[] args) throws IOException {
+    String text = args.length &gt; 0 ? args[0] : "関西国際空港限定トートバッグ";
+
+    // The dictionary is one like any other.
+    try (Dictionary dictionary = Dictionary.loadFromBytes(resources("/lindera-ipadic"));
+        Tokenizer tokenizer = Tokenizer.create(dictionary)) {
+      for (Token token : tokenizer.tokenize(text)) {
+        System.out.println(token.surface() + "\t" + String.join(",", token.details()));
+      }
+      System.out.println("EOS");
+    } catch (LinderaException e) {
+      System.err.println(e.kind() + ": " + e.getMessage());
+      System.exit(1);
+    }
+  }
+
+  // The content of each file of a dictionary by its name, from a directory of
+  // the resources. A file that is not there is left out: loadFromBytes names
+  // it.
+  private static Map&lt;String, byte[]&gt; resources(String directory) throws IOException {
+    Map&lt;String, byte[]&gt; files = new HashMap&lt;&gt;();
+    for (String name : FILES) {
+      try (InputStream content = Embed.class.getResourceAsStream(directory + "/" + name)) {
+        if (content != null) {
+          files.put(name, content.readAllBytes());
+        }
+      }
+    }
+    return files;
+  }
+}
+</code></pre>
+<p>Put it in <code>src/main/java</code> of a Maven project that has the jar (see <a href="lindera-java/./installation.html">Installation</a>), and the directory of a dictionary in <code>src/main/resources</code>. Then run it with the native access enabled:</p>
+<pre><code class="language-bash">cd embed
+mkdir -p src/main/resources
+cp -r /path/to/lindera-ipadic src/main/resources/
+mvn -q package dependency:copy-dependencies
+java --enable-native-access=ALL-UNNAMED -cp "target/classes:target/dependency/*" Embed
+</code></pre>
+<p>Expected output:</p>
+<pre><code class="language-text">関西国際空港	名詞,固有名詞,組織,*,*,*,関西国際空港,カンサイコクサイクウコウ,カンサイコクサイクーコー
+限定	名詞,サ変接続,*,*,*,*,限定,ゲンテイ,ゲンテイ
+トートバッグ	名詞,一般,*,*,*,*,*,*,*
+EOS
+</code></pre>
+<p>The jar of the project has the dictionary too, so the program needs no other file for it when it runs.</p>
+<p>Maven copies a resource again only when the file is newer than the copy. The files that <code>unzip</code> extracts have the dates of the archive, which can be older. After replacing the files of a dictionary, build the whole project again:</p>
+<pre><code class="language-bash">mvn -q clean package dependency:copy-dependencies
+</code></pre>
+<p>The library copies the contents, so the program can change the arrays, or let go of them, as soon as the method returns.</p>
+<p>Where there is a directory, prefer <a href="lindera-java/./tokenizer_api.html#dictionary"><code>Dictionary.load</code></a>. It maps the large files into memory, so that only the parts that are used are read. A dictionary loaded from bytes stays in memory as a whole, outside the Java heap: 47.5 MB for the IPADIC dictionary of v7.5.0. During the call the contents the program gives are in the Java heap as well: the program above runs with that dictionary with <code>-Xmx96m</code>, and ends with an <code>OutOfMemoryError</code> with <code>-Xmx80m</code>. Measured on Linux (x86_64) with Java 25, it takes about 237 MB at its peak, and that of the <a href="lindera-java/./quickstart.html">Quick Start</a>, which loads the dictionary from its directory, about 98 MB.</p>
+<p>A user dictionary is one file, and has a method for each form of it:</p>
+<div class="table-wrapper"><table><thead><tr><th>Method</th><th>Loads</th><th>The context IDs of a row</th></tr></thead><tbody>
+<tr><td><code>UserDictionary.loadFromBytesFor</code></td><td>The content of a CSV file, built with the metadata of <code>dictionary</code></td><td>Checked against the connection matrix of the dictionary. The message of the exception names the line and the surface</td></tr>
+<tr><td><code>UserDictionary.loadFromBytes</code></td><td>The content of a CSV file, built with <code>metadata</code></td><td>Not checked here, but when a tokenizer is made with the user dictionary</td></tr>
+<tr><td><code>UserDictionary.loadBinFromBytes</code></td><td>The content of a <code>.bin</code> file that <code>buildUserDictionaryFor</code> or <code>buildUserDictionary</code> wrote</td><td>Not checked here, but when a tokenizer is made with the user dictionary</td></tr>
+</tbody></table>
+</div>
+<pre><code class="language-java">byte[] csv = "東京スカイツリー,カスタム名詞,トウキョウスカイツリー\n".getBytes(StandardCharsets.UTF_8);
+try (UserDictionary user = UserDictionary.loadFromBytesFor(csv, dictionary)) {
+  // ...
+}
+</code></pre>
+<p>The library copies what it keeps of these contents too.</p>
+<div class="table-wrapper"><table><thead><tr><th>Exception</th><th>When</th></tr></thead><tbody>
+<tr><td><code>NullPointerException</code></td><td>An argument is null, or the name or the content of a file. For a content, the message names the file</td></tr>
+<tr><td><code>IllegalArgumentException</code></td><td>The name of a file has a lone surrogate, which has no UTF-8</td></tr>
+<tr><td><code>IllegalStateException</code></td><td><code>dictionary</code> or <code>metadata</code> is closed</td></tr>
+<tr><td><code>LinderaException</code> of the kind <code>DICTIONARY</code></td><td>A file of the dictionary is missing. The message names it</td></tr>
+<tr><td><code>LinderaException</code> of the kind <code>PARSE</code></td><td>The dictionary has another <a href="lindera-java/../lindera-dictionary/architecture.html#dictionary-format-version">format version</a> than the library reads, or a content cannot be read: a CSV that is not one of a user dictionary, for example</td></tr>
+<tr><td><code>LinderaException</code> of the kind <code>BUILD</code></td><td>More than 255 rows of the CSV of a user dictionary have the same surface</td></tr>
+</tbody></table>
+</div>
+<p>The message of a <code>LinderaException</code> of these starts with <code>Failed to load dictionary from bytes:</code> or <code>Failed to load user dictionary from bytes:</code>.</p>
 <h2 id="metadata-2"><a class="header" href="#metadata-2">Metadata</a></h2>
 <p>The metadata of a dictionary: what its <code>metadata.json</code> holds.</p>
 <div class="table-wrapper"><table><thead><tr><th>Member</th><th>What it does</th></tr></thead><tbody>
