@@ -955,14 +955,14 @@ let results = tokenizer.tokenize_nbest_with_lattice(text, &amp;mut lattice, 3, f
 <ul>
 <li><code>--system-dict</code> でシステム辞書を指定した <code>lindera dictionary build --user</code>（Rust API では <code>DictionaryBuilder::with_system_matrix</code>。<a href="concepts/../lindera-cli/commands.html#%E6%96%87%E8%84%88-id-%E3%81%AE%E7%A2%BA%E8%AA%8D">文脈 ID の確認</a> を参照）</li>
 <li>設定（<code>Segmenter::from_config</code>、<code>TokenizerBuilder</code>）や <code>lindera tokenize --user-dict</code> で指定した <code>.csv</code> のユーザー辞書と、Python・Node.js・Ruby・PHP のバインディングの <code>TokenizerBuilder</code> にパスで渡した <code>.csv</code> のユーザー辞書</li>
-<li>読み込み済みのシステム辞書に合わせてユーザー辞書を読み込む関数（Rust API・Python・Ruby の <code>load_user_dictionary_for</code>、Rust API の <code>load_user_dictionary_from_bytes_for</code>、Node.js の <code>loadUserDictionaryFor</code>、PHP の <code>Lindera\Dictionary::loadUserFor</code>、WebAssembly の <code>loadUserDictionaryFromBytesFor</code>）</li>
+<li>読み込み済みのシステム辞書に合わせてユーザー辞書を読み込む関数（Rust API・Python・Ruby の <code>load_user_dictionary_for</code>、Rust API の <code>load_user_dictionary_from_bytes_for</code>、Node.js の <code>loadUserDictionaryFor</code>、PHP の <code>Lindera\Dictionary::loadUserFor</code>、WebAssembly の <code>loadUserDictionaryFromBytesFor</code>、C の <code>lindera_user_dictionary_load_for</code> と <code>lindera_user_dictionary_load_from_bytes_for</code>）</li>
 <li>読み込み済みのシステム辞書に合わせてユーザー辞書をビルドする関数（Python・Ruby の <code>build_user_dictionary_for</code>、Node.js の <code>buildUserDictionaryFor</code>、PHP の <code>Lindera\Dictionary::buildUserFor</code>）</li>
 </ul>
 <p>たとえば、1 行目が IPADIC の行列の範囲内にあり、2 行目の左文脈 ID が 60000 の <code>userdic.csv</code> では次のようになります。</p>
 <pre><code class="language-text">$ echo 東京スカイツリーへ行く | lindera tokenize -d embedded://ipadic -u userdic.csv
 Error: LinderaError { kind: Parse, source: failed to build tokenizer: LinderaError(kind=Content, source=user dictionary line 2 (surface: '東京スカイツリー'): left context id 60000 is out of range for the connection matrix (matrix.def size 1316 1316; left context ids must be below 1316)) }
 </code></pre>
-<p>それ以外のユーザー辞書は、システム辞書なしでビルドされます。<code>--system-dict</code> を指定せずに <code>lindera dictionary build --user</code> で書き出した <code>.bin</code>、バインディングのビルド関数でメタデータだけを使って書き出した <code>.bin</code>（Python・Ruby の <code>build_user_dictionary</code>、Node.js の <code>buildUserDictionary</code>、PHP の <code>Lindera\Dictionary::buildUser</code>）、メタデータだけで読み込んだユーザー辞書（Rust API・Python・Ruby の <code>load_user_dictionary</code>、Rust API の <code>load_user_dictionary_from_bytes</code>、Node.js の <code>loadUserDictionary</code>、PHP の <code>Lindera\Dictionary::loadUser</code>、WebAssembly の <code>loadUserDictionaryFromBytes</code>）です。この場合、文脈 ID は 2 つの辞書を組み合わせるときに確認します。<code>Segmenter::try_new</code>、設定からの構築、<code>lindera tokenize --user-dict</code>、各言語バインディングの <code>Tokenizer</code> のコンストラクタとビルダーは、行列の範囲外にある最初の見出し語についてエラーを返します。エラーは、見出し語をその単語 ID（表層形の順に並べた行を 0 から数えた番号）と詳細フィールドで示します。上の <code>userdic.csv</code> からビルドした <code>.bin</code> では次のようになります。</p>
+<p>それ以外のユーザー辞書は、システム辞書なしでビルドされます。<code>--system-dict</code> を指定せずに <code>lindera dictionary build --user</code> で書き出した <code>.bin</code>、バインディングのビルド関数でメタデータだけを使って書き出した <code>.bin</code>（Python・Ruby の <code>build_user_dictionary</code>、Node.js の <code>buildUserDictionary</code>、PHP の <code>Lindera\Dictionary::buildUser</code>）、メタデータだけで読み込んだユーザー辞書（Rust API・Python・Ruby の <code>load_user_dictionary</code>、Rust API の <code>load_user_dictionary_from_bytes</code>、Node.js の <code>loadUserDictionary</code>、PHP の <code>Lindera\Dictionary::loadUser</code>、WebAssembly の <code>loadUserDictionaryFromBytes</code>、C の <code>lindera_user_dictionary_load</code> と <code>lindera_user_dictionary_load_from_bytes</code>）です。この場合、文脈 ID は 2 つの辞書を組み合わせるときに確認します。<code>Segmenter::try_new</code>、設定からの構築、<code>lindera tokenize --user-dict</code>、各言語バインディングの <code>Tokenizer</code> のコンストラクタとビルダーは、行列の範囲外にある最初の見出し語についてエラーを返します。エラーは、見出し語をその単語 ID（表層形の順に並べた行を 0 から数えた番号）と詳細フィールドで示します。上の <code>userdic.csv</code> からビルドした <code>.bin</code> では次のようになります。</p>
 <pre><code class="language-text">$ echo 東京スカイツリーへ行く | lindera tokenize -d embedded://ipadic -u user_dict/userdic.bin
 Error: LinderaError { kind: Parse, source: failed to build tokenizer: LinderaError(kind=Content, source=user dictionary entry 1 (名詞,固有名詞,一般,*,*,*,東京スカイツリー,トウキョウスカイツリー,トウキョウスカイツリー): left context id 60000 is out of range for the connection matrix (matrix.def size 1316 1316; left context ids must be below 1316)) }
 </code></pre>
@@ -6603,7 +6603,7 @@ if (status != LINDERA_STATUS_OK) {
 }
 </code></pre>
 <h3 id="テキスト"><a class="header" href="#テキスト">テキスト</a></h3>
-<p>テキストは、ポインターと長さ（<code>const uint8_t *ptr, size_t len</code>）の組で、UTF-8 でライブラリに渡します。末尾に NUL は要らず、途中に NUL があってもかまいません。UTF-8 でないバイト列は <code>LINDERA_STATUS_INVALID_ARGUMENT</code> になります。パスもテキストとして渡します。</p>
+<p>テキストは、ポインターと長さ（<code>const uint8_t *ptr, size_t len</code>）の組で、UTF-8 でライブラリに渡します。末尾に NUL は要らず、途中に NUL があってもかまいません。UTF-8 でないバイト列は <code>LINDERA_STATUS_INVALID_ARGUMENT</code> になります。パスもテキストとして渡します。パスの代わりにファイルの中身を受け取る関数（<code>*_from_bytes</code>）では、中身もポインターと長さの組で渡しますが、どんなバイト列でもかまいません。ライブラリは、必要な分をコピーします。</p>
 <p>ライブラリが返すテキストは <code>LinderaStr</code>（ポインターと長さ）です。読み出した元のオブジェクトから借りているもので、そのオブジェクトを解放するまで有効です。末尾に NUL はありません。<code>%.*s</code> で表示するか、コピーして使います。NUL で終わる <code>const char *</code> になるのは、静的なテキスト（バージョンや状態の名前）だけです。</p>
 <h3 id="スレッド"><a class="header" href="#スレッド">スレッド</a></h3>
 <p>どのスレッドも、どのオブジェクトを使っても解放してもかまいません。<code>const</code> のポインターを取る関数は、同じオブジェクトに対して同時に呼べます。それ以外の関数（ビルダーを変更する関数と <code>_free</code> の関数）は、同時に走らないようにプログラムが排他します。</p>
@@ -6922,7 +6922,7 @@ void lindera_dictionary_free(LinderaDictionary *dictionary);
 LinderaStr lindera_dictionary_metadata_name(const LinderaDictionary *dictionary);
 LinderaStr lindera_dictionary_metadata_encoding(const LinderaDictionary *dictionary);
 </code></pre>
-<p><code>lindera_dictionary_load</code> は、<code>uri</code> の辞書を読み込みます。指定できるのは、ビルド済み辞書のディレクトリのパスか、ライブラリに埋め込まれた辞書を指す <code>embedded://&lt;name&gt;</code>（たとえば <code>embedded://ipadic</code>）です。パスが存在しないときは <code>LINDERA_STATUS_IO</code> で、ライブラリがその埋め込みの辞書付きでビルドされていないときは <code>LINDERA_STATUS_DICTIONARY</code> で失敗します。</p>
+<p><code>lindera_dictionary_load</code> は、<code>uri</code> の辞書を読み込みます。指定できるのは、ビルド済み辞書のディレクトリのパスか、ライブラリに埋め込まれた辞書を指す <code>embedded://&lt;name&gt;</code>（たとえば <code>embedded://ipadic</code>）です。パスが存在しないときは <code>LINDERA_STATUS_IO</code> で、ライブラリがその埋め込みの辞書付きでビルドされていないときは <code>LINDERA_STATUS_DICTIONARY</code> で失敗します。辞書のファイルをメモリに持つプログラムは、<code>lindera_dictionary_load_from_bytes</code> で読み込みます（<a href="lindera-c/./dictionary_management.html#%E3%83%A1%E3%83%A2%E3%83%AA%E4%B8%8A%E3%81%AE%E8%BE%9E%E6%9B%B8">メモリ上の辞書</a> を参照）。</p>
 <p><code>lindera_dictionary_metadata_name</code> と <code>lindera_dictionary_metadata_encoding</code> は、辞書のメタデータに記録された名前（<code>"ipadic"</code>）と文字エンコーディング（<code>"UTF-8"</code>）を返します。文字列は、辞書を解放するまで有効です。</p>
 <p>読み込んだ辞書からは、<a href="lindera-c/tokenizer_api.html#%E8%BE%9E%E6%9B%B8%E3%81%8B%E3%82%89%E3%81%AE%E3%83%88%E3%83%BC%E3%82%AF%E3%83%8A%E3%82%A4%E3%82%B6%E3%83%BC"><code>lindera_tokenizer_new</code></a> でトークナイザーを作れます。<a href="lindera-c/tokenizer_api.html#%E8%A8%AD%E5%AE%9A">ビルダー</a>に渡せば、フィルタ付きのトークナイザーも作れます。ユーザー辞書も、読み込んだ辞書に対して読み込みます。辞書のメタデータの全体（<code>lindera_dictionary_metadata</code>）とスキーマ、辞書のビルドは、<a href="lindera-c/./dictionary_management.html">辞書管理</a> にあります。</p>
 <h2 id="linderauserdictionary"><a class="header" href="#linderauserdictionary">LinderaUserDictionary</a></h2>
@@ -6938,7 +6938,7 @@ void lindera_user_dictionary_free(LinderaUserDictionary *user_dictionary);
 <pre><code class="language-csv">東京スカイツリー,カスタム名詞,トウキョウスカイツリー
 </code></pre>
 <p>これを読み込むと、<code>東京スカイツリー</code> は 1 つのトークンになり、その最初の詳細情報は <code>カスタム名詞</code> です。</p>
-<p>ユーザー辞書を <code>.bin</code> のファイルにビルドする方法と、辞書の代わりにメタデータで読み込む方法（<code>lindera_user_dictionary_load</code>）は、<a href="lindera-c/./dictionary_management.html#%E3%83%A6%E3%83%BC%E3%82%B6%E3%83%BC%E8%BE%9E%E6%9B%B8%E3%81%AE%E3%83%93%E3%83%AB%E3%83%89">辞書管理</a> にあります。</p>
+<p>ユーザー辞書を <code>.bin</code> のファイルにビルドする方法と、辞書の代わりにメタデータで読み込む方法（<code>lindera_user_dictionary_load</code>）は、<a href="lindera-c/./dictionary_management.html#%E3%83%A6%E3%83%BC%E3%82%B6%E3%83%BC%E8%BE%9E%E6%9B%B8%E3%81%AE%E3%83%93%E3%83%AB%E3%83%89">辞書管理</a> にあります。<a href="lindera-c/./dictionary_management.html#%E3%83%A1%E3%83%A2%E3%83%AA%E4%B8%8A%E3%81%AE%E8%BE%9E%E6%9B%B8">メモリから</a>読み込む関数も、同じページにあります。</p>
 <h2 id="linderapenalty-と-linderamode"><a class="header" href="#linderapenalty-と-linderamode">LinderaPenalty と LinderaMode</a></h2>
 <p>トークナイザーは、normal モードか decompose モードで動きます。decompose モードは、長い語よりも、その語を構成する短い語を優先します。decompose モードにはペナルティがあります。しきい値より文字数の多い語には、超えた 1 文字ごとにペナルティのコストが加わり、漢字だけの語には専用のしきい値とペナルティがあります。</p>
 <pre><code class="language-c">LinderaPenalty *lindera_penalty_new(void);
@@ -7306,7 +7306,7 @@ LinderaStatus lindera_token_filter_apply_utf16(const LinderaTokenFilter *filter,
 <tr><td><code>LinderaNbest</code>、<code>LinderaTokensBatch</code>、<code>LinderaSurfacesBatch</code>、<code>LinderaNbestBatch</code></td><td>16</td></tr>
 </tbody></table>
 </div><div style="break-before: page; page-break-before: always;"></div><h1 id="辞書管理"><a class="header" href="#辞書管理">辞書管理</a></h1>
-<p><code>lindera.h</code> の、辞書そのものを扱う関数と型です。辞書とユーザー辞書のビルド、辞書のメタデータ、スキーマを扱います。トークナイザーのための辞書の読み込みは、<a href="lindera-c/./tokenizer_api.html#linderadictionary">トークナイザー API</a> にあります。関数に共通する規則（オブジェクトを誰が解放するか、エラーをどう返すか、テキストをどう渡すか）は、<a href="lindera-c/../lindera-c.html#api-%E3%81%AE%E8%A6%8F%E5%89%87">Lindera C</a> にあります。</p>
+<p><code>lindera.h</code> の、辞書そのものを扱う関数と型です。辞書とユーザー辞書のビルド、メモリからの読み込み、辞書のメタデータ、スキーマを扱います。パスからの辞書の読み込みは、<a href="lindera-c/./tokenizer_api.html#linderadictionary">トークナイザー API</a> にあります。関数に共通する規則（オブジェクトを誰が解放するか、エラーをどう返すか、テキストをどう渡すか）は、<a href="lindera-c/../lindera-c.html#api-%E3%81%AE%E8%A6%8F%E5%89%87">Lindera C</a> にあります。</p>
 <p>以下のプロトタイプでは、テキストは <code>const uint8_t *ptr, size_t len</code> の 2 つの引数で渡します。<code>len</code> バイトの UTF-8 で、末尾の NUL は要りません。パスもテキストです。</p>
 <h2 id="辞書のビルド"><a class="header" href="#辞書のビルド">辞書のビルド</a></h2>
 <pre><code class="language-c">LinderaStatus lindera_dictionary_build(const uint8_t *input_dir, size_t input_dir_len,
@@ -7470,6 +7470,194 @@ if (lindera_user_dictionary_build_for(csv, csv_len, bin, bin_len, dictionary, &a
     lindera_user_dictionary_load_for(bin, bin_len, dictionary, &amp;user_dictionary, &amp;error);
 }
 </code></pre>
+<h2 id="メモリ上の辞書-1"><a class="header" href="#メモリ上の辞書-1">メモリ上の辞書</a></h2>
+<pre><code class="language-c">typedef struct LinderaFile {
+    LinderaStr name;
+    const uint8_t *content;
+    size_t content_len;
+} LinderaFile;
+
+LinderaStatus lindera_dictionary_load_from_bytes(const LinderaFile *files, size_t files_len,
+                                                 LinderaDictionary **out, LinderaError **error);
+LinderaStatus lindera_user_dictionary_load_from_bytes(const uint8_t *csv, size_t csv_len,
+                                                      const LinderaMetadata *metadata,
+                                                      LinderaUserDictionary **out,
+                                                      LinderaError **error);
+LinderaStatus lindera_user_dictionary_load_from_bytes_for(const uint8_t *csv, size_t csv_len,
+                                                          const LinderaDictionary *dictionary,
+                                                          LinderaUserDictionary **out,
+                                                          LinderaError **error);
+LinderaStatus lindera_user_dictionary_load_bin_from_bytes(const uint8_t *bytes, size_t bytes_len,
+                                                          LinderaUserDictionary **out,
+                                                          LinderaError **error);
+</code></pre>
+<p>プログラムのバイナリ、アーカイブ、オブジェクトストレージの中など、辞書のファイルはあってもディレクトリがない場合があります。<code>lindera_dictionary_load_from_bytes</code> は、ファイルの中身をファイル名と組にして、<code>LinderaFile</code> の配列で受け取ります。</p>
+<div class="table-wrapper"><table><thead><tr><th>フィールド</th><th>内容</th></tr></thead><tbody>
+<tr><td><code>name</code></td><td>ビルド済みの辞書のディレクトリにあるファイル名。ディレクトリの部分は付けない。<code>metadata.json</code>、<code>char_def.bin</code>、<code>matrix.mtx</code>、<code>dict.trie</code>、<code>dict.valsidx</code>、<code>dict.vals</code>、<code>dict.wordsidx</code>、<code>dict.words</code>、<code>unk.bin</code> のどれか。UTF-8 のテキスト</td></tr>
+<tr><td><code>content</code>、<code>content_len</code></td><td>ファイルの中身。UTF-8 に限らず、どんなバイト列でもよい</td></tr>
+</tbody></table>
+</div>
+<p>9 個のファイルの順番は問いません。<code>NOTICE.txt</code> などのほかのファイルは無視するので、ディレクトリのファイルをすべて渡しても構いません。</p>
+<p>ライブラリは中身をコピーするので、プログラムは呼び出しが返ったらすぐに中身を解放できます。次のプログラムは <code>lindera-c/examples/load_from_bytes.c</code> です。辞書のファイルをメモリに読み、そこから辞書を読み込み、ファイルの中身を解放してから、テキストをトークナイズします：</p>
+<pre><code class="language-c">/* Loads a dictionary from the contents of its files, and tokenizes a text
+ * with it.
+ *
+ *     load_from_bytes &lt;dictionary directory&gt; [&lt;text&gt;]
+ *
+ * The program reads the files of &lt;dictionary directory&gt;, a built dictionary,
+ * into memory. A program that has them somewhere else, such as in its own
+ * binary or in an archive, fills the same array. &lt;text&gt; is UTF-8.
+ */
+
+#include &lt;stdio.h&gt;
+#include &lt;stdlib.h&gt;
+#include &lt;string.h&gt;
+
+#include "lindera.h"
+
+#define FILES_LEN 9
+
+/* The files a dictionary is loaded from. */
+static const char *const NAMES[FILES_LEN] = {
+    "metadata.json", "char_def.bin",  "matrix.mtx", "dict.trie", "dict.valsidx",
+    "dict.vals",     "dict.wordsidx", "dict.words", "unk.bin",
+};
+
+/* Prints what failed with the message of the error, frees the error, and
+ * returns the exit code of a failure. */
+static int fail(const char *what, LinderaStatus status, LinderaError *error) {
+    LinderaStr message = lindera_error_message(error);
+
+    fprintf(stderr, "%s: %s: %.*s\n", what, lindera_status_name(status), (int)message.len,
+            (const char *)message.ptr);
+    lindera_error_free(error);
+    return 1;
+}
+
+/* Reads a file into a buffer the caller frees; NULL when it cannot. */
+static uint8_t *read_file(const char *directory, const char *name, size_t *len) {
+    char path[4096];
+    FILE *file = NULL;
+    uint8_t *content = NULL;
+    long size = 0;
+
+    if (snprintf(path, sizeof(path), "%s/%s", directory, name) &gt;= (int)sizeof(path)) {
+        return NULL;
+    }
+    file = fopen(path, "rb");
+    if (file == NULL) {
+        return NULL;
+    }
+    if (fseek(file, 0, SEEK_END) == 0 &amp;&amp; (size = ftell(file)) &gt; 0 &amp;&amp; fseek(file, 0, SEEK_SET) == 0) {
+        content = malloc((size_t)size);
+    }
+    if (content != NULL &amp;&amp; fread(content, 1, (size_t)size, file) != (size_t)size) {
+        free(content);
+        content = NULL;
+    }
+    fclose(file);
+    *len = (size_t)size;
+    return content;
+}
+
+int main(int argc, char **argv) {
+    const char *text = argc &gt; 2 ? argv[2] : "東京都";
+    uint8_t *contents[FILES_LEN] = {NULL};
+    LinderaFile files[FILES_LEN];
+    LinderaDictionary *dictionary = NULL;
+    LinderaTokenizer *tokenizer = NULL;
+    LinderaResult *result = NULL;
+    LinderaTokens tokens;
+    LinderaError *error = NULL;
+    LinderaStatus status;
+    size_t i;
+    size_t j;
+
+    if (argc &lt; 2) {
+        fprintf(stderr, "usage: load_from_bytes &lt;dictionary directory&gt; [&lt;text&gt;]\n");
+        return 2;
+    }
+
+    /* Each file is its name, without the directory, and its content. */
+    for (i = 0; i &lt; FILES_LEN; i++) {
+        size_t len = 0;
+
+        contents[i] = read_file(argv[1], NAMES[i], &amp;len);
+        if (contents[i] == NULL) {
+            fprintf(stderr, "cannot read %s of %s\n", NAMES[i], argv[1]);
+            return 1;
+        }
+        files[i].name.ptr = (const uint8_t *)NAMES[i];
+        files[i].name.len = strlen(NAMES[i]);
+        files[i].content = contents[i];
+        files[i].content_len = len;
+    }
+
+    status = lindera_dictionary_load_from_bytes(files, FILES_LEN, &amp;dictionary, &amp;error);
+    /* The library has a copy of the contents. */
+    for (i = 0; i &lt; FILES_LEN; i++) {
+        free(contents[i]);
+    }
+    if (status != LINDERA_STATUS_OK) {
+        return fail("lindera_dictionary_load_from_bytes", status, error);
+    }
+
+    /* The dictionary is one like any other. */
+    status = lindera_tokenizer_new(dictionary, NULL, NULL, NULL, 0, &amp;tokenizer, &amp;error);
+    lindera_dictionary_free(dictionary);
+    if (status != LINDERA_STATUS_OK) {
+        return fail("lindera_tokenizer_new", status, error);
+    }
+
+    status = lindera_tokenizer_tokenize(tokenizer, (const uint8_t *)text, strlen(text), &amp;result,
+                                        &amp;tokens, &amp;error);
+    if (status != LINDERA_STATUS_OK) {
+        lindera_tokenizer_free(tokenizer);
+        return fail("lindera_tokenizer_tokenize", status, error);
+    }
+    for (i = 0; i &lt; tokens.len; i++) {
+        const LinderaToken *token = &amp;tokens.tokens[i];
+
+        printf("%.*s\t", (int)token-&gt;surface.len, (const char *)token-&gt;surface.ptr);
+        for (j = 0; j &lt; token-&gt;details_len; j++) {
+            printf("%s%.*s", j == 0 ? "" : ",", (int)token-&gt;details[j].len,
+                   (const char *)token-&gt;details[j].ptr);
+        }
+        printf("\n");
+    }
+    printf("EOS\n");
+
+    lindera_result_free(result);
+    lindera_tokenizer_free(tokenizer);
+    return 0;
+}
+</code></pre>
+<p><a href="lindera-c/dictionary_management.html#%E8%BE%9E%E6%9B%B8%E3%81%AE%E3%83%93%E3%83%AB%E3%83%89">辞書のビルド</a> のプログラムが書き出した辞書を指定して実行します：</p>
+<pre><code class="language-bash">cc -o load_from_bytes lindera-c/examples/load_from_bytes.c $(pkg-config --cflags --libs lindera)
+LD_LIBRARY_PATH="$PWD/dist/lib" ./load_from_bytes /tmp/lindera-example-dictionary
+</code></pre>
+<p>期待される出力：</p>
+<pre><code class="language-text">東京	名詞,固有名詞,地域,一般,*,*,東京,トウキョウ,トウキョウ
+都	名詞,一般,*,*,*,*,*,*,*
+EOS
+</code></pre>
+<p>ディレクトリがある場合は <a href="lindera-c/./tokenizer_api.html#linderadictionary"><code>lindera_dictionary_load</code></a> を使ってください。大きなファイルをメモリマップするので、使う部分だけが読み込まれます。バイト列から読み込んだ辞書は、全体がメモリに載ります。v7.5.0 の IPADIC の辞書では 47.5 MB です。呼び出しの間は、プログラムの分とライブラリの分の 2 つがメモリにあります。</p>
+<p>ユーザー辞書は 1 つのファイルで、形式ごとに関数があります：</p>
+<div class="table-wrapper"><table><thead><tr><th>関数</th><th>読み込むもの</th><th>行の文脈 ID</th></tr></thead><tbody>
+<tr><td><code>lindera_user_dictionary_load_from_bytes_for</code></td><td>CSV ファイルの中身。<code>dictionary</code> のメタデータでビルドする</td><td>辞書の連接コスト行列と照合する。エラーのメッセージに、行と表層形が入る</td></tr>
+<tr><td><code>lindera_user_dictionary_load_from_bytes</code></td><td>CSV ファイルの中身。<code>metadata</code> でビルドする。<code>metadata</code> は <code>NULL</code> にできない</td><td>ここでは照合しない。トークナイザーが、そのユーザー辞書で作られるときに照合する</td></tr>
+<tr><td><code>lindera_user_dictionary_load_bin_from_bytes</code></td><td><code>lindera_user_dictionary_build</code> か <code>lindera_user_dictionary_build_for</code> が書き出した <code>.bin</code> ファイルの中身</td><td>ここでは照合しない。トークナイザーが、そのユーザー辞書で作られるときに照合する</td></tr>
+</tbody></table>
+</div>
+<p>ライブラリは、これらの中身も、必要な分をコピーします。</p>
+<div class="table-wrapper"><table><thead><tr><th>状態</th><th>どんなとき</th></tr></thead><tbody>
+<tr><td><code>LINDERA_STATUS_INVALID_ARGUMENT</code></td><td><code>out</code>、<code>metadata</code>、<code>dictionary</code> のどれかが <code>NULL</code> か、ファイルの名前が UTF-8 でない</td></tr>
+<tr><td><code>LINDERA_STATUS_DICTIONARY</code></td><td>辞書のファイルが足りない。メッセージに、その名前が入る</td></tr>
+<tr><td><code>LINDERA_STATUS_PARSE</code></td><td>辞書の<a href="lindera-c/../lindera-dictionary/architecture.html#%E8%BE%9E%E6%9B%B8%E3%83%95%E3%82%A9%E3%83%BC%E3%83%9E%E3%83%83%E3%83%88%E3%83%90%E3%83%BC%E3%82%B8%E3%83%A7%E3%83%B3">フォーマットバージョン</a>が、ライブラリの読めるものと違う。または、中身を読めない（ユーザー辞書の CSV でない、など）</td></tr>
+<tr><td><code>LINDERA_STATUS_BUILD</code></td><td>ユーザー辞書の CSV に、同じ表層形の行が 255 行を超えてある</td></tr>
+</tbody></table>
+</div>
+<p>後の 3 つのメッセージは、<code>Failed to load dictionary from bytes:</code> か <code>Failed to load user dictionary from bytes:</code> で始まります。</p>
 <h2 id="linderametadata"><a class="header" href="#linderametadata">LinderaMetadata</a></h2>
 <p>辞書のメタデータです。辞書の <code>metadata.json</code> の内容にあたります。</p>
 <pre><code class="language-c">LinderaMetadata *lindera_metadata_new(void);

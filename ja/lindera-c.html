@@ -234,7 +234,7 @@ if (status != LINDERA_STATUS_OK) {
 }
 </code></pre>
 <h3 id="テキスト"><a class="header" href="#テキスト">テキスト</a></h3>
-<p>テキストは、ポインターと長さ（<code>const uint8_t *ptr, size_t len</code>）の組で、UTF-8 でライブラリに渡します。末尾に NUL は要らず、途中に NUL があってもかまいません。UTF-8 でないバイト列は <code>LINDERA_STATUS_INVALID_ARGUMENT</code> になります。パスもテキストとして渡します。</p>
+<p>テキストは、ポインターと長さ（<code>const uint8_t *ptr, size_t len</code>）の組で、UTF-8 でライブラリに渡します。末尾に NUL は要らず、途中に NUL があってもかまいません。UTF-8 でないバイト列は <code>LINDERA_STATUS_INVALID_ARGUMENT</code> になります。パスもテキストとして渡します。パスの代わりにファイルの中身を受け取る関数（<code>*_from_bytes</code>）では、中身もポインターと長さの組で渡しますが、どんなバイト列でもかまいません。ライブラリは、必要な分をコピーします。</p>
 <p>ライブラリが返すテキストは <code>LinderaStr</code>（ポインターと長さ）です。読み出した元のオブジェクトから借りているもので、そのオブジェクトを解放するまで有効です。末尾に NUL はありません。<code>%.*s</code> で表示するか、コピーして使います。NUL で終わる <code>const char *</code> になるのは、静的なテキスト（バージョンや状態の名前）だけです。</p>
 <h3 id="スレッド"><a class="header" href="#スレッド">スレッド</a></h3>
 <p>どのスレッドも、どのオブジェクトを使っても解放してもかまいません。<code>const</code> のポインターを取る関数は、同じオブジェクトに対して同時に呼べます。それ以外の関数（ビルダーを変更する関数と <code>_free</code> の関数）は、同時に走らないようにプログラムが排他します。</p>

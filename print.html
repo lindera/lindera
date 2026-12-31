@@ -958,14 +958,14 @@ let results = tokenizer.tokenize_nbest_with_lattice(text, &amp;mut lattice, 3, f
 <ul>
 <li><code>lindera dictionary build --user</code> when <code>--system-dict</code> names the system dictionary (<code>DictionaryBuilder::with_system_matrix</code> in the Rust API; see <a href="concepts/../lindera-cli/commands.html#context-id-check">Context ID check</a>)</li>
 <li>a <code>.csv</code> user dictionary that the configuration names (<code>Segmenter::from_config</code>, <code>TokenizerBuilder</code>), that <code>lindera tokenize --user-dict</code> names, or that the <code>TokenizerBuilder</code> of the Python, Node.js, Ruby and PHP bindings is given by path</li>
-<li>the loaders that load a user dictionary for a loaded system dictionary: <code>load_user_dictionary_for</code> in the Rust API, Python and Ruby, <code>load_user_dictionary_from_bytes_for</code> in the Rust API, <code>loadUserDictionaryFor</code> in Node.js, <code>Lindera\Dictionary::loadUserFor</code> in PHP, and <code>loadUserDictionaryFromBytesFor</code> in WebAssembly</li>
+<li>the loaders that load a user dictionary for a loaded system dictionary: <code>load_user_dictionary_for</code> in the Rust API, Python and Ruby, <code>load_user_dictionary_from_bytes_for</code> in the Rust API, <code>loadUserDictionaryFor</code> in Node.js, <code>Lindera\Dictionary::loadUserFor</code> in PHP, <code>loadUserDictionaryFromBytesFor</code> in WebAssembly, and <code>lindera_user_dictionary_load_for</code> and <code>lindera_user_dictionary_load_from_bytes_for</code> in C</li>
 <li>the builders that build a user dictionary for a loaded system dictionary: <code>build_user_dictionary_for</code> in Python and Ruby, <code>buildUserDictionaryFor</code> in Node.js, and <code>Lindera\Dictionary::buildUserFor</code> in PHP</li>
 </ul>
 <p>For example, with a <code>userdic.csv</code> whose first row lies inside IPADIC's matrix and whose second row has the left context ID 60000:</p>
 <pre><code class="language-text">$ echo 東京スカイツリーへ行く | lindera tokenize -d embedded://ipadic -u userdic.csv
 Error: LinderaError { kind: Parse, source: failed to build tokenizer: LinderaError(kind=Content, source=user dictionary line 2 (surface: '東京スカイツリー'): left context id 60000 is out of range for the connection matrix (matrix.def size 1316 1316; left context ids must be below 1316)) }
 </code></pre>
-<p>Otherwise the user dictionary is built without the system dictionary: a <code>.bin</code> that <code>lindera dictionary build --user</code> wrote without <code>--system-dict</code> or that a builder of the bindings wrote with metadata only (<code>build_user_dictionary</code> in Python and Ruby, <code>buildUserDictionary</code> in Node.js, <code>Lindera\Dictionary::buildUser</code> in PHP), or a user dictionary loaded with metadata only (<code>load_user_dictionary</code> in the Rust API, Python and Ruby, <code>load_user_dictionary_from_bytes</code> in the Rust API, <code>loadUserDictionary</code> in Node.js, <code>Lindera\Dictionary::loadUser</code> in PHP, <code>loadUserDictionaryFromBytes</code> in WebAssembly). Its IDs are checked when the two dictionaries are combined: <code>Segmenter::try_new</code>, the configuration path, <code>lindera tokenize --user-dict</code>, and the <code>Tokenizer</code> constructors and builders of the language bindings return an error for the first entry outside the matrix. The error names the entry by its word id, which counts the rows from 0 in the order of their surfaces, and by its detail fields. The <code>.bin</code> built from the <code>userdic.csv</code> above gives:</p>
+<p>Otherwise the user dictionary is built without the system dictionary: a <code>.bin</code> that <code>lindera dictionary build --user</code> wrote without <code>--system-dict</code> or that a builder of the bindings wrote with metadata only (<code>build_user_dictionary</code> in Python and Ruby, <code>buildUserDictionary</code> in Node.js, <code>Lindera\Dictionary::buildUser</code> in PHP), or a user dictionary loaded with metadata only (<code>load_user_dictionary</code> in the Rust API, Python and Ruby, <code>load_user_dictionary_from_bytes</code> in the Rust API, <code>loadUserDictionary</code> in Node.js, <code>Lindera\Dictionary::loadUser</code> in PHP, <code>loadUserDictionaryFromBytes</code> in WebAssembly, <code>lindera_user_dictionary_load</code> and <code>lindera_user_dictionary_load_from_bytes</code> in C). Its IDs are checked when the two dictionaries are combined: <code>Segmenter::try_new</code>, the configuration path, <code>lindera tokenize --user-dict</code>, and the <code>Tokenizer</code> constructors and builders of the language bindings return an error for the first entry outside the matrix. The error names the entry by its word id, which counts the rows from 0 in the order of their surfaces, and by its detail fields. The <code>.bin</code> built from the <code>userdic.csv</code> above gives:</p>
 <pre><code class="language-text">$ echo 東京スカイツリーへ行く | lindera tokenize -d embedded://ipadic -u user_dict/userdic.bin
 Error: LinderaError { kind: Parse, source: failed to build tokenizer: LinderaError(kind=Content, source=user dictionary entry 1 (名詞,固有名詞,一般,*,*,*,東京スカイツリー,トウキョウスカイツリー,トウキョウスカイツリー): left context id 60000 is out of range for the connection matrix (matrix.def size 1316 1316; left context ids must be below 1316)) }
 </code></pre>
@@ -6599,7 +6599,7 @@ if (status != LINDERA_STATUS_OK) {
 }
 </code></pre>
 <h3 id="text"><a class="header" href="#text">Text</a></h3>
-<p>Text goes into the library as a pointer and a length (<code>const uint8_t *ptr, size_t len</code>), in UTF-8. It needs no NUL at its end, and may have one inside. Bytes that are not UTF-8 are <code>LINDERA_STATUS_INVALID_ARGUMENT</code>. A path is text too.</p>
+<p>Text goes into the library as a pointer and a length (<code>const uint8_t *ptr, size_t len</code>), in UTF-8. It needs no NUL at its end, and may have one inside. Bytes that are not UTF-8 are <code>LINDERA_STATUS_INVALID_ARGUMENT</code>. A path is text too. The content of a file, for a function that takes it in place of a path (<code>*_from_bytes</code>), is a pointer and a length as well, but of any bytes; the library copies what it keeps of it.</p>
 <p>Text comes out as a <code>LinderaStr</code>, a pointer and a length. It borrows from the object it was read from, and is valid until that object is freed. It does not end with a NUL: print it with <code>%.*s</code>, or copy it. Only static text (a version, the name of a status) is a <code>const char *</code> that ends with a NUL.</p>
 <h3 id="threads"><a class="header" href="#threads">Threads</a></h3>
 <p>Any thread may use or free any object. Functions that take a <code>const</code> pointer may run at the same time on the same object; the others (the functions that change a builder, and the <code>_free</code> functions) need the program to keep them apart.</p>
@@ -6918,7 +6918,7 @@ void lindera_dictionary_free(LinderaDictionary *dictionary);
 LinderaStr lindera_dictionary_metadata_name(const LinderaDictionary *dictionary);
 LinderaStr lindera_dictionary_metadata_encoding(const LinderaDictionary *dictionary);
 </code></pre>
-<p><code>lindera_dictionary_load</code> loads the dictionary at <code>uri</code>: the path of a directory that holds a built dictionary, or <code>embedded://&lt;name&gt;</code> (for example <code>embedded://ipadic</code>) for a dictionary the library was built with. It fails with <code>LINDERA_STATUS_IO</code> when the path does not exist, and with <code>LINDERA_STATUS_DICTIONARY</code> when the library was not built with the embedded dictionary.</p>
+<p><code>lindera_dictionary_load</code> loads the dictionary at <code>uri</code>: the path of a directory that holds a built dictionary, or <code>embedded://&lt;name&gt;</code> (for example <code>embedded://ipadic</code>) for a dictionary the library was built with. It fails with <code>LINDERA_STATUS_IO</code> when the path does not exist, and with <code>LINDERA_STATUS_DICTIONARY</code> when the library was not built with the embedded dictionary. A program that has the files of a dictionary in memory loads them with <code>lindera_dictionary_load_from_bytes</code> (see <a href="lindera-c/./dictionary_management.html#dictionaries-in-memory">Dictionaries in memory</a>).</p>
 <p><code>lindera_dictionary_metadata_name</code> and <code>lindera_dictionary_metadata_encoding</code> return the name (<code>"ipadic"</code>) and the character encoding (<code>"UTF-8"</code>) the metadata of the dictionary records. The strings are valid until the dictionary is freed.</p>
 <p>A dictionary that is loaded makes a tokenizer with <a href="lindera-c/tokenizer_api.html#a-tokenizer-from-a-dictionary"><code>lindera_tokenizer_new</code></a> or, through a <a href="lindera-c/tokenizer_api.html#settings">builder</a>, one with filters, and a user dictionary is loaded for it. The whole metadata of a dictionary (<code>lindera_dictionary_metadata</code>), with its schema, and building a dictionary are in <a href="lindera-c/./dictionary_management.html">Dictionary Management</a>.</p>
 <h2 id="linderauserdictionary"><a class="header" href="#linderauserdictionary">LinderaUserDictionary</a></h2>
@@ -6934,7 +6934,7 @@ void lindera_user_dictionary_free(LinderaUserDictionary *user_dictionary);
 <pre><code class="language-csv">東京スカイツリー,カスタム名詞,トウキョウスカイツリー
 </code></pre>
 <p>With it, <code>東京スカイツリー</code> is one token, whose first detail is <code>カスタム名詞</code>.</p>
-<p>Building a user dictionary into a <code>.bin</code> file, and loading one with a metadata in place of a dictionary (<code>lindera_user_dictionary_load</code>), are in <a href="lindera-c/./dictionary_management.html#building-a-user-dictionary">Dictionary Management</a>.</p>
+<p>Building a user dictionary into a <code>.bin</code> file, and loading one with a metadata in place of a dictionary (<code>lindera_user_dictionary_load</code>), are in <a href="lindera-c/./dictionary_management.html#building-a-user-dictionary">Dictionary Management</a>. So are the functions that load one <a href="lindera-c/./dictionary_management.html#dictionaries-in-memory">from memory</a>.</p>
 <h2 id="linderapenalty-and-linderamode"><a class="header" href="#linderapenalty-and-linderamode">LinderaPenalty and LinderaMode</a></h2>
 <p>A tokenizer runs in the normal mode, or in the decompose mode, which prefers the shorter words a long word is made of. The decompose mode has a penalty: a word of more characters than a threshold costs the penalty for each character over it, and words of kanji alone have a threshold and a penalty of their own.</p>
 <pre><code class="language-c">LinderaPenalty *lindera_penalty_new(void);
@@ -7302,7 +7302,7 @@ LinderaStatus lindera_token_filter_apply_utf16(const LinderaTokenFilter *filter,
 <tr><td><code>LinderaNbest</code>, <code>LinderaTokensBatch</code>, <code>LinderaSurfacesBatch</code>, <code>LinderaNbestBatch</code></td><td>16</td></tr>
 </tbody></table>
 </div><div style="break-before: page; page-break-before: always;"></div><h1 id="dictionary-management"><a class="header" href="#dictionary-management">Dictionary Management</a></h1>
-<p>The functions and the types of <code>lindera.h</code> for the dictionaries themselves: building a dictionary and a user dictionary, the metadata of a dictionary, and its schema. Loading a dictionary for a tokenizer is in <a href="lindera-c/./tokenizer_api.html#linderadictionary">Tokenizer API</a>. The rules the functions share (who frees an object, how an error is returned, how text is passed) are in <a href="lindera-c/../lindera-c.html#the-rules-of-the-api">Lindera C</a>.</p>
+<p>The functions and the types of <code>lindera.h</code> for the dictionaries themselves: building a dictionary and a user dictionary, loading them from memory, the metadata of a dictionary, and its schema. Loading a dictionary from its path is in <a href="lindera-c/./tokenizer_api.html#linderadictionary">Tokenizer API</a>. The rules the functions share (who frees an object, how an error is returned, how text is passed) are in <a href="lindera-c/../lindera-c.html#the-rules-of-the-api">Lindera C</a>.</p>
 <p>In the prototypes below, text is a pair of arguments, <code>const uint8_t *ptr, size_t len</code>: <code>len</code> bytes of UTF-8, with no NUL needed at the end. A path is text.</p>
 <h2 id="building-a-dictionary"><a class="header" href="#building-a-dictionary">Building a dictionary</a></h2>
 <pre><code class="language-c">LinderaStatus lindera_dictionary_build(const uint8_t *input_dir, size_t input_dir_len,
@@ -7466,6 +7466,194 @@ if (lindera_user_dictionary_build_for(csv, csv_len, bin, bin_len, dictionary, &a
     lindera_user_dictionary_load_for(bin, bin_len, dictionary, &amp;user_dictionary, &amp;error);
 }
 </code></pre>
+<h2 id="dictionaries-in-memory-1"><a class="header" href="#dictionaries-in-memory-1">Dictionaries in memory</a></h2>
+<pre><code class="language-c">typedef struct LinderaFile {
+    LinderaStr name;
+    const uint8_t *content;
+    size_t content_len;
+} LinderaFile;
+
+LinderaStatus lindera_dictionary_load_from_bytes(const LinderaFile *files, size_t files_len,
+                                                 LinderaDictionary **out, LinderaError **error);
+LinderaStatus lindera_user_dictionary_load_from_bytes(const uint8_t *csv, size_t csv_len,
+                                                      const LinderaMetadata *metadata,
+                                                      LinderaUserDictionary **out,
+                                                      LinderaError **error);
+LinderaStatus lindera_user_dictionary_load_from_bytes_for(const uint8_t *csv, size_t csv_len,
+                                                          const LinderaDictionary *dictionary,
+                                                          LinderaUserDictionary **out,
+                                                          LinderaError **error);
+LinderaStatus lindera_user_dictionary_load_bin_from_bytes(const uint8_t *bytes, size_t bytes_len,
+                                                          LinderaUserDictionary **out,
+                                                          LinderaError **error);
+</code></pre>
+<p>A program can have the files of a dictionary but no directory with them: in its own binary, in an archive, or in an object storage. <code>lindera_dictionary_load_from_bytes</code> takes the contents of the files by their names, as an array of <code>LinderaFile</code>.</p>
+<div class="table-wrapper"><table><thead><tr><th>Field</th><th>What it is</th></tr></thead><tbody>
+<tr><td><code>name</code></td><td>The name of the file in the directory of a built dictionary, without the directory: <code>metadata.json</code>, <code>char_def.bin</code>, <code>matrix.mtx</code>, <code>dict.trie</code>, <code>dict.valsidx</code>, <code>dict.vals</code>, <code>dict.wordsidx</code>, <code>dict.words</code> or <code>unk.bin</code>. It is text, in UTF-8</td></tr>
+<tr><td><code>content</code>, <code>content_len</code></td><td>The content of the file: any bytes, not only UTF-8</td></tr>
+</tbody></table>
+</div>
+<p>The nine files can be in any order. Other files, such as <code>NOTICE.txt</code>, are ignored, so all the files of the directory can be given.</p>
+<p>The library copies the contents, so the program can free them as soon as the call returns. The program below is <code>lindera-c/examples/load_from_bytes.c</code>. It reads the files of a dictionary into memory, loads the dictionary from them, frees them, and tokenizes a text:</p>
+<pre><code class="language-c">/* Loads a dictionary from the contents of its files, and tokenizes a text
+ * with it.
+ *
+ *     load_from_bytes &lt;dictionary directory&gt; [&lt;text&gt;]
+ *
+ * The program reads the files of &lt;dictionary directory&gt;, a built dictionary,
+ * into memory. A program that has them somewhere else, such as in its own
+ * binary or in an archive, fills the same array. &lt;text&gt; is UTF-8.
+ */
+
+#include &lt;stdio.h&gt;
+#include &lt;stdlib.h&gt;
+#include &lt;string.h&gt;
+
+#include "lindera.h"
+
+#define FILES_LEN 9
+
+/* The files a dictionary is loaded from. */
+static const char *const NAMES[FILES_LEN] = {
+    "metadata.json", "char_def.bin",  "matrix.mtx", "dict.trie", "dict.valsidx",
+    "dict.vals",     "dict.wordsidx", "dict.words", "unk.bin",
+};
+
+/* Prints what failed with the message of the error, frees the error, and
+ * returns the exit code of a failure. */
+static int fail(const char *what, LinderaStatus status, LinderaError *error) {
+    LinderaStr message = lindera_error_message(error);
+
+    fprintf(stderr, "%s: %s: %.*s\n", what, lindera_status_name(status), (int)message.len,
+            (const char *)message.ptr);
+    lindera_error_free(error);
+    return 1;
+}
+
+/* Reads a file into a buffer the caller frees; NULL when it cannot. */
+static uint8_t *read_file(const char *directory, const char *name, size_t *len) {
+    char path[4096];
+    FILE *file = NULL;
+    uint8_t *content = NULL;
+    long size = 0;
+
+    if (snprintf(path, sizeof(path), "%s/%s", directory, name) &gt;= (int)sizeof(path)) {
+        return NULL;
+    }
+    file = fopen(path, "rb");
+    if (file == NULL) {
+        return NULL;
+    }
+    if (fseek(file, 0, SEEK_END) == 0 &amp;&amp; (size = ftell(file)) &gt; 0 &amp;&amp; fseek(file, 0, SEEK_SET) == 0) {
+        content = malloc((size_t)size);
+    }
+    if (content != NULL &amp;&amp; fread(content, 1, (size_t)size, file) != (size_t)size) {
+        free(content);
+        content = NULL;
+    }
+    fclose(file);
+    *len = (size_t)size;
+    return content;
+}
+
+int main(int argc, char **argv) {
+    const char *text = argc &gt; 2 ? argv[2] : "東京都";
+    uint8_t *contents[FILES_LEN] = {NULL};
+    LinderaFile files[FILES_LEN];
+    LinderaDictionary *dictionary = NULL;
+    LinderaTokenizer *tokenizer = NULL;
+    LinderaResult *result = NULL;
+    LinderaTokens tokens;
+    LinderaError *error = NULL;
+    LinderaStatus status;
+    size_t i;
+    size_t j;
+
+    if (argc &lt; 2) {
+        fprintf(stderr, "usage: load_from_bytes &lt;dictionary directory&gt; [&lt;text&gt;]\n");
+        return 2;
+    }
+
+    /* Each file is its name, without the directory, and its content. */
+    for (i = 0; i &lt; FILES_LEN; i++) {
+        size_t len = 0;
+
+        contents[i] = read_file(argv[1], NAMES[i], &amp;len);
+        if (contents[i] == NULL) {
+            fprintf(stderr, "cannot read %s of %s\n", NAMES[i], argv[1]);
+            return 1;
+        }
+        files[i].name.ptr = (const uint8_t *)NAMES[i];
+        files[i].name.len = strlen(NAMES[i]);
+        files[i].content = contents[i];
+        files[i].content_len = len;
+    }
+
+    status = lindera_dictionary_load_from_bytes(files, FILES_LEN, &amp;dictionary, &amp;error);
+    /* The library has a copy of the contents. */
+    for (i = 0; i &lt; FILES_LEN; i++) {
+        free(contents[i]);
+    }
+    if (status != LINDERA_STATUS_OK) {
+        return fail("lindera_dictionary_load_from_bytes", status, error);
+    }
+
+    /* The dictionary is one like any other. */
+    status = lindera_tokenizer_new(dictionary, NULL, NULL, NULL, 0, &amp;tokenizer, &amp;error);
+    lindera_dictionary_free(dictionary);
+    if (status != LINDERA_STATUS_OK) {
+        return fail("lindera_tokenizer_new", status, error);
+    }
+
+    status = lindera_tokenizer_tokenize(tokenizer, (const uint8_t *)text, strlen(text), &amp;result,
+                                        &amp;tokens, &amp;error);
+    if (status != LINDERA_STATUS_OK) {
+        lindera_tokenizer_free(tokenizer);
+        return fail("lindera_tokenizer_tokenize", status, error);
+    }
+    for (i = 0; i &lt; tokens.len; i++) {
+        const LinderaToken *token = &amp;tokens.tokens[i];
+
+        printf("%.*s\t", (int)token-&gt;surface.len, (const char *)token-&gt;surface.ptr);
+        for (j = 0; j &lt; token-&gt;details_len; j++) {
+            printf("%s%.*s", j == 0 ? "" : ",", (int)token-&gt;details[j].len,
+                   (const char *)token-&gt;details[j].ptr);
+        }
+        printf("\n");
+    }
+    printf("EOS\n");
+
+    lindera_result_free(result);
+    lindera_tokenizer_free(tokenizer);
+    return 0;
+}
+</code></pre>
+<p>Run with the dictionary that the program of <a href="lindera-c/dictionary_management.html#building-a-dictionary">Building a dictionary</a> wrote:</p>
+<pre><code class="language-bash">cc -o load_from_bytes lindera-c/examples/load_from_bytes.c $(pkg-config --cflags --libs lindera)
+LD_LIBRARY_PATH="$PWD/dist/lib" ./load_from_bytes /tmp/lindera-example-dictionary
+</code></pre>
+<p>Expected output:</p>
+<pre><code class="language-text">東京	名詞,固有名詞,地域,一般,*,*,東京,トウキョウ,トウキョウ
+都	名詞,一般,*,*,*,*,*,*,*
+EOS
+</code></pre>
+<p>Where there is a directory, prefer <a href="lindera-c/./tokenizer_api.html#linderadictionary"><code>lindera_dictionary_load</code></a>. It maps the large files into memory, so that only the parts that are used are read. A dictionary loaded from bytes stays in memory as a whole: 47.5 MB for the IPADIC dictionary of v7.5.0. During the call there are two copies, that of the program and that of the library.</p>
+<p>A user dictionary is one file, and has a function for each form of it:</p>
+<div class="table-wrapper"><table><thead><tr><th>Function</th><th>Loads</th><th>The context IDs of a row</th></tr></thead><tbody>
+<tr><td><code>lindera_user_dictionary_load_from_bytes_for</code></td><td>The content of a CSV file, built with the metadata of <code>dictionary</code></td><td>Checked against the connection matrix of the dictionary. The message of the error names the line and the surface</td></tr>
+<tr><td><code>lindera_user_dictionary_load_from_bytes</code></td><td>The content of a CSV file, built with <code>metadata</code>, which cannot be <code>NULL</code></td><td>Not checked here, but when a tokenizer is made with the user dictionary</td></tr>
+<tr><td><code>lindera_user_dictionary_load_bin_from_bytes</code></td><td>The content of a <code>.bin</code> file that <code>lindera_user_dictionary_build</code> or <code>lindera_user_dictionary_build_for</code> wrote</td><td>Not checked here, but when a tokenizer is made with the user dictionary</td></tr>
+</tbody></table>
+</div>
+<p>The library copies what it keeps of these contents too.</p>
+<div class="table-wrapper"><table><thead><tr><th>Status</th><th>When</th></tr></thead><tbody>
+<tr><td><code>LINDERA_STATUS_INVALID_ARGUMENT</code></td><td><code>out</code>, <code>metadata</code> or <code>dictionary</code> is <code>NULL</code>, or the name of a file is not UTF-8</td></tr>
+<tr><td><code>LINDERA_STATUS_DICTIONARY</code></td><td>A file of the dictionary is missing. The message names it</td></tr>
+<tr><td><code>LINDERA_STATUS_PARSE</code></td><td>The dictionary has another <a href="lindera-c/../lindera-dictionary/architecture.html#dictionary-format-version">format version</a> than the library reads, or a content cannot be read: a CSV that is not one of a user dictionary, for example</td></tr>
+<tr><td><code>LINDERA_STATUS_BUILD</code></td><td>More than 255 rows of the CSV of a user dictionary have the same surface</td></tr>
+</tbody></table>
+</div>
+<p>The message of the last three starts with <code>Failed to load dictionary from bytes:</code> or <code>Failed to load user dictionary from bytes:</code>.</p>
 <h2 id="linderametadata"><a class="header" href="#linderametadata">LinderaMetadata</a></h2>
 <p>The metadata of a dictionary: what its <code>metadata.json</code> holds.</p>
 <pre><code class="language-c">LinderaMetadata *lindera_metadata_new(void);

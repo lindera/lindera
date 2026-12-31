@@ -234,7 +234,7 @@ if (status != LINDERA_STATUS_OK) {
 }
 </code></pre>
 <h3 id="text"><a class="header" href="#text">Text</a></h3>
-<p>Text goes into the library as a pointer and a length (<code>const uint8_t *ptr, size_t len</code>), in UTF-8. It needs no NUL at its end, and may have one inside. Bytes that are not UTF-8 are <code>LINDERA_STATUS_INVALID_ARGUMENT</code>. A path is text too.</p>
+<p>Text goes into the library as a pointer and a length (<code>const uint8_t *ptr, size_t len</code>), in UTF-8. It needs no NUL at its end, and may have one inside. Bytes that are not UTF-8 are <code>LINDERA_STATUS_INVALID_ARGUMENT</code>. A path is text too. The content of a file, for a function that takes it in place of a path (<code>*_from_bytes</code>), is a pointer and a length as well, but of any bytes; the library copies what it keeps of it.</p>
 <p>Text comes out as a <code>LinderaStr</code>, a pointer and a length. It borrows from the object it was read from, and is valid until that object is freed. It does not end with a NUL: print it with <code>%.*s</code>, or copy it. Only static text (a version, the name of a status) is a <code>const char *</code> that ends with a NUL.</p>
 <h3 id="threads"><a class="header" href="#threads">Threads</a></h3>
 <p>Any thread may use or free any object. Functions that take a <code>const</code> pointer may run at the same time on the same object; the others (the functions that change a builder, and the <code>_free</code> functions) need the program to keep them apart.</p>
