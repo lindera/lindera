@@ -13,6 +13,7 @@ import java.util.stream.IntStream;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.condition.EnabledOnOs;
 import org.junit.jupiter.api.condition.OS;
+import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.api.parallel.Isolated;
 
 /**
@@ -134,6 +135,44 @@ class LeakTest {
       assertTrue(
           grown < 64 * MEBIBYTE,
           "the memory grew by " + grown / MEBIBYTE + " MiB over 1000 pairs of filters");
+    }
+  }
+
+  /** A dictionary from bytes has all its files in memory: the small one takes about half a MiB. */
+  @Test
+  void theDictionariesFromBytesAreFreed(@TempDir Path directory) throws Exception {
+    Map<String, byte[]> files =
+        TestSupport.files(TestSupport.buildSmallDictionary(directory.resolve("dictionary")));
+    long grown = growth(600, () -> Dictionary.loadFromBytes(files).close());
+    assertTrue(
+        grown < 128 * MEBIBYTE,
+        "the memory grew by " + grown / MEBIBYTE + " MiB over 600 dictionaries");
+  }
+
+  /**
+   * Each user dictionary takes about 70 KiB: those of one method alone grow the memory by some 20
+   * MiB when they are not freed.
+   */
+  @Test
+  void theUserDictionariesFromBytesAreFreed(@TempDir Path directory) throws Exception {
+    Path file = TestSupport.repositoryFile("resources", "user_dict", "ipadic_simple_userdic.csv");
+    try (Dictionary dictionary = Dictionary.load("embedded://ipadic");
+        Metadata metadata = dictionary.metadata()) {
+      Path built = directory.resolve("userdic.bin");
+      DictionaryBuilder.buildUserDictionaryFor(file, built, dictionary);
+      byte[] csv = Files.readAllBytes(file);
+      byte[] bin = Files.readAllBytes(built);
+      long grown =
+          growth(
+              300,
+              () -> {
+                UserDictionary.loadFromBytesFor(csv, dictionary).close();
+                UserDictionary.loadFromBytes(csv, metadata).close();
+                UserDictionary.loadBinFromBytes(bin).close();
+              });
+      assertTrue(
+          grown < 10 * MEBIBYTE,
+          "the memory grew by " + grown / MEBIBYTE + " MiB over 300 rounds of user dictionaries");
     }
   }
 

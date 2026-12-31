@@ -1,6 +1,6 @@
 # Dictionary Management
 
-The classes of the package `dev.lindera` for the dictionaries themselves: building a dictionary and a user dictionary, the metadata of a dictionary, and its schema. Loading a dictionary for a tokenizer is in [Tokenizer API](./tokenizer_api.md#dictionary). What the classes share (lifetimes, errors and threads) is in [Lindera Java](../lindera-java.md#how-the-binding-works).
+The classes of the package `dev.lindera` for the dictionaries themselves: building a dictionary and a user dictionary, loading them from memory, the metadata of a dictionary, and its schema. Loading a dictionary for a tokenizer is in [Tokenizer API](./tokenizer_api.md#dictionary). What the classes share (lifetimes, errors and threads) is in [Lindera Java](../lindera-java.md#how-the-binding-works).
 
 ## Building a dictionary
 
@@ -64,6 +64,146 @@ try (UserDictionary user = UserDictionary.loadFor(bin.toString(), dictionary)) {
   // ...
 }
 ```
+
+## Dictionaries in memory
+
+| Member | What it does |
+| --- | --- |
+| `Dictionary.loadFromBytes(Map<String, byte[]> files)` | Loads a dictionary from the contents of its files |
+| `UserDictionary.loadFromBytesFor(byte[] csv, Dictionary dictionary)` | Loads a user dictionary for a dictionary from the content of a CSV file |
+| `UserDictionary.loadFromBytes(byte[] csv, Metadata metadata)` | The same, with a metadata |
+| `UserDictionary.loadBinFromBytes(byte[] bin)` | Loads a user dictionary from the content of a `.bin` file |
+
+A program can have the files of a dictionary but no directory with them: in the resources of its jar, in an archive, or in an object storage. `Dictionary.loadFromBytes` takes the content of each file by its name in the directory of a built dictionary: `metadata.json`, `char_def.bin`, `matrix.mtx`, `dict.trie`, `dict.valsidx`, `dict.vals`, `dict.wordsidx`, `dict.words` and `unk.bin`. Other files, such as `NOTICE.txt`, are ignored, so all the files of the directory can be given.
+
+The program below is `lindera-java/examples/embed/Embed.java`. It reads the files from its resources, loads the dictionary, and tokenizes a text:
+
+```java
+// Tokenizes a text with a dictionary that is in the resources of the program,
+// and prints each token with its details, one per line.
+//
+//     java --enable-native-access=ALL-UNNAMED Embed [<text>]
+//
+// The files of a built dictionary are in the directory lindera-ipadic of the
+// resources (src/main/resources/lindera-ipadic in a project), and so in the
+// jar of the program, which then needs no directory for the dictionary.
+
+import dev.lindera.Dictionary;
+import dev.lindera.LinderaException;
+import dev.lindera.Token;
+import dev.lindera.Tokenizer;
+import java.io.IOException;
+import java.io.InputStream;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+
+public final class Embed {
+  // The files a dictionary is loaded from. A program cannot list its
+  // resources, so it has their names.
+  private static final List<String> FILES =
+      List.of(
+          "metadata.json",
+          "char_def.bin",
+          "matrix.mtx",
+          "dict.trie",
+          "dict.valsidx",
+          "dict.vals",
+          "dict.wordsidx",
+          "dict.words",
+          "unk.bin");
+
+  public static void main(String[] args) throws IOException {
+    String text = args.length > 0 ? args[0] : "関西国際空港限定トートバッグ";
+
+    // The dictionary is one like any other.
+    try (Dictionary dictionary = Dictionary.loadFromBytes(resources("/lindera-ipadic"));
+        Tokenizer tokenizer = Tokenizer.create(dictionary)) {
+      for (Token token : tokenizer.tokenize(text)) {
+        System.out.println(token.surface() + "\t" + String.join(",", token.details()));
+      }
+      System.out.println("EOS");
+    } catch (LinderaException e) {
+      System.err.println(e.kind() + ": " + e.getMessage());
+      System.exit(1);
+    }
+  }
+
+  // The content of each file of a dictionary by its name, from a directory of
+  // the resources. A file that is not there is left out: loadFromBytes names
+  // it.
+  private static Map<String, byte[]> resources(String directory) throws IOException {
+    Map<String, byte[]> files = new HashMap<>();
+    for (String name : FILES) {
+      try (InputStream content = Embed.class.getResourceAsStream(directory + "/" + name)) {
+        if (content != null) {
+          files.put(name, content.readAllBytes());
+        }
+      }
+    }
+    return files;
+  }
+}
+```
+
+Put it in `src/main/java` of a Maven project that has the jar (see [Installation](./installation.md)), and the directory of a dictionary in `src/main/resources`. Then run it with the native access enabled:
+
+```bash
+cd embed
+mkdir -p src/main/resources
+cp -r /path/to/lindera-ipadic src/main/resources/
+mvn -q package dependency:copy-dependencies
+java --enable-native-access=ALL-UNNAMED -cp "target/classes:target/dependency/*" Embed
+```
+
+Expected output:
+
+```text
+関西国際空港	名詞,固有名詞,組織,*,*,*,関西国際空港,カンサイコクサイクウコウ,カンサイコクサイクーコー
+限定	名詞,サ変接続,*,*,*,*,限定,ゲンテイ,ゲンテイ
+トートバッグ	名詞,一般,*,*,*,*,*,*,*
+EOS
+```
+
+The jar of the project has the dictionary too, so the program needs no other file for it when it runs.
+
+Maven copies a resource again only when the file is newer than the copy. The files that `unzip` extracts have the dates of the archive, which can be older. After replacing the files of a dictionary, build the whole project again:
+
+```bash
+mvn -q clean package dependency:copy-dependencies
+```
+
+The library copies the contents, so the program can change the arrays, or let go of them, as soon as the method returns.
+
+Where there is a directory, prefer [`Dictionary.load`](./tokenizer_api.md#dictionary). It maps the large files into memory, so that only the parts that are used are read. A dictionary loaded from bytes stays in memory as a whole, outside the Java heap: 47.5 MB for the IPADIC dictionary of v7.5.0. During the call the contents the program gives are in the Java heap as well: the program above runs with that dictionary with `-Xmx96m`, and ends with an `OutOfMemoryError` with `-Xmx80m`. Measured on Linux (x86_64) with Java 25, it takes about 237 MB at its peak, and that of the [Quick Start](./quickstart.md), which loads the dictionary from its directory, about 98 MB.
+
+A user dictionary is one file, and has a method for each form of it:
+
+| Method | Loads | The context IDs of a row |
+| --- | --- | --- |
+| `UserDictionary.loadFromBytesFor` | The content of a CSV file, built with the metadata of `dictionary` | Checked against the connection matrix of the dictionary. The message of the exception names the line and the surface |
+| `UserDictionary.loadFromBytes` | The content of a CSV file, built with `metadata` | Not checked here, but when a tokenizer is made with the user dictionary |
+| `UserDictionary.loadBinFromBytes` | The content of a `.bin` file that `buildUserDictionaryFor` or `buildUserDictionary` wrote | Not checked here, but when a tokenizer is made with the user dictionary |
+
+```java
+byte[] csv = "東京スカイツリー,カスタム名詞,トウキョウスカイツリー\n".getBytes(StandardCharsets.UTF_8);
+try (UserDictionary user = UserDictionary.loadFromBytesFor(csv, dictionary)) {
+  // ...
+}
+```
+
+The library copies what it keeps of these contents too.
+
+| Exception | When |
+| --- | --- |
+| `NullPointerException` | An argument is null, or the name or the content of a file. For a content, the message names the file |
+| `IllegalArgumentException` | The name of a file has a lone surrogate, which has no UTF-8 |
+| `IllegalStateException` | `dictionary` or `metadata` is closed |
+| `LinderaException` of the kind `DICTIONARY` | A file of the dictionary is missing. The message names it |
+| `LinderaException` of the kind `PARSE` | The dictionary has another [format version](../lindera-dictionary/architecture.md#dictionary-format-version) than the library reads, or a content cannot be read: a CSV that is not one of a user dictionary, for example |
+| `LinderaException` of the kind `BUILD` | More than 255 rows of the CSV of a user dictionary have the same surface |
+
+The message of a `LinderaException` of these starts with `Failed to load dictionary from bytes:` or `Failed to load user dictionary from bytes:`.
 
 ## Metadata
 

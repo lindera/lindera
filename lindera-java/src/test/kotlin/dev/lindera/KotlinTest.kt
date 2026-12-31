@@ -1,9 +1,12 @@
 package dev.lindera
 
+import java.nio.file.Path
+import kotlin.io.path.inputStream
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertTrue
+import org.junit.jupiter.api.io.TempDir
 
 /** The library as a Kotlin program uses it. */
 class KotlinTest {
@@ -46,6 +49,23 @@ class KotlinTest {
             )
         TokenizerBuilder.fromConfig(config).use { builder ->
             builder.build().use { tokenizer -> assertEquals("A", tokenizer.tokenize("a")[0].surface()) }
+        }
+    }
+
+    @Test
+    fun aDictionaryFromTheContentsOfItsFiles(@TempDir directory: Path) {
+        // A map and arrays of Kotlin are passed as they are, from any stream (the assets of an app).
+        val built = TestSupport.buildSmallDictionary(directory.resolve("dictionary"))
+        val names = built.toFile().list()!!.toList()
+        val files: Map<String, ByteArray> =
+            names.associateWith { name -> built.resolve(name).inputStream().use { it.readBytes() } }
+        Dictionary.loadFromBytes(files).use { dictionary ->
+            UserDictionary.loadFromBytesFor("東京都,名詞,トウキョウト\n".encodeToByteArray(), dictionary).use { user ->
+                val options = TokenizerOptions.builder().userDictionary(user).build()
+                Tokenizer.create(dictionary, options).use { tokenizer ->
+                    assertEquals(listOf("東京都"), tokenizer.tokenize("東京都").map { it.surface() })
+                }
+            }
         }
     }
 
