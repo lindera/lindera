@@ -958,14 +958,14 @@ let results = tokenizer.tokenize_nbest_with_lattice(text, &amp;mut lattice, 3, f
 <ul>
 <li><code>lindera dictionary build --user</code> when <code>--system-dict</code> names the system dictionary (<code>DictionaryBuilder::with_system_matrix</code> in the Rust API; see <a href="concepts/../lindera-cli/commands.html#context-id-check">Context ID check</a>)</li>
 <li>a <code>.csv</code> user dictionary that the configuration names (<code>Segmenter::from_config</code>, <code>TokenizerBuilder</code>), that <code>lindera tokenize --user-dict</code> names, or that the <code>TokenizerBuilder</code> of the Python, Node.js, Ruby and PHP bindings is given by path</li>
-<li>the loaders that load a user dictionary for a loaded system dictionary: <code>load_user_dictionary_for</code> in the Rust API, Python and Ruby, <code>loadUserDictionaryFor</code> in Node.js, <code>Lindera\Dictionary::loadUserFor</code> in PHP, and <code>loadUserDictionaryFromBytesFor</code> in WebAssembly</li>
+<li>the loaders that load a user dictionary for a loaded system dictionary: <code>load_user_dictionary_for</code> in the Rust API, Python and Ruby, <code>load_user_dictionary_from_bytes_for</code> in the Rust API, <code>loadUserDictionaryFor</code> in Node.js, <code>Lindera\Dictionary::loadUserFor</code> in PHP, and <code>loadUserDictionaryFromBytesFor</code> in WebAssembly</li>
 <li>the builders that build a user dictionary for a loaded system dictionary: <code>build_user_dictionary_for</code> in Python and Ruby, <code>buildUserDictionaryFor</code> in Node.js, and <code>Lindera\Dictionary::buildUserFor</code> in PHP</li>
 </ul>
 <p>For example, with a <code>userdic.csv</code> whose first row lies inside IPADIC's matrix and whose second row has the left context ID 60000:</p>
 <pre><code class="language-text">$ echo 東京スカイツリーへ行く | lindera tokenize -d embedded://ipadic -u userdic.csv
 Error: LinderaError { kind: Parse, source: failed to build tokenizer: LinderaError(kind=Content, source=user dictionary line 2 (surface: '東京スカイツリー'): left context id 60000 is out of range for the connection matrix (matrix.def size 1316 1316; left context ids must be below 1316)) }
 </code></pre>
-<p>Otherwise the user dictionary is built without the system dictionary: a <code>.bin</code> that <code>lindera dictionary build --user</code> wrote without <code>--system-dict</code> or that a builder of the bindings wrote with metadata only (<code>build_user_dictionary</code> in Python and Ruby, <code>buildUserDictionary</code> in Node.js, <code>Lindera\Dictionary::buildUser</code> in PHP), or a user dictionary loaded with metadata only (<code>load_user_dictionary</code> in the Rust API, Python and Ruby, <code>loadUserDictionary</code> in Node.js, <code>Lindera\Dictionary::loadUser</code> in PHP, <code>loadUserDictionaryFromBytes</code> in WebAssembly). Its IDs are checked when the two dictionaries are combined: <code>Segmenter::try_new</code>, the configuration path, <code>lindera tokenize --user-dict</code>, and the <code>Tokenizer</code> constructors and builders of the language bindings return an error for the first entry outside the matrix. The error names the entry by its word id, which counts the rows from 0 in the order of their surfaces, and by its detail fields. The <code>.bin</code> built from the <code>userdic.csv</code> above gives:</p>
+<p>Otherwise the user dictionary is built without the system dictionary: a <code>.bin</code> that <code>lindera dictionary build --user</code> wrote without <code>--system-dict</code> or that a builder of the bindings wrote with metadata only (<code>build_user_dictionary</code> in Python and Ruby, <code>buildUserDictionary</code> in Node.js, <code>Lindera\Dictionary::buildUser</code> in PHP), or a user dictionary loaded with metadata only (<code>load_user_dictionary</code> in the Rust API, Python and Ruby, <code>load_user_dictionary_from_bytes</code> in the Rust API, <code>loadUserDictionary</code> in Node.js, <code>Lindera\Dictionary::loadUser</code> in PHP, <code>loadUserDictionaryFromBytes</code> in WebAssembly). Its IDs are checked when the two dictionaries are combined: <code>Segmenter::try_new</code>, the configuration path, <code>lindera tokenize --user-dict</code>, and the <code>Tokenizer</code> constructors and builders of the language bindings return an error for the first entry outside the matrix. The error names the entry by its word id, which counts the rows from 0 in the order of their surfaces, and by its detail fields. The <code>.bin</code> built from the <code>userdic.csv</code> above gives:</p>
 <pre><code class="language-text">$ echo 東京スカイツリーへ行く | lindera tokenize -d embedded://ipadic -u user_dict/userdic.bin
 Error: LinderaError { kind: Parse, source: failed to build tokenizer: LinderaError(kind=Content, source=user dictionary entry 1 (名詞,固有名詞,一般,*,*,*,東京スカイツリー,トウキョウスカイツリー,トウキョウスカイツリー): left context id 60000 is out of range for the connection matrix (matrix.def size 1316 1316; left context ids must be below 1316)) }
 </code></pre>
@@ -1349,8 +1349,9 @@ print(filtered.text, filtered.correct_end_offset(6), filtered.correct_start_offs
 <p>Fluent API for building dictionaries from source CSV files. It compiles MeCab-format dictionary sources into the binary format used at runtime. Its four build stages (metadata, unknown dictionary, prefix dictionary, connection cost matrix) run concurrently on scoped threads on non-wasm targets, falling back to a sequential build on wasm (which has no OS threads); the concurrent path has higher peak memory, since all four stages' working sets are held at once.</p>
 <h3 id="dictionaryloader--fsdictionaryloader"><a class="header" href="#dictionaryloader--fsdictionaryloader">DictionaryLoader / FSDictionaryLoader</a></h3>
 <p><code>DictionaryLoader</code> is a trait for loading compiled dictionaries. <code>FSDictionaryLoader</code> is the filesystem-based implementation that reads dictionary files from a directory, with optional memory-mapped file support.</p>
+<p>Every way to load a compiled dictionary ends in one private function of <code>Dictionary</code>, which knows the names of the files and checks the <a href="lindera-dictionary/architecture.html#dictionary-format-version">format version</a> before it reads the other files. <code>Dictionary::load_from_path</code> gives it the files of a directory, and <code>Dictionary::load_from_bytes</code> the contents that a caller has in memory.</p>
 <h3 id="embedded-dictionary-macro"><a class="header" href="#embedded-dictionary-macro">Embedded Dictionary Macro</a></h3>
-<p>The <code>embedded_dictionary!</code> macro (<code>lindera-dictionary/src/macros.rs</code>, <code>#[macro_export]</code>) generates the boilerplate each dictionary crate needs to bake its compiled dictionary into the binary: a <code>load()</code> function that reads the dictionary components via <code>include_bytes!</code> and a loader struct implementing <code>DictionaryLoader</code>. Every dictionary crate's <code>embedded.rs</code> (<code>lindera-ipadic</code>, <code>lindera-ipadic-neologd</code>, <code>lindera-unidic</code>, <code>lindera-ko-dic</code>, <code>lindera-cc-cedict</code>, <code>lindera-jieba</code>) invokes this macro instead of duplicating the loading logic.</p>
+<p>The <code>embedded_dictionary!</code> macro (<code>lindera-dictionary/src/macros.rs</code>, <code>#[macro_export]</code>) generates the boilerplate each dictionary crate needs to bake its compiled dictionary into the binary: a <code>load()</code> function that gives the files, embedded via <code>include_bytes!</code>, to <code>Dictionary::load_from_bytes</code>, and a loader struct implementing <code>DictionaryLoader</code>. Every dictionary crate's <code>embedded.rs</code> (<code>lindera-ipadic</code>, <code>lindera-ipadic-neologd</code>, <code>lindera-unidic</code>, <code>lindera-ko-dic</code>, <code>lindera-cc-cedict</code>, <code>lindera-jieba</code>) invokes this macro instead of duplicating the loading logic.</p>
 <h3 id="viterbi-lattice-edge"><a class="header" href="#viterbi-lattice-edge">Viterbi (Lattice, Edge)</a></h3>
 <p>Builds a lattice of candidate tokens from the input text and finds the optimal segmentation path using the Viterbi algorithm. Each <code>Edge</code> in the lattice represents a candidate token with associated costs (word cost + connection cost).</p>
 <h3 id="nbestgenerator"><a class="header" href="#nbestgenerator">NBestGenerator</a></h3>
@@ -1558,6 +1559,57 @@ let dictionary = load_dictionary("embedded://ipadic")?;
 
 let dictionary = load_dictionary("/path/to/dictionary")?;
 <span class="boring">}</span></code></pre></pre>
+<h3 id="dictionaries-in-memory"><a class="header" href="#dictionaries-in-memory">Dictionaries in Memory</a></h3>
+<p>A program can have the files of a dictionary but no directory with them: in the assets of an app, in an archive, or in an object storage. <code>load_dictionary_from_bytes</code> takes the contents of the files by their names:</p>
+<pre><pre class="playground"><code class="language-rust"><span class="boring">#![allow(unused)]
+</span><span class="boring">fn main() {
+</span>use std::collections::HashMap;
+use std::fs;
+
+use lindera::dictionary::load_dictionary_from_bytes;
+
+let mut files = HashMap::new();
+for name in [
+    "metadata.json",
+    "char_def.bin",
+    "matrix.mtx",
+    "dict.trie",
+    "dict.valsidx",
+    "dict.vals",
+    "dict.wordsidx",
+    "dict.words",
+    "unk.bin",
+] {
+    // Read the file from where the program has it.
+    files.insert(name, fs::read(format!("/path/to/lindera-ipadic/{name}"))?);
+}
+let dictionary = load_dictionary_from_bytes(files)?;
+<span class="boring">}</span></code></pre></pre>
+<p>The names are those in the directory of a built dictionary, without the directory. Other files, such as <code>NOTICE.txt</code>, are ignored, so all the files of the directory can be given. A missing file fails with an error that names it. Any list of pairs of a name and a content is accepted. A <code>Vec&lt;u8&gt;</code> is moved into the dictionary, and a <code>&amp;'static [u8]</code> is read in place.</p>
+<p>For files embedded with <code>include_bytes!</code>, write the type of the list. The macro returns a reference to an array of the length of the file, so without the type the list does not compile:</p>
+<pre><pre class="playground"><code class="language-rust"><span class="boring">#![allow(unused)]
+</span><span class="boring">fn main() {
+</span>let files: [(&amp;str, &amp;'static [u8]); 9] = [
+    ("metadata.json", include_bytes!("lindera-ipadic/metadata.json")),
+    ("char_def.bin", include_bytes!("lindera-ipadic/char_def.bin")),
+    ("matrix.mtx", include_bytes!("lindera-ipadic/matrix.mtx")),
+    ("dict.trie", include_bytes!("lindera-ipadic/dict.trie")),
+    ("dict.valsidx", include_bytes!("lindera-ipadic/dict.valsidx")),
+    ("dict.vals", include_bytes!("lindera-ipadic/dict.vals")),
+    ("dict.wordsidx", include_bytes!("lindera-ipadic/dict.wordsidx")),
+    ("dict.words", include_bytes!("lindera-ipadic/dict.words")),
+    ("unk.bin", include_bytes!("lindera-ipadic/unk.bin")),
+];
+let dictionary = load_dictionary_from_bytes(files)?;
+<span class="boring">}</span></code></pre></pre>
+<p>Where there is a directory, prefer <code>load_dictionary</code>. It maps the large files into memory (with the <code>mmap</code> feature, which is on by default), so that only the parts that are used are read. A dictionary loaded from bytes stays in memory as a whole: 47.5 MB for the IPADIC dictionary of v7.5.0.</p>
+<p>A user dictionary is one file, and has a function for each form of it:</p>
+<div class="table-wrapper"><table><thead><tr><th>Function</th><th>Loads</th></tr></thead><tbody>
+<tr><td><code>load_user_dictionary_from_bytes(csv, metadata)</code></td><td>the content of a CSV file, built with the metadata</td></tr>
+<tr><td><code>load_user_dictionary_from_bytes_for(csv, dictionary)</code></td><td>the content of a CSV file, built for a loaded system dictionary and <a href="lindera/../concepts/user_dictionary.html#context-ids">checked against it</a></td></tr>
+<tr><td><code>load_user_dictionary_bin_from_bytes(bytes)</code></td><td>the content of a <code>.bin</code> file</td></tr>
+</tbody></table>
+</div>
 <h2 id="using-with-tokenizer"><a class="header" href="#using-with-tokenizer">Using with Tokenizer</a></h2>
 <p>The <code>Segmenter</code> is typically used through the <code>Tokenizer</code>, which adds support for character filters and token filters:</p>
 <pre><pre class="playground"><code class="language-rust">use lindera::dictionary::load_dictionary;

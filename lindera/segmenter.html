@@ -250,6 +250,57 @@ let dictionary = load_dictionary("embedded://ipadic")?;
 
 let dictionary = load_dictionary("/path/to/dictionary")?;
 <span class="boring">}</span></code></pre></pre>
+<h3 id="dictionaries-in-memory"><a class="header" href="#dictionaries-in-memory">Dictionaries in Memory</a></h3>
+<p>A program can have the files of a dictionary but no directory with them: in the assets of an app, in an archive, or in an object storage. <code>load_dictionary_from_bytes</code> takes the contents of the files by their names:</p>
+<pre><pre class="playground"><code class="language-rust"><span class="boring">#![allow(unused)]
+</span><span class="boring">fn main() {
+</span>use std::collections::HashMap;
+use std::fs;
+
+use lindera::dictionary::load_dictionary_from_bytes;
+
+let mut files = HashMap::new();
+for name in [
+    "metadata.json",
+    "char_def.bin",
+    "matrix.mtx",
+    "dict.trie",
+    "dict.valsidx",
+    "dict.vals",
+    "dict.wordsidx",
+    "dict.words",
+    "unk.bin",
+] {
+    // Read the file from where the program has it.
+    files.insert(name, fs::read(format!("/path/to/lindera-ipadic/{name}"))?);
+}
+let dictionary = load_dictionary_from_bytes(files)?;
+<span class="boring">}</span></code></pre></pre>
+<p>The names are those in the directory of a built dictionary, without the directory. Other files, such as <code>NOTICE.txt</code>, are ignored, so all the files of the directory can be given. A missing file fails with an error that names it. Any list of pairs of a name and a content is accepted. A <code>Vec&lt;u8&gt;</code> is moved into the dictionary, and a <code>&amp;'static [u8]</code> is read in place.</p>
+<p>For files embedded with <code>include_bytes!</code>, write the type of the list. The macro returns a reference to an array of the length of the file, so without the type the list does not compile:</p>
+<pre><pre class="playground"><code class="language-rust"><span class="boring">#![allow(unused)]
+</span><span class="boring">fn main() {
+</span>let files: [(&amp;str, &amp;'static [u8]); 9] = [
+    ("metadata.json", include_bytes!("lindera-ipadic/metadata.json")),
+    ("char_def.bin", include_bytes!("lindera-ipadic/char_def.bin")),
+    ("matrix.mtx", include_bytes!("lindera-ipadic/matrix.mtx")),
+    ("dict.trie", include_bytes!("lindera-ipadic/dict.trie")),
+    ("dict.valsidx", include_bytes!("lindera-ipadic/dict.valsidx")),
+    ("dict.vals", include_bytes!("lindera-ipadic/dict.vals")),
+    ("dict.wordsidx", include_bytes!("lindera-ipadic/dict.wordsidx")),
+    ("dict.words", include_bytes!("lindera-ipadic/dict.words")),
+    ("unk.bin", include_bytes!("lindera-ipadic/unk.bin")),
+];
+let dictionary = load_dictionary_from_bytes(files)?;
+<span class="boring">}</span></code></pre></pre>
+<p>Where there is a directory, prefer <code>load_dictionary</code>. It maps the large files into memory (with the <code>mmap</code> feature, which is on by default), so that only the parts that are used are read. A dictionary loaded from bytes stays in memory as a whole: 47.5 MB for the IPADIC dictionary of v7.5.0.</p>
+<p>A user dictionary is one file, and has a function for each form of it:</p>
+<div class="table-wrapper"><table><thead><tr><th>Function</th><th>Loads</th></tr></thead><tbody>
+<tr><td><code>load_user_dictionary_from_bytes(csv, metadata)</code></td><td>the content of a CSV file, built with the metadata</td></tr>
+<tr><td><code>load_user_dictionary_from_bytes_for(csv, dictionary)</code></td><td>the content of a CSV file, built for a loaded system dictionary and <a href="../concepts/user_dictionary.html#context-ids">checked against it</a></td></tr>
+<tr><td><code>load_user_dictionary_bin_from_bytes(bytes)</code></td><td>the content of a <code>.bin</code> file</td></tr>
+</tbody></table>
+</div>
 <h2 id="using-with-tokenizer"><a class="header" href="#using-with-tokenizer">Using with Tokenizer</a></h2>
 <p>The <code>Segmenter</code> is typically used through the <code>Tokenizer</code>, which adds support for character filters and token filters:</p>
 <pre><pre class="playground"><code class="language-rust">use lindera::dictionary::load_dictionary;

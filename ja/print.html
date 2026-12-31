@@ -955,14 +955,14 @@ let results = tokenizer.tokenize_nbest_with_lattice(text, &amp;mut lattice, 3, f
 <ul>
 <li><code>--system-dict</code> でシステム辞書を指定した <code>lindera dictionary build --user</code>（Rust API では <code>DictionaryBuilder::with_system_matrix</code>。<a href="concepts/../lindera-cli/commands.html#%E6%96%87%E8%84%88-id-%E3%81%AE%E7%A2%BA%E8%AA%8D">文脈 ID の確認</a> を参照）</li>
 <li>設定（<code>Segmenter::from_config</code>、<code>TokenizerBuilder</code>）や <code>lindera tokenize --user-dict</code> で指定した <code>.csv</code> のユーザー辞書と、Python・Node.js・Ruby・PHP のバインディングの <code>TokenizerBuilder</code> にパスで渡した <code>.csv</code> のユーザー辞書</li>
-<li>読み込み済みのシステム辞書に合わせてユーザー辞書を読み込む関数（Rust API・Python・Ruby の <code>load_user_dictionary_for</code>、Node.js の <code>loadUserDictionaryFor</code>、PHP の <code>Lindera\Dictionary::loadUserFor</code>、WebAssembly の <code>loadUserDictionaryFromBytesFor</code>）</li>
+<li>読み込み済みのシステム辞書に合わせてユーザー辞書を読み込む関数（Rust API・Python・Ruby の <code>load_user_dictionary_for</code>、Rust API の <code>load_user_dictionary_from_bytes_for</code>、Node.js の <code>loadUserDictionaryFor</code>、PHP の <code>Lindera\Dictionary::loadUserFor</code>、WebAssembly の <code>loadUserDictionaryFromBytesFor</code>）</li>
 <li>読み込み済みのシステム辞書に合わせてユーザー辞書をビルドする関数（Python・Ruby の <code>build_user_dictionary_for</code>、Node.js の <code>buildUserDictionaryFor</code>、PHP の <code>Lindera\Dictionary::buildUserFor</code>）</li>
 </ul>
 <p>たとえば、1 行目が IPADIC の行列の範囲内にあり、2 行目の左文脈 ID が 60000 の <code>userdic.csv</code> では次のようになります。</p>
 <pre><code class="language-text">$ echo 東京スカイツリーへ行く | lindera tokenize -d embedded://ipadic -u userdic.csv
 Error: LinderaError { kind: Parse, source: failed to build tokenizer: LinderaError(kind=Content, source=user dictionary line 2 (surface: '東京スカイツリー'): left context id 60000 is out of range for the connection matrix (matrix.def size 1316 1316; left context ids must be below 1316)) }
 </code></pre>
-<p>それ以外のユーザー辞書は、システム辞書なしでビルドされます。<code>--system-dict</code> を指定せずに <code>lindera dictionary build --user</code> で書き出した <code>.bin</code>、バインディングのビルド関数でメタデータだけを使って書き出した <code>.bin</code>（Python・Ruby の <code>build_user_dictionary</code>、Node.js の <code>buildUserDictionary</code>、PHP の <code>Lindera\Dictionary::buildUser</code>）、メタデータだけで読み込んだユーザー辞書（Rust API・Python・Ruby の <code>load_user_dictionary</code>、Node.js の <code>loadUserDictionary</code>、PHP の <code>Lindera\Dictionary::loadUser</code>、WebAssembly の <code>loadUserDictionaryFromBytes</code>）です。この場合、文脈 ID は 2 つの辞書を組み合わせるときに確認します。<code>Segmenter::try_new</code>、設定からの構築、<code>lindera tokenize --user-dict</code>、各言語バインディングの <code>Tokenizer</code> のコンストラクタとビルダーは、行列の範囲外にある最初の見出し語についてエラーを返します。エラーは、見出し語をその単語 ID（表層形の順に並べた行を 0 から数えた番号）と詳細フィールドで示します。上の <code>userdic.csv</code> からビルドした <code>.bin</code> では次のようになります。</p>
+<p>それ以外のユーザー辞書は、システム辞書なしでビルドされます。<code>--system-dict</code> を指定せずに <code>lindera dictionary build --user</code> で書き出した <code>.bin</code>、バインディングのビルド関数でメタデータだけを使って書き出した <code>.bin</code>（Python・Ruby の <code>build_user_dictionary</code>、Node.js の <code>buildUserDictionary</code>、PHP の <code>Lindera\Dictionary::buildUser</code>）、メタデータだけで読み込んだユーザー辞書（Rust API・Python・Ruby の <code>load_user_dictionary</code>、Rust API の <code>load_user_dictionary_from_bytes</code>、Node.js の <code>loadUserDictionary</code>、PHP の <code>Lindera\Dictionary::loadUser</code>、WebAssembly の <code>loadUserDictionaryFromBytes</code>）です。この場合、文脈 ID は 2 つの辞書を組み合わせるときに確認します。<code>Segmenter::try_new</code>、設定からの構築、<code>lindera tokenize --user-dict</code>、各言語バインディングの <code>Tokenizer</code> のコンストラクタとビルダーは、行列の範囲外にある最初の見出し語についてエラーを返します。エラーは、見出し語をその単語 ID（表層形の順に並べた行を 0 から数えた番号）と詳細フィールドで示します。上の <code>userdic.csv</code> からビルドした <code>.bin</code> では次のようになります。</p>
 <pre><code class="language-text">$ echo 東京スカイツリーへ行く | lindera tokenize -d embedded://ipadic -u user_dict/userdic.bin
 Error: LinderaError { kind: Parse, source: failed to build tokenizer: LinderaError(kind=Content, source=user dictionary entry 1 (名詞,固有名詞,一般,*,*,*,東京スカイツリー,トウキョウスカイツリー,トウキョウスカイツリー): left context id 60000 is out of range for the connection matrix (matrix.def size 1316 1316; left context ids must be below 1316)) }
 </code></pre>
@@ -1345,8 +1345,9 @@ print(filtered.text, filtered.correct_end_offset(6), filtered.correct_start_offs
 <p>ソースCSVファイルから辞書をビルドするためのFluent APIです。MeCab形式の辞書ソースを、実行時に使用されるバイナリ形式にコンパイルします。4つのビルドステージ（メタデータ、未知語辞書、前方一致辞書、連接コスト行列）は、wasm以外のターゲットではスコープ付きスレッド上で並行実行され、OSスレッドを持たないwasmでは逐次ビルドにフォールバックします。並行実行パスでは4ステージすべての作業データを同時に保持するため、ピークメモリ使用量が大きくなります。</p>
 <h3 id="dictionaryloader--fsdictionaryloader"><a class="header" href="#dictionaryloader--fsdictionaryloader">DictionaryLoader / FSDictionaryLoader</a></h3>
 <p><code>DictionaryLoader</code>はコンパイル済み辞書を読み込むためのtraitです。<code>FSDictionaryLoader</code>はファイルシステムベースの実装で、ディレクトリから辞書ファイルを読み込みます。オプションでメモリマップドファイルをサポートします。</p>
+<p>コンパイル済み辞書は、どの方法で読み込んでも、<code>Dictionary</code>の 1 つの非公開関数に行き着きます。この関数がファイル名を持ち、ほかのファイルを読む前に<a href="lindera-dictionary/architecture.html#%E8%BE%9E%E6%9B%B8%E3%83%95%E3%82%A9%E3%83%BC%E3%83%9E%E3%83%83%E3%83%88%E3%83%90%E3%83%BC%E3%82%B8%E3%83%A7%E3%83%B3">フォーマットバージョン</a>を検査します。<code>Dictionary::load_from_path</code>はディレクトリのファイルを、<code>Dictionary::load_from_bytes</code>は呼び出し側がメモリに持つ中身を、この関数に渡します。</p>
 <h3 id="埋め込み辞書マクロ"><a class="header" href="#埋め込み辞書マクロ">埋め込み辞書マクロ</a></h3>
-<p><code>embedded_dictionary!</code>マクロ（<code>lindera-dictionary/src/macros.rs</code>、<code>#[macro_export]</code>）は、各辞書クレートがコンパイル済み辞書をバイナリに埋め込むために必要なボイラープレートを生成します。具体的には、<code>include_bytes!</code>経由で辞書コンポーネントを読み込む<code>load()</code>関数と、<code>DictionaryLoader</code>を実装するローダー構造体です。各辞書クレート（<code>lindera-ipadic</code>、<code>lindera-ipadic-neologd</code>、<code>lindera-unidic</code>、<code>lindera-ko-dic</code>、<code>lindera-cc-cedict</code>、<code>lindera-jieba</code>）の<code>embedded.rs</code>は、読み込みロジックを重複実装する代わりにこのマクロを呼び出します。</p>
+<p><code>embedded_dictionary!</code>マクロ（<code>lindera-dictionary/src/macros.rs</code>、<code>#[macro_export]</code>）は、各辞書クレートがコンパイル済み辞書をバイナリに埋め込むために必要なボイラープレートを生成します。具体的には、<code>include_bytes!</code>で埋め込んだファイルを<code>Dictionary::load_from_bytes</code>に渡す<code>load()</code>関数と、<code>DictionaryLoader</code>を実装するローダー構造体です。各辞書クレート（<code>lindera-ipadic</code>、<code>lindera-ipadic-neologd</code>、<code>lindera-unidic</code>、<code>lindera-ko-dic</code>、<code>lindera-cc-cedict</code>、<code>lindera-jieba</code>）の<code>embedded.rs</code>は、読み込みロジックを重複実装する代わりにこのマクロを呼び出します。</p>
 <h3 id="viterbi-lattice-edge"><a class="header" href="#viterbi-lattice-edge">Viterbi (Lattice, Edge)</a></h3>
 <p>入力テキストから候補トークンのラティスを構築し、Viterbiアルゴリズムを使用して最適なセグメンテーションパスを探索します。ラティス内の各<code>Edge</code>は、関連するコスト（単語コスト + 連接コスト）を持つ候補トークンを表します。</p>
 <h3 id="nbestgenerator"><a class="header" href="#nbestgenerator">NBestGenerator</a></h3>
@@ -1554,6 +1555,57 @@ let dictionary = load_dictionary("embedded://ipadic")?;
 
 let dictionary = load_dictionary("/path/to/dictionary")?;
 <span class="boring">}</span></code></pre></pre>
+<h3 id="メモリ上の辞書"><a class="header" href="#メモリ上の辞書">メモリ上の辞書</a></h3>
+<p>アプリの assets、アーカイブ、オブジェクトストレージの中など、辞書のファイルはあってもディレクトリがない場合があります。<code>load_dictionary_from_bytes</code> は、ファイルの中身をファイル名と組にして受け取ります：</p>
+<pre><pre class="playground"><code class="language-rust"><span class="boring">#![allow(unused)]
+</span><span class="boring">fn main() {
+</span>use std::collections::HashMap;
+use std::fs;
+
+use lindera::dictionary::load_dictionary_from_bytes;
+
+let mut files = HashMap::new();
+for name in [
+    "metadata.json",
+    "char_def.bin",
+    "matrix.mtx",
+    "dict.trie",
+    "dict.valsidx",
+    "dict.vals",
+    "dict.wordsidx",
+    "dict.words",
+    "unk.bin",
+] {
+    // プログラムがファイルを持っている場所から読み込む
+    files.insert(name, fs::read(format!("/path/to/lindera-ipadic/{name}"))?);
+}
+let dictionary = load_dictionary_from_bytes(files)?;
+<span class="boring">}</span></code></pre></pre>
+<p>ファイル名は、ビルド済みの辞書のディレクトリにあるもので、ディレクトリの部分は付けません。<code>NOTICE.txt</code> などのほかのファイルは無視するので、ディレクトリのファイルをすべて渡しても構いません。足りないファイルがあると、その名前を示すエラーになります。名前と中身の組の並びであれば、どの型でも渡せます。<code>Vec&lt;u8&gt;</code> はコピーせずに辞書へ移し、<code>&amp;'static [u8]</code> はその場で読みます。</p>
+<p><code>include_bytes!</code> で埋め込んだファイルを渡すときは、並びの型を書きます。このマクロは、ファイルの長さの配列への参照を返すので、型を書かないとコンパイルできません：</p>
+<pre><pre class="playground"><code class="language-rust"><span class="boring">#![allow(unused)]
+</span><span class="boring">fn main() {
+</span>let files: [(&amp;str, &amp;'static [u8]); 9] = [
+    ("metadata.json", include_bytes!("lindera-ipadic/metadata.json")),
+    ("char_def.bin", include_bytes!("lindera-ipadic/char_def.bin")),
+    ("matrix.mtx", include_bytes!("lindera-ipadic/matrix.mtx")),
+    ("dict.trie", include_bytes!("lindera-ipadic/dict.trie")),
+    ("dict.valsidx", include_bytes!("lindera-ipadic/dict.valsidx")),
+    ("dict.vals", include_bytes!("lindera-ipadic/dict.vals")),
+    ("dict.wordsidx", include_bytes!("lindera-ipadic/dict.wordsidx")),
+    ("dict.words", include_bytes!("lindera-ipadic/dict.words")),
+    ("unk.bin", include_bytes!("lindera-ipadic/unk.bin")),
+];
+let dictionary = load_dictionary_from_bytes(files)?;
+<span class="boring">}</span></code></pre></pre>
+<p>ディレクトリがある場合は <code>load_dictionary</code> を使ってください。大きなファイルをメモリマップするので（<code>mmap</code> feature。デフォルトで有効）、使う部分だけが読み込まれます。バイト列から読み込んだ辞書は、全体がメモリに載ります。v7.5.0 の IPADIC の辞書では 47.5 MB です。</p>
+<p>ユーザー辞書は 1 つのファイルで、形式ごとに関数があります：</p>
+<div class="table-wrapper"><table><thead><tr><th>関数</th><th>読み込むもの</th></tr></thead><tbody>
+<tr><td><code>load_user_dictionary_from_bytes(csv, metadata)</code></td><td>CSV ファイルの中身。メタデータを使ってビルドする</td></tr>
+<tr><td><code>load_user_dictionary_from_bytes_for(csv, dictionary)</code></td><td>CSV ファイルの中身。読み込み済みのシステム辞書に合わせてビルドし、<a href="lindera/../concepts/user_dictionary.html#%E6%96%87%E8%84%88-id">その辞書と照らして確認する</a></td></tr>
+<tr><td><code>load_user_dictionary_bin_from_bytes(bytes)</code></td><td><code>.bin</code> ファイルの中身</td></tr>
+</tbody></table>
+</div>
 <h2 id="tokenizer-との連携"><a class="header" href="#tokenizer-との連携">Tokenizer との連携</a></h2>
 <p><code>Segmenter</code> は通常、Character Filter と Token Filter のサポートを追加する <code>Tokenizer</code> を通じて使用されます：</p>
 <pre><pre class="playground"><code class="language-rust">use lindera::dictionary::load_dictionary;
