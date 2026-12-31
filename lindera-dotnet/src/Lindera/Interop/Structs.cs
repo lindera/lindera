@@ -18,6 +18,15 @@ internal unsafe struct LinderaStrs
     public nuint Len;
 }
 
+/// <summary>A <c>LinderaFile</c>: the name of a file, and <see cref="ContentLen"/> bytes at <see cref="Content"/>.</summary>
+[StructLayout(LayoutKind.Sequential)]
+internal unsafe struct LinderaFile
+{
+    public LinderaStr Name;
+    public byte* Content;
+    public nuint ContentLen;
+}
+
 /// <summary>A <c>LinderaTokenDependency</c>.</summary>
 [StructLayout(LayoutKind.Sequential)]
 internal struct LinderaTokenDependency

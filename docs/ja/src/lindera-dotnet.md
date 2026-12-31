@@ -10,7 +10,7 @@ Lindera .NET は、Lindera 形態素解析エンジンの .NET バインディ�
 - **多言語対応**: 日本語（IPADIC、IPADIC NEologd、UniDic、JUMAN、SudachiDict）、韓国語（ko-dic）、中国語（CC-CEDICT、Jieba）のテキストをトークナイズ
 - **モードとユーザー辞書**: normal モードと、ペナルティ付きの decompose モード。辞書の語に、プログラムが語を足せる
 - **N-best と一括のトークナイズ**: テキストの上位 N 個のトークナイズと、複数のテキストを 1 回の呼び出しでライブラリのスレッドに任せるトークナイズ
-- **辞書管理**: 辞書とユーザー辞書をソースファイルからビルドし、辞書のメタデータとスキーマを読む
+- **辞書管理**: 辞書とユーザー辞書をソースファイルからビルドし、プログラムのリソースなどのメモリから読み込み、辞書のメタデータとスキーマを読む
 - **学習**: アノテーション付きコーパスから辞書を学習する。設定は `lindera dictionary train` と同じ。係り受けのモデルの区切りと解析器も学習する
 - **テキスト処理パイプライン**: 文字フィルタとトークンフィルタを組み合わせる。引数は .NET の値か JSON で渡す。フィルタを単独で適用することもできる
 - **係り受け解析**: トークンフィルタ `japanese_dependency` が、各トークンの文節と係り先を書き込む
@@ -86,6 +86,6 @@ catch (LinderaException e) when (e.Kind == LinderaErrorKind.IO)
 - [インストール](./lindera-dotnet/installation.md) -- パッケージの追加、対応するプラットフォーム、自前のライブラリ
 - [クイックスタート](./lindera-dotnet/quickstart.md) -- トークナイズするプログラム
 - [トークナイザー API](./lindera-dotnet/tokenizer_api.md) -- 辞書、モード、ビルダー、トークナイザー、トークン
-- [辞書管理](./lindera-dotnet/dictionary_management.md) -- 辞書のビルド、メタデータ、スキーマ
+- [辞書管理](./lindera-dotnet/dictionary_management.md) -- 辞書のビルド、メモリからの読み込み、メタデータ、スキーマ
 - [テキスト処理パイプライン](./lindera-dotnet/text_processing_pipeline.md) -- 文字フィルタとトークンフィルタ
 - [学習](./lindera-dotnet/training.md) -- コーパスからの辞書の学習と、係り受けのモデルの学習

@@ -17,6 +17,7 @@ What a method can be told and does not need is in an options type (`TokenizerOpt
 | Member | What it does |
 | --- | --- |
 | `static Dictionary Load(string uri)` | Loads a dictionary: the path of a directory that holds a built dictionary, or `embedded://<name>` for a dictionary the library was built with |
+| `static Dictionary LoadFromBytes(IReadOnlyDictionary<string, byte[]> files)` | Loads a dictionary from the contents of its files, such as those a program embeds as resources ([Dictionary Management](./dictionary_management.md#dictionaries-in-memory)) |
 | `Name`, `Encoding` | The name and the encoding of the dictionary, from its metadata |
 | `GetMetadata()` | A copy of the metadata of the dictionary ([Dictionary Management](./dictionary_management.md#metadata)) |
 | `Dispose()` | Frees the dictionary |
@@ -29,6 +30,7 @@ A path that does not exist is a `LinderaException` of the kind `IO`, and an embe
 | --- | --- |
 | `static UserDictionary LoadFor(string uri, Dictionary dictionary)` | Loads a user dictionary for a dictionary: the path of a CSV file of words, built with the metadata of the dictionary, or of a built user dictionary. The context IDs of its words are checked against the connection matrix of the dictionary |
 | `static UserDictionary Load(string uri, Metadata metadata)` | Loads a user dictionary with a metadata, without checking the context IDs of a CSV ([Dictionary Management](./dictionary_management.md#building-a-user-dictionary)) |
+| `static UserDictionary LoadFromBytesFor(byte[] csv, Dictionary dictionary)`, `static UserDictionary LoadFromBytes(byte[] csv, Metadata metadata)`, `static UserDictionary LoadBinFromBytes(byte[] bin)` | Load a user dictionary from the content of a file ([Dictionary Management](./dictionary_management.md#dictionaries-in-memory)) |
 | `Dispose()` | Frees the user dictionary |
 
 A tokenizer made with a user dictionary keeps a copy of it, so the user dictionary can be disposed before the tokenizer.

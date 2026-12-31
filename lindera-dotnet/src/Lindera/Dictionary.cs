@@ -3,9 +3,10 @@ using Lindera.Interop;
 namespace Lindera;
 
 /// <summary>
-/// A dictionary that is loaded. <see cref="Load"/> gives one, and
-/// <see cref="Dispose"/> frees it. A tokenizer made from it keeps what it
-/// needs, so the dictionary can be disposed before the tokenizer.
+/// A dictionary that is loaded. <see cref="Load"/> gives one from a
+/// directory and <see cref="LoadFromBytes"/> one from the contents of its
+/// files, and <see cref="Dispose"/> frees it. A tokenizer made from it keeps
+/// what it needs, so the dictionary can be disposed before the tokenizer.
 /// </summary>
 /// <remarks>Threads may use one dictionary at the same time.</remarks>
 [System.Diagnostics.CodeAnalysis.SuppressMessage(
@@ -57,6 +58,62 @@ public sealed class Dictionary : IDisposable
                 status = Native.lindera_dictionary_load(p, arg.Length, out handle, out error);
             }
         }
+        return Loaded(status, handle, error);
+    }
+
+    /// <summary>
+    /// Loads a dictionary from the contents of its files, for a program that
+    /// has them in no directory: embedded in the program as resources, in an
+    /// archive, or in an object storage.
+    /// </summary>
+    /// <remarks>
+    /// <para>
+    /// The library has a copy of what it needs when the method returns: the
+    /// program can change the contents, or let go of them. The whole
+    /// dictionary is then in memory. <see cref="Load"/> maps the large files
+    /// of a directory instead, so that only the parts that are used are read.
+    /// </para>
+    /// <para>
+    /// The program <c>examples/Embed</c> of the repository loads a dictionary
+    /// from the resources of its assembly.
+    /// </para>
+    /// </remarks>
+    /// <param name="files">
+    /// The content of each file by its name in the directory of a built
+    /// dictionary: <c>metadata.json</c>, <c>char_def.bin</c>,
+    /// <c>matrix.mtx</c>, <c>dict.trie</c>, <c>dict.valsidx</c>,
+    /// <c>dict.vals</c>, <c>dict.wordsidx</c>, <c>dict.words</c> and
+    /// <c>unk.bin</c>. Others, such as <c>NOTICE.txt</c>, are ignored.
+    /// </param>
+    /// <exception cref="ArgumentNullException"><paramref name="files"/> or a content is null.</exception>
+    /// <exception cref="ArgumentException">A name has a lone surrogate, which has no UTF-8.</exception>
+    /// <exception cref="LinderaException">
+    /// The kind <see cref="LinderaErrorKind.Dictionary"/> when a file is
+    /// missing, with its name in the message, and
+    /// <see cref="LinderaErrorKind.Parse"/> when the dictionary has another
+    /// format version than the library reads or a content cannot be read.
+    /// </exception>
+    public static Dictionary LoadFromBytes(IReadOnlyDictionary<string, byte[]> files)
+    {
+        ArgumentNullException.ThrowIfNull(files);
+        LinderaLibrary.EnsureCompatible();
+        using var arg = new FilesArg(files, nameof(files));
+        uint status;
+        DictionaryHandle handle;
+        nint error;
+        unsafe
+        {
+            fixed (LinderaFile* p = arg.Files)
+            {
+                status = Native.lindera_dictionary_load_from_bytes(p, (nuint)arg.Files.Length, out handle, out error);
+            }
+        }
+        return Loaded(status, handle, error);
+    }
+
+    /// <summary>The dictionary a call of the C API loaded, or the exception of its failure.</summary>
+    private static Dictionary Loaded(uint status, DictionaryHandle handle, nint error)
+    {
         if (status != 0)
         {
             handle.Dispose();

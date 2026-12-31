@@ -195,6 +195,40 @@ public class LeakTests
         Assert.True(grown < 64 * Mebibyte, $"the memory grew by {grown / (double)Mebibyte:F1} MiB over 2000 user dictionaries and tokenizers: they are not freed");
     }
 
+    [Fact]
+    public void Dictionaries_from_bytes_are_freed()
+    {
+        // A dictionary from bytes has all its files in memory: the small one
+        // takes about half a MiB.
+        SkipUnlessLinux();
+        using var small = new DictionaryFixture();
+        Dictionary<string, byte[]> files = small.Files();
+        long grown = Growth(600, () => Dictionary.LoadFromBytes(files).Dispose());
+        Assert.True(grown < 128 * Mebibyte, $"the memory grew by {grown / (double)Mebibyte:F1} MiB over 600 dictionaries: they are not freed");
+    }
+
+    [Fact]
+    public void User_dictionaries_from_bytes_are_freed()
+    {
+        // Each user dictionary takes about 70 KiB: those of one method alone
+        // grow the memory by about 20 MiB when they are not freed.
+        SkipUnlessLinux();
+        using Dictionary dictionary = Dictionary.Load("embedded://ipadic");
+        using Metadata metadata = dictionary.GetMetadata();
+        string file = Path.GetTempFileName();
+        DictionaryBuilder.BuildUserDictionaryFor(BuildTests.UserDictionaryFile, file, dictionary);
+        byte[] bin = File.ReadAllBytes(file);
+        File.Delete(file);
+        byte[] csv = File.ReadAllBytes(BuildTests.UserDictionaryFile);
+        long grown = Growth(300, () =>
+        {
+            UserDictionary.LoadFromBytesFor(csv, dictionary).Dispose();
+            UserDictionary.LoadFromBytes(csv, metadata).Dispose();
+            UserDictionary.LoadBinFromBytes(bin).Dispose();
+        });
+        Assert.True(grown < 10 * Mebibyte, $"the memory grew by {grown / (double)Mebibyte:F1} MiB over 300 rounds of user dictionaries: they are not freed");
+    }
+
     /// <summary>What the filters give is freed, and so is the copy of the tokens a token filter is given, after a success and after a failure.</summary>
     [Fact]
     public void The_results_of_the_filters_are_freed()

@@ -1,6 +1,6 @@
 # 辞書管理
 
-パッケージ `Lindera` の、辞書そのものを扱う型です。辞書とユーザー辞書のビルド、辞書のメタデータ、スキーマを扱います。トークナイザーのための辞書の読み込みは、[トークナイザー API](./tokenizer_api.md#dictionary) にあります。型に共通する決まり（寿命、エラー、スレッド）は、[Lindera .NET](../lindera-dotnet.md#パッケージの仕組み) にあります。
+パッケージ `Lindera` の、辞書そのものを扱う型です。辞書とユーザー辞書のビルド、メモリからの読み込み、辞書のメタデータ、スキーマを扱います。トークナイザーのための辞書の読み込みは、[トークナイザー API](./tokenizer_api.md#dictionary) にあります。型に共通する決まり（寿命、エラー、スレッド）は、[Lindera .NET](../lindera-dotnet.md#パッケージの仕組み) にあります。
 
 ## 辞書のビルド
 
@@ -73,6 +73,141 @@ string bin = Path.Combine(directory, "userdic.bin");
 DictionaryBuilder.BuildUserDictionaryFor(csv, bin, dictionary);
 using UserDictionary userDictionary = UserDictionary.LoadFor(bin, dictionary);
 ```
+
+## メモリ上の辞書
+
+| メソッド | すること |
+| --- | --- |
+| `Dictionary.LoadFromBytes(IReadOnlyDictionary<string, byte[]> files)` | 辞書を、ファイルの中身から読み込む |
+| `UserDictionary.LoadFromBytesFor(byte[] csv, Dictionary dictionary)` | CSV ファイルの中身から、辞書に合わせてユーザー辞書を読み込む |
+| `UserDictionary.LoadFromBytes(byte[] csv, Metadata metadata)` | 同じことを、メタデータでする |
+| `UserDictionary.LoadBinFromBytes(byte[] bin)` | `.bin` ファイルの中身から、ユーザー辞書を読み込む |
+
+辞書のファイルはあっても、それを置いたディレクトリが無いプログラムがあります。ファイルがリソースとしてプログラムに埋め込まれている場合や、アーカイブやオブジェクトストレージの中にある場合です。`Dictionary.LoadFromBytes` は、ビルド済みの辞書のディレクトリでの名前をキーにして、各ファイルの中身を受け取ります。名前は `metadata.json`、`char_def.bin`、`matrix.mtx`、`dict.trie`、`dict.valsidx`、`dict.vals`、`dict.wordsidx`、`dict.words`、`unk.bin` です。`NOTICE.txt` などのほかのファイルは無視されるので、ディレクトリのファイルをすべて渡せます。
+
+次のプログラムは `lindera-dotnet/examples/Embed/Program.cs` です。アセンブリのリソースからファイルを読み、辞書を読み込んで、テキストをトークナイズします：
+
+```csharp
+// Tokenizes a text with a dictionary that is embedded in the program, and
+// prints each token with its details, one per line.
+//
+//     Embed [<text>]
+//
+// The files of a built dictionary are resources of the program, which
+// Embed.csproj puts there when the program is compiled: it then needs no
+// file for the dictionary when it runs.
+
+using System.Reflection;
+using Lindera;
+
+string text = args.Length > 0 ? args[0] : "関西国際空港限定トートバッグ";
+
+try
+{
+    using Dictionary dictionary = LoadDictionary("dictionary/");
+
+    // The dictionary is one like any other.
+    using Tokenizer tokenizer = Tokenizer.Create(dictionary);
+    foreach (Token token in tokenizer.Tokenize(text))
+    {
+        Console.WriteLine($"{token.Surface}\t{string.Join(',', token.Details)}");
+    }
+    Console.WriteLine("EOS");
+    return 0;
+}
+catch (LinderaException e)
+{
+    Console.Error.WriteLine($"{e.Kind}: {e.Message}");
+    return 1;
+}
+
+// Loads a dictionary from the resources of the program whose names start with
+// a prefix.
+static Dictionary LoadDictionary(string prefix)
+{
+    // The content of each file by its name, without the prefix. The files a
+    // dictionary does not have, such as NOTICE.txt, are ignored.
+    var files = new Dictionary<string, byte[]>();
+    Assembly assembly = Assembly.GetExecutingAssembly();
+    foreach (string resource in assembly.GetManifestResourceNames())
+    {
+        if (resource.StartsWith(prefix, StringComparison.Ordinal))
+        {
+            using Stream stream = assembly.GetManifestResourceStream(resource)!;
+            byte[] content = new byte[stream.Length];
+            stream.ReadExactly(content);
+            files[resource[prefix.Length..]] = content;
+        }
+    }
+    return Dictionary.LoadFromBytes(files);
+}
+```
+
+パッケージを追加したコンソールプロジェクト（[インストール](./installation.md)を参照）に、このプログラムを置きます。プロジェクトファイルには、`Embed.csproj` にある次の行を足します。ディレクトリのファイルを、それぞれの名前で埋め込む設定です：
+
+```xml
+  <!-- The files of the dictionary are resources of the program, each by its
+       name. DictionaryDirectory is where they are when it is compiled. -->
+  <PropertyGroup>
+    <DictionaryDirectory Condition="'$(DictionaryDirectory)' == ''">dictionary</DictionaryDirectory>
+  </PropertyGroup>
+  <ItemGroup>
+    <EmbeddedResource Include="$(DictionaryDirectory)/*" LogicalName="dictionary/%(Filename)%(Extension)" />
+  </ItemGroup>
+```
+
+プロパティ `DictionaryDirectory` を指定しないと、プロジェクトファイルの隣の `dictionary` を使います。辞書のディレクトリを指定して実行します：
+
+```bash
+dotnet run -p:DictionaryDirectory=/path/to/lindera-ipadic
+```
+
+期待される出力：
+
+```text
+関西国際空港	名詞,固有名詞,組織,*,*,*,関西国際空港,カンサイコクサイクウコウ,カンサイコクサイクーコー
+限定	名詞,サ変接続,*,*,*,*,限定,ゲンテイ,ゲンテイ
+トートバッグ	名詞,一般,*,*,*,*,*,*,*
+EOS
+```
+
+辞書はアセンブリの中にあるので、実行するときに辞書のファイルは要りません。単一ファイルや Native AOT で publish したプログラムでも同じです。
+
+ビルドがファイルを埋め込み直すのは、前回のビルドより新しいファイルがあるときだけです。`unzip` で展開したファイルの日時はアーカイブの中の日時なので、前回のビルドより古いことがあります。辞書のファイルを置き換えたら、プログラム全体をビルドし直してください：
+
+```bash
+dotnet build --no-incremental -p:DictionaryDirectory=/path/to/lindera-ipadic
+```
+
+ライブラリは中身をコピーします。メソッドが返ったら、プログラムは中身を書き換えることも、手放すこともできます。
+
+ディレクトリがある場合は [`Dictionary.Load`](./tokenizer_api.md#dictionary) を使ってください。大きなファイルをメモリマップするので、使う部分だけが読み込まれます。バイト列から読み込んだ辞書は、全体がメモリに載ります。v7.5.0 の IPADIC の辞書では 47.5 MB です。呼び出しの間は、プログラムが渡す中身もメモリにあります。上のプログラムでは、リソースからコピーしたものです。この辞書を使って Linux（x86_64）で測ると、使うメモリの最大値は、上のプログラムで約 178 MB、ディレクトリから辞書を読み込む[クイックスタート](./quickstart.md)のプログラムで約 38 MB でした。
+
+ユーザー辞書は 1 つのファイルで、形式ごとにメソッドがあります：
+
+| メソッド | 読み込むもの | 行の文脈 ID |
+| --- | --- | --- |
+| `UserDictionary.LoadFromBytesFor` | CSV ファイルの中身。`dictionary` のメタデータでビルドする | 辞書の連接表と照らし合わせる。例外のメッセージに、行と表層形が入る |
+| `UserDictionary.LoadFromBytes` | CSV ファイルの中身。`metadata` でビルドする | ここでは照らし合わせない。そのユーザー辞書でトークナイザーを作るときに照らし合わせる |
+| `UserDictionary.LoadBinFromBytes` | `BuildUserDictionaryFor` か `BuildUserDictionary` が書き出した `.bin` ファイルの中身 | ここでは照らし合わせない。そのユーザー辞書でトークナイザーを作るときに照らし合わせる |
+
+```csharp
+byte[] csv = "東京スカイツリー,カスタム名詞,トウキョウスカイツリー\n"u8.ToArray();
+using UserDictionary userDictionary = UserDictionary.LoadFromBytesFor(csv, dictionary);
+```
+
+ライブラリは、これらの中身も、必要な分をコピーします。
+
+| 例外 | どんなとき |
+| --- | --- |
+| `ArgumentNullException` | 引数か、ファイルの中身が null。中身のときは、メッセージにファイルの名前が入る |
+| `ArgumentException` | ファイルの名前に、対になっていないサロゲートがある（UTF-8 にできない） |
+| `ObjectDisposedException` | `dictionary` か `metadata` が破棄されている |
+| 種類が `Dictionary` の `LinderaException` | 辞書のファイルが足りない。メッセージに、その名前が入る |
+| 種類が `Parse` の `LinderaException` | 辞書の[フォーマットバージョン](../lindera-dictionary/architecture.md#辞書フォーマットバージョン)が、ライブラリの読めるものと違う。または、中身を読めない（ユーザー辞書の CSV でない、など） |
+| 種類が `Build` の `LinderaException` | ユーザー辞書の CSV に、同じ表層形の行が 255 行を超えてある |
+
+これらの `LinderaException` のメッセージは、`Failed to load dictionary from bytes:` か `Failed to load user dictionary from bytes:` で始まります。
 
 ## Metadata
 

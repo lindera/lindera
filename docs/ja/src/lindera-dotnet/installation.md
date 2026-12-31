@@ -48,7 +48,7 @@ export LINDERA_LIBRARY_FILE=/path/to/liblindera.so
 
 ## 辞書の入手
 
-パッケージのライブラリは辞書を埋め込んでいません。プログラムは、ディレクトリから辞書を読み込みます。
+パッケージのライブラリは辞書を埋め込んでいません。プログラムは、ディレクトリから辞書を読み込むか、辞書のファイルをリソースとして埋め込んで[メモリから](./dictionary_management.md#メモリ上の辞書)読み込みます。
 
 ビルド済みの辞書は [GitHub Releases](https://github.com/lindera/lindera/releases) のページにあります。辞書のアーカイブをダウンロードして展開します。アーカイブはディレクトリを 1 つ持ち、IPADIC なら `lindera-ipadic` です：
 

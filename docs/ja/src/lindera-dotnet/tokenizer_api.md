@@ -17,6 +17,7 @@
 | メンバー | すること |
 | --- | --- |
 | `static Dictionary Load(string uri)` | 辞書を読み込む。ビルド済みの辞書のディレクトリのパスか、ライブラリが埋め込んだ辞書の `embedded://<name>` |
+| `static Dictionary LoadFromBytes(IReadOnlyDictionary<string, byte[]> files)` | 辞書を、ファイルの中身から読み込む。プログラムがリソースとして埋め込んだファイルなどに使う（[辞書管理](./dictionary_management.md#メモリ上の辞書)） |
 | `Name`、`Encoding` | 辞書のメタデータにある名前とエンコーディング |
 | `GetMetadata()` | 辞書のメタデータの写し（[辞書管理](./dictionary_management.md#metadata)） |
 | `Dispose()` | 辞書を解放する |
@@ -29,6 +30,7 @@
 | --- | --- |
 | `static UserDictionary LoadFor(string uri, Dictionary dictionary)` | 辞書に合わせてユーザー辞書を読み込む。語の CSV ファイル（辞書のメタデータでビルドする）か、ビルド済みのユーザー辞書のパス。語の文脈 ID を、辞書の連接表と照らし合わせる |
 | `static UserDictionary Load(string uri, Metadata metadata)` | ユーザー辞書をメタデータで読み込む。CSV の文脈 ID は照らし合わせない（[辞書管理](./dictionary_management.md#ユーザー辞書のビルド)） |
+| `static UserDictionary LoadFromBytesFor(byte[] csv, Dictionary dictionary)`、`static UserDictionary LoadFromBytes(byte[] csv, Metadata metadata)`、`static UserDictionary LoadBinFromBytes(byte[] bin)` | ユーザー辞書を、ファイルの中身から読み込む（[辞書管理](./dictionary_management.md#メモリ上の辞書)） |
 | `Dispose()` | ユーザー辞書を解放する |
 
 ユーザー辞書を使って作ったトークナイザーは、その写しを持ちます。そのため、ユーザー辞書はトークナイザーより先に破棄できます。
