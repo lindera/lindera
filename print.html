@@ -958,14 +958,14 @@ let results = tokenizer.tokenize_nbest_with_lattice(text, &amp;mut lattice, 3, f
 <ul>
 <li><code>lindera dictionary build --user</code> when <code>--system-dict</code> names the system dictionary (<code>DictionaryBuilder::with_system_matrix</code> in the Rust API; see <a href="concepts/../lindera-cli/commands.html#context-id-check">Context ID check</a>)</li>
 <li>a <code>.csv</code> user dictionary that the configuration names (<code>Segmenter::from_config</code>, <code>TokenizerBuilder</code>), that <code>lindera tokenize --user-dict</code> names, or that the <code>TokenizerBuilder</code> of the Python, Node.js, Ruby, PHP, Go, .NET and Java bindings, or the <code>LinderaTokenizerBuilder</code> of C, is given by path</li>
-<li>the loaders that load a user dictionary for a loaded system dictionary: <code>load_user_dictionary_for</code> in the Rust API, Python and Ruby, <code>load_user_dictionary_from_bytes_for</code> in the Rust API, <code>loadUserDictionaryFor</code> in Node.js, <code>Lindera\Dictionary::loadUserFor</code> in PHP, <code>loadUserDictionaryFromBytesFor</code> in WebAssembly, <code>lindera_user_dictionary_load_for</code> and <code>lindera_user_dictionary_load_from_bytes_for</code> in C, <code>LoadUserDictionaryFor</code> and <code>LoadUserDictionaryFromBytesFor</code> in Go, <code>UserDictionary.LoadFor</code> in .NET, and <code>UserDictionary.loadFor</code> in Java</li>
+<li>the loaders that load a user dictionary for a loaded system dictionary: <code>load_user_dictionary_for</code> in the Rust API, Python and Ruby, <code>load_user_dictionary_from_bytes_for</code> in the Rust API, <code>loadUserDictionaryFor</code> in Node.js, <code>Lindera\Dictionary::loadUserFor</code> in PHP, <code>loadUserDictionaryFromBytesFor</code> in WebAssembly, <code>lindera_user_dictionary_load_for</code> and <code>lindera_user_dictionary_load_from_bytes_for</code> in C, <code>LoadUserDictionaryFor</code> and <code>LoadUserDictionaryFromBytesFor</code> in Go, <code>UserDictionary.LoadFor</code> and <code>UserDictionary.LoadFromBytesFor</code> in .NET, and <code>UserDictionary.loadFor</code> in Java</li>
 <li>the builders that build a user dictionary for a loaded system dictionary: <code>build_user_dictionary_for</code> in Python and Ruby, <code>buildUserDictionaryFor</code> in Node.js, <code>Lindera\Dictionary::buildUserFor</code> in PHP, <code>lindera_user_dictionary_build_for</code> in C, <code>BuildUserDictionaryFor</code> in Go, <code>DictionaryBuilder.BuildUserDictionaryFor</code> in .NET, and <code>DictionaryBuilder.buildUserDictionaryFor</code> in Java</li>
 </ul>
 <p>For example, with a <code>userdic.csv</code> whose first row lies inside IPADIC's matrix and whose second row has the left context ID 60000:</p>
 <pre><code class="language-text">$ echo 東京スカイツリーへ行く | lindera tokenize -d embedded://ipadic -u userdic.csv
 Error: LinderaError { kind: Parse, source: failed to build tokenizer: LinderaError(kind=Content, source=user dictionary line 2 (surface: '東京スカイツリー'): left context id 60000 is out of range for the connection matrix (matrix.def size 1316 1316; left context ids must be below 1316)) }
 </code></pre>
-<p>Otherwise the user dictionary is built without the system dictionary: a <code>.bin</code> that <code>lindera dictionary build --user</code> wrote without <code>--system-dict</code> or that a builder of the bindings wrote with metadata only (<code>build_user_dictionary</code> in Python and Ruby, <code>buildUserDictionary</code> in Node.js, <code>Lindera\Dictionary::buildUser</code> in PHP, <code>lindera_user_dictionary_build</code> in C, <code>BuildUserDictionary</code> in Go, <code>DictionaryBuilder.BuildUserDictionary</code> in .NET, <code>DictionaryBuilder.buildUserDictionary</code> in Java), or a user dictionary loaded with metadata only (<code>load_user_dictionary</code> in the Rust API, Python and Ruby, <code>load_user_dictionary_from_bytes</code> in the Rust API, <code>loadUserDictionary</code> in Node.js, <code>Lindera\Dictionary::loadUser</code> in PHP, <code>loadUserDictionaryFromBytes</code> in WebAssembly, <code>lindera_user_dictionary_load</code> and <code>lindera_user_dictionary_load_from_bytes</code> in C, <code>LoadUserDictionary</code> and <code>LoadUserDictionaryFromBytes</code> in Go, <code>UserDictionary.Load</code> in .NET, <code>UserDictionary.load</code> in Java). Its IDs are checked when the two dictionaries are combined: <code>Segmenter::try_new</code>, the configuration path, <code>lindera tokenize --user-dict</code>, and the <code>Tokenizer</code> constructors and builders of the language bindings return an error for the first entry outside the matrix. The error names the entry by its word id, which counts the rows from 0 in the order of their surfaces, and by its detail fields. The <code>.bin</code> built from the <code>userdic.csv</code> above gives:</p>
+<p>Otherwise the user dictionary is built without the system dictionary: a <code>.bin</code> that <code>lindera dictionary build --user</code> wrote without <code>--system-dict</code> or that a builder of the bindings wrote with metadata only (<code>build_user_dictionary</code> in Python and Ruby, <code>buildUserDictionary</code> in Node.js, <code>Lindera\Dictionary::buildUser</code> in PHP, <code>lindera_user_dictionary_build</code> in C, <code>BuildUserDictionary</code> in Go, <code>DictionaryBuilder.BuildUserDictionary</code> in .NET, <code>DictionaryBuilder.buildUserDictionary</code> in Java), or a user dictionary loaded with metadata only (<code>load_user_dictionary</code> in the Rust API, Python and Ruby, <code>load_user_dictionary_from_bytes</code> in the Rust API, <code>loadUserDictionary</code> in Node.js, <code>Lindera\Dictionary::loadUser</code> in PHP, <code>loadUserDictionaryFromBytes</code> in WebAssembly, <code>lindera_user_dictionary_load</code> and <code>lindera_user_dictionary_load_from_bytes</code> in C, <code>LoadUserDictionary</code> and <code>LoadUserDictionaryFromBytes</code> in Go, <code>UserDictionary.Load</code> and <code>UserDictionary.LoadFromBytes</code> in .NET, <code>UserDictionary.load</code> in Java). Its IDs are checked when the two dictionaries are combined: <code>Segmenter::try_new</code>, the configuration path, <code>lindera tokenize --user-dict</code>, and the <code>Tokenizer</code> constructors and builders of the language bindings return an error for the first entry outside the matrix. The error names the entry by its word id, which counts the rows from 0 in the order of their surfaces, and by its detail fields. The <code>.bin</code> built from the <code>userdic.csv</code> above gives:</p>
 <pre><code class="language-text">$ echo 東京スカイツリーへ行く | lindera tokenize -d embedded://ipadic -u user_dict/userdic.bin
 Error: LinderaError { kind: Parse, source: failed to build tokenizer: LinderaError(kind=Content, source=user dictionary entry 1 (名詞,固有名詞,一般,*,*,*,東京スカイツリー,トウキョウスカイツリー,トウキョウスカイツリー): left context id 60000 is out of range for the connection matrix (matrix.def size 1316 1316; left context ids must be below 1316)) }
 </code></pre>
@@ -10278,7 +10278,7 @@ The binding is experimental, as the C API it calls is (<a href="./lindera-c.html
 <li><strong>Multi-language support</strong>: Tokenize Japanese (IPADIC, IPADIC NEologd, UniDic, JUMAN, SudachiDict), Korean (ko-dic), and Chinese (CC-CEDICT, Jieba) text</li>
 <li><strong>Modes and user dictionaries</strong>: The normal mode and the decompose mode with its penalty, and words a program adds to those of a dictionary</li>
 <li><strong>N-best results and batches</strong>: The N best tokenizations of a text, and several texts in one call, on threads of the library</li>
-<li><strong>Dictionary management</strong>: Build a dictionary and a user dictionary from their source files, and read the metadata and the schema of a dictionary</li>
+<li><strong>Dictionary management</strong>: Build a dictionary and a user dictionary from their source files, load them from memory, such as from the resources of a program, and read the metadata and the schema of a dictionary</li>
 <li><strong>Training</strong>: Train a dictionary from an annotated corpus, with the settings of <code>lindera dictionary train</code>, and the chunker and the parser of a dependency model</li>
 <li><strong>Text processing pipeline</strong>: Compose character filters and token filters, with their arguments as .NET values or as JSON; they can also be applied on their own</li>
 <li><strong>Dependency analysis</strong>: The token filter <code>japanese_dependency</code> writes the bunsetsu of each token and what it depends on</li>
@@ -10332,7 +10332,7 @@ catch (LinderaException e) when (e.Kind == LinderaErrorKind.IO)
 <li><a href="./lindera-dotnet/installation.html">Installation</a> -- Adding the package, the platforms, and a library of one's own</li>
 <li><a href="./lindera-dotnet/quickstart.html">Quick Start</a> -- A program that tokenizes</li>
 <li><a href="./lindera-dotnet/tokenizer_api.html">Tokenizer API</a> -- The dictionary, the mode, the builder, the tokenizer and the tokens</li>
-<li><a href="./lindera-dotnet/dictionary_management.html">Dictionary Management</a> -- Building dictionaries, the metadata and the schema</li>
+<li><a href="./lindera-dotnet/dictionary_management.html">Dictionary Management</a> -- Building dictionaries, loading them from memory, the metadata and the schema</li>
 <li><a href="./lindera-dotnet/text_processing_pipeline.html">Text Processing Pipeline</a> -- Character filters and token filters</li>
 <li><a href="./lindera-dotnet/training.html">Training</a> -- Training a dictionary from a corpus, and a dependency model</li>
 </ul>
@@ -10368,7 +10368,7 @@ catch (LinderaException e) when (e.Kind == LinderaErrorKind.IO)
 <p>It is for a platform the package has no library for, and for a library built from the sources, with an embedded dictionary for example (<a href="lindera-dotnet/../lindera-c/installation.html">Lindera C</a>). A file that cannot be loaded is an error that names it, and the package does not fall back to its own library. The library must have the interface of the package and be of its version or later (see <a href="lindera-dotnet/../lindera-dotnet.html#versions">Versions</a>).</p>
 <p>A Native AOT program that links the library statically does not read the variable.</p>
 <h2 id="obtaining-dictionaries-4"><a class="header" href="#obtaining-dictionaries-4">Obtaining Dictionaries</a></h2>
-<p>The library of the package embeds no dictionary. A program loads one from a directory.</p>
+<p>The library of the package embeds no dictionary. A program loads one from a directory, or embeds its files as resources and loads them <a href="lindera-dotnet/./dictionary_management.html#dictionaries-in-memory">from memory</a>.</p>
 <p>Pre-built dictionaries are available on the <a href="https://github.com/lindera/lindera/releases">GitHub Releases</a> page. Download and extract the dictionary archive; the archive holds one directory, <code>lindera-ipadic</code> for IPADIC:</p>
 <pre><code class="language-bash"># Example: download and extract the IPADIC dictionary
 curl -LO https://github.com/lindera/lindera/releases/download/v&lt;version&gt;/lindera-ipadic-&lt;version&gt;.zip
@@ -10523,6 +10523,7 @@ Parallel.For(0, texts.Length, i =&gt;
 <h2 id="dictionary-2"><a class="header" href="#dictionary-2">Dictionary</a></h2>
 <div class="table-wrapper"><table><thead><tr><th>Member</th><th>What it does</th></tr></thead><tbody>
 <tr><td><code>static Dictionary Load(string uri)</code></td><td>Loads a dictionary: the path of a directory that holds a built dictionary, or <code>embedded://&lt;name&gt;</code> for a dictionary the library was built with</td></tr>
+<tr><td><code>static Dictionary LoadFromBytes(IReadOnlyDictionary&lt;string, byte[]&gt; files)</code></td><td>Loads a dictionary from the contents of its files, such as those a program embeds as resources (<a href="lindera-dotnet/./dictionary_management.html#dictionaries-in-memory">Dictionary Management</a>)</td></tr>
 <tr><td><code>Name</code>, <code>Encoding</code></td><td>The name and the encoding of the dictionary, from its metadata</td></tr>
 <tr><td><code>GetMetadata()</code></td><td>A copy of the metadata of the dictionary (<a href="lindera-dotnet/./dictionary_management.html#metadata">Dictionary Management</a>)</td></tr>
 <tr><td><code>Dispose()</code></td><td>Frees the dictionary</td></tr>
@@ -10533,6 +10534,7 @@ Parallel.For(0, texts.Length, i =&gt;
 <div class="table-wrapper"><table><thead><tr><th>Member</th><th>What it does</th></tr></thead><tbody>
 <tr><td><code>static UserDictionary LoadFor(string uri, Dictionary dictionary)</code></td><td>Loads a user dictionary for a dictionary: the path of a CSV file of words, built with the metadata of the dictionary, or of a built user dictionary. The context IDs of its words are checked against the connection matrix of the dictionary</td></tr>
 <tr><td><code>static UserDictionary Load(string uri, Metadata metadata)</code></td><td>Loads a user dictionary with a metadata, without checking the context IDs of a CSV (<a href="lindera-dotnet/./dictionary_management.html#building-a-user-dictionary">Dictionary Management</a>)</td></tr>
+<tr><td><code>static UserDictionary LoadFromBytesFor(byte[] csv, Dictionary dictionary)</code>, <code>static UserDictionary LoadFromBytes(byte[] csv, Metadata metadata)</code>, <code>static UserDictionary LoadBinFromBytes(byte[] bin)</code></td><td>Load a user dictionary from the content of a file (<a href="lindera-dotnet/./dictionary_management.html#dictionaries-in-memory">Dictionary Management</a>)</td></tr>
 <tr><td><code>Dispose()</code></td><td>Frees the user dictionary</td></tr>
 </tbody></table>
 </div>
@@ -10725,7 +10727,7 @@ IReadOnlyList&lt;Token&gt; filtered = stopTags.Apply(tokens, dictionary);
 </ul>
 <p><code>Apply</code> throws a <code>LinderaException</code> of the kind <code>InvalidArgument</code> for a token that breaks one of these rules, or has a <code>Role</code> that is none.</p>
 <div style="break-before: page; page-break-before: always;"></div><h1 id="dictionary-management-2"><a class="header" href="#dictionary-management-2">Dictionary Management</a></h1>
-<p>The types of the package <code>Lindera</code> for the dictionaries themselves: building a dictionary and a user dictionary, the metadata of a dictionary, and its schema. Loading a dictionary for a tokenizer is in <a href="lindera-dotnet/./tokenizer_api.html#dictionary">Tokenizer API</a>. What the types share (lifetimes, errors and threads) is in <a href="lindera-dotnet/../lindera-dotnet.html#how-the-package-works">Lindera .NET</a>.</p>
+<p>The types of the package <code>Lindera</code> for the dictionaries themselves: building a dictionary and a user dictionary, loading them from memory, the metadata of a dictionary, and its schema. Loading a dictionary for a tokenizer is in <a href="lindera-dotnet/./tokenizer_api.html#dictionary">Tokenizer API</a>. What the types share (lifetimes, errors and threads) is in <a href="lindera-dotnet/../lindera-dotnet.html#how-the-package-works">Lindera .NET</a>.</p>
 <h2 id="building-a-dictionary-2"><a class="header" href="#building-a-dictionary-2">Building a dictionary</a></h2>
 <div class="table-wrapper"><table><thead><tr><th>Member</th><th>What it does</th></tr></thead><tbody>
 <tr><td><code>DictionaryBuilder.Build(string inputDir, string outputDir, Metadata metadata, BuildOptions? options = null)</code></td><td>Builds a dictionary from its source files</td></tr>
@@ -10782,6 +10784,116 @@ string bin = Path.Combine(directory, "userdic.bin");
 DictionaryBuilder.BuildUserDictionaryFor(csv, bin, dictionary);
 using UserDictionary userDictionary = UserDictionary.LoadFor(bin, dictionary);
 </code></pre>
+<h2 id="dictionaries-in-memory-3"><a class="header" href="#dictionaries-in-memory-3">Dictionaries in memory</a></h2>
+<div class="table-wrapper"><table><thead><tr><th>Method</th><th>What it does</th></tr></thead><tbody>
+<tr><td><code>Dictionary.LoadFromBytes(IReadOnlyDictionary&lt;string, byte[]&gt; files)</code></td><td>Loads a dictionary from the contents of its files</td></tr>
+<tr><td><code>UserDictionary.LoadFromBytesFor(byte[] csv, Dictionary dictionary)</code></td><td>Loads a user dictionary for a dictionary from the content of a CSV file</td></tr>
+<tr><td><code>UserDictionary.LoadFromBytes(byte[] csv, Metadata metadata)</code></td><td>The same, with a metadata</td></tr>
+<tr><td><code>UserDictionary.LoadBinFromBytes(byte[] bin)</code></td><td>Loads a user dictionary from the content of a <code>.bin</code> file</td></tr>
+</tbody></table>
+</div>
+<p>A program can have the files of a dictionary but no directory with them: embedded in the program as resources, in an archive, or in an object storage. <code>Dictionary.LoadFromBytes</code> takes the content of each file by its name in the directory of a built dictionary: <code>metadata.json</code>, <code>char_def.bin</code>, <code>matrix.mtx</code>, <code>dict.trie</code>, <code>dict.valsidx</code>, <code>dict.vals</code>, <code>dict.wordsidx</code>, <code>dict.words</code> and <code>unk.bin</code>. Other files, such as <code>NOTICE.txt</code>, are ignored, so all the files of the directory can be given.</p>
+<p>The program below is <code>lindera-dotnet/examples/Embed/Program.cs</code>. It reads the files from the resources of its assembly, loads the dictionary, and tokenizes a text:</p>
+<pre><code class="language-csharp">// Tokenizes a text with a dictionary that is embedded in the program, and
+// prints each token with its details, one per line.
+//
+//     Embed [&lt;text&gt;]
+//
+// The files of a built dictionary are resources of the program, which
+// Embed.csproj puts there when the program is compiled: it then needs no
+// file for the dictionary when it runs.
+
+using System.Reflection;
+using Lindera;
+
+string text = args.Length &gt; 0 ? args[0] : "関西国際空港限定トートバッグ";
+
+try
+{
+    using Dictionary dictionary = LoadDictionary("dictionary/");
+
+    // The dictionary is one like any other.
+    using Tokenizer tokenizer = Tokenizer.Create(dictionary);
+    foreach (Token token in tokenizer.Tokenize(text))
+    {
+        Console.WriteLine($"{token.Surface}\t{string.Join(',', token.Details)}");
+    }
+    Console.WriteLine("EOS");
+    return 0;
+}
+catch (LinderaException e)
+{
+    Console.Error.WriteLine($"{e.Kind}: {e.Message}");
+    return 1;
+}
+
+// Loads a dictionary from the resources of the program whose names start with
+// a prefix.
+static Dictionary LoadDictionary(string prefix)
+{
+    // The content of each file by its name, without the prefix. The files a
+    // dictionary does not have, such as NOTICE.txt, are ignored.
+    var files = new Dictionary&lt;string, byte[]&gt;();
+    Assembly assembly = Assembly.GetExecutingAssembly();
+    foreach (string resource in assembly.GetManifestResourceNames())
+    {
+        if (resource.StartsWith(prefix, StringComparison.Ordinal))
+        {
+            using Stream stream = assembly.GetManifestResourceStream(resource)!;
+            byte[] content = new byte[stream.Length];
+            stream.ReadExactly(content);
+            files[resource[prefix.Length..]] = content;
+        }
+    }
+    return Dictionary.LoadFromBytes(files);
+}
+</code></pre>
+<p>Put it in a console project that has the package (see <a href="lindera-dotnet/./installation.html">Installation</a>). These lines of the project file, those of <code>Embed.csproj</code>, embed the files of a directory, each by its name:</p>
+<pre><code class="language-xml">  &lt;!-- The files of the dictionary are resources of the program, each by its
+       name. DictionaryDirectory is where they are when it is compiled. --&gt;
+  &lt;PropertyGroup&gt;
+    &lt;DictionaryDirectory Condition="'$(DictionaryDirectory)' == ''"&gt;dictionary&lt;/DictionaryDirectory&gt;
+  &lt;/PropertyGroup&gt;
+  &lt;ItemGroup&gt;
+    &lt;EmbeddedResource Include="$(DictionaryDirectory)/*" LogicalName="dictionary/%(Filename)%(Extension)" /&gt;
+  &lt;/ItemGroup&gt;
+</code></pre>
+<p>Without the property <code>DictionaryDirectory</code>, the directory is <code>dictionary</code>, next to the project file. Run the program with that of a dictionary:</p>
+<pre><code class="language-bash">dotnet run -p:DictionaryDirectory=/path/to/lindera-ipadic
+</code></pre>
+<p>Expected output:</p>
+<pre><code class="language-text">関西国際空港	名詞,固有名詞,組織,*,*,*,関西国際空港,カンサイコクサイクウコウ,カンサイコクサイクーコー
+限定	名詞,サ変接続,*,*,*,*,限定,ゲンテイ,ゲンテイ
+トートバッグ	名詞,一般,*,*,*,*,*,*,*
+EOS
+</code></pre>
+<p>The dictionary is in the assembly, so the program needs no other file for it when it runs. This also holds for a program that is published as a single file or with Native AOT.</p>
+<p>A build embeds the files again only when one of them is newer than the last build. The files that <code>unzip</code> extracts have the dates of the archive, which can be older. After replacing the files of a dictionary, build the whole program again:</p>
+<pre><code class="language-bash">dotnet build --no-incremental -p:DictionaryDirectory=/path/to/lindera-ipadic
+</code></pre>
+<p>The library copies the contents, so the program can change them, or let go of them, as soon as the method returns.</p>
+<p>Where there is a directory, prefer <a href="lindera-dotnet/./tokenizer_api.html#dictionary"><code>Dictionary.Load</code></a>. It maps the large files into memory, so that only the parts that are used are read. A dictionary loaded from bytes stays in memory as a whole: 47.5 MB for the IPADIC dictionary of v7.5.0. During the call there are also the contents the program gives, which the program above copies from its resources. Measured on Linux (x86_64) with that dictionary, the program above takes about 178 MB at its peak, and that of the <a href="lindera-dotnet/./quickstart.html">Quick Start</a>, which loads the dictionary from its directory, about 38 MB.</p>
+<p>A user dictionary is one file, and has a method for each form of it:</p>
+<div class="table-wrapper"><table><thead><tr><th>Method</th><th>Loads</th><th>The context IDs of a row</th></tr></thead><tbody>
+<tr><td><code>UserDictionary.LoadFromBytesFor</code></td><td>The content of a CSV file, built with the metadata of <code>dictionary</code></td><td>Checked against the connection matrix of the dictionary. The message of the exception names the line and the surface</td></tr>
+<tr><td><code>UserDictionary.LoadFromBytes</code></td><td>The content of a CSV file, built with <code>metadata</code></td><td>Not checked here, but when a tokenizer is made with the user dictionary</td></tr>
+<tr><td><code>UserDictionary.LoadBinFromBytes</code></td><td>The content of a <code>.bin</code> file that <code>BuildUserDictionaryFor</code> or <code>BuildUserDictionary</code> wrote</td><td>Not checked here, but when a tokenizer is made with the user dictionary</td></tr>
+</tbody></table>
+</div>
+<pre><code class="language-csharp">byte[] csv = "東京スカイツリー,カスタム名詞,トウキョウスカイツリー\n"u8.ToArray();
+using UserDictionary userDictionary = UserDictionary.LoadFromBytesFor(csv, dictionary);
+</code></pre>
+<p>The library copies what it keeps of these contents too.</p>
+<div class="table-wrapper"><table><thead><tr><th>Exception</th><th>When</th></tr></thead><tbody>
+<tr><td><code>ArgumentNullException</code></td><td>An argument is null, or the content of a file, which the message names</td></tr>
+<tr><td><code>ArgumentException</code></td><td>The name of a file has a lone surrogate, which has no UTF-8</td></tr>
+<tr><td><code>ObjectDisposedException</code></td><td><code>dictionary</code> or <code>metadata</code> was disposed</td></tr>
+<tr><td><code>LinderaException</code> of the kind <code>Dictionary</code></td><td>A file of the dictionary is missing. The message names it</td></tr>
+<tr><td><code>LinderaException</code> of the kind <code>Parse</code></td><td>The dictionary has another <a href="lindera-dotnet/../lindera-dictionary/architecture.html#dictionary-format-version">format version</a> than the library reads, or a content cannot be read: a CSV that is not one of a user dictionary, for example</td></tr>
+<tr><td><code>LinderaException</code> of the kind <code>Build</code></td><td>More than 255 rows of the CSV of a user dictionary have the same surface</td></tr>
+</tbody></table>
+</div>
+<p>The message of a <code>LinderaException</code> of these starts with <code>Failed to load dictionary from bytes:</code> or <code>Failed to load user dictionary from bytes:</code>.</p>
 <h2 id="metadata-1"><a class="header" href="#metadata-1">Metadata</a></h2>
 <p>The metadata of a dictionary: what its <code>metadata.json</code> holds.</p>
 <div class="table-wrapper"><table><thead><tr><th>Member</th><th>What it does</th></tr></thead><tbody>

@@ -177,7 +177,7 @@
                 <div id="content" class="content">
                     <main>
                         <h1 id="dictionary-management"><a class="header" href="#dictionary-management">Dictionary Management</a></h1>
-<p>The types of the package <code>Lindera</code> for the dictionaries themselves: building a dictionary and a user dictionary, the metadata of a dictionary, and its schema. Loading a dictionary for a tokenizer is in <a href="./tokenizer_api.html#dictionary">Tokenizer API</a>. What the types share (lifetimes, errors and threads) is in <a href="../lindera-dotnet.html#how-the-package-works">Lindera .NET</a>.</p>
+<p>The types of the package <code>Lindera</code> for the dictionaries themselves: building a dictionary and a user dictionary, loading them from memory, the metadata of a dictionary, and its schema. Loading a dictionary for a tokenizer is in <a href="./tokenizer_api.html#dictionary">Tokenizer API</a>. What the types share (lifetimes, errors and threads) is in <a href="../lindera-dotnet.html#how-the-package-works">Lindera .NET</a>.</p>
 <h2 id="building-a-dictionary"><a class="header" href="#building-a-dictionary">Building a dictionary</a></h2>
 <div class="table-wrapper"><table><thead><tr><th>Member</th><th>What it does</th></tr></thead><tbody>
 <tr><td><code>DictionaryBuilder.Build(string inputDir, string outputDir, Metadata metadata, BuildOptions? options = null)</code></td><td>Builds a dictionary from its source files</td></tr>
@@ -234,6 +234,116 @@ string bin = Path.Combine(directory, "userdic.bin");
 DictionaryBuilder.BuildUserDictionaryFor(csv, bin, dictionary);
 using UserDictionary userDictionary = UserDictionary.LoadFor(bin, dictionary);
 </code></pre>
+<h2 id="dictionaries-in-memory"><a class="header" href="#dictionaries-in-memory">Dictionaries in memory</a></h2>
+<div class="table-wrapper"><table><thead><tr><th>Method</th><th>What it does</th></tr></thead><tbody>
+<tr><td><code>Dictionary.LoadFromBytes(IReadOnlyDictionary&lt;string, byte[]&gt; files)</code></td><td>Loads a dictionary from the contents of its files</td></tr>
+<tr><td><code>UserDictionary.LoadFromBytesFor(byte[] csv, Dictionary dictionary)</code></td><td>Loads a user dictionary for a dictionary from the content of a CSV file</td></tr>
+<tr><td><code>UserDictionary.LoadFromBytes(byte[] csv, Metadata metadata)</code></td><td>The same, with a metadata</td></tr>
+<tr><td><code>UserDictionary.LoadBinFromBytes(byte[] bin)</code></td><td>Loads a user dictionary from the content of a <code>.bin</code> file</td></tr>
+</tbody></table>
+</div>
+<p>A program can have the files of a dictionary but no directory with them: embedded in the program as resources, in an archive, or in an object storage. <code>Dictionary.LoadFromBytes</code> takes the content of each file by its name in the directory of a built dictionary: <code>metadata.json</code>, <code>char_def.bin</code>, <code>matrix.mtx</code>, <code>dict.trie</code>, <code>dict.valsidx</code>, <code>dict.vals</code>, <code>dict.wordsidx</code>, <code>dict.words</code> and <code>unk.bin</code>. Other files, such as <code>NOTICE.txt</code>, are ignored, so all the files of the directory can be given.</p>
+<p>The program below is <code>lindera-dotnet/examples/Embed/Program.cs</code>. It reads the files from the resources of its assembly, loads the dictionary, and tokenizes a text:</p>
+<pre><code class="language-csharp">// Tokenizes a text with a dictionary that is embedded in the program, and
+// prints each token with its details, one per line.
+//
+//     Embed [&lt;text&gt;]
+//
+// The files of a built dictionary are resources of the program, which
+// Embed.csproj puts there when the program is compiled: it then needs no
+// file for the dictionary when it runs.
+
+using System.Reflection;
+using Lindera;
+
+string text = args.Length &gt; 0 ? args[0] : "関西国際空港限定トートバッグ";
+
+try
+{
+    using Dictionary dictionary = LoadDictionary("dictionary/");
+
+    // The dictionary is one like any other.
+    using Tokenizer tokenizer = Tokenizer.Create(dictionary);
+    foreach (Token token in tokenizer.Tokenize(text))
+    {
+        Console.WriteLine($"{token.Surface}\t{string.Join(',', token.Details)}");
+    }
+    Console.WriteLine("EOS");
+    return 0;
+}
+catch (LinderaException e)
+{
+    Console.Error.WriteLine($"{e.Kind}: {e.Message}");
+    return 1;
+}
+
+// Loads a dictionary from the resources of the program whose names start with
+// a prefix.
+static Dictionary LoadDictionary(string prefix)
+{
+    // The content of each file by its name, without the prefix. The files a
+    // dictionary does not have, such as NOTICE.txt, are ignored.
+    var files = new Dictionary&lt;string, byte[]&gt;();
+    Assembly assembly = Assembly.GetExecutingAssembly();
+    foreach (string resource in assembly.GetManifestResourceNames())
+    {
+        if (resource.StartsWith(prefix, StringComparison.Ordinal))
+        {
+            using Stream stream = assembly.GetManifestResourceStream(resource)!;
+            byte[] content = new byte[stream.Length];
+            stream.ReadExactly(content);
+            files[resource[prefix.Length..]] = content;
+        }
+    }
+    return Dictionary.LoadFromBytes(files);
+}
+</code></pre>
+<p>Put it in a console project that has the package (see <a href="./installation.html">Installation</a>). These lines of the project file, those of <code>Embed.csproj</code>, embed the files of a directory, each by its name:</p>
+<pre><code class="language-xml">  &lt;!-- The files of the dictionary are resources of the program, each by its
+       name. DictionaryDirectory is where they are when it is compiled. --&gt;
+  &lt;PropertyGroup&gt;
+    &lt;DictionaryDirectory Condition="'$(DictionaryDirectory)' == ''"&gt;dictionary&lt;/DictionaryDirectory&gt;
+  &lt;/PropertyGroup&gt;
+  &lt;ItemGroup&gt;
+    &lt;EmbeddedResource Include="$(DictionaryDirectory)/*" LogicalName="dictionary/%(Filename)%(Extension)" /&gt;
+  &lt;/ItemGroup&gt;
+</code></pre>
+<p>Without the property <code>DictionaryDirectory</code>, the directory is <code>dictionary</code>, next to the project file. Run the program with that of a dictionary:</p>
+<pre><code class="language-bash">dotnet run -p:DictionaryDirectory=/path/to/lindera-ipadic
+</code></pre>
+<p>Expected output:</p>
+<pre><code class="language-text">関西国際空港	名詞,固有名詞,組織,*,*,*,関西国際空港,カンサイコクサイクウコウ,カンサイコクサイクーコー
+限定	名詞,サ変接続,*,*,*,*,限定,ゲンテイ,ゲンテイ
+トートバッグ	名詞,一般,*,*,*,*,*,*,*
+EOS
+</code></pre>
+<p>The dictionary is in the assembly, so the program needs no other file for it when it runs. This also holds for a program that is published as a single file or with Native AOT.</p>
+<p>A build embeds the files again only when one of them is newer than the last build. The files that <code>unzip</code> extracts have the dates of the archive, which can be older. After replacing the files of a dictionary, build the whole program again:</p>
+<pre><code class="language-bash">dotnet build --no-incremental -p:DictionaryDirectory=/path/to/lindera-ipadic
+</code></pre>
+<p>The library copies the contents, so the program can change them, or let go of them, as soon as the method returns.</p>
+<p>Where there is a directory, prefer <a href="./tokenizer_api.html#dictionary"><code>Dictionary.Load</code></a>. It maps the large files into memory, so that only the parts that are used are read. A dictionary loaded from bytes stays in memory as a whole: 47.5 MB for the IPADIC dictionary of v7.5.0. During the call there are also the contents the program gives, which the program above copies from its resources. Measured on Linux (x86_64) with that dictionary, the program above takes about 178 MB at its peak, and that of the <a href="./quickstart.html">Quick Start</a>, which loads the dictionary from its directory, about 38 MB.</p>
+<p>A user dictionary is one file, and has a method for each form of it:</p>
+<div class="table-wrapper"><table><thead><tr><th>Method</th><th>Loads</th><th>The context IDs of a row</th></tr></thead><tbody>
+<tr><td><code>UserDictionary.LoadFromBytesFor</code></td><td>The content of a CSV file, built with the metadata of <code>dictionary</code></td><td>Checked against the connection matrix of the dictionary. The message of the exception names the line and the surface</td></tr>
+<tr><td><code>UserDictionary.LoadFromBytes</code></td><td>The content of a CSV file, built with <code>metadata</code></td><td>Not checked here, but when a tokenizer is made with the user dictionary</td></tr>
+<tr><td><code>UserDictionary.LoadBinFromBytes</code></td><td>The content of a <code>.bin</code> file that <code>BuildUserDictionaryFor</code> or <code>BuildUserDictionary</code> wrote</td><td>Not checked here, but when a tokenizer is made with the user dictionary</td></tr>
+</tbody></table>
+</div>
+<pre><code class="language-csharp">byte[] csv = "東京スカイツリー,カスタム名詞,トウキョウスカイツリー\n"u8.ToArray();
+using UserDictionary userDictionary = UserDictionary.LoadFromBytesFor(csv, dictionary);
+</code></pre>
+<p>The library copies what it keeps of these contents too.</p>
+<div class="table-wrapper"><table><thead><tr><th>Exception</th><th>When</th></tr></thead><tbody>
+<tr><td><code>ArgumentNullException</code></td><td>An argument is null, or the content of a file, which the message names</td></tr>
+<tr><td><code>ArgumentException</code></td><td>The name of a file has a lone surrogate, which has no UTF-8</td></tr>
+<tr><td><code>ObjectDisposedException</code></td><td><code>dictionary</code> or <code>metadata</code> was disposed</td></tr>
+<tr><td><code>LinderaException</code> of the kind <code>Dictionary</code></td><td>A file of the dictionary is missing. The message names it</td></tr>
+<tr><td><code>LinderaException</code> of the kind <code>Parse</code></td><td>The dictionary has another <a href="../lindera-dictionary/architecture.html#dictionary-format-version">format version</a> than the library reads, or a content cannot be read: a CSV that is not one of a user dictionary, for example</td></tr>
+<tr><td><code>LinderaException</code> of the kind <code>Build</code></td><td>More than 255 rows of the CSV of a user dictionary have the same surface</td></tr>
+</tbody></table>
+</div>
+<p>The message of a <code>LinderaException</code> of these starts with <code>Failed to load dictionary from bytes:</code> or <code>Failed to load user dictionary from bytes:</code>.</p>
 <h2 id="metadata"><a class="header" href="#metadata">Metadata</a></h2>
 <p>The metadata of a dictionary: what its <code>metadata.json</code> holds.</p>
 <div class="table-wrapper"><table><thead><tr><th>Member</th><th>What it does</th></tr></thead><tbody>

@@ -208,7 +208,7 @@
 <p>It is for a platform the package has no library for, and for a library built from the sources, with an embedded dictionary for example (<a href="../lindera-c/installation.html">Lindera C</a>). A file that cannot be loaded is an error that names it, and the package does not fall back to its own library. The library must have the interface of the package and be of its version or later (see <a href="../lindera-dotnet.html#versions">Versions</a>).</p>
 <p>A Native AOT program that links the library statically does not read the variable.</p>
 <h2 id="obtaining-dictionaries"><a class="header" href="#obtaining-dictionaries">Obtaining Dictionaries</a></h2>
-<p>The library of the package embeds no dictionary. A program loads one from a directory.</p>
+<p>The library of the package embeds no dictionary. A program loads one from a directory, or embeds its files as resources and loads them <a href="./dictionary_management.html#dictionaries-in-memory">from memory</a>.</p>
 <p>Pre-built dictionaries are available on the <a href="https://github.com/lindera/lindera/releases">GitHub Releases</a> page. Download and extract the dictionary archive; the archive holds one directory, <code>lindera-ipadic</code> for IPADIC:</p>
 <pre><code class="language-bash"># Example: download and extract the IPADIC dictionary
 curl -LO https://github.com/lindera/lindera/releases/download/v&lt;version&gt;/lindera-ipadic-&lt;version&gt;.zip

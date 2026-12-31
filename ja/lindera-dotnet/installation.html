@@ -208,7 +208,7 @@
 <p>パッケージにライブラリの無いプラットフォームや、ソースからビルドしたライブラリ（辞書を埋め込んだものなど。<a href="../lindera-c/installation.html">Lindera C</a>）に使います。読み込めないファイルは、そのファイル名を含むエラーになり、パッケージのライブラリには戻りません。ライブラリは、パッケージと同じインターフェースを持ち、パッケージの版以降である必要があります（<a href="../lindera-dotnet.html#%E7%89%88">版</a>を参照）。</p>
 <p>ライブラリを静的にリンクする Native AOT のプログラムは、この変数を読みません。</p>
 <h2 id="辞書の入手"><a class="header" href="#辞書の入手">辞書の入手</a></h2>
-<p>パッケージのライブラリは辞書を埋め込んでいません。プログラムは、ディレクトリから辞書を読み込みます。</p>
+<p>パッケージのライブラリは辞書を埋め込んでいません。プログラムは、ディレクトリから辞書を読み込むか、辞書のファイルをリソースとして埋め込んで<a href="./dictionary_management.html#%E3%83%A1%E3%83%A2%E3%83%AA%E4%B8%8A%E3%81%AE%E8%BE%9E%E6%9B%B8">メモリから</a>読み込みます。</p>
 <p>ビルド済みの辞書は <a href="https://github.com/lindera/lindera/releases">GitHub Releases</a> のページにあります。辞書のアーカイブをダウンロードして展開します。アーカイブはディレクトリを 1 つ持ち、IPADIC なら <code>lindera-ipadic</code> です：</p>
 <pre><code class="language-bash"># 例: IPADIC 辞書をダウンロードして展開する
 curl -LO https://github.com/lindera/lindera/releases/download/v&lt;version&gt;/lindera-ipadic-&lt;version&gt;.zip

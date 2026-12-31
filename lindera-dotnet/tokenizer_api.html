@@ -189,6 +189,7 @@
 <h2 id="dictionary"><a class="header" href="#dictionary">Dictionary</a></h2>
 <div class="table-wrapper"><table><thead><tr><th>Member</th><th>What it does</th></tr></thead><tbody>
 <tr><td><code>static Dictionary Load(string uri)</code></td><td>Loads a dictionary: the path of a directory that holds a built dictionary, or <code>embedded://&lt;name&gt;</code> for a dictionary the library was built with</td></tr>
+<tr><td><code>static Dictionary LoadFromBytes(IReadOnlyDictionary&lt;string, byte[]&gt; files)</code></td><td>Loads a dictionary from the contents of its files, such as those a program embeds as resources (<a href="./dictionary_management.html#dictionaries-in-memory">Dictionary Management</a>)</td></tr>
 <tr><td><code>Name</code>, <code>Encoding</code></td><td>The name and the encoding of the dictionary, from its metadata</td></tr>
 <tr><td><code>GetMetadata()</code></td><td>A copy of the metadata of the dictionary (<a href="./dictionary_management.html#metadata">Dictionary Management</a>)</td></tr>
 <tr><td><code>Dispose()</code></td><td>Frees the dictionary</td></tr>
@@ -199,6 +200,7 @@
 <div class="table-wrapper"><table><thead><tr><th>Member</th><th>What it does</th></tr></thead><tbody>
 <tr><td><code>static UserDictionary LoadFor(string uri, Dictionary dictionary)</code></td><td>Loads a user dictionary for a dictionary: the path of a CSV file of words, built with the metadata of the dictionary, or of a built user dictionary. The context IDs of its words are checked against the connection matrix of the dictionary</td></tr>
 <tr><td><code>static UserDictionary Load(string uri, Metadata metadata)</code></td><td>Loads a user dictionary with a metadata, without checking the context IDs of a CSV (<a href="./dictionary_management.html#building-a-user-dictionary">Dictionary Management</a>)</td></tr>
+<tr><td><code>static UserDictionary LoadFromBytesFor(byte[] csv, Dictionary dictionary)</code>, <code>static UserDictionary LoadFromBytes(byte[] csv, Metadata metadata)</code>, <code>static UserDictionary LoadBinFromBytes(byte[] bin)</code></td><td>Load a user dictionary from the content of a file (<a href="./dictionary_management.html#dictionaries-in-memory">Dictionary Management</a>)</td></tr>
 <tr><td><code>Dispose()</code></td><td>Frees the user dictionary</td></tr>
 </tbody></table>
 </div>

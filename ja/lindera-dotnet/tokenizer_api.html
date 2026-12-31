@@ -189,6 +189,7 @@
 <h2 id="dictionary"><a class="header" href="#dictionary">Dictionary</a></h2>
 <div class="table-wrapper"><table><thead><tr><th>メンバー</th><th>すること</th></tr></thead><tbody>
 <tr><td><code>static Dictionary Load(string uri)</code></td><td>辞書を読み込む。ビルド済みの辞書のディレクトリのパスか、ライブラリが埋め込んだ辞書の <code>embedded://&lt;name&gt;</code></td></tr>
+<tr><td><code>static Dictionary LoadFromBytes(IReadOnlyDictionary&lt;string, byte[]&gt; files)</code></td><td>辞書を、ファイルの中身から読み込む。プログラムがリソースとして埋め込んだファイルなどに使う（<a href="./dictionary_management.html#%E3%83%A1%E3%83%A2%E3%83%AA%E4%B8%8A%E3%81%AE%E8%BE%9E%E6%9B%B8">辞書管理</a>）</td></tr>
 <tr><td><code>Name</code>、<code>Encoding</code></td><td>辞書のメタデータにある名前とエンコーディング</td></tr>
 <tr><td><code>GetMetadata()</code></td><td>辞書のメタデータの写し（<a href="./dictionary_management.html#metadata">辞書管理</a>）</td></tr>
 <tr><td><code>Dispose()</code></td><td>辞書を解放する</td></tr>
@@ -199,6 +200,7 @@
 <div class="table-wrapper"><table><thead><tr><th>メンバー</th><th>すること</th></tr></thead><tbody>
 <tr><td><code>static UserDictionary LoadFor(string uri, Dictionary dictionary)</code></td><td>辞書に合わせてユーザー辞書を読み込む。語の CSV ファイル（辞書のメタデータでビルドする）か、ビルド済みのユーザー辞書のパス。語の文脈 ID を、辞書の連接表と照らし合わせる</td></tr>
 <tr><td><code>static UserDictionary Load(string uri, Metadata metadata)</code></td><td>ユーザー辞書をメタデータで読み込む。CSV の文脈 ID は照らし合わせない（<a href="./dictionary_management.html#%E3%83%A6%E3%83%BC%E3%82%B6%E3%83%BC%E8%BE%9E%E6%9B%B8%E3%81%AE%E3%83%93%E3%83%AB%E3%83%89">辞書管理</a>）</td></tr>
+<tr><td><code>static UserDictionary LoadFromBytesFor(byte[] csv, Dictionary dictionary)</code>、<code>static UserDictionary LoadFromBytes(byte[] csv, Metadata metadata)</code>、<code>static UserDictionary LoadBinFromBytes(byte[] bin)</code></td><td>ユーザー辞書を、ファイルの中身から読み込む（<a href="./dictionary_management.html#%E3%83%A1%E3%83%A2%E3%83%AA%E4%B8%8A%E3%81%AE%E8%BE%9E%E6%9B%B8">辞書管理</a>）</td></tr>
 <tr><td><code>Dispose()</code></td><td>ユーザー辞書を解放する</td></tr>
 </tbody></table>
 </div>

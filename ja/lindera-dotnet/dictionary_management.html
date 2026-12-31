@@ -177,7 +177,7 @@
                 <div id="content" class="content">
                     <main>
                         <h1 id="辞書管理"><a class="header" href="#辞書管理">辞書管理</a></h1>
-<p>パッケージ <code>Lindera</code> の、辞書そのものを扱う型です。辞書とユーザー辞書のビルド、辞書のメタデータ、スキーマを扱います。トークナイザーのための辞書の読み込みは、<a href="./tokenizer_api.html#dictionary">トークナイザー API</a> にあります。型に共通する決まり（寿命、エラー、スレッド）は、<a href="../lindera-dotnet.html#%E3%83%91%E3%83%83%E3%82%B1%E3%83%BC%E3%82%B8%E3%81%AE%E4%BB%95%E7%B5%84%E3%81%BF">Lindera .NET</a> にあります。</p>
+<p>パッケージ <code>Lindera</code> の、辞書そのものを扱う型です。辞書とユーザー辞書のビルド、メモリからの読み込み、辞書のメタデータ、スキーマを扱います。トークナイザーのための辞書の読み込みは、<a href="./tokenizer_api.html#dictionary">トークナイザー API</a> にあります。型に共通する決まり（寿命、エラー、スレッド）は、<a href="../lindera-dotnet.html#%E3%83%91%E3%83%83%E3%82%B1%E3%83%BC%E3%82%B8%E3%81%AE%E4%BB%95%E7%B5%84%E3%81%BF">Lindera .NET</a> にあります。</p>
 <h2 id="辞書のビルド"><a class="header" href="#辞書のビルド">辞書のビルド</a></h2>
 <div class="table-wrapper"><table><thead><tr><th>メンバー</th><th>すること</th></tr></thead><tbody>
 <tr><td><code>DictionaryBuilder.Build(string inputDir, string outputDir, Metadata metadata, BuildOptions? options = null)</code></td><td>ソースファイルから辞書をビルドする</td></tr>
@@ -234,6 +234,116 @@ string bin = Path.Combine(directory, "userdic.bin");
 DictionaryBuilder.BuildUserDictionaryFor(csv, bin, dictionary);
 using UserDictionary userDictionary = UserDictionary.LoadFor(bin, dictionary);
 </code></pre>
+<h2 id="メモリ上の辞書"><a class="header" href="#メモリ上の辞書">メモリ上の辞書</a></h2>
+<div class="table-wrapper"><table><thead><tr><th>メソッド</th><th>すること</th></tr></thead><tbody>
+<tr><td><code>Dictionary.LoadFromBytes(IReadOnlyDictionary&lt;string, byte[]&gt; files)</code></td><td>辞書を、ファイルの中身から読み込む</td></tr>
+<tr><td><code>UserDictionary.LoadFromBytesFor(byte[] csv, Dictionary dictionary)</code></td><td>CSV ファイルの中身から、辞書に合わせてユーザー辞書を読み込む</td></tr>
+<tr><td><code>UserDictionary.LoadFromBytes(byte[] csv, Metadata metadata)</code></td><td>同じことを、メタデータでする</td></tr>
+<tr><td><code>UserDictionary.LoadBinFromBytes(byte[] bin)</code></td><td><code>.bin</code> ファイルの中身から、ユーザー辞書を読み込む</td></tr>
+</tbody></table>
+</div>
+<p>辞書のファイルはあっても、それを置いたディレクトリが無いプログラムがあります。ファイルがリソースとしてプログラムに埋め込まれている場合や、アーカイブやオブジェクトストレージの中にある場合です。<code>Dictionary.LoadFromBytes</code> は、ビルド済みの辞書のディレクトリでの名前をキーにして、各ファイルの中身を受け取ります。名前は <code>metadata.json</code>、<code>char_def.bin</code>、<code>matrix.mtx</code>、<code>dict.trie</code>、<code>dict.valsidx</code>、<code>dict.vals</code>、<code>dict.wordsidx</code>、<code>dict.words</code>、<code>unk.bin</code> です。<code>NOTICE.txt</code> などのほかのファイルは無視されるので、ディレクトリのファイルをすべて渡せます。</p>
+<p>次のプログラムは <code>lindera-dotnet/examples/Embed/Program.cs</code> です。アセンブリのリソースからファイルを読み、辞書を読み込んで、テキストをトークナイズします：</p>
+<pre><code class="language-csharp">// Tokenizes a text with a dictionary that is embedded in the program, and
+// prints each token with its details, one per line.
+//
+//     Embed [&lt;text&gt;]
+//
+// The files of a built dictionary are resources of the program, which
+// Embed.csproj puts there when the program is compiled: it then needs no
+// file for the dictionary when it runs.
+
+using System.Reflection;
+using Lindera;
+
+string text = args.Length &gt; 0 ? args[0] : "関西国際空港限定トートバッグ";
+
+try
+{
+    using Dictionary dictionary = LoadDictionary("dictionary/");
+
+    // The dictionary is one like any other.
+    using Tokenizer tokenizer = Tokenizer.Create(dictionary);
+    foreach (Token token in tokenizer.Tokenize(text))
+    {
+        Console.WriteLine($"{token.Surface}\t{string.Join(',', token.Details)}");
+    }
+    Console.WriteLine("EOS");
+    return 0;
+}
+catch (LinderaException e)
+{
+    Console.Error.WriteLine($"{e.Kind}: {e.Message}");
+    return 1;
+}
+
+// Loads a dictionary from the resources of the program whose names start with
+// a prefix.
+static Dictionary LoadDictionary(string prefix)
+{
+    // The content of each file by its name, without the prefix. The files a
+    // dictionary does not have, such as NOTICE.txt, are ignored.
+    var files = new Dictionary&lt;string, byte[]&gt;();
+    Assembly assembly = Assembly.GetExecutingAssembly();
+    foreach (string resource in assembly.GetManifestResourceNames())
+    {
+        if (resource.StartsWith(prefix, StringComparison.Ordinal))
+        {
+            using Stream stream = assembly.GetManifestResourceStream(resource)!;
+            byte[] content = new byte[stream.Length];
+            stream.ReadExactly(content);
+            files[resource[prefix.Length..]] = content;
+        }
+    }
+    return Dictionary.LoadFromBytes(files);
+}
+</code></pre>
+<p>パッケージを追加したコンソールプロジェクト（<a href="./installation.html">インストール</a>を参照）に、このプログラムを置きます。プロジェクトファイルには、<code>Embed.csproj</code> にある次の行を足します。ディレクトリのファイルを、それぞれの名前で埋め込む設定です：</p>
+<pre><code class="language-xml">  &lt;!-- The files of the dictionary are resources of the program, each by its
+       name. DictionaryDirectory is where they are when it is compiled. --&gt;
+  &lt;PropertyGroup&gt;
+    &lt;DictionaryDirectory Condition="'$(DictionaryDirectory)' == ''"&gt;dictionary&lt;/DictionaryDirectory&gt;
+  &lt;/PropertyGroup&gt;
+  &lt;ItemGroup&gt;
+    &lt;EmbeddedResource Include="$(DictionaryDirectory)/*" LogicalName="dictionary/%(Filename)%(Extension)" /&gt;
+  &lt;/ItemGroup&gt;
+</code></pre>
+<p>プロパティ <code>DictionaryDirectory</code> を指定しないと、プロジェクトファイルの隣の <code>dictionary</code> を使います。辞書のディレクトリを指定して実行します：</p>
+<pre><code class="language-bash">dotnet run -p:DictionaryDirectory=/path/to/lindera-ipadic
+</code></pre>
+<p>期待される出力：</p>
+<pre><code class="language-text">関西国際空港	名詞,固有名詞,組織,*,*,*,関西国際空港,カンサイコクサイクウコウ,カンサイコクサイクーコー
+限定	名詞,サ変接続,*,*,*,*,限定,ゲンテイ,ゲンテイ
+トートバッグ	名詞,一般,*,*,*,*,*,*,*
+EOS
+</code></pre>
+<p>辞書はアセンブリの中にあるので、実行するときに辞書のファイルは要りません。単一ファイルや Native AOT で publish したプログラムでも同じです。</p>
+<p>ビルドがファイルを埋め込み直すのは、前回のビルドより新しいファイルがあるときだけです。<code>unzip</code> で展開したファイルの日時はアーカイブの中の日時なので、前回のビルドより古いことがあります。辞書のファイルを置き換えたら、プログラム全体をビルドし直してください：</p>
+<pre><code class="language-bash">dotnet build --no-incremental -p:DictionaryDirectory=/path/to/lindera-ipadic
+</code></pre>
+<p>ライブラリは中身をコピーします。メソッドが返ったら、プログラムは中身を書き換えることも、手放すこともできます。</p>
+<p>ディレクトリがある場合は <a href="./tokenizer_api.html#dictionary"><code>Dictionary.Load</code></a> を使ってください。大きなファイルをメモリマップするので、使う部分だけが読み込まれます。バイト列から読み込んだ辞書は、全体がメモリに載ります。v7.5.0 の IPADIC の辞書では 47.5 MB です。呼び出しの間は、プログラムが渡す中身もメモリにあります。上のプログラムでは、リソースからコピーしたものです。この辞書を使って Linux（x86_64）で測ると、使うメモリの最大値は、上のプログラムで約 178 MB、ディレクトリから辞書を読み込む<a href="./quickstart.html">クイックスタート</a>のプログラムで約 38 MB でした。</p>
+<p>ユーザー辞書は 1 つのファイルで、形式ごとにメソッドがあります：</p>
+<div class="table-wrapper"><table><thead><tr><th>メソッド</th><th>読み込むもの</th><th>行の文脈 ID</th></tr></thead><tbody>
+<tr><td><code>UserDictionary.LoadFromBytesFor</code></td><td>CSV ファイルの中身。<code>dictionary</code> のメタデータでビルドする</td><td>辞書の連接表と照らし合わせる。例外のメッセージに、行と表層形が入る</td></tr>
+<tr><td><code>UserDictionary.LoadFromBytes</code></td><td>CSV ファイルの中身。<code>metadata</code> でビルドする</td><td>ここでは照らし合わせない。そのユーザー辞書でトークナイザーを作るときに照らし合わせる</td></tr>
+<tr><td><code>UserDictionary.LoadBinFromBytes</code></td><td><code>BuildUserDictionaryFor</code> か <code>BuildUserDictionary</code> が書き出した <code>.bin</code> ファイルの中身</td><td>ここでは照らし合わせない。そのユーザー辞書でトークナイザーを作るときに照らし合わせる</td></tr>
+</tbody></table>
+</div>
+<pre><code class="language-csharp">byte[] csv = "東京スカイツリー,カスタム名詞,トウキョウスカイツリー\n"u8.ToArray();
+using UserDictionary userDictionary = UserDictionary.LoadFromBytesFor(csv, dictionary);
+</code></pre>
+<p>ライブラリは、これらの中身も、必要な分をコピーします。</p>
+<div class="table-wrapper"><table><thead><tr><th>例外</th><th>どんなとき</th></tr></thead><tbody>
+<tr><td><code>ArgumentNullException</code></td><td>引数か、ファイルの中身が null。中身のときは、メッセージにファイルの名前が入る</td></tr>
+<tr><td><code>ArgumentException</code></td><td>ファイルの名前に、対になっていないサロゲートがある（UTF-8 にできない）</td></tr>
+<tr><td><code>ObjectDisposedException</code></td><td><code>dictionary</code> か <code>metadata</code> が破棄されている</td></tr>
+<tr><td>種類が <code>Dictionary</code> の <code>LinderaException</code></td><td>辞書のファイルが足りない。メッセージに、その名前が入る</td></tr>
+<tr><td>種類が <code>Parse</code> の <code>LinderaException</code></td><td>辞書の<a href="../lindera-dictionary/architecture.html#%E8%BE%9E%E6%9B%B8%E3%83%95%E3%82%A9%E3%83%BC%E3%83%9E%E3%83%83%E3%83%88%E3%83%90%E3%83%BC%E3%82%B8%E3%83%A7%E3%83%B3">フォーマットバージョン</a>が、ライブラリの読めるものと違う。または、中身を読めない（ユーザー辞書の CSV でない、など）</td></tr>
+<tr><td>種類が <code>Build</code> の <code>LinderaException</code></td><td>ユーザー辞書の CSV に、同じ表層形の行が 255 行を超えてある</td></tr>
+</tbody></table>
+</div>
+<p>これらの <code>LinderaException</code> のメッセージは、<code>Failed to load dictionary from bytes:</code> か <code>Failed to load user dictionary from bytes:</code> で始まります。</p>
 <h2 id="metadata"><a class="header" href="#metadata">Metadata</a></h2>
 <p>辞書のメタデータです。辞書の <code>metadata.json</code> の内容にあたります。</p>
 <div class="table-wrapper"><table><thead><tr><th>メンバー</th><th>すること</th></tr></thead><tbody>
