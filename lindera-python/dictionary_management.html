@@ -289,6 +289,89 @@ for future use -- it does not select or configure the build in any way. The
 build behavior is controlled entirely by <code>metadata</code> (in particular
 <code>metadata.user_dictionary_schema</code>). Any string may be passed today. To build
 for a system dictionary, use <code>build_user_dictionary_for</code>.</p>
+<h2 id="dictionaries-in-memory"><a class="header" href="#dictionaries-in-memory">Dictionaries in Memory</a></h2>
+<p>The functions of this section need a release after 7.5.0.</p>
+<div class="table-wrapper"><table><thead><tr><th>Function</th><th>What it does</th></tr></thead><tbody>
+<tr><td><code>load_dictionary_from_bytes(files)</code></td><td>Loads a dictionary from the contents of its files</td></tr>
+<tr><td><code>load_user_dictionary_from_bytes_for(csv, dictionary)</code></td><td>Loads a user dictionary for a dictionary from the content of a CSV file</td></tr>
+<tr><td><code>load_user_dictionary_from_bytes(csv, metadata)</code></td><td>The same, with metadata only</td></tr>
+<tr><td><code>load_user_dictionary_bin_from_bytes(bin)</code></td><td>Loads a user dictionary from the content of a <code>.bin</code> file</td></tr>
+</tbody></table>
+</div>
+<p>A program can have the files of a dictionary but no directory with them: in the data of its package, in an archive, in an object storage, or in a database. <code>load_dictionary_from_bytes</code> takes the content of each file by its name in the directory of a built dictionary: <code>metadata.json</code>, <code>char_def.bin</code>, <code>matrix.mtx</code>, <code>dict.trie</code>, <code>dict.valsidx</code>, <code>dict.vals</code>, <code>dict.wordsidx</code>, <code>dict.words</code> and <code>unk.bin</code>. Other files, such as <code>NOTICE.txt</code>, are ignored, so all the files of the directory can be given.</p>
+<p><code>files</code> is a <code>dict</code> or another mapping. A content is a <code>bytes</code> or another bytes-like object, such as a <code>bytearray</code> or a <code>memoryview</code>.</p>
+<p>The program below is <code>lindera-python/examples/embed/__main__.py</code>. It reads the files from its own package, loads the dictionary, and tokenizes a text:</p>
+<pre><code class="language-python">"""Tokenizes a text with a dictionary that is in this package.
+
+    python -m embed [&lt;text&gt;]
+
+The files of a built dictionary are in the directory lindera-ipadic of the
+package. They are read with importlib.resources, so the package can also be in
+a zip archive, where the files have no path.
+"""
+
+import sys
+from importlib.resources import files
+
+from lindera import Tokenizer, load_dictionary_from_bytes
+
+
+def main():
+    text = sys.argv[1] if len(sys.argv) &gt; 1 else "関西国際空港限定トートバッグ"
+
+    directory = files(__package__) / "lindera-ipadic"
+    dictionary = load_dictionary_from_bytes(
+        {file.name: file.read_bytes() for file in directory.iterdir() if file.is_file()}
+    )
+
+    # The dictionary is one like any other.
+    for token in Tokenizer(dictionary).tokenize(text):
+        print(f"{token.surface}\t{','.join(token.details)}")
+    print("EOS")
+
+
+if __name__ == "__main__":
+    main()
+</code></pre>
+<p>Put the package in a directory, and the directory of a dictionary in the package. Then run the package. From the root of the repository:</p>
+<pre><code class="language-bash">mkdir -p /path/to/app
+cp -r lindera-python/examples/embed /path/to/app/
+cp -r /path/to/lindera-ipadic /path/to/app/embed/
+PYTHONPATH=/path/to/app python -m embed
+</code></pre>
+<p>Expected output:</p>
+<pre><code class="language-text">関西国際空港	名詞,固有名詞,組織,*,*,*,関西国際空港,カンサイコクサイクウコウ,カンサイコクサイクーコー
+限定	名詞,サ変接続,*,*,*,*,限定,ゲンテイ,ゲンテイ
+トートバッグ	名詞,一般,*,*,*,*,*,*,*
+EOS
+</code></pre>
+<p>The package also runs from a zip archive, in which the files have no path. The module <code>zipapp</code> of Python makes one:</p>
+<pre><code class="language-bash">python -m zipapp /path/to/app -m embed.__main__:main -o embed.pyz
+python embed.pyz
+</code></pre>
+<p>The archive has the dictionary, so it needs no other file for it when it runs. Lindera itself has to be installed: Python does not import an extension module from an archive.</p>
+<p>The library copies the contents, so the program can change them, or let go of them, as soon as the function returns.</p>
+<p>Where there is a directory, prefer <code>load_dictionary</code>. It maps the large files into memory, so that only the parts that are used are read. A dictionary loaded from bytes stays in memory as a whole: 47.5 MB for the IPADIC dictionary of v7.5.0. During the call the contents the program gives are in memory as well. Measured on Linux (x86_64) with Python 3.14 and that dictionary, the program above takes about 116 MB at its peak, and that of the <a href="./quickstart.html">Quick Start</a>, which loads the dictionary from its directory, about 18 MB.</p>
+<p>A user dictionary is one file, and has a function for each form of it:</p>
+<div class="table-wrapper"><table><thead><tr><th>Function</th><th>Loads</th><th>The context IDs of a row</th></tr></thead><tbody>
+<tr><td><code>load_user_dictionary_from_bytes_for</code></td><td>The content of a CSV file, built with the metadata of <code>dictionary</code></td><td>Checked against the connection matrix of the dictionary. The message of the exception names the line and the surface</td></tr>
+<tr><td><code>load_user_dictionary_from_bytes</code></td><td>The content of a CSV file, built with <code>metadata</code></td><td>Not checked here, but when a tokenizer is made with the user dictionary</td></tr>
+<tr><td><code>load_user_dictionary_bin_from_bytes</code></td><td>The content of a <code>.bin</code> file that <code>build_user_dictionary_for</code> or <code>build_user_dictionary</code> wrote</td><td>Not checked here, but when a tokenizer is made with the user dictionary</td></tr>
+</tbody></table>
+</div>
+<pre><code class="language-python">from lindera import load_dictionary, load_user_dictionary_from_bytes_for
+
+dictionary = load_dictionary("/path/to/lindera-ipadic")
+csv = "東京スカイツリー,カスタム名詞,トウキョウスカイツリー\n".encode()
+user_dict = load_user_dictionary_from_bytes_for(csv, dictionary)
+</code></pre>
+<div class="table-wrapper"><table><thead><tr><th>Exception</th><th>When</th></tr></thead><tbody>
+<tr><td><code>ValueError</code></td><td>A file of the dictionary is missing, which the message names. The <a href="../lindera-dictionary/architecture.html#dictionary-format-version">format version</a> of the dictionary is not the one the library reads. A content cannot be read, such as a CSV that is not one of a user dictionary</td></tr>
+<tr><td><code>UnicodeEncodeError</code>, which is a <code>ValueError</code></td><td>The name of a file has a lone surrogate, and so cannot be UTF-8</td></tr>
+<tr><td><code>TypeError</code></td><td><code>files</code> is not a mapping, the name of a file is not a <code>str</code>, or a content is not a bytes-like object. For the content of a file, the message has the name of the file</td></tr>
+</tbody></table>
+</div>
+<p>The messages of the library start with <code>Failed to load dictionary from bytes:</code> or <code>Failed to load user dictionary from bytes:</code>.</p>
 <h2 id="metadata"><a class="header" href="#metadata">Metadata</a></h2>
 <p>The <code>Metadata</code> class configures dictionary parameters.</p>
 <h3 id="creating-metadata"><a class="header" href="#creating-metadata">Creating Metadata</a></h3>

@@ -285,6 +285,89 @@ build_user_dictionary("ipadic", "user_words.csv", "/path/to/user_dictionary.bin"
 <code>metadata</code>（特に <code>metadata.user_dictionary_schema</code>）によってのみ制御されます。
 現時点では任意の文字列を渡すことができます。システム辞書に合わせてビルドするには
 <code>build_user_dictionary_for</code> を使います。</p>
+<h2 id="メモリ上の辞書"><a class="header" href="#メモリ上の辞書">メモリ上の辞書</a></h2>
+<p>この節の関数を使うには、7.5.0 より後のリリースが必要です。</p>
+<div class="table-wrapper"><table><thead><tr><th>関数</th><th>すること</th></tr></thead><tbody>
+<tr><td><code>load_dictionary_from_bytes(files)</code></td><td>辞書を、ファイルの中身から読み込む</td></tr>
+<tr><td><code>load_user_dictionary_from_bytes_for(csv, dictionary)</code></td><td>CSV ファイルの中身から、辞書に合わせてユーザー辞書を読み込む</td></tr>
+<tr><td><code>load_user_dictionary_from_bytes(csv, metadata)</code></td><td>同じことを、メタデータだけでする</td></tr>
+<tr><td><code>load_user_dictionary_bin_from_bytes(bin)</code></td><td><code>.bin</code> ファイルの中身から、ユーザー辞書を読み込む</td></tr>
+</tbody></table>
+</div>
+<p>辞書のファイルはあっても、それを置いたディレクトリが無いプログラムがあります。ファイルがパッケージのデータ、アーカイブ、オブジェクトストレージ、データベースの中にある場合です。<code>load_dictionary_from_bytes</code> は、ビルド済みの辞書のディレクトリでの名前をキーにして、各ファイルの中身を受け取ります。名前は <code>metadata.json</code>、<code>char_def.bin</code>、<code>matrix.mtx</code>、<code>dict.trie</code>、<code>dict.valsidx</code>、<code>dict.vals</code>、<code>dict.wordsidx</code>、<code>dict.words</code>、<code>unk.bin</code> です。<code>NOTICE.txt</code> などのほかのファイルは無視されるので、ディレクトリのファイルをすべて渡せます。</p>
+<p><code>files</code> は、<code>dict</code> などのマッピングです。中身は、<code>bytes</code> か、<code>bytearray</code> や <code>memoryview</code> などの bytes-like オブジェクトです。</p>
+<p>次のプログラムは <code>lindera-python/examples/embed/__main__.py</code> です。自分のパッケージからファイルを読み、辞書を読み込んで、テキストをトークナイズします。</p>
+<pre><code class="language-python">"""Tokenizes a text with a dictionary that is in this package.
+
+    python -m embed [&lt;text&gt;]
+
+The files of a built dictionary are in the directory lindera-ipadic of the
+package. They are read with importlib.resources, so the package can also be in
+a zip archive, where the files have no path.
+"""
+
+import sys
+from importlib.resources import files
+
+from lindera import Tokenizer, load_dictionary_from_bytes
+
+
+def main():
+    text = sys.argv[1] if len(sys.argv) &gt; 1 else "関西国際空港限定トートバッグ"
+
+    directory = files(__package__) / "lindera-ipadic"
+    dictionary = load_dictionary_from_bytes(
+        {file.name: file.read_bytes() for file in directory.iterdir() if file.is_file()}
+    )
+
+    # The dictionary is one like any other.
+    for token in Tokenizer(dictionary).tokenize(text):
+        print(f"{token.surface}\t{','.join(token.details)}")
+    print("EOS")
+
+
+if __name__ == "__main__":
+    main()
+</code></pre>
+<p>このパッケージをディレクトリに置き、パッケージの中に辞書のディレクトリを置いて、パッケージを実行します。リポジトリのルートで、次のようにします。</p>
+<pre><code class="language-bash">mkdir -p /path/to/app
+cp -r lindera-python/examples/embed /path/to/app/
+cp -r /path/to/lindera-ipadic /path/to/app/embed/
+PYTHONPATH=/path/to/app python -m embed
+</code></pre>
+<p>期待される出力:</p>
+<pre><code class="language-text">関西国際空港	名詞,固有名詞,組織,*,*,*,関西国際空港,カンサイコクサイクウコウ,カンサイコクサイクーコー
+限定	名詞,サ変接続,*,*,*,*,限定,ゲンテイ,ゲンテイ
+トートバッグ	名詞,一般,*,*,*,*,*,*,*
+EOS
+</code></pre>
+<p>このパッケージは、ファイルにパスが無い zip アーカイブからも動きます。アーカイブは、Python の <code>zipapp</code> モジュールで作れます。</p>
+<pre><code class="language-bash">python -m zipapp /path/to/app -m embed.__main__:main -o embed.pyz
+python embed.pyz
+</code></pre>
+<p>アーカイブには辞書も入るので、実行するときに辞書のファイルは要りません。Lindera 自体はインストールしておく必要があります。Python は、拡張モジュールをアーカイブから読み込めません。</p>
+<p>ライブラリは中身をコピーします。関数が返ったら、プログラムは中身を書き換えることも、手放すこともできます。</p>
+<p>ディレクトリがある場合は <code>load_dictionary</code> を使ってください。大きなファイルをメモリマップするので、使う部分だけが読み込まれます。バイト列から読み込んだ辞書は、全体がメモリに載ります。v7.5.0 の IPADIC の辞書では 47.5 MB です。呼び出しの間は、プログラムが渡す中身もメモリにあります。Linux（x86_64）の Python 3.14 でこの辞書を使って測ると、使うメモリの最大値は、上のプログラムで約 116 MB、ディレクトリから辞書を読み込む<a href="./quickstart.html">クイックスタート</a>のプログラムで約 18 MB でした。</p>
+<p>ユーザー辞書は 1 つのファイルで、形式ごとに関数があります。</p>
+<div class="table-wrapper"><table><thead><tr><th>関数</th><th>読み込むもの</th><th>行の文脈 ID</th></tr></thead><tbody>
+<tr><td><code>load_user_dictionary_from_bytes_for</code></td><td>CSV ファイルの中身。<code>dictionary</code> のメタデータでビルドする</td><td>辞書の接続表と照らし合わせる。例外の文言に、行と表層形が入る</td></tr>
+<tr><td><code>load_user_dictionary_from_bytes</code></td><td>CSV ファイルの中身。<code>metadata</code> でビルドする</td><td>ここでは照らし合わせない。そのユーザー辞書でトークナイザーを作るときに照らし合わせる</td></tr>
+<tr><td><code>load_user_dictionary_bin_from_bytes</code></td><td><code>build_user_dictionary_for</code> か <code>build_user_dictionary</code> が書き出した <code>.bin</code> ファイルの中身</td><td>ここでは照らし合わせない。そのユーザー辞書でトークナイザーを作るときに照らし合わせる</td></tr>
+</tbody></table>
+</div>
+<pre><code class="language-python">from lindera import load_dictionary, load_user_dictionary_from_bytes_for
+
+dictionary = load_dictionary("/path/to/lindera-ipadic")
+csv = "東京スカイツリー,カスタム名詞,トウキョウスカイツリー\n".encode()
+user_dict = load_user_dictionary_from_bytes_for(csv, dictionary)
+</code></pre>
+<div class="table-wrapper"><table><thead><tr><th>例外</th><th>どんなとき</th></tr></thead><tbody>
+<tr><td><code>ValueError</code></td><td>辞書のファイルが足りない。文言に、その名前が入る。または、辞書の<a href="../lindera-dictionary/architecture.html#%E8%BE%9E%E6%9B%B8%E3%83%95%E3%82%A9%E3%83%BC%E3%83%9E%E3%83%83%E3%83%88%E3%83%90%E3%83%BC%E3%82%B8%E3%83%A7%E3%83%B3">フォーマットバージョン</a>が、ライブラリの読めるものと違う。または、中身を読めない（ユーザー辞書の CSV でない、など）</td></tr>
+<tr><td><code>UnicodeEncodeError</code>（<code>ValueError</code> の一種）</td><td>ファイルの名前に、対になっていないサロゲートがある（UTF-8 にできない）</td></tr>
+<tr><td><code>TypeError</code></td><td><code>files</code> がマッピングでない、ファイルの名前が <code>str</code> でない、または中身が bytes-like オブジェクトでない。ファイルの中身のときは、文言にファイルの名前が入る</td></tr>
+</tbody></table>
+</div>
+<p>ライブラリのエラーの文言は、<code>Failed to load dictionary from bytes:</code> か <code>Failed to load user dictionary from bytes:</code> で始まります。</p>
 <h2 id="metadata"><a class="header" href="#metadata">Metadata</a></h2>
 <p><code>Metadata</code> クラスは辞書のパラメータを設定します。</p>
 <h3 id="metadata-の作成"><a class="header" href="#metadata-の作成">Metadata の作成</a></h3>

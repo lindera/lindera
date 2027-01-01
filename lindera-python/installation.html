@@ -195,6 +195,7 @@ curl -LO https://github.com/lindera/lindera/releases/download/v&lt;version&gt;/l
 unzip lindera-ipadic-&lt;version&gt;.zip -d /path/to
 </code></pre>
 <p>The dictionary is then <code>/path/to/lindera-ipadic</code>, which is what a program passes to <code>set_dictionary</code> or to <code>load_dictionary</code>.</p>
+<p>A program can also have the files of the directory in its own package, and load the dictionary from their contents. See <a href="./dictionary_management.html#dictionaries-in-memory">Dictionaries in Memory</a>.</p>
 <h2 id="building-from-source"><a class="header" href="#building-from-source">Building from Source</a></h2>
 <p>If you need to build from source (e.g., to enable specific feature flags), the following prerequisites are required:</p>
 <ul>
