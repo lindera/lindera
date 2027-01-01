@@ -141,6 +141,92 @@ Lindera.build_user_dictionary('ipadic', 'user_words.csv', '/path/to/user_diction
 > future use and has no effect on the build. Any string value can be passed for it today.
 > To build for a system dictionary, use `Lindera.build_user_dictionary_for`.
 
+## Dictionaries in Memory
+
+The functions of this section need a release after 7.5.0.
+
+| Function | What it does |
+| --- | --- |
+| `Lindera.load_dictionary_from_bytes(files)` | Loads a dictionary from the contents of its files |
+| `Lindera.load_user_dictionary_from_bytes_for(csv, dictionary)` | Loads a user dictionary for a dictionary from the content of a CSV file |
+| `Lindera.load_user_dictionary_from_bytes(csv, metadata)` | The same, with metadata only |
+| `Lindera.load_user_dictionary_bin_from_bytes(bin)` | Loads a user dictionary from the content of a `.bin` file |
+
+A program can have the files of a dictionary but no directory with them: in an archive, in an object storage, or in a database. `Lindera.load_dictionary_from_bytes` takes the content of each file by its name in the directory of a built dictionary: `metadata.json`, `char_def.bin`, `matrix.mtx`, `dict.trie`, `dict.valsidx`, `dict.vals`, `dict.wordsidx`, `dict.words` and `unk.bin`. Other files, such as `NOTICE.txt`, are ignored, so all the files of the directory can be given.
+
+`files` is a Hash. A name is a String and not a Symbol, so write `{ 'dict.trie' => content }` rather than `{ 'dict.trie': content }`. A content is a String too, which is read as bytes whatever its encoding says. Read a file in binary mode, as `File.binread` does.
+
+The program below reads the files of a release archive with the gem [rubyzip](https://github.com/rubyzip/rubyzip), loads the dictionary, and tokenizes a text:
+
+```ruby
+# Tokenizes a text with the dictionary in an archive, which it does not unpack.
+#
+#     ruby tokenize_from_zip.rb <archive> [<text>]
+require 'lindera'
+require 'zip'
+
+archive = ARGV.fetch(0)
+text = ARGV.fetch(1, '関西国際空港限定トートバッグ')
+
+files = Zip::File.open(archive) do |zip|
+  # The archive has the files in a directory, which is not part of their names.
+  zip.select(&:file?).to_h { |entry| [File.basename(entry.name), entry.get_input_stream.read] }
+end
+dictionary = Lindera.load_dictionary_from_bytes(files)
+
+# The dictionary is one like any other.
+Lindera::Tokenizer.new(dictionary).tokenize(text).each do |token|
+  puts "#{token.surface}\t#{token.details.join(',')}"
+end
+```
+
+Save it as `tokenize_from_zip.rb`, and run it with an archive from [GitHub Releases](https://github.com/lindera/lindera/releases):
+
+```bash
+gem install rubyzip
+curl -LO https://github.com/lindera/lindera/releases/download/v<version>/lindera-ipadic-<version>.zip
+ruby tokenize_from_zip.rb lindera-ipadic-<version>.zip
+```
+
+Expected output:
+
+```text
+関西国際空港	名詞,固有名詞,組織,*,*,*,関西国際空港,カンサイコクサイクウコウ,カンサイコクサイクーコー
+限定	名詞,サ変接続,*,*,*,*,限定,ゲンテイ,ゲンテイ
+トートバッグ	名詞,一般,*,*,*,*,*,*,*
+```
+
+The library copies the contents, so the program can change them, or let go of them, as soon as the method returns.
+
+Where there is a directory, prefer `Lindera.load_dictionary`. It maps the large files into memory, so that only the parts that are used are read. A dictionary loaded from bytes stays in memory as a whole: 47.5 MB for the IPADIC dictionary of v7.5.0. During the call the contents the program gives are in memory as well. Measured on Linux (x86_64) with Ruby 4.0 and that dictionary, the program above takes about 139 MB at its peak, and one that loads the dictionary from its directory about 24 MB.
+
+Load a dictionary once and use it for all the tokenizers, which share its memory. Ruby does not know how much memory a dictionary takes. A program that loads one again and again can therefore keep those it no longer uses for a long time, until Ruby collects its garbage. `GC.start` makes it do so.
+
+A user dictionary is one file, and has a method for each form of it:
+
+| Method | Loads | The context IDs of a row |
+| --- | --- | --- |
+| `Lindera.load_user_dictionary_from_bytes_for` | The content of a CSV file, built with the metadata of `dictionary` | Checked against the connection matrix of the dictionary. The message of the exception names the line and the surface |
+| `Lindera.load_user_dictionary_from_bytes` | The content of a CSV file, built with `metadata` | Not checked here, but when a tokenizer is made with the user dictionary |
+| `Lindera.load_user_dictionary_bin_from_bytes` | The content of a `.bin` file that `Lindera.build_user_dictionary_for` or `Lindera.build_user_dictionary` wrote | Not checked here, but when a tokenizer is made with the user dictionary |
+
+```ruby
+require 'lindera'
+
+dictionary = Lindera.load_dictionary('/path/to/lindera-ipadic')
+csv = "東京スカイツリー,カスタム名詞,トウキョウスカイツリー\n"
+user_dict = Lindera.load_user_dictionary_from_bytes_for(csv, dictionary)
+```
+
+The CSV is in UTF-8. Convert a String in another encoding first, with `csv.encode('UTF-8')`.
+
+| Exception | When |
+| --- | --- |
+| `RuntimeError` | A file of the dictionary is missing, which the message names. The [format version](../lindera-dictionary/architecture.md#dictionary-format-version) of the dictionary is not the one the library reads. A content cannot be read, such as a CSV that is not one of a user dictionary |
+| `TypeError` | `files` is not a Hash, or the name of a file or a content is not a String. For the content of a file, the message has the name of the file |
+
+The messages of the library start with `Failed to load dictionary from bytes:` or `Failed to load user dictionary from bytes:`.
+
 ## Metadata
 
 The `Lindera::Metadata` class configures dictionary parameters.

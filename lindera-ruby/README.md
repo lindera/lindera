@@ -124,6 +124,23 @@ tokenizer = Lindera::TokenizerBuilder.new
                                      .build
 ```
 
+### Loading a Dictionary from Memory
+
+A dictionary can also be loaded from the contents of its files, such as those in a release archive that is not unpacked (in a release after 7.5.0):
+
+```ruby
+require "lindera"
+require "zip" # The gem rubyzip
+
+files = Zip::File.open("/path/to/lindera-ipadic.zip") do |zip|
+  zip.select(&:file?).to_h { |entry| [File.basename(entry.name), entry.get_input_stream.read] }
+end
+dictionary = Lindera.load_dictionary_from_bytes(files)
+tokenizer = Lindera::Tokenizer.new(dictionary)
+```
+
+`Lindera.load_user_dictionary_from_bytes_for`, `Lindera.load_user_dictionary_from_bytes` and `Lindera.load_user_dictionary_bin_from_bytes` do the same for a user dictionary. Where there is a directory, prefer `Lindera.load_dictionary`, which takes less memory. See [Dictionaries in Memory](https://lindera.github.io/lindera/lindera-ruby/dictionary_management.html#dictionaries-in-memory).
+
 ## Test
 
 ```bash

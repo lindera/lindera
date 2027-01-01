@@ -124,6 +124,23 @@ tokenizer = Lindera::TokenizerBuilder.new
                                      .build
 ```
 
+### メモリからの辞書の読み込み
+
+辞書は、ファイルの中身からも読み込めます。展開していないリリースのアーカイブの中の辞書などに使います（7.5.0 より後のリリースが必要です）。
+
+```ruby
+require "lindera"
+require "zip" # The gem rubyzip
+
+files = Zip::File.open("/path/to/lindera-ipadic.zip") do |zip|
+  zip.select(&:file?).to_h { |entry| [File.basename(entry.name), entry.get_input_stream.read] }
+end
+dictionary = Lindera.load_dictionary_from_bytes(files)
+tokenizer = Lindera::Tokenizer.new(dictionary)
+```
+
+ユーザー辞書には、`Lindera.load_user_dictionary_from_bytes_for`、`Lindera.load_user_dictionary_from_bytes`、`Lindera.load_user_dictionary_bin_from_bytes` があります。ディレクトリがある場合は、使うメモリが少ない `Lindera.load_dictionary` を使ってください。[メモリ上の辞書](https://lindera.github.io/lindera/ja/lindera-ruby/dictionary_management.html#メモリ上の辞書)を参照してください。
+
 ## テスト
 
 ```bash

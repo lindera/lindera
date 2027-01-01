@@ -2,14 +2,17 @@
 //!
 //! This module provides helper functions for converting between Ruby objects
 //! and Rust data structures, particularly for working with JSON-like data,
-//! and for checking integer arguments against the range of their setting.
+//! for checking integer arguments against the range of their setting, and for
+//! reading the contents of files that a program passes as Strings.
+
+use std::fmt;
 
 use lindera_binding::argument::{
     IntegerArgument, MAX_ARGUMENT_DEPTH, argument_too_deep_message, integer_argument_message,
 };
 use magnus::prelude::*;
 use magnus::typed_data::Obj;
-use magnus::{Error, Integer, RArray, RHash, Ruby, TryConvert, TypedData, Value};
+use magnus::{Error, Integer, RArray, RHash, RString, Ruby, TryConvert, TypedData, Value};
 
 /// An argument that is a name, or an object of `T` made before: the type of
 /// a filter or a filter, the path of a dictionary or a dictionary.
@@ -52,6 +55,35 @@ impl<T: TypedData> TryConvert for NameOr<T> {
         };
         Err(Error::new(ruby.exception_type_error(), message))
     }
+}
+
+/// Copies the bytes of an argument that is a String, such as the content of a
+/// file.
+///
+/// The encoding of the String says nothing about its bytes here: what
+/// `File.binread` returns is tagged as binary, and a String of another source
+/// can have the tag of any encoding.
+///
+/// # Arguments
+///
+/// * `ruby` - Ruby runtime handle.
+/// * `what` - What the argument is, for the message of the error.
+/// * `value` - A String, or an object that has `to_str`.
+///
+/// # Returns
+///
+/// The bytes, a `TypeError` that says what has the wrong type, or the error
+/// that `to_str` raises.
+pub fn bytes_arg(ruby: &Ruby, what: fmt::Arguments<'_>, value: Value) -> Result<Vec<u8>, Error> {
+    if !value.is_kind_of(ruby.class_string()) && !value.respond_to("to_str", false)? {
+        // SAFETY: the name of the class is copied before Ruby runs again.
+        let message = unsafe { format!("{what} must be a String, got {}", value.classname()) };
+        return Err(Error::new(ruby.exception_type_error(), message));
+    }
+    let string = RString::try_convert(value)?;
+    // SAFETY: the bytes are copied before Ruby runs again, so that it can
+    // neither change nor free them while they are read.
+    Ok(unsafe { string.as_slice() }.to_vec())
 }
 
 /// Converts the optional arguments of a filter into a JSON value.

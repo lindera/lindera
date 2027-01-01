@@ -6,18 +6,25 @@
 use std::path::Path;
 
 use magnus::prelude::*;
+use magnus::r_hash::ForEach;
 use magnus::scan_args::{get_kwargs, scan_args};
 use magnus::{Error, RHash, Ruby, Value, function, method};
 
+use lindera::LinderaResult;
 use lindera::dictionary::{
     Dictionary, DictionaryBuilder, Metadata, UserDictionary,
     load_dictionary as lindera_load_dictionary,
+    load_dictionary_from_bytes as lindera_load_dictionary_from_bytes,
     load_user_dictionary as lindera_load_user_dictionary,
+    load_user_dictionary_bin_from_bytes as lindera_load_user_dictionary_bin_from_bytes,
     load_user_dictionary_for as lindera_load_user_dictionary_for,
+    load_user_dictionary_from_bytes as lindera_load_user_dictionary_from_bytes,
+    load_user_dictionary_from_bytes_for as lindera_load_user_dictionary_from_bytes_for,
 };
 
 use crate::error::to_magnus_error;
 use crate::metadata::RbMetadata;
+use crate::util::bytes_arg;
 
 /// A morphological analysis dictionary.
 ///
@@ -165,6 +172,137 @@ fn load_user_dictionary_for(
             to_magnus_error(
                 ruby,
                 format!("Failed to load user dictionary from '{uri}': {e}"),
+            )
+        })
+        .map(|d| RbUserDictionary { inner: d })
+}
+
+/// Loads a dictionary from the contents of its files.
+///
+/// The contents are copied, so the program can change or drop the Strings
+/// after the call. Where there is a directory, `load_dictionary` is faster
+/// and takes less memory, as it maps the files.
+///
+/// # Arguments
+///
+/// * `ruby` - Ruby runtime handle (passed by magnus, not by the caller).
+/// * `files` - A Hash of the names of the files in the directory of the
+///   dictionary, such as `"dict.trie"`, to their contents. Files that a
+///   dictionary is not loaded from can be among them.
+///
+/// # Returns
+///
+/// A loaded `RbDictionary` object, a `TypeError` for a name or a content that
+/// is not a String, or a `RuntimeError` when a file is missing or cannot be
+/// read.
+fn load_dictionary_from_bytes(ruby: &Ruby, files: RHash) -> Result<RbDictionary, Error> {
+    let mut contents = Vec::with_capacity(files.len());
+    files.foreach(|name: Value, content: Value| {
+        let name = bytes_arg(ruby, format_args!("the name of a file"), name)?;
+        // The names of the files that are read are ASCII, so a name that is
+        // not UTF-8 is that of another file.
+        let name = String::from_utf8_lossy(&name).into_owned();
+        let content = bytes_arg(ruby, format_args!("files[{name:?}]"), content)?;
+        contents.push((name, content));
+        Ok(ForEach::Continue)
+    })?;
+    lindera_load_dictionary_from_bytes(contents)
+        .map_err(|e| to_magnus_error(ruby, format!("Failed to load dictionary from bytes: {e}")))
+        .map(|d| RbDictionary { inner: d })
+}
+
+/// Loads a user dictionary from the content of its CSV.
+///
+/// # Arguments
+///
+/// * `ruby` - Ruby runtime handle (passed by magnus, not by the caller).
+/// * `csv` - The content of the CSV, a String.
+/// * `metadata` - Metadata configuration for the user dictionary.
+///
+/// # Returns
+///
+/// A loaded `RbUserDictionary` object, a `TypeError` for a `csv` that is not
+/// a String, or a `RuntimeError` when it cannot be read.
+fn load_user_dictionary_from_bytes(
+    ruby: &Ruby,
+    csv: Value,
+    metadata: &RbMetadata,
+) -> Result<RbUserDictionary, Error> {
+    let csv = bytes_arg(ruby, format_args!("csv"), csv)?;
+    let metadata: Metadata = metadata.clone().into();
+    user_dictionary_from_bytes(
+        ruby,
+        lindera_load_user_dictionary_from_bytes(&csv, &metadata),
+    )
+}
+
+/// Loads a user dictionary from the content of its CSV, for a loaded system
+/// dictionary.
+///
+/// As [`load_user_dictionary_for`] does for a `.csv`, it builds the CSV with
+/// the system dictionary's metadata and checks each row's context IDs against
+/// its connection matrix.
+///
+/// # Arguments
+///
+/// * `ruby` - Ruby runtime handle (passed by magnus, not by the caller).
+/// * `csv` - The content of the CSV, a String.
+/// * `dictionary` - The system dictionary the user dictionary is used with.
+///
+/// # Returns
+///
+/// A loaded `RbUserDictionary` object, a `TypeError` for a `csv` that is not
+/// a String, or a `RuntimeError` when it cannot be read or a row has a
+/// context ID outside the matrix.
+fn load_user_dictionary_from_bytes_for(
+    ruby: &Ruby,
+    csv: Value,
+    dictionary: &RbDictionary,
+) -> Result<RbUserDictionary, Error> {
+    let csv = bytes_arg(ruby, format_args!("csv"), csv)?;
+    user_dictionary_from_bytes(
+        ruby,
+        lindera_load_user_dictionary_from_bytes_for(&csv, &dictionary.inner),
+    )
+}
+
+/// Loads a user dictionary from the content of a `.bin`, which one of the
+/// user dictionary builders wrote.
+///
+/// # Arguments
+///
+/// * `ruby` - Ruby runtime handle (passed by magnus, not by the caller).
+/// * `bin` - The content of the `.bin`, a String.
+///
+/// # Returns
+///
+/// A loaded `RbUserDictionary` object, a `TypeError` for a `bin` that is not
+/// a String, or a `RuntimeError` when it cannot be read.
+fn load_user_dictionary_bin_from_bytes(ruby: &Ruby, bin: Value) -> Result<RbUserDictionary, Error> {
+    let bin = bytes_arg(ruby, format_args!("bin"), bin)?;
+    user_dictionary_from_bytes(ruby, lindera_load_user_dictionary_bin_from_bytes(&bin))
+}
+
+/// Wraps a user dictionary that was loaded from the content of its file.
+///
+/// # Arguments
+///
+/// * `ruby` - Ruby runtime handle.
+/// * `loaded` - What the loader of `lindera` returned.
+///
+/// # Returns
+///
+/// The `RbUserDictionary` object, or a `RuntimeError` with the error of the
+/// loader.
+fn user_dictionary_from_bytes(
+    ruby: &Ruby,
+    loaded: LinderaResult<UserDictionary>,
+) -> Result<RbUserDictionary, Error> {
+    loaded
+        .map_err(|e| {
+            to_magnus_error(
+                ruby,
+                format!("Failed to load user dictionary from bytes: {e}"),
             )
         })
         .map(|d| RbUserDictionary { inner: d })
@@ -341,6 +479,22 @@ pub fn define(ruby: &Ruby, module: &magnus::RModule) -> Result<(), Error> {
     module.define_module_function(
         "load_user_dictionary_for",
         function!(load_user_dictionary_for, 2),
+    )?;
+    module.define_module_function(
+        "load_dictionary_from_bytes",
+        function!(load_dictionary_from_bytes, 1),
+    )?;
+    module.define_module_function(
+        "load_user_dictionary_from_bytes",
+        function!(load_user_dictionary_from_bytes, 2),
+    )?;
+    module.define_module_function(
+        "load_user_dictionary_from_bytes_for",
+        function!(load_user_dictionary_from_bytes_for, 2),
+    )?;
+    module.define_module_function(
+        "load_user_dictionary_bin_from_bytes",
+        function!(load_user_dictionary_bin_from_bytes, 1),
     )?;
     module.define_module_function("build_dictionary", function!(build_dictionary, -1))?;
     module.define_module_function("build_user_dictionary", function!(build_user_dictionary, 4))?;
