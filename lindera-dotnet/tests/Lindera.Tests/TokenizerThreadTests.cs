@@ -14,9 +14,9 @@ public class TokenizerThreadTests
         string[] texts = ["関西国際空港限定トートバッグ", "東京都に住んでいます。", "すもももももももものうち"];
         string[][] expected = texts.Select(t => tokenizer.Tokenize(t).Select(x => x.Surface).ToArray()).ToArray();
 
-        Parallel.For(0, 64, new ParallelOptions { MaxDegreeOfParallelism = 16 }, i =>
+        TestSupport.OnThreads(16, i =>
         {
-            for (int r = 0; r < 20; r++)
+            for (int r = 0; r < 80; r++)
             {
                 int k = (i + r) % texts.Length;
                 Assert.Equal(expected[k], tokenizer.Tokenize(texts[k]).Select(x => x.Surface));
@@ -27,31 +27,30 @@ public class TokenizerThreadTests
     }
 
     [Fact]
-    public void Calls_of_threads_run_in_parallel()
+    public void Calls_that_overlap_get_copies_of_their_own()
     {
-        // With copies, threads take less time than the same calls one after
-        // another. The bound is loose: the machine may be busy.
-        if (Environment.ProcessorCount < 4)
+        // A call waits for no other when it has a copy of its own: the tests
+        // of lindera-binding check that a copy does not wait for the
+        // tokenizer it was made from. The time the threads take is not
+        // compared with the time of one, as it depends on what else runs.
+        if (Environment.ProcessorCount < 2)
         {
-            Assert.Skip("fewer than 4 processors");
+            Assert.Skip("one processor: no copy is made");
         }
         using Tokenizer tokenizer = TestSupport.IpadicTokenizer();
-        tokenizer.Tokenize(LongText);
-        const int Calls = 16;
-
+        // A busy machine can run the calls of the threads one after another,
+        // so the threads go on until two calls have overlapped.
+        TimeSpan limit = TimeSpan.FromSeconds(30);
         var sw = Stopwatch.StartNew();
-        for (int i = 0; i < Calls; i++)
+        TestSupport.OnThreads(4, _ =>
         {
-            tokenizer.Tokenize(LongText);
-        }
-        TimeSpan serial = sw.Elapsed;
-
-        sw.Restart();
-        Parallel.For(0, Calls, new ParallelOptions { MaxDegreeOfParallelism = 4 }, _ => tokenizer.Tokenize(LongText));
-        TimeSpan parallel = sw.Elapsed;
-
-        Assert.True(tokenizer.CopyCount > 1, "no copy was made");
-        Assert.True(parallel < serial * 0.8, $"4 threads took {parallel.TotalMilliseconds:F0} ms, and one {serial.TotalMilliseconds:F0} ms");
+            do
+            {
+                tokenizer.Tokenize(LongText);
+            }
+            while (tokenizer.CopyCount == 1 && sw.Elapsed < limit);
+        });
+        Assert.True(tokenizer.CopyCount > 1, $"no copy was made for the calls of 4 threads in {limit.TotalSeconds} seconds");
     }
 
     [Fact]
@@ -59,7 +58,7 @@ public class TokenizerThreadTests
     {
         using Tokenizer tokenizer = TestSupport.IpadicTokenizer();
         int threads = Environment.ProcessorCount * 3;
-        Parallel.For(0, threads, new ParallelOptions { MaxDegreeOfParallelism = threads }, _ => tokenizer.Tokenize(LongText));
+        TestSupport.OnThreads(threads, _ => tokenizer.Tokenize(LongText));
         Assert.InRange(tokenizer.CopyCount, 1, Environment.ProcessorCount);
     }
 

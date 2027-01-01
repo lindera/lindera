@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using System.Reflection;
 
 namespace Lindera.Tests;
@@ -22,6 +23,43 @@ internal static class TestSupport
 
     /// <summary>A builder with the embedded IPADIC; the library of the tests has it.</summary>
     internal static TokenizerBuilder IpadicBuilder() => new TokenizerBuilder().SetDictionary("embedded://ipadic");
+
+    /// <summary>
+    /// Runs an action on threads of its own, which start it together, and
+    /// returns when all are done. Parallel.For is not for a test that needs
+    /// calls at the same time: it takes the threads of the thread pool, where
+    /// the other tests run, and makes all the calls on one thread while they
+    /// have them all (#1753).
+    /// </summary>
+    internal static void OnThreads(int threads, Action<int> action)
+    {
+        using var start = new Barrier(threads);
+        var failures = new ConcurrentQueue<Exception>();
+        Thread[] running = [.. Enumerable.Range(0, threads).Select(i => new Thread(() =>
+        {
+            start.SignalAndWait();
+            try
+            {
+                action(i);
+            }
+            catch (Exception e)
+            {
+                failures.Enqueue(e);
+            }
+        }))];
+        foreach (Thread thread in running)
+        {
+            thread.Start();
+        }
+        foreach (Thread thread in running)
+        {
+            thread.Join();
+        }
+        if (!failures.IsEmpty)
+        {
+            throw new AggregateException(failures);
+        }
+    }
 
     /// <summary>A tokenizer of the embedded IPADIC, without filters.</summary>
     internal static Tokenizer IpadicTokenizer()

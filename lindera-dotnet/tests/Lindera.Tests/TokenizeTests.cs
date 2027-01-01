@@ -61,17 +61,18 @@ public class TokenizeTests
     }
 
     [Fact]
-    public void Threads_read_the_details_of_one_token_at_the_same_time()
+    public void Threads_read_the_details_of_the_same_tokens_at_the_same_time()
     {
+        // The threads go through the same tokens. The one that is ahead has to
+        // read the details, and the others get what it read, which is faster:
+        // they catch up with it, and read the next ones at the same time.
         using Tokenizer tokenizer = TestSupport.IpadicTokenizer();
-        for (int round = 0; round < 200; round++)
-        {
-            Token token = tokenizer.Tokenize("関西国際空港")[0];
-            var seen = new IReadOnlyList<string>[8];
-            Parallel.For(0, seen.Length, i => seen[i] = token.Details);
-            Assert.All(seen, d => Assert.Same(seen[0], d));
-            Assert.Equal("関西国際空港", seen[0][6]);
-        }
+        IReadOnlyList<Token> tokens = tokenizer.Tokenize(string.Concat(Enumerable.Repeat("関西国際空港。", 5_000)));
+        var seen = new IReadOnlyList<string>[4][];
+        TestSupport.OnThreads(seen.Length, i => seen[i] = [.. tokens.Select(token => token.Details)]);
+        Assert.Equal(10_000, seen[0].Length);
+        Assert.Equal("関西国際空港", seen[0][0][6]);
+        Assert.All(seen, lists => Assert.Equal(0, lists.Zip(seen[0]).Count(pair => !ReferenceEquals(pair.First, pair.Second))));
     }
 
     [Fact]
