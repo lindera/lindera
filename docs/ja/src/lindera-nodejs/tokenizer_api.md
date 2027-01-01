@@ -377,7 +377,7 @@ TypeScript の `interface` であり、メソッドもプロトタイプも持�
 | `byteStart` | `number` | 元テキストでの開始バイト位置 |
 | `byteEnd` | `number` | 元テキストでの終了バイト位置 |
 | `position` | `number` | トークンの位置インデックス |
-| `positionLength` | `number` | トークンが占める位置の数。ふつうは 1 で、トークンフィルターが複数のトークンから作ったトークンでは 2 以上になる |
+| `positionLength` | `number` | トークンが占める位置の数。ふつうは 1 で、トークンフィルターが複数のトークンから作ったトークンと、部分と一緒に残したトークンでは 2 以上になる |
 | `wordId` | `number` | 辞書の単語 ID |
 | `isUnknown` | `boolean` | 辞書に登録されていない単語の場合 `true` |
 | `details` | `string[]` | 形態素の詳細情報（品詞、読みなど） |

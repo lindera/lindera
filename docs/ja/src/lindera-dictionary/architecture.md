@@ -14,10 +14,19 @@ lindera-dictionary/src/
 ├── error.rs             # LinderaError, LinderaErrorKind
 ├── assets.rs            # ダウンロードとファイル管理
 ├── macros.rs            # 辞書クレート共通の embedded_dictionary! マクロ
+├── break_characters.rs  # BreakCharacters（未知語がまたがない文字）
+├── space_penalty.rs     # SpacePenaltyConfig（空白の直後の語に足すコスト）
+├── whitespace.rs        # WhitespaceClassifier（SPACE カテゴリによる空白の判定）
+├── source_digest.rs     # ソースのダイジェスト（ビルドした辞書のキャッシュ用）
+├── util.rs              # ファイルの読み込み・メモリマップ・書き込み
+├── assets/              # リリースが公開したファイルの取得（build script 用）
+├── builder/             # 辞書の各ファイルのビルダー
+├── loader/              # 辞書の各ファイルのローダー
 ├── dictionary/
 │   ├── character_definition.rs    # 文字種定義
 │   ├── connection_cost_matrix.rs  # 連接コスト行列
 │   ├── context_id_map.rs          # ContextIdMap（連接コストのコンテキストID再割り当て）
+│   ├── lexicon_format.rs          # LexiconFormat（語彙のソースの行の形式。MeCab、Sudachi）
 │   ├── prefix_dictionary.rs       # 前方一致辞書（crawdad トライをバイト列上で直接走査）
 │   ├── unknown_dictionary.rs      # 未知語処理
 │   ├── metadata.rs                # 辞書メタデータ
@@ -44,7 +53,7 @@ lindera-dictionary/src/
 
 ### 埋め込み辞書マクロ
 
-`embedded_dictionary!`マクロ（`lindera-dictionary/src/macros.rs`、`#[macro_export]`）は、各辞書クレートがコンパイル済み辞書をバイナリに埋め込むために必要なボイラープレートを生成します。具体的には、`include_bytes!`で埋め込んだファイルを`Dictionary::load_from_bytes`に渡す`load()`関数と、`DictionaryLoader`を実装するローダー構造体です。各辞書クレート（`lindera-ipadic`、`lindera-ipadic-neologd`、`lindera-unidic`、`lindera-ko-dic`、`lindera-cc-cedict`、`lindera-jieba`）の`embedded.rs`は、読み込みロジックを重複実装する代わりにこのマクロを呼び出します。
+`embedded_dictionary!`マクロ（`lindera-dictionary/src/macros.rs`、`#[macro_export]`）は、各辞書クレートがコンパイル済み辞書をバイナリに埋め込むために必要なボイラープレートを生成します。具体的には、`include_bytes!`で埋め込んだファイルを`Dictionary::load_from_bytes`に渡す`load()`関数と、`DictionaryLoader`を実装するローダー構造体です。`lindera-ipadic`をはじめ、どの辞書クレートの`embedded.rs`も、読み込みロジックを重複実装する代わりにこのマクロを呼び出します。
 
 ### Viterbi (Lattice, Edge)
 
@@ -69,7 +78,7 @@ Forward-DP Backward-A*アルゴリズムを使用してN-bestセグメンテー�
 
 ビルド済み辞書ディレクトリは、自身が書かれたオンディスクレイアウトを `metadata.json` の `format_version` として記録します。値は `DictionaryBuilder::build_metadata` が `DICTIONARY_FORMAT_VERSION`（`lindera-dictionary/src/dictionary/metadata.rs`）から刻印します。いま何を書いたのかを正しく主張できるのはビルダだけなので、**ソース** `metadata.json` 側の値は無視されます。辞書ディレクトリのロード時には記録されたバージョンを検証し、一致しなければ対処方法を含むエラーを返します。
 
-この検証が重要なのは、ほとんどの成果物が自前のヘッダを持たないためです。`matrix.mtx`・`dict.vals`・`dict.words` は生の配列なので、古いレイアウトの辞書でも長さが辻褄の合う範囲なら**エラーにならず異常な値として解釈されます**。各辞書クレートに手書きでチェックインされている**ソース** `metadata.json` はビルドの**入力**を記述するもので、`format_version` を持たず、フォーマット検証の対象にもなりません。
+この検証が重要なのは、自前のヘッダを持たない成果物があるためです。`dict.vals`・`dict.words` は生の配列なので、古いレイアウトの辞書でも長さが辻褄の合う範囲なら**エラーにならず異常な値として解釈されます**。各辞書クレートに手書きでチェックインされている**ソース** `metadata.json` はビルドの**入力**を記述するもので、`format_version` を持たず、フォーマット検証の対象にもなりません。
 
 `build_metadata` は同じやり方で、その辞書をビルドした Lindera のバージョンを `lindera_version` として刻印します。ロード時には検証しません。`lindera dictionary list` が表示し、`lindera dictionary download` は CLI のバージョンと違うときに辞書を再ダウンロードします。v7.0.0 より前にビルドした辞書にはありません。
 

@@ -21,6 +21,8 @@ PIE 1.4 以降が必要です（それより古い PIE はパッケージのメ�
 
 それ以外のプラットフォーム（Alpine などの musl 環境、Intel Mac）では、同じコマンドがソースからのビルドにフォールバックします。ビルドには Rust ツールチェーン（<https://rustup.rs/>）、libclang（Debian/Ubuntu は `libclang-dev`、macOS は Xcode コマンドラインツールまたは `brew install llvm`）、および PIE の標準的なビルドツール（`autoconf`、`libtool`、`make`）が必要です。
 
+ソースからのビルドが、clang の `xmmintrin.h` や `emmintrin.h` のエラーの後に `Unable to generate bindings for PHP` で止まるときは、複数のバージョンの LLVM が入っていて、bindgen が libclang と clang のヘッダーを別々のバージョンから取っています。`LIBCLANG_PATH` と `CLANG_PATH` を 1 つのバージョンに揃え（Debian と Ubuntu なら、たとえば `/usr/lib/llvm-21/lib` と `/usr/lib/llvm-21/bin/clang`）、もう一度ビルドしてください。
+
 PIE は glibc のバージョンを確認しません。glibc 2.35 未満の環境（例: Ubuntu 20.04、Debian 11、RHEL 8）でもビルド済みバイナリをインストールし、その拡張は読み込みに失敗します。その場合は `pie install --suppress-download-url-method=pre-packaged-binary lindera/lindera`（PIE 1.5 以降）または後述の手動ビルドでソースからビルドしてください。
 
 ### 手動ビルド
@@ -54,7 +56,7 @@ php -d extension=/path/to/liblindera_php.so your_script.php
 ### 基本的なトークナイズ
 
 ```php
-$dictionary = Lindera\Dictionary::load('/path/to/ipadic');
+$dictionary = Lindera\Dictionary::load('/path/to/lindera-ipadic');
 $tokenizer = new Lindera\Tokenizer($dictionary, Lindera\Mode::normal());
 $tokens = $tokenizer->tokenize('関西国際空港');
 
@@ -79,15 +81,13 @@ echo json_encode(array_map(fn($t) => $t->toArray(), $tokens));
 
 `Lindera\Token` は `JsonSerializable` を実装していないため、トークンオブジェクトを
 そのまま `json_encode` に渡してもこれらのフィールドは出力されません。上記のように
-先に `toArray()` を呼んでください。この拡張は ext-php-rs でビルドされており、
-その `#[php_class]` はまだ実装インターフェースを宣言できません
-（上流の [ext-php-rs#326](https://github.com/davidcole1340/ext-php-rs/issues/326)）。
+先に `toArray()` を呼んでください。
 
 ### TokenizerBuilder
 
 ```php
 $builder = new Lindera\TokenizerBuilder();
-$builder->setDictionary('/path/to/ipadic');
+$builder->setDictionary('/path/to/lindera-ipadic');
 $builder->setMode(Lindera\Mode::decompose());
 $tokenizer = $builder->build();
 ```
@@ -96,7 +96,7 @@ $tokenizer = $builder->build();
 
 ```php
 $builder = new Lindera\TokenizerBuilder();
-$builder->setDictionary('/path/to/ipadic');
+$builder->setDictionary('/path/to/lindera-ipadic');
 $builder->appendCharacterFilter('unicode_normalize', ['kind' => 'nfkc']);
 $builder->appendTokenFilter('japanese_stop_tags', [
     'tags' => ['助詞,格助詞,一般', '助詞,係助詞', '助詞,連体化', '助動詞'],
@@ -130,7 +130,7 @@ $tokenizer = (new Lindera\TokenizerBuilder())
 ### N-Best トークナイズ
 
 ```php
-$tokenizer = new Lindera\Tokenizer(Lindera\Dictionary::load('/path/to/ipadic'));
+$tokenizer = new Lindera\Tokenizer(Lindera\Dictionary::load('/path/to/lindera-ipadic'));
 $results = $tokenizer->tokenizeNbest('東京都', 3);
 
 foreach ($results as $result) {
@@ -166,6 +166,7 @@ $tokenizer = new Lindera\Tokenizer($dictionary);
 | `Lindera\TokenizerBuilder` | トークナイザを作成するためのビルダー |
 | `Lindera\Tokenizer` | 形態素解析器 |
 | `Lindera\Token` | 解析結果のトークン |
+| `Lindera\TokenDependency` | トークンの文節とその係り先（トークンフィルター `japanese_dependency` が設定する） |
 | `Lindera\NbestResult` | N-Best トークナイズ結果 |
 | `Lindera\CharacterFilter` | 単独で使える文字フィルター |
 | `Lindera\FilteredText` | 文字フィルターをテキストに適用した結果 |
@@ -178,7 +179,7 @@ $tokenizer = new Lindera\Tokenizer($dictionary);
 | `Lindera\Schema` | 辞書スキーマ |
 | `Lindera\FieldDefinition` | スキーマフィールド定義 |
 | `Lindera\FieldType` | スキーマフィールド型 |
-| `Lindera\Trainer` | モデル学習: `train()`、`export()`（`train` feature、デフォルトで有効） |
+| `Lindera\Trainer` | モデル学習: `train()`、`export()`、`trainChunker()`、`trainParser()`（`train` feature、デフォルトで有効） |
 
 ### 静的解析用スタブ
 

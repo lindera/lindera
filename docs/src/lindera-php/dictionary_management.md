@@ -304,7 +304,7 @@ $metadata = Lindera\Metadata::fromJsonFile('metadata.json');
 | --- | --- | --- | --- |
 | `name` | `string` | `"default"` | Dictionary name |
 | `encoding` | `string` | `"UTF-8"` | Character encoding |
-| `default_word_cost` | `int` | `-10000` | Default cost for unknown words |
+| `default_word_cost` | `int` | `-10000` | The cost of a simple entry of a user dictionary, which gives none |
 | `default_left_context_id` | `int` | `1288` | Default left context ID |
 | `default_right_context_id` | `int` | `1288` | Default right context ID |
 | `default_field_value` | `string` | `"*"` | Default value for missing fields |
@@ -313,7 +313,7 @@ $metadata = Lindera\Metadata::fromJsonFile('metadata.json');
 | `dictionary_schema_fields` | `array<string>` | IPADIC schema | Schema fields for the main dictionary |
 | `user_dictionary_schema_fields` | `array<string>` | Minimal schema | Schema fields for user dictionaries |
 
-All properties are read-only via getter methods:
+All properties are read-only:
 
 ```php
 <?php
@@ -389,7 +389,9 @@ $schema = new Lindera\Schema(['surface', 'pos']);
 | --- | --- | --- |
 | `fieldCount()` | `int` | Returns the number of fields |
 | `getFieldIndex($name)` | `int` | Returns the field's index (`-1` if not found) |
+| `getFieldName($index)` | `string\|null` | Returns the name of the field at an index (`null` if there is none; a negative index throws a `ValueError`) |
 | `getFieldByName($name)` | `FieldDefinition\|null` | Returns the field's definition |
+| `getAllFields()` | `array<string>` | Returns all the field names |
 | `getCustomFields()` | `array<string>` | Returns the custom field names |
 | `validateRecord($record)` | `void` | Validates that a record conforms to the schema |
 

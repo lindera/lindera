@@ -23,7 +23,7 @@ Java 24 以降の JVM は、ネイティブアクセスを有効にしていな�
 
 ### 寿命
 
-`Tokenizer`、`TokenizerBuilder`、`CharacterFilter`、`TokenFilter`、`Dictionary`、`UserDictionary` はネイティブライブラリのメモリを持ち、`close` がそれを解放します。`AutoCloseable` なので、リソース付きの `try`（Kotlin では `use`）で閉じられます。閉じなかったものは、ガベージコレクターが到達できないと見つけたときに `Cleaner` が解放しますが、ガベージコレクターにはライブラリのメモリが見えないので、たくさん作るプログラムは閉じてください。`close` の後の呼び出しは `IllegalStateException` を投げ、2 回目の `close` は何もしません。
+`Tokenizer`、`TokenizerBuilder`、`CharacterFilter`、`TokenFilter`、`Dictionary`、`UserDictionary`、`Metadata`、`Schema` はネイティブライブラリのメモリを持ち、`close` がそれを解放します。`AutoCloseable` なので、リソース付きの `try`（Kotlin では `use`）で閉じられます。閉じなかったものは、ガベージコレクターが到達できないと見つけたときに `Cleaner` が解放しますが、ガベージコレクターにはライブラリのメモリが見えないので、たくさん作るプログラムは閉じてください。`close` の後の呼び出しは `IllegalStateException` を投げ、2 回目の `close` は何もしません。
 
 結果のトークンは Java の値です。文字フィルターが返す `FilteredText` も同じです。ライブラリの結果は `tokenize` が戻る前に解放されます。トークンの詳細（`details()`）は、最初に読まれたときに文字列になります。それまでのあいだ、トークンはそのテキストのトークンのバイト列を持ちます。このバイト列は、1 回の呼び出しのトークンで共有します。
 
@@ -31,7 +31,7 @@ Java 24 以降の JVM は、ネイティブアクセスを有効にしていな�
 
 トークンの `start()` と `end()` は Java の文字列の添字（UTF-16 のコード単位）で、`byteStart()` と `byteEnd()` は、ライブラリが返す UTF-8 での位置です。`text.substring(token.start(), token.end())` は、トークナイズしたテキストの中でのトークンの範囲です。フィルターが表層を書き換えない限り、表層と一致します。文字フィルターが範囲を置き換えると、位置が文字の途中を指すことがあります。そのときは、始まりをその文字の先頭に、終わりをその文字の末尾に動かします。
 
-`position()` はトークンの位置で、`positionLength()` はトークンがまたがる位置の数です。普通は 1 で、フィルター（`japanese_compound_word`、`korean_compound_word`）が複数のトークンをまとめたトークンでは、それより大きくなります。
+`position()` はトークンの位置で、`positionLength()` はトークンがまたがる位置の数です。普通は 1 です。フィルター（`japanese_compound_word` など）が複数のトークンをまとめたトークンと、`korean_decompound` の `mixed` が部分と一緒に残す複合語では、それより大きくなります。
 
 ### スレッド
 
@@ -39,7 +39,7 @@ Java 24 以降の JVM は、ネイティブアクセスを有効にしていな�
 
 複数のテキストを 1 回でトークナイズするメソッド（`tokenizeBatch` など）は、ライブラリのスレッドで動きます。動くのは、そのスレッドを持つライブラリの最初のトークナイザーなので、1 つのトークナイザーの一括の処理は順番に動きます。
 
-複数のスレッドが 1 つの `Dictionary`、`UserDictionary`、`CharacterFilter`、`TokenFilter` を同時に使え、1 つの `TokenizerBuilder` を共有できます。ビルダーの呼び出しは順番に動きます。`Mode`、`Penalty`、設定の型は値で、ライブラリのものを持ちません。
+複数のスレッドが 1 つの `Dictionary`、`UserDictionary`、`Schema`、`CharacterFilter`、`TokenFilter` を同時に使えます。1 つの `TokenizerBuilder` や `Metadata` も共有でき、その呼び出しは順番に動きます。`Mode`、`Penalty`、設定の型は値で、ライブラリのものを持ちません。
 
 ### 版と feature
 
@@ -68,7 +68,7 @@ System.out.println(Lindera.hasFeature("train"));
 | `VALIDATION` | スキーマやレコードが正しくない |
 | `RUNTIME` | ほかの種類に当たらない失敗と、ライブラリがその feature なしでビルドされたこと |
 | `PANIC` | ライブラリが panic した（ライブラリの不具合） |
-| `INCOMPATIBLE_LIBRARY` | 読み込んだライブラリが Java のライブラリのものではない |
+| `INCOMPATIBLE_LIBRARY` | 投げられない。バージョンの違うネイティブライブラリは、読み込むときに `UnsatisfiedLinkError` になる |
 
 ライブラリを呼ぶ前に Java で分かることは、Java の例外を投げます。null の引数は `NullPointerException`、対になっていないサロゲートを含む文字列（UTF-8 にできない）と、JSON にできない引数の値は `IllegalArgumentException`、閉じたオブジェクトは `IllegalStateException` です。
 

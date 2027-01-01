@@ -4,7 +4,6 @@
 
 - PHP >= 8.3
 - Rust toolchain
-- Composer (`composer install` in `lindera-php/`)
 - `ext-php-rs` compatible environment (see [ext-php-rs docs](https://github.com/davidcole1340/ext-php-rs))
 
 ## Build
@@ -54,7 +53,7 @@ Tokenizes text in decompose mode (`Lindera\Mode::decompose()`), which decomposes
 php -d extension=../target/debug/liblindera_php.so examples/tokenize_with_filters.php
 ```
 
-Demonstrates `TokenizerBuilder` API with character filters (`unicode_normalize`, `japanese_iteration_mark`, `mapping`) and token filters (`japanese_katakana_stem`, `japanese_stop_tags`, `lowercase`, `japanese_base_form`).
+Demonstrates `TokenizerBuilder` API with character filters (`unicode_normalize`, `japanese_iteration_mark`, `mapping`) and token filters (`japanese_katakana_stem`, `japanese_stop_tags`, `lowercase`).
 
 ### Filters as objects
 

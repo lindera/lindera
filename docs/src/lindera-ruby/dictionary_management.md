@@ -278,7 +278,7 @@ metadata = dictionary.metadata
 | --- | --- | --- | --- |
 | `name` | `String` | `"default"` | Dictionary name |
 | `encoding` | `String` | `"UTF-8"` | Character encoding |
-| `default_word_cost` | `Integer` | `-10000` | Default cost for unknown words |
+| `default_word_cost` | `Integer` | `-10000` | The cost of a simple entry of a user dictionary, which gives none |
 | `default_left_context_id` | `Integer` | `1288` | Default left context ID |
 | `default_right_context_id` | `Integer` | `1288` | Default right context ID |
 | `default_field_value` | `String` | `"*"` | Default value for missing fields |

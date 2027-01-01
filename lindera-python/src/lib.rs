@@ -26,7 +26,7 @@
 //! # Tokenize text
 //! tokens = tokenizer.tokenize("関西国際空港")
 //! for token in tokens:
-//!     print(token["text"], token["detail"])
+//!     print(token.surface, token.details)
 //! ```
 
 pub mod character_filter;
@@ -51,6 +51,23 @@ use pyo3::prelude::*;
 #[pyfunction]
 pub fn version() -> String {
     env!("CARGO_PKG_VERSION").to_string()
+}
+
+/// Puts the submodules into `sys.modules`, so that Python can import them by
+/// their names (`import lindera.trainer`, `from lindera.trainer import
+/// train`) and not only reach them as attributes (#1775).
+///
+/// # Arguments
+///
+/// * `m` - The module `lindera`, with its submodules.
+fn register_submodules(m: &Bound<'_, PyModule>) -> PyResult<()> {
+    let modules = m.py().import("sys")?.getattr("modules")?;
+    for (name, value) in m.dict() {
+        if value.is_instance_of::<PyModule>() {
+            modules.set_item(format!("lindera.{name}"), value)?;
+        }
+    }
+    Ok(())
 }
 
 /// Python module definition for lindera.
@@ -86,6 +103,8 @@ fn lindera(m: &Bound<'_, PyModule>) -> PyResult<()> {
         )?)?;
         m.add_submodule(&trainer_mod)?;
     }
+
+    register_submodules(m)?;
 
     m.add_function(wrap_pyfunction!(version, m)?)?;
 
@@ -130,7 +149,9 @@ fn lindera(m: &Bound<'_, PyModule>) -> PyResult<()> {
         m.getattr("schema")?.getattr("FieldDefinition")?,
     )?;
     m.add("FieldType", m.getattr("schema")?.getattr("FieldType")?)?;
-    m.add("LinderaError", m.getattr("error")?.getattr("LinderaError")?)?;
+    for name in ["LinderaError", "LinderaValueError", "LinderaIOError"] {
+        m.add(name, m.getattr("error")?.getattr(name)?)?;
+    }
 
     // Functions
     m.add(

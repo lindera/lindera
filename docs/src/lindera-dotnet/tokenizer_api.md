@@ -190,7 +190,7 @@ With IPADIC, the surfaces are `関西国際空港 0..6`, `限定 6..8` and `ト�
 | `Start`, `End` | The range of the token in the text, as indexes of the .NET string ([Offsets](../lindera-dotnet.md#offsets)) |
 | `ByteStart`, `ByteEnd` | The range of the token in the UTF-8 of the text, as the library gives it |
 | `Position` | The position of the token among the tokens, from 0 |
-| `PositionLength` | The number of positions the token spans: 1, or more for a token that a token filter made of several |
+| `PositionLength` | The number of positions the token spans: 1, or more for a token that a token filter made of several or kept beside its parts |
 | `Details` | The fields of the word in the dictionary (the part of speech, the reading and so on), made strings when they are first read |
 | `WordId` | The ID of the word in the dictionary |
 | `IsUnknown` | Whether the word is not in the dictionary |

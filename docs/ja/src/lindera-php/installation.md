@@ -5,7 +5,7 @@ lindera-php は PHP 拡張です。[Packagist](https://packagist.org/packages/li
 ## 前提条件
 
 - **PHP 8.3 以降**（Linux または macOS）。Windows は非対応です
-- **PIE 1.4 以降**と `unzip` -- [PIE のインストール方法](https://github.com/php/pie/blob/main/docs/usage.md)を参照。それより古い PIE はこのパッケージのメタデータを読めないため、`pie self-update` で更新してください
+- **PIE 1.4 以降**と `unzip` -- [PIE のインストール方法](https://github.com/php/pie/blob/HEAD/docs/usage.md)を参照。それより古い PIE はこのパッケージのメタデータを読めないため、`pie self-update` で更新してください
 - PIE がソースからのビルドにフォールバックする場合のみ、**Rust ツールチェーン**（[rustup](https://rustup.rs/)）、**libclang**（Debian/Ubuntu は `libclang-dev`、macOS は Xcode コマンドラインツールまたは `brew install llvm`。複数の LLVM が入っている場合は[複数の LLVM が入っている環境](#複数の-llvm-が入っている環境)を参照）、および PHP 拡張の標準的なビルドツール（`autoconf`、`libtool`、`make`）が必要です
 
 ## PIE でのインストール
@@ -114,7 +114,8 @@ macOS では cargo は `liblindera_php.dylib` を生成します。どの方法�
 
 | Feature | 説明 | デフォルト |
 | --- | --- | --- |
-| `train` | CRF 学習機能 | 有効 |
+| `train` | 辞書（CRF）と係り受けのモデルの学習機能 | 有効 |
+| `dependency` | トークンフィルター `japanese_dependency`（文節の係り受け解析） | 有効 |
 | `embed-ipadic` | 日本語辞書（IPADIC）をバイナリに埋め込み | 無効 |
 | `embed-unidic` | 日本語辞書（UniDic）をバイナリに埋め込み | 無効 |
 | `embed-unidic-cwj` | 日本語辞書（UniDic CWJ、1.2 GB）をバイナリに埋め込み | 無効 |
@@ -125,7 +126,8 @@ macOS では cargo は `liblindera_php.dylib` を生成します。どの方法�
 | `embed-ko-dic` | 韓国語辞書（ko-dic）をバイナリに埋め込み | 無効 |
 | `embed-cc-cedict` | 中国語辞書（CC-CEDICT）をバイナリに埋め込み | 無効 |
 | `embed-jieba` | 中国語辞書（Jieba）をバイナリに埋め込み | 無効 |
-| `embed-cjk` | 全 CJK 辞書をバイナリに埋め込み（IPADIC、ko-dic、Jieba） | 無効 |
+| `embed-cjk` | IPADIC、ko-dic、Jieba をバイナリに埋め込み | 無効 |
+| `embed-dependency-ipadic`、`embed-dependency-unidic`、`embed-dependency-unidic-cwj`、`embed-dependency-unidic-csj` | その辞書用の `japanese_dependency` のモデルをバイナリに埋め込み | 無効 |
 
 複数の feature を組み合わせることができます：
 
@@ -133,7 +135,7 @@ macOS では cargo は `liblindera_php.dylib` を生成します。どの方法�
 cargo build -p lindera-php --features "train,embed-ipadic,embed-ko-dic"
 ```
 
-ビルド済みバイナリと PIE のソースビルドは、デフォルトの feature（`train` のみ、辞書の埋め込みなし）を使います。
+ビルド済みバイナリと PIE のソースビルドは、デフォルトの feature（`train` と `dependency`、辞書の埋め込みなし）を使います。
 
 > [!TIP]
 > 辞書をバイナリに直接埋め込みたい場合（上級者向け）は、対応する `embed-*` feature フラグを有効にしてビルドし、`embedded://` スキームでロードしてください：

@@ -308,6 +308,8 @@ const metadata = new Metadata({
 });
 ```
 
+`Metadata.createDefault()` is the same as `new Metadata()`.
+
 ### Loading from JSON
 
 ```javascript
@@ -320,7 +322,7 @@ const metadata = Metadata.fromJsonFile("metadata.json");
 | --- | --- | --- | --- |
 | `name` | `string` | `"default"` | Dictionary name |
 | `encoding` | `string` | `"UTF-8"` | Character encoding |
-| `defaultWordCost` | `number` | `-10000` | Default cost for unknown words, an integer from -32768 to 32767 |
+| `defaultWordCost` | `number` | `-10000` | The cost of a simple entry of a user dictionary, which gives none. An integer from -32768 to 32767 |
 | `defaultLeftContextId` | `number` | `1288` | Default left context ID, an integer from 0 to 65535 |
 | `defaultRightContextId` | `number` | `1288` | Default right context ID, an integer from 0 to 65535 |
 | `defaultFieldValue` | `string` | `"*"` | Default value for missing fields |
@@ -374,15 +376,16 @@ const schema = Schema.createDefault();
 const custom = new Schema(["surface", "left_id", "right_id", "cost", "pos", "reading"]);
 ```
 
-### Schema Methods
+### Schema Methods and Properties
 
-| Method | Returns | Description |
+| Member | Returns | Description |
 | --- | --- | --- |
 | `getFieldIndex(name)` | `number \| null` | Get field index by name |
 | `fieldCount()` | `number` | Total number of fields |
 | `getFieldName(index)` | `string \| null` | Get field name by index |
 | `getCustomFields()` | `string[]` | Fields from index 4 onward (morphological features) |
 | `getAllFields()` | `string[]` | All field names |
+| `fields` (property) | `string[]` | Same as `getAllFields()` |
 | `getFieldByName(name)` | `FieldDefinition \| null` | Get full field definition |
 | `validateRecord(record)` | `void` | Validate a CSV record against the schema |
 
@@ -390,8 +393,8 @@ const custom = new Schema(["surface", "left_id", "right_id", "cost", "pos", "rea
 const schema = Schema.createDefault();
 
 console.log(schema.fieldCount());           // 13 (IPADIC format)
-console.log(schema.getFieldIndex("pos1"));  // e.g., 4
-console.log(schema.getAllFields());          // ["surface", "left_id", ...]
+console.log(schema.getFieldIndex("major_pos"));  // 4
+console.log(schema.getAllFields());         // ["surface", "left_context_id", ...]
 console.log(schema.getCustomFields());      // Fields from index 4 onward
 ```
 
@@ -405,6 +408,11 @@ console.log(schema.getCustomFields());      // Fields from index 4 onward
 | `description` | `string \| undefined` | Optional description |
 
 ### FieldType
+
+Each value is a string, such as `"Surface"` for `FieldType.Surface`.
+
+> [!NOTE]
+> The names `FieldType` and `FieldDefinition` need a release after 7.5.0. Up to 7.5.0, they are `JsFieldType` and `JsFieldDefinition`. The old names are deprecated and will be removed in v8.0.0.
 
 | Value | Description |
 | --- | --- |

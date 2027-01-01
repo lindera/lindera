@@ -274,7 +274,7 @@ metadata = dictionary.metadata
 | --- | --- | --- | --- |
 | `name` | `String` | `"default"` | 辞書名 |
 | `encoding` | `String` | `"UTF-8"` | 文字エンコーディング |
-| `default_word_cost` | `Integer` | `-10000` | 未知語のデフォルトコスト |
+| `default_word_cost` | `Integer` | `-10000` | コストを持たない、ユーザー辞書の簡易形式のエントリのコスト |
 | `default_left_context_id` | `Integer` | `1288` | デフォルトの左文脈 ID |
 | `default_right_context_id` | `Integer` | `1288` | デフォルトの右文脈 ID |
 | `default_field_value` | `String` | `"*"` | 欠損フィールドのデフォルト値 |

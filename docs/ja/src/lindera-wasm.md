@@ -1,25 +1,22 @@
 # Lindera WASM
 
-Lindera WASM は、[wasm-bindgen](https://rustwasm.github.io/wasm-bindgen/) を使用して構築された Lindera 形態素解析エンジンの WebAssembly バインディングです。Web ブラウザ、Node.js、バンドラー環境で日本語、韓国語、中国語のテキストトークナイズを直接実行できます。
+Lindera WASM は、[wasm-bindgen](https://wasm-bindgen.github.io/wasm-bindgen/) を使用して構築された Lindera 形態素解析エンジンの WebAssembly バインディングです。Web ブラウザ、Node.js、バンドラー環境で日本語、韓国語、中国語のテキストトークナイズを直接実行できます。
 
-## 配布フォーマット
+## 配布しているパッケージ
 
-Lindera WASM は [wasm-pack](https://rustwasm.github.io/wasm-pack/) を通じて複数の配布フォーマットをサポートしています：
+npm の `lindera-wasm` パッケージは、[wasm-pack](https://wasm-bindgen.github.io/wasm-pack/) の `web` ターゲットで作った 1 つのビルドです。ES Modules なので、ビルドステップなしでブラウザから使え、Webpack・Vite・Rollup などのバンドラーからも使えます。[なぜ web ターゲットのみなのか](./lindera-wasm/installation.md#なぜ-web-ターゲットのみなのかbundler-ではなく)を参照してください。
 
-| ターゲット | 用途 | モジュールシステム |
-| --- | --- | --- |
-| `web` | ブラウザ ESM | ES Modules |
-| `bundler` | Webpack、Vite、Rollup | ES Modules（バンドラー解決） |
+## 辞書
 
-## 辞書パッケージ
-
-各パッケージはオフライン使用のために特定の辞書を埋め込みます：
+パッケージに辞書は入っていません。プログラムが実行時に、ファイルの中身から読み込みます。[辞書の入手](./lindera-wasm/installation.md#辞書の入手)を参照してください。自分でビルドするときは、feature フラグで辞書を埋め込めます：
 
 | Feature フラグ | 辞書 | 言語 |
 | --- | --- | --- |
 | （なし） | 埋め込み辞書なし | -- |
 | `embed-ipadic` | IPADIC | 日本語 |
 | `embed-unidic` | UniDic | 日本語 |
+| `embed-sudachidict` | SudachiDict | 日本語 |
+| `embed-jumandic` | JUMAN 辞書 | 日本語 |
 | `embed-ko-dic` | ko-dic | 韓国語 |
 | `embed-cc-cedict` | CC-CEDICT | 中国語 |
 | `embed-jieba` | Jieba | 中国語 |

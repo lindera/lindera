@@ -80,7 +80,7 @@ token_filters:
 
 | Key | Type | Default | Description |
 | --- | --- | --- | --- |
-| `mode` | string | `"normal"` | Segmentation mode: `"normal"` or `"decompose"` |
+| `mode` | string or object | `"normal"` | Segmentation mode: `"normal"` or `"decompose"`. An object sets the penalties of decompose mode: `{"decompose": {"kanji_penalty_length_threshold": 2, "kanji_penalty_length_penalty": 3000, "other_penalty_length_threshold": 7, "other_penalty_length_penalty": 1700}}`, which are the defaults |
 | `dictionary` | string | *(required)* | Dictionary URI, e.g. `"embedded://ipadic"` |
 | `user_dictionary` | string | *(none)* | Path to a user dictionary |
 | `keep_whitespace` | bool | `false` | Emit whitespace tokens. Whitespace then also stays in the lattice, so the other tokens can differ from those of the default output, which skips whitespace as MeCab does |
@@ -117,10 +117,11 @@ fn main() -> LinderaResult<()> {
 
     let tokens = tokenizer.tokenize(&text)?;
 
-    for token in tokens {
+    for mut token in tokens {
+        let details = token.details().join(",");
         println!(
-            "token: {:?}, start: {:?}, end: {:?}, details: {:?}",
-            token.surface, token.byte_start, token.byte_end, token.details
+            "token: {:?}, start: {}, end: {}, details: {details}",
+            token.surface, token.byte_start, token.byte_end
         );
     }
 

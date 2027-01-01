@@ -176,6 +176,9 @@ pub fn define(ruby: &Ruby, module: &magnus::RModule) -> Result<(), Error> {
     filter_class.define_method("apply", method!(RbCharacterFilter::apply, 1))?;
 
     let text_class = module.define_class("FilteredText", ruby.class_object())?;
+    // magnus undefines the allocator only when the class first wraps a
+    // value, so until then `new` would return an empty object (#1775).
+    text_class.undef_default_alloc_func();
     text_class.define_method("text", method!(RbFilteredText::text, 0))?;
     text_class.define_method(
         "correct_start_offset",

@@ -14,10 +14,19 @@ lindera-dictionary/src/
 ├── error.rs             # LinderaError, LinderaErrorKind
 ├── assets.rs            # Download and file management
 ├── macros.rs            # embedded_dictionary! macro shared by dictionary crates
+├── break_characters.rs  # BreakCharacters: characters that an unknown word does not cross
+├── space_penalty.rs     # SpacePenaltyConfig: cost of a word right after whitespace
+├── whitespace.rs        # WhitespaceClassifier: whitespace by the SPACE category
+├── source_digest.rs     # Digest of the source, for the cache of built dictionaries
+├── util.rs              # Reading, mapping and writing files
+├── assets/              # A file that a release publishes, for a build script
+├── builder/             # The builder of each file of a dictionary
+├── loader/              # The loader of each file of a dictionary
 ├── dictionary/
 │   ├── character_definition.rs    # Character type definitions
 │   ├── connection_cost_matrix.rs  # Connection cost matrix
 │   ├── context_id_map.rs          # ContextIdMap: connection-cost context-ID remap
+│   ├── lexicon_format.rs          # LexiconFormat: format of the source rows (MeCab, Sudachi)
 │   ├── prefix_dictionary.rs       # Prefix dictionary (char-wise double-array trie)
 │   ├── unknown_dictionary.rs      # Unknown word handling
 │   ├── metadata.rs                # Dictionary metadata
@@ -44,7 +53,7 @@ A file that is cut, as by a download or a copy that stopped, is an error that na
 
 ### Embedded Dictionary Macro
 
-The `embedded_dictionary!` macro (`lindera-dictionary/src/macros.rs`, `#[macro_export]`) generates the boilerplate each dictionary crate needs to bake its compiled dictionary into the binary: a `load()` function that gives the files, embedded via `include_bytes!`, to `Dictionary::load_from_bytes`, and a loader struct implementing `DictionaryLoader`. Every dictionary crate's `embedded.rs` (`lindera-ipadic`, `lindera-ipadic-neologd`, `lindera-unidic`, `lindera-ko-dic`, `lindera-cc-cedict`, `lindera-jieba`) invokes this macro instead of duplicating the loading logic.
+The `embedded_dictionary!` macro (`lindera-dictionary/src/macros.rs`, `#[macro_export]`) generates the boilerplate each dictionary crate needs to bake its compiled dictionary into the binary: a `load()` function that gives the files, embedded via `include_bytes!`, to `Dictionary::load_from_bytes`, and a loader struct implementing `DictionaryLoader`. The `embedded.rs` of every dictionary crate, such as `lindera-ipadic`, invokes this macro instead of duplicating the loading logic.
 
 ### Viterbi (Lattice, Edge)
 
@@ -69,7 +78,7 @@ Controls tokenization behavior:
 
 A built dictionary directory records the on-disk layout it was written in, as `format_version` in `metadata.json`. `DictionaryBuilder::build_metadata` stamps the value from `DICTIONARY_FORMAT_VERSION` (`lindera-dictionary/src/dictionary/metadata.rs`) — the builder is the only thing that can state truthfully what it just wrote, so a value in the *source* `metadata.json` is ignored. Loading a dictionary directory checks the recorded version and fails with an actionable message if it does not match.
 
-The check matters because most artifacts have no header of their own: `matrix.mtx`, `dict.vals` and `dict.words` are raw arrays, so a dictionary from an older layout that happens to be a plausible length decodes into garbage rather than failing. A source `metadata.json` — the hand-written kind checked into each dictionary crate — describes build *inputs*, carries no `format_version`, and is never format-checked.
+The check matters because some artifacts have no header of their own: `dict.vals` and `dict.words` are raw arrays, so a dictionary from an older layout that happens to be a plausible length decodes into garbage rather than failing. A source `metadata.json` — the hand-written kind checked into each dictionary crate — describes build *inputs*, carries no `format_version`, and is never format-checked.
 
 `build_metadata` stamps `lindera_version`, the version of Lindera that built the dictionary, in the same way. Loading does not check it: `lindera dictionary list` shows it, and `lindera dictionary download` downloads a dictionary again when it differs from the CLI's version. Dictionaries built before v7.0.0 do not have it.
 

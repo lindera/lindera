@@ -161,7 +161,7 @@ Put this filter before any token filter that removes, joins or rewrites tokens: 
 
 | Argument | Type | Required | Description |
 | --- | --- | --- | --- |
-| `model` | string | Yes | Path of a model file of `lindera-dependency`, with a chunker and a parser, for the dictionary of the tokenizer |
+| `model` | string | Yes | Path of a model file of `lindera-dependency`, with a chunker and a parser, for the dictionary of the tokenizer. In a build that embeds the model (`embed-dependency-*`), also `embedded://<dictionary>`, such as `embedded://ipadic` |
 
 **Example:**
 
@@ -230,7 +230,7 @@ Removes a trailing prolonged sound mark (`ー`, U+30FC) from katakana tokens, bu
 
 | Argument | Type | Required | Description |
 | --- | --- | --- | --- |
-| `min` | positive integer | Yes | Minimum katakana token length (in characters) required before the trailing prolonged sound mark is stemmed |
+| `min` | positive integer | Yes | The mark is removed only from a katakana token that has more characters than this |
 
 **Example:**
 
@@ -296,7 +296,7 @@ When this filter follows `japanese_compound_word`, merge only the `名詞,数` t
 
 ### japanese_reading_form
 
-Replaces the token's surface text with its reading, in katakana, as registered in the dictionary's `reading` field. Tokens produced by unknown-word processing (`token.word_id.is_unknown()`) are left unchanged.
+Replaces the token's surface text with its reading, as registered in the dictionary's `reading` field: in katakana, or in hiragana with the JUMAN dictionary. Tokens produced by unknown-word processing (`token.word_id.is_unknown()`) are left unchanged.
 
 This filter takes no configuration parameters.
 
@@ -334,7 +334,7 @@ Removes tokens whose part-of-speech tag matches one of `tags`.
 }
 ```
 
-Tags are normalized to exactly four comma-separated levels (missing levels are padded with `*`) and compared for exact equality against the four part-of-speech details of each token, starting at the field named `part_of_speech` in the dictionary schema (or at the first detail when the schema has no such field). A bare `助詞` therefore never matches IPADIC particle tokens — they always carry a subcategory such as `助詞,係助詞` — while a bare `助動詞` does match, because auxiliary verbs have no subcategory (`助動詞,*,*,*`). The same matching rule applies to `japanese_keep_tags`, `japanese_compound_word`, and the `tags` option of `japanese_number`. Because the position is resolved through the schema, the rule also holds for dictionaries whose schema has leading non-part-of-speech columns, such as SudachiDict's `display_surface`.
+Tags are normalized to exactly four comma-separated levels (missing levels are padded with `*`) and compared for exact equality against four details of each token, starting at the field named `part_of_speech` in the dictionary schema (or at the first detail when the schema has no such field). A bare `助詞` therefore never matches IPADIC particle tokens — they always carry a subcategory such as `助詞,係助詞` — while a bare `助動詞` does match, because auxiliary verbs have no subcategory (`助動詞,*,*,*`). The same matching rule applies to `japanese_keep_tags`, `japanese_compound_word`, and the `tags` option of `japanese_number`. Because the position is resolved through the schema, the rule also holds for dictionaries whose schema has leading non-part-of-speech columns, such as SudachiDict's `display_surface`. The schema of the JUMAN dictionary has one subcategory, so there the four details are the part of speech, its subcategory, the conjugation type and the conjugation form: `食べた` is `動詞,*,母音動詞,タ形`, and a bare `動詞` does not match it.
 
 ### keep_words
 
@@ -495,7 +495,7 @@ A token is converted only when every one of its characters is a numeral, the rul
 
 Hangul numerals are also homographs of very common morphemes (`이` is a subject particle, `만` an auxiliary particle), and those are single characters that the all-numeral rule cannot separate from a numeral. That is why the default is restricted to the numeral tags.
 
-Add `SH` to convert Hanja numerals as well. The coverage is partial in two ways: ko-dic tags whole Hanja words as `NNG` (`參加`, `萬歲` are untouched), while a single Hanja character it cannot attach to a word is `SH` on its own, so `十字架` becomes `10 字 架` and `百貨店` becomes `100 貨 店`.
+Add `SH` to convert Hanja numerals as well. The coverage is partial in two ways: ko-dic tags the Hanja words it knows as `NNG` (`參加`, `萬歲` are untouched), and makes one `SH` token of a run of Hanja it does not know, which is converted only when every character of it is a numeral: `二千二十六` becomes `2026`, while `十字架` and `百貨店` stay as they are.
 
 **Example:**
 
@@ -748,11 +748,9 @@ fn main() -> LinderaResult<()> {
     // Tokenize with filters applied
     let tokens = tokenizer.tokenize("Linderaは形態素解析エンジンです。")?;
 
-    for token in tokens {
-        println!(
-            "token: {:?}, details: {:?}",
-            token.surface, token.details
-        );
+    for mut token in tokens {
+        let details = token.details().join(",");
+        println!("token: {:?}, details: {details}", token.surface);
     }
 
     Ok(())

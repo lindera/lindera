@@ -95,7 +95,7 @@ weights: 10822
 bytes: 309775
 ```
 
-出力は、辞書 `ipadic` の[モデルファイル](./model_file.md)で、部分は区切りだけです。同じデータで学習し直すと、同じバイト列になります。重みは `f64` です。形式は、最初のリリースまでに変わることがあります。
+出力は、辞書 `ipadic` の[モデルファイル](./model_file.md)で、部分は区切りだけです。同じデータで学習し直すと、同じバイト列になります。重みは `f64` です。
 
 | オプション | 既定 | 意味 |
 | --- | --- | --- |
@@ -108,7 +108,7 @@ bytes: 309775
 | `--threads` | CPU の数 | スレッドの数 |
 | `--sentences-only` | 無効 | 文だけで学習する。[文から作るテキスト](#文で終わらないテキスト)を足さない |
 
-Rust からは、`lindera_dependency::training::train_chunker_file`（feature `train`）が同じ手順で学習します。設定は `ChunkerFileOptions` に入れ、その既定はコマンドの既定と同じです。コマンドもこの関数を呼ぶので、同じ設定なら同じバイト列になります。戻り値は、コマンドが表示する要約です。Python・Node.js・Ruby・PHP のバインディングと C の API も、この関数で学習します。各バインディングの学習のページ（たとえば [Python](../lindera-python/training.md#係り受けのモデルの学習) と [C の API](../lindera-c/training.md#係り受けのモデルの学習)）を見てください。
+Rust からは、`lindera_dependency::training::train_chunker_file`（feature `train`）が同じ手順で学習します。設定は `ChunkerFileOptions` に入れ、その既定はコマンドの既定と同じです。コマンドもこの関数を呼ぶので、同じ設定なら同じバイト列になります。戻り値は、コマンドが表示する要約です。Python・Node.js・Ruby・PHP・Go・.NET・Java のバインディングと C の API も、この関数で学習します。各バインディングの学習のページ（たとえば [Python](../lindera-python/training.md#係り受けのモデルの学習) と [C の API](../lindera-c/training.md#係り受けのモデルの学習)）を見てください。
 
 `chunk` は、モデルでファイルの形態素を区切り直します。[`evaluate`](./evaluation.md) で正解と比べるためのものです。
 

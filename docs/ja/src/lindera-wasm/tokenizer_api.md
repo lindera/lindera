@@ -320,7 +320,7 @@ const batch = tokenizer.tokenizeBatch(["形態素解析", "すもももももも
 | `byteStart` | `number` | 元テキストでの開始バイトオフセット |
 | `byteEnd` | `number` | 元テキストでの終了バイトオフセット |
 | `position` | `number` | トークンの位置インデックス |
-| `positionLength` | `number` | トークンが占める位置の数。ふつうは 1 で、トークンフィルターが複数のトークンから作ったトークンでは 2 以上になる |
+| `positionLength` | `number` | トークンが占める位置の数。ふつうは 1 で、トークンフィルターが複数のトークンから作ったトークンと、部分と一緒に残したトークンでは 2 以上になる |
 | `wordId` | `number` | 辞書内の単語 ID |
 | `isUnknown` | `boolean` | 未知語かどうか |
 | `details` | `string[]` | 形態素の詳細フィールド |

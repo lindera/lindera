@@ -474,7 +474,7 @@ token = Token("東京", 0, 6, 0, details=["名詞", "固有名詞", "地域", "�
 | `byte_start` | `int` | Start byte position in the original text |
 | `byte_end` | `int` | End byte position in the original text |
 | `position` | `int` | Token position index |
-| `position_length` | `int` | Number of positions the token spans: 1, or more for a token that a token filter made of several |
+| `position_length` | `int` | Number of positions the token spans: 1, or more for a token that a token filter made of several or kept beside its parts |
 | `word_id` | `int` | Dictionary word ID |
 | `is_unknown` | `bool` | `True` if the word is not in the dictionary |
 | `details` | `list[str]` | Morphological details (part of speech, reading, etc.) |
@@ -647,25 +647,38 @@ A token that ends before its start or has a `position_length` of 0 raises `Value
 
 ## Error Handling
 
-Lindera Python functions raise standard Python exceptions rather than a custom
-exception type:
+Every error that Lindera raises is a `LinderaError`, and a standard Python
+exception as well:
 
-- `IOError` (an alias of `OSError`) -- for I/O-related failures, such as a
-  missing or unreadable file
-- `TypeError` -- for an argument of a type that the function does not take
-- `ValueError` -- for everything else, such as invalid configuration, parse
-  errors, or tokenization failures
+- `LinderaValueError`, a `LinderaError` and a `ValueError` -- for most errors,
+  such as an invalid configuration, a parse error, a failed tokenization, and a
+  dictionary or a training file that is missing or cannot be read. Every error
+  of `TokenizerBuilder.build()` is one, also for a file it cannot read
+- `LinderaIOError`, a `LinderaError` and an `IOError` (an alias of `OSError`) --
+  for a configuration file, a metadata file given to
+  `Metadata.from_json_file()`, or a model file given to
+  `TokenFilter("japanese_dependency", ...)` that cannot be read
 
 ```python
-from lindera import load_dictionary
+from lindera import LinderaError, load_dictionary
 
 try:
     dictionary = load_dictionary("/path/that/does/not/exist")
-except ValueError as e:
+except LinderaError as e:
     print(f"Failed to load dictionary: {e}")
 ```
 
-A `LinderaError` class is also registered as `lindera.LinderaError`, but no
-function in this crate currently raises it -- it can only be constructed and
-raised manually. Catch `IOError`/`ValueError` (or the general `Exception`) when
-handling errors from this library, not `LinderaError`.
+`str(e)` is the message, and so is `e.message`.
+
+An argument that Python cannot convert raises an exception of Python, which is
+no `LinderaError`:
+
+- `TypeError` -- for an argument of a type that the function does not take
+- `OverflowError` -- for an integer outside the range of its argument, such as
+  a negative `max_threads`
+
+> [!NOTE]
+> The three exceptions need a release after 7.5.0. Up to 7.5.0, the errors are a
+> plain `ValueError` or `IOError`, and `lindera.LinderaError` is a class that is
+> no exception. `except ValueError` and `except IOError` catch the same errors
+> in every release.

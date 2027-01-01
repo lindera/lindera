@@ -95,6 +95,8 @@ const dictionary = loadDictionary("embedded://ipadic");
 | --- | --- |
 | `embedded://ipadic` | `embed-ipadic` |
 | `embedded://unidic` | `embed-unidic` |
+| `embedded://sudachidict` | `embed-sudachidict` |
+| `embedded://jumandic` | `embed-jumandic` |
 | `embedded://ko-dic` | `embed-ko-dic` |
 | `embedded://cc-cedict` | `embed-cc-cedict` |
 | `embedded://jieba` | `embed-jieba` |
@@ -265,7 +267,7 @@ const metadata = Metadata.createDefault();
 | --- | --- | --- | --- |
 | `name` | `string` | `"default"` | 辞書名 |
 | `encoding` | `string` | `"UTF-8"` | 文字エンコーディング |
-| `dictionary_schema` | `Schema` | IPADIC スキーマ | メイン辞書のスキーマ |
+| `dictionary_schema` | `Schema` | `Schema.create_default()` | メイン辞書のスキーマ |
 | `user_dictionary_schema` | `Schema` | 最小スキーマ | ユーザー辞書のスキーマ |
 
 すべてのプロパティは取得と設定の両方に対応しています：
@@ -282,7 +284,7 @@ console.log(metadata.name); // "custom_dict"
 `Metadata` に設定できます。
 
 > [!NOTE]
-> Python・Node.js・Ruby・PHP の各バインディングと異なり、WASM の `Metadata` クラスは `default_word_cost`、`default_left_context_id`、`default_right_context_id`、`default_field_value`、`flexible_csv`、`skip_invalid_cost_or_id` を取得・設定可能なプロパティとして公開していません（`lindera-wasm/src/metadata.rs` 参照）。これらは常にバインディング共通のデフォルト値（コスト `-10000`、文脈 ID `1288`、フィールド値 `"*"`、フラグはすべて `false`）にフォールバックし、JavaScript から変更することはできません。`space_penalty` ルールも公開していません。ルールが効くのは、そのルールと一緒に読み込んだ辞書だけです（[`setSpacePenalty()`](./tokenizer_api.md#setspacepenaltyvalue) を参照）。`dictionary.metadata` を `loadUserDictionaryFromBytes()` などに渡しても、ほかの場所でルールが適用されることはありません。
+> Python・Node.js・Ruby・PHP の各バインディングと異なり、WASM の `Metadata` クラスは `default_word_cost`、`default_left_context_id`、`default_right_context_id`、`default_field_value`、`flexible_csv`、`skip_invalid_cost_or_id` を取得・設定可能なプロパティとして公開していません（`lindera-wasm/src/metadata.rs` 参照）。`new Metadata()` と `Metadata.createDefault()` では、バインディング共通のデフォルト値（コスト `-10000`、文脈 ID `1288`、フィールド値 `"*"`、フラグはすべて `false`）になり、`dictionary.metadata` では、その辞書の値のままです。JavaScript から変更することはできません。`space_penalty` ルールも公開していません。ルールが効くのは、そのルールと一緒に読み込んだ辞書だけです（[`setSpacePenalty()`](./tokenizer_api.md#setspacepenaltyvalue) を参照）。`dictionary.metadata` を `loadUserDictionaryFromBytes()` などに渡しても、ほかの場所でルールが適用されることはありません。
 
 読み込み済み辞書のメタデータには `dictionary.metadata` からアクセスできます。
 
@@ -307,7 +309,7 @@ const schema = new Schema(["surface", "left_id", "right_id", "cost", "pos", "rea
 | `get_field_index(name)` | `number \| undefined` | フィールド名からインデックスを取得 |
 | `field_count()` | `number` | フィールドの総数 |
 | `get_field_name(index)` | `string \| undefined` | インデックスからフィールド名を取得（末尾より先は `undefined`、負や整数でないインデックスは例外） |
-| `get_custom_fields()` | `string[]` | インデックス 3 以降のフィールド（形態素素性） |
+| `get_custom_fields()` | `string[]` | インデックス 4 以降のフィールド（形態素素性） |
 | `get_all_fields()` | `string[]` | すべてのフィールド名 |
 | `get_field_by_name(name)` | `FieldDefinition \| undefined` | フィールド定義の完全な情報を取得 |
 

@@ -329,7 +329,7 @@ if (lindera_tokenizer_tokenize_batch(tokenizer, texts, 2, 0, &result, &batch, &e
 | `byte_start` | `size_t` | テキストでの開始バイト位置 |
 | `byte_end` | `size_t` | テキストでの終了バイト位置（この位置を含まない） |
 | `position` | `size_t` | トークンの並びの中での位置。0 から |
-| `position_length` | `size_t` | トークンが占める位置の数。1 か、トークンフィルタが複数のトークンから作ったトークンでは 2 以上 |
+| `position_length` | `size_t` | トークンが占める位置の数。ふつうは 1 で、トークンフィルタが複数のトークンから作ったトークンと、部分と一緒に残したトークンでは 2 以上になる |
 | `details` | `const LinderaStr *` | 詳細情報。辞書でのその語のフィールド（品詞、読みなど） |
 | `details_len` | `size_t` | 詳細情報の数 |
 | `dependency` | `const LinderaTokenDependency *` | トークンの係り受け。トークンフィルタ `japanese_dependency` が書き込んでいなければ `NULL` |
@@ -538,7 +538,8 @@ LinderaStatus lindera_token_filter_apply_utf16(const LinderaTokenFilter *filter,
 
 | 構造体 | バイト |
 | --- | --- |
-| `LinderaStr` | 16 |
+| `LinderaStr`、`LinderaStrs` | 16 |
+| `LinderaFile` | 32 |
 | `LinderaToken` | 80 |
 | `LinderaTokenDependency` | 24 |
 | `LinderaOffsetCorrection` | 24 |

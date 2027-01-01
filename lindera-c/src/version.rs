@@ -220,4 +220,34 @@ mod tests {
         known.sort_unstable();
         assert_eq!(names, known);
     }
+
+    #[test]
+    fn the_group_embed_cjk_turns_on_the_features_that_can_be_asked_for() {
+        // `lindera_has_feature` looks at the features of this crate. A group
+        // that turned on those of the crate `lindera` alone would embed the
+        // dictionaries, and the function would say that they are not there
+        // (#1775). The same table is in lindera-java.
+        for manifest in ["Cargo.toml", "../lindera-java/Cargo.toml"] {
+            let text = std::fs::read_to_string(
+                std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join(manifest),
+            )
+            .unwrap();
+            let members: Vec<&str> = text
+                .split("\nembed-cjk = [")
+                .nth(1)
+                .expect("the manifest has no embed-cjk")
+                .split(']')
+                .next()
+                .unwrap()
+                .split(',')
+                .map(|member| member.trim().trim_matches('"'))
+                .filter(|member| !member.is_empty())
+                .collect();
+            assert_eq!(
+                members,
+                ["embed-ipadic", "embed-ko-dic", "embed-jieba"],
+                "{manifest}"
+            );
+        }
+    }
 }

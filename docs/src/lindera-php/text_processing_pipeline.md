@@ -89,8 +89,8 @@ Resolves Japanese iteration marks (odoriji) into their full forms.
 $builder = new Lindera\TokenizerBuilder();
 $builder->setDictionary('embedded://ipadic');
 $builder->appendCharacterFilter('japanese_iteration_mark', [
-    'normalize_kanji' => 'true',
-    'normalize_kana' => 'true',
+    'normalize_kanji' => true,
+    'normalize_kana' => true,
 ]);
 $tokenizer = $builder->build();
 ```
@@ -127,7 +127,7 @@ $tokenizer = $builder->build();
 
 ### japanese_katakana_stem
 
-Removes the trailing long sound mark from katakana words to normalize spelling variants, stemming only words at least `min` characters long.
+Removes the trailing long sound mark from katakana words to normalize spelling variants, stemming only words longer than `min` characters.
 
 ```php
 <?php
@@ -193,7 +193,7 @@ $builder->setDictionary('embedded://ipadic');
 $builder->appendCharacterFilter('unicode_normalize', ['kind' => 'nfkc']);
 $builder->appendCharacterFilter(
     'japanese_iteration_mark',
-    ['normalize_kanji' => 'true', 'normalize_kana' => 'true']
+    ['normalize_kanji' => true, 'normalize_kana' => true]
 );
 $builder->appendCharacterFilter('mapping', ['mapping' => ['リンデラ' => 'lindera']]);
 
@@ -203,7 +203,7 @@ $builder->appendTokenFilter('japanese_stop_tags', [
     'tags' => [
         '接続詞',
         '助詞',
-        '助詞,格助詞,一般',
+        '助詞,格助詞',
         '助詞,格助詞,一般',
         '助詞,係助詞',
         '助詞,副助詞',

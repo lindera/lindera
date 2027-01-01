@@ -27,7 +27,7 @@
 use std::{fmt, path::Path};
 
 use pyo3::{
-    exceptions::{PyTypeError, PyValueError},
+    exceptions::PyTypeError,
     prelude::*,
     types::{PyBytes, PyMapping, PyMemoryView, PyString},
 };
@@ -44,6 +44,7 @@ use lindera::dictionary::{
 };
 use lindera::error::LinderaError;
 
+use crate::error::value_error;
 use crate::metadata::PyMetadata;
 
 /// A morphological analysis dictionary.
@@ -189,7 +190,7 @@ pub fn build_dictionary(
     let output_path = Path::new(output_dir);
 
     if !input_path.exists() {
-        return Err(PyValueError::new_err(format!(
+        return Err(value_error(format!(
             "Input directory does not exist: {input_dir}"
         )));
     }
@@ -200,7 +201,7 @@ pub fn build_dictionary(
         metadata.into(),
         context_id_freq.map(Path::new),
     )
-    .map_err(|e| PyValueError::new_err(format!("Failed to build dictionary: {e}")))?;
+    .map_err(|e| value_error(format!("Failed to build dictionary: {e}")))?;
 
     Ok(())
 }
@@ -252,7 +253,7 @@ pub fn build_user_dictionary(
     let output_path = Path::new(output_dir);
 
     if !input_path.exists() {
-        return Err(PyValueError::new_err(format!(
+        return Err(value_error(format!(
             "Input file does not exist: {input_file}"
         )));
     }
@@ -271,7 +272,7 @@ pub fn build_user_dictionary(
     // Build user dictionary from CSV
     builder
         .build_user_dictionary(input_path, output_path)
-        .map_err(|e| PyValueError::new_err(format!("Failed to build user dictionary: {e}")))?;
+        .map_err(|e| value_error(format!("Failed to build user dictionary: {e}")))?;
 
     Ok(())
 }
@@ -316,7 +317,7 @@ pub fn build_user_dictionary_for(
         Path::new(output_file),
         &dictionary.inner,
     )
-    .map_err(|e| PyValueError::new_err(format!("Failed to build user dictionary: {e}")))
+    .map_err(|e| value_error(format!("Failed to build user dictionary: {e}")))
 }
 
 /// Loads a dictionary from the specified URI.
@@ -351,7 +352,7 @@ pub fn build_user_dictionary_for(
 #[pyo3(signature = (uri))]
 pub fn load_dictionary(uri: &str) -> PyResult<PyDictionary> {
     lindera_load_dictionary(uri)
-        .map_err(|e| PyValueError::new_err(format!("Failed to load dictionary from '{uri}': {e}")))
+        .map_err(|e| value_error(format!("Failed to load dictionary from '{uri}': {e}")))
         .map(PyDictionary::new)
 }
 
@@ -381,9 +382,7 @@ pub fn load_dictionary(uri: &str) -> PyResult<PyDictionary> {
 pub fn load_user_dictionary(uri: &str, metadata: PyMetadata) -> PyResult<PyUserDictionary> {
     let meta: Metadata = metadata.into();
     lindera_load_user_dictionary(uri, &meta)
-        .map_err(|e| {
-            PyValueError::new_err(format!("Failed to load user dictionary from '{uri}': {e}"))
-        })
+        .map_err(|e| value_error(format!("Failed to load user dictionary from '{uri}': {e}")))
         .map(PyUserDictionary::new)
 }
 
@@ -419,9 +418,7 @@ pub fn load_user_dictionary(uri: &str, metadata: PyMetadata) -> PyResult<PyUserD
 #[pyo3(signature = (uri, dictionary))]
 pub fn load_user_dictionary_for(uri: &str, dictionary: PyDictionary) -> PyResult<PyUserDictionary> {
     lindera_load_user_dictionary_for(uri, &dictionary.inner)
-        .map_err(|e| {
-            PyValueError::new_err(format!("Failed to load user dictionary from '{uri}': {e}"))
-        })
+        .map_err(|e| value_error(format!("Failed to load user dictionary from '{uri}': {e}")))
         .map(PyUserDictionary::new)
 }
 
@@ -480,7 +477,7 @@ pub fn load_dictionary_from_bytes(files: &Bound<'_, PyMapping>) -> PyResult<PyDi
     }
 
     lindera_load_dictionary_from_bytes(contents)
-        .map_err(|e| PyValueError::new_err(format!("Failed to load dictionary from bytes: {e}")))
+        .map_err(|e| value_error(format!("Failed to load dictionary from bytes: {e}")))
         .map(PyDictionary::new)
 }
 
@@ -602,7 +599,7 @@ pub fn load_user_dictionary_bin_from_bytes(bin: &Bound<'_, PyAny>) -> PyResult<P
 
 /// A failure to load a user dictionary from the content of a file.
 fn user_dictionary_from_bytes_error(err: LinderaError) -> PyErr {
-    PyValueError::new_err(format!("Failed to load user dictionary from bytes: {err}"))
+    value_error(format!("Failed to load user dictionary from bytes: {err}"))
 }
 
 /// The content of a bytes-like object: a `bytes` as it is, and a copy of any

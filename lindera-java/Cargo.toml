@@ -47,7 +47,9 @@ embed-cc-cedict = [
 ] # Include Chinese dictionary (CC-CEDICT)
 embed-jieba = ["lindera/embed-jieba"] # Include Chinese dictionary (Jieba)
 embed-cjk = [
-    "lindera/embed-cjk",
+    "embed-ipadic",
+    "embed-ko-dic",
+    "embed-jieba",
 ] # Embed CJK dictionaries (IPADIC, ko-dic, Jieba)
 train = [
     "lindera/train",

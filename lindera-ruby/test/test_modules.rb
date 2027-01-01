@@ -1,5 +1,8 @@
 # frozen_string_literal: true
 
+require 'open3'
+require 'rbconfig'
+
 require_relative 'test_helper'
 
 class TestModules < Minitest::Test
@@ -25,6 +28,26 @@ class TestModules < Minitest::Test
     assert defined?(Lindera::Schema)
     assert defined?(Lindera::FieldDefinition)
     assert defined?(Lindera::FieldType)
+  end
+
+  # These classes have no `new`. magnus undefines the allocator of a class
+  # only when it first wraps a value, and minitest runs the tests of one
+  # process in random order, so each class is tried in a fresh process, before
+  # it has wrapped one (#1775).
+  def test_a_class_without_new_raises_type_error_from_the_start
+    script = <<~RUBY
+      require 'lindera'
+      made = %w[Dictionary FieldDefinition FieldType FilteredText Mode UserDictionary].select do |name|
+        Lindera.const_get(name).new
+        true
+      rescue TypeError
+        false
+      end
+      abort("made by new: \#{made.join(', ')}") unless made.empty?
+    RUBY
+    lib = File.expand_path('../lib', __dir__)
+    _out, err, status = Open3.capture3(RbConfig.ruby, '-I', lib, '-e', script)
+    assert status.success?, err
   end
 
   def test_module_functions

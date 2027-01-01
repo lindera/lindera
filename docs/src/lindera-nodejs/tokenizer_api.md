@@ -375,7 +375,7 @@ every field is read directly.
 | `byteStart` | `number` | Start byte position in the original text |
 | `byteEnd` | `number` | End byte position in the original text |
 | `position` | `number` | Token position index |
-| `positionLength` | `number` | Number of positions the token spans: 1, or more for a token that a token filter made of several |
+| `positionLength` | `number` | Number of positions the token spans: 1, or more for a token that a token filter made of several or kept beside its parts |
 | `wordId` | `number` | Dictionary word ID |
 | `isUnknown` | `boolean` | `true` if the word is not in the dictionary |
 | `details` | `string[]` | Morphological details (part of speech, reading, etc.) |

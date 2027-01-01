@@ -13,6 +13,8 @@
 import {
   buildDictionary,
   CharacterFilter,
+  FieldType,
+  JsFieldType,
   loadDictionary,
   loadDictionaryFromBytes,
   loadUserDictionaryBinFromBytes,
@@ -20,11 +22,14 @@ import {
   loadUserDictionaryFromBytesFor,
   Metadata,
   Mode,
+  Schema,
   TokenFilter,
   Tokenizer,
   TokenizerBuilder,
   type Dictionary,
+  type FieldDefinition,
   type FilteredText,
+  type JsFieldDefinition,
   type Token,
   type TokenDependency,
   type TokenInit,
@@ -322,4 +327,21 @@ export function checkFromBytesShape(
   loadDictionaryFromBytes("lindera-ipadic");
   // @ts-expect-error -- a content is bytes, not a string.
   loadUserDictionaryFromBytesFor("東京,カスタム名詞,トウキョウ", dictionary);
+}
+
+// The types of a field, by their names and by those of 7.5.0 and before,
+// which are the same types until v8.0.0 (#1775).
+export function checkFieldShape(): boolean {
+  const field: FieldDefinition | null =
+    Schema.createDefault().getFieldByName("cost");
+  const oldField: JsFieldDefinition | null = field;
+  if (field === null || oldField === null) {
+    return false;
+  }
+  const fieldType: FieldType = oldField.fieldType;
+  const oldFieldType: JsFieldType = field.fieldType;
+  // @ts-expect-error -- a field type is none of the other names.
+  const wrong: FieldType = "Price";
+  void wrong;
+  return fieldType === JsFieldType.Cost && oldFieldType === FieldType.Cost;
 }

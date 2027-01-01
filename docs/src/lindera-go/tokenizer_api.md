@@ -71,9 +71,9 @@ for _, token := range tokens {
 With the line above, `東京スカイツリー` is one token, whose first detail is `カスタム名詞`:
 
 ```text
-東京スカイツリー    カスタム名詞
-の    助詞
-最寄り駅    名詞
+東京スカイツリー	カスタム名詞
+の	助詞
+最寄り駅	名詞
 ```
 
 Building a user dictionary into a `.bin` file, and loading one with a metadata in place of a dictionary (`LoadUserDictionary`), are in [Dictionary Management](./dictionary_management.md#building-a-user-dictionary). So are the functions that load one [from memory](./dictionary_management.md#dictionaries-in-memory).
@@ -376,7 +376,7 @@ A batch already runs on several threads, so the batches of one tokenizer take tu
 | `ByteStart` | `int` | Where the token starts in the text, in bytes |
 | `ByteEnd` | `int` | Where the token ends in the text (exclusive), in bytes |
 | `Position` | `int` | The position of the token among the tokens, from 0 |
-| `PositionLength` | `int` | The number of positions the token spans: 1, or more for a token that a token filter made of several |
+| `PositionLength` | `int` | The number of positions the token spans: 1, or more for a token that a token filter made of several or kept beside its parts |
 | `Details` | `[]string` | The details: the fields of the word in the dictionary (the part of speech, the reading and so on) |
 | `WordID` | `uint32` | The ID of the word in the dictionary |
 | `Unknown` | `bool` | Whether the word is not in the dictionary |

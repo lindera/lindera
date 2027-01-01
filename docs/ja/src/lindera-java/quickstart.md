@@ -120,7 +120,7 @@ Details: 9
 Part of speech: 名詞
 ```
 
-`wordId` は辞書の語の ID、`positionLength` はフィルターがまとめたトークンがまたがる位置の数、`dependency` はトークンフィルター `japanese_dependency` が書いたもので、そのフィルターがなければ空です。
+`wordId` は辞書の語の ID、`positionLength` はトークンがまたがる位置の数（フィルターがトークンをまとめたり分けたりしなければ 1）、`dependency` はトークンフィルター `japanese_dependency` が書いたもので、そのフィルターがなければ空です。
 
 `start` と `end` は Java の文字列の添字です。基本多言語面の外の文字は 2 つのコード単位を取ります。`byteStart` と `byteEnd` は UTF-8 での位置です。
 

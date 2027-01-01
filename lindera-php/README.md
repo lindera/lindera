@@ -81,9 +81,7 @@ echo json_encode(array_map(fn($t) => $t->toArray(), $tokens));
 
 `Lindera\Token` does not implement `JsonSerializable`, so passing a token
 object straight to `json_encode` does not produce these fields — call
-`toArray()` first, as above. The extension is built with ext-php-rs, whose
-`#[php_class]` cannot declare implemented interfaces yet (upstream
-[ext-php-rs#326](https://github.com/davidcole1340/ext-php-rs/issues/326)).
+`toArray()` first, as above.
 
 ### TokenizerBuilder
 
@@ -166,6 +164,7 @@ All classes live in the `Lindera` namespace; the extension registers no function
 | `Lindera\TokenizerBuilder` | Builder for creating tokenizers |
 | `Lindera\Tokenizer` | Morphological analyzer |
 | `Lindera\Token` | Analysis result token |
+| `Lindera\TokenDependency` | The bunsetsu of a token and its head, set by the token filter `japanese_dependency` |
 | `Lindera\NbestResult` | N-best tokenization result |
 | `Lindera\CharacterFilter` | A character filter on its own |
 | `Lindera\FilteredText` | What a character filter made of a text |
@@ -178,7 +177,7 @@ All classes live in the `Lindera` namespace; the extension registers no function
 | `Lindera\Schema` | Dictionary schema |
 | `Lindera\FieldDefinition` | Schema field definition |
 | `Lindera\FieldType` | Schema field type |
-| `Lindera\Trainer` | Model training: `train()`, `export()` (`train` feature, enabled by default) |
+| `Lindera\Trainer` | Model training: `train()`, `export()`, `trainChunker()`, `trainParser()` (`train` feature, enabled by default) |
 
 ### Stubs for static analysis
 

@@ -20,8 +20,8 @@ Lindera は Cargo の feature フラグを使用して、オプション機能�
 - v7.0 以降、分析チェーンは再び `lindera` の一部です。`lindera::analysis` が
   `lindera-analysis` クレートを再エクスポートします。v5.x・v6.x では別の依存として
   追加する必要がありました。
-- `train` は `lindera-cli`・`lindera-c`・`lindera-python`・`lindera-nodejs`・`lindera-ruby`・`lindera-php` ではデフォルトで有効です。`lindera` ライブラリクレートではデフォルトで無効なので、ライブラリとして使用する場合は `features = ["train"]` で明示的に有効にしてください。`lindera-wasm` では利用できません。
-- `dependency` は、`lindera-c` と、7.1.0 からの `lindera-cli`・`lindera-python`・`lindera-nodejs`・`lindera-ruby`・`lindera-php`・`lindera-wasm` でデフォルトで有効です。パッケージにフィルターが入っています。モデルは入っておらず、利用者がダウンロードします（`lindera dependency download ipadic`）。ライブラリクレートの `lindera` と `lindera-analysis` では、デフォルトで無効です。
+- `train` は `lindera-cli`・`lindera-c`・`lindera-java`・`lindera-python`・`lindera-nodejs`・`lindera-ruby`・`lindera-php` ではデフォルトで有効です。`lindera` ライブラリクレートではデフォルトで無効なので、ライブラリとして使用する場合は `features = ["train"]` で明示的に有効にしてください。`lindera-wasm` では利用できません。
+- `dependency` は、`lindera-c`・`lindera-java` と、7.1.0 からの `lindera-cli`・`lindera-python`・`lindera-nodejs`・`lindera-ruby`・`lindera-php`・`lindera-wasm` でデフォルトで有効です。パッケージにフィルターが入っています。モデルは入っておらず、利用者がダウンロードします（`lindera dependency download ipadic`）。ライブラリクレートの `lindera` と `lindera-analysis` では、デフォルトで無効です。
 
 ## 外部辞書の使用（推奨）
 
@@ -99,4 +99,4 @@ cargo build --features embed-ipadic,embed-ko-dic
 
 - 辞書の埋め込みはバイナリサイズを大幅に増加させます。実際に必要な辞書のみを埋め込んでください。
 - `train` feature は `lindera-trainer` と、`lindera-crf` の学習の部分（`argmin` による L-BFGS）への依存を追加し、コンパイル時間が増加します。トークナイズのみのユースケースでは不要です。`train` がなくても、`lindera-segmenter` は、一杯か閉じた標準エラー出力で panic せずに警告を書くために、`console` feature だけを有効にした `lindera-crf` に依存します。
-- `mmap` feature はファイルシステム辞書に対するメモリマップド読み込みを有効にします（CLIの`--mmap`または`segmenter`設定の`use_mmap`キーで要求）。辞書フォーマットバージョン 2 以降、トライ（`dict.trie`/`dict.valsidx`）もシリアライズ済みバイト列上を直接走査するため、単語リストファイル（`dict.vals`/`dict.wordsidx`/`dict.words`）・接続コスト行列（`matrix.mtx`）と合わせて、大きなコンポーネントはすべて遅延読み込みされ、匿名メモリを消費しません。ロード時に全体がメモリに展開されるコンポーネントはありません。埋め込み辞書には影響しませんが、埋め込み辞書のトライと接続コスト行列もバイナリ内から直接参照されます。
+- `mmap` feature は、ファイルシステム上の辞書のメモリマップド読み込みを有効にします。この feature を付けたビルドは、既定で辞書をメモリマップします。`segmenter` 設定の `"use_mmap": false` で、ファイルをメモリに読み込む動作に変えられます。CLI の `--mmap` は、既定と同じ動作を指定するオプションです。辞書フォーマットバージョン 2 以降、トライ（`dict.trie`/`dict.valsidx`）もシリアライズ済みバイト列上を直接走査するため、単語リストファイル（`dict.vals`/`dict.wordsidx`/`dict.words`）・接続コスト行列（`matrix.mtx`）と合わせて、大きなコンポーネントはすべて遅延読み込みされ、匿名メモリを消費しません。ロード時に全体がメモリに展開されるコンポーネントはありません。埋め込み辞書には影響しませんが、埋め込み辞書のトライと接続コスト行列もバイナリ内から直接参照されます。

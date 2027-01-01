@@ -304,6 +304,8 @@ const metadata = new Metadata({
 });
 ```
 
+`Metadata.createDefault()` は `new Metadata()` と同じです。
+
 ### JSON からの読み込み
 
 ```javascript
@@ -316,7 +318,7 @@ const metadata = Metadata.fromJsonFile("metadata.json");
 | --- | --- | --- | --- |
 | `name` | `string` | `"default"` | 辞書名 |
 | `encoding` | `string` | `"UTF-8"` | 文字エンコーディング |
-| `defaultWordCost` | `number` | `-10000` | 未知語のデフォルトコスト。-32768 から 32767 の整数 |
+| `defaultWordCost` | `number` | `-10000` | コストを持たない、ユーザー辞書の簡易形式のエントリのコスト。-32768 から 32767 の整数 |
 | `defaultLeftContextId` | `number` | `1288` | デフォルトの左文脈 ID。0 から 65535 の整数 |
 | `defaultRightContextId` | `number` | `1288` | デフォルトの右文脈 ID。0 から 65535 の整数 |
 | `defaultFieldValue` | `string` | `"*"` | 欠損フィールドのデフォルト値 |
@@ -370,15 +372,16 @@ const schema = Schema.createDefault();
 const custom = new Schema(["surface", "left_id", "right_id", "cost", "pos", "reading"]);
 ```
 
-### Schema メソッド
+### Schema のメソッドとプロパティ
 
-| メソッド | 戻り値 | 説明 |
+| メンバー | 戻り値 | 説明 |
 | --- | --- | --- |
 | `getFieldIndex(name)` | `number \| null` | フィールド名からインデックスを取得 |
 | `fieldCount()` | `number` | フィールドの総数 |
 | `getFieldName(index)` | `string \| null` | インデックスからフィールド名を取得 |
 | `getCustomFields()` | `string[]` | インデックス 4 以降のフィールド（形態素素性） |
 | `getAllFields()` | `string[]` | すべてのフィールド名 |
+| `fields`（プロパティ） | `string[]` | `getAllFields()` と同じ |
 | `getFieldByName(name)` | `FieldDefinition \| null` | フィールド定義の完全な情報を取得 |
 | `validateRecord(record)` | `void` | CSV レコードをスキーマに対して検証 |
 
@@ -386,8 +389,8 @@ const custom = new Schema(["surface", "left_id", "right_id", "cost", "pos", "rea
 const schema = Schema.createDefault();
 
 console.log(schema.fieldCount());           // 13（IPADIC フォーマット）
-console.log(schema.getFieldIndex("pos1"));  // 例: 4
-console.log(schema.getAllFields());          // ["surface", "left_id", ...]
+console.log(schema.getFieldIndex("major_pos"));  // 4
+console.log(schema.getAllFields());         // ["surface", "left_context_id", ...]
 console.log(schema.getCustomFields());      // インデックス 4 以降のフィールド
 ```
 
@@ -401,6 +404,11 @@ console.log(schema.getCustomFields());      // インデックス 4 以降のフ
 | `description` | `string \| undefined` | 任意の説明 |
 
 ### FieldType
+
+値は文字列です。`FieldType.Surface` は `"Surface"` です。
+
+> [!NOTE]
+> `FieldType` と `FieldDefinition` という名前を使うには、7.5.0 より後のリリースが必要です。7.5.0 までの名前は `JsFieldType` と `JsFieldDefinition` です。古い名前は非推奨で、v8.0.0 で削除します。
 
 | 値 | 説明 |
 | --- | --- |

@@ -24,6 +24,8 @@
 #[macro_use]
 extern crate napi_derive;
 
+use napi::bindgen_prelude::{JsObjectValue, Object, Unknown};
+
 pub mod batch_parts;
 pub mod batch_task;
 pub mod bytes_arg;
@@ -54,6 +56,21 @@ pub mod trainer;
 #[napi(catch_unwind)]
 pub fn version() -> String {
     env!("CARGO_PKG_VERSION").to_string()
+}
+
+/// Keeps the name `JsFieldType`, which `FieldType` had up to 7.5.0, until
+/// v8.0.0 (#1775).
+///
+/// napi-rs lists the old name in `index.js`, as it is the name of the Rust
+/// type, but exports the enum by its new name only.
+///
+/// # Arguments
+///
+/// * `exports` - The exports of the module, with everything registered.
+#[napi(module_exports, catch_unwind)]
+pub fn keep_old_names(mut exports: Object) -> napi::Result<()> {
+    let field_type: Unknown = exports.get_named_property("FieldType")?;
+    exports.set_named_property("JsFieldType", field_type)
 }
 
 #[cfg(test)]

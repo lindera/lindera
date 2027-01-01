@@ -2,7 +2,7 @@
 
 ## Web (Browser) -- OPFS Dictionary Loading
 
-The recommended approach is to download dictionaries at runtime using the OPFS helpers:
+The recommended approach is to download a dictionary at runtime with the OPFS helpers, from the site that serves the page. Put the archive of a pre-built dictionary there first: see [Putting a Dictionary on the Site](./installation.md#putting-a-dictionary-on-the-site).
 
 > [!NOTE]
 > `loadDictionaryFromBytes(files)` needs a release after 7.5.0. With 7.5.0, [give each file as an argument](./dictionary_management.md#an-argument-for-each-file).
@@ -16,10 +16,7 @@ async function main() {
 
     // Download dictionary if not cached
     if (!await hasDictionary("ipadic")) {
-        await downloadDictionary(
-            "https://github.com/lindera/lindera/releases/download/v<version>/lindera-ipadic-<version>.zip",
-            "ipadic",
-        );
+        await downloadDictionary("/dictionaries/lindera-ipadic-<version>.zip", "ipadic");
     }
 
     // Load dictionary from OPFS
@@ -41,7 +38,7 @@ async function main() {
 main();
 ```
 
-> **Note:** Download a pre-built dictionary from [GitHub Releases](https://github.com/lindera/lindera/releases). See [OPFS Dictionary Storage](./opfs.md) for the full workflow.
+> **Note:** See [OPFS Dictionary Storage](./opfs.md) for the full workflow.
 
 Expected output:
 

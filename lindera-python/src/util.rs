@@ -7,10 +7,12 @@ use std::collections::HashMap;
 
 use lindera_binding::argument::{MAX_ARGUMENT_DEPTH, argument_too_deep_message};
 use pyo3::PyClass;
-use pyo3::exceptions::{PyTypeError, PyValueError};
+use pyo3::exceptions::PyTypeError;
 use pyo3::prelude::*;
 use pyo3::types::{PyBool, PyDict, PyFloat, PyInt, PyList, PyNone, PyString};
 use serde_json::{Map, Value, json};
+
+use crate::error::value_error;
 
 /// An argument that is a name, or an object of a class of this package: a
 /// filter by its name or as an object, a dictionary by its path or loaded.
@@ -155,7 +157,7 @@ fn value_at_depth(value: &Bound<'_, PyAny>, depth: usize) -> PyResult<Value> {
 fn container_depth(depth: usize) -> PyResult<usize> {
     let depth = depth + 1;
     if depth > MAX_ARGUMENT_DEPTH {
-        Err(PyValueError::new_err(argument_too_deep_message()))
+        Err(value_error(argument_too_deep_message()))
     } else {
         Ok(depth)
     }

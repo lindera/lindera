@@ -6,7 +6,7 @@
 
 lindera-nodejs は、Lindera 形態素解析エンジンへの包括的な Node.js インターフェースを提供し、日本語・韓国語・中国語のテキスト解析に対応しています。主な機能は以下の通りです:
 
-- **多言語対応**: 日本語（IPADIC、IPADIC-NEologd、UniDic）、韓国語（ko-dic）、中国語（CC-CEDICT、Jieba）
+- **多言語対応**: 日本語（IPADIC、IPADIC-NEologd、UniDic、JUMAN、SudachiDict）、韓国語（ko-dic）、中国語（CC-CEDICT、Jieba）
 - **文字フィルタ**: マッピング、正規表現、Unicode 正規化、日本語踊り字処理によるテキスト前処理
 - **トークンフィルタ**: 小文字化、長さフィルタリング、ストップワード、日本語固有フィルタなどの後処理フィルタ
 - **柔軟な設定**: トークナイズモードやペナルティ設定のカスタマイズ
@@ -26,7 +26,7 @@ lindera-nodejs は、Lindera 形態素解析エンジンへの包括的な Node.
 
 ### 対応辞書
 
-- **日本語**: IPADIC、IPADIC-NEologd、UniDic
+- **日本語**: IPADIC、IPADIC-NEologd、UniDic、UniDic CWJ、UniDic CSJ、SudachiDict、JUMAN
 - **韓国語**: ko-dic
 - **中国語**: CC-CEDICT、Jieba
 - **カスタム**: ユーザー辞書対応
@@ -92,7 +92,7 @@ const { loadDictionary, Mode, Tokenizer } = require("lindera");
 
 // Load dictionary
 // Load dictionary from a local path (download from GitHub Releases)
-const dictionary = loadDictionary("/path/to/ipadic");
+const dictionary = loadDictionary("/path/to/lindera-ipadic");
 
 // Create a tokenizer
 const tokenizer = new Tokenizer(dictionary, Mode.normal());
@@ -137,7 +137,7 @@ const { Mode, TokenizerBuilder } = require("lindera");
 // Create tokenizer builder
 const builder = new TokenizerBuilder();
 builder.setMode(Mode.normal());
-builder.setDictionary("/path/to/ipadic");
+builder.setDictionary("/path/to/lindera-ipadic");
 
 // Add character filters
 builder.appendCharacterFilter("mapping", { mapping: { "ー": "-" } });
@@ -157,7 +157,7 @@ const { Mode, TokenizerBuilder } = require("lindera");
 // Create tokenizer builder
 const builder = new TokenizerBuilder();
 builder.setMode(Mode.normal());
-builder.setDictionary("/path/to/ipadic");
+builder.setDictionary("/path/to/lindera-ipadic");
 
 // Add token filters
 builder.appendTokenFilter("lowercase");
@@ -179,7 +179,7 @@ const { Mode, TokenizerBuilder } = require("lindera");
 // Build tokenizer with integrated filters
 const builder = new TokenizerBuilder();
 builder.setMode(Mode.normal());
-builder.setDictionary("/path/to/ipadic");
+builder.setDictionary("/path/to/lindera-ipadic");
 
 // Add character filters
 builder.appendCharacterFilter("mapping", { mapping: { "ー": "-" } });
@@ -207,7 +207,7 @@ const {
   loadDictionary,
 } = require("lindera");
 
-const dictionary = loadDictionary("/path/to/ipadic");
+const dictionary = loadDictionary("/path/to/lindera-ipadic");
 const normalize = new CharacterFilter("unicode_normalize", { kind: "nfkc" });
 const stopTags = new TokenFilter("japanese_stop_tags", { tags: ["助詞,係助詞"] });
 
@@ -276,7 +276,7 @@ console.log(loaded.toObject());
 const { TokenizerBuilder } = require("lindera");
 
 const builder = new TokenizerBuilder();
-builder.setDictionary("/path/to/ipadic");
+builder.setDictionary("/path/to/lindera-ipadic");
 
 // Character filters with object configuration
 builder.appendCharacterFilter("unicode_normalize", { kind: "nfkc" });
@@ -317,7 +317,11 @@ const tokenizer = builder.build();
 ### 日本語
 
 - **IPADIC**: 標準的な日本語辞書。一般的なテキストに適しています
+- **IPADIC-NEologd**: 新語に対応した IPADIC
 - **UniDic**: 詳細な形態素情報を持つ学術辞書
+- **UniDic CWJ**、**UniDic CSJ**: 現代書き言葉と現代話し言葉の、新しい UniDic（それぞれ 1.2 GB）
+- **SudachiDict**: 活発にメンテナンスされている語彙（上流で年数回更新）
+- **JUMAN**: JUMAN の品詞を持つ辞書
 
 ### 韓国語
 
@@ -326,6 +330,7 @@ const tokenizer = builder.build();
 ### 中国語
 
 - **CC-CEDICT**: コミュニティが管理する中国語-英語辞書
+- **Jieba**: Jieba ベースの中国語辞書
 
 ### カスタム辞書
 
@@ -334,7 +339,7 @@ const tokenizer = builder.build();
 
 ## 辞書の学習（実験的）
 
-lindera-nodejs は、`train` feature を有効にしてビルドすることで、アノテーション済みコーパスデータからカスタム形態素解析モデルの学習をサポートします。
+lindera-nodejs は、`train` feature（デフォルトで有効）で、アノテーション済みコーパスデータからカスタム形態素解析モデルの学習をサポートします。
 
 ### 学習サポート付きでビルド
 
@@ -380,6 +385,10 @@ exportModel({
 - `matrix.def`: 連接コスト行列
 - `unk.def`: 未知語定義
 - `char.def`: 文字定義
+- `feature.def`: 素性テンプレート
+- `rewrite.def`: 書き換えルール
+- `left-id.def`: 左文脈 ID
+- `right-id.def`: 右文脈 ID
 - `metadata.json`: 辞書メタデータ（指定した場合）
 
 完全な使用例は `examples/train_and_export.js` を参照してください。
@@ -409,3 +418,5 @@ exportModel({
 
 - `train()`: コーパスから形態素解析モデルを学習
 - `exportModel()`: 学習済みモデルを辞書ファイルにエクスポート
+- `trainChunker()`: 係り受けのモデルのうち、文の形態素を文節に区切る部分を学習
+- `trainParser()`: 係り受けのモデルのうち、各文節の係り先を求める部分を学習

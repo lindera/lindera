@@ -6,7 +6,7 @@
 
 ## 辞書フォーマット
 
-IPADIC の辞書フォーマットおよび品詞タグの詳細については、[マニュアル](https://ja.osdn.net/projects/ipadic/docs/ipadic-2.7.0-manual-en.pdf/en/1/ipadic-2.7.0-manual-en.pdf.pdf)を参照してください。
+IPADIC の辞書フォーマットおよび品詞タグの詳細については、[マニュアル](https://sources.debian.org/data/main/i/ipadic/2.7.0%2Bmain-3/doc/ipadic-ja.pdf)を参照してください。
 
 | Index | Name (Japanese) | Name (English) | Notes |
 | --- | --- | --- | --- |

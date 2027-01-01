@@ -35,6 +35,8 @@ Error: LinderaError { kind: Parse, source: failed to build tokenizer: LinderaErr
 
 Under `Caused by:` come the causes that the message does not hold, such as an error of the system under a message of Lindera, numbered when there are several. A cause that the message holds already is not written again.
 
+An error in the arguments, such as an unknown option, a missing `--dict` or a value out of its range, is found before the command runs: the message starts with `error:`, and the exit code is 2.
+
 ## When standard output has no reader
 
 When the program that reads the standard output of a command exits first, as `head` does once it has the lines it wants, the command ends quietly, with exit code 0 and no message:
@@ -300,7 +302,7 @@ NOTE: To include UniDic dictionary in the binary, you must build with the `--fea
 EOS
 ```
 
-NOTE: To include UniDic dictionary in the binary, you must build with the `--features=embed-ipadic-neologd` option.
+NOTE: To include IPADIC NEologd dictionary in the binary, you must build with the `--features=embed-ipadic-neologd` option.
 
 #### Tokenize with embedded ko-dic (Korean dictionary)
 
@@ -367,11 +369,11 @@ Lindera supports user dictionaries to add custom words alongside system dictiona
 ```
 
 ```text
-東京スカイツリー	カスタム名詞,*,*,*,*,*,東京スカイツリー,トウキョウスカイツリー,*
+東京スカイツリー	カスタム名詞,*,*,*,*,*,*,トウキョウスカイツリー,*
 の	助詞,連体化,*,*,*,*,の,ノ,ノ
 最寄り駅	名詞,一般,*,*,*,*,最寄り駅,モヨリエキ,モヨリエキ
 は	助詞,係助詞,*,*,*,*,は,ハ,ワ
-とうきょうスカイツリー駅	カスタム名詞,*,*,*,*,*,とうきょうスカイツリー駅,トウキョウスカイツリーエキ,*
+とうきょうスカイツリー駅	カスタム名詞,*,*,*,*,*,*,トウキョウスカイツリーエキ,*
 です	助動詞,*,*,*,特殊・デス,基本形,です,デス,デス
 EOS
 ```
@@ -385,11 +387,11 @@ EOS
 ```
 
 ```text
-東京スカイツリー	カスタム名詞,*,*,*,*,*,東京スカイツリー,トウキョウスカイツリー,*
+東京スカイツリー	カスタム名詞,*,*,*,*,*,*,トウキョウスカイツリー,*
 の	助詞,連体化,*,*,*,*,の,ノ,ノ
 最寄り駅	名詞,一般,*,*,*,*,最寄り駅,モヨリエキ,モヨリエキ
 は	助詞,係助詞,*,*,*,*,は,ハ,ワ
-とうきょうスカイツリー駅	カスタム名詞,*,*,*,*,*,とうきょうスカイツリー駅,トウキョウスカイツリーエキ,*
+とうきょうスカイツリー駅	カスタム名詞,*,*,*,*,*,*,トウキョウスカイツリーエキ,*
 です	助動詞,*,*,*,特殊・デス,基本形,です,デス,デス
 EOS
 ```

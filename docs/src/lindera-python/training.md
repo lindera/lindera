@@ -12,7 +12,7 @@ maturin develop --features train
 
 ## Training a Model
 
-Use `lindera.train()` to train a CRF model from a seed lexicon and annotated corpus:
+Use `lindera.train()` to train a CRF model from a seed lexicon and annotated corpus. The functions of this page are in the submodule `lindera.trainer` too; `import lindera.trainer` and `from lindera.trainer import train` need a release after 7.5.0.
 
 ```python
 import lindera
@@ -204,7 +204,7 @@ Each setting means what the option of the same name of the command means: see [C
 
 ### Errors
 
-Every error is a `ValueError`: a setting that is not accepted, raised before any file is read, a file that cannot be read or written, the model file of a chunker for another dictionary or without a chunker, or training data that cannot be trained on.
+These errors are a `ValueError`: a setting that is not accepted, raised before any file is read, a file that cannot be read or written, the model file of a chunker for another dictionary or without a chunker, or training data that cannot be trained on. An argument of a wrong type raises `TypeError`, and an integer that is negative or too large `OverflowError`. See [Error Handling](./tokenizer_api.md#error-handling).
 
 ### Output
 

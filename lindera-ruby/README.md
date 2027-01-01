@@ -6,7 +6,7 @@ Ruby binding for [Lindera](https://github.com/lindera/lindera), a morphological 
 
 lindera-ruby provides a Ruby interface to the Lindera morphological analysis engine, supporting Japanese, Korean, and Chinese text analysis.
 
-- **Multi-language Support**: Japanese (IPADIC, IPADIC-NEologd, UniDic), Korean (ko-dic), Chinese (CC-CEDICT, Jieba)
+- **Multi-language Support**: Japanese (IPADIC, IPADIC-NEologd, UniDic, JUMAN, SudachiDict), Korean (ko-dic), Chinese (CC-CEDICT, Jieba)
 - **Character Filters**: Text preprocessing with mapping, regex, Unicode normalization, and Japanese iteration mark handling
 - **Token Filters**: Post-processing filters including lowercase, length filtering, stop words, and Japanese-specific filters
 - **Flexible Configuration**: Configurable tokenization modes and penalty settings

@@ -21,8 +21,8 @@ pub struct MetadataOptions {
     pub name: Option<String>,
     /// Character encoding (default: "UTF-8").
     pub encoding: Option<String>,
-    /// Default cost for unknown words, an integer from -32768 to 32767
-    /// (default: -10000).
+    /// Cost of the entries of a user dictionary that do not state their cost,
+    /// an integer from -32768 to 32767 (default: -10000).
     pub default_word_cost: Option<f64>,
     /// Default left context ID, an integer from 0 to 65535 (default: 1288).
     pub default_left_context_id: Option<f64>,

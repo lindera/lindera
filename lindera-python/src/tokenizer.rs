@@ -21,7 +21,7 @@
 use std::num::NonZeroUsize;
 use std::path::Path;
 
-use pyo3::exceptions::{PyOverflowError, PyValueError};
+use pyo3::exceptions::PyOverflowError;
 use pyo3::prelude::*;
 use pyo3::types::PyDict;
 
@@ -30,7 +30,7 @@ use lindera_binding::{CoreTokenizer, CoreTokenizerBuilder};
 
 use crate::character_filter::PyCharacterFilter;
 use crate::dictionary::{PyDictionary, PyUserDictionary};
-use crate::error::to_py_error;
+use crate::error::{to_py_error, value_error};
 use crate::mode::PyMode;
 use crate::token::PyToken;
 use crate::token_filter::PyTokenFilter;
@@ -63,13 +63,13 @@ fn space_penalty_value(value: &Bound<'_, PyAny>) -> PyResult<serde_json::Value> 
     }
     let json = pyany_to_value(value).map_err(|err| {
         if err.is_instance_of::<PyOverflowError>(value.py()) {
-            PyValueError::new_err(format!("invalid space_penalty: {err}"))
+            value_error(format!("invalid space_penalty: {err}"))
         } else {
             err
         }
     })?;
     if json.is_null() {
-        return Err(PyValueError::new_err(format!(
+        return Err(value_error(format!(
             "space_penalty must be None, a bool or a dict with \"rules\", got {value}"
         )));
     }
@@ -685,7 +685,7 @@ fn batch_threads(max_threads: Option<usize>) -> PyResult<Option<NonZeroUsize>> {
     match max_threads {
         None => Ok(None),
         Some(n) => NonZeroUsize::new(n).map(Some).ok_or_else(|| {
-            PyValueError::new_err(integer_argument_message::<Positive<usize>>(
+            value_error(integer_argument_message::<Positive<usize>>(
                 "max_threads",
                 n,
             ))

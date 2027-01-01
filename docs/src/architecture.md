@@ -20,6 +20,7 @@ graph TB
     JIEBA["lindera-jieba"]
     NEOLOGD["lindera-ipadic-neologd"]
     SEGMENTER["lindera-segmenter\n(Segmenter)"]
+    DEPENDENCY["lindera-dependency\n(Dependency Analysis)"]
     ANALYSIS["lindera-analysis\n(Analysis Chain)"]
     LIB["lindera\n(Facade)"]
     CLI["lindera-cli\n(CLI)"]
@@ -60,6 +61,7 @@ graph TB
     JIEBA --> SEGMENTER
     NEOLOGD --> SEGMENTER
     SEGMENTER --> ANALYSIS
+    DEPENDENCY -.->|"dependency feature"| ANALYSIS
     CRF -->|"console feature"| SEGMENTER
     SEGMENTER --> LIB
     ANALYSIS -.->|"analysis feature"| LIB
@@ -89,8 +91,8 @@ graph TB
 | `lindera-analysis` | Core | Lucene-style analysis chain on top of `lindera-segmenter`: character filters, token filters, and the `Tokenizer` that composes them around a `Segmenter`. Reachable as `lindera::analysis`. |
 | `lindera` | Core | Facade crate and the one dependency Rust users add: re-exports `lindera-segmenter` and, with the default `analysis` feature, `lindera-analysis` as `lindera::analysis`. |
 | `lindera-cli` | Application | Command-line interface for tokenization, dictionary building, and CRF training. |
-| `lindera-binding` | Core | FFI-independent helpers shared by the five language bindings below; depends on the `lindera` facade. |
-| `lindera-dependency` | Core | Japanese bunsetsu dependency analysis, published from 7.1.0 on: the core types, the lattice format of CaboCha, the schema of a dictionary with the head and the function word of a bunsetsu, the segmentation into bunsetsu (chunking), and a command that makes training data, trains the chunker and evaluates. Its default build depends on no other crate of the workspace. See [Lindera Dependency](./lindera-dependency.md). |
+| `lindera-binding` | Core | FFI-independent helpers shared by `lindera-c` and the Java, Python, Node.js, Ruby, PHP and WebAssembly bindings; depends on the `lindera` facade. |
+| `lindera-dependency` | Core | Japanese bunsetsu dependency analysis, published from 7.1.0 on: the core types, the lattice format of CaboCha, the schema of a dictionary with the head and the function word of a bunsetsu, the segmentation into bunsetsu (chunking), the parser that finds the heads, and the making of training data, the training and the evaluation. The command is `lindera dependency` of `lindera-cli`. Its default build depends on no other crate of the workspace. See [Lindera Dependency](./lindera-dependency.md). |
 | `lindera-ipadic` | Dictionary | Japanese dictionary based on IPADIC. |
 | `lindera-ipadic-neologd` | Dictionary | Japanese dictionary based on IPADIC NEologd (includes neologisms). |
 | `lindera-unidic` | Dictionary | Japanese dictionary based on UniDic. |
@@ -139,9 +141,10 @@ The **Segmenter** is the core component. It builds a lattice of candidate tokens
 | Feature | Description | Default |
 | --- | --- | --- |
 | `analysis` | Re-export of `lindera-analysis` as `lindera::analysis` (character filters, token filters, `Tokenizer`) | Enabled (off with `default-features = false`) |
-| `mmap` | Memory-mapped file support for filesystem-based dictionary loading (opt-in via `--mmap`/`use_mmap`; the word-list files, the connection-cost matrix, and the trie all stay lazily paged) | Enabled |
-| `train` | CRF-based dictionary training functionality (adds `lindera-trainer` and the `train` feature of `lindera-crf`) | CLI + C/Python/Node.js/Ruby/PHP bindings (default); opt-in for the `lindera` library crate; unavailable in `lindera-wasm` |
-| `dependency` | The token filter `japanese_dependency`: bunsetsu dependency analysis with `lindera-dependency` (`lindera`, `lindera-analysis`, `lindera-cli`) | Disabled |
+| `mmap` | Memory-mapped file support for filesystem-based dictionary loading (on by default for a dictionary directory, and off with `use_mmap: false`; the word-list files, the connection-cost matrix, and the trie all stay lazily paged) | Enabled |
+| `train` | CRF-based dictionary training functionality (adds `lindera-trainer` and the `train` feature of `lindera-crf`) | CLI + C/Java/Python/Node.js/Ruby/PHP bindings (default); opt-in for the `lindera` library crate; unavailable in `lindera-wasm` |
+| `dependency` | The token filter `japanese_dependency`: bunsetsu dependency analysis with `lindera-dependency` | CLI + every binding (default); opt-in for the `lindera` and `lindera-analysis` library crates |
+| `embed-dependency-ipadic`, `embed-dependency-unidic`, `embed-dependency-unidic-cwj`, `embed-dependency-unidic-csj` | Embed the model of `japanese_dependency` for that dictionary into the binary (enables `dependency`) | Disabled |
 | `embed-ipadic` | Embed the IPADIC dictionary into the binary | Disabled |
 | `embed-ipadic-neologd` | Embed the IPADIC NEologd dictionary into the binary | Disabled |
 | `embed-unidic` | Embed the UniDic dictionary into the binary | Disabled |

@@ -16,14 +16,15 @@
 
 use std::path::PathBuf;
 
-use pyo3::{exceptions::PyValueError, prelude::*};
+use pyo3::prelude::*;
 
 use lindera_binding::argument::non_negative_float_argument;
 use lindera_binding::dependency_trainer::{
     self, CoreChunkerTrainerConfig, CoreParserTrainerConfig, DEFAULT_BITS, DEFAULT_DICTIONARY,
     DEFAULT_ITERATIONS, DEFAULT_MAX_ITERATIONS, DEFAULT_SEED,
 };
-use lindera_binding::error::CoreError;
+
+use crate::error::{to_value_error, value_error};
 
 // The defaults in the signatures below are literals, which `help()` shows;
 // they must be those of lindera-binding.
@@ -33,11 +34,6 @@ const _: () = {
     assert!(DEFAULT_BITS == 22);
     assert!(DEFAULT_SEED == 1);
 };
-
-/// The `ValueError` of an error of `lindera_binding::dependency_trainer`.
-fn value_error(err: CoreError) -> PyErr {
-    PyValueError::new_err(err.message().to_string())
-}
 
 /// Trains the chunker of a dependency model on a file of training data and
 /// writes a model file with it, as `lindera dependency train-chunker` does.
@@ -86,26 +82,26 @@ pub fn train_chunker(
     sentences_only: bool,
 ) -> PyResult<()> {
     let mut config = CoreChunkerTrainerConfig::new();
-    config.set_dictionary(dictionary).map_err(value_error)?;
-    config.set_columns(columns).map_err(value_error)?;
+    config.set_dictionary(dictionary).map_err(to_value_error)?;
+    config.set_columns(columns).map_err(to_value_error)?;
     config
         .set_regularization(regularization)
-        .map_err(value_error)?;
+        .map_err(to_value_error)?;
     // The name of the signature, in the message.
     if let Some(lambda_) = lambda_ {
-        non_negative_float_argument("lambda_", lambda_).map_err(PyValueError::new_err)?;
+        non_negative_float_argument("lambda_", lambda_).map_err(value_error)?;
     }
-    config.set_lambda(lambda_).map_err(value_error)?;
+    config.set_lambda(lambda_).map_err(to_value_error)?;
     config
         .set_max_iterations(max_iterations)
-        .map_err(value_error)?;
-    config.set_eta(eta).map_err(value_error)?;
-    config.set_threads(threads).map_err(value_error)?;
+        .map_err(to_value_error)?;
+    config.set_eta(eta).map_err(to_value_error)?;
+    config.set_threads(threads).map_err(to_value_error)?;
     config.set_sentences_only(sentences_only);
     config.input = Some(input);
     config.output = Some(output);
     config.template = template;
-    dependency_trainer::train_chunker(&config).map_err(value_error)
+    dependency_trainer::train_chunker(&config).map_err(to_value_error)
 }
 
 /// Trains the parser of a dependency model on a file of training data and
@@ -169,23 +165,25 @@ pub fn train_parser(
     seed: u64,
 ) -> PyResult<()> {
     let mut config = CoreParserTrainerConfig::new();
-    config.set_dictionary(dictionary).map_err(value_error)?;
-    config.set_features(features).map_err(value_error)?;
-    config.set_algorithm(algorithm).map_err(value_error)?;
-    config.set_cost(cost).map_err(value_error)?;
-    config.set_iterations(iterations).map_err(value_error)?;
+    config.set_dictionary(dictionary).map_err(to_value_error)?;
+    config.set_features(features).map_err(to_value_error)?;
+    config.set_algorithm(algorithm).map_err(to_value_error)?;
+    config.set_cost(cost).map_err(to_value_error)?;
+    config.set_iterations(iterations).map_err(to_value_error)?;
     config.set_averaged(averaged);
-    config.set_pairs(pairs).map_err(value_error)?;
+    config.set_pairs(pairs).map_err(to_value_error)?;
     config.set_min_support(min_support);
-    config.set_bits(bits).map_err(value_error)?;
+    config.set_bits(bits).map_err(to_value_error)?;
     config.set_min_count(min_count);
     config
         .set_pair_threshold(pair_threshold)
-        .map_err(value_error)?;
-    config.set_quantization(quantization).map_err(value_error)?;
+        .map_err(to_value_error)?;
+    config
+        .set_quantization(quantization)
+        .map_err(to_value_error)?;
     config.set_seed(seed);
     config.input = Some(input);
     config.output = Some(output);
     config.chunker = chunker;
-    dependency_trainer::train_parser(&config).map_err(value_error)
+    dependency_trainer::train_parser(&config).map_err(to_value_error)
 }

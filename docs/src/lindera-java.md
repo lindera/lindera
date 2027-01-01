@@ -23,7 +23,7 @@ A library that cannot be loaded is an `UnsatisfiedLinkError` that names the libr
 
 ### Lifetimes
 
-A `Tokenizer`, a `TokenizerBuilder`, a `CharacterFilter`, a `TokenFilter`, a `Dictionary` and a `UserDictionary` hold memory of the native library, which `close` frees; they are `AutoCloseable`, so that `try` with resources (and `use` in Kotlin) closes them. One that is not closed is freed by a `Cleaner` when the garbage collector finds it unreachable, but the garbage collector does not see the memory of the library, so a program that makes many of them closes them. A call after `close` throws `IllegalStateException`, and a second `close` does nothing.
+A `Tokenizer`, a `TokenizerBuilder`, a `CharacterFilter`, a `TokenFilter`, a `Dictionary`, a `UserDictionary`, a `Metadata` and a `Schema` hold memory of the native library, which `close` frees; they are `AutoCloseable`, so that `try` with resources (and `use` in Kotlin) closes them. One that is not closed is freed by a `Cleaner` when the garbage collector finds it unreachable, but the garbage collector does not see the memory of the library, so a program that makes many of them closes them. A call after `close` throws `IllegalStateException`, and a second `close` does nothing.
 
 The tokens of a result are Java values, and so is the `FilteredText` a character filter gives: the result of the library is freed before `tokenize` returns. The details of a token (`details()`) are made strings when they are first read; until then the token keeps the bytes of the tokens of its text, which the tokens of one call share.
 
@@ -31,7 +31,7 @@ The tokens of a result are Java values, and so is the `FilteredText` a character
 
 `start()` and `end()` of a token are indexes of the Java string (UTF-16 code units), and `byteStart()` and `byteEnd()` the offsets in its UTF-8, as the library gives them. `text.substring(token.start(), token.end())` is the range of the token in the text that was tokenized, which is its surface unless a filter rewrote the surface. A character filter that replaced a range can make an offset fall inside a character: the start is then moved to the start of that character, and the end to its end.
 
-`position()` is the position of the token, and `positionLength()` the number of positions it spans: 1, or more for a token a filter merged from several (`japanese_compound_word`, `korean_compound_word`).
+`position()` is the position of the token, and `positionLength()` the number of positions it spans: 1, or more for a token a filter merged from several (such as `japanese_compound_word`) and for a compound that `korean_decompound` keeps beside its parts (`mixed`).
 
 ### Threads
 
@@ -39,7 +39,7 @@ Threads may tokenize with one `Tokenizer` at the same time, and their calls run 
 
 The methods that tokenize several texts in one call (`tokenizeBatch` and the like) run on threads of the library, on the first tokenizer of the library, which keeps those threads, so the batches of one tokenizer take turns.
 
-Threads may use one `Dictionary`, one `UserDictionary`, one `CharacterFilter` and one `TokenFilter` at the same time, and share a `TokenizerBuilder`, whose calls take turns. A `Mode`, a `Penalty` and the options are values, which hold nothing of the library.
+Threads may use one `Dictionary`, one `UserDictionary`, one `Schema`, one `CharacterFilter` and one `TokenFilter` at the same time. They may also share a `TokenizerBuilder` or a `Metadata`, whose calls take turns. A `Mode`, a `Penalty` and the options are values, which hold nothing of the library.
 
 ### Versions and features
 
@@ -68,7 +68,7 @@ A failure of the library is a `LinderaException`, an unchecked exception with th
 | `VALIDATION` | A schema or a record is not valid |
 | `RUNTIME` | A failure of no other kind, and a feature the library was built without |
 | `PANIC` | The library panicked, which is a bug of the library |
-| `INCOMPATIBLE_LIBRARY` | The library that was loaded is not the one of the Java library |
+| `INCOMPATIBLE_LIBRARY` | Not thrown. A native library of another version is an `UnsatisfiedLinkError` when it is loaded |
 
 What Java can tell before it calls the library throws the exceptions of Java: `NullPointerException` for a null argument, `IllegalArgumentException` for a string with a lone surrogate (which has no UTF-8) and for a value of a map of arguments that has no JSON, and `IllegalStateException` for an object that is closed.
 

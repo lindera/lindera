@@ -33,14 +33,14 @@ let error = error.add_context("failed to load dictionary from /path/to/dict");
 
 | Kind | Description |
 | ------ | ------------- |
-| `Io` | I/O errors (file read/write, network) |
+| `Io` | I/O errors (file read/write, network), such as a dictionary directory or file that does not exist |
 | `Parse` | Parsing errors (invalid input format) |
 | `Serialize` | Serialization errors |
 | `Deserialize` | Deserialization errors |
 | `Content` | Invalid content or data errors |
 | `Args` | Invalid argument errors |
 | `Decode` | Decoding errors |
-| `NotFound` | Resource not found (e.g., dictionary file missing) |
+| `NotFound` | Resource not found (e.g., a file missing from the contents given to `load_dictionary_from_bytes`) |
 | `Build` | Dictionary build errors |
 | `Dictionary` | Dictionary-related errors |
 | `Mode` | Invalid tokenization mode errors |
@@ -87,9 +87,7 @@ use lindera::error::LinderaErrorKind;
 
 match load_dictionary("/path/to/dictionary") {
     Ok(dict) => { /* use dictionary */ }
-    Err(e) if e.kind() == LinderaErrorKind::NotFound => {
-        eprintln!("Dictionary not found: {}", e);
-    }
+    // Also when the directory, or one of its files, does not exist
     Err(e) if e.kind() == LinderaErrorKind::Io => {
         eprintln!("I/O error loading dictionary: {}", e);
     }

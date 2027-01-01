@@ -46,7 +46,7 @@ Lindera への貢献に興味をお持ちいただきありがとうございま
 
 ## 言語バインディングの整合性
 
-Lindera は Python・Node.js・Ruby・PHP・WASM のバインディングを提供しています。バインディングの機能を追加・レビューする際は次の方針に従ってください。
+Lindera は C の API と、Go・.NET・Java・Android・Python・Node.js・Ruby・PHP・WASM のバインディングを提供しています。バインディングの機能を追加・レビューする際は次の方針に従ってください。
 
 - **機能セットを揃える。** トークナイズ（`tokenize` / `tokenize_surfaces` / `tokenize_nbest` と、その一括の形の `tokenize_batch` / `tokenize_surfaces_batch` / `tokenize_nbest_batch`）、ユーザー辞書、文字フィルタ、トークンフィルタは全バインディングで利用できるようにします。あるバインディングに機能を追加したら、他のバインディングの計画（または追跡 Issue）を添えてください。
 - **表現と寿命管理は各言語に従う。** トークンをクラスにするかプレーンデータにするか、命名規則（camelCase / snake_case）、変換ヘルパー（`to_dict` / `to_h` / `toArray` / `toJSON`）は言語ごとの判断で、バインディング間で一致させる必要はありません。長い呼び出しに、実行環境を止めない形（`Promise` を返す Node.js のバインディングの一括の `...Async` のメソッドなど）を足すかも、言語ごとの判断です。JS バインディングはホストがクラスのファイナライザを遅延させるためプレーンオブジェクトを返し、Python・Ruby・PHP は解放が決定的なのでクラスを保ちます。
@@ -93,7 +93,7 @@ Lindera は Python・Node.js・Ruby・PHP・WASM のバインディングを提�
 
 ## 依存関係
 
-新しい依存関係を追加する際は、ライセンスの互換性を確認してください。Lindera は MIT / Apache-2.0 デュアルライセンスを使用しています。
+新しい依存関係を追加する際は、ライセンスの互換性を確認してください。Lindera は MIT ライセンスを使用しています。
 
 ## Feature フラグ
 

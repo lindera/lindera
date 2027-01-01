@@ -5,7 +5,7 @@ lindera-php is a PHP extension. It is published on [Packagist](https://packagist
 ## Prerequisites
 
 - **PHP 8.3 or later** on Linux or macOS. Windows is not supported.
-- **PIE 1.4 or later** and `unzip` -- see the [PIE installation guide](https://github.com/php/pie/blob/main/docs/usage.md). Older PIE versions cannot read this package's metadata; run `pie self-update`.
+- **PIE 1.4 or later** and `unzip` -- see the [PIE installation guide](https://github.com/php/pie/blob/HEAD/docs/usage.md). Older PIE versions cannot read this package's metadata; run `pie self-update`.
 - Only when PIE falls back to building from source: a **Rust toolchain** ([rustup](https://rustup.rs/)), **libclang** (`libclang-dev` on Debian/Ubuntu; the Xcode command line tools or `brew install llvm` on macOS; with several LLVM versions installed, see [Several LLVM Versions](#several-llvm-versions)) and the usual PHP extension build tools (`autoconf`, `libtool`, `make`)
 
 ## Install with PIE
@@ -91,7 +91,8 @@ export CLANG_PATH=/usr/lib/llvm-21/bin/clang
 
 | Feature | Description | Default |
 | --- | --- | --- |
-| `train` | CRF training functionality | Enabled (default) |
+| `train` | Training of a dictionary (CRF) and of a dependency model | Enabled (default) |
+| `dependency` | The token filter `japanese_dependency` (bunsetsu dependency analysis) | Enabled (default) |
 | `embed-ipadic` | Embed Japanese dictionary (IPADIC) into the binary | Disabled |
 | `embed-unidic` | Embed Japanese dictionary (UniDic) into the binary | Disabled |
 | `embed-unidic-cwj` | Embed Japanese dictionary (UniDic CWJ, 1.2 GB) into the binary | Disabled |
@@ -102,7 +103,8 @@ export CLANG_PATH=/usr/lib/llvm-21/bin/clang
 | `embed-ko-dic` | Embed Korean dictionary (ko-dic) into the binary | Disabled |
 | `embed-cc-cedict` | Embed Chinese dictionary (CC-CEDICT) into the binary | Disabled |
 | `embed-jieba` | Embed Chinese dictionary (Jieba) into the binary | Disabled |
-| `embed-cjk` | Embed all CJK dictionaries (IPADIC, ko-dic, Jieba) into the binary | Disabled |
+| `embed-cjk` | Embed IPADIC, ko-dic and Jieba into the binary | Disabled |
+| `embed-dependency-ipadic`, `embed-dependency-unidic`, `embed-dependency-unidic-cwj`, `embed-dependency-unidic-csj` | Embed the model of `japanese_dependency` for that dictionary into the binary | Disabled |
 
 Multiple features can be combined:
 
@@ -110,7 +112,7 @@ Multiple features can be combined:
 cargo build -p lindera-php --features "train,embed-ipadic,embed-ko-dic"
 ```
 
-The prebuilt binaries and PIE's source build use the default features only (`train`, no embedded dictionary).
+The prebuilt binaries and PIE's source build use the default features only (`train` and `dependency`, no embedded dictionary).
 
 > [!TIP]
 > If you want to embed a dictionary directly into the binary (advanced usage), enable the corresponding `embed-*` feature flag and load it using the `embedded://` scheme:

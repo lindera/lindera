@@ -49,7 +49,7 @@ decompose モード（`Mode.decompose()`）でトークナイズし、複合形�
 python examples/tokenize_with_filters.py
 ```
 
-`TokenizerBuilder` API を使用し、文字フィルター（`unicode_normalize`、`japanese_iteration_mark`、`mapping`）とトークンフィルター（`japanese_katakana_stem`、`japanese_stop_tags`、`lowercase`、`japanese_base_form`）を適用するデモです。
+`TokenizerBuilder` API を使用し、文字フィルター（`unicode_normalize`、`japanese_iteration_mark`、`mapping`）とトークンフィルター（`japanese_katakana_stem`、`japanese_stop_tags`、`lowercase`）を適用するデモです。
 
 ### オブジェクトとしてのフィルター
 

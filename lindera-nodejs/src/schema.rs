@@ -13,7 +13,11 @@ use crate::util::integer_arg;
 /// Field type in dictionary schema.
 ///
 /// Defines the type of a field in the dictionary entry.
-#[napi(string_enum)]
+///
+/// Up to 7.5.0, it was named `JsFieldType`, a name that works until v8.0.0.
+// `keep_old_names` in `src/lib.rs` keeps the value, and `index.d.ts.header`
+// the types.
+#[napi(string_enum, js_name = "FieldType")]
 pub enum JsFieldType {
     /// Surface form (word text)
     Surface,
@@ -66,7 +70,10 @@ impl From<JsFieldType> for FieldType {
 /// Field definition in dictionary schema.
 ///
 /// Describes a single field in the dictionary entry format.
-#[napi(object)]
+///
+/// Up to 7.5.0, it was named `JsFieldDefinition`, a name that works until
+/// v8.0.0.
+#[napi(object, js_name = "FieldDefinition")]
 pub struct JsFieldDefinition {
     /// Field index in the record.
     pub index: u32,

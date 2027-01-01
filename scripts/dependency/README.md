@@ -70,7 +70,7 @@ Run everything from the root of the repository.
 | `to_bunsetsu.py` | The bunsetsu that end with と, against the answer: by the part of speech of the と and the kind of its head, the ones each output has right, the pairs of two outputs with McNemar's exact test, and the scores of a と attached to the next bunsetsu; and a lattice file with the と of 並立助詞 written as a と of 格助詞 (#1528) |
 | `arc_types.py` | The letter of an arc, `P` against `D`: the arcs `P` of the training data and the ends of their sources, the bunsetsu that end with や and the other coordinating particles; and an estimate of how well a decision on an arc could give `P`, by a rule and by logistic regression, with the heads of the answer and with those of the parser (#1527) |
 | `jdepp_parser_cv.sh` | The parser of J.DepP trained and run in the 10 folds of `parser_experiments.sh`, with its algorithms shift-reduce, backward and tournament, and left where the stage `comitative` compares them (#1528) |
-| `parse_speed.sh` | The sentences per second of `lindera dependency parse` on plain text, in the build with `cli,embed-ipadic`: the text of the test file of UD Japanese-GSD, with and without the time to load the dictionary and the model. `--dict` gives another dictionary than the embedded IPADIC |
+| `parse_speed.sh` | The sentences per second of `lindera dependency parse` on plain text, in the build with `embed-ipadic`: the text of the test file of UD Japanese-GSD, with and without the time to load the dictionary and the model. `--dict` gives another dictionary than the embedded IPADIC |
 | `filter_speed.sh` | What the token filter `japanese_dependency` costs in `lindera tokenize`, in the build with `embed-ipadic,dependency`: the tokens per second without and with the filter on the text of the test file of UD Japanese-GSD, and the time the filter adds to a token. `--dict` as for `parse_speed.sh` |
 | `build_model.sh` | The model for IPADIC as a release of Lindera publishes it: the directory `lindera-dependency-ipadic` with the model file, `model.json` and `NOTICE.txt`, and its archive, from the train file of UD Japanese-GSD and the sources of the repository, with the dependencies of `Cargo.lock`. `--check <sha256>` compares the model with a known digest. `release.yml` runs it for a release; a build from the repository embeds its model through `LINDERA_BUILD_DEPENDENCY_MODEL_IPADIC_FILE`. `--dictionary unidic`, `unidic-cwj` or `unidic-csj` builds the model for that dictionary, `lindera-dependency-<name>`, with the dictionary of `--dict` or the one `lindera dictionary download` installs |
 | `model_notice.txt` | The template of the notice `build_model.sh` writes, for any dictionary |
@@ -229,8 +229,8 @@ With the corpora at the commits above and the IPADIC of this repository
 The baselines were measured with the tools built by GCC 15.2 on Linux
 (x86_64); another compiler or system was not tried.
 The models of the chunker are the same bytes each time. The numbers for
-UniDic are with the dictionaries of the release 7.0.0 of Lindera, which
-`lindera dictionary download` installs.
+UniDic are with the dictionaries of the release 7.0.0 of Lindera;
+`lindera dictionary download` installs those of its own version.
 
 The rows of the scripts that train with the defaults (`chunker_experiments.sh
 default`, `parser_experiments.sh final`, `build_model.sh`, with and without
@@ -281,10 +281,10 @@ chunker pass `--sentences-only`.
 | `parse_speed.sh --dict <dictionary> <model>` | About 5,300 sentences per second with `unidic`, 4,500 with `unidic-cwj` and 4,500 with `unidic-csj`; about 6 ms to load with each, as the directory of the dictionary is mapped into memory and not read ahead; the times depend on the machine |
 | `filter_speed.sh --dict <dictionary> <model>` | The filter adds about 6.3, 6.5 and 6.5 microseconds per token; the times depend on the machine |
 | `parser_instances.sh` | Sentences 7,024, 506, 542, 994, as `convert` kept; instances 66,000, 4,881, 5,377, 12,739. The command stops at a tree that does not come back, so four reports mean that every tree did |
-| `head_variants/` | The head word on the content head of the corpus: from 85.43% with CaboCha's rule to 96.55% with `Schema::ipadic()` on GSD train; 96.96% on dev, 96.92% on test, 97.46% on PUD |
+| `head_variants/` | The head word on the content head of the corpus: from 85.43% with CaboCha's rule to 96.54% with `Schema::ipadic()` on GSD train; 96.99% on dev, 96.92% on test, 97.45% on PUD |
 | `convert_corpora.sh --dictionary <name>` | Bunsetsu boundaries of GSD train on a morpheme boundary: 99.87% with `unidic`, 99.95% with `unidic-cwj`, 99.94% with `unidic-csj`. Bunsetsu written for train: 56,724, 56,763, 56,759 |
 | `parser_instances.sh --dictionary <name>` | Sentences as with IPADIC; instances of train 66,528 with `unidic`, 66,618 with `unidic-cwj`, 66,609 with `unidic-csj` |
-| `head_variants/ --dict <UniDic CWJ>` | From 82.50% with CaboCha's rule to 97.70% with `Schema::unidic()` on GSD train; 97.61% on dev, 97.95% on test, 98.16% on PUD. The schema on train with `unidic` 97.52%, with `unidic-csj` 97.55%. Not taken: 91.14%, 96.75% and 97.50% on train |
+| `head_variants/ --dict <UniDic CWJ>` | From 82.50% with CaboCha's rule to 97.73% with `Schema::unidic()` on GSD train; 97.61% on dev, 98.02% on test, 98.17% on PUD. The schema on train with `unidic` 97.55%, with `unidic-csj` 97.56%. Not taken: 91.14%, 96.75% and 97.50% on train |
 | `compare_dictionaries.py` | Sentences of GSD train with the same morphemes, and with the same part of speech too: `unidic` and `unidic-cwj` 85.88% and 66.06%, `unidic` and `unidic-csj` 86.33% and 62.64%, `unidic-cwj` and `unidic-csj` 88.10% and 73.22% |
 
 ## What these scripts do not reproduce

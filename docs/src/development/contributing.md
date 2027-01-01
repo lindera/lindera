@@ -46,7 +46,8 @@ Thank you for your interest in contributing to Lindera! This page provides guide
 
 ## Language Binding Parity
 
-Lindera ships bindings for Python, Node.js, Ruby, PHP, and WASM. When adding
+Lindera ships a C API and bindings for Go, .NET, Java, Android, Python, Node.js,
+Ruby, PHP, and WASM. When adding
 or reviewing a binding feature, apply the following policy:
 
 - **Keep the feature set aligned.** Capabilities — tokenization
@@ -108,7 +109,7 @@ Examples:
 
 ## Dependencies
 
-When adding new dependencies, verify license compatibility. Lindera uses the MIT / Apache-2.0 dual license.
+When adding new dependencies, verify license compatibility. Lindera uses the MIT license.
 
 ## Feature Flags
 

@@ -12,7 +12,7 @@ maturin develop --features train
 
 ## モデルの学習
 
-`lindera.train()` を使用して、種辞書とアノテーション付きコーパスから CRF モデルを学習します：
+`lindera.train()` を使用して、種辞書とアノテーション付きコーパスから CRF モデルを学習します。このページの関数は、サブモジュールの `lindera.trainer` にもあります。`import lindera.trainer` や `from lindera.trainer import train` と書くには、7.5.0 より後のリリースが必要です。
 
 ```python
 import lindera
@@ -204,7 +204,7 @@ tokenizer = (
 
 ### エラー
 
-エラーはすべて `ValueError` です。受け付けない設定（ファイルを読む前に出す）、読めない・書けないファイル、別の辞書の・区切りの無い区切りのモデルファイル、学習できない学習データのどれでも同じです。
+次のエラーは `ValueError` です。受け付けない設定（ファイルを読む前に出す）、読めない・書けないファイル、別の辞書の・区切りの無い区切りのモデルファイル、学習できない学習データ。型の違う引数では `TypeError`、負の整数や大きすぎる整数では `OverflowError` になります。[エラーハンドリング](./tokenizer_api.md#エラーハンドリング)を参照してください。
 
 ### 出力
 

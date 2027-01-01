@@ -49,7 +49,7 @@ Tokenizes text in decompose mode (`Mode.decompose()`), which decomposes compound
 python examples/tokenize_with_filters.py
 ```
 
-Demonstrates `TokenizerBuilder` API with character filters (`unicode_normalize`, `japanese_iteration_mark`, `mapping`) and token filters (`japanese_katakana_stem`, `japanese_stop_tags`, `lowercase`, `japanese_base_form`).
+Demonstrates `TokenizerBuilder` API with character filters (`unicode_normalize`, `japanese_iteration_mark`, `mapping`) and token filters (`japanese_katakana_stem`, `japanese_stop_tags`, `lowercase`).
 
 ### Filters as objects
 

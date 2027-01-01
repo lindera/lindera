@@ -4,9 +4,9 @@
 
 ## 概要
 
-lindera-python は、Lindera 3.0.0 形態素解析エンジンへの包括的な Python インターフェースを提供し、日本語・韓国語・中国語のテキスト解析に対応しています。主な機能は以下の通りです:
+lindera-python は、Lindera 形態素解析エンジンへの包括的な Python インターフェースを提供し、日本語・韓国語・中国語のテキスト解析に対応しています。主な機能は以下の通りです:
 
-- **多言語対応**: 日本語（IPADIC、IPADIC-NEologd、UniDic）、韓国語（ko-dic）、中国語（CC-CEDICT、Jieba）
+- **多言語対応**: 日本語（IPADIC、IPADIC-NEologd、UniDic、JUMAN、SudachiDict）、韓国語（ko-dic）、中国語（CC-CEDICT、Jieba）
 - **文字フィルタ**: マッピング、正規表現、Unicode 正規化、日本語踊り字処理によるテキスト前処理
 - **トークンフィルタ**: 小文字化、長さフィルタリング、ストップワード、日本語固有フィルタなどの後処理フィルタ
 - **柔軟な設定**: トークナイズモードやペナルティ設定のカスタマイズ
@@ -25,7 +25,7 @@ lindera-python は、Lindera 3.0.0 形態素解析エンジンへの包括的な
 
 ### 対応辞書
 
-- **日本語**: IPADIC、IPADIC-NEologd、UniDic
+- **日本語**: IPADIC、IPADIC-NEologd、UniDic、UniDic CWJ、UniDic CSJ、SudachiDict、JUMAN
 - **韓国語**: ko-dic
 - **中国語**: CC-CEDICT、Jieba
 - **カスタム**: ユーザー辞書対応
@@ -93,7 +93,7 @@ lindera-python は、Lindera 3.0.0 形態素解析エンジンへの包括的な
 from lindera import Mode, Tokenizer, load_dictionary
 
 # Load dictionary from a local path (download from GitHub Releases)
-dictionary = load_dictionary("/path/to/ipadic")
+dictionary = load_dictionary("/path/to/lindera-ipadic")
 
 # Create a tokenizer
 tokenizer = Tokenizer(dictionary, mode=Mode.normal())
@@ -130,7 +130,7 @@ from lindera import Mode, TokenizerBuilder
 # Create tokenizer builder
 builder = TokenizerBuilder()
 builder.set_mode(Mode.normal())
-builder.set_dictionary("/path/to/ipadic")
+builder.set_dictionary("/path/to/lindera-ipadic")
 
 # Add character filters
 builder.append_character_filter("mapping", {"mapping": {"ー": "-"}})
@@ -150,7 +150,7 @@ from lindera import Mode, TokenizerBuilder
 # Create tokenizer builder
 builder = TokenizerBuilder()
 builder.set_mode(Mode.normal())
-builder.set_dictionary("/path/to/ipadic")
+builder.set_dictionary("/path/to/lindera-ipadic")
 
 # Add token filters
 builder.append_token_filter("lowercase")
@@ -172,7 +172,7 @@ from lindera import Mode, TokenizerBuilder
 # Build tokenizer with integrated filters
 builder = TokenizerBuilder()
 builder.set_mode(Mode.normal())
-builder.set_dictionary("/path/to/ipadic")
+builder.set_dictionary("/path/to/lindera-ipadic")
 
 # Add character filters
 builder.append_character_filter("mapping", {"mapping": {"ー": "-"}})
@@ -194,7 +194,7 @@ tokens = tokenizer.tokenize("コーヒーショップ")
 ```python
 from lindera import CharacterFilter, TokenFilter, Tokenizer, TokenizerBuilder, load_dictionary
 
-dictionary = load_dictionary("/path/to/ipadic")
+dictionary = load_dictionary("/path/to/lindera-ipadic")
 normalize = CharacterFilter("unicode_normalize", {"kind": "nfkc"})
 stop_tags = TokenFilter("japanese_stop_tags", {"tags": ["助詞,係助詞"]})
 
@@ -233,12 +233,12 @@ tokenizer = Tokenizer(dictionary)
 ### メタデータの操作
 
 ```python
-from lindera import Metadata
+from lindera import load_dictionary
 
 # Get metadata for a specific dictionary
-metadata = Metadata.load("/path/to/ipadic")
-print(f"Dictionary: {metadata.dictionary_name}")
-print(f"Version: {metadata.dictionary_version}")
+metadata = load_dictionary("/path/to/lindera-ipadic").metadata()
+print(f"Dictionary: {metadata.name}")
+print(f"Encoding: {metadata.encoding}")
 
 # Access schema information
 schema = metadata.dictionary_schema
@@ -256,13 +256,13 @@ print(f"Fields: {schema.fields[:5]}")  # First 5 fields
 from lindera import TokenizerBuilder
 
 builder = TokenizerBuilder()
-builder.set_dictionary("/path/to/ipadic")
+builder.set_dictionary("/path/to/lindera-ipadic")
 
 # Character filters with dict configuration
 builder.append_character_filter("unicode_normalize", {"kind": "nfkc"})
 builder.append_character_filter("japanese_iteration_mark", {
-    "normalize_kanji": "true",
-    "normalize_kana": "true"
+    "normalize_kanji": True,
+    "normalize_kana": True
 })
 builder.append_character_filter("mapping", {
     "mapping": {"リンデラ": "lindera", "トウキョウ": "東京"}
@@ -290,15 +290,19 @@ tokenizer = builder.build()
 - `tokenize_with_userdict.py`: カスタムユーザー辞書
 - `embed/`: プログラムのパッケージに入れた辞書を、ファイルの中身から読み込む
 - `train_and_export.py`: カスタム辞書の学習とエクスポート（`train` feature が必要）
-- 多言語トークナイズ
-- 高度な設定オプション
+- `tokenize_with_decompose.py`: decompose モード
+- `build_ipadic.py`: ソースからの辞書のビルド
 
 ## 辞書サポート
 
 ### 日本語
 
 - **IPADIC**: 標準的な日本語辞書。一般的なテキストに適しています
+- **IPADIC-NEologd**: 新語に対応した IPADIC
 - **UniDic**: 詳細な形態素情報を持つ学術辞書
+- **UniDic CWJ**、**UniDic CSJ**: 現代書き言葉と現代話し言葉の、新しい UniDic（それぞれ 1.2 GB）
+- **SudachiDict**: 活発にメンテナンスされている語彙（上流で年数回更新）
+- **JUMAN**: JUMAN の品詞を持つ辞書
 
 ### 韓国語
 
@@ -307,6 +311,7 @@ tokenizer = builder.build()
 ### 中国語
 
 - **CC-CEDICT**: コミュニティが管理する中国語-英語辞書
+- **Jieba**: Jieba ベースの中国語辞書
 
 ### カスタム辞書
 
@@ -315,7 +320,7 @@ tokenizer = builder.build()
 
 ## 辞書の学習（実験的）
 
-lindera-python は、`train` feature を有効にしてビルドすることで、アノテーション済みコーパスデータからカスタム形態素解析モデルの学習をサポートします。
+lindera-python は、`train` feature（デフォルトで有効）で、アノテーション済みコーパスデータからカスタム形態素解析モデルの学習をサポートします。
 
 ### 学習サポート付きでビルド
 
@@ -327,7 +332,7 @@ lindera-python は、`train` feature を有効にしてビルドすることで�
 ### モデルの学習
 
 ```python
-import lindera.trainer
+import lindera
 
 # Train a model from corpus
 lindera.trainer.train(
@@ -361,6 +366,10 @@ lindera.trainer.export(
 - `matrix.def`: 連接コスト行列
 - `unk.def`: 未知語定義
 - `char.def`: 文字定義
+- `feature.def`: 素性テンプレート
+- `rewrite.def`: 書き換えルール
+- `left-id.def`: 左文脈 ID
+- `right-id.def`: 右文脈 ID
 - `metadata.json`: 辞書メタデータ（指定した場合）
 
 完全な使用例は `examples/train_and_export.py` を参照してください。
@@ -383,5 +392,7 @@ lindera.trainer.export(
 
 - `train()`: コーパスから形態素解析モデルを学習
 - `export()`: 学習済みモデルを辞書ファイルにエクスポート
+- `train_chunker()`: 係り受けのモデルのうち、文の形態素を文節に区切る部分を学習
+- `train_parser()`: 係り受けのモデルのうち、各文節の係り先を求める部分を学習
 
-包括的な API 使用例は `test_basic.py` ファイルを参照してください。
+API の使用例は、ほかに `tests/` のファイルにもあります。

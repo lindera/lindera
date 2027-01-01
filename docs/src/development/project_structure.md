@@ -35,6 +35,8 @@ lindera/
 ├── lindera-ruby/           # Ruby bindings (Magnus + rb-sys)
 ├── lindera-php/            # PHP bindings (ext-php-rs)
 ├── lindera-wasm/           # WebAssembly bindings (wasm-bindgen)
+├── ci/                     # Baselines of the public API
+├── scripts/                # Scripts for builds, checks, releases and benchmarks
 ├── resources/              # Test resources and sample data
 └── docs/                   # Documentation (mdBook)
 ```
@@ -77,7 +79,7 @@ Lucene-style analysis chain on top of `lindera-segmenter` (used as `lindera::ana
 
 #### `lindera-dependency`
 
-Japanese bunsetsu dependency analysis ([#1417](https://github.com/lindera/lindera/issues/1417)), published from 7.1.0 on. It holds the types the analysis is built on (a morpheme trait, bunsetsu and sentences), the reading and writing of the lattice format of CaboCha (`cabocha -f1`), a check of the dependency tree, the schema of a dictionary (which feature column holds what, and the patterns that give the head and the function word of a bunsetsu and recognize symbols; there is one for IPADIC and one for UniDic), the chunker, which segments the morphemes of a sentence into bunsetsu with a conditional random field and a model that is a table of weights, the model file of a dictionary, which is read in place, and the parser, which finds the head of each bunsetsu with shift-reduce and a classifier over features and pairs of features. A release of Lindera publishes the model for IPADIC, and the chunker and the parser can be trained with the `lindera dependency` command, which is in `lindera-cli`: the crate is a library, without a binary. Its default build depends on no other crate of the workspace and builds for `wasm32-unknown-unknown` (`make check-lindera-dependency`). With the `train` feature it also has the code of the `lindera dependency convert` command, which makes training data from a dependency corpus such as UD Japanese-GSD by tokenizing it with `lindera-segmenter` and reports how often the head of the schema is the content head of the corpus, and the `lindera dependency evaluate` and `lindera dependency split` commands, which count the accuracy of chunking and of dependency as CaboCha and J.DepP do and write the folds of a cross-validation, and the `lindera dependency train-chunker` and `lindera dependency chunk` commands, which train the model of the chunker with `lindera-crf` and segment a file with it, and the `lindera dependency instances` command, which writes the training instances of the parser (see the README of the crate). How to use it is in the [Lindera Dependency](../lindera-dependency.md) chapter. The decisions behind the crate and the numbers they rest on are in the [design notes](./dependency_design.md); the scripts that give the numbers are in `scripts/dependency/`.
+Japanese bunsetsu dependency analysis ([#1417](https://github.com/lindera/lindera/issues/1417)), published from 7.1.0 on. It holds the types the analysis is built on (a morpheme trait, bunsetsu and sentences), the reading and writing of the lattice format of CaboCha (`cabocha -f1`), a check of the dependency tree, the schema of a dictionary (which feature column holds what, and the patterns that give the head and the function word of a bunsetsu and recognize symbols; there is one for IPADIC and one for UniDic), the chunker, which segments the morphemes of a sentence into bunsetsu with a conditional random field and a model that is a table of weights, the model file of a dictionary, which is read in place, and the parser, which finds the head of each bunsetsu with shift-reduce and a classifier over features and pairs of features. A release of Lindera publishes a model for IPADIC and one for each of UniDic, UniDic CWJ and UniDic CSJ, and the chunker and the parser can be trained with the `lindera dependency` command, which is in `lindera-cli`: the crate is a library, without a binary. Its default build depends on no other crate of the workspace and builds for `wasm32-unknown-unknown` (`make check-lindera-dependency`). With the `train` feature it also has the code of the `lindera dependency convert` command, which makes training data from a dependency corpus such as UD Japanese-GSD by tokenizing it with `lindera-segmenter` and reports how often the head of the schema is the content head of the corpus, and the `lindera dependency evaluate` and `lindera dependency split` commands, which count the accuracy of chunking and of dependency as CaboCha and J.DepP do and write the folds of a cross-validation, and the `lindera dependency train-chunker` and `lindera dependency chunk` commands, which train the model of the chunker with `lindera-crf` and segment a file with it, and the `lindera dependency instances` command, which writes the training instances of the parser (see the README of the crate). How to use it is in the [Lindera Dependency](../lindera-dependency.md) chapter. The decisions behind the crate and the numbers they rest on are in the [design notes](./dependency_design.md); the scripts that give the numbers are in `scripts/dependency/`.
 
 #### `lindera-cli`
 
@@ -85,7 +87,7 @@ Command-line interface for tokenization, dictionary training, export, and buildi
 
 #### `lindera-binding`
 
-FFI-independent helpers shared by the C API (`lindera-c`) and all five language bindings (`lindera-python`, `lindera-nodejs`, `lindera-ruby`, `lindera-php`, `lindera-wasm`): a core tokenizer/schema/metadata layer that each binding wraps in its own language-native API, the character filters and the token filters as objects that can be applied on their own (`tests/filter_cases.json` has their test cases), and the training of a dictionary, which the C API calls (feature `train`). It depends on the `lindera` facade.
+FFI-independent helpers shared by the C API (`lindera-c`) and the six language bindings that are crates (`lindera-java`, `lindera-python`, `lindera-nodejs`, `lindera-ruby`, `lindera-php`, `lindera-wasm`): a core tokenizer/schema/metadata layer that each binding wraps in its own language-native API, the character filters and the token filters as objects that can be applied on their own (`tests/filter_cases.json` has their test cases), and the training of a dictionary and of a model of `lindera-dependency`, which all of them but `lindera-wasm` call (feature `train`). It depends on the `lindera` facade.
 
 ### Dictionary Crates
 
@@ -144,7 +146,7 @@ PHP bindings built with [ext-php-rs](https://github.com/davidcole1340/ext-php-rs
 
 #### `lindera-wasm`
 
-WebAssembly bindings built with [wasm-bindgen](https://rustwasm.github.io/wasm-bindgen/). Enables tokenization in browsers and Node.js.
+WebAssembly bindings built with [wasm-bindgen](https://wasm-bindgen.github.io/wasm-bindgen/). Enables tokenization in browsers and Node.js.
 
 ### Other Directories
 

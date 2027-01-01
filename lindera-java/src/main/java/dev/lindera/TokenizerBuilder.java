@@ -204,7 +204,7 @@ public final class TokenizerBuilder implements AutoCloseable {
   }
 
   /**
-   * The characters that break a word, instead of the default of the dictionary.
+   * The characters that break a word, instead of the default, {@code ・}.
    *
    * @param characters the characters
    * @return this builder
@@ -215,7 +215,7 @@ public final class TokenizerBuilder implements AutoCloseable {
   }
 
   /**
-   * Breaks words as the dictionary does by default.
+   * Breaks words at the default character, {@code ・}.
    *
    * @return this builder
    */

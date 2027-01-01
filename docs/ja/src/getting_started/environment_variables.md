@@ -6,11 +6,11 @@ Lindera は次の環境変数を読みます。どれも設定しなくても動
 | --- | --- | --- | --- |
 | [`LINDERA_BUILD_DICTIONARY_CACHE_DIR`](#lindera_build_dictionary_cache_dir) | 辞書クレートの build script | ディレクトリ | ビルドごとに、その出力ディレクトリで辞書をダウンロードしてビルドする |
 | [`LINDERA_BUILD_DICTIONARY_FROM_SOURCE`](#lindera_build_dictionary_from_source) | 辞書クレートの build script | `1` か `true` | 辞書クレートは固定した公開済みの辞書をダウンロードし、それを使えないときだけソースからビルドする |
-| [`LINDERA_BUILD_DICTIONARY_PUBLISHED_BASE_URL`](#lindera_build_dictionary_published_base_url) | 辞書クレートの build script | `http` か `https` の URL | 公開済みの辞書を GitHub のリリースからダウンロードする |
+| [`LINDERA_BUILD_DICTIONARY_PUBLISHED_BASE_URL`](#lindera_build_dictionary_published_base_url) | 辞書クレートと `lindera-dependency` の build script | `http` か `https` の URL | 公開済みの辞書を GitHub のリリースからダウンロードする |
 | [`LINDERA_BUILD_DICTIONARY_SOURCE_BASE_URL`](#lindera_build_dictionary_source_base_url) | 辞書クレートの build script | `http` か `https` の URL | ソースのアーカイブを `https://lindera.dev` から、UniDic、UniDic CWJ、UniDic CSJ のものは国立国語研究所（`https://clrd.ninjal.ac.jp`）から、ko-dic のものは mecab-ko-dic の Bitbucket の Downloads（`https://bitbucket.org`）から、JUMAN 辞書のものは GitHub の MeCab のリポジトリ（`https://github.com`）からダウンロードする |
 | [`LINDERA_BUILD_CONTEXT_ID_FREQ_FILE`](#lindera_build_context_id_freq_file) | 辞書クレートの build script | ファイル | 辞書クレートに同梱の頻度表（あれば） |
 | [`LINDERA_BUILD_DEPENDENCY_MODEL_IPADIC_FILE`](#lindera_build_dependency_model_ipadic_file) | `embed-model-ipadic` を付けた `lindera-dependency` の build script。`..._UNIDIC_FILE`・`..._UNIDIC_CWJ_FILE`・`..._UNIDIC_CSJ_FILE` は、UniDic のモデルの feature を付けたとき | モデルファイル | 公開済みのクレートは、固定しているモデルを埋め込む。リポジトリからのビルドは止まる |
-| [`DOCS_RS`](#docs_rs) | 辞書クレートの build script | docs.rs が設定する | 本物の辞書をビルドする |
+| [`DOCS_RS`](#docs_rs) | 辞書クレートと `lindera-dependency` の build script | docs.rs が設定する | 本物の辞書をビルドする |
 | [`LINDERA_CONFIG_FILE`](#lindera_config_file) | `TokenizerBuilder::new()`（`lindera tokenize` とバインディングも） | ファイル | 空の設定 |
 | [`LINDERA_LIBRARY_FILE`](#lindera_library_file) | .NET のバインディング（C の API のライブラリを読み込むとき） | ファイル | パッケージにある、プログラムが動くプラットフォームのライブラリ |
 | [`LINDERA_JAVA_LIBRARY_FILE`](#lindera_java_library_file) | Java のバインディング（ネイティブライブラリを読み込むとき。システムプロパティ `dev.lindera.library.file` があればそちら） | ファイル | jar にある、プログラムが動くプラットフォームのライブラリ |
@@ -101,7 +101,7 @@ build script は、次の場合に v6 までと同じくソースから辞書を
 warning: lindera-ipadic@7.5.0: building the ipadic dictionary from source, because LINDERA_BUILD_DICTIONARY_FROM_SOURCE is set
 ```
 
-Cargo がこの警告を表示するのは、このリポジトリの checkout のように、パスから辞書クレートをビルドするときです。crates.io の辞書クレートでは、ビルドが失敗したときと `cargo build -vv` を付けたときだけ表示します。変数や `prebuilt.json` を変えると、build script が再実行されます。`DOCS_RS` を設定したビルドは、どちらもせずにダミーの辞書を使います（後述の `DOCS_RS` を参照）。
+このリポジトリの checkout には `prebuilt.json` がないので、4 つ目の場合にあたり、この警告は出ません。crates.io の辞書クレートでは、ビルドが失敗したときと `cargo build -vv` を付けたときだけ、Cargo がこの警告を表示します。変数や `prebuilt.json` を変えると、build script が再実行されます。`DOCS_RS` を設定したビルドは、どちらもせずにダミーの辞書を使います（後述の `DOCS_RS` を参照）。
 
 ```shell
 LINDERA_BUILD_DICTIONARY_FROM_SOURCE=1 cargo build --features=embed-ipadic
@@ -151,7 +151,7 @@ export LINDERA_BUILD_CONTEXT_ID_FREQ_FILE=/path/to/context_id_freq.txt
 cargo build --features=embed-unidic
 ```
 
-この変数を読むのは build script だけです。`lindera dictionary build` は `--context-id-freq` オプションで頻度表を受け取り、バインディングの辞書をビルドする関数は省略可能な引数 `context_id_freq`（Node.js では `contextIdFreq`）で受け取ります。変数や、変数が指すファイルを変えると build script が再実行され、`LINDERA_BUILD_DICTIONARY_CACHE_DIR` のキャッシュは頻度表の内容を比べます。この変数を設定すると、build script は公開済みの辞書をダウンロードせずに、ソースから辞書をビルドします（[`LINDERA_BUILD_DICTIONARY_FROM_SOURCE`](#lindera_build_dictionary_from_source) を参照）。
+この変数を読むのは build script だけです。`lindera dictionary build` は `--context-id-freq` オプションで頻度表を受け取り、バインディングの辞書をビルドする関数は、省略可能な引数かオプションで受け取ります。名前は、C・Python・Ruby・PHP では `context_id_freq`、Node.js では `contextIdFreq`、Go では `WithContextIDFreq`、.NET では `ContextIdFreqFile`、Java では `contextIdFreqFile` です。変数や、変数が指すファイルを変えると build script が再実行され、`LINDERA_BUILD_DICTIONARY_CACHE_DIR` のキャッシュは頻度表の内容を比べます。この変数を設定すると、build script は公開済みの辞書をダウンロードせずに、ソースから辞書をビルドします（[`LINDERA_BUILD_DICTIONARY_FROM_SOURCE`](#lindera_build_dictionary_from_source) を参照）。
 
 v6 までの名前 `LINDERA_CTX_FREQ_FILE` も v8.0.0 までは使えますが、非推奨の警告が出ます：
 
@@ -247,7 +247,7 @@ export LINDERA_JAVA_LIBRARY_FILE=/path/to/liblindera_java.so
 
 | OS | デフォルトの場所 |
 | --- | --- |
-| Linux | `~/.local/share/lindera/dictionaries` |
+| Linux | `$XDG_DATA_HOME/lindera/dictionaries`。`XDG_DATA_HOME` を設定していなければ `~/.local/share/lindera/dictionaries` |
 | macOS | `~/Library/Application Support/lindera/dictionaries` |
 | Windows | `%LOCALAPPDATA%\lindera\dictionaries` |
 
@@ -275,7 +275,7 @@ Warning: LINDERA_DATA_DIR is deprecated and will be removed in v8.0.0; set LINDE
 
 ### LINDERA_FEATURES
 
-Ruby の gem のビルド（`gem install lindera` や `bundle exec rake compile`）は、有効にする Cargo の feature のカンマ区切りリストを `LINDERA_FEATURES` から読みます。指定しない場合は、デフォルトの feature（`train`）で、辞書を埋め込まずにビルドします。
+Ruby の gem のビルド（`gem install lindera` や `bundle exec rake compile`）は、有効にする Cargo の feature のカンマ区切りリストを `LINDERA_FEATURES` から読みます。指定しない場合は、デフォルトの feature（`train` と `dependency`）で、辞書を埋め込まずにビルドします。
 
 ```bash
 LINDERA_FEATURES="embed-ipadic" gem install lindera

@@ -4,7 +4,7 @@
 
 ## 辞書とモデルを手に入れる
 
-IPADIC のモデルは、IPADIC の辞書と一緒に使います。`lindera dictionary download` で両方をインストールでき、次に渡すパスが表示されます。
+IPADIC のモデルは、IPADIC の辞書と一緒に使います。`lindera dictionary download` で辞書を、`lindera dependency download` でモデルをインストールでき、どちらも、次に渡すパスが表示されます。
 
 ```shell
 % lindera dictionary download ipadic
@@ -13,7 +13,7 @@ IPADIC のモデルは、IPADIC の辞書と一緒に使います。`lindera dic
 /home/user/.local/share/lindera/dictionaries/dependency-ipadic/dependency.model
 ```
 
-1 つ目は辞書のディレクトリ、2 つ目はモデルファイルです。スクリプトでは、`$(lindera dictionary download <name>)` で受け取れます。
+1 つ目は辞書のディレクトリ、2 つ目はモデルファイルです。スクリプトでは、`$(lindera dictionary download ipadic)` と `$(lindera dependency download ipadic)` で、ほかのコマンドに渡せます。
 
 ## `lindera` コマンドで
 

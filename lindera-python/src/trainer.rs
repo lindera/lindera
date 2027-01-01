@@ -22,8 +22,8 @@
 //!
 //! # Export trained model
 //! lindera.export(
-//!     model_file="model.bin",
-//!     output_dir="/path/to/output"
+//!     model="model.bin",
+//!     output="/path/to/output",
 //! )
 //! ```
 //!
@@ -34,14 +34,15 @@
 
 use std::path::{Path, PathBuf};
 
-use pyo3::{exceptions::PyValueError, prelude::*};
+use pyo3::prelude::*;
 
 use lindera::dictionary::trainer::{DEFAULT_ELASTIC_NET_L1_RATIO, DEFAULT_ETA, DEFAULT_LAMBDA};
 use lindera_binding::argument::{
     Positive, integer_argument_message, non_negative_float_argument, unit_interval_argument,
 };
-use lindera_binding::error::CoreError;
 use lindera_binding::trainer::{self, CoreTrainerConfig};
+
+use crate::error::{to_value_error, value_error};
 
 // The defaults of `lambda_`, `elastic_net_l1_ratio` and `eta` in the
 // signature below are literals, which `help()` shows; they must be the
@@ -58,12 +59,6 @@ const _: () = assert!(
     DEFAULT_ETA == 5e-5,
     "update the default of eta in the signature of train"
 );
-
-/// The `ValueError` of an error of `lindera_binding::trainer`: every error
-/// of the training and of the export is one, as it was before they used it.
-fn value_error(err: CoreError) -> PyErr {
-    PyValueError::new_err(err.message().to_string())
-}
 
 /// Trains a morphological analysis model from an annotated corpus.
 ///
@@ -123,31 +118,34 @@ pub fn train(
     let mut config = CoreTrainerConfig::new();
     config
         .set_regularization(regularization)
-        .map_err(value_error)?;
-    let lambda_ = non_negative_float_argument("lambda_", lambda_).map_err(PyValueError::new_err)?;
+        .map_err(to_value_error)?;
+    let lambda_ = non_negative_float_argument("lambda_", lambda_).map_err(value_error)?;
     let elastic_net_l1_ratio = unit_interval_argument("elastic_net_l1_ratio", elastic_net_l1_ratio)
-        .map_err(PyValueError::new_err)?;
-    let eta = non_negative_float_argument("eta", eta).map_err(PyValueError::new_err)?;
+        .map_err(value_error)?;
+    let eta = non_negative_float_argument("eta", eta).map_err(value_error)?;
     // pyo3 rejects a negative count; the trainer would reject 0 only after
     // reading the corpus and building every lattice.
     if max_iter == 0 {
-        return Err(PyValueError::new_err(integer_argument_message::<
-            Positive<u64>,
-        >("max_iter", 0)));
+        return Err(value_error(integer_argument_message::<Positive<u64>>(
+            "max_iter", 0,
+        )));
     }
     if max_threads == Some(0) {
-        return Err(PyValueError::new_err(integer_argument_message::<
-            Positive<usize>,
-        >("max_threads", 0)));
+        return Err(value_error(integer_argument_message::<Positive<usize>>(
+            "max_threads",
+            0,
+        )));
     }
     // The setters accept the values checked above.
-    config.set_lambda(lambda_).map_err(value_error)?;
+    config.set_lambda(lambda_).map_err(to_value_error)?;
     config
         .set_elastic_net_l1_ratio(elastic_net_l1_ratio)
-        .map_err(value_error)?;
-    config.set_eta(eta).map_err(value_error)?;
-    config.set_max_iter(max_iter).map_err(value_error)?;
-    config.set_max_threads(max_threads).map_err(value_error)?;
+        .map_err(to_value_error)?;
+    config.set_eta(eta).map_err(to_value_error)?;
+    config.set_max_iter(max_iter).map_err(to_value_error)?;
+    config
+        .set_max_threads(max_threads)
+        .map_err(to_value_error)?;
 
     // The input files must exist.
     for (path, name) in [
@@ -160,7 +158,7 @@ pub fn train(
     ] {
         let path = Path::new(path);
         if !path.exists() {
-            return Err(PyValueError::new_err(format!(
+            return Err(value_error(format!(
                 "{} file does not exist: {}",
                 name,
                 path.display()
@@ -175,7 +173,7 @@ pub fn train(
     config.rewrite_def = Some(PathBuf::from(rewrite_def));
     config.output = Some(PathBuf::from(output));
 
-    trainer::train(&config).map_err(value_error)
+    trainer::train(&config).map_err(to_value_error)
 }
 
 /// Export dictionary files from trained model
@@ -202,7 +200,7 @@ pub fn export(model: &str, output: &str, metadata: Option<&str>) -> PyResult<()>
 
     // The model and the metadata must exist.
     if !model_path.exists() {
-        return Err(PyValueError::new_err(format!(
+        return Err(value_error(format!(
             "Model file does not exist: {}",
             model_path.display()
         )));
@@ -210,11 +208,11 @@ pub fn export(model: &str, output: &str, metadata: Option<&str>) -> PyResult<()>
     if let Some(metadata_path) = metadata_path
         && !metadata_path.exists()
     {
-        return Err(PyValueError::new_err(format!(
+        return Err(value_error(format!(
             "Metadata file does not exist: {}",
             metadata_path.display()
         )));
     }
 
-    trainer::export(model_path, Path::new(output), metadata_path).map_err(value_error)
+    trainer::export(model_path, Path::new(output), metadata_path).map_err(to_value_error)
 }

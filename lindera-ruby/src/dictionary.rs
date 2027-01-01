@@ -460,7 +460,10 @@ fn build_user_dictionary_for(
 ///
 /// `Ok(())` on success, or a Magnus `Error` on failure.
 pub fn define(ruby: &Ruby, module: &magnus::RModule) -> Result<(), Error> {
+    // magnus undefines the allocator only when the class first wraps a
+    // value, so until then `new` would return an empty object (#1775).
     let dict_class = module.define_class("Dictionary", ruby.class_object())?;
+    dict_class.undef_default_alloc_func();
     dict_class.define_method("metadata_name", method!(RbDictionary::metadata_name, 0))?;
     dict_class.define_method(
         "metadata_encoding",
@@ -471,6 +474,7 @@ pub fn define(ruby: &Ruby, module: &magnus::RModule) -> Result<(), Error> {
     dict_class.define_method("inspect", method!(RbDictionary::inspect, 0))?;
 
     let user_dict_class = module.define_class("UserDictionary", ruby.class_object())?;
+    user_dict_class.undef_default_alloc_func();
     user_dict_class.define_method("to_s", method!(RbUserDictionary::to_s, 0))?;
     user_dict_class.define_method("inspect", method!(RbUserDictionary::inspect, 0))?;
 

@@ -326,7 +326,7 @@ my-dictionary -5000
 
 `SpacePenaltyJSON` は、ルールを JSON のテキスト（`{"rules":[{"pos":["JKS"],"cost":6000}]}`）で返します。[`SetSpacePenaltyJSON`](./tokenizer_api.md#設定) と `WithSpacePenaltyJSON` に渡せる形です。ko-dic 以外のメタデータのように、ルールの無いメタデータには、空の文字列を返します。
 
-ファイルから読み込んだメタデータは、ここにメソッドの無い設定も保持します。左側空白ペナルティのルール、`connection_id_mapping`、ソースファイルの形式です。そのメタデータでビルドした辞書は、`lindera dictionary build` がビルドするのと同じ辞書になります。
+ファイルから読み込んだメタデータは、ここでは設定できない設定も保持します。左側空白ペナルティのルール、`skip_whitespace`、`connection_id_mapping`、`skip_invalid_encoding`、ソースファイルの形式です。そのメタデータでビルドした辞書は、`lindera dictionary build` がビルドするのと同じ辞書になります。
 
 ## Schema
 

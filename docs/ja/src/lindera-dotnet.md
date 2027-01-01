@@ -54,6 +54,8 @@ Lindera .NET は、Lindera 形態素解析エンジンの .NET バインディ�
 | `Panic` | ライブラリが panic した（ライブラリのバグ） |
 | `IncompatibleLibrary` | 読み込んだライブラリがパッケージのものではない（別のインターフェース、または古い版） |
 
+`LinderaNames.Of(LinderaErrorKind kind)` は、ライブラリが種類に付ける名前（`io` など）を返します。ライブラリ自身のエラーではない `IncompatibleLibrary` には null を返します。
+
 ```csharp
 try
 {

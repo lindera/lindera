@@ -2,7 +2,7 @@
 
 ## Web（ブラウザ） -- OPFS 辞書ロード
 
-推奨される方法は、OPFS ヘルパーを使用して辞書を実行時にダウンロードすることです：
+推奨される方法は、ページを配信するサイトから、OPFS ヘルパーで辞書を実行時にダウンロードすることです。先に、ビルド済み辞書のアーカイブをサイトに置いてください。[辞書を自分のサイトに置く](./installation.md#辞書を自分のサイトに置く)を参照してください。
 
 > [!NOTE]
 > `loadDictionaryFromBytes(files)` の形を使うには、7.5.0 より後のリリースが必要です。7.5.0 では、[ファイルを 1 つずつ引数で渡して](./dictionary_management.md#ファイルを-1-つずつ引数で渡す)ください。
@@ -16,10 +16,7 @@ async function main() {
 
     // キャッシュされていない場合は辞書をダウンロード
     if (!await hasDictionary("ipadic")) {
-        await downloadDictionary(
-            "https://github.com/lindera/lindera/releases/download/v<version>/lindera-ipadic-<version>.zip",
-            "ipadic",
-        );
+        await downloadDictionary("/dictionaries/lindera-ipadic-<version>.zip", "ipadic");
     }
 
     // OPFS から辞書を読み込み
@@ -41,7 +38,7 @@ async function main() {
 main();
 ```
 
-> **注意:** ビルド済み辞書を [GitHub Releases](https://github.com/lindera/lindera/releases) からダウンロードしてください。完全なワークフローは [OPFS 辞書ストレージ](./opfs.md) を参照してください。
+> **注意:** 完全なワークフローは [OPFS 辞書ストレージ](./opfs.md) を参照してください。
 
 期待される出力：
 

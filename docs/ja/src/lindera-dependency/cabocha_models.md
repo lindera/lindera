@@ -113,11 +113,11 @@ seconds: 4.0
 The models of CaboCha are limited to research and personal use, and so is this file: do not distribute it.
 ```
 
-できたファイルは `jumandic` 用のモデルです。`lindera-dependency` が埋め込める辞書は IPADIC だけなので、`--dict` には JUMAN 辞書のディレクトリを渡します。7.1.0 からは `lindera dictionary download jumandic` で取得でき、[`lindera dictionary build`](../lindera-jumandic/build.md) でソースから作ることもできます。
+できたファイルは `jumandic` 用のモデルです。`--dict` には JUMAN 辞書のディレクトリを渡します（`embed-jumandic` を付けてビルドしたコマンドでは、`embedded://jumandic` も使えます）。7.1.0 からは `lindera dictionary download jumandic` で取得でき、[`lindera dictionary build`](../lindera-jumandic/build.md) でソースから作ることもできます。
 
 ```sh
 echo "太郎は花子が読んでいる本を次郎に渡した。" \
-    | lindera dependency parse --dict jumandic --model cabocha-juman.model
+    | lindera dependency parse --dict "$(lindera dictionary download jumandic)" --model cabocha-juman.model
 ```
 
 ```text
@@ -171,7 +171,7 @@ The models of CaboCha are limited to research and personal use, and so is this f
 
 ```sh
 echo "太郎は花子が読んでいる本を次郎に渡した。" \
-    | lindera dependency parse --dict unidic --model cabocha-unidic.model
+    | lindera dependency parse --dict "$(lindera dictionary download unidic)" --model cabocha-unidic.model
 ```
 
 ```text

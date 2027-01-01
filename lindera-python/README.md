@@ -4,9 +4,9 @@ Python binding for [Lindera](https://github.com/lindera/lindera), a Japanese mor
 
 ## Overview
 
-lindera-python provides a comprehensive Python interface to the Lindera 3.0.0 morphological analysis engine, supporting Japanese, Korean, and Chinese text analysis. This implementation includes all major features:
+lindera-python provides a comprehensive Python interface to the Lindera morphological analysis engine, supporting Japanese, Korean, and Chinese text analysis. This implementation includes all major features:
 
-- **Multi-language Support**: Japanese (IPADIC, IPADIC-NEologd, UniDic), Korean (ko-dic), Chinese (CC-CEDICT, Jieba)
+- **Multi-language Support**: Japanese (IPADIC, IPADIC-NEologd, UniDic, JUMAN, SudachiDict), Korean (ko-dic), Chinese (CC-CEDICT, Jieba)
 - **Character Filters**: Text preprocessing with mapping, regex, Unicode normalization, and Japanese iteration mark handling
 - **Token Filters**: Post-processing filters including lowercase, length filtering, stop words, and Japanese-specific filters
 - **Flexible Configuration**: Configurable tokenization modes and penalty settings
@@ -25,7 +25,7 @@ lindera-python provides a comprehensive Python interface to the Lindera 3.0.0 mo
 
 ### Supported Dictionaries
 
-- **Japanese**: IPADIC, IPADIC-NEologd, UniDic
+- **Japanese**: IPADIC, IPADIC-NEologd, UniDic, UniDic CWJ, UniDic CSJ, SudachiDict, JUMAN
 - **Korean**: ko-dic
 - **Chinese**: CC-CEDICT, Jieba
 - **Custom**: User dictionary support
@@ -233,12 +233,12 @@ tokenizer = Tokenizer(dictionary)
 ### Working with Metadata
 
 ```python
-from lindera import Metadata
+from lindera import load_dictionary
 
 # Get metadata for a specific dictionary
-metadata = Metadata.load("/path/to/lindera-ipadic")
-print(f"Dictionary: {metadata.dictionary_name}")
-print(f"Version: {metadata.dictionary_version}")
+metadata = load_dictionary("/path/to/lindera-ipadic").metadata()
+print(f"Dictionary: {metadata.name}")
+print(f"Encoding: {metadata.encoding}")
 
 # Access schema information
 schema = metadata.dictionary_schema
@@ -261,8 +261,8 @@ builder.set_dictionary("/path/to/lindera-ipadic")
 # Character filters with dict configuration
 builder.append_character_filter("unicode_normalize", {"kind": "nfkc"})
 builder.append_character_filter("japanese_iteration_mark", {
-    "normalize_kanji": "true",
-    "normalize_kana": "true"
+    "normalize_kanji": True,
+    "normalize_kana": True
 })
 builder.append_character_filter("mapping", {
     "mapping": {"リンデラ": "lindera", "トウキョウ": "東京"}
@@ -290,15 +290,19 @@ See `examples/` directory for comprehensive examples including:
 - `tokenize_with_userdict.py`: Custom user dictionary
 - `embed/`: A dictionary in the package of the program, loaded from the contents of its files
 - `train_and_export.py`: Train and export custom dictionaries (requires `train` feature)
-- Multi-language tokenization
-- Advanced configuration options
+- `tokenize_with_decompose.py`: Decompose mode
+- `build_ipadic.py`: Build a dictionary from its source
 
 ## Dictionary Support
 
 ### Japanese
 
 - **IPADIC**: Default Japanese dictionary, good for general text
+- **IPADIC-NEologd**: IPADIC with neologisms (new words)
 - **UniDic**: Academic dictionary with detailed morphological information
+- **UniDic CWJ**, **UniDic CSJ**: The current UniDic for written and for spoken Japanese (1.2 GB each)
+- **SudachiDict**: Actively maintained vocabulary, updated several times a year upstream
+- **JUMAN**: Dictionary with the parts of speech of JUMAN
 
 ### Korean  
 
@@ -307,6 +311,7 @@ See `examples/` directory for comprehensive examples including:
 ### Chinese
 
 - **CC-CEDICT**: Community-maintained Chinese-English dictionary
+- **Jieba**: Jieba-based Chinese dictionary
 
 ### Custom Dictionaries
 
@@ -315,7 +320,7 @@ See `examples/` directory for comprehensive examples including:
 
 ## Dictionary Training (Experimental)
 
-lindera-python supports training custom morphological analysis models from annotated corpus data when built with the `train` feature.
+lindera-python supports training custom morphological analysis models from annotated corpus data, with the `train` feature, which is on by default.
 
 ### Building with Training Support
 
@@ -327,7 +332,7 @@ lindera-python supports training custom morphological analysis models from annot
 ### Training a Model
 
 ```python
-import lindera.trainer
+import lindera
 
 # Train a model from corpus
 lindera.trainer.train(
@@ -361,6 +366,10 @@ This will create:
 - `matrix.def`: Connection cost matrix
 - `unk.def`: Unknown word definitions
 - `char.def`: Character definitions
+- `feature.def`: Feature templates
+- `rewrite.def`: Rewrite rules
+- `left-id.def`: Left context IDs
+- `right-id.def`: Right context IDs
 - `metadata.json`: Dictionary metadata (if provided)
 
 See `examples/train_and_export.py` for a complete example.
@@ -383,5 +392,7 @@ See `examples/train_and_export.py` for a complete example.
 
 - `train()`: Train a morphological analysis model from corpus
 - `export()`: Export trained model to dictionary files
+- `train_chunker()`: Train the chunker of a dependency model, which segments the morphemes of a sentence into bunsetsu
+- `train_parser()`: Train the parser of a dependency model, which finds the head of each bunsetsu
 
-See the `test_basic.py` file for comprehensive API usage examples.
+The files in `tests/` have more examples of the API.

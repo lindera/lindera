@@ -95,6 +95,8 @@ Available embedded dictionary URIs (depending on which features were enabled at 
 | --- | --- |
 | `embedded://ipadic` | `embed-ipadic` |
 | `embedded://unidic` | `embed-unidic` |
+| `embedded://sudachidict` | `embed-sudachidict` |
+| `embedded://jumandic` | `embed-jumandic` |
 | `embedded://ko-dic` | `embed-ko-dic` |
 | `embedded://cc-cedict` | `embed-cc-cedict` |
 | `embedded://jieba` | `embed-jieba` |
@@ -268,7 +270,7 @@ const metadata = Metadata.createDefault();
 | --- | --- | --- | --- |
 | `name` | `string` | `"default"` | Dictionary name |
 | `encoding` | `string` | `"UTF-8"` | Character encoding |
-| `dictionary_schema` | `Schema` | IPADIC schema | Schema for the main dictionary |
+| `dictionary_schema` | `Schema` | `Schema.create_default()` | Schema for the main dictionary |
 | `user_dictionary_schema` | `Schema` | Minimal schema | Schema for user dictionaries |
 
 All properties support both getting and setting:
@@ -284,7 +286,7 @@ Setting `dictionary_schema` or `user_dictionary_schema` stores a copy of the
 `Schema`, which stays usable, so one schema can be set on several `Metadata`.
 
 > [!NOTE]
-> Unlike the Python, Node.js, Ruby, and PHP bindings, the WASM `Metadata` class does not expose `default_word_cost`, `default_left_context_id`, `default_right_context_id`, `default_field_value`, `flexible_csv`, or `skip_invalid_cost_or_id` as gettable/settable properties (see `lindera-wasm/src/metadata.rs`). These always fall back to the shared binding defaults (word cost `-10000`, context IDs `1288`, field value `"*"`, flags `false`) and cannot be customized from JavaScript. The `space_penalty` rules are not exposed either. They take effect only through the dictionary they were loaded with (see [`setSpacePenalty()`](./tokenizer_api.md#setspacepenaltyvalue)); passing `dictionary.metadata` on, for example to `loadUserDictionaryFromBytes()`, does not apply them anywhere else.
+> Unlike the Python, Node.js, Ruby, and PHP bindings, the WASM `Metadata` class does not expose `default_word_cost`, `default_left_context_id`, `default_right_context_id`, `default_field_value`, `flexible_csv`, or `skip_invalid_cost_or_id` as gettable/settable properties (see `lindera-wasm/src/metadata.rs`). `new Metadata()` and `Metadata.createDefault()` give them the defaults that the bindings share (word cost `-10000`, context IDs `1288`, field value `"*"`, flags `false`), and `dictionary.metadata` keeps the values of its dictionary. They cannot be changed from JavaScript. The `space_penalty` rules are not exposed either. They take effect only through the dictionary they were loaded with (see [`setSpacePenalty()`](./tokenizer_api.md#setspacepenaltyvalue)); passing `dictionary.metadata` on, for example to `loadUserDictionaryFromBytes()`, does not apply them anywhere else.
 
 You can also access the metadata from a loaded dictionary via `dictionary.metadata`.
 
@@ -309,7 +311,7 @@ const schema = new Schema(["surface", "left_id", "right_id", "cost", "pos", "rea
 | `get_field_index(name)` | `number \| undefined` | Get field index by name |
 | `field_count()` | `number` | Total number of fields |
 | `get_field_name(index)` | `string \| undefined` | Get field name by index (`undefined` past the end; a negative or non-integer index throws) |
-| `get_custom_fields()` | `string[]` | Fields beyond index 3 (morphological features) |
+| `get_custom_fields()` | `string[]` | Fields from index 4 onward (morphological features) |
 | `get_all_fields()` | `string[]` | All field names |
 | `get_field_by_name(name)` | `FieldDefinition \| undefined` | Get full field definition |
 

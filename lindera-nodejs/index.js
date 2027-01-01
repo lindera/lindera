@@ -915,6 +915,7 @@ module.exports.buildDictionary = nativeBinding.buildDictionary
 module.exports.buildUserDictionary = nativeBinding.buildUserDictionary
 module.exports.buildUserDictionaryFor = nativeBinding.buildUserDictionaryFor
 module.exports.exportModel = nativeBinding.exportModel
+module.exports.FieldType = nativeBinding.FieldType
 module.exports.JsFieldType = nativeBinding.JsFieldType
 module.exports.loadDictionary = nativeBinding.loadDictionary
 module.exports.loadDictionaryFromBytes = nativeBinding.loadDictionaryFromBytes

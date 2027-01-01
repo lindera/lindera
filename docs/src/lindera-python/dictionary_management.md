@@ -287,6 +287,8 @@ metadata = Metadata(
 )
 ```
 
+`Metadata.create_default()` is the same as `Metadata()`.
+
 ### Loading from JSON
 
 ```python
@@ -299,13 +301,13 @@ metadata = Metadata.from_json_file("metadata.json")
 | --- | --- | --- | --- |
 | `name` | `str` | `"default"` | Dictionary name |
 | `encoding` | `str` | `"UTF-8"` | Character encoding |
-| `default_word_cost` | `int` | `-10000` | Default cost for unknown words |
+| `default_word_cost` | `int` | `-10000` | The cost of a simple entry of a user dictionary, which gives none |
 | `default_left_context_id` | `int` | `1288` | Default left context ID |
 | `default_right_context_id` | `int` | `1288` | Default right context ID |
 | `default_field_value` | `str` | `"*"` | Default value for missing fields |
 | `flexible_csv` | `bool` | `False` | Allow flexible CSV parsing |
 | `skip_invalid_cost_or_id` | `bool` | `False` | Skip entries with invalid cost or ID |
-| `dictionary_schema` | `Schema` | IPADIC schema | Schema for the main dictionary |
+| `dictionary_schema` | `Schema` | `Schema.create_default()` | Schema for the main dictionary |
 | `user_dictionary_schema` | `Schema` | Minimal schema | Schema for user dictionaries |
 
 All properties support both getting and setting:
@@ -362,6 +364,8 @@ from lindera import FieldDefinition, FieldType
 field = FieldDefinition(0, "surface", FieldType.Surface, "Surface form")
 ```
 
+Leaving `description` out needs a release after 7.5.0. With 7.5.0, pass `None` for a field without one.
+
 **Properties** (read-only):
 
 | Property | Type | Description |
@@ -410,6 +414,7 @@ schema = Schema.create_default()
 | Member | Returns | Description |
 | --- | --- | --- |
 | `fields` (property) | `list[str]` | All field names, in order |
+| `get_all_fields()` | `list[str]` | Same as `fields` |
 | `field_count()` | `int` | Total number of fields |
 | `get_field_index(name)` | `int` or `None` | Index of the field named `name` |
 | `get_field_name(index)` | `str` or `None` | Field name at `index` |

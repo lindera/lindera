@@ -6,7 +6,7 @@ This repository contains [mecab-ipadic](https://github.com/lindera-morphology/me
 
 ## Dictionary format
 
-Refer to the [manual](https://ja.osdn.net/projects/ipadic/docs/ipadic-2.7.0-manual-en.pdf/en/1/ipadic-2.7.0-manual-en.pdf.pdf) for details on the IPADIC dictionary format and part-of-speech tags.
+Refer to the [manual](https://sources.debian.org/data/main/i/ipadic/2.7.0%2Bmain-3/doc/ipadic-ja.pdf) (in Japanese) for details on the IPADIC dictionary format and part-of-speech tags.
 
 | Index | Name (Japanese) | Name (English) | Notes |
 | --- | --- | --- | --- |

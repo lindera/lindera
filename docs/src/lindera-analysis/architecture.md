@@ -17,6 +17,8 @@ lindera-analysis/src/
 │   ├── compound.rs                 # Shared compound-word merge helper (private)
 │   ├── japanese_base_form.rs
 │   ├── japanese_compound_word.rs
+│   ├── japanese_dependency.rs      # With the `dependency` feature
+│   ├── japanese_dependency_pair.rs
 │   ├── japanese_kana.rs
 │   ├── japanese_katakana_stem.rs
 │   ├── japanese_keep_tags.rs
@@ -38,7 +40,9 @@ lindera-analysis/src/
 │   ├── stop_words.rs
 │   ├── tags.rs                     # Shared keep/stop-tag filtering helpers (private)
 │   └── uppercase.rs
-└── tokenizer.rs                     # Tokenizer, TokenizerBuilder
+├── tokenizer.rs                    # Tokenizer, TokenizerBuilder
+├── worker.rs                       # AnalysisWorker, a tokenization session to reuse
+└── worker_pool.rs                  # AnalysisWorkerPool, a list of texts on several threads
 ```
 
 ## Key Components
@@ -112,13 +116,16 @@ How a batch runs:
 
 | Feature | Description | Default |
 | --- | --- | --- |
-| `embed-ipadic` | Embed the IPADIC dictionary in the binary (forwards to `lindera/embed-ipadic`) | No |
-| `embed-ipadic-neologd` | Embed the IPADIC-NEologd dictionary in the binary (forwards to `lindera/embed-ipadic-neologd`) | No |
-| `embed-unidic` | Embed the UniDic dictionary in the binary (forwards to `lindera/embed-unidic`) | No |
-| `embed-unidic-cwj` | Embed the UniDic CWJ dictionary in the binary (forwards to `lindera/embed-unidic-cwj`) | No |
-| `embed-unidic-csj` | Embed the UniDic CSJ dictionary in the binary (forwards to `lindera/embed-unidic-csj`) | No |
-| `embed-sudachidict` | Embed the SudachiDict dictionary in the binary (forwards to `lindera/embed-sudachidict`) | No |
-| `embed-jumandic` | Embed the JUMAN dictionary in the binary (forwards to `lindera/embed-jumandic`) | No |
-| `embed-ko-dic` | Embed the ko-dic dictionary in the binary (forwards to `lindera/embed-ko-dic`) | No |
-| `embed-cc-cedict` | Embed the CC-CEDICT dictionary in the binary (forwards to `lindera/embed-cc-cedict`) | No |
-| `embed-jieba` | Embed the Jieba dictionary in the binary (forwards to `lindera/embed-jieba`) | No |
+| `mmap` | Load dictionaries by memory mapping (forwards to `lindera-segmenter/mmap`) | Yes |
+| `dependency` | The token filter `japanese_dependency` | No |
+| `embed-ipadic` | Embed the IPADIC dictionary in the binary (forwards to `lindera-segmenter/embed-ipadic`) | No |
+| `embed-ipadic-neologd` | Embed the IPADIC-NEologd dictionary in the binary (forwards to `lindera-segmenter/embed-ipadic-neologd`) | No |
+| `embed-unidic` | Embed the UniDic dictionary in the binary (forwards to `lindera-segmenter/embed-unidic`) | No |
+| `embed-unidic-cwj` | Embed the UniDic CWJ dictionary in the binary (forwards to `lindera-segmenter/embed-unidic-cwj`) | No |
+| `embed-unidic-csj` | Embed the UniDic CSJ dictionary in the binary (forwards to `lindera-segmenter/embed-unidic-csj`) | No |
+| `embed-sudachidict` | Embed the SudachiDict dictionary in the binary (forwards to `lindera-segmenter/embed-sudachidict`) | No |
+| `embed-jumandic` | Embed the JUMAN dictionary in the binary (forwards to `lindera-segmenter/embed-jumandic`) | No |
+| `embed-ko-dic` | Embed the ko-dic dictionary in the binary (forwards to `lindera-segmenter/embed-ko-dic`) | No |
+| `embed-cc-cedict` | Embed the CC-CEDICT dictionary in the binary (forwards to `lindera-segmenter/embed-cc-cedict`) | No |
+| `embed-jieba` | Embed the Jieba dictionary in the binary (forwards to `lindera-segmenter/embed-jieba`) | No |
+| `embed-dependency-ipadic`, `embed-dependency-unidic`, `embed-dependency-unidic-cwj`, `embed-dependency-unidic-csj` | Embed the dependency model for that dictionary in the binary (turns `dependency` on) | No |

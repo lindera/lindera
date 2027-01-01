@@ -475,7 +475,7 @@ token = Token("東京", 0, 6, 0, details=["名詞", "固有名詞", "地域", "�
 | `byte_start` | `int` | 元テキストでの開始バイト位置 |
 | `byte_end` | `int` | 元テキストでの終了バイト位置 |
 | `position` | `int` | トークンの位置インデックス |
-| `position_length` | `int` | トークンが占める位置の数。ふつうは 1 で、トークンフィルターが複数のトークンから作ったトークンでは 2 以上になる |
+| `position_length` | `int` | トークンが占める位置の数。ふつうは 1 で、トークンフィルターが複数のトークンから作ったトークンと、部分と一緒に残したトークンでは 2 以上になる |
 | `word_id` | `int` | 辞書の単語 ID |
 | `is_unknown` | `bool` | 辞書に登録されていない単語の場合 `True` |
 | `details` | `list[str]` | 形態素の詳細情報（品詞、読みなど） |
@@ -648,24 +648,33 @@ print([token.surface for token in stop_tags.apply(tokens, dictionary)])
 
 ## エラーハンドリング
 
-Lindera Python の関数は、カスタムの例外型ではなく標準的な Python の例外を送出します：
+Lindera が送出するエラーは、すべて `LinderaError` で、標準的な Python の例外でもあります：
 
-- `IOError`（`OSError` のエイリアス） -- ファイルが存在しない、読み込めないなどの
-  I/O 関連の失敗
-- `TypeError` -- 関数が受け取らない型の引数
-- `ValueError` -- それ以外のすべてのケース（不正な設定、パースエラー、
-  トークナイズの失敗など）
+- `LinderaValueError`（`LinderaError` であり、`ValueError` でもある） -- ほとんどのエラー。
+  不正な設定、パースエラー、トークナイズの失敗のほか、辞書や学習用のファイルが
+  存在しない・読み込めないときもこの例外です。`TokenizerBuilder.build()` のエラーは、
+  ファイルを読み込めないときも含めて、すべてこの例外です
+- `LinderaIOError`（`LinderaError` であり、`IOError`〔`OSError` のエイリアス〕でもある） --
+  設定ファイル、`Metadata.from_json_file()` に渡したメタデータのファイル、
+  `TokenFilter("japanese_dependency", ...)` に渡したモデルファイルを読み込めないとき
 
 ```python
-from lindera import load_dictionary
+from lindera import LinderaError, load_dictionary
 
 try:
     dictionary = load_dictionary("/path/that/does/not/exist")
-except ValueError as e:
+except LinderaError as e:
     print(f"Failed to load dictionary: {e}")
 ```
 
-`lindera.LinderaError` クラスも登録されていますが、このクレート内のどの関数からも
-送出されることはありません -- 手動で構築・送出する場合にのみ使用できます。この
-ライブラリのエラーを処理する際は、`LinderaError` ではなく `IOError` /
-`ValueError`（または一般的な `Exception`）をキャッチしてください。
+エラーの文言は `str(e)` で、`e.message` でも取り出せます。
+
+Python が変換できない引数では、Python の例外が送出されます。これらは `LinderaError` ではありません：
+
+- `TypeError` -- 関数が受け取らない型の引数
+- `OverflowError` -- 引数の範囲に収まらない整数（負の `max_threads` など）
+
+> [!NOTE]
+> この 3 つの例外を使うには、7.5.0 より後のリリースが必要です。7.5.0 までは、エラーはふつうの
+> `ValueError` か `IOError` で、`lindera.LinderaError` は例外ではないクラスです。
+> `except ValueError` と `except IOError` は、どのリリースでも同じエラーを受け止めます。

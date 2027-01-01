@@ -309,11 +309,37 @@ $metadata = Lindera\Metadata::fromJsonFile('metadata.json');
 | --- | --- | --- | --- |
 | `name` | `string` | `"default"` | 辞書名 |
 | `encoding` | `string` | `"UTF-8"` | 文字エンコーディング |
-| `default_word_cost` | `int` | `-10000` | 未知語のデフォルトコスト |
+| `default_word_cost` | `int` | `-10000` | コストを持たない、ユーザー辞書の簡易形式のエントリのコスト |
+| `default_left_context_id` | `int` | `1288` | デフォルトの左文脈 ID |
+| `default_right_context_id` | `int` | `1288` | デフォルトの右文脈 ID |
+| `default_field_value` | `string` | `"*"` | 欠損フィールドのデフォルト値 |
+| `flexible_csv` | `bool` | `false` | 柔軟な CSV パースを許可 |
+| `skip_invalid_cost_or_id` | `bool` | `false` | 無効なコストまたは ID のエントリーをスキップ |
+| `dictionary_schema_fields` | `array<string>` | IPADIC のスキーマ | システム辞書のスキーマのフィールド名 |
+| `user_dictionary_schema_fields` | `array<string>` | 最小のスキーマ | ユーザー辞書のスキーマのフィールド名 |
+
+プロパティはすべて読み取り専用です：
+
+```php
+<?php
+
+$metadata = new Lindera\Metadata(name: 'custom_dict', encoding: 'EUC-JP');
+echo $metadata->name;      // "custom_dict"
+echo $metadata->encoding;  // "EUC-JP"
+```
 
 ### `toArray()`
 
-メタデータを連想配列（値はすべて文字列）で返します。ko-dic のようにメタデータが左側空白ペナルティのルールを持つ場合は、そのルールを JSON 文字列で保持する `space_penalty` エントリも含まれます。ルールがなければこのキーはありません：
+メタデータを連想配列（値はすべて文字列）で返します：
+
+```php
+<?php
+
+$metadata = new Lindera\Metadata(name: 'test');
+print_r($metadata->toArray());
+```
+
+ko-dic のようにメタデータが左側空白ペナルティのルールを持つ場合は、そのルールを JSON 文字列で保持する `space_penalty` エントリも含まれます。ルールがなければこのキーはありません：
 
 ```php
 <?php
@@ -345,7 +371,9 @@ $schema = new Lindera\Schema(['surface', 'pos']);
 | --- | --- | --- |
 | `fieldCount()` | `int` | フィールド数を返す |
 | `getFieldIndex($name)` | `int` | フィールドのインデックスを返す（見つからない場合は `-1`） |
+| `getFieldName($index)` | `string` または `null` | そのインデックスのフィールド名を返す（無ければ `null`。負のインデックスは `ValueError`） |
 | `getFieldByName($name)` | `FieldDefinition` または `null` | フィールド情報を返す |
+| `getAllFields()` | `array<string>` | すべてのフィールド名の配列を返す |
 | `getCustomFields()` | `array<string>` | カスタムフィールド名の配列を返す |
 | `validateRecord($record)` | `void` | レコードがスキーマに適合するか検証する |
 

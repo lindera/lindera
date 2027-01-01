@@ -63,7 +63,7 @@ The archive holds one directory, `lindera-ipadic` for IPADIC, so the dictionary 
 
 ### Build without dictionaries (default)
 
-Build a binary containing only the tokenizer and trainer without embedded dictionaries:
+Build a binary with the tokenizer, the trainer and the dependency analysis, without embedded dictionaries:
 
 ```shell
 % cargo build --release

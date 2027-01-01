@@ -5,8 +5,8 @@ Lindera を WebAssembly にコンパイルした、インタラクティブな�
 ## 事前準備
 
 - Rust ツールチェイン
-- [wasm-pack](https://rustwasm.github.io/wasm-pack/installer/) (`cargo install wasm-pack`)
-- Node.js (v18以上)
+- [wasm-pack](https://wasm-bindgen.github.io/wasm-pack/installer/) (`cargo install wasm-pack`)
+- Node.js (v22.18以上)
 
 以下のコマンドは、特に記載がない限りリポジトリのルート（`lindera/`）で実行してください。
 
@@ -44,7 +44,7 @@ npm start
 
 開発サーバーには以下が設定されています:
 
-- OPFS（Origin Private File System）アクセス用の CORS ヘッダー
+- OPFS（Origin Private File System）アクセス用の、クロスオリジン分離のヘッダー（COOP と COEP）
 - 辞書ダウンロード時の CORS 問題を回避するための GitHub Releases プロキシ
 
 ### プロダクションビルド

@@ -6,7 +6,7 @@
 
 lindera-ruby は、Lindera 形態素解析エンジンへの Ruby インターフェースを提供し、日本語・韓国語・中国語のテキスト解析に対応しています。
 
-- **多言語対応**: 日本語（IPADIC、IPADIC-NEologd、UniDic）、韓国語（ko-dic）、中国語（CC-CEDICT、Jieba）
+- **多言語対応**: 日本語（IPADIC、IPADIC-NEologd、UniDic、JUMAN、SudachiDict）、韓国語（ko-dic）、中国語（CC-CEDICT、Jieba）
 - **文字フィルタ**: マッピング、正規表現、Unicode 正規化、日本語踊り字処理によるテキスト前処理
 - **トークンフィルタ**: 小文字化、長さフィルタリング、ストップワード、日本語固有フィルタなどの後処理フィルタ
 - **柔軟な設定**: トークナイズモードやペナルティ設定のカスタマイズ
@@ -53,7 +53,7 @@ bundle exec rake compile
 require "lindera"
 
 # Load dictionary from a local path (download from GitHub Releases)
-dictionary = Lindera.load_dictionary("/path/to/ipadic")
+dictionary = Lindera.load_dictionary("/path/to/lindera-ipadic")
 
 # Create a tokenizer
 tokenizer = Lindera::Tokenizer.new(dictionary, Lindera::Mode.normal, nil)
@@ -89,7 +89,7 @@ require "lindera"
 
 builder = Lindera::TokenizerBuilder.new
 builder.set_mode(Lindera::Mode.normal)
-builder.set_dictionary("/path/to/ipadic")
+builder.set_dictionary("/path/to/lindera-ipadic")
 
 # Add filters
 builder.append_character_filter("unicode_normalize", { "kind" => "nfkc" })

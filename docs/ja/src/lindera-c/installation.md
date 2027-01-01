@@ -139,7 +139,7 @@ unzip lindera-ipadic-<version>.zip -d /path/to
 | `embed-cjk` | IPADIC、ko-dic、Jieba を埋め込む | 無効 |
 | `embed-dependency-ipadic`、`embed-dependency-unidic`、`embed-dependency-unidic-cwj`、`embed-dependency-unidic-csj` | その辞書用の、トークンフィルタ `japanese_dependency` のモデルを埋め込む | 無効 |
 
-プログラムは、ライブラリがどの feature を持つかを `lindera_has_feature` で調べられます：
+プログラムは、ライブラリがどの feature を持つかを `lindera_has_feature` で調べられます。`embed-cjk` はまとめて有効にするための名前なので、この関数には渡せません。`embed-cjk` が有効にする `embed-ipadic`、`embed-ko-dic`、`embed-jieba` を調べてください。`embed-cjk` でビルドした 7.5.0 以前のライブラリでは、この 3 つにも `false` を返します：
 
 ```c
 if (lindera_has_feature((const uint8_t *)"embed-ipadic", 12)) {

@@ -19,7 +19,7 @@ $builder->setDictionary('embedded://ipadic');
 $builder->appendCharacterFilter('unicode_normalize', ['kind' => 'nfkc']);
 $builder->appendCharacterFilter(
     'japanese_iteration_mark',
-    ['normalize_kanji' => 'true', 'normalize_kana' => 'true']
+    ['normalize_kanji' => true, 'normalize_kana' => true]
 );
 $builder->appendCharacterFilter('mapping', ['mapping' => ['リンデラ' => 'lindera']]);
 
