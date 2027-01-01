@@ -202,6 +202,7 @@ curl -LO https://github.com/lindera/lindera/releases/download/v&lt;version&gt;/l
 unzip lindera-ipadic-&lt;version&gt;.zip -d /path/to
 </code></pre>
 <p>The dictionary is then <code>/path/to/lindera-ipadic</code>, which is what a program passes to <code>setDictionary</code> or to <code>loadDictionary</code>.</p>
+<p>A program can also have the files of the directory in itself, as a single executable application, and load the dictionary from their contents. See <a href="./dictionary_management.html#dictionaries-in-memory">Dictionaries in Memory</a>.</p>
 <h2 id="development-build"><a class="header" href="#development-build">Development Build</a></h2>
 <p>Build lindera-nodejs in release mode. <code>npm install</code> also installs the NAPI-RS CLI (<code>@napi-rs/cli</code>) at the version <code>package.json</code> pins, which <code>npm run build</code> runs:</p>
 <pre><code class="language-bash">cd lindera-nodejs

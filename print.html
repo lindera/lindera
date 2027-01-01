@@ -958,14 +958,14 @@ let results = tokenizer.tokenize_nbest_with_lattice(text, &amp;mut lattice, 3, f
 <ul>
 <li><code>lindera dictionary build --user</code> when <code>--system-dict</code> names the system dictionary (<code>DictionaryBuilder::with_system_matrix</code> in the Rust API; see <a href="concepts/../lindera-cli/commands.html#context-id-check">Context ID check</a>)</li>
 <li>a <code>.csv</code> user dictionary that the configuration names (<code>Segmenter::from_config</code>, <code>TokenizerBuilder</code>), that <code>lindera tokenize --user-dict</code> names, or that the <code>TokenizerBuilder</code> of the Python, Node.js, Ruby, PHP, Go, .NET and Java bindings, or the <code>LinderaTokenizerBuilder</code> of C, is given by path</li>
-<li>the loaders that load a user dictionary for a loaded system dictionary: <code>load_user_dictionary_for</code> in the Rust API, Python and Ruby, <code>load_user_dictionary_from_bytes_for</code> in the Rust API and Python, <code>loadUserDictionaryFor</code> in Node.js, <code>Lindera\Dictionary::loadUserFor</code> in PHP, <code>loadUserDictionaryFromBytesFor</code> in WebAssembly, <code>lindera_user_dictionary_load_for</code> and <code>lindera_user_dictionary_load_from_bytes_for</code> in C, <code>LoadUserDictionaryFor</code> and <code>LoadUserDictionaryFromBytesFor</code> in Go, <code>UserDictionary.LoadFor</code> and <code>UserDictionary.LoadFromBytesFor</code> in .NET, and <code>UserDictionary.loadFor</code> and <code>UserDictionary.loadFromBytesFor</code> in Java</li>
+<li>the loaders that load a user dictionary for a loaded system dictionary: <code>load_user_dictionary_for</code> in the Rust API, Python and Ruby, <code>load_user_dictionary_from_bytes_for</code> in the Rust API and Python, <code>loadUserDictionaryFor</code> in Node.js, <code>Lindera\Dictionary::loadUserFor</code> in PHP, <code>loadUserDictionaryFromBytesFor</code> in Node.js and WebAssembly, <code>lindera_user_dictionary_load_for</code> and <code>lindera_user_dictionary_load_from_bytes_for</code> in C, <code>LoadUserDictionaryFor</code> and <code>LoadUserDictionaryFromBytesFor</code> in Go, <code>UserDictionary.LoadFor</code> and <code>UserDictionary.LoadFromBytesFor</code> in .NET, and <code>UserDictionary.loadFor</code> and <code>UserDictionary.loadFromBytesFor</code> in Java</li>
 <li>the builders that build a user dictionary for a loaded system dictionary: <code>build_user_dictionary_for</code> in Python and Ruby, <code>buildUserDictionaryFor</code> in Node.js, <code>Lindera\Dictionary::buildUserFor</code> in PHP, <code>lindera_user_dictionary_build_for</code> in C, <code>BuildUserDictionaryFor</code> in Go, <code>DictionaryBuilder.BuildUserDictionaryFor</code> in .NET, and <code>DictionaryBuilder.buildUserDictionaryFor</code> in Java</li>
 </ul>
 <p>For example, with a <code>userdic.csv</code> whose first row lies inside IPADIC's matrix and whose second row has the left context ID 60000:</p>
 <pre><code class="language-text">$ echo 東京スカイツリーへ行く | lindera tokenize -d embedded://ipadic -u userdic.csv
 Error: LinderaError { kind: Parse, source: failed to build tokenizer: LinderaError(kind=Content, source=user dictionary line 2 (surface: '東京スカイツリー'): left context id 60000 is out of range for the connection matrix (matrix.def size 1316 1316; left context ids must be below 1316)) }
 </code></pre>
-<p>Otherwise the user dictionary is built without the system dictionary: a <code>.bin</code> that <code>lindera dictionary build --user</code> wrote without <code>--system-dict</code> or that a builder of the bindings wrote with metadata only (<code>build_user_dictionary</code> in Python and Ruby, <code>buildUserDictionary</code> in Node.js, <code>Lindera\Dictionary::buildUser</code> in PHP, <code>lindera_user_dictionary_build</code> in C, <code>BuildUserDictionary</code> in Go, <code>DictionaryBuilder.BuildUserDictionary</code> in .NET, <code>DictionaryBuilder.buildUserDictionary</code> in Java), or a user dictionary loaded with metadata only (<code>load_user_dictionary</code> in the Rust API, Python and Ruby, <code>load_user_dictionary_from_bytes</code> in the Rust API and Python, <code>loadUserDictionary</code> in Node.js, <code>Lindera\Dictionary::loadUser</code> in PHP, <code>loadUserDictionaryFromBytes</code> in WebAssembly, <code>lindera_user_dictionary_load</code> and <code>lindera_user_dictionary_load_from_bytes</code> in C, <code>LoadUserDictionary</code> and <code>LoadUserDictionaryFromBytes</code> in Go, <code>UserDictionary.Load</code> and <code>UserDictionary.LoadFromBytes</code> in .NET, <code>UserDictionary.load</code> and <code>UserDictionary.loadFromBytes</code> in Java). Its IDs are checked when the two dictionaries are combined: <code>Segmenter::try_new</code>, the configuration path, <code>lindera tokenize --user-dict</code>, and the <code>Tokenizer</code> constructors and builders of the language bindings return an error for the first entry outside the matrix. The error names the entry by its word id, which counts the rows from 0 in the order of their surfaces, and by its detail fields. The <code>.bin</code> built from the <code>userdic.csv</code> above gives:</p>
+<p>Otherwise the user dictionary is built without the system dictionary: a <code>.bin</code> that <code>lindera dictionary build --user</code> wrote without <code>--system-dict</code> or that a builder of the bindings wrote with metadata only (<code>build_user_dictionary</code> in Python and Ruby, <code>buildUserDictionary</code> in Node.js, <code>Lindera\Dictionary::buildUser</code> in PHP, <code>lindera_user_dictionary_build</code> in C, <code>BuildUserDictionary</code> in Go, <code>DictionaryBuilder.BuildUserDictionary</code> in .NET, <code>DictionaryBuilder.buildUserDictionary</code> in Java), or a user dictionary loaded with metadata only (<code>load_user_dictionary</code> in the Rust API, Python and Ruby, <code>load_user_dictionary_from_bytes</code> in the Rust API and Python, <code>loadUserDictionary</code> in Node.js, <code>Lindera\Dictionary::loadUser</code> in PHP, <code>loadUserDictionaryFromBytes</code> in Node.js and WebAssembly, <code>lindera_user_dictionary_load</code> and <code>lindera_user_dictionary_load_from_bytes</code> in C, <code>LoadUserDictionary</code> and <code>LoadUserDictionaryFromBytes</code> in Go, <code>UserDictionary.Load</code> and <code>UserDictionary.LoadFromBytes</code> in .NET, <code>UserDictionary.load</code> and <code>UserDictionary.loadFromBytes</code> in Java). Its IDs are checked when the two dictionaries are combined: <code>Segmenter::try_new</code>, the configuration path, <code>lindera tokenize --user-dict</code>, and the <code>Tokenizer</code> constructors and builders of the language bindings return an error for the first entry outside the matrix. The error names the entry by its word id, which counts the rows from 0 in the order of their surfaces, and by its detail fields. The <code>.bin</code> built from the <code>userdic.csv</code> above gives:</p>
 <pre><code class="language-text">$ echo 東京スカイツリーへ行く | lindera tokenize -d embedded://ipadic -u user_dict/userdic.bin
 Error: LinderaError { kind: Parse, source: failed to build tokenizer: LinderaError(kind=Content, source=user dictionary entry 1 (名詞,固有名詞,一般,*,*,*,東京スカイツリー,トウキョウスカイツリー,トウキョウスカイツリー): left context id 60000 is out of range for the connection matrix (matrix.def size 1316 1316; left context ids must be below 1316)) }
 </code></pre>
@@ -13970,7 +13970,7 @@ tokenizer = (
 <li><a href="./lindera-nodejs/installation.html">Installation</a> -- Prerequisites, build instructions, and feature flags</li>
 <li><a href="./lindera-nodejs/quickstart.html">Quick Start</a> -- A minimal example to get started</li>
 <li><a href="./lindera-nodejs/tokenizer_api.html">Tokenizer API</a> -- <code>TokenizerBuilder</code>, <code>Tokenizer</code>, and <code>Token</code> class reference</li>
-<li><a href="./lindera-nodejs/dictionary_management.html">Dictionary Management</a> -- Loading, building, and managing dictionaries</li>
+<li><a href="./lindera-nodejs/dictionary_management.html">Dictionary Management</a> -- Loading (from a directory or from memory), building, and managing dictionaries</li>
 <li><a href="./lindera-nodejs/text_processing_pipeline.html">Text Processing Pipeline</a> -- Character filters and token filters</li>
 <li><a href="./lindera-nodejs/training.html">Training</a> -- Training custom CRF models and exporting dictionaries</li>
 </ul>
@@ -14010,6 +14010,7 @@ curl -LO https://github.com/lindera/lindera/releases/download/v&lt;version&gt;/l
 unzip lindera-ipadic-&lt;version&gt;.zip -d /path/to
 </code></pre>
 <p>The dictionary is then <code>/path/to/lindera-ipadic</code>, which is what a program passes to <code>setDictionary</code> or to <code>loadDictionary</code>.</p>
+<p>A program can also have the files of the directory in itself, as a single executable application, and load the dictionary from their contents. See <a href="lindera-nodejs/./dictionary_management.html#dictionaries-in-memory">Dictionaries in Memory</a>.</p>
 <h2 id="development-build-1"><a class="header" href="#development-build-1">Development Build</a></h2>
 <p>Build lindera-nodejs in release mode. <code>npm install</code> also installs the NAPI-RS CLI (<code>@napi-rs/cli</code>) at the version <code>package.json</code> pins, which <code>npm run build</code> runs:</p>
 <pre><code class="language-bash">cd lindera-nodejs
@@ -14679,6 +14680,114 @@ builder.setDictionary("/path/to/lindera-ipadic");
 builder.setUserDictionary("/path/to/user_dictionary.csv");
 const tokenizer = builder.build();
 </code></pre>
+<h2 id="dictionaries-in-memory-6"><a class="header" href="#dictionaries-in-memory-6">Dictionaries in Memory</a></h2>
+<p>The functions of this section need a release after 7.5.0.</p>
+<div class="table-wrapper"><table><thead><tr><th>Function</th><th>What it does</th></tr></thead><tbody>
+<tr><td><code>loadDictionaryFromBytes(files)</code></td><td>Loads a dictionary from the contents of its files</td></tr>
+<tr><td><code>loadUserDictionaryFromBytesFor(csv, dictionary)</code></td><td>Loads a user dictionary for a dictionary from the content of a CSV file</td></tr>
+<tr><td><code>loadUserDictionaryFromBytes(csv, metadata)</code></td><td>The same, with metadata only</td></tr>
+<tr><td><code>loadUserDictionaryBinFromBytes(bytes)</code></td><td>Loads a user dictionary from the content of a <code>.bin</code> file</td></tr>
+</tbody></table>
+</div>
+<p>A program can have the files of a dictionary but no directory with them: in the assets of a single executable application, in an archive, in an object storage, or in a database. <code>loadDictionaryFromBytes</code> takes the content of each file by its name in the directory of a built dictionary: <code>metadata.json</code>, <code>char_def.bin</code>, <code>matrix.mtx</code>, <code>dict.trie</code>, <code>dict.valsidx</code>, <code>dict.vals</code>, <code>dict.wordsidx</code>, <code>dict.words</code> and <code>unk.bin</code>. Other files, such as <code>NOTICE.txt</code>, are ignored, so all the files of the directory can be given.</p>
+<p><code>files</code> is an object with a property for each file. A <code>Map</code> is not taken; <code>Object.fromEntries(map)</code> makes the object. A content is a <code>Uint8Array</code>, such as a <code>Buffer</code>, or an <code>ArrayBuffer</code>, such as the one the <code>arrayBuffer()</code> of a <code>fetch</code> response gives.</p>
+<p>The program below is <code>lindera-nodejs/examples/embed/main.js</code>. It is the main script of a <a href="https://nodejs.org/api/single-executable-applications.html">single executable application</a>, which is one file with Node.js, the program and its assets. It loads the dictionary from the assets and tokenizes a text:</p>
+<pre><code class="language-javascript">// Tokenizes a text with a dictionary that is in the executable.
+//
+//     ./tokenize [&lt;text&gt;]
+//
+// This is the main script of a single executable application of Node.js. The
+// assets of the executable are the addon of Lindera and the files of a built
+// dictionary, which sea-config.json lists.
+
+const fs = require("node:fs");
+const os = require("node:os");
+const path = require("node:path");
+const sea = require("node:sea");
+
+// Loads the addon. The operating system takes one only from a file, so the
+// asset is written to a temporary file.
+function loadLindera() {
+  const directory = fs.mkdtempSync(path.join(os.tmpdir(), "lindera-"));
+  const addon = path.join(directory, "lindera.node");
+  fs.writeFileSync(addon, new Uint8Array(sea.getRawAsset("lindera.node")));
+  const lindera = { exports: {} };
+  process.dlopen(lindera, addon);
+  try {
+    fs.rmSync(directory, { recursive: true });
+  } catch {
+    // Windows keeps the file of an addon that is loaded.
+  }
+  return lindera.exports;
+}
+
+function main() {
+  const text = process.argv[2] ?? "関西国際空港限定トートバッグ";
+  const { Tokenizer, loadDictionaryFromBytes } = loadLindera();
+
+  // The dictionary needs no file: it is loaded from the contents of the
+  // assets, each by the name of its file.
+  const files = {};
+  for (const key of sea.getAssetKeys()) {
+    if (path.posix.dirname(key) === "lindera-ipadic") {
+      files[path.posix.basename(key)] = sea.getRawAsset(key);
+    }
+  }
+  const dictionary = loadDictionaryFromBytes(files);
+
+  // The dictionary is one like any other.
+  for (const token of new Tokenizer(dictionary).tokenize(text)) {
+    console.log(`${token.surface}\t${token.details.join(",")}`);
+  }
+  console.log("EOS");
+}
+
+main();
+</code></pre>
+<p><code>sea-config.json</code>, which is next to it, lists the assets: the addon of Lindera and the nine files of the dictionary. The addon is for Linux on x86_64. For another platform, change the path of <code>lindera.node</code> to the addon that <code>npm install</code> puts in <code>node_modules</code> there. Only the addon is written to a file when the program runs, since the operating system loads it from nothing else.</p>
+<p>Put the two files and the directory of a dictionary in a new directory, and make the executable there. It needs Node.js <code>^22.20.0 || &gt;= 24.8.0</code>, for <code>sea.getAssetKeys()</code>. On Linux, from the root of the repository:</p>
+<pre><code class="language-bash">mkdir -p /path/to/app
+cp lindera-nodejs/examples/embed/* /path/to/app/
+cp -r /path/to/lindera-ipadic /path/to/app/
+cd /path/to/app
+npm init -y
+npm install lindera postject
+node --experimental-sea-config sea-config.json
+cp "$(command -v node)" tokenize
+npx postject tokenize NODE_SEA_BLOB sea-prep.blob \
+  --sentinel-fuse NODE_SEA_FUSE_fce680ab2cc467b6e072b8b5df1996b2
+./tokenize
+</code></pre>
+<p>Expected output:</p>
+<pre><code class="language-text">関西国際空港	名詞,固有名詞,組織,*,*,*,関西国際空港,カンサイコクサイクウコウ,カンサイコクサイクーコー
+限定	名詞,サ変接続,*,*,*,*,限定,ゲンテイ,ゲンテイ
+トートバッグ	名詞,一般,*,*,*,*,*,*,*
+EOS
+</code></pre>
+<p>The executable needs no Node.js and no other file when it runs. From Node.js 25.5, <code>node --build-sea sea-config.json</code> does the three steps after <code>npm install</code> at once, without <code>postject</code>; change <code>output</code> in <code>sea-config.json</code> to <code>tokenize</code> for it. On macOS and Windows the steps differ, and macOS needs the executable to be signed again: see the documentation of Node.js.</p>
+<p>The library copies the contents, so the program can change them, or let go of them, as soon as the function returns.</p>
+<p>Where there is a directory, prefer <code>loadDictionary</code>. It maps the large files into memory, so that only the parts that are used are read. A dictionary loaded from bytes stays in memory as a whole: 47.5 MB for the IPADIC dictionary of v7.5.0. During the call the contents the program gives are in memory as well. Measured on Linux (x86_64) with Node.js 24 and that dictionary, the executable above takes about 172 MB at its peak, and the program of the <a href="lindera-nodejs/./quickstart.html">Quick Start</a>, which loads the dictionary from its directory, about 55 MB.</p>
+<p>A dictionary that the program has let go of is freed after the garbage collector has found it and the program has returned to the event loop. A loop that loads dictionaries and never awaits anything keeps them all.</p>
+<p>A user dictionary is one file, and has a function for each form of it:</p>
+<div class="table-wrapper"><table><thead><tr><th>Function</th><th>Loads</th><th>The context IDs of a row</th></tr></thead><tbody>
+<tr><td><code>loadUserDictionaryFromBytesFor</code></td><td>The content of a CSV file, built with the metadata of <code>dictionary</code></td><td>Checked against the connection matrix of the dictionary. The message of the error names the line and the surface</td></tr>
+<tr><td><code>loadUserDictionaryFromBytes</code></td><td>The content of a CSV file, built with <code>metadata</code></td><td>Not checked here, but when a tokenizer is made with the user dictionary</td></tr>
+<tr><td><code>loadUserDictionaryBinFromBytes</code></td><td>The content of a <code>.bin</code> file that <code>buildUserDictionaryFor</code> or <code>buildUserDictionary</code> wrote</td><td>Not checked here, but when a tokenizer is made with the user dictionary</td></tr>
+</tbody></table>
+</div>
+<pre><code class="language-javascript">const { loadDictionary, loadUserDictionaryFromBytesFor } = require("lindera");
+
+const dictionary = loadDictionary("/path/to/lindera-ipadic");
+const csv = Buffer.from("東京スカイツリー,カスタム名詞,トウキョウスカイツリー\n");
+const userDict = loadUserDictionaryFromBytesFor(csv, dictionary);
+</code></pre>
+<div class="table-wrapper"><table><thead><tr><th><code>code</code> of the error</th><th>When</th></tr></thead><tbody>
+<tr><td><code>GenericFailure</code></td><td>A file of the dictionary is missing, which the message names. The <a href="lindera-nodejs/../lindera-dictionary/architecture.html#dictionary-format-version">format version</a> of the dictionary is not the one the library reads. A content cannot be read, such as a CSV that is not one of a user dictionary</td></tr>
+<tr><td><code>InvalidArg</code></td><td>A content is neither a <code>Uint8Array</code> nor an <code>ArrayBuffer</code>. Or its buffer is detached, as it is after it was transferred to a worker. For the content of a file, the message has the name of the file. Or <code>files</code> has no properties, as a <code>Map</code> and a <code>Promise</code> have none, or is itself a typed array</td></tr>
+<tr><td><code>ObjectExpected</code></td><td><code>files</code> is not an object</td></tr>
+</tbody></table>
+</div>
+<p>The messages of <code>GenericFailure</code> start with <code>Failed to load dictionary from bytes:</code> or <code>Failed to load user dictionary from bytes:</code>.</p>
 <h2 id="building-dictionaries-1"><a class="header" href="#building-dictionaries-1">Building Dictionaries</a></h2>
 <h3 id="system-dictionary-2"><a class="header" href="#system-dictionary-2">System Dictionary</a></h3>
 <p>Build a system dictionary from source files:</p>

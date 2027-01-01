@@ -202,6 +202,7 @@ curl -LO https://github.com/lindera/lindera/releases/download/v&lt;version&gt;/l
 unzip lindera-ipadic-&lt;version&gt;.zip -d /path/to
 </code></pre>
 <p>辞書は <code>/path/to/lindera-ipadic</code> になります。プログラムは、このパスを <code>setDictionary</code> か <code>loadDictionary</code> に渡します。</p>
+<p>ディレクトリのファイルをプログラムの実行ファイルに入れておき、その中身から辞書を読み込むこともできます。<a href="./dictionary_management.html#%E3%83%A1%E3%83%A2%E3%83%AA%E4%B8%8A%E3%81%AE%E8%BE%9E%E6%9B%B8">メモリ上の辞書</a>を参照してください。</p>
 <h2 id="開発ビルド"><a class="header" href="#開発ビルド">開発ビルド</a></h2>
 <p>lindera-nodejs をリリースモードでビルドします。<code>npm install</code> は、<code>package.json</code> が版を固定している NAPI-RS CLI（<code>@napi-rs/cli</code>）もインストールし、<code>npm run build</code> はこの CLI を実行します：</p>
 <pre><code class="language-bash">cd lindera-nodejs
