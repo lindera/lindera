@@ -121,7 +121,6 @@ pub fn wrong_type(expected: &str, value: &JsValue) -> JsValue {
 /// # Returns
 ///
 /// Whether the value has that name as its `Symbol.toStringTag`.
-#[cfg(feature = "dependency")]
 pub fn is_builtin(value: &JsValue, name: &str) -> bool {
     // `Reflect.get` throws for a value that is not an object.
     js_sys::Reflect::get(value, &js_sys::Symbol::to_string_tag())

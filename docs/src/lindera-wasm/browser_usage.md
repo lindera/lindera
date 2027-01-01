@@ -6,6 +6,9 @@ In browser environments, you must initialize the WASM module before using any Li
 
 The recommended approach is to load dictionaries from OPFS rather than embedding them in the WASM binary:
 
+> [!NOTE]
+> `loadDictionaryFromBytes(files)` needs a release after 7.5.0. With 7.5.0, [give each file as an argument](./dictionary_management.md#an-argument-for-each-file).
+
 ```javascript
 import __wbg_init, { Mode, TokenizerBuilder, loadDictionaryFromBytes } from 'lindera-wasm';
 import { downloadDictionary, loadDictionaryFiles, hasDictionary } from 'lindera-wasm/opfs';
@@ -24,10 +27,7 @@ async function main() {
 
     // Load dictionary from OPFS
     const files = await loadDictionaryFiles("ipadic");
-    const dictionary = loadDictionaryFromBytes(
-        files.metadata, files.dictTrie, files.dictValsIdx, files.dictVals,
-        files.dictWordsIdx, files.dictWords, files.matrixMtx, files.charDef, files.unk,
-    );
+    const dictionary = loadDictionaryFromBytes(files);
 
     const builder = new TokenizerBuilder();
     builder.setDictionaryInstance(dictionary);
@@ -107,10 +107,7 @@ A minimal HTML page using lindera-wasm with OPFS dictionary loading:
 
             // Load dictionary from OPFS
             const files = await loadDictionaryFiles("ipadic");
-            const dictionary = loadDictionaryFromBytes(
-                files.metadata, files.dictTrie, files.dictValsIdx, files.dictVals,
-                files.dictWordsIdx, files.dictWords, files.matrixMtx, files.charDef, files.unk,
-            );
+            const dictionary = loadDictionaryFromBytes(files);
 
             const builder = new TokenizerBuilder();
             builder.setDictionaryInstance(dictionary);
@@ -170,10 +167,7 @@ await __wbg_init();
 
 // Load dictionary from OPFS (see OPFS Dictionary Storage for setup)
 const files = await loadDictionaryFiles("ipadic");
-const dictionary = loadDictionaryFromBytes(
-    files.metadata, files.dictTrie, files.dictValsIdx, files.dictVals,
-    files.dictWordsIdx, files.dictWords, files.matrixMtx, files.charDef, files.unk,
-);
+const dictionary = loadDictionaryFromBytes(files);
 
 const builder = new TokenizerBuilder();
 builder.setDictionaryInstance(dictionary);

@@ -4,6 +4,9 @@
 
 推奨される方法は、OPFS ヘルパーを使用して辞書を実行時にダウンロードすることです：
 
+> [!NOTE]
+> `loadDictionaryFromBytes(files)` の形を使うには、7.5.0 より後のリリースが必要です。7.5.0 では、[ファイルを 1 つずつ引数で渡して](./dictionary_management.md#ファイルを-1-つずつ引数で渡す)ください。
+
 ```javascript
 import __wbg_init, { Mode, TokenizerBuilder, loadDictionaryFromBytes } from 'lindera-wasm';
 import { downloadDictionary, loadDictionaryFiles, hasDictionary } from 'lindera-wasm/opfs';
@@ -21,11 +24,7 @@ async function main() {
 
     // OPFS から辞書を読み込み
     const files = await loadDictionaryFiles("ipadic");
-    const dictionary = loadDictionaryFromBytes(
-        files.metadata, files.dictTrie, files.dictValsIdx, files.dictVals,
-        files.dictWordsIdx, files.dictWords, files.matrixMtx, files.charDef,
-        files.unk,
-    );
+    const dictionary = loadDictionaryFromBytes(files);
 
     // トークナイザーを構築
     const builder = new TokenizerBuilder();
@@ -92,11 +91,7 @@ async function main() {
 
     // OPFS にキャッシュ済みの辞書を読み込み
     const files = await loadDictionaryFiles("ipadic");
-    const dictionary = loadDictionaryFromBytes(
-        files.metadata, files.dictTrie, files.dictValsIdx, files.dictVals,
-        files.dictWordsIdx, files.dictWords, files.matrixMtx, files.charDef,
-        files.unk,
-    );
+    const dictionary = loadDictionaryFromBytes(files);
 
     const builder = new TokenizerBuilder();
     builder.setDictionaryInstance(dictionary);

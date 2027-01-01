@@ -44,10 +44,7 @@ async function main() {
 
     // Load dictionary from OPFS
     const files = await loadDictionaryFiles("ipadic");
-    const dict = loadDictionaryFromBytes(
-        files.metadata, files.dictTrie, files.dictValsIdx, files.dictVals,
-        files.dictWordsIdx, files.dictWords, files.matrixMtx, files.charDef, files.unk
-    );
+    const dict = loadDictionaryFromBytes(files);
 
     const builder = new TokenizerBuilder();
     builder.setDictionaryInstance(dict);
@@ -62,6 +59,8 @@ async function main() {
 
 main();
 ```
+
+`loadDictionaryFromBytes(files)` の形を使うには、7.5.0 より後のリリースが必要です。7.5.0 では、[ファイルを 1 つずつ引数で渡して](https://lindera.github.io/lindera/ja/lindera-wasm/dictionary_management.html#ファイルを-1-つずつ引数で渡す)ください。
 
 ### バンドラでの使用（Vite、Webpack など）
 

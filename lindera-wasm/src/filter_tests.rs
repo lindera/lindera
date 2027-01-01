@@ -14,7 +14,7 @@ use crate::dictionary::{
     JsDictionary, JsUserDictionary, load_dictionary, load_user_dictionary_from_bytes_for,
 };
 use crate::mode::JsMode;
-use crate::test_utils::{call_method, construct_like, eval, from_json, strings, to_json};
+use crate::test_utils::{bytes, call_method, construct_like, eval, from_json, strings, to_json};
 use crate::{CharacterFilter, TokenFilter, TokenizerBuilder};
 
 const IPADIC: &str = "embedded://ipadic";
@@ -37,7 +37,7 @@ fn ipadic() -> JsValue {
 /// The `UserDictionary` of the cases.
 fn user_dictionary() -> JsUserDictionary {
     DICTIONARY
-        .with(|dictionary| load_user_dictionary_from_bytes_for(USER_DICTIONARY, dictionary))
+        .with(|dictionary| load_user_dictionary_from_bytes_for(&bytes(USER_DICTIONARY), dictionary))
         .unwrap()
 }
 

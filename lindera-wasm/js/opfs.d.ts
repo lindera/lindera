@@ -4,27 +4,50 @@
  * @module opfs
  */
 
-/** Dictionary binary file data loaded from OPFS. */
-export interface DictionaryFiles {
-  /** Contents of metadata.json */
+/**
+ * The files of a dictionary loaded from OPFS, the content of each by its name.
+ *
+ * A type and not an interface, which TypeScript would not take for the
+ * `Record` that `loadDictionaryFromBytes()` takes.
+ */
+export type DictionaryFiles = {
+  /** The metadata. */
+  "metadata.json": Uint8Array;
+  /** The char-wise double-array trie. */
+  "dict.trie": Uint8Array;
+  /** The index of the values of the words. */
+  "dict.valsidx": Uint8Array;
+  /** The values of the words. */
+  "dict.vals": Uint8Array;
+  /** The index of the details of the words. */
+  "dict.wordsidx": Uint8Array;
+  /** The details of the words. */
+  "dict.words": Uint8Array;
+  /** The connection cost matrix. */
+  "matrix.mtx": Uint8Array;
+  /** The character definitions. */
+  "char_def.bin": Uint8Array;
+  /** The dictionary of unknown words. */
+  "unk.bin": Uint8Array;
+  /** @deprecated Will be removed in v8.0.0. Use `["metadata.json"]`. */
   metadata: Uint8Array;
-  /** Contents of dict.trie (char-wise double-array trie) */
+  /** @deprecated Will be removed in v8.0.0. Use `["dict.trie"]`. */
   dictTrie: Uint8Array;
-  /** Contents of dict.valsidx (values index) */
+  /** @deprecated Will be removed in v8.0.0. Use `["dict.valsidx"]`. */
   dictValsIdx: Uint8Array;
-  /** Contents of dict.vals (word value data) */
+  /** @deprecated Will be removed in v8.0.0. Use `["dict.vals"]`. */
   dictVals: Uint8Array;
-  /** Contents of dict.wordsidx (word details index) */
+  /** @deprecated Will be removed in v8.0.0. Use `["dict.wordsidx"]`. */
   dictWordsIdx: Uint8Array;
-  /** Contents of dict.words (word details) */
+  /** @deprecated Will be removed in v8.0.0. Use `["dict.words"]`. */
   dictWords: Uint8Array;
-  /** Contents of matrix.mtx (connection cost matrix) */
+  /** @deprecated Will be removed in v8.0.0. Use `["matrix.mtx"]`. */
   matrixMtx: Uint8Array;
-  /** Contents of char_def.bin (character definitions) */
+  /** @deprecated Will be removed in v8.0.0. Use `["char_def.bin"]`. */
   charDef: Uint8Array;
-  /** Contents of unk.bin (unknown word dictionary) */
+  /** @deprecated Will be removed in v8.0.0. Use `["unk.bin"]`. */
   unk: Uint8Array;
-}
+};
 
 /** Progress information passed to the onProgress callback. */
 export interface DownloadProgress {
@@ -58,10 +81,11 @@ export function downloadDictionary(
 ): Promise<void>;
 
 /**
- * Loads dictionary files from OPFS as an object of Uint8Arrays.
+ * Loads dictionary files from OPFS as an object of Uint8Arrays, which
+ * `loadDictionaryFromBytes()` takes as it is.
  *
  * @param name - The dictionary name (e.g., "ipadic").
- * @returns Object containing the dictionary file data.
+ * @returns Object with the content of each file by its name.
  */
 export function loadDictionaryFiles(name: string): Promise<DictionaryFiles>;
 

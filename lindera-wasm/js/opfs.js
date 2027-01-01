@@ -171,7 +171,7 @@ async function extractZip(zipBuffer) {
 /**
  * Downloads a dictionary archive, extracts it, and stores the files in OPFS.
  *
- * The archive should be a zip file containing the 8 dictionary files
+ * The archive should be a zip file containing the 9 dictionary files
  * (metadata.json, dict.trie, dict.valsidx, dict.vals, dict.wordsidx, dict.words,
  * matrix.mtx, char_def.bin, unk.bin), optionally nested in a subdirectory.
  *
@@ -260,8 +260,10 @@ export async function downloadDictionary(url, name, options = {}) {
 /**
  * Loads dictionary files from OPFS as an object of Uint8Arrays.
  *
- * The returned object has properties matching the file names expected
- * by `loadDictionaryFromBytes()`.
+ * The returned object has the content of each file by its name, which is what
+ * `loadDictionaryFromBytes()` takes. It has the same arrays under the keys
+ * that it had up to v7.5.0 too, such as `dictTrie`. Those are deprecated and
+ * will be removed in v8.0.0.
  *
  * @param {string} name - The dictionary name (e.g., "ipadic").
  * @returns {Promise<DictionaryFiles>} Object containing the dictionary file data.
@@ -290,16 +292,22 @@ export async function loadDictionaryFiles(name) {
     return new Uint8Array(buffer);
   }
 
+  const files = {};
+  for (const fileName of DICTIONARY_FILES) {
+    files[fileName] = await readFile(fileName);
+  }
   return {
-    metadata: await readFile("metadata.json"),
-    dictTrie: await readFile("dict.trie"),
-    dictValsIdx: await readFile("dict.valsidx"),
-    dictVals: await readFile("dict.vals"),
-    dictWordsIdx: await readFile("dict.wordsidx"),
-    dictWords: await readFile("dict.words"),
-    matrixMtx: await readFile("matrix.mtx"),
-    charDef: await readFile("char_def.bin"),
-    unk: await readFile("unk.bin"),
+    ...files,
+    // The keys up to v7.5.0, which go in v8.0.0 (#1492).
+    metadata: files["metadata.json"],
+    dictTrie: files["dict.trie"],
+    dictValsIdx: files["dict.valsidx"],
+    dictVals: files["dict.vals"],
+    dictWordsIdx: files["dict.wordsidx"],
+    dictWords: files["dict.words"],
+    matrixMtx: files["matrix.mtx"],
+    charDef: files["char_def.bin"],
+    unk: files["unk.bin"],
   };
 }
 

@@ -43,10 +43,7 @@ async function main() {
 
     // Load dictionary from OPFS
     const files = await loadDictionaryFiles("ipadic");
-    const dict = loadDictionaryFromBytes(
-        files.metadata, files.dictTrie, files.dictValsIdx, files.dictVals,
-        files.dictWordsIdx, files.dictWords, files.matrixMtx, files.charDef, files.unk
-    );
+    const dict = loadDictionaryFromBytes(files);
 
     const builder = new TokenizerBuilder();
     builder.setDictionaryInstance(dict);
@@ -61,6 +58,8 @@ async function main() {
 
 main();
 ```
+
+`loadDictionaryFromBytes(files)` needs a release after 7.5.0. With 7.5.0, [give each file as an argument](https://lindera.github.io/lindera/lindera-wasm/dictionary_management.html#an-argument-for-each-file).
 
 ### Bundler Usage (Webpack, Rollup, etc.)
 

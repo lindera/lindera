@@ -1717,6 +1717,7 @@ mod tests {
     fn test_user_dictionary_instance_applies_with_either_dictionary_setter() {
         use crate::TokenizerBuilder;
         use crate::dictionary::{load_dictionary, load_user_dictionary_from_bytes};
+        use crate::test_utils::bytes;
 
         let dictionary = load_dictionary("embedded://ipadic").unwrap();
         let csv = include_bytes!("../../resources/user_dict/ipadic_simple_userdic.csv");
@@ -1741,7 +1742,7 @@ mod tests {
             );
 
             builder.set_user_dictionary_instance(
-                &load_user_dictionary_from_bytes(csv, &dictionary.metadata()).unwrap(),
+                &load_user_dictionary_from_bytes(&bytes(csv), &dictionary.metadata()).unwrap(),
             );
             let with_user_dictionary = surfaces(&builder);
             if with_user_dictionary != ["東京スカイツリー"] {
@@ -2336,10 +2337,13 @@ mod tests {
         use std::rc::Rc;
 
         use crate::TokenizerBuilder;
-        use crate::dictionary::load_user_dictionary_bin_from_bytes;
+        use crate::dictionary::JsUserDictionary;
 
+        // This test runs on the host too, where there are no bytes of JavaScript.
         let bin = include_bytes!("../../resources/user_dict/ipadic_simple_userdic.bin");
-        let user_dictionary = load_user_dictionary_bin_from_bytes(bin).unwrap();
+        let user_dictionary = JsUserDictionary::new(
+            lindera::dictionary::load_user_dictionary_bin_from_bytes(bin).unwrap(),
+        );
         let builder = TokenizerBuilder::new().unwrap();
         builder.set_user_dictionary_instance(&user_dictionary);
         let state = builder.state.borrow();
@@ -2413,12 +2417,12 @@ mod tests {
         use wasm_bindgen::JsValue;
 
         use crate::dictionary::{load_dictionary, load_user_dictionary_from_bytes_for};
-        use crate::test_utils::construct_like;
+        use crate::test_utils::{bytes, construct_like};
 
         let any_tokenizer = any_tokenizer();
         let user_dictionary = JsValue::from(
             load_user_dictionary_from_bytes_for(
-                SKYTREE_CSV.as_bytes(),
+                &bytes(SKYTREE_CSV.as_bytes()),
                 &load_dictionary("embedded://ipadic").unwrap(),
             )
             .unwrap(),
@@ -2480,13 +2484,13 @@ mod tests {
 
         use crate::TokenizerBuilder;
         use crate::dictionary::{load_dictionary, load_user_dictionary_from_bytes_for};
-        use crate::test_utils::call_method;
+        use crate::test_utils::{bytes, call_method};
 
         let mut failures = Vec::new();
         for method in ["setUserDictionaryInstance", "set_user_dictionary_instance"] {
             let user_dictionary = JsValue::from(
                 load_user_dictionary_from_bytes_for(
-                    SKYTREE_CSV.as_bytes(),
+                    &bytes(SKYTREE_CSV.as_bytes()),
                     &load_dictionary("embedded://ipadic").unwrap(),
                 )
                 .unwrap(),

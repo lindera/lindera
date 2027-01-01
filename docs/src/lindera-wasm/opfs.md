@@ -70,7 +70,7 @@ The `onProgress` callback receives an object with the following shape:
 
 Loads dictionary files from OPFS as an object of `Uint8Array` values.
 
-The returned object can be passed directly to `loadDictionaryFromBytes()`.
+The returned object can be passed directly to `loadDictionaryFromBytes()` in a release after 7.5.0. With 7.5.0, [give each file as an argument](./dictionary_management.md#an-argument-for-each-file).
 
 - **Parameters**: `name` (string) -- The dictionary name (e.g., `"ipadic"`)
 - **Returns**: `Promise<DictionaryFiles>`
@@ -81,17 +81,28 @@ const files = await loadDictionaryFiles("ipadic");
 
 #### DictionaryFiles
 
-| Property | Type | Source File |
+An object with the content of each file, a `Uint8Array`, by the name of the file:
+
+| Property | Property up to 7.5.0 | Content |
 | --- | --- | --- |
-| `metadata` | `Uint8Array` | `metadata.json` |
-| `dictTrie` | `Uint8Array` | `dict.trie` (char-wise double-array trie) |
-| `dictValsIdx` | `Uint8Array` | `dict.valsidx` (word values index) |
-| `dictVals` | `Uint8Array` | `dict.vals` (word value data) |
-| `dictWordsIdx` | `Uint8Array` | `dict.wordsidx` (word details index) |
-| `dictWords` | `Uint8Array` | `dict.words` (word details) |
-| `matrixMtx` | `Uint8Array` | `matrix.mtx` (connection cost matrix) |
-| `charDef` | `Uint8Array` | `char_def.bin` (character definitions) |
-| `unk` | `Uint8Array` | `unk.bin` (unknown word dictionary) |
+| `"metadata.json"` | `metadata` | Dictionary metadata |
+| `"dict.trie"` | `dictTrie` | Char-wise double-array trie |
+| `"dict.valsidx"` | `dictValsIdx` | Word values index |
+| `"dict.vals"` | `dictVals` | Word value data |
+| `"dict.wordsidx"` | `dictWordsIdx` | Word details index |
+| `"dict.words"` | `dictWords` | Word details |
+| `"matrix.mtx"` | `matrixMtx` | Connection cost matrix |
+| `"char_def.bin"` | `charDef` | Character definitions |
+| `"unk.bin"` | `unk` | Unknown word dictionary |
+
+The names of the files are the properties in a release after 7.5.0. Such a release has the properties up to 7.5.0 too, which are the same arrays. They are deprecated and will be removed in v8.0.0.
+
+As each array is there twice, a program that transfers the files to a worker has to list each buffer once:
+
+```javascript
+const buffers = new Set(Object.values(files).map((content) => content.buffer));
+worker.postMessage(files, [...buffers]);
+```
 
 ### `removeDictionary(name)`
 
@@ -155,10 +166,7 @@ async function main() {
 
     // Load dictionary from OPFS
     const files = await loadDictionaryFiles(DICT_NAME);
-    const dictionary = loadDictionaryFromBytes(
-        files.metadata, files.dictTrie, files.dictValsIdx, files.dictVals,
-        files.dictWordsIdx, files.dictWords, files.matrixMtx, files.charDef, files.unk,
-    );
+    const dictionary = loadDictionaryFromBytes(files);
 
     // Build tokenizer
     const builder = new TokenizerBuilder();
