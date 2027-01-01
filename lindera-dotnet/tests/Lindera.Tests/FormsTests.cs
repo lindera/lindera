@@ -145,10 +145,13 @@ public class FormsTests
         // batches run on the first handle, and make no copy.
         using Tokenizer tokenizer = TestSupport.IpadicTokenizer();
         int threads = Math.Max(4, Environment.ProcessorCount);
-        Parallel.For(0, threads * 2, new ParallelOptions { MaxDegreeOfParallelism = threads }, _ =>
+        TestSupport.OnThreads(threads, _ =>
         {
-            IReadOnlyList<IReadOnlyList<Token>> batch = tokenizer.TokenizeBatch(Texts, new BatchOptions { MaxThreads = 2 });
-            Assert.Equal(TokenCounts, batch.Select(b => b.Count));
+            for (int i = 0; i < 2; i++)
+            {
+                IReadOnlyList<IReadOnlyList<Token>> batch = tokenizer.TokenizeBatch(Texts, new BatchOptions { MaxThreads = 2 });
+                Assert.Equal(TokenCounts, batch.Select(b => b.Count));
+            }
         });
         Assert.Equal(1, tokenizer.CopyCount);
     }
