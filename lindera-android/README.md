@@ -12,7 +12,7 @@ dependencies {
 }
 ```
 
-It has the native library for `arm64-v8a`, `armeabi-v7a`, `x86_64` and `x86`, and no dictionary: the app puts one in its files, from its assets or from a [release](https://github.com/lindera/lindera/releases), as [Dictionaries in an App](https://lindera.github.io/lindera/lindera-android/dictionaries.html) shows.
+It has the native library for `arm64-v8a`, `armeabi-v7a`, `x86_64` and `x86`, and no dictionary: the app has one in its assets, or downloads one from a [release](https://github.com/lindera/lindera/releases), as [Dictionaries in an App](https://lindera.github.io/lindera/lindera-android/dictionaries.html) shows.
 
 ## Usage
 

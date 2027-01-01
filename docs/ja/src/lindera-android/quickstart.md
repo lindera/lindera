@@ -4,7 +4,7 @@ Android アプリでテキストをトークナイズする方法を示します
 
 ## Kotlin
 
-assets はファイルではないので、まず辞書をアプリのファイルに写します。[アプリで使う辞書](./dictionaries.md#assets-から)の関数 `dictionaryOfAssets` を使います。次に、そのパスで辞書を読み込みます。
+assets はファイルではないので、まず辞書をアプリのファイルに写します。[アプリで使う辞書](./dictionaries.md#assets-から)の関数 `dictionaryOfAssets` を使います。[写さずに読み込む](./dictionaries.md#写さずに読み込む)こともできますが、使うメモリが増えます。写したら、そのパスで辞書を読み込みます。
 
 ```kotlin
 val directory = dictionaryOfAssets(context, "lindera-ipadic")
@@ -75,7 +75,7 @@ normalize.close()
 
 ## アプリでの使い方
 
-辞書を写すのにも、長いテキストをトークナイズするのにも時間がかかるので、メインスレッドの外で行ってください。トークナイザーは 1 回だけ作り、使う間は保持します。`close()` で解放します。
+辞書を写したり assets から直接読み込んだりするのにも、長いテキストをトークナイズするのにも時間がかかるので、メインスレッドの外で行ってください。トークナイザーは 1 回だけ作り、使う間は保持します。`close()` で解放します。
 
 [設定の書き間違い](../lindera-analysis/configuration.md#設定の書き間違い)などの Lindera の警告は、ログにタグ `lindera` で出ます。`adb logcat -s lindera` で見られます。
 

@@ -4,7 +4,7 @@ This guide shows how to tokenize text in an Android app, with the library [insta
 
 ## In Kotlin
 
-An asset is not a file, so the app first copies the dictionary to its files, with the function `dictionaryOfAssets` of [Dictionaries in an App](./dictionaries.md#from-the-assets). It then loads the dictionary by its path:
+An asset is not a file, so the app first copies the dictionary to its files, with the function `dictionaryOfAssets` of [Dictionaries in an App](./dictionaries.md#from-the-assets). (It can also load the dictionary [without a copy](./dictionaries.md#without-a-copy), which takes more memory.) It then loads the dictionary by its path:
 
 ```kotlin
 val directory = dictionaryOfAssets(context, "lindera-ipadic")
@@ -75,7 +75,7 @@ With this tokenizer, the surfaces of `㍿の本` are `株式会社` and `本`. T
 
 ## In an app
 
-Copying a dictionary takes a while, and tokenizing a long text too: do both off the main thread. Make a tokenizer once, and keep it as long as the app needs it; `close()` frees it.
+Copying a dictionary or loading it from the assets takes a while, and tokenizing a long text too: do them off the main thread. Make a tokenizer once, and keep it as long as the app needs it; `close()` frees it.
 
 The warnings of Lindera, for example about a [mistake in a configuration](../lindera-analysis/configuration.md#mistakes-in-a-configuration), are in the log with the tag `lindera`: `adb logcat -s lindera` shows them.
 
