@@ -191,6 +191,8 @@ if (lindera_user_dictionary_build_for(csv, csv_len, bin, bin_len, dictionary, &e
 
 ## メモリ上の辞書
 
+この節の関数を使うには、7.5.0 より後のリリースが必要です。
+
 ```c
 typedef struct LinderaFile {
     LinderaStr name;

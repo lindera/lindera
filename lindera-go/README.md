@@ -46,7 +46,7 @@ go build
 Pre-built dictionaries are available from [GitHub Releases](https://github.com/lindera/lindera/releases).
 Download a dictionary archive (e.g. `lindera-ipadic-*.zip`) and extract it: the archive holds one directory (`lindera-ipadic`), which is the path a program passes.
 
-A program can also embed the files of the directory with `go:embed`, and load the dictionary from them with `LoadDictionaryFromBytes`, as [`examples/embed/main.go`](examples/embed/main.go) does. See [Dictionaries in memory](https://lindera.github.io/lindera/lindera-go/dictionary_management.html#dictionaries-in-memory).
+A program can also embed the files of the directory with `go:embed`, and load the dictionary from them with `LoadDictionaryFromBytes` (in a release after 7.5.0), as [`examples/embed/main.go`](examples/embed/main.go) does. See [Dictionaries in memory](https://lindera.github.io/lindera/lindera-go/dictionary_management.html#dictionaries-in-memory).
 
 ## Usage
 

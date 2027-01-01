@@ -67,6 +67,8 @@ try (UserDictionary user = UserDictionary.loadFor(bin.toString(), dictionary)) {
 
 ## Dictionaries in memory
 
+The methods of this section need a release after 7.5.0.
+
 | Member | What it does |
 | --- | --- |
 | `Dictionary.loadFromBytes(Map<String, byte[]> files)` | Loads a dictionary from the contents of its files |

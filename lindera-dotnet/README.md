@@ -36,7 +36,7 @@ The package has the native library for each platform; .NET finds the one of the 
 Pre-built dictionaries are available from [GitHub Releases](https://github.com/lindera/lindera/releases).
 Download a dictionary archive (e.g. `lindera-ipadic-*.zip`) and extract it: the archive holds one directory (`lindera-ipadic`), which is the path a program passes.
 
-A program can also embed the files of the directory as resources, and load the dictionary from them with `Dictionary.LoadFromBytes`, as [`examples/Embed`](https://github.com/lindera/lindera/tree/main/lindera-dotnet/examples/Embed) does. See [Dictionaries in memory](https://lindera.github.io/lindera/lindera-dotnet/dictionary_management.html#dictionaries-in-memory).
+A program can also embed the files of the directory as resources, and load the dictionary from them with `Dictionary.LoadFromBytes` (in a release after 7.5.0), as [`examples/Embed`](https://github.com/lindera/lindera/tree/main/lindera-dotnet/examples/Embed) does. See [Dictionaries in memory](https://lindera.github.io/lindera/lindera-dotnet/dictionary_management.html#dictionaries-in-memory).
 
 ## Usage
 
