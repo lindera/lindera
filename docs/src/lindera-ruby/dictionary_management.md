@@ -222,7 +222,7 @@ The CSV is in UTF-8. Convert a String in another encoding first, with `csv.encod
 
 | Exception | When |
 | --- | --- |
-| `RuntimeError` | A file of the dictionary is missing, which the message names. The [format version](../lindera-dictionary/architecture.md#dictionary-format-version) of the dictionary is not the one the library reads. A content cannot be read, such as a CSV that is not one of a user dictionary |
+| `RuntimeError` | A file of the dictionary is missing or cut, which the message names. The [format version](../lindera-dictionary/architecture.md#dictionary-format-version) of the dictionary is not the one the library reads. A content cannot be read, such as a CSV that is not one of a user dictionary |
 | `TypeError` | `files` is not a Hash, or the name of a file or a content is not a String. For the content of a file, the message has the name of the file |
 
 The messages of the library start with `Failed to load dictionary from bytes:` or `Failed to load user dictionary from bytes:`.

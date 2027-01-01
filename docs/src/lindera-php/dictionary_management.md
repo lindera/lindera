@@ -172,7 +172,7 @@ The CSV is in UTF-8. Convert one in another encoding first, such as with `mb_con
 
 | Exception | When |
 | --- | --- |
-| `ValueError` | A file of the dictionary is missing, which the message names. The [format version](../lindera-dictionary/architecture.md#dictionary-format-version) of the dictionary is not the one the library reads. A content cannot be read, such as a CSV that is not one of a user dictionary |
+| `ValueError` | A file of the dictionary is missing or cut, which the message names. The [format version](../lindera-dictionary/architecture.md#dictionary-format-version) of the dictionary is not the one the library reads. A content cannot be read, such as a CSV that is not one of a user dictionary |
 | `TypeError` | `$files` is not an array, or a content is not a string. For the content of a file, the message has the name of the file. `file_get_contents` returns `false` for a file that it cannot read |
 
 The messages of the library start with `Failed to load dictionary from bytes:` or `Failed to load user dictionary from bytes:`.

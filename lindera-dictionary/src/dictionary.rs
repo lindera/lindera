@@ -370,9 +370,9 @@ impl Dictionary {
     ///
     /// # Returns
     ///
-    /// The dictionary, or an error if a file is missing, which the error
-    /// names, if the dictionary has another format version than this build
-    /// reads, or if a content is malformed.
+    /// The dictionary, or an error if a file is missing or cut, which the
+    /// error names, if the dictionary has another format version than this
+    /// build reads, or if a content is malformed.
     ///
     /// # Example
     ///
@@ -615,6 +615,7 @@ mod tests {
     use crate::dictionary::prefix_dictionary::UserPrefixDictionary;
     use crate::error::LinderaErrorKind;
     use crate::util::Data;
+    use crate::viterbi::WordEntry;
 
     /// Packs `entries` the way `builder::user_dictionary` writes them: each
     /// entry a 4-byte LE length followed by its NUL-joined fields, and the
@@ -871,6 +872,15 @@ mod tests {
     /// Builds a small dictionary, and returns the name and the content of
     /// every file in its directory.
     fn built_files() -> Vec<(String, Vec<u8>)> {
+        build(
+            Metadata::default(),
+            "東京,0,0,0,名詞,固有名詞,地域,一般,*,*,東京,トウキョウ,トウキョウ\n",
+        )
+    }
+
+    /// Builds a dictionary from a `lex.csv`, and returns the name and the
+    /// content of every file in its directory.
+    fn build(metadata: Metadata, lexicon: &str) -> Vec<(String, Vec<u8>)> {
         let source = tempfile::tempdir().unwrap();
         for (name, content) in [
             (
@@ -882,16 +892,13 @@ mod tests {
                 "DEFAULT,0,0,10000,補助記号,一般,*,*,*,*,*,*,*\n\
                  KANJI,0,0,10000,名詞,一般,*,*,*,*,*,*,*\n",
             ),
-            (
-                "lex.csv",
-                "東京,0,0,0,名詞,固有名詞,地域,一般,*,*,東京,トウキョウ,トウキョウ\n",
-            ),
+            ("lex.csv", lexicon),
             ("matrix.def", "1 1\n0 0 0\n"),
         ] {
             std::fs::write(source.path().join(name), content).unwrap();
         }
         let output = tempfile::tempdir().unwrap();
-        DictionaryBuilder::new(Metadata::default())
+        DictionaryBuilder::new(metadata)
             .build_dictionary(source.path(), output.path())
             .unwrap();
         std::fs::read_dir(output.path())
@@ -969,24 +976,114 @@ mod tests {
         assert!(wrong.is_empty(), "{wrong:?}");
     }
 
-    /// The files that are decoded while loading, whose decoders do not say
-    /// which file is damaged. An interrupted copy leaves an empty file or the
-    /// start of one.
-    #[test]
-    fn load_from_bytes_names_a_damaged_file() {
+    /// The files of a dictionary with several entries, two of them with the
+    /// same surface.
+    fn files_with_several_words() -> Vec<(String, Vec<u8>)> {
+        build(
+            Metadata::default(),
+            "東京,0,0,0,名詞,固有名詞,地域,一般,*,*,東京,トウキョウ,トウキョウ\n\
+             東,0,0,0,名詞,一般,*,*,*,*,東,ヒガシ,ヒガシ\n\
+             東,0,0,0,名詞,固有名詞,人名,姓,*,*,東,アズマ,アズマ\n\
+             京都,0,0,0,名詞,固有名詞,地域,一般,*,*,京都,キョウト,キョート\n",
+        )
+    }
+
+    /// The files of a dictionary whose builder left rows out of the lexicon,
+    /// one of them the last, as it does in SudachiDict. The details of such a
+    /// row are written all the same, so there are more of them than there are
+    /// entries.
+    fn files_with_rows_left_out() -> Vec<(String, Vec<u8>)> {
+        let metadata = Metadata {
+            skip_invalid_cost_or_id: true,
+            ..Metadata::default()
+        };
+        build(
+            metadata,
+            "東京,0,0,0,名詞,固有名詞,地域,一般,*,*,東京,トウキョウ,トウキョウ\n\
+             東,-1,-1,0,名詞,一般,*,*,*,*,東,ヒガシ,ヒガシ\n\
+             京都,0,0,0,名詞,固有名詞,地域,一般,*,*,京都,キョウト,キョート\n\
+             京,-1,-1,0,名詞,一般,*,*,*,*,京,キョウ,キョー\n",
+        )
+    }
+
+    /// Whether an error of loading says that the file `name` is cut.
+    fn names_the_cut_file(name: &str, kind: LinderaErrorKind, message: &str) -> bool {
+        let expected = match name {
+            "metadata.json" => "source=Failed to deserialize metadata.json file".to_string(),
+            _ => format!("source={name} is cut or damaged: "),
+        };
+        kind == LinderaErrorKind::Deserialize && message.contains(&expected)
+    }
+
+    /// The dictionary loads whole, and with any of its files cut it fails with
+    /// an error that names the file. An interrupted copy leaves an empty file
+    /// or the start of one, of any length (#1768).
+    fn assert_every_cut_is_named(files: Vec<(String, Vec<u8>)>) {
+        assert_eq!(files.len(), 9);
+        let files: Vec<(String, &'static [u8])> = files
+            .into_iter()
+            .map(|(name, content)| (name, &*content.leak()))
+            .collect();
+        Dictionary::load_from_bytes(files.clone()).unwrap();
         let mut wrong = Vec::new();
-        for damaged in ["metadata.json", "char_def.bin", "unk.bin"] {
-            for length in [0, 1] {
-                let mut files = built_files();
-                for (name, content) in &mut files {
-                    if name == damaged {
-                        content.truncate(length);
+        for (index, (name, whole)) in files.iter().enumerate() {
+            let len = whole.len();
+            let lengths = (0..len).filter(|length| {
+                *length < 40 || len - length <= 40 || length % (len / 20).max(1) == 0
+            });
+            for length in lengths {
+                let mut given = files.clone();
+                given[index].1 = &whole[..length];
+                match Dictionary::load_from_bytes(given) {
+                    Ok(_) => wrong.push((name, length, "loaded".to_string())),
+                    Err(err) if names_the_cut_file(name, err.kind(), &err.to_string()) => {}
+                    Err(err) => wrong.push((name, length, err.to_string())),
+                }
+            }
+        }
+        assert!(wrong.is_empty(), "{} cuts: {wrong:?}", wrong.len());
+    }
+
+    #[test]
+    fn load_from_bytes_names_a_cut_file() {
+        assert_every_cut_is_named(files_with_several_words());
+    }
+
+    #[test]
+    fn load_from_bytes_names_a_cut_file_when_rows_were_left_out() {
+        let files = files_with_rows_left_out();
+        let words = Dictionary::load_from_bytes(files.clone())
+            .unwrap()
+            .prefix_dictionary;
+        assert_eq!(words.vals_data.len() / WordEntry::SERIALIZED_LEN, 2);
+        assert_eq!(words.word_count(), 4);
+        assert_every_cut_is_named(files);
+    }
+
+    /// From a directory, with the files read into memory and, with the `mmap`
+    /// feature, mapped: an empty file cannot be mapped like another one.
+    #[test]
+    fn load_from_path_names_a_cut_file() {
+        let directory = tempfile::tempdir().unwrap();
+        let files = files_with_several_words();
+        for (name, content) in &files {
+            std::fs::write(directory.path().join(name), content).unwrap();
+        }
+        let load = |use_mmap| Dictionary::load_from_path_with_options(directory.path(), use_mmap);
+        let mut wrong = Vec::new();
+        for use_mmap in [false, true] {
+            load(use_mmap).unwrap();
+            for (name, content) in &files {
+                let path = directory.path().join(name);
+                for length in [0, content.len() / 2, content.len() - 1] {
+                    std::fs::write(&path, &content[..length]).unwrap();
+                    match load(use_mmap) {
+                        Ok(_) => wrong.push((name, use_mmap, length, "loaded".to_string())),
+                        Err(err) if names_the_cut_file(name, err.kind(), &err.to_string()) => {}
+                        Err(err) => wrong.push((name, use_mmap, length, err.to_string())),
                     }
                 }
-                let (kind, message) = load_error(files);
-                if kind != LinderaErrorKind::Deserialize || !message.contains(damaged) {
-                    wrong.push((damaged, length, kind, message));
-                }
+                std::fs::write(&path, content).unwrap();
             }
         }
         assert!(wrong.is_empty(), "{wrong:?}");

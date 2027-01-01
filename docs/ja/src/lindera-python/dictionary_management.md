@@ -257,7 +257,7 @@ user_dict = load_user_dictionary_from_bytes_for(csv, dictionary)
 
 | 例外 | どんなとき |
 | --- | --- |
-| `ValueError` | 辞書のファイルが足りない。文言に、その名前が入る。または、辞書の[フォーマットバージョン](../lindera-dictionary/architecture.md#辞書フォーマットバージョン)が、ライブラリの読めるものと違う。または、中身を読めない（ユーザー辞書の CSV でない、など） |
+| `ValueError` | 辞書のファイルが足りない、または途中で切れている。文言に、その名前が入る。または、辞書の[フォーマットバージョン](../lindera-dictionary/architecture.md#辞書フォーマットバージョン)が、ライブラリの読めるものと違う。または、中身を読めない（ユーザー辞書の CSV でない、など） |
 | `UnicodeEncodeError`（`ValueError` の一種） | ファイルの名前に、対になっていないサロゲートがある（UTF-8 にできない） |
 | `TypeError` | `files` がマッピングでない、ファイルの名前が `str` でない、または中身が bytes-like オブジェクトでない。ファイルの中身のときは、文言にファイルの名前が入る |
 

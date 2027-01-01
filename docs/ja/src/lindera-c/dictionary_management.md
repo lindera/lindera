@@ -390,7 +390,7 @@ EOS
 | --- | --- |
 | `LINDERA_STATUS_INVALID_ARGUMENT` | `out`、`metadata`、`dictionary` のどれかが `NULL` か、ファイルの名前が UTF-8 でない |
 | `LINDERA_STATUS_DICTIONARY` | 辞書のファイルが足りない。メッセージに、その名前が入る |
-| `LINDERA_STATUS_PARSE` | 辞書の[フォーマットバージョン](../lindera-dictionary/architecture.md#辞書フォーマットバージョン)が、ライブラリの読めるものと違う。または、中身を読めない（ユーザー辞書の CSV でない、など） |
+| `LINDERA_STATUS_PARSE` | 辞書の[フォーマットバージョン](../lindera-dictionary/architecture.md#辞書フォーマットバージョン)が、ライブラリの読めるものと違う。または、中身を読めない（辞書のファイルが途中で切れている、ユーザー辞書の CSV でない、など）。辞書のファイルのときは、メッセージにその名前が入る |
 | `LINDERA_STATUS_BUILD` | ユーザー辞書の CSV に、同じ表層形の行が 255 行を超えてある |
 
 後の 3 つのメッセージは、`Failed to load dictionary from bytes:` か `Failed to load user dictionary from bytes:` で始まります。

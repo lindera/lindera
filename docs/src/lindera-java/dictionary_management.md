@@ -200,7 +200,7 @@ The library copies what it keeps of these contents too.
 | `IllegalArgumentException` | The name of a file has a lone surrogate, which has no UTF-8 |
 | `IllegalStateException` | `dictionary` or `metadata` is closed |
 | `LinderaException` of the kind `DICTIONARY` | A file of the dictionary is missing. The message names it |
-| `LinderaException` of the kind `PARSE` | The dictionary has another [format version](../lindera-dictionary/architecture.md#dictionary-format-version) than the library reads, or a content cannot be read: a CSV that is not one of a user dictionary, for example |
+| `LinderaException` of the kind `PARSE` | The dictionary has another [format version](../lindera-dictionary/architecture.md#dictionary-format-version) than the library reads, or a content cannot be read: a file of the dictionary that is cut, which the message names, or a CSV that is not one of a user dictionary, for example |
 | `LinderaException` of the kind `BUILD` | More than 255 rows of the CSV of a user dictionary have the same surface |
 
 The message of a `LinderaException` of these starts with `Failed to load dictionary from bytes:` or `Failed to load user dictionary from bytes:`.

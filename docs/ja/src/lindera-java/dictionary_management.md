@@ -200,7 +200,7 @@ try (UserDictionary user = UserDictionary.loadFromBytesFor(csv, dictionary)) {
 | `IllegalArgumentException` | ファイルの名前に、対になっていないサロゲートがある（UTF-8 にできない） |
 | `IllegalStateException` | `dictionary` か `metadata` が閉じられている |
 | 種類が `DICTIONARY` の `LinderaException` | 辞書のファイルが足りない。文言に、その名前が入る |
-| 種類が `PARSE` の `LinderaException` | 辞書の[フォーマットバージョン](../lindera-dictionary/architecture.md#辞書フォーマットバージョン)が、ライブラリの読めるものと違う。または、中身を読めない（ユーザー辞書の CSV でない、など） |
+| 種類が `PARSE` の `LinderaException` | 辞書の[フォーマットバージョン](../lindera-dictionary/architecture.md#辞書フォーマットバージョン)が、ライブラリの読めるものと違う。または、中身を読めない（辞書のファイルが途中で切れている、ユーザー辞書の CSV でない、など）。辞書のファイルのときは、文言にその名前が入る |
 | 種類が `BUILD` の `LinderaException` | ユーザー辞書の CSV に、同じ表層形の行が 255 行を超えてある |
 
 これらの `LinderaException` の文言は、`Failed to load dictionary from bytes:` か `Failed to load user dictionary from bytes:` で始まります。

@@ -390,7 +390,7 @@ The library copies what it keeps of these contents too.
 | --- | --- |
 | `LINDERA_STATUS_INVALID_ARGUMENT` | `out`, `metadata` or `dictionary` is `NULL`, or the name of a file is not UTF-8 |
 | `LINDERA_STATUS_DICTIONARY` | A file of the dictionary is missing. The message names it |
-| `LINDERA_STATUS_PARSE` | The dictionary has another [format version](../lindera-dictionary/architecture.md#dictionary-format-version) than the library reads, or a content cannot be read: a CSV that is not one of a user dictionary, for example |
+| `LINDERA_STATUS_PARSE` | The dictionary has another [format version](../lindera-dictionary/architecture.md#dictionary-format-version) than the library reads, or a content cannot be read: a file of the dictionary that is cut, which the message names, or a CSV that is not one of a user dictionary, for example |
 | `LINDERA_STATUS_BUILD` | More than 255 rows of the CSV of a user dictionary have the same surface |
 
 The message of the last three starts with `Failed to load dictionary from bytes:` or `Failed to load user dictionary from bytes:`.

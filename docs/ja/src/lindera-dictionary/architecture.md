@@ -40,6 +40,8 @@ lindera-dictionary/src/
 
 コンパイル済み辞書は、どの方法で読み込んでも、`Dictionary`の 1 つの非公開関数に行き着きます。この関数がファイル名を持ち、ほかのファイルを読む前に[フォーマットバージョン](#辞書フォーマットバージョン)を検査します。`Dictionary::load_from_path`はディレクトリのファイルを、`Dictionary::load_from_bytes`は呼び出し側がメモリに持つ中身を、この関数に渡します。
 
+ダウンロードやコピーが途中で止まったときのように、途中で切れたファイルがあると、その名前を示すエラーになります。例は `dict.vals is cut or damaged: it has 196063 entries, but dict.valsidx counts 392126` です（[#1768](https://github.com/lindera/lindera/issues/1768)）。`metadata.json`、`char_def.bin`、`unk.bin` は全体をデコードし、`dict.trie` と `matrix.mtx` は先頭に大きさを持ちます。残りの 4 つのファイルは大きさを持たないので、`PrefixDictionary::load` が互いに照らします。`dict.valsidx` の最後の値は `dict.vals` のエントリの数で、`dict.wordsidx` の最後の値は `dict.words` の末尾ちょうどで終わる記録を指します。この検査は、辞書がどれだけ大きくても、ファイルの末尾の数バイトしか読みません。そのため、メモリマップした辞書の読み込みは、検査の無いときと同じ速さです。1 バイトだけ化けた場合のように、ファイルの大きさが変わらない壊れは見つけられません。
+
 ### 埋め込み辞書マクロ
 
 `embedded_dictionary!`マクロ（`lindera-dictionary/src/macros.rs`、`#[macro_export]`）は、各辞書クレートがコンパイル済み辞書をバイナリに埋め込むために必要なボイラープレートを生成します。具体的には、`include_bytes!`で埋め込んだファイルを`Dictionary::load_from_bytes`に渡す`load()`関数と、`DictionaryLoader`を実装するローダー構造体です。各辞書クレート（`lindera-ipadic`、`lindera-ipadic-neologd`、`lindera-unidic`、`lindera-ko-dic`、`lindera-cc-cedict`、`lindera-jieba`）の`embedded.rs`は、読み込みロジックを重複実装する代わりにこのマクロを呼び出します。

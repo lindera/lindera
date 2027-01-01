@@ -204,7 +204,7 @@ using UserDictionary userDictionary = UserDictionary.LoadFromBytesFor(csv, dicti
 | `ArgumentException` | ファイルの名前に、対になっていないサロゲートがある（UTF-8 にできない） |
 | `ObjectDisposedException` | `dictionary` か `metadata` が破棄されている |
 | 種類が `Dictionary` の `LinderaException` | 辞書のファイルが足りない。メッセージに、その名前が入る |
-| 種類が `Parse` の `LinderaException` | 辞書の[フォーマットバージョン](../lindera-dictionary/architecture.md#辞書フォーマットバージョン)が、ライブラリの読めるものと違う。または、中身を読めない（ユーザー辞書の CSV でない、など） |
+| 種類が `Parse` の `LinderaException` | 辞書の[フォーマットバージョン](../lindera-dictionary/architecture.md#辞書フォーマットバージョン)が、ライブラリの読めるものと違う。または、中身を読めない（辞書のファイルが途中で切れている、ユーザー辞書の CSV でない、など）。辞書のファイルのときは、メッセージにその名前が入る |
 | 種類が `Build` の `LinderaException` | ユーザー辞書の CSV に、同じ表層形の行が 255 行を超えてある |
 
 これらの `LinderaException` のメッセージは、`Failed to load dictionary from bytes:` か `Failed to load user dictionary from bytes:` で始まります。

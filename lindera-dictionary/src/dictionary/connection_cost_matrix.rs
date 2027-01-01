@@ -1,4 +1,5 @@
-use crate::{LinderaResult, error::LinderaErrorKind, util::Data};
+use crate::error::{LinderaError, damaged_file};
+use crate::{LinderaResult, util::Data};
 
 use byteorder::{ByteOrder, LittleEndian};
 
@@ -8,6 +9,25 @@ const NEW_FORMAT_HEADER_LEN: usize = 6;
 
 /// Byte length of the legacy format header: `[i16 forward_size][i16 backward_size]`.
 const OLD_FORMAT_HEADER_LEN: usize = 4;
+
+/// The name of the matrix's file in a built dictionary, for the errors.
+const MATRIX_FILE: &str = "matrix.mtx";
+
+/// Builds the error for a matrix that ends inside its header.
+///
+/// # Arguments
+///
+/// * `len` - The length of the matrix, in bytes.
+///
+/// # Returns
+///
+/// A deserialize error that names the file.
+fn too_short_for_header(len: usize) -> LinderaError {
+    damaged_file(
+        MATRIX_FILE,
+        format_args!("it has {len} bytes, which is too short for a header"),
+    )
+}
 
 /// One cell of the connection cost matrix: an `i16` kept as the two
 /// little-endian bytes that `matrix.mtx` stores.
@@ -157,10 +177,7 @@ impl ConnectionCostMatrix {
     pub fn load(conn_data: impl Into<Data>) -> LinderaResult<ConnectionCostMatrix> {
         let conn_data = conn_data.into();
         if conn_data.len() < OLD_FORMAT_HEADER_LEN {
-            return Err(LinderaErrorKind::Deserialize.with_error(anyhow::anyhow!(
-                "Connection cost matrix data too short: {} bytes",
-                conn_data.len()
-            )));
+            return Err(too_short_for_header(conn_data.len()));
         }
 
         let first_v = LittleEndian::read_i16(&conn_data[0..2]);
@@ -168,10 +185,7 @@ impl ConnectionCostMatrix {
         if first_v == -1 {
             // New format (transposed)
             if conn_data.len() < NEW_FORMAT_HEADER_LEN {
-                return Err(LinderaErrorKind::Deserialize.with_error(anyhow::anyhow!(
-                    "Connection cost matrix header too short for new format: {} bytes",
-                    conn_data.len()
-                )));
+                return Err(too_short_for_header(conn_data.len()));
             }
             let forward_size = LittleEndian::read_i16(&conn_data[2..4]) as u32;
             let backward_size = LittleEndian::read_i16(&conn_data[4..6]) as u32;
@@ -272,14 +286,20 @@ impl ConnectionCostMatrix {
         let required = (forward_size as usize)
             .checked_mul(backward_size as usize)
             .ok_or_else(|| {
-                LinderaErrorKind::Deserialize.with_error(anyhow::anyhow!(
-                    "Connection cost matrix axes overflow: forward_size={forward_size}, backward_size={backward_size}"
-                ))
+                damaged_file(
+                    MATRIX_FILE,
+                    format_args!(
+                        "its header declares an implausible size, {forward_size} x {backward_size}"
+                    ),
+                )
             })?;
         if costs_len < required {
-            return Err(LinderaErrorKind::Deserialize.with_error(anyhow::anyhow!(
-                "Connection cost matrix payload holds {costs_len} values but the header requires {required} (forward_size={forward_size}, backward_size={backward_size})"
-            )));
+            return Err(damaged_file(
+                MATRIX_FILE,
+                format_args!(
+                    "its header declares {required} costs ({forward_size} x {backward_size}), but it has {costs_len}"
+                ),
+            ));
         }
         Ok(())
     }
@@ -499,11 +519,22 @@ mod tests {
         assert!(!matrix.is_zero_copy());
     }
 
+    /// The message of the error that loading `data` fails with.
+    fn load_error(data: Vec<u8>) -> String {
+        match ConnectionCostMatrix::load(data) {
+            Ok(_) => panic!("the matrix was loaded"),
+            Err(err) => err.to_string(),
+        }
+    }
+
     #[test]
     fn test_load_data_too_short() {
         let data: Vec<u8> = vec![0x01, 0x02];
-        let result = ConnectionCostMatrix::load(data);
-        assert!(result.is_err());
+        let message = load_error(data);
+        assert!(
+            message.contains("matrix.mtx is cut or damaged: it has 2 bytes"),
+            "{message}"
+        );
     }
 
     #[test]
@@ -603,8 +634,13 @@ mod tests {
         data.write_i16::<LittleEndian>(100).unwrap();
         data.write_i16::<LittleEndian>(0).unwrap();
 
-        let result = ConnectionCostMatrix::load(data);
-        assert!(result.is_err());
+        let message = load_error(data);
+        assert!(
+            message.contains(
+                "matrix.mtx is cut or damaged: its header declares 10000 costs (100 x 100), but it has 1"
+            ),
+            "{message}"
+        );
     }
 
     #[test]
