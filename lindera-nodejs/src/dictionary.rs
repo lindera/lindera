@@ -3,25 +3,43 @@
 //! This module provides functionality for building, loading, and managing dictionaries
 //! used in morphological analysis.
 
+use std::fmt::Display;
 use std::path::Path;
 
 use lindera::dictionary::{
     Dictionary, DictionaryBuilder, Metadata, UserDictionary,
     load_dictionary as lindera_load_dictionary,
+    load_dictionary_from_bytes as lindera_load_dictionary_from_bytes,
     load_user_dictionary as lindera_load_user_dictionary,
+    load_user_dictionary_bin_from_bytes as lindera_load_user_dictionary_bin_from_bytes,
     load_user_dictionary_for as lindera_load_user_dictionary_for,
+    load_user_dictionary_from_bytes as lindera_load_user_dictionary_from_bytes,
+    load_user_dictionary_from_bytes_for as lindera_load_user_dictionary_from_bytes_for,
 };
+use napi::bindgen_prelude::ObjectFinalize;
+use napi::{Env, Unknown};
 
+use crate::bytes_arg::{FilesArg, copy_bytes};
 use crate::error::to_napi_error;
+use crate::external_memory::ExternalMemory;
 use crate::metadata::JsMetadata;
 use crate::util::NamedArgument;
 
 /// A morphological analysis dictionary.
 ///
 /// Contains the data structures needed for tokenization and morphological analysis.
-#[napi(js_name = "Dictionary")]
+#[napi(js_name = "Dictionary", custom_finalize)]
 pub struct JsDictionary {
     pub(crate) inner: Dictionary,
+    /// The memory of the dictionary, which goes with every clone of `inner`.
+    pub(crate) memory: ExternalMemory,
+}
+
+impl ObjectFinalize for JsDictionary {
+    /// Lets go of the memory of the dictionary.
+    fn finalize(self, env: Env) -> napi::Result<()> {
+        self.memory.release(env)
+    }
 }
 
 impl NamedArgument for JsDictionary {
@@ -195,7 +213,45 @@ pub fn build_user_dictionary_for(
 pub fn load_dictionary(uri: String) -> napi::Result<JsDictionary> {
     lindera_load_dictionary(&uri)
         .map_err(|e| to_napi_error(format!("Failed to load dictionary from '{uri}': {e}")))
-        .map(|inner| JsDictionary { inner })
+        .map(|inner| JsDictionary {
+            inner,
+            memory: ExternalMemory::default(),
+        })
+}
+
+/// Loads a dictionary from the contents of its files.
+///
+/// For a program that has the files of a dictionary but no directory with
+/// them, such as the assets of a single executable application. Where there
+/// is a directory, `loadDictionary` takes less memory: it maps the large
+/// files, while this function copies every content.
+///
+/// # Arguments
+///
+/// * `files` - An object with the content of each file by its name. The names
+///   are those in the directory of a built dictionary, without the directory:
+///   `metadata.json`, `dict.trie` and so on. Other files, such as
+///   `NOTICE.txt`, are ignored.
+///
+/// # Returns
+///
+/// A loaded Dictionary object. The contents can be changed or dropped as
+/// soon as the function returns.
+#[napi(catch_unwind)]
+pub fn load_dictionary_from_bytes(
+    env: Env,
+    #[napi(ts_arg_type = "Record<string, Uint8Array | ArrayBuffer>")] files: FilesArg,
+) -> napi::Result<JsDictionary> {
+    let FilesArg(files) = files;
+    // The dictionary keeps the contents, or what it reads from them, which is
+    // about as large.
+    let bytes = files.iter().map(|(_, content)| content.len() as i64).sum();
+    let inner = lindera_load_dictionary_from_bytes(files)
+        .map_err(|e| to_napi_error(format!("Failed to load dictionary from bytes: {e}")))?;
+    Ok(JsDictionary {
+        inner,
+        memory: ExternalMemory::new(env, bytes)?,
+    })
 }
 
 /// Loads a user dictionary from the specified URI.
@@ -240,4 +296,86 @@ pub fn load_user_dictionary_for(
     lindera_load_user_dictionary_for(&uri, &dictionary.inner)
         .map_err(|e| to_napi_error(format!("Failed to load user dictionary from '{uri}': {e}")))
         .map(|inner| JsUserDictionary { inner })
+}
+
+/// Loads a user dictionary from the content of a CSV file, with metadata only.
+///
+/// The rows' context IDs are not checked here; they are checked when the
+/// user dictionary is combined with a system dictionary. To check them as
+/// the CSV is built, use `loadUserDictionaryFromBytesFor` with the system
+/// dictionary.
+///
+/// # Arguments
+///
+/// * `csv` - The content of the CSV file, in UTF-8.
+/// * `metadata` - Metadata configuration for the user dictionary.
+///
+/// # Returns
+///
+/// A loaded UserDictionary object.
+#[napi(catch_unwind)]
+pub fn load_user_dictionary_from_bytes(
+    #[napi(ts_arg_type = "Uint8Array | ArrayBuffer")] csv: Unknown,
+    metadata: &JsMetadata,
+) -> napi::Result<JsUserDictionary> {
+    let csv = copy_bytes("csv", &csv)?;
+    let meta: Metadata = JsMetadata::to_lindera_metadata(metadata);
+    lindera_load_user_dictionary_from_bytes(&csv, &meta)
+        .map_err(user_dictionary_error)
+        .map(|inner| JsUserDictionary { inner })
+}
+
+/// Loads a user dictionary from the content of a CSV file, for a loaded
+/// system dictionary.
+///
+/// The CSV is built with the system dictionary's metadata and checked
+/// against its connection matrix as it is built, so a row whose context ID
+/// lies outside the matrix fails with an error that names its CSV line and
+/// surface.
+///
+/// # Arguments
+///
+/// * `csv` - The content of the CSV file, in UTF-8.
+/// * `dictionary` - The system dictionary the user dictionary is used with.
+///
+/// # Returns
+///
+/// A loaded UserDictionary object.
+#[napi(catch_unwind)]
+pub fn load_user_dictionary_from_bytes_for(
+    #[napi(ts_arg_type = "Uint8Array | ArrayBuffer")] csv: Unknown,
+    dictionary: &JsDictionary,
+) -> napi::Result<JsUserDictionary> {
+    let csv = copy_bytes("csv", &csv)?;
+    lindera_load_user_dictionary_from_bytes_for(&csv, &dictionary.inner)
+        .map_err(user_dictionary_error)
+        .map(|inner| JsUserDictionary { inner })
+}
+
+/// Loads a user dictionary from the content of a `.bin` file.
+///
+/// It is loaded as it was built; the `Tokenizer` checks it when it is built
+/// with the system dictionary.
+///
+/// # Arguments
+///
+/// * `bytes` - The content of a file that `buildUserDictionaryFor` or
+///   `buildUserDictionary` wrote.
+///
+/// # Returns
+///
+/// A loaded UserDictionary object.
+#[napi(catch_unwind)]
+pub fn load_user_dictionary_bin_from_bytes(
+    #[napi(ts_arg_type = "Uint8Array | ArrayBuffer")] bytes: Unknown,
+) -> napi::Result<JsUserDictionary> {
+    let bytes = copy_bytes("bytes", &bytes)?;
+    lindera_load_user_dictionary_bin_from_bytes(&bytes)
+        .map_err(user_dictionary_error)
+        .map(|inner| JsUserDictionary { inner })
+}
+
+/// The error of a content that no user dictionary could be loaded from.
+fn user_dictionary_error(err: impl Display) -> napi::Error {
+    to_napi_error(format!("Failed to load user dictionary from bytes: {err}"))
 }

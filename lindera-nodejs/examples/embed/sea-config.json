@@ -1,0 +1,17 @@
+{
+  "main": "main.js",
+  "output": "sea-prep.blob",
+  "disableExperimentalSEAWarning": true,
+  "assets": {
+    "lindera.node": "node_modules/lindera-linux-x64-gnu/lindera.linux-x64-gnu.node",
+    "lindera-ipadic/char_def.bin": "lindera-ipadic/char_def.bin",
+    "lindera-ipadic/dict.trie": "lindera-ipadic/dict.trie",
+    "lindera-ipadic/dict.vals": "lindera-ipadic/dict.vals",
+    "lindera-ipadic/dict.valsidx": "lindera-ipadic/dict.valsidx",
+    "lindera-ipadic/dict.words": "lindera-ipadic/dict.words",
+    "lindera-ipadic/dict.wordsidx": "lindera-ipadic/dict.wordsidx",
+    "lindera-ipadic/matrix.mtx": "lindera-ipadic/matrix.mtx",
+    "lindera-ipadic/metadata.json": "lindera-ipadic/metadata.json",
+    "lindera-ipadic/unk.bin": "lindera-ipadic/unk.bin"
+  }
+}

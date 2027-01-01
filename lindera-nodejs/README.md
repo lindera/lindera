@@ -223,6 +223,33 @@ const tokenizer = new TokenizerBuilder()
   .build();
 ```
 
+### Loading a Dictionary from Memory
+
+A dictionary can also be loaded from the contents of its files, such as those in the assets of a single executable application or in an object storage (in a release after 7.5.0):
+
+```javascript
+const { Tokenizer, loadDictionaryFromBytes } = require("lindera");
+
+const names = [
+  "metadata.json", "char_def.bin", "matrix.mtx", "dict.trie", "dict.valsidx",
+  "dict.vals", "dict.wordsidx", "dict.words", "unk.bin",
+];
+
+async function createTokenizer(url) {
+  const files = {};
+  for (const name of names) {
+    const response = await fetch(`${url}/${name}`);
+    if (!response.ok) {
+      throw new Error(`${name}: ${response.status}`);
+    }
+    files[name] = await response.arrayBuffer();
+  }
+  return new Tokenizer(loadDictionaryFromBytes(files));
+}
+```
+
+`loadUserDictionaryFromBytesFor`, `loadUserDictionaryFromBytes` and `loadUserDictionaryBinFromBytes` do the same for a user dictionary. Where there is a directory, prefer `loadDictionary`, which takes less memory. See [Dictionaries in Memory](https://lindera.github.io/lindera/lindera-nodejs/dictionary_management.html#dictionaries-in-memory).
+
 ### Working with Metadata
 
 ```javascript
@@ -280,6 +307,7 @@ See `examples/` directory for comprehensive examples including:
 - `tokenize_with_filters.js`: Using character and token filters
 - `tokenize_with_filter_objects.js`: Using filters on their own, and together in a tokenizer
 - `tokenize_with_userdict.js`: Custom user dictionary
+- `embed/`: A dictionary in a single executable application, loaded from the contents of its files
 - `train_and_export.js`: Train and export custom dictionaries (requires `train` feature)
 - `tokenize_with_decompose.js`: Decompose mode tokenization
 

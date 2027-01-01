@@ -998,6 +998,28 @@ export declare const enum JsFieldType {
 export declare function loadDictionary(uri: string): Dictionary
 
 /**
+ * Loads a dictionary from the contents of its files.
+ *
+ * For a program that has the files of a dictionary but no directory with
+ * them, such as the assets of a single executable application. Where there
+ * is a directory, `loadDictionary` takes less memory: it maps the large
+ * files, while this function copies every content.
+ *
+ * # Arguments
+ *
+ * * `files` - An object with the content of each file by its name. The names
+ *   are those in the directory of a built dictionary, without the directory:
+ *   `metadata.json`, `dict.trie` and so on. Other files, such as
+ *   `NOTICE.txt`, are ignored.
+ *
+ * # Returns
+ *
+ * A loaded Dictionary object. The contents can be changed or dropped as
+ * soon as the function returns.
+ */
+export declare function loadDictionaryFromBytes(files: Record<string, Uint8Array | ArrayBuffer>): Dictionary
+
+/**
  * Loads a user dictionary from the specified URI.
  *
  * # Arguments
@@ -1010,6 +1032,23 @@ export declare function loadDictionary(uri: string): Dictionary
  * A loaded UserDictionary object.
  */
 export declare function loadUserDictionary(uri: string, metadata: JsMetadata): UserDictionary
+
+/**
+ * Loads a user dictionary from the content of a `.bin` file.
+ *
+ * It is loaded as it was built; the `Tokenizer` checks it when it is built
+ * with the system dictionary.
+ *
+ * # Arguments
+ *
+ * * `bytes` - The content of a file that `buildUserDictionaryFor` or
+ *   `buildUserDictionary` wrote.
+ *
+ * # Returns
+ *
+ * A loaded UserDictionary object.
+ */
+export declare function loadUserDictionaryBinFromBytes(bytes: Uint8Array | ArrayBuffer): UserDictionary
 
 /**
  * Loads a user dictionary for a loaded system dictionary.
@@ -1030,6 +1069,45 @@ export declare function loadUserDictionary(uri: string, metadata: JsMetadata): U
  * A loaded UserDictionary object.
  */
 export declare function loadUserDictionaryFor(uri: string, dictionary: Dictionary): UserDictionary
+
+/**
+ * Loads a user dictionary from the content of a CSV file, with metadata only.
+ *
+ * The rows' context IDs are not checked here; they are checked when the
+ * user dictionary is combined with a system dictionary. To check them as
+ * the CSV is built, use `loadUserDictionaryFromBytesFor` with the system
+ * dictionary.
+ *
+ * # Arguments
+ *
+ * * `csv` - The content of the CSV file, in UTF-8.
+ * * `metadata` - Metadata configuration for the user dictionary.
+ *
+ * # Returns
+ *
+ * A loaded UserDictionary object.
+ */
+export declare function loadUserDictionaryFromBytes(csv: Uint8Array | ArrayBuffer, metadata: JsMetadata): UserDictionary
+
+/**
+ * Loads a user dictionary from the content of a CSV file, for a loaded
+ * system dictionary.
+ *
+ * The CSV is built with the system dictionary's metadata and checked
+ * against its connection matrix as it is built, so a row whose context ID
+ * lies outside the matrix fails with an error that names its CSV line and
+ * surface.
+ *
+ * # Arguments
+ *
+ * * `csv` - The content of the CSV file, in UTF-8.
+ * * `dictionary` - The system dictionary the user dictionary is used with.
+ *
+ * # Returns
+ *
+ * A loaded UserDictionary object.
+ */
+export declare function loadUserDictionaryFromBytesFor(csv: Uint8Array | ArrayBuffer, dictionary: Dictionary): UserDictionary
 
 /**
  * Options for creating a Metadata instance.

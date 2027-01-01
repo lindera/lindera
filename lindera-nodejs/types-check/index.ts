@@ -14,6 +14,10 @@ import {
   buildDictionary,
   CharacterFilter,
   loadDictionary,
+  loadDictionaryFromBytes,
+  loadUserDictionaryBinFromBytes,
+  loadUserDictionaryFromBytes,
+  loadUserDictionaryFromBytesFor,
   Metadata,
   Mode,
   TokenFilter,
@@ -287,4 +291,35 @@ export function checkFilterObjects(
   builders[0].appendCharacterFilter(lowercase);
   // @ts-expect-error -- a user dictionary is not a dictionary.
   builders[0].setDictionary(userDictionary);
+}
+
+// A dictionary and user dictionaries from contents (#1748).
+export function checkFromBytesShape(
+  array: Uint8Array,
+  buffer: ArrayBuffer,
+  files: Map<string, Uint8Array>,
+  content: Promise<ArrayBuffer>,
+): void {
+  const dictionary: Dictionary = loadDictionaryFromBytes({
+    "metadata.json": array,
+    "dict.trie": buffer,
+  });
+  loadDictionaryFromBytes(Object.fromEntries(files));
+  const userDictionaries: Array<UserDictionary> = [
+    loadUserDictionaryFromBytesFor(array, dictionary),
+    loadUserDictionaryFromBytesFor(buffer, dictionary),
+    loadUserDictionaryFromBytes(array, dictionary.metadata()),
+    loadUserDictionaryFromBytes(buffer, dictionary.metadata()),
+    loadUserDictionaryBinFromBytes(array),
+    loadUserDictionaryBinFromBytes(buffer),
+  ];
+  void userDictionaries;
+  // @ts-expect-error -- a Map has no property for a file.
+  loadDictionaryFromBytes(files);
+  // @ts-expect-error -- the content was not awaited.
+  loadDictionaryFromBytes({ "metadata.json": content });
+  // @ts-expect-error -- a path is not the files.
+  loadDictionaryFromBytes("lindera-ipadic");
+  // @ts-expect-error -- a content is bytes, not a string.
+  loadUserDictionaryFromBytesFor("東京,カスタム名詞,トウキョウ", dictionary);
 }

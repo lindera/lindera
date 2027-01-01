@@ -224,6 +224,33 @@ const tokenizer = new TokenizerBuilder()
   .build();
 ```
 
+### メモリからの辞書の読み込み
+
+辞書は、ファイルの中身からも読み込めます。実行ファイルに入れたアセットや、オブジェクトストレージの中のファイルを使えます（7.5.0 より後のリリースが必要です）。
+
+```javascript
+const { Tokenizer, loadDictionaryFromBytes } = require("lindera");
+
+const names = [
+  "metadata.json", "char_def.bin", "matrix.mtx", "dict.trie", "dict.valsidx",
+  "dict.vals", "dict.wordsidx", "dict.words", "unk.bin",
+];
+
+async function createTokenizer(url) {
+  const files = {};
+  for (const name of names) {
+    const response = await fetch(`${url}/${name}`);
+    if (!response.ok) {
+      throw new Error(`${name}: ${response.status}`);
+    }
+    files[name] = await response.arrayBuffer();
+  }
+  return new Tokenizer(loadDictionaryFromBytes(files));
+}
+```
+
+ユーザー辞書には、`loadUserDictionaryFromBytesFor`、`loadUserDictionaryFromBytes`、`loadUserDictionaryBinFromBytes` があります。ディレクトリがある場合は、使うメモリが少ない `loadDictionary` を使ってください。[メモリ上の辞書](https://lindera.github.io/lindera/ja/lindera-nodejs/dictionary_management.html#メモリ上の辞書)を参照してください。
+
 ### メタデータの操作
 
 ```javascript
@@ -281,6 +308,7 @@ const tokenizer = builder.build();
 - `tokenize_with_filters.js`: 文字フィルタとトークンフィルタの使用
 - `tokenize_with_filter_objects.js`: フィルタを単独で使う例と、トークナイザに組み込む例
 - `tokenize_with_userdict.js`: カスタムユーザー辞書
+- `embed/`: 実行ファイルに入れた辞書を、ファイルの中身から読み込む
 - `train_and_export.js`: カスタム辞書の学習とエクスポート（`train` feature が必要）
 - `tokenize_with_decompose.js`: Decompose モードのトークナイズ
 

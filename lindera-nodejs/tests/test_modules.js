@@ -17,6 +17,16 @@ describe("Module structure", () => {
     assert.strictEqual(typeof lindera.loadDictionary, "function");
     assert.strictEqual(typeof lindera.loadUserDictionary, "function");
     assert.strictEqual(typeof lindera.loadUserDictionaryFor, "function");
+    assert.strictEqual(typeof lindera.loadDictionaryFromBytes, "function");
+    assert.strictEqual(typeof lindera.loadUserDictionaryFromBytes, "function");
+    assert.strictEqual(
+      typeof lindera.loadUserDictionaryFromBytesFor,
+      "function",
+    );
+    assert.strictEqual(
+      typeof lindera.loadUserDictionaryBinFromBytes,
+      "function",
+    );
     assert.strictEqual(typeof lindera.buildDictionary, "function");
     assert.strictEqual(typeof lindera.buildUserDictionary, "function");
     assert.strictEqual(typeof lindera.buildUserDictionaryFor, "function");

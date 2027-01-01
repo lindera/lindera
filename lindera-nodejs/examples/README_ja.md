@@ -73,6 +73,24 @@ node examples/tokenize_with_userdict.js
 
 標準辞書に加えて、`resources/ipadic_simple_userdic.csv` からカスタムユーザー辞書を読み込みます。
 
+### 実行ファイルに入れた辞書
+
+```bash
+mkdir -p /path/to/app
+cp examples/embed/* /path/to/app/
+cp -r /path/to/lindera-ipadic /path/to/app/
+cd /path/to/app
+npm init -y
+npm install lindera postject
+node --experimental-sea-config sea-config.json
+cp "$(command -v node)" tokenize
+npx postject tokenize NODE_SEA_BLOB sea-prep.blob \
+  --sentinel-fuse NODE_SEA_FUSE_fce680ab2cc467b6e072b8b5df1996b2
+./tokenize
+```
+
+Linux（x86_64）で、Lindera のアドオンと辞書のファイルをアセットに持つ、Node.js の実行ファイル（single executable application）を作ります。プログラムは `loadDictionaryFromBytes` で、アセットの中身から辞書を読み込みます。7.5.0 より後の Lindera と、Node.js `^22.20.0 || >= 24.8.0` が必要です。ほかのプラットフォームについては、[メモリ上の辞書](../../docs/ja/src/lindera-nodejs/dictionary_management.md#メモリ上の辞書)を参照してください。
+
 ### ソースからの辞書ビルド
 
 ```bash

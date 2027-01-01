@@ -1,6 +1,6 @@
 //! Small wrappers of Node-API calls for the conversions that make or read
 //! JavaScript values directly (`crate::token_objects`, `crate::batch_parts`,
-//! `crate::token_arg`).
+//! `crate::token_arg`, `crate::bytes_arg`).
 //!
 //! Each turns a failed status into an error. They are `unsafe`: every handle
 //! must belong to the environment and the handle scope of the current call.
@@ -119,6 +119,83 @@ pub(crate) unsafe fn property(
         "Failed to get a property of an object"
     )?;
     Ok(value)
+}
+
+/// An array with the names of the own enumerable properties of `object`, as
+/// strings. Those whose name is a symbol are left out.
+///
+/// # Safety
+///
+/// As [`array_length`], and `object` must be an object.
+pub(crate) unsafe fn own_names(
+    env: sys::napi_env,
+    object: sys::napi_value,
+) -> napi::Result<sys::napi_value> {
+    let mut names = ptr::null_mut();
+    // SAFETY: the caller guarantees both handles; `names` outlives the call.
+    check_status!(
+        unsafe {
+            sys::napi_get_all_property_names(
+                env,
+                object,
+                sys::KeyCollectionMode::own_only,
+                sys::KeyFilter::enumerable | sys::KeyFilter::skip_symbols,
+                sys::KeyConversion::numbers_to_strings,
+                &mut names,
+            )
+        },
+        "Failed to get the names of the properties of an object"
+    )?;
+    Ok(names)
+}
+
+/// The buffer that the typed array `array` is a view of.
+///
+/// # Safety
+///
+/// As [`array_length`], and `array` must be a typed array.
+pub(crate) unsafe fn typed_array_buffer(
+    env: sys::napi_env,
+    array: sys::napi_value,
+) -> napi::Result<sys::napi_value> {
+    let mut buffer = ptr::null_mut();
+    // SAFETY: the caller guarantees both handles; `buffer` outlives the
+    // call, and Node-API leaves out what it is given a null pointer for.
+    check_status!(
+        unsafe {
+            sys::napi_get_typedarray_info(
+                env,
+                array,
+                ptr::null_mut(),
+                ptr::null_mut(),
+                ptr::null_mut(),
+                &mut buffer,
+                ptr::null_mut(),
+            )
+        },
+        "Failed to get the buffer of a typed array"
+    )?;
+    Ok(buffer)
+}
+
+/// Whether the bytes of the `ArrayBuffer` `buffer` were transferred away. A
+/// `SharedArrayBuffer` never is detached.
+///
+/// # Safety
+///
+/// As [`array_length`].
+pub(crate) unsafe fn is_detached(
+    env: sys::napi_env,
+    buffer: sys::napi_value,
+) -> napi::Result<bool> {
+    let mut detached = false;
+    // SAFETY: the caller guarantees both handles; `detached` outlives the
+    // call.
+    check_status!(
+        unsafe { sys::napi_is_detached_arraybuffer(env, buffer, &mut detached) },
+        "Failed to check whether an ArrayBuffer is detached"
+    )?;
+    Ok(detached)
 }
 
 /// A new array of `len` empty elements.
