@@ -12403,7 +12403,7 @@ The binding is experimental, as Lindera Java is.</p>
 <h2 id="what-differs-on-android"><a class="header" href="#what-differs-on-android">What differs on Android</a></h2>
 <ul>
 <li><strong>Loading the native library</strong>: Android finds it among the libraries of the app. The system properties and the environment variable that name a library or a directory on the desktop have no effect, and there is no native access to enable.</li>
-<li><strong>The dictionary</strong>: an app has no directory with a dictionary until it makes one, from its assets or from a download. See <a href="./lindera-android/dictionaries.html">Dictionaries in an App</a>.</li>
+<li><strong>The dictionary</strong>: an app has no directory with a dictionary until it makes one, from its assets or from a download. It can also load a dictionary from its assets without one. See <a href="./lindera-android/dictionaries.html">Dictionaries in an App</a>.</li>
 <li><strong>An object that is not closed</strong>: Android has the <code>Cleaner</code> of Java only from API level 33, so the library has one of its own, which frees the object when the garbage collector finds it unreachable, as on the desktop.</li>
 </ul>
 <p>The library does not use the network, and needs no permission.</p>
@@ -12460,7 +12460,7 @@ make check-docs-lindera-android  # Javadoc, with the warnings as errors
 <div style="break-before: page; page-break-before: always;"></div><h1 id="quick-start-6"><a class="header" href="#quick-start-6">Quick Start</a></h1>
 <p>This guide shows how to tokenize text in an Android app, with the library <a href="lindera-android/./installation.html">installed</a> and a dictionary in the directory <code>lindera-ipadic</code> of the <a href="lindera-android/./dictionaries.html#from-the-assets">assets</a> of the app.</p>
 <h2 id="in-kotlin"><a class="header" href="#in-kotlin">In Kotlin</a></h2>
-<p>An asset is not a file, so the app first copies the dictionary to its files, with the function <code>dictionaryOfAssets</code> of <a href="lindera-android/./dictionaries.html#from-the-assets">Dictionaries in an App</a>. It then loads the dictionary by its path:</p>
+<p>An asset is not a file, so the app first copies the dictionary to its files, with the function <code>dictionaryOfAssets</code> of <a href="lindera-android/./dictionaries.html#from-the-assets">Dictionaries in an App</a>. (It can also load the dictionary <a href="lindera-android/./dictionaries.html#without-a-copy">without a copy</a>, which takes more memory.) It then loads the dictionary by its path:</p>
 <pre><code class="language-kotlin">val directory = dictionaryOfAssets(context, "lindera-ipadic")
 Dictionary.load(directory.path).use { dictionary -&gt;
     Tokenizer.create(dictionary).use { tokenizer -&gt;
@@ -12512,7 +12512,7 @@ normalize.close()
 </code></pre>
 <p>With this tokenizer, the surfaces of <code>㍿の本</code> are <code>株式会社</code> and <code>本</code>. The tokenizer does not need the filters afterwards, so they can be closed before it.</p>
 <h2 id="in-an-app"><a class="header" href="#in-an-app">In an app</a></h2>
-<p>Copying a dictionary takes a while, and tokenizing a long text too: do both off the main thread. Make a tokenizer once, and keep it as long as the app needs it; <code>close()</code> frees it.</p>
+<p>Copying a dictionary or loading it from the assets takes a while, and tokenizing a long text too: do them off the main thread. Make a tokenizer once, and keep it as long as the app needs it; <code>close()</code> frees it.</p>
 <p>The warnings of Lindera, for example about a <a href="lindera-android/../lindera-analysis/configuration.html#mistakes-in-a-configuration">mistake in a configuration</a>, are in the log with the tag <code>lindera</code>: <code>adb logcat -s lindera</code> shows them.</p>
 <p><a href="https://github.com/lindera/lindera/tree/main/lindera-android/example"><code>lindera-android/example</code></a> is an app, with Jetpack Compose, that shows the tokens of what one types. Its view model loads the dictionary, which it <a href="lindera-android/./dictionaries.html#from-a-release">downloads from a release</a> the first time, and tokenizes the text whenever it changes:</p>
 <pre><code class="language-kotlin">// Loading a dictionary and tokenizing a long text take a while: not on the main thread.
@@ -12539,25 +12539,40 @@ viewModelScope.launch(Dispatchers.IO) {
 adb shell am start -n dev.lindera.example/.MainActivity
 </code></pre>
 <div style="break-before: page; page-break-before: always;"></div><h1 id="dictionaries-in-an-app"><a class="header" href="#dictionaries-in-an-app">Dictionaries in an App</a></h1>
-<p>The AAR has no dictionary. An app gets one of the <a href="https://github.com/lindera/lindera/releases">pre-built dictionaries</a> in one of two ways, and in both it loads the dictionary with <code>Dictionary.load</code> and the path of a directory:</p>
-<div class="table-wrapper"><table><thead><tr><th></th><th>From the assets</th><th>From a release</th></tr></thead><tbody>
-<tr><td>The dictionary is there</td><td>When the app is installed</td><td>After a download, the first time</td></tr>
-<tr><td>The app is larger by, for IPADIC</td><td>About 10.5 MB</td><td>Nothing</td></tr>
-<tr><td>The app needs</td><td>A copy to its files</td><td>The permission <code>android.permission.INTERNET</code>, and a copy to its files</td></tr>
+<p>The AAR has no dictionary. An app gets one of the <a href="https://github.com/lindera/lindera/releases">pre-built dictionaries</a> in one of three ways:</p>
+<div class="table-wrapper"><table><thead><tr><th></th><th>Copied from the assets</th><th>Loaded from the assets</th><th>Downloaded from a release</th></tr></thead><tbody>
+<tr><td>The dictionary is there</td><td>When the app is installed</td><td>When the app is installed</td><td>After a download, the first time</td></tr>
+<tr><td>The package of the app is larger by, for IPADIC</td><td>About 10.5 MB</td><td>About 10.5 MB</td><td>Nothing</td></tr>
+<tr><td>The files of the app take, for IPADIC</td><td>47.5 MB</td><td>Nothing</td><td>47.5 MB</td></tr>
+<tr><td>The app loads it with</td><td><code>Dictionary.load</code>, by its path</td><td><code>Dictionary.loadFromBytes</code>, into memory</td><td><code>Dictionary.load</code>, by its path</td></tr>
+<tr><td>The permission the app needs</td><td>None</td><td>None</td><td><code>android.permission.INTERNET</code></td></tr>
 </tbody></table>
 </div>
-<p>IPADIC takes 47.5 MB in the files of the app either way.</p>
 <p>Use the dictionary of the version of the library: a dictionary is in the format of the version of Lindera it was built with, which another version may not read.</p>
-<h2 id="why-by-a-path"><a class="header" href="#why-by-a-path">Why by a path</a></h2>
-<p><code>Dictionary.load</code> maps the files of the dictionary into memory, so the system reads the parts that are used, and takes them back when it needs the memory. On an emulator of Android 8.0, an IPADIC that is loaded took 3.6 MiB of memory, and 16.9 MiB after a novel of 69,672 tokens; the same dictionary read into memory took 49.1 MiB. The files must stay as they are while the dictionary is in use.</p>
+<h2 id="which-to-take"><a class="header" href="#which-to-take">Which to take</a></h2>
+<p>Load the dictionary by its path, from the files of the app, unless the space on the device matters more than the memory.</p>
+<p><code>Dictionary.load</code> maps the files of the dictionary into memory, so the system reads the parts that are used, and takes them back when it needs the memory. The files must stay as they are while the dictionary is in use. A dictionary of <code>Dictionary.loadFromBytes</code> is in the memory of the app as a whole, and the app reads it from its package at every start. For IPADIC 7.5.0:</p>
+<div class="table-wrapper"><table><thead><tr><th></th><th>Copied once, and loaded by its path</th><th>Loaded from the assets</th></tr></thead><tbody>
+<tr><td>Time to load, the first start</td><td>84 ms, with the copy</td><td>109 ms</td></tr>
+<tr><td>Time to load, every later start</td><td>1 ms</td><td>109 ms</td></tr>
+<tr><td>Memory, right after the load</td><td>Less than 1 MiB</td><td>96 MiB, until the garbage collector frees the contents</td></tr>
+<tr><td>Memory, after a novel of 69,672 tokens</td><td>4 MiB</td><td>49 MiB</td></tr>
+<tr><td>Limit of the Java heap that the load needs</td><td>Any</td><td>80 MB</td></tr>
+<tr><td>Space on the device</td><td>58 MB</td><td>10.5 MB</td></tr>
+</tbody></table>
+</div>
+<p>The times and the memory are medians of 7 runs on an emulator of API level 37 (x86_64) on a PC; a phone takes longer. The memory is what the app has more than before the load and the system cannot take back (private dirty); for the copy, it is that of a later start.</p>
+<p>Loading from the assets suits a dictionary of about the size of IPADIC. It also leaves no copy to replace when an update of the app brings another version of the dictionary.</p>
 <h2 id="where-to-put-it"><a class="header" href="#where-to-put-it">Where to put it</a></h2>
-<p><code>Context.getNoBackupFilesDir()</code> is the directory for it. The system may remove the files of <code>getCacheDir()</code> at any time, and copies those of <code>getFilesDir()</code> to the backup of the user, which takes 25 MB for an app.</p>
+<p><code>Context.getNoBackupFilesDir()</code> is the directory for a dictionary that is copied or downloaded. The system may remove the files of <code>getCacheDir()</code> at any time, and copies those of <code>getFilesDir()</code> to the backup of the user, which takes 25 MB for an app.</p>
 <h2 id="from-the-assets"><a class="header" href="#from-the-assets">From the assets</a></h2>
 <p>Extract the archive of the dictionary into the assets of the app, <code>src/main/assets/</code>, so that they have the directory <code>lindera-ipadic</code>:</p>
 <pre><code class="language-bash">curl -LO https://github.com/lindera/lindera/releases/download/v&lt;version&gt;/lindera-ipadic-&lt;version&gt;.zip
 unzip lindera-ipadic-&lt;version&gt;.zip -d app/src/main/assets
 </code></pre>
-<p>An asset is a part of the package of the app, and not a file, so the app copies the dictionary to its files once:</p>
+<p>An asset is a part of the package of the app, and not a file, so <code>Dictionary.load</code> cannot take one.</p>
+<h3 id="with-a-copy"><a class="header" href="#with-a-copy">With a copy</a></h3>
+<p>The app copies the dictionary to its files once, and gives the path of the copy to <code>Dictionary.load</code>:</p>
 <pre><code class="language-kotlin">/** Copies a dictionary from the assets of the app to its files, once, and returns its directory. */
 fun dictionaryOfAssets(context: Context, name: String): File {
     val directory = File(context.noBackupFilesDir, name)
@@ -12579,6 +12594,19 @@ fun dictionaryOfAssets(context: Context, name: String): File {
 }
 </code></pre>
 <p>An update of the app keeps its files. When the app gets a dictionary of another version, give its directory in the assets another name, such as <code>lindera-ipadic-&lt;version&gt;</code>, and remove the old one from the files.</p>
+<h3 id="without-a-copy"><a class="header" href="#without-a-copy">Without a copy</a></h3>
+<p>This way needs a release after 7.5.0. The app reads the files of the dictionary from its assets, and gives their contents to <code>Dictionary.loadFromBytes</code>:</p>
+<pre><code class="language-kotlin">/** Loads a dictionary from the assets of the app into memory, without a copy in its files. */
+fun loadDictionaryOfAssets(context: Context, name: String): Dictionary {
+    val files =
+        context.assets.list(name)!!.associateWith { file -&gt;
+            context.assets.open("$name/$file").use { it.readBytes() }
+        }
+    return Dictionary.loadFromBytes(files)
+}
+</code></pre>
+<p>The function takes the place of both <code>dictionaryOfAssets</code> and <code>Dictionary.load</code>. A tokenizer takes the dictionary as any other.</p>
+<p>The contents of all the files are in the Java heap until they are loaded. Android limits the heap of an app, and <code>ActivityManager.getMemoryClass()</code> gives the limit in megabytes: 192 on the emulator of API level 37. An app that needs more ends with an <code>OutOfMemoryError</code>. IPADIC (47.5 MB) loads with a limit of 80 MB, and not with 72 MB. With 192 MB, ko-dic (85.6 MB) loads, and JUMANDIC (130.8 MB) and UniDic (199.3 MB) do not: copy a dictionary of that size.</p>
 <h2 id="from-a-release"><a class="header" href="#from-a-release">From a release</a></h2>
 <p>The library does not download: the app does, with what it uses for its requests. The <a href="https://github.com/lindera/lindera/tree/main/lindera-android/example">example</a> needs no other library for it. Its <a href="https://github.com/lindera/lindera/blob/main/lindera-android/example/src/main/kotlin/dev/lindera/example/DictionaryStore.kt"><code>DictionaryStore.kt</code></a> downloads the archive of a dictionary with <code>HttpURLConnection</code> and extracts it on the way, into a directory that gets its name when it is complete, so that a download that breaks off leaves no half of a dictionary. The part that extracts:</p>
 <pre><code class="language-kotlin">fun unzip(archive: InputStream, directory: File) {
@@ -12602,7 +12630,17 @@ fun dictionaryOfAssets(context: Context, name: String): File {
 <h2 id="a-dictionary-in-the-native-library"><a class="header" href="#a-dictionary-in-the-native-library">A dictionary in the native library</a></h2>
 <p>An AAR <a href="lindera-android/./installation.html#from-the-sources">built from the sources</a> can embed a dictionary, which the app then loads as <code>embedded://ipadic</code>, with no copy. Its library is larger by the dictionary for each ABI.</p>
 <h2 id="user-dictionaries-and-dependency-models"><a class="header" href="#user-dictionaries-and-dependency-models">User dictionaries and dependency models</a></h2>
-<p>They are files too: copy them out of the assets in the same way, and give their paths to <code>setUserDictionary</code>, or to the filter <code>japanese_dependency</code>.</p>
+<p>A user dictionary is small, and needs no copy. <code>UserDictionary.loadFromBytesFor</code> loads the content of a CSV file, such as the asset <code>name</code>, for a <code>dictionary</code> that is loaded in either way:</p>
+<pre><code class="language-kotlin">val csv = context.assets.open(name).use { it.readBytes() }
+val tokenizer =
+    UserDictionary.loadFromBytesFor(csv, dictionary).use { words -&gt;
+        TokenizerBuilder().use { builder -&gt;
+            builder.setDictionary(dictionary).setUserDictionary(words).build()
+        }
+    }
+</code></pre>
+<p><code>UserDictionary.loadBinFromBytes</code> loads that of a <code>.bin</code> file. Both methods need a release after 7.5.0. With 7.5.0, copy the file out of the assets in the same way as a dictionary, and give its path to <code>setUserDictionary</code>.</p>
+<p>A dependency model is given by its path: copy it out of the assets in the same way as a dictionary, and give the path to the filter <code>japanese_dependency</code>.</p>
 <div style="break-before: page; page-break-before: always;"></div><h1 id="lindera-python"><a class="header" href="#lindera-python">Lindera Python</a></h1>
 <p>Lindera Python provides Python bindings for the Lindera morphological analysis engine, built with <a href="https://pyo3.rs/">PyO3</a>. It brings Lindera's high-performance tokenization capabilities to the Python ecosystem with support for Python 3.10 and later.</p>
 <h2 id="features-3"><a class="header" href="#features-3">Features</a></h2>

@@ -194,7 +194,7 @@ Lindera Java と同じく、このバインディングは実験的です。</p>
 <h2 id="android-で違うところ"><a class="header" href="#android-で違うところ">Android で違うところ</a></h2>
 <ul>
 <li><strong>ネイティブライブラリの読み込み</strong>: Android がアプリのライブラリの中から見つけます。デスクトップでライブラリやディレクトリを指定するシステムプロパティと環境変数は効かず、ネイティブアクセスを有効にする必要もありません。</li>
-<li><strong>辞書</strong>: アプリには、はじめは辞書のディレクトリがありません。assets かダウンロードから、アプリが作ります。<a href="./lindera-android/dictionaries.html">アプリで使う辞書</a>を参照してください。</li>
+<li><strong>辞書</strong>: アプリには、はじめは辞書のディレクトリがありません。assets かダウンロードから、アプリが作ります。ディレクトリを作らずに、assets から直接読み込むこともできます。<a href="./lindera-android/dictionaries.html">アプリで使う辞書</a>を参照してください。</li>
 <li><strong>閉じなかったオブジェクト</strong>: Android に Java の <code>Cleaner</code> があるのは API レベル 33 からなので、ライブラリは自前のものを持ちます。デスクトップと同じように、ガベージコレクターが到達できないと見つけたときに解放します。</li>
 </ul>
 <p>ライブラリはネットワークを使わず、権限も要りません。</p>

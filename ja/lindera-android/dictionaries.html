@@ -177,25 +177,40 @@
                 <div id="content" class="content">
                     <main>
                         <h1 id="アプリで使う辞書"><a class="header" href="#アプリで使う辞書">アプリで使う辞書</a></h1>
-<p>AAR に辞書は入っていません。アプリは<a href="https://github.com/lindera/lindera/releases">ビルド済みの辞書</a>を次の 2 つの方法のどちらかで用意し、どちらの場合も <code>Dictionary.load</code> にディレクトリのパスを渡して読み込みます。</p>
-<div class="table-wrapper"><table><thead><tr><th></th><th>assets から</th><th>リリースから</th></tr></thead><tbody>
-<tr><td>辞書が使えるとき</td><td>アプリをインストールしたとき</td><td>初回のダウンロードの後</td></tr>
-<tr><td>アプリが大きくなる量（IPADIC）</td><td>約 10.5 MB</td><td>なし</td></tr>
-<tr><td>アプリに要るもの</td><td>ファイルへの写し</td><td>権限 <code>android.permission.INTERNET</code> と、ファイルへの写し</td></tr>
+<p>AAR に辞書は入っていません。アプリは<a href="https://github.com/lindera/lindera/releases">ビルド済みの辞書</a>を、次の 3 つの方法のどれかで用意します。</p>
+<div class="table-wrapper"><table><thead><tr><th></th><th>assets から写す</th><th>assets から直接読み込む</th><th>リリースからダウンロードする</th></tr></thead><tbody>
+<tr><td>辞書が使えるとき</td><td>アプリをインストールしたとき</td><td>アプリをインストールしたとき</td><td>初回のダウンロードの後</td></tr>
+<tr><td>アプリのパッケージが大きくなる量（IPADIC）</td><td>約 10.5 MB</td><td>約 10.5 MB</td><td>なし</td></tr>
+<tr><td>アプリのファイルが使う量（IPADIC）</td><td>47.5 MB</td><td>なし</td><td>47.5 MB</td></tr>
+<tr><td>読み込むメソッド</td><td><code>Dictionary.load</code>（パスを渡す）</td><td><code>Dictionary.loadFromBytes</code>（メモリに読み込む）</td><td><code>Dictionary.load</code>（パスを渡す）</td></tr>
+<tr><td>アプリに要る権限</td><td>なし</td><td>なし</td><td><code>android.permission.INTERNET</code></td></tr>
 </tbody></table>
 </div>
-<p>どちらの場合も、IPADIC はアプリのファイルとして 47.5 MB を使います。</p>
-<p>辞書は、ライブラリと同じ版のものを使ってください。辞書の形式はビルドした Lindera の版のもので、別の版では読めないことがあります。</p>
-<h2 id="パスで読み込む理由"><a class="header" href="#パスで読み込む理由">パスで読み込む理由</a></h2>
-<p><code>Dictionary.load</code> は辞書のファイルをメモリに写像します。システムは使う部分だけを読み、メモリが足りなくなれば手放します。Android 8.0 のエミュレーターでは、読み込んだ IPADIC が使うメモリは 3.6 MiB で、69,672 トークンの小説をトークナイズした後は 16.9 MiB でした。同じ辞書を全部メモリに読むと 49.1 MiB でした。辞書を使っている間は、ファイルを変えないでください。</p>
+<p>辞書は、ライブラリと同じバージョンのものを使ってください。辞書の形式はビルドした Lindera のバージョンのもので、別のバージョンでは読めないことがあります。</p>
+<h2 id="どれを使うか"><a class="header" href="#どれを使うか">どれを使うか</a></h2>
+<p>端末の容量をメモリより優先したいときを除き、辞書をアプリのファイルに置き、パスで読み込んでください。</p>
+<p><code>Dictionary.load</code> は辞書のファイルをメモリに写像します。システムは使う部分だけを読み、メモリが足りなくなれば手放します。辞書を使っている間は、ファイルを変えないでください。<code>Dictionary.loadFromBytes</code> で読み込んだ辞書は、全体がアプリのメモリに載ります。アプリは、起動するたびにパッケージから辞書を読みます。IPADIC 7.5.0 では次のようになります。</p>
+<div class="table-wrapper"><table><thead><tr><th></th><th>1 回写して、パスで読み込む</th><th>assets から直接読み込む</th></tr></thead><tbody>
+<tr><td>読み込みの時間（初回の起動）</td><td>84 ms（写す時間を含む）</td><td>109 ms</td></tr>
+<tr><td>読み込みの時間（2 回目からの起動）</td><td>1 ms</td><td>109 ms</td></tr>
+<tr><td>メモリ（読み込んだ直後）</td><td>1 MiB 未満</td><td>96 MiB（ガベージコレクターがファイルの中身を回収するまで）</td></tr>
+<tr><td>メモリ（69,672 トークンの小説をトークナイズした後）</td><td>4 MiB</td><td>49 MiB</td></tr>
+<tr><td>読み込みに要る Java のヒープの上限</td><td>制限なし</td><td>80 MB</td></tr>
+<tr><td>端末で使う容量</td><td>58 MB</td><td>10.5 MB</td></tr>
+</tbody></table>
+</div>
+<p>時間とメモリは、PC で動かした API レベル 37（x86_64）のエミュレーターで 7 回測った中央値です。スマートフォンではもっと時間がかかります。メモリは、読み込む前からの増加のうち、システムが手放せない分（private dirty）です。写す方法のメモリは、2 回目からの起動の値です。</p>
+<p>assets から直接読み込む方法が向くのは、IPADIC ほどの大きさの辞書です。この方法には、アプリの更新で辞書のバージョンが変わっても、置き換える写しが無いという利点もあります。</p>
 <h2 id="置き場所"><a class="header" href="#置き場所">置き場所</a></h2>
-<p>置き場所には <code>Context.getNoBackupFilesDir()</code> を使います。<code>getCacheDir()</code> のファイルは、システムがいつでも消すことがあります。<code>getFilesDir()</code> のファイルは、アプリごとに 25 MB までのユーザーのバックアップに写されます。</p>
+<p>写した辞書やダウンロードした辞書の置き場所には、<code>Context.getNoBackupFilesDir()</code> を使います。<code>getCacheDir()</code> のファイルは、システムがいつでも消すことがあります。<code>getFilesDir()</code> のファイルは、アプリごとに 25 MB までのユーザーのバックアップに写されます。</p>
 <h2 id="assets-から"><a class="header" href="#assets-から">assets から</a></h2>
 <p>辞書のアーカイブをアプリの assets（<code>src/main/assets/</code>）に展開し、ディレクトリ <code>lindera-ipadic</code> がある状態にします。</p>
 <pre><code class="language-bash">curl -LO https://github.com/lindera/lindera/releases/download/v&lt;version&gt;/lindera-ipadic-&lt;version&gt;.zip
 unzip lindera-ipadic-&lt;version&gt;.zip -d app/src/main/assets
 </code></pre>
-<p>assets はアプリのパッケージの一部で、ファイルではないので、アプリは辞書を 1 回だけファイルに写します。</p>
+<p>assets はアプリのパッケージの一部で、ファイルではないので、<code>Dictionary.load</code> には渡せません。</p>
+<h3 id="写して読み込む"><a class="header" href="#写して読み込む">写して読み込む</a></h3>
+<p>アプリは辞書を 1 回だけファイルに写し、写した先のパスを <code>Dictionary.load</code> に渡します。</p>
 <pre><code class="language-kotlin">/** Copies a dictionary from the assets of the app to its files, once, and returns its directory. */
 fun dictionaryOfAssets(context: Context, name: String): File {
     val directory = File(context.noBackupFilesDir, name)
@@ -216,7 +231,20 @@ fun dictionaryOfAssets(context: Context, name: String): File {
     return directory
 }
 </code></pre>
-<p>アプリを更新しても、ファイルは残ります。別の版の辞書に替えるときは、assets のディレクトリを <code>lindera-ipadic-&lt;version&gt;</code> のような別の名前にし、古いものをファイルから消してください。</p>
+<p>アプリを更新しても、ファイルは残ります。別のバージョンの辞書に替えるときは、assets のディレクトリを <code>lindera-ipadic-&lt;version&gt;</code> のような別の名前にし、古いものをファイルから消してください。</p>
+<h3 id="写さずに読み込む"><a class="header" href="#写さずに読み込む">写さずに読み込む</a></h3>
+<p>この方法には、7.5.0 より後のリリースが必要です。アプリは辞書のファイルを assets から読み、その中身を <code>Dictionary.loadFromBytes</code> に渡します。</p>
+<pre><code class="language-kotlin">/** Loads a dictionary from the assets of the app into memory, without a copy in its files. */
+fun loadDictionaryOfAssets(context: Context, name: String): Dictionary {
+    val files =
+        context.assets.list(name)!!.associateWith { file -&gt;
+            context.assets.open("$name/$file").use { it.readBytes() }
+        }
+    return Dictionary.loadFromBytes(files)
+}
+</code></pre>
+<p>この関数 1 つが、<code>dictionaryOfAssets</code> と <code>Dictionary.load</code> の代わりになります。読み込んだ辞書は、ほかの辞書と同じようにトークナイザーに渡せます。</p>
+<p>読み込みが終わるまで、すべてのファイルの中身が Java のヒープに載ります。Android はアプリのヒープに上限を設けていて、<code>ActivityManager.getMemoryClass()</code> がその値をメガバイトで返します。API レベル 37 のエミュレーターでは 192 です。上限を超えると <code>OutOfMemoryError</code> になります。IPADIC（47.5 MB）は、上限が 80 MB なら読み込め、72 MB では読み込めません。上限が 192 MB のとき、ko-dic（85.6 MB）は読み込めますが、JUMANDIC（130.8 MB）と UniDic（199.3 MB）は読み込めません。この大きさの辞書は、写して読み込んでください。</p>
 <h2 id="リリースから"><a class="header" href="#リリースから">リリースから</a></h2>
 <p>ライブラリはダウンロードしません。アプリが、通信に使っているものでダウンロードします。<a href="https://github.com/lindera/lindera/tree/main/lindera-android/example">例のアプリ</a>は、ほかのライブラリを使わずに行います。<a href="https://github.com/lindera/lindera/blob/main/lindera-android/example/src/main/kotlin/dev/lindera/example/DictionaryStore.kt"><code>DictionaryStore.kt</code></a> は、辞書のアーカイブを <code>HttpURLConnection</code> でダウンロードしながら展開し、揃ってからディレクトリに名前を付けるので、途中で切れたダウンロードが半端な辞書を残すことはありません。展開する部分は次のとおりです。</p>
 <pre><code class="language-kotlin">fun unzip(archive: InputStream, directory: File) {
@@ -240,7 +268,17 @@ fun dictionaryOfAssets(context: Context, name: String): File {
 <h2 id="ネイティブライブラリの中の辞書"><a class="header" href="#ネイティブライブラリの中の辞書">ネイティブライブラリの中の辞書</a></h2>
 <p><a href="./installation.html#%E3%82%BD%E3%83%BC%E3%82%B9%E3%81%8B%E3%82%89">ソースからビルドした</a> AAR には辞書を埋め込めます。アプリは写さずに <code>embedded://ipadic</code> で読み込みます。ライブラリは、ABI ごとに辞書の分だけ大きくなります。</p>
 <h2 id="ユーザー辞書と係り受けのモデル"><a class="header" href="#ユーザー辞書と係り受けのモデル">ユーザー辞書と係り受けのモデル</a></h2>
-<p>どちらもファイルです。同じように assets から写し、そのパスを <code>setUserDictionary</code> やフィルター <code>japanese_dependency</code> に渡します。</p>
+<p>ユーザー辞書は小さいので、写す必要はありません。<code>UserDictionary.loadFromBytesFor</code> は、CSV ファイル（次の例では assets の <code>name</code>）の中身を、読み込んだ辞書 <code>dictionary</code> に合わせて読み込みます。<code>dictionary</code> は、どちらの方法で読み込んだものでもかまいません。</p>
+<pre><code class="language-kotlin">val csv = context.assets.open(name).use { it.readBytes() }
+val tokenizer =
+    UserDictionary.loadFromBytesFor(csv, dictionary).use { words -&gt;
+        TokenizerBuilder().use { builder -&gt;
+            builder.setDictionary(dictionary).setUserDictionary(words).build()
+        }
+    }
+</code></pre>
+<p><code>.bin</code> ファイルの中身は、<code>UserDictionary.loadBinFromBytes</code> で読み込みます。どちらのメソッドにも、7.5.0 より後のリリースが必要です。7.5.0 では、辞書と同じようにファイルを assets から写し、そのパスを <code>setUserDictionary</code> に渡してください。</p>
+<p>係り受けのモデルは、パスで渡します。辞書と同じように assets から写し、そのパスをフィルター <code>japanese_dependency</code> に渡してください。</p>
 
                     </main>
 

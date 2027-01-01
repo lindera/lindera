@@ -179,7 +179,7 @@
                         <h1 id="クイックスタート"><a class="header" href="#クイックスタート">クイックスタート</a></h1>
 <p>Android アプリでテキストをトークナイズする方法を示します。ライブラリを<a href="./installation.html">インストール</a>し、アプリの <a href="./dictionaries.html#assets-%E3%81%8B%E3%82%89">assets</a> のディレクトリ <code>lindera-ipadic</code> に辞書を置いてあるものとします。</p>
 <h2 id="kotlin"><a class="header" href="#kotlin">Kotlin</a></h2>
-<p>assets はファイルではないので、まず辞書をアプリのファイルに写します。<a href="./dictionaries.html#assets-%E3%81%8B%E3%82%89">アプリで使う辞書</a>の関数 <code>dictionaryOfAssets</code> を使います。次に、そのパスで辞書を読み込みます。</p>
+<p>assets はファイルではないので、まず辞書をアプリのファイルに写します。<a href="./dictionaries.html#assets-%E3%81%8B%E3%82%89">アプリで使う辞書</a>の関数 <code>dictionaryOfAssets</code> を使います。<a href="./dictionaries.html#%E5%86%99%E3%81%95%E3%81%9A%E3%81%AB%E8%AA%AD%E3%81%BF%E8%BE%BC%E3%82%80">写さずに読み込む</a>こともできますが、使うメモリが増えます。写したら、そのパスで辞書を読み込みます。</p>
 <pre><code class="language-kotlin">val directory = dictionaryOfAssets(context, "lindera-ipadic")
 Dictionary.load(directory.path).use { dictionary -&gt;
     Tokenizer.create(dictionary).use { tokenizer -&gt;
@@ -231,7 +231,7 @@ normalize.close()
 </code></pre>
 <p>このトークナイザーでは、<code>㍿の本</code> の表層は <code>株式会社</code>、<code>本</code> になります。トークナイザーは、渡されたフィルターをその後は必要としないので、フィルターを先に閉じてもかまいません。</p>
 <h2 id="アプリでの使い方"><a class="header" href="#アプリでの使い方">アプリでの使い方</a></h2>
-<p>辞書を写すのにも、長いテキストをトークナイズするのにも時間がかかるので、メインスレッドの外で行ってください。トークナイザーは 1 回だけ作り、使う間は保持します。<code>close()</code> で解放します。</p>
+<p>辞書を写したり assets から直接読み込んだりするのにも、長いテキストをトークナイズするのにも時間がかかるので、メインスレッドの外で行ってください。トークナイザーは 1 回だけ作り、使う間は保持します。<code>close()</code> で解放します。</p>
 <p><a href="../lindera-analysis/configuration.html#%E8%A8%AD%E5%AE%9A%E3%81%AE%E6%9B%B8%E3%81%8D%E9%96%93%E9%81%95%E3%81%84">設定の書き間違い</a>などの Lindera の警告は、ログにタグ <code>lindera</code> で出ます。<code>adb logcat -s lindera</code> で見られます。</p>
 <p><a href="https://github.com/lindera/lindera/tree/main/lindera-android/example"><code>lindera-android/example</code></a> は、入力したテキストのトークンを表示する、Jetpack Compose のアプリです。ViewModel は辞書を読み込み（初回は<a href="./dictionaries.html#%E3%83%AA%E3%83%AA%E3%83%BC%E3%82%B9%E3%81%8B%E3%82%89">リリースからダウンロード</a>します）、テキストが変わるたびにトークナイズします。</p>
 <pre><code class="language-kotlin">// Loading a dictionary and tokenizing a long text take a while: not on the main thread.

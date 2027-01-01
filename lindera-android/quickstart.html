@@ -179,7 +179,7 @@
                         <h1 id="quick-start"><a class="header" href="#quick-start">Quick Start</a></h1>
 <p>This guide shows how to tokenize text in an Android app, with the library <a href="./installation.html">installed</a> and a dictionary in the directory <code>lindera-ipadic</code> of the <a href="./dictionaries.html#from-the-assets">assets</a> of the app.</p>
 <h2 id="in-kotlin"><a class="header" href="#in-kotlin">In Kotlin</a></h2>
-<p>An asset is not a file, so the app first copies the dictionary to its files, with the function <code>dictionaryOfAssets</code> of <a href="./dictionaries.html#from-the-assets">Dictionaries in an App</a>. It then loads the dictionary by its path:</p>
+<p>An asset is not a file, so the app first copies the dictionary to its files, with the function <code>dictionaryOfAssets</code> of <a href="./dictionaries.html#from-the-assets">Dictionaries in an App</a>. (It can also load the dictionary <a href="./dictionaries.html#without-a-copy">without a copy</a>, which takes more memory.) It then loads the dictionary by its path:</p>
 <pre><code class="language-kotlin">val directory = dictionaryOfAssets(context, "lindera-ipadic")
 Dictionary.load(directory.path).use { dictionary -&gt;
     Tokenizer.create(dictionary).use { tokenizer -&gt;
@@ -231,7 +231,7 @@ normalize.close()
 </code></pre>
 <p>With this tokenizer, the surfaces of <code>㍿の本</code> are <code>株式会社</code> and <code>本</code>. The tokenizer does not need the filters afterwards, so they can be closed before it.</p>
 <h2 id="in-an-app"><a class="header" href="#in-an-app">In an app</a></h2>
-<p>Copying a dictionary takes a while, and tokenizing a long text too: do both off the main thread. Make a tokenizer once, and keep it as long as the app needs it; <code>close()</code> frees it.</p>
+<p>Copying a dictionary or loading it from the assets takes a while, and tokenizing a long text too: do them off the main thread. Make a tokenizer once, and keep it as long as the app needs it; <code>close()</code> frees it.</p>
 <p>The warnings of Lindera, for example about a <a href="../lindera-analysis/configuration.html#mistakes-in-a-configuration">mistake in a configuration</a>, are in the log with the tag <code>lindera</code>: <code>adb logcat -s lindera</code> shows them.</p>
 <p><a href="https://github.com/lindera/lindera/tree/main/lindera-android/example"><code>lindera-android/example</code></a> is an app, with Jetpack Compose, that shows the tokens of what one types. Its view model loads the dictionary, which it <a href="./dictionaries.html#from-a-release">downloads from a release</a> the first time, and tokenizes the text whenever it changes:</p>
 <pre><code class="language-kotlin">// Loading a dictionary and tokenizing a long text take a while: not on the main thread.
