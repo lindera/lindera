@@ -389,7 +389,7 @@ defer userDictionary.Close()
 <div class="table-wrapper"><table><thead><tr><th>Kind</th><th>When</th></tr></thead><tbody>
 <tr><td><code>KindInvalidArgument</code></td><td><code>metadata</code> or <code>dictionary</code> is <code>nil</code>, or the name of a file is not UTF-8</td></tr>
 <tr><td><code>KindDictionary</code></td><td>A file of the dictionary is missing. The message names it</td></tr>
-<tr><td><code>KindParse</code></td><td>The dictionary has another <a href="../lindera-dictionary/architecture.html#dictionary-format-version">format version</a> than the library reads, or a content cannot be read: a CSV that is not one of a user dictionary, for example</td></tr>
+<tr><td><code>KindParse</code></td><td>The dictionary has another <a href="../lindera-dictionary/architecture.html#dictionary-format-version">format version</a> than the library reads, or a content cannot be read: a file of the dictionary that is cut, which the message names, or a CSV that is not one of a user dictionary, for example</td></tr>
 <tr><td><code>KindBuild</code></td><td>More than 255 rows of the CSV of a user dictionary have the same surface</td></tr>
 </tbody></table>
 </div>

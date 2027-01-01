@@ -334,7 +334,7 @@ const csv = Buffer.from("東京スカイツリー,カスタム名詞,トウキ�
 const userDict = loadUserDictionaryFromBytesFor(csv, dictionary);
 </code></pre>
 <div class="table-wrapper"><table><thead><tr><th><code>code</code> of the error</th><th>When</th></tr></thead><tbody>
-<tr><td><code>GenericFailure</code></td><td>A file of the dictionary is missing, which the message names. The <a href="../lindera-dictionary/architecture.html#dictionary-format-version">format version</a> of the dictionary is not the one the library reads. A content cannot be read, such as a CSV that is not one of a user dictionary</td></tr>
+<tr><td><code>GenericFailure</code></td><td>A file of the dictionary is missing or cut, which the message names. The <a href="../lindera-dictionary/architecture.html#dictionary-format-version">format version</a> of the dictionary is not the one the library reads. A content cannot be read, such as a CSV that is not one of a user dictionary</td></tr>
 <tr><td><code>InvalidArg</code></td><td>A content is neither a <code>Uint8Array</code> nor an <code>ArrayBuffer</code>. Or its buffer is detached, as it is after it was transferred to a worker. For the content of a file, the message has the name of the file. Or <code>files</code> has no properties, as a <code>Map</code> and a <code>Promise</code> have none, or is itself a typed array</td></tr>
 <tr><td><code>ObjectExpected</code></td><td><code>files</code> is not an object</td></tr>
 </tbody></table>

@@ -1350,6 +1350,7 @@ print(filtered.text, filtered.correct_end_offset(6), filtered.correct_start_offs
 <h3 id="dictionaryloader--fsdictionaryloader"><a class="header" href="#dictionaryloader--fsdictionaryloader">DictionaryLoader / FSDictionaryLoader</a></h3>
 <p><code>DictionaryLoader</code> is a trait for loading compiled dictionaries. <code>FSDictionaryLoader</code> is the filesystem-based implementation that reads dictionary files from a directory, with optional memory-mapped file support.</p>
 <p>Every way to load a compiled dictionary ends in one private function of <code>Dictionary</code>, which knows the names of the files and checks the <a href="lindera-dictionary/architecture.html#dictionary-format-version">format version</a> before it reads the other files. <code>Dictionary::load_from_path</code> gives it the files of a directory, and <code>Dictionary::load_from_bytes</code> the contents that a caller has in memory.</p>
+<p>A file that is cut, as by a download or a copy that stopped, is an error that names the file, such as <code>dict.vals is cut or damaged: it has 196063 entries, but dict.valsidx counts 392126</code> (<a href="https://github.com/lindera/lindera/issues/1768">#1768</a>). <code>metadata.json</code>, <code>char_def.bin</code> and <code>unk.bin</code> are decoded as a whole, and <code>dict.trie</code> and <code>matrix.mtx</code> start with their sizes. The other four files do not, so <code>PrefixDictionary::load</code> checks them against each other: the last entry of <code>dict.valsidx</code> is the number of entries in <code>dict.vals</code>, and the last entry of <code>dict.wordsidx</code> points to a record that ends exactly where <code>dict.words</code> ends. These checks read a few bytes at the ends of the files, however large the dictionary is, so a memory-mapped dictionary loads as fast as without them. They do not find damage that leaves the size of a file as it was, such as a changed byte.</p>
 <h3 id="embedded-dictionary-macro"><a class="header" href="#embedded-dictionary-macro">Embedded Dictionary Macro</a></h3>
 <p>The <code>embedded_dictionary!</code> macro (<code>lindera-dictionary/src/macros.rs</code>, <code>#[macro_export]</code>) generates the boilerplate each dictionary crate needs to bake its compiled dictionary into the binary: a <code>load()</code> function that gives the files, embedded via <code>include_bytes!</code>, to <code>Dictionary::load_from_bytes</code>, and a loader struct implementing <code>DictionaryLoader</code>. Every dictionary crate's <code>embedded.rs</code> (<code>lindera-ipadic</code>, <code>lindera-ipadic-neologd</code>, <code>lindera-unidic</code>, <code>lindera-ko-dic</code>, <code>lindera-cc-cedict</code>, <code>lindera-jieba</code>) invokes this macro instead of duplicating the loading logic.</p>
 <h3 id="viterbi-lattice-edge"><a class="header" href="#viterbi-lattice-edge">Viterbi (Lattice, Edge)</a></h3>
@@ -1585,7 +1586,7 @@ for name in [
 }
 let dictionary = load_dictionary_from_bytes(files)?;
 <span class="boring">}</span></code></pre></pre>
-<p>The names are those in the directory of a built dictionary, without the directory. Other files, such as <code>NOTICE.txt</code>, are ignored, so all the files of the directory can be given. A missing file fails with an error that names it. Any list of pairs of a name and a content is accepted. A <code>Vec&lt;u8&gt;</code> is moved into the dictionary, and a <code>&amp;'static [u8]</code> is read in place.</p>
+<p>The names are those in the directory of a built dictionary, without the directory. Other files, such as <code>NOTICE.txt</code>, are ignored, so all the files of the directory can be given. A file that is missing or cut fails with an error that names it. Any list of pairs of a name and a content is accepted. A <code>Vec&lt;u8&gt;</code> is moved into the dictionary, and a <code>&amp;'static [u8]</code> is read in place.</p>
 <p>For files embedded with <code>include_bytes!</code>, write the type of the list. The macro returns a reference to an array of the length of the file, so without the type the list does not compile:</p>
 <pre><pre class="playground"><code class="language-rust"><span class="boring">#![allow(unused)]
 </span><span class="boring">fn main() {
@@ -7649,7 +7650,7 @@ EOS
 <div class="table-wrapper"><table><thead><tr><th>Status</th><th>When</th></tr></thead><tbody>
 <tr><td><code>LINDERA_STATUS_INVALID_ARGUMENT</code></td><td><code>out</code>, <code>metadata</code> or <code>dictionary</code> is <code>NULL</code>, or the name of a file is not UTF-8</td></tr>
 <tr><td><code>LINDERA_STATUS_DICTIONARY</code></td><td>A file of the dictionary is missing. The message names it</td></tr>
-<tr><td><code>LINDERA_STATUS_PARSE</code></td><td>The dictionary has another <a href="lindera-c/../lindera-dictionary/architecture.html#dictionary-format-version">format version</a> than the library reads, or a content cannot be read: a CSV that is not one of a user dictionary, for example</td></tr>
+<tr><td><code>LINDERA_STATUS_PARSE</code></td><td>The dictionary has another <a href="lindera-c/../lindera-dictionary/architecture.html#dictionary-format-version">format version</a> than the library reads, or a content cannot be read: a file of the dictionary that is cut, which the message names, or a CSV that is not one of a user dictionary, for example</td></tr>
 <tr><td><code>LINDERA_STATUS_BUILD</code></td><td>More than 255 rows of the CSV of a user dictionary have the same surface</td></tr>
 </tbody></table>
 </div>
@@ -9714,7 +9715,7 @@ defer userDictionary.Close()
 <div class="table-wrapper"><table><thead><tr><th>Kind</th><th>When</th></tr></thead><tbody>
 <tr><td><code>KindInvalidArgument</code></td><td><code>metadata</code> or <code>dictionary</code> is <code>nil</code>, or the name of a file is not UTF-8</td></tr>
 <tr><td><code>KindDictionary</code></td><td>A file of the dictionary is missing. The message names it</td></tr>
-<tr><td><code>KindParse</code></td><td>The dictionary has another <a href="lindera-go/../lindera-dictionary/architecture.html#dictionary-format-version">format version</a> than the library reads, or a content cannot be read: a CSV that is not one of a user dictionary, for example</td></tr>
+<tr><td><code>KindParse</code></td><td>The dictionary has another <a href="lindera-go/../lindera-dictionary/architecture.html#dictionary-format-version">format version</a> than the library reads, or a content cannot be read: a file of the dictionary that is cut, which the message names, or a CSV that is not one of a user dictionary, for example</td></tr>
 <tr><td><code>KindBuild</code></td><td>More than 255 rows of the CSV of a user dictionary have the same surface</td></tr>
 </tbody></table>
 </div>
@@ -10889,7 +10890,7 @@ using UserDictionary userDictionary = UserDictionary.LoadFromBytesFor(csv, dicti
 <tr><td><code>ArgumentException</code></td><td>The name of a file has a lone surrogate, which has no UTF-8</td></tr>
 <tr><td><code>ObjectDisposedException</code></td><td><code>dictionary</code> or <code>metadata</code> was disposed</td></tr>
 <tr><td><code>LinderaException</code> of the kind <code>Dictionary</code></td><td>A file of the dictionary is missing. The message names it</td></tr>
-<tr><td><code>LinderaException</code> of the kind <code>Parse</code></td><td>The dictionary has another <a href="lindera-dotnet/../lindera-dictionary/architecture.html#dictionary-format-version">format version</a> than the library reads, or a content cannot be read: a CSV that is not one of a user dictionary, for example</td></tr>
+<tr><td><code>LinderaException</code> of the kind <code>Parse</code></td><td>The dictionary has another <a href="lindera-dotnet/../lindera-dictionary/architecture.html#dictionary-format-version">format version</a> than the library reads, or a content cannot be read: a file of the dictionary that is cut, which the message names, or a CSV that is not one of a user dictionary, for example</td></tr>
 <tr><td><code>LinderaException</code> of the kind <code>Build</code></td><td>More than 255 rows of the CSV of a user dictionary have the same surface</td></tr>
 </tbody></table>
 </div>
@@ -11928,7 +11929,7 @@ try (UserDictionary user = UserDictionary.loadFromBytesFor(csv, dictionary)) {
 <tr><td><code>IllegalArgumentException</code></td><td>The name of a file has a lone surrogate, which has no UTF-8</td></tr>
 <tr><td><code>IllegalStateException</code></td><td><code>dictionary</code> or <code>metadata</code> is closed</td></tr>
 <tr><td><code>LinderaException</code> of the kind <code>DICTIONARY</code></td><td>A file of the dictionary is missing. The message names it</td></tr>
-<tr><td><code>LinderaException</code> of the kind <code>PARSE</code></td><td>The dictionary has another <a href="lindera-java/../lindera-dictionary/architecture.html#dictionary-format-version">format version</a> than the library reads, or a content cannot be read: a CSV that is not one of a user dictionary, for example</td></tr>
+<tr><td><code>LinderaException</code> of the kind <code>PARSE</code></td><td>The dictionary has another <a href="lindera-java/../lindera-dictionary/architecture.html#dictionary-format-version">format version</a> than the library reads, or a content cannot be read: a file of the dictionary that is cut, which the message names, or a CSV that is not one of a user dictionary, for example</td></tr>
 <tr><td><code>LinderaException</code> of the kind <code>BUILD</code></td><td>More than 255 rows of the CSV of a user dictionary have the same surface</td></tr>
 </tbody></table>
 </div>
@@ -13462,7 +13463,7 @@ csv = "東京スカイツリー,カスタム名詞,トウキョウスカイツ�
 user_dict = load_user_dictionary_from_bytes_for(csv, dictionary)
 </code></pre>
 <div class="table-wrapper"><table><thead><tr><th>Exception</th><th>When</th></tr></thead><tbody>
-<tr><td><code>ValueError</code></td><td>A file of the dictionary is missing, which the message names. The <a href="lindera-python/../lindera-dictionary/architecture.html#dictionary-format-version">format version</a> of the dictionary is not the one the library reads. A content cannot be read, such as a CSV that is not one of a user dictionary</td></tr>
+<tr><td><code>ValueError</code></td><td>A file of the dictionary is missing or cut, which the message names. The <a href="lindera-python/../lindera-dictionary/architecture.html#dictionary-format-version">format version</a> of the dictionary is not the one the library reads. A content cannot be read, such as a CSV that is not one of a user dictionary</td></tr>
 <tr><td><code>UnicodeEncodeError</code>, which is a <code>ValueError</code></td><td>The name of a file has a lone surrogate, and so cannot be UTF-8</td></tr>
 <tr><td><code>TypeError</code></td><td><code>files</code> is not a mapping, the name of a file is not a <code>str</code>, or a content is not a bytes-like object. For the content of a file, the message has the name of the file</td></tr>
 </tbody></table>
@@ -14782,7 +14783,7 @@ const csv = Buffer.from("東京スカイツリー,カスタム名詞,トウキ�
 const userDict = loadUserDictionaryFromBytesFor(csv, dictionary);
 </code></pre>
 <div class="table-wrapper"><table><thead><tr><th><code>code</code> of the error</th><th>When</th></tr></thead><tbody>
-<tr><td><code>GenericFailure</code></td><td>A file of the dictionary is missing, which the message names. The <a href="lindera-nodejs/../lindera-dictionary/architecture.html#dictionary-format-version">format version</a> of the dictionary is not the one the library reads. A content cannot be read, such as a CSV that is not one of a user dictionary</td></tr>
+<tr><td><code>GenericFailure</code></td><td>A file of the dictionary is missing or cut, which the message names. The <a href="lindera-nodejs/../lindera-dictionary/architecture.html#dictionary-format-version">format version</a> of the dictionary is not the one the library reads. A content cannot be read, such as a CSV that is not one of a user dictionary</td></tr>
 <tr><td><code>InvalidArg</code></td><td>A content is neither a <code>Uint8Array</code> nor an <code>ArrayBuffer</code>. Or its buffer is detached, as it is after it was transferred to a worker. For the content of a file, the message has the name of the file. Or <code>files</code> has no properties, as a <code>Map</code> and a <code>Promise</code> have none, or is itself a typed array</td></tr>
 <tr><td><code>ObjectExpected</code></td><td><code>files</code> is not an object</td></tr>
 </tbody></table>
@@ -16182,7 +16183,7 @@ user_dict = Lindera.load_user_dictionary_from_bytes_for(csv, dictionary)
 </code></pre>
 <p>The CSV is in UTF-8. Convert a String in another encoding first, with <code>csv.encode('UTF-8')</code>.</p>
 <div class="table-wrapper"><table><thead><tr><th>Exception</th><th>When</th></tr></thead><tbody>
-<tr><td><code>RuntimeError</code></td><td>A file of the dictionary is missing, which the message names. The <a href="lindera-ruby/../lindera-dictionary/architecture.html#dictionary-format-version">format version</a> of the dictionary is not the one the library reads. A content cannot be read, such as a CSV that is not one of a user dictionary</td></tr>
+<tr><td><code>RuntimeError</code></td><td>A file of the dictionary is missing or cut, which the message names. The <a href="lindera-ruby/../lindera-dictionary/architecture.html#dictionary-format-version">format version</a> of the dictionary is not the one the library reads. A content cannot be read, such as a CSV that is not one of a user dictionary</td></tr>
 <tr><td><code>TypeError</code></td><td><code>files</code> is not a Hash, or the name of a file or a content is not a String. For the content of a file, the message has the name of the file</td></tr>
 </tbody></table>
 </div>
@@ -17478,7 +17479,7 @@ $userDict = Lindera\Dictionary::loadUserFromBytesFor($csv, $dictionary);
 </code></pre>
 <p>The CSV is in UTF-8. Convert one in another encoding first, such as with <code>mb_convert_encoding($csv, 'UTF-8', 'SJIS-win')</code>.</p>
 <div class="table-wrapper"><table><thead><tr><th>Exception</th><th>When</th></tr></thead><tbody>
-<tr><td><code>ValueError</code></td><td>A file of the dictionary is missing, which the message names. The <a href="lindera-php/../lindera-dictionary/architecture.html#dictionary-format-version">format version</a> of the dictionary is not the one the library reads. A content cannot be read, such as a CSV that is not one of a user dictionary</td></tr>
+<tr><td><code>ValueError</code></td><td>A file of the dictionary is missing or cut, which the message names. The <a href="lindera-php/../lindera-dictionary/architecture.html#dictionary-format-version">format version</a> of the dictionary is not the one the library reads. A content cannot be read, such as a CSV that is not one of a user dictionary</td></tr>
 <tr><td><code>TypeError</code></td><td><code>$files</code> is not an array, or a content is not a string. For the content of a file, the message has the name of the file. <code>file_get_contents</code> returns <code>false</code> for a file that it cannot read</td></tr>
 </tbody></table>
 </div>

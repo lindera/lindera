@@ -335,7 +335,7 @@ user_dict = Lindera.load_user_dictionary_from_bytes_for(csv, dictionary)
 </code></pre>
 <p>The CSV is in UTF-8. Convert a String in another encoding first, with <code>csv.encode('UTF-8')</code>.</p>
 <div class="table-wrapper"><table><thead><tr><th>Exception</th><th>When</th></tr></thead><tbody>
-<tr><td><code>RuntimeError</code></td><td>A file of the dictionary is missing, which the message names. The <a href="../lindera-dictionary/architecture.html#dictionary-format-version">format version</a> of the dictionary is not the one the library reads. A content cannot be read, such as a CSV that is not one of a user dictionary</td></tr>
+<tr><td><code>RuntimeError</code></td><td>A file of the dictionary is missing or cut, which the message names. The <a href="../lindera-dictionary/architecture.html#dictionary-format-version">format version</a> of the dictionary is not the one the library reads. A content cannot be read, such as a CSV that is not one of a user dictionary</td></tr>
 <tr><td><code>TypeError</code></td><td><code>files</code> is not a Hash, or the name of a file or a content is not a String. For the content of a file, the message has the name of the file</td></tr>
 </tbody></table>
 </div>

@@ -333,7 +333,7 @@ const csv = Buffer.from("東京スカイツリー,カスタム名詞,トウキ�
 const userDict = loadUserDictionaryFromBytesFor(csv, dictionary);
 </code></pre>
 <div class="table-wrapper"><table><thead><tr><th>エラーの <code>code</code></th><th>どんなとき</th></tr></thead><tbody>
-<tr><td><code>GenericFailure</code></td><td>辞書のファイルが足りない。文言に、その名前が入る。または、辞書の<a href="../lindera-dictionary/architecture.html#%E8%BE%9E%E6%9B%B8%E3%83%95%E3%82%A9%E3%83%BC%E3%83%9E%E3%83%83%E3%83%88%E3%83%90%E3%83%BC%E3%82%B8%E3%83%A7%E3%83%B3">フォーマットバージョン</a>が、ライブラリの読めるものと違う。または、中身を読めない（ユーザー辞書の CSV でない、など）</td></tr>
+<tr><td><code>GenericFailure</code></td><td>辞書のファイルが足りない、または途中で切れている。文言に、その名前が入る。または、辞書の<a href="../lindera-dictionary/architecture.html#%E8%BE%9E%E6%9B%B8%E3%83%95%E3%82%A9%E3%83%BC%E3%83%9E%E3%83%83%E3%83%88%E3%83%90%E3%83%BC%E3%82%B8%E3%83%A7%E3%83%B3">フォーマットバージョン</a>が、ライブラリの読めるものと違う。または、中身を読めない（ユーザー辞書の CSV でない、など）</td></tr>
 <tr><td><code>InvalidArg</code></td><td>中身が <code>Uint8Array</code> でも <code>ArrayBuffer</code> でもない。または、ワーカーに転送した後などで、中身のバッファが切り離されている（detached）。ファイルの中身のときは、文言にファイルの名前が入る。または、<code>files</code> にプロパティが無い（<code>Map</code> と <code>Promise</code> にはプロパティが無い）か、<code>files</code> 自体が型付き配列である</td></tr>
 <tr><td><code>ObjectExpected</code></td><td><code>files</code> がオブジェクトでない</td></tr>
 </tbody></table>

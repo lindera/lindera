@@ -276,7 +276,7 @@ for name in [
 }
 let dictionary = load_dictionary_from_bytes(files)?;
 <span class="boring">}</span></code></pre></pre>
-<p>The names are those in the directory of a built dictionary, without the directory. Other files, such as <code>NOTICE.txt</code>, are ignored, so all the files of the directory can be given. A missing file fails with an error that names it. Any list of pairs of a name and a content is accepted. A <code>Vec&lt;u8&gt;</code> is moved into the dictionary, and a <code>&amp;'static [u8]</code> is read in place.</p>
+<p>The names are those in the directory of a built dictionary, without the directory. Other files, such as <code>NOTICE.txt</code>, are ignored, so all the files of the directory can be given. A file that is missing or cut fails with an error that names it. Any list of pairs of a name and a content is accepted. A <code>Vec&lt;u8&gt;</code> is moved into the dictionary, and a <code>&amp;'static [u8]</code> is read in place.</p>
 <p>For files embedded with <code>include_bytes!</code>, write the type of the list. The macro returns a reference to an array of the length of the file, so without the type the list does not compile:</p>
 <pre><pre class="playground"><code class="language-rust"><span class="boring">#![allow(unused)]
 </span><span class="boring">fn main() {

@@ -301,7 +301,7 @@ $userDict = Lindera\Dictionary::loadUserFromBytesFor($csv, $dictionary);
 </code></pre>
 <p>The CSV is in UTF-8. Convert one in another encoding first, such as with <code>mb_convert_encoding($csv, 'UTF-8', 'SJIS-win')</code>.</p>
 <div class="table-wrapper"><table><thead><tr><th>Exception</th><th>When</th></tr></thead><tbody>
-<tr><td><code>ValueError</code></td><td>A file of the dictionary is missing, which the message names. The <a href="../lindera-dictionary/architecture.html#dictionary-format-version">format version</a> of the dictionary is not the one the library reads. A content cannot be read, such as a CSV that is not one of a user dictionary</td></tr>
+<tr><td><code>ValueError</code></td><td>A file of the dictionary is missing or cut, which the message names. The <a href="../lindera-dictionary/architecture.html#dictionary-format-version">format version</a> of the dictionary is not the one the library reads. A content cannot be read, such as a CSV that is not one of a user dictionary</td></tr>
 <tr><td><code>TypeError</code></td><td><code>$files</code> is not an array, or a content is not a string. For the content of a file, the message has the name of the file. <code>file_get_contents</code> returns <code>false</code> for a file that it cannot read</td></tr>
 </tbody></table>
 </div>

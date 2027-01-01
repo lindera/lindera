@@ -331,7 +331,7 @@ user_dict = Lindera.load_user_dictionary_from_bytes_for(csv, dictionary)
 </code></pre>
 <p>CSV は UTF-8 です。ほかのエンコーディングの String は、先に <code>csv.encode('UTF-8')</code> で変換してください。</p>
 <div class="table-wrapper"><table><thead><tr><th>例外</th><th>どんなとき</th></tr></thead><tbody>
-<tr><td><code>RuntimeError</code></td><td>辞書のファイルが足りない。文言に、その名前が入る。または、辞書の<a href="../lindera-dictionary/architecture.html#%E8%BE%9E%E6%9B%B8%E3%83%95%E3%82%A9%E3%83%BC%E3%83%9E%E3%83%83%E3%83%88%E3%83%90%E3%83%BC%E3%82%B8%E3%83%A7%E3%83%B3">フォーマットバージョン</a>が、ライブラリの読めるものと違う。または、中身を読めない（ユーザー辞書の CSV でない、など）</td></tr>
+<tr><td><code>RuntimeError</code></td><td>辞書のファイルが足りない、または途中で切れている。文言に、その名前が入る。または、辞書の<a href="../lindera-dictionary/architecture.html#%E8%BE%9E%E6%9B%B8%E3%83%95%E3%82%A9%E3%83%BC%E3%83%9E%E3%83%83%E3%83%88%E3%83%90%E3%83%BC%E3%82%B8%E3%83%A7%E3%83%B3">フォーマットバージョン</a>が、ライブラリの読めるものと違う。または、中身を読めない（ユーザー辞書の CSV でない、など）</td></tr>
 <tr><td><code>TypeError</code></td><td><code>files</code> が Hash でない、またはファイルの名前か中身が String でない。ファイルの中身のときは、文言にファイルの名前が入る</td></tr>
 </tbody></table>
 </div>

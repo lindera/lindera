@@ -389,7 +389,7 @@ defer userDictionary.Close()
 <div class="table-wrapper"><table><thead><tr><th>種類</th><th>どんなとき</th></tr></thead><tbody>
 <tr><td><code>KindInvalidArgument</code></td><td><code>metadata</code> か <code>dictionary</code> が <code>nil</code> か、ファイルの名前が UTF-8 でない</td></tr>
 <tr><td><code>KindDictionary</code></td><td>辞書のファイルが足りない。メッセージに、その名前が入る</td></tr>
-<tr><td><code>KindParse</code></td><td>辞書の<a href="../lindera-dictionary/architecture.html#%E8%BE%9E%E6%9B%B8%E3%83%95%E3%82%A9%E3%83%BC%E3%83%9E%E3%83%83%E3%83%88%E3%83%90%E3%83%BC%E3%82%B8%E3%83%A7%E3%83%B3">フォーマットバージョン</a>が、ライブラリの読めるものと違う。または、中身を読めない（ユーザー辞書の CSV でない、など）</td></tr>
+<tr><td><code>KindParse</code></td><td>辞書の<a href="../lindera-dictionary/architecture.html#%E8%BE%9E%E6%9B%B8%E3%83%95%E3%82%A9%E3%83%BC%E3%83%9E%E3%83%83%E3%83%88%E3%83%90%E3%83%BC%E3%82%B8%E3%83%A7%E3%83%B3">フォーマットバージョン</a>が、ライブラリの読めるものと違う。または、中身を読めない（辞書のファイルが途中で切れている、ユーザー辞書の CSV でない、など）。辞書のファイルのときは、メッセージにその名前が入る</td></tr>
 <tr><td><code>KindBuild</code></td><td>ユーザー辞書の CSV に、同じ表層形の行が 255 行を超えてある</td></tr>
 </tbody></table>
 </div>

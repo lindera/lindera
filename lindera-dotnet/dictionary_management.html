@@ -339,7 +339,7 @@ using UserDictionary userDictionary = UserDictionary.LoadFromBytesFor(csv, dicti
 <tr><td><code>ArgumentException</code></td><td>The name of a file has a lone surrogate, which has no UTF-8</td></tr>
 <tr><td><code>ObjectDisposedException</code></td><td><code>dictionary</code> or <code>metadata</code> was disposed</td></tr>
 <tr><td><code>LinderaException</code> of the kind <code>Dictionary</code></td><td>A file of the dictionary is missing. The message names it</td></tr>
-<tr><td><code>LinderaException</code> of the kind <code>Parse</code></td><td>The dictionary has another <a href="../lindera-dictionary/architecture.html#dictionary-format-version">format version</a> than the library reads, or a content cannot be read: a CSV that is not one of a user dictionary, for example</td></tr>
+<tr><td><code>LinderaException</code> of the kind <code>Parse</code></td><td>The dictionary has another <a href="../lindera-dictionary/architecture.html#dictionary-format-version">format version</a> than the library reads, or a content cannot be read: a file of the dictionary that is cut, which the message names, or a CSV that is not one of a user dictionary, for example</td></tr>
 <tr><td><code>LinderaException</code> of the kind <code>Build</code></td><td>More than 255 rows of the CSV of a user dictionary have the same surface</td></tr>
 </tbody></table>
 </div>

@@ -276,7 +276,7 @@ for name in [
 }
 let dictionary = load_dictionary_from_bytes(files)?;
 <span class="boring">}</span></code></pre></pre>
-<p>ファイル名は、ビルド済みの辞書のディレクトリにあるもので、ディレクトリの部分は付けません。<code>NOTICE.txt</code> などのほかのファイルは無視するので、ディレクトリのファイルをすべて渡しても構いません。足りないファイルがあると、その名前を示すエラーになります。名前と中身の組の並びであれば、どの型でも渡せます。<code>Vec&lt;u8&gt;</code> はコピーせずに辞書へ移し、<code>&amp;'static [u8]</code> はその場で読みます。</p>
+<p>ファイル名は、ビルド済みの辞書のディレクトリにあるもので、ディレクトリの部分は付けません。<code>NOTICE.txt</code> などのほかのファイルは無視するので、ディレクトリのファイルをすべて渡しても構いません。足りないファイルや、途中で切れたファイルがあると、その名前を示すエラーになります。名前と中身の組の並びであれば、どの型でも渡せます。<code>Vec&lt;u8&gt;</code> はコピーせずに辞書へ移し、<code>&amp;'static [u8]</code> はその場で読みます。</p>
 <p><code>include_bytes!</code> で埋め込んだファイルを渡すときは、並びの型を書きます。このマクロは、ファイルの長さの配列への参照を返すので、型を書かないとコンパイルできません：</p>
 <pre><pre class="playground"><code class="language-rust"><span class="boring">#![allow(unused)]
 </span><span class="boring">fn main() {

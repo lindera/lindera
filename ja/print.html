@@ -1346,6 +1346,7 @@ print(filtered.text, filtered.correct_end_offset(6), filtered.correct_start_offs
 <h3 id="dictionaryloader--fsdictionaryloader"><a class="header" href="#dictionaryloader--fsdictionaryloader">DictionaryLoader / FSDictionaryLoader</a></h3>
 <p><code>DictionaryLoader</code>はコンパイル済み辞書を読み込むためのtraitです。<code>FSDictionaryLoader</code>はファイルシステムベースの実装で、ディレクトリから辞書ファイルを読み込みます。オプションでメモリマップドファイルをサポートします。</p>
 <p>コンパイル済み辞書は、どの方法で読み込んでも、<code>Dictionary</code>の 1 つの非公開関数に行き着きます。この関数がファイル名を持ち、ほかのファイルを読む前に<a href="lindera-dictionary/architecture.html#%E8%BE%9E%E6%9B%B8%E3%83%95%E3%82%A9%E3%83%BC%E3%83%9E%E3%83%83%E3%83%88%E3%83%90%E3%83%BC%E3%82%B8%E3%83%A7%E3%83%B3">フォーマットバージョン</a>を検査します。<code>Dictionary::load_from_path</code>はディレクトリのファイルを、<code>Dictionary::load_from_bytes</code>は呼び出し側がメモリに持つ中身を、この関数に渡します。</p>
+<p>ダウンロードやコピーが途中で止まったときのように、途中で切れたファイルがあると、その名前を示すエラーになります。例は <code>dict.vals is cut or damaged: it has 196063 entries, but dict.valsidx counts 392126</code> です（<a href="https://github.com/lindera/lindera/issues/1768">#1768</a>）。<code>metadata.json</code>、<code>char_def.bin</code>、<code>unk.bin</code> は全体をデコードし、<code>dict.trie</code> と <code>matrix.mtx</code> は先頭に大きさを持ちます。残りの 4 つのファイルは大きさを持たないので、<code>PrefixDictionary::load</code> が互いに照らします。<code>dict.valsidx</code> の最後の値は <code>dict.vals</code> のエントリの数で、<code>dict.wordsidx</code> の最後の値は <code>dict.words</code> の末尾ちょうどで終わる記録を指します。この検査は、辞書がどれだけ大きくても、ファイルの末尾の数バイトしか読みません。そのため、メモリマップした辞書の読み込みは、検査の無いときと同じ速さです。1 バイトだけ化けた場合のように、ファイルの大きさが変わらない壊れは見つけられません。</p>
 <h3 id="埋め込み辞書マクロ"><a class="header" href="#埋め込み辞書マクロ">埋め込み辞書マクロ</a></h3>
 <p><code>embedded_dictionary!</code>マクロ（<code>lindera-dictionary/src/macros.rs</code>、<code>#[macro_export]</code>）は、各辞書クレートがコンパイル済み辞書をバイナリに埋め込むために必要なボイラープレートを生成します。具体的には、<code>include_bytes!</code>で埋め込んだファイルを<code>Dictionary::load_from_bytes</code>に渡す<code>load()</code>関数と、<code>DictionaryLoader</code>を実装するローダー構造体です。各辞書クレート（<code>lindera-ipadic</code>、<code>lindera-ipadic-neologd</code>、<code>lindera-unidic</code>、<code>lindera-ko-dic</code>、<code>lindera-cc-cedict</code>、<code>lindera-jieba</code>）の<code>embedded.rs</code>は、読み込みロジックを重複実装する代わりにこのマクロを呼び出します。</p>
 <h3 id="viterbi-lattice-edge"><a class="header" href="#viterbi-lattice-edge">Viterbi (Lattice, Edge)</a></h3>
@@ -1581,7 +1582,7 @@ for name in [
 }
 let dictionary = load_dictionary_from_bytes(files)?;
 <span class="boring">}</span></code></pre></pre>
-<p>ファイル名は、ビルド済みの辞書のディレクトリにあるもので、ディレクトリの部分は付けません。<code>NOTICE.txt</code> などのほかのファイルは無視するので、ディレクトリのファイルをすべて渡しても構いません。足りないファイルがあると、その名前を示すエラーになります。名前と中身の組の並びであれば、どの型でも渡せます。<code>Vec&lt;u8&gt;</code> はコピーせずに辞書へ移し、<code>&amp;'static [u8]</code> はその場で読みます。</p>
+<p>ファイル名は、ビルド済みの辞書のディレクトリにあるもので、ディレクトリの部分は付けません。<code>NOTICE.txt</code> などのほかのファイルは無視するので、ディレクトリのファイルをすべて渡しても構いません。足りないファイルや、途中で切れたファイルがあると、その名前を示すエラーになります。名前と中身の組の並びであれば、どの型でも渡せます。<code>Vec&lt;u8&gt;</code> はコピーせずに辞書へ移し、<code>&amp;'static [u8]</code> はその場で読みます。</p>
 <p><code>include_bytes!</code> で埋め込んだファイルを渡すときは、並びの型を書きます。このマクロは、ファイルの長さの配列への参照を返すので、型を書かないとコンパイルできません：</p>
 <pre><pre class="playground"><code class="language-rust"><span class="boring">#![allow(unused)]
 </span><span class="boring">fn main() {
@@ -7653,7 +7654,7 @@ EOS
 <div class="table-wrapper"><table><thead><tr><th>状態</th><th>どんなとき</th></tr></thead><tbody>
 <tr><td><code>LINDERA_STATUS_INVALID_ARGUMENT</code></td><td><code>out</code>、<code>metadata</code>、<code>dictionary</code> のどれかが <code>NULL</code> か、ファイルの名前が UTF-8 でない</td></tr>
 <tr><td><code>LINDERA_STATUS_DICTIONARY</code></td><td>辞書のファイルが足りない。メッセージに、その名前が入る</td></tr>
-<tr><td><code>LINDERA_STATUS_PARSE</code></td><td>辞書の<a href="lindera-c/../lindera-dictionary/architecture.html#%E8%BE%9E%E6%9B%B8%E3%83%95%E3%82%A9%E3%83%BC%E3%83%9E%E3%83%83%E3%83%88%E3%83%90%E3%83%BC%E3%82%B8%E3%83%A7%E3%83%B3">フォーマットバージョン</a>が、ライブラリの読めるものと違う。または、中身を読めない（ユーザー辞書の CSV でない、など）</td></tr>
+<tr><td><code>LINDERA_STATUS_PARSE</code></td><td>辞書の<a href="lindera-c/../lindera-dictionary/architecture.html#%E8%BE%9E%E6%9B%B8%E3%83%95%E3%82%A9%E3%83%BC%E3%83%9E%E3%83%83%E3%83%88%E3%83%90%E3%83%BC%E3%82%B8%E3%83%A7%E3%83%B3">フォーマットバージョン</a>が、ライブラリの読めるものと違う。または、中身を読めない（辞書のファイルが途中で切れている、ユーザー辞書の CSV でない、など）。辞書のファイルのときは、メッセージにその名前が入る</td></tr>
 <tr><td><code>LINDERA_STATUS_BUILD</code></td><td>ユーザー辞書の CSV に、同じ表層形の行が 255 行を超えてある</td></tr>
 </tbody></table>
 </div>
@@ -9714,7 +9715,7 @@ defer userDictionary.Close()
 <div class="table-wrapper"><table><thead><tr><th>種類</th><th>どんなとき</th></tr></thead><tbody>
 <tr><td><code>KindInvalidArgument</code></td><td><code>metadata</code> か <code>dictionary</code> が <code>nil</code> か、ファイルの名前が UTF-8 でない</td></tr>
 <tr><td><code>KindDictionary</code></td><td>辞書のファイルが足りない。メッセージに、その名前が入る</td></tr>
-<tr><td><code>KindParse</code></td><td>辞書の<a href="lindera-go/../lindera-dictionary/architecture.html#%E8%BE%9E%E6%9B%B8%E3%83%95%E3%82%A9%E3%83%BC%E3%83%9E%E3%83%83%E3%83%88%E3%83%90%E3%83%BC%E3%82%B8%E3%83%A7%E3%83%B3">フォーマットバージョン</a>が、ライブラリの読めるものと違う。または、中身を読めない（ユーザー辞書の CSV でない、など）</td></tr>
+<tr><td><code>KindParse</code></td><td>辞書の<a href="lindera-go/../lindera-dictionary/architecture.html#%E8%BE%9E%E6%9B%B8%E3%83%95%E3%82%A9%E3%83%BC%E3%83%9E%E3%83%83%E3%83%88%E3%83%90%E3%83%BC%E3%82%B8%E3%83%A7%E3%83%B3">フォーマットバージョン</a>が、ライブラリの読めるものと違う。または、中身を読めない（辞書のファイルが途中で切れている、ユーザー辞書の CSV でない、など）。辞書のファイルのときは、メッセージにその名前が入る</td></tr>
 <tr><td><code>KindBuild</code></td><td>ユーザー辞書の CSV に、同じ表層形の行が 255 行を超えてある</td></tr>
 </tbody></table>
 </div>
@@ -10885,7 +10886,7 @@ using UserDictionary userDictionary = UserDictionary.LoadFromBytesFor(csv, dicti
 <tr><td><code>ArgumentException</code></td><td>ファイルの名前に、対になっていないサロゲートがある（UTF-8 にできない）</td></tr>
 <tr><td><code>ObjectDisposedException</code></td><td><code>dictionary</code> か <code>metadata</code> が破棄されている</td></tr>
 <tr><td>種類が <code>Dictionary</code> の <code>LinderaException</code></td><td>辞書のファイルが足りない。メッセージに、その名前が入る</td></tr>
-<tr><td>種類が <code>Parse</code> の <code>LinderaException</code></td><td>辞書の<a href="lindera-dotnet/../lindera-dictionary/architecture.html#%E8%BE%9E%E6%9B%B8%E3%83%95%E3%82%A9%E3%83%BC%E3%83%9E%E3%83%83%E3%83%88%E3%83%90%E3%83%BC%E3%82%B8%E3%83%A7%E3%83%B3">フォーマットバージョン</a>が、ライブラリの読めるものと違う。または、中身を読めない（ユーザー辞書の CSV でない、など）</td></tr>
+<tr><td>種類が <code>Parse</code> の <code>LinderaException</code></td><td>辞書の<a href="lindera-dotnet/../lindera-dictionary/architecture.html#%E8%BE%9E%E6%9B%B8%E3%83%95%E3%82%A9%E3%83%BC%E3%83%9E%E3%83%83%E3%83%88%E3%83%90%E3%83%BC%E3%82%B8%E3%83%A7%E3%83%B3">フォーマットバージョン</a>が、ライブラリの読めるものと違う。または、中身を読めない（辞書のファイルが途中で切れている、ユーザー辞書の CSV でない、など）。辞書のファイルのときは、メッセージにその名前が入る</td></tr>
 <tr><td>種類が <code>Build</code> の <code>LinderaException</code></td><td>ユーザー辞書の CSV に、同じ表層形の行が 255 行を超えてある</td></tr>
 </tbody></table>
 </div>
@@ -11923,7 +11924,7 @@ try (UserDictionary user = UserDictionary.loadFromBytesFor(csv, dictionary)) {
 <tr><td><code>IllegalArgumentException</code></td><td>ファイルの名前に、対になっていないサロゲートがある（UTF-8 にできない）</td></tr>
 <tr><td><code>IllegalStateException</code></td><td><code>dictionary</code> か <code>metadata</code> が閉じられている</td></tr>
 <tr><td>種類が <code>DICTIONARY</code> の <code>LinderaException</code></td><td>辞書のファイルが足りない。文言に、その名前が入る</td></tr>
-<tr><td>種類が <code>PARSE</code> の <code>LinderaException</code></td><td>辞書の<a href="lindera-java/../lindera-dictionary/architecture.html#%E8%BE%9E%E6%9B%B8%E3%83%95%E3%82%A9%E3%83%BC%E3%83%9E%E3%83%83%E3%83%88%E3%83%90%E3%83%BC%E3%82%B8%E3%83%A7%E3%83%B3">フォーマットバージョン</a>が、ライブラリの読めるものと違う。または、中身を読めない（ユーザー辞書の CSV でない、など）</td></tr>
+<tr><td>種類が <code>PARSE</code> の <code>LinderaException</code></td><td>辞書の<a href="lindera-java/../lindera-dictionary/architecture.html#%E8%BE%9E%E6%9B%B8%E3%83%95%E3%82%A9%E3%83%BC%E3%83%9E%E3%83%83%E3%83%88%E3%83%90%E3%83%BC%E3%82%B8%E3%83%A7%E3%83%B3">フォーマットバージョン</a>が、ライブラリの読めるものと違う。または、中身を読めない（辞書のファイルが途中で切れている、ユーザー辞書の CSV でない、など）。辞書のファイルのときは、文言にその名前が入る</td></tr>
 <tr><td>種類が <code>BUILD</code> の <code>LinderaException</code></td><td>ユーザー辞書の CSV に、同じ表層形の行が 255 行を超えてある</td></tr>
 </tbody></table>
 </div>
@@ -13452,7 +13453,7 @@ csv = "東京スカイツリー,カスタム名詞,トウキョウスカイツ�
 user_dict = load_user_dictionary_from_bytes_for(csv, dictionary)
 </code></pre>
 <div class="table-wrapper"><table><thead><tr><th>例外</th><th>どんなとき</th></tr></thead><tbody>
-<tr><td><code>ValueError</code></td><td>辞書のファイルが足りない。文言に、その名前が入る。または、辞書の<a href="lindera-python/../lindera-dictionary/architecture.html#%E8%BE%9E%E6%9B%B8%E3%83%95%E3%82%A9%E3%83%BC%E3%83%9E%E3%83%83%E3%83%88%E3%83%90%E3%83%BC%E3%82%B8%E3%83%A7%E3%83%B3">フォーマットバージョン</a>が、ライブラリの読めるものと違う。または、中身を読めない（ユーザー辞書の CSV でない、など）</td></tr>
+<tr><td><code>ValueError</code></td><td>辞書のファイルが足りない、または途中で切れている。文言に、その名前が入る。または、辞書の<a href="lindera-python/../lindera-dictionary/architecture.html#%E8%BE%9E%E6%9B%B8%E3%83%95%E3%82%A9%E3%83%BC%E3%83%9E%E3%83%83%E3%83%88%E3%83%90%E3%83%BC%E3%82%B8%E3%83%A7%E3%83%B3">フォーマットバージョン</a>が、ライブラリの読めるものと違う。または、中身を読めない（ユーザー辞書の CSV でない、など）</td></tr>
 <tr><td><code>UnicodeEncodeError</code>（<code>ValueError</code> の一種）</td><td>ファイルの名前に、対になっていないサロゲートがある（UTF-8 にできない）</td></tr>
 <tr><td><code>TypeError</code></td><td><code>files</code> がマッピングでない、ファイルの名前が <code>str</code> でない、または中身が bytes-like オブジェクトでない。ファイルの中身のときは、文言にファイルの名前が入る</td></tr>
 </tbody></table>
@@ -14771,7 +14772,7 @@ const csv = Buffer.from("東京スカイツリー,カスタム名詞,トウキ�
 const userDict = loadUserDictionaryFromBytesFor(csv, dictionary);
 </code></pre>
 <div class="table-wrapper"><table><thead><tr><th>エラーの <code>code</code></th><th>どんなとき</th></tr></thead><tbody>
-<tr><td><code>GenericFailure</code></td><td>辞書のファイルが足りない。文言に、その名前が入る。または、辞書の<a href="lindera-nodejs/../lindera-dictionary/architecture.html#%E8%BE%9E%E6%9B%B8%E3%83%95%E3%82%A9%E3%83%BC%E3%83%9E%E3%83%83%E3%83%88%E3%83%90%E3%83%BC%E3%82%B8%E3%83%A7%E3%83%B3">フォーマットバージョン</a>が、ライブラリの読めるものと違う。または、中身を読めない（ユーザー辞書の CSV でない、など）</td></tr>
+<tr><td><code>GenericFailure</code></td><td>辞書のファイルが足りない、または途中で切れている。文言に、その名前が入る。または、辞書の<a href="lindera-nodejs/../lindera-dictionary/architecture.html#%E8%BE%9E%E6%9B%B8%E3%83%95%E3%82%A9%E3%83%BC%E3%83%9E%E3%83%83%E3%83%88%E3%83%90%E3%83%BC%E3%82%B8%E3%83%A7%E3%83%B3">フォーマットバージョン</a>が、ライブラリの読めるものと違う。または、中身を読めない（ユーザー辞書の CSV でない、など）</td></tr>
 <tr><td><code>InvalidArg</code></td><td>中身が <code>Uint8Array</code> でも <code>ArrayBuffer</code> でもない。または、ワーカーに転送した後などで、中身のバッファが切り離されている（detached）。ファイルの中身のときは、文言にファイルの名前が入る。または、<code>files</code> にプロパティが無い（<code>Map</code> と <code>Promise</code> にはプロパティが無い）か、<code>files</code> 自体が型付き配列である</td></tr>
 <tr><td><code>ObjectExpected</code></td><td><code>files</code> がオブジェクトでない</td></tr>
 </tbody></table>
@@ -16159,7 +16160,7 @@ user_dict = Lindera.load_user_dictionary_from_bytes_for(csv, dictionary)
 </code></pre>
 <p>CSV は UTF-8 です。ほかのエンコーディングの String は、先に <code>csv.encode('UTF-8')</code> で変換してください。</p>
 <div class="table-wrapper"><table><thead><tr><th>例外</th><th>どんなとき</th></tr></thead><tbody>
-<tr><td><code>RuntimeError</code></td><td>辞書のファイルが足りない。文言に、その名前が入る。または、辞書の<a href="lindera-ruby/../lindera-dictionary/architecture.html#%E8%BE%9E%E6%9B%B8%E3%83%95%E3%82%A9%E3%83%BC%E3%83%9E%E3%83%83%E3%83%88%E3%83%90%E3%83%BC%E3%82%B8%E3%83%A7%E3%83%B3">フォーマットバージョン</a>が、ライブラリの読めるものと違う。または、中身を読めない（ユーザー辞書の CSV でない、など）</td></tr>
+<tr><td><code>RuntimeError</code></td><td>辞書のファイルが足りない、または途中で切れている。文言に、その名前が入る。または、辞書の<a href="lindera-ruby/../lindera-dictionary/architecture.html#%E8%BE%9E%E6%9B%B8%E3%83%95%E3%82%A9%E3%83%BC%E3%83%9E%E3%83%83%E3%83%88%E3%83%90%E3%83%BC%E3%82%B8%E3%83%A7%E3%83%B3">フォーマットバージョン</a>が、ライブラリの読めるものと違う。または、中身を読めない（ユーザー辞書の CSV でない、など）</td></tr>
 <tr><td><code>TypeError</code></td><td><code>files</code> が Hash でない、またはファイルの名前か中身が String でない。ファイルの中身のときは、文言にファイルの名前が入る</td></tr>
 </tbody></table>
 </div>
@@ -17449,7 +17450,7 @@ $userDictionary = Lindera\Dictionary::loadUserFromBytesFor($csv, $dictionary);
 </code></pre>
 <p>CSV は UTF-8 です。ほかのエンコーディングの CSV は、先に <code>mb_convert_encoding($csv, 'UTF-8', 'SJIS-win')</code> などで変換してください。</p>
 <div class="table-wrapper"><table><thead><tr><th>例外</th><th>どんなとき</th></tr></thead><tbody>
-<tr><td><code>ValueError</code></td><td>辞書のファイルが足りない。文言に、その名前が入る。または、辞書の<a href="lindera-php/../lindera-dictionary/architecture.html#%E8%BE%9E%E6%9B%B8%E3%83%95%E3%82%A9%E3%83%BC%E3%83%9E%E3%83%83%E3%83%88%E3%83%90%E3%83%BC%E3%82%B8%E3%83%A7%E3%83%B3">フォーマットバージョン</a>が、ライブラリの読めるものと違う。または、中身を読めない（ユーザー辞書の CSV でない、など）</td></tr>
+<tr><td><code>ValueError</code></td><td>辞書のファイルが足りない、または途中で切れている。文言に、その名前が入る。または、辞書の<a href="lindera-php/../lindera-dictionary/architecture.html#%E8%BE%9E%E6%9B%B8%E3%83%95%E3%82%A9%E3%83%BC%E3%83%9E%E3%83%83%E3%83%88%E3%83%90%E3%83%BC%E3%82%B8%E3%83%A7%E3%83%B3">フォーマットバージョン</a>が、ライブラリの読めるものと違う。または、中身を読めない（ユーザー辞書の CSV でない、など）</td></tr>
 <tr><td><code>TypeError</code></td><td><code>$files</code> が配列でない、または中身が文字列でない。ファイルの中身のときは、文言にファイルの名前が入る。<code>file_get_contents</code> は、読めないファイルに <code>false</code> を返す</td></tr>
 </tbody></table>
 </div>

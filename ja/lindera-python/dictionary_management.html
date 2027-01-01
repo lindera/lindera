@@ -362,7 +362,7 @@ csv = "東京スカイツリー,カスタム名詞,トウキョウスカイツ�
 user_dict = load_user_dictionary_from_bytes_for(csv, dictionary)
 </code></pre>
 <div class="table-wrapper"><table><thead><tr><th>例外</th><th>どんなとき</th></tr></thead><tbody>
-<tr><td><code>ValueError</code></td><td>辞書のファイルが足りない。文言に、その名前が入る。または、辞書の<a href="../lindera-dictionary/architecture.html#%E8%BE%9E%E6%9B%B8%E3%83%95%E3%82%A9%E3%83%BC%E3%83%9E%E3%83%83%E3%83%88%E3%83%90%E3%83%BC%E3%82%B8%E3%83%A7%E3%83%B3">フォーマットバージョン</a>が、ライブラリの読めるものと違う。または、中身を読めない（ユーザー辞書の CSV でない、など）</td></tr>
+<tr><td><code>ValueError</code></td><td>辞書のファイルが足りない、または途中で切れている。文言に、その名前が入る。または、辞書の<a href="../lindera-dictionary/architecture.html#%E8%BE%9E%E6%9B%B8%E3%83%95%E3%82%A9%E3%83%BC%E3%83%9E%E3%83%83%E3%83%88%E3%83%90%E3%83%BC%E3%82%B8%E3%83%A7%E3%83%B3">フォーマットバージョン</a>が、ライブラリの読めるものと違う。または、中身を読めない（ユーザー辞書の CSV でない、など）</td></tr>
 <tr><td><code>UnicodeEncodeError</code>（<code>ValueError</code> の一種）</td><td>ファイルの名前に、対になっていないサロゲートがある（UTF-8 にできない）</td></tr>
 <tr><td><code>TypeError</code></td><td><code>files</code> がマッピングでない、ファイルの名前が <code>str</code> でない、または中身が bytes-like オブジェクトでない。ファイルの中身のときは、文言にファイルの名前が入る</td></tr>
 </tbody></table>
