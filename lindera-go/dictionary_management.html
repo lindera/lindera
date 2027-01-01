@@ -267,6 +267,7 @@ if err != nil {
 defer userDictionary.Close()
 </code></pre>
 <h2 id="dictionaries-in-memory"><a class="header" href="#dictionaries-in-memory">Dictionaries in memory</a></h2>
+<p>The functions of this section need a release after 7.5.0.</p>
 <div class="table-wrapper"><table><thead><tr><th>Function</th><th>What it does</th></tr></thead><tbody>
 <tr><td><code>LoadDictionaryFromBytes(files map[string][]byte) (*Dictionary, error)</code></td><td>Loads a dictionary from the contents of its files</td></tr>
 <tr><td><code>LoadUserDictionaryFromBytesFor(csv []byte, dictionary *Dictionary) (*UserDictionary, error)</code></td><td>Loads a user dictionary for a dictionary from the content of a CSV file</td></tr>

@@ -235,6 +235,7 @@ DictionaryBuilder.BuildUserDictionaryFor(csv, bin, dictionary);
 using UserDictionary userDictionary = UserDictionary.LoadFor(bin, dictionary);
 </code></pre>
 <h2 id="dictionaries-in-memory"><a class="header" href="#dictionaries-in-memory">Dictionaries in memory</a></h2>
+<p>The methods of this section need a release after 7.5.0.</p>
 <div class="table-wrapper"><table><thead><tr><th>Method</th><th>What it does</th></tr></thead><tbody>
 <tr><td><code>Dictionary.LoadFromBytes(IReadOnlyDictionary&lt;string, byte[]&gt; files)</code></td><td>Loads a dictionary from the contents of its files</td></tr>
 <tr><td><code>UserDictionary.LoadFromBytesFor(byte[] csv, Dictionary dictionary)</code></td><td>Loads a user dictionary for a dictionary from the content of a CSV file</td></tr>

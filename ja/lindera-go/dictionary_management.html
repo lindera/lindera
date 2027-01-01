@@ -267,6 +267,7 @@ if err != nil {
 defer userDictionary.Close()
 </code></pre>
 <h2 id="メモリ上の辞書"><a class="header" href="#メモリ上の辞書">メモリ上の辞書</a></h2>
+<p>この節の関数を使うには、7.5.0 より後のリリースが必要です。</p>
 <div class="table-wrapper"><table><thead><tr><th>関数</th><th>内容</th></tr></thead><tbody>
 <tr><td><code>LoadDictionaryFromBytes(files map[string][]byte) (*Dictionary, error)</code></td><td>辞書を、ファイルの中身から読み込む</td></tr>
 <tr><td><code>LoadUserDictionaryFromBytesFor(csv []byte, dictionary *Dictionary) (*UserDictionary, error)</code></td><td>CSV ファイルの中身から、辞書に対してユーザー辞書を読み込む</td></tr>

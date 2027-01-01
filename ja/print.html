@@ -1557,6 +1557,7 @@ let dictionary = load_dictionary("embedded://ipadic")?;
 let dictionary = load_dictionary("/path/to/dictionary")?;
 <span class="boring">}</span></code></pre></pre>
 <h3 id="メモリ上の辞書"><a class="header" href="#メモリ上の辞書">メモリ上の辞書</a></h3>
+<p>この節の関数を使うには、7.5.0 より後のリリースが必要です。</p>
 <p>アプリの assets、アーカイブ、オブジェクトストレージの中など、辞書のファイルはあってもディレクトリがない場合があります。<code>load_dictionary_from_bytes</code> は、ファイルの中身をファイル名と組にして受け取ります：</p>
 <pre><pre class="playground"><code class="language-rust"><span class="boring">#![allow(unused)]
 </span><span class="boring">fn main() {
@@ -7472,6 +7473,7 @@ if (lindera_user_dictionary_build_for(csv, csv_len, bin, bin_len, dictionary, &a
 }
 </code></pre>
 <h2 id="メモリ上の辞書-1"><a class="header" href="#メモリ上の辞書-1">メモリ上の辞書</a></h2>
+<p>この節の関数を使うには、7.5.0 より後のリリースが必要です。</p>
 <pre><code class="language-c">typedef struct LinderaFile {
     LinderaStr name;
     const uint8_t *content;
@@ -9593,6 +9595,7 @@ if err != nil {
 defer userDictionary.Close()
 </code></pre>
 <h2 id="メモリ上の辞書-2"><a class="header" href="#メモリ上の辞書-2">メモリ上の辞書</a></h2>
+<p>この節の関数を使うには、7.5.0 より後のリリースが必要です。</p>
 <div class="table-wrapper"><table><thead><tr><th>関数</th><th>内容</th></tr></thead><tbody>
 <tr><td><code>LoadDictionaryFromBytes(files map[string][]byte) (*Dictionary, error)</code></td><td>辞書を、ファイルの中身から読み込む</td></tr>
 <tr><td><code>LoadUserDictionaryFromBytesFor(csv []byte, dictionary *Dictionary) (*UserDictionary, error)</code></td><td>CSV ファイルの中身から、辞書に対してユーザー辞書を読み込む</td></tr>
@@ -10782,6 +10785,7 @@ DictionaryBuilder.BuildUserDictionaryFor(csv, bin, dictionary);
 using UserDictionary userDictionary = UserDictionary.LoadFor(bin, dictionary);
 </code></pre>
 <h2 id="メモリ上の辞書-3"><a class="header" href="#メモリ上の辞書-3">メモリ上の辞書</a></h2>
+<p>この節のメソッドを使うには、7.5.0 より後のリリースが必要です。</p>
 <div class="table-wrapper"><table><thead><tr><th>メソッド</th><th>すること</th></tr></thead><tbody>
 <tr><td><code>Dictionary.LoadFromBytes(IReadOnlyDictionary&lt;string, byte[]&gt; files)</code></td><td>辞書を、ファイルの中身から読み込む</td></tr>
 <tr><td><code>UserDictionary.LoadFromBytesFor(byte[] csv, Dictionary dictionary)</code></td><td>CSV ファイルの中身から、辞書に合わせてユーザー辞書を読み込む</td></tr>
@@ -11812,6 +11816,7 @@ try (UserDictionary user = UserDictionary.loadFor(bin.toString(), dictionary)) {
 }
 </code></pre>
 <h2 id="メモリ上の辞書-4"><a class="header" href="#メモリ上の辞書-4">メモリ上の辞書</a></h2>
+<p>この節のメソッドを使うには、7.5.0 より後のリリースが必要です。</p>
 <div class="table-wrapper"><table><thead><tr><th>メンバー</th><th>すること</th></tr></thead><tbody>
 <tr><td><code>Dictionary.loadFromBytes(Map&lt;String, byte[]&gt; files)</code></td><td>辞書を、ファイルの中身から読み込む</td></tr>
 <tr><td><code>UserDictionary.loadFromBytesFor(byte[] csv, Dictionary dictionary)</code></td><td>CSV ファイルの中身から、辞書に合わせてユーザー辞書を読み込む</td></tr>

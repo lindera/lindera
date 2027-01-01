@@ -251,6 +251,7 @@ let dictionary = load_dictionary("embedded://ipadic")?;
 let dictionary = load_dictionary("/path/to/dictionary")?;
 <span class="boring">}</span></code></pre></pre>
 <h3 id="dictionaries-in-memory"><a class="header" href="#dictionaries-in-memory">Dictionaries in Memory</a></h3>
+<p>The functions of this section need a release after 7.5.0.</p>
 <p>A program can have the files of a dictionary but no directory with them: in the assets of an app, in an archive, or in an object storage. <code>load_dictionary_from_bytes</code> takes the contents of the files by their names:</p>
 <pre><pre class="playground"><code class="language-rust"><span class="boring">#![allow(unused)]
 </span><span class="boring">fn main() {

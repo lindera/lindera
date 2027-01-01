@@ -251,6 +251,7 @@ let dictionary = load_dictionary("embedded://ipadic")?;
 let dictionary = load_dictionary("/path/to/dictionary")?;
 <span class="boring">}</span></code></pre></pre>
 <h3 id="メモリ上の辞書"><a class="header" href="#メモリ上の辞書">メモリ上の辞書</a></h3>
+<p>この節の関数を使うには、7.5.0 より後のリリースが必要です。</p>
 <p>アプリの assets、アーカイブ、オブジェクトストレージの中など、辞書のファイルはあってもディレクトリがない場合があります。<code>load_dictionary_from_bytes</code> は、ファイルの中身をファイル名と組にして受け取ります：</p>
 <pre><pre class="playground"><code class="language-rust"><span class="boring">#![allow(unused)]
 </span><span class="boring">fn main() {

@@ -227,6 +227,7 @@ try (UserDictionary user = UserDictionary.loadFor(bin.toString(), dictionary)) {
 }
 </code></pre>
 <h2 id="dictionaries-in-memory"><a class="header" href="#dictionaries-in-memory">Dictionaries in memory</a></h2>
+<p>The methods of this section need a release after 7.5.0.</p>
 <div class="table-wrapper"><table><thead><tr><th>Member</th><th>What it does</th></tr></thead><tbody>
 <tr><td><code>Dictionary.loadFromBytes(Map&lt;String, byte[]&gt; files)</code></td><td>Loads a dictionary from the contents of its files</td></tr>
 <tr><td><code>UserDictionary.loadFromBytesFor(byte[] csv, Dictionary dictionary)</code></td><td>Loads a user dictionary for a dictionary from the content of a CSV file</td></tr>

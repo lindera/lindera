@@ -235,6 +235,7 @@ DictionaryBuilder.BuildUserDictionaryFor(csv, bin, dictionary);
 using UserDictionary userDictionary = UserDictionary.LoadFor(bin, dictionary);
 </code></pre>
 <h2 id="メモリ上の辞書"><a class="header" href="#メモリ上の辞書">メモリ上の辞書</a></h2>
+<p>この節のメソッドを使うには、7.5.0 より後のリリースが必要です。</p>
 <div class="table-wrapper"><table><thead><tr><th>メソッド</th><th>すること</th></tr></thead><tbody>
 <tr><td><code>Dictionary.LoadFromBytes(IReadOnlyDictionary&lt;string, byte[]&gt; files)</code></td><td>辞書を、ファイルの中身から読み込む</td></tr>
 <tr><td><code>UserDictionary.LoadFromBytesFor(byte[] csv, Dictionary dictionary)</code></td><td>CSV ファイルの中身から、辞書に合わせてユーザー辞書を読み込む</td></tr>
