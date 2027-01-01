@@ -191,6 +191,8 @@ if (lindera_user_dictionary_build_for(csv, csv_len, bin, bin_len, dictionary, &e
 
 ## Dictionaries in memory
 
+The functions of this section need a release after 7.5.0.
+
 ```c
 typedef struct LinderaFile {
     LinderaStr name;

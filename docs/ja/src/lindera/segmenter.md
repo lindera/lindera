@@ -90,6 +90,8 @@ let dictionary = load_dictionary("/path/to/dictionary")?;
 
 ### メモリ上の辞書
 
+この節の関数を使うには、7.5.0 より後のリリースが必要です。
+
 アプリの assets、アーカイブ、オブジェクトストレージの中など、辞書のファイルはあってもディレクトリがない場合があります。`load_dictionary_from_bytes` は、ファイルの中身をファイル名と組にして受け取ります：
 
 ```rust

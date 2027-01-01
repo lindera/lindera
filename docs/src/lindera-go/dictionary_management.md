@@ -109,6 +109,8 @@ defer userDictionary.Close()
 
 ## Dictionaries in memory
 
+The functions of this section need a release after 7.5.0.
+
 | Function | What it does |
 | --- | --- |
 | `LoadDictionaryFromBytes(files map[string][]byte) (*Dictionary, error)` | Loads a dictionary from the contents of its files |

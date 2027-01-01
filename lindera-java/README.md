@@ -29,7 +29,7 @@ try (TokenizerBuilder builder = new TokenizerBuilder().setDictionary("/path/to/l
 
 On Java 24 and later, run the program with `--enable-native-access=ALL-UNNAMED`, or the JVM warns when the native library is loaded. The whole program is `examples/tokenize/Tokenize.java`.
 
-A program can also have the files of the directory in the resources of its jar, and load the dictionary from them with `Dictionary.loadFromBytes`, as `examples/embed/Embed.java` does. See [Dictionaries in memory](https://lindera.github.io/lindera/lindera-java/dictionary_management.html#dictionaries-in-memory).
+A program can also have the files of the directory in the resources of its jar, and load the dictionary from them with `Dictionary.loadFromBytes` (in a release after 7.5.0), as `examples/embed/Embed.java` does. See [Dictionaries in memory](https://lindera.github.io/lindera/lindera-java/dictionary_management.html#dictionaries-in-memory).
 
 ## Development
 

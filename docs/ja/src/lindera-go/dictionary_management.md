@@ -109,6 +109,8 @@ defer userDictionary.Close()
 
 ## メモリ上の辞書
 
+この節の関数を使うには、7.5.0 より後のリリースが必要です。
+
 | 関数 | 内容 |
 | --- | --- |
 | `LoadDictionaryFromBytes(files map[string][]byte) (*Dictionary, error)` | 辞書を、ファイルの中身から読み込む |

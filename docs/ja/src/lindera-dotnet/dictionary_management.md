@@ -76,6 +76,8 @@ using UserDictionary userDictionary = UserDictionary.LoadFor(bin, dictionary);
 
 ## メモリ上の辞書
 
+この節のメソッドを使うには、7.5.0 より後のリリースが必要です。
+
 | メソッド | すること |
 | --- | --- |
 | `Dictionary.LoadFromBytes(IReadOnlyDictionary<string, byte[]> files)` | 辞書を、ファイルの中身から読み込む |
