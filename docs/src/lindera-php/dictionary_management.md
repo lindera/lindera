@@ -74,6 +74,109 @@ $builder->setUserDictionary('/path/to/user_dictionary.csv');
 $tokenizer = $builder->build();
 ```
 
+## Dictionaries in Memory
+
+The methods of this section need a release after 7.5.0.
+
+| Method | What it does |
+| --- | --- |
+| `Lindera\Dictionary::loadFromBytes($files)` | Loads a dictionary from the contents of its files |
+| `Lindera\Dictionary::loadUserFromBytesFor($csv, $dictionary)` | Loads a user dictionary for a dictionary from the content of a CSV file |
+| `Lindera\Dictionary::loadUserFromBytes($csv, $metadata)` | The same, with metadata only |
+| `Lindera\Dictionary::loadUserBinFromBytes($bin)` | Loads a user dictionary from the content of a `.bin` file |
+
+A program can have the files of a dictionary but no directory with them: in an archive, in the PHAR of the application, in an object storage, or in a database. `Lindera\Dictionary::load` cannot open a path such as `phar://app.phar/lindera-ipadic`. `Lindera\Dictionary::loadFromBytes` takes the content of each file by its name in the directory of a built dictionary: `metadata.json`, `char_def.bin`, `matrix.mtx`, `dict.trie`, `dict.valsidx`, `dict.vals`, `dict.wordsidx`, `dict.words` and `unk.bin`. Other files, such as `NOTICE.txt`, are ignored, so all the files of the directory can be given.
+
+`$files` is an array with the names as its keys. A content is a string, which is read as bytes, as `file_get_contents` returns it.
+
+The program below reads the files of a release archive, loads the dictionary, and tokenizes a text:
+
+```php
+<?php
+
+// Tokenizes a text with the dictionary in an archive, which it does not unpack.
+//
+//     php tokenize_from_archive.php <archive> [<text>]
+
+$archive = $argv[1];
+$text = $argv[2] ?? '関西国際空港限定トートバッグ';
+
+// PHP reads the files in a PHAR, and those in a zip or tar archive, through
+// the stream phar://.
+$directory = "phar://{$archive}/lindera-ipadic";
+$files = [];
+foreach (scandir($directory) as $name) {
+    $files[$name] = file_get_contents("{$directory}/{$name}");
+}
+$dictionary = Lindera\Dictionary::loadFromBytes($files);
+unset($files); // The dictionary has a copy of them.
+
+// The dictionary is one like any other.
+foreach ((new Lindera\Tokenizer($dictionary))->tokenize($text) as $token) {
+    echo $token->surface, "\t", implode(',', $token->details), "\n";
+}
+```
+
+Save it as `tokenize_from_archive.php`, and run it with an archive from [GitHub Releases](https://github.com/lindera/lindera/releases):
+
+```bash
+curl -LO https://github.com/lindera/lindera/releases/download/v<version>/lindera-ipadic-<version>.zip
+php tokenize_from_archive.php lindera-ipadic-<version>.zip
+```
+
+Expected output:
+
+```text
+関西国際空港	名詞,固有名詞,組織,*,*,*,関西国際空港,カンサイコクサイクウコウ,カンサイコクサイクーコー
+限定	名詞,サ変接続,*,*,*,*,限定,ゲンテイ,ゲンテイ
+トートバッグ	名詞,一般,*,*,*,*,*,*,*
+```
+
+An application in a PHAR that has a dictionary in it reads the files in the same way, with `__DIR__ . '/lindera-ipadic'` as `$directory`. For a directory outside an archive, `scandir` also returns `.` and `..`, which have to be left out.
+
+The library copies the contents, so the program can change them, or let go of them, as soon as the method returns.
+
+Where there is a directory, prefer `Lindera\Dictionary::load`. It maps the large files into memory, so that only the parts that are used are read. A dictionary loaded from bytes stays in memory as a whole: 47.5 MB for the IPADIC dictionary of v7.5.0. During the call the contents the program gives are in memory as well. Measured on Linux (x86_64) with PHP 8.5 and that dictionary, the program above takes about 132 MB at its peak, and one that loads the dictionary from its directory about 40 MB.
+
+The contents count toward the `memory_limit` of PHP, and the dictionary does not. The default of 128 MB is enough for IPADIC, whose contents are 48 MB. Where they do not fit, PHP ends the program with a fatal error.
+
+PHP keeps no object from one request to the next, so a web application loads the dictionary in each request. In the same measurement, that takes about 0.1 seconds from the archive, and less than a millisecond from a directory. Where the application can write to a directory, unpack the archive there once:
+
+```php
+<?php
+
+// Once, such as when the application is installed.
+(new PharData('lindera-ipadic-<version>.zip'))->extractTo('/path/to');
+
+// In each request.
+$dictionary = Lindera\Dictionary::load('/path/to/lindera-ipadic');
+```
+
+A user dictionary is one file, and has a method for each form of it:
+
+| Method | Loads | The context IDs of a row |
+| --- | --- | --- |
+| `loadUserFromBytesFor` | The content of a CSV file, built with the metadata of `$dictionary` | Checked against the connection matrix of the dictionary. The message of the exception names the line and the surface |
+| `loadUserFromBytes` | The content of a CSV file, built with `$metadata` | Not checked here, but when a tokenizer is made with the user dictionary |
+| `loadUserBinFromBytes` | The content of a `.bin` file that `buildUserFor` or `buildUser` wrote | Not checked here, but when a tokenizer is made with the user dictionary |
+
+```php
+<?php
+
+$dictionary = Lindera\Dictionary::load('/path/to/lindera-ipadic');
+$csv = "東京スカイツリー,カスタム名詞,トウキョウスカイツリー\n";
+$userDict = Lindera\Dictionary::loadUserFromBytesFor($csv, $dictionary);
+```
+
+The CSV is in UTF-8. Convert one in another encoding first, such as with `mb_convert_encoding($csv, 'UTF-8', 'SJIS-win')`.
+
+| Exception | When |
+| --- | --- |
+| `ValueError` | A file of the dictionary is missing, which the message names. The [format version](../lindera-dictionary/architecture.md#dictionary-format-version) of the dictionary is not the one the library reads. A content cannot be read, such as a CSV that is not one of a user dictionary |
+| `TypeError` | `$files` is not an array, or a content is not a string. For the content of a file, the message has the name of the file. `file_get_contents` returns `false` for a file that it cannot read |
+
+The messages of the library start with `Failed to load dictionary from bytes:` or `Failed to load user dictionary from bytes:`.
+
 ## Building Dictionaries
 
 ### System Dictionary

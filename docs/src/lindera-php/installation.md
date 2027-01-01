@@ -46,6 +46,8 @@ unzip lindera-ipadic-<version>.zip -d /path/to
 
 The dictionary is then `/path/to/lindera-ipadic`, which is what a program passes to `setDictionary` or to `Lindera\Dictionary::load`.
 
+A program can also load the dictionary from the contents of the files, such as those in the archive, without unpacking it. See [Dictionaries in Memory](./dictionary_management.md#dictionaries-in-memory).
+
 ## Building from Source
 
 Build the lindera-php extension from the project root:

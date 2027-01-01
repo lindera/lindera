@@ -141,6 +141,22 @@ foreach ($results as $result) {
 }
 ```
 
+### メモリからの辞書の読み込み
+
+辞書は、ファイルの中身からも読み込めます。展開していないリリースのアーカイブや、アプリケーションの PHAR の中の辞書などに使います（7.5.0 より後のリリースが必要です）。
+
+```php
+$directory = 'phar:///path/to/lindera-ipadic.zip/lindera-ipadic';
+$files = [];
+foreach (scandir($directory) as $name) {
+    $files[$name] = file_get_contents("{$directory}/{$name}");
+}
+$dictionary = Lindera\Dictionary::loadFromBytes($files);
+$tokenizer = new Lindera\Tokenizer($dictionary);
+```
+
+ユーザー辞書には、`loadUserFromBytesFor()`、`loadUserFromBytes()`、`loadUserBinFromBytes()` があります。ディレクトリがある場合は、速くて使うメモリも少ない `load()` を使ってください。[メモリ上の辞書](https://lindera.github.io/lindera/ja/lindera-php/dictionary_management.html#メモリ上の辞書)を参照してください。
+
 ## API リファレンス
 
 すべてのクラスは `Lindera` 名前空間にあります。この拡張は関数を登録しません。
@@ -154,7 +170,7 @@ foreach ($results as $result) {
 | `Lindera\CharacterFilter` | 単独で使える文字フィルター |
 | `Lindera\FilteredText` | 文字フィルターをテキストに適用した結果 |
 | `Lindera\TokenFilter` | 単独で使えるトークンフィルター |
-| `Lindera\Dictionary` | 形態素辞書: `load()`、`loadUser()`、`loadUserFor()`、`build()`、`buildUser()`、`buildUserFor()`、`version()` |
+| `Lindera\Dictionary` | 形態素辞書: `load()`、`loadUser()`、`loadUserFor()`、`loadFromBytes()`、`loadUserFromBytes()`、`loadUserFromBytesFor()`、`loadUserBinFromBytes()`、`build()`、`buildUser()`、`buildUserFor()`、`version()` |
 | `Lindera\UserDictionary` | ユーザー定義辞書 |
 | `Lindera\Mode` | トークナイズモード: `normal()`、`decompose()`、`fromStr()` |
 | `Lindera\Penalty` | Decompose モードのペナルティ（`Mode::decompose()` に渡す） |

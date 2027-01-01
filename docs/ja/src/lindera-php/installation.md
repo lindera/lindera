@@ -46,6 +46,8 @@ unzip lindera-ipadic-<version>.zip -d /path/to
 
 辞書は `/path/to/lindera-ipadic` になります。プログラムは、このパスを `setDictionary` か `Lindera\Dictionary::load` に渡します。
 
+アーカイブを展開せずに、その中のファイルの中身から辞書を読み込むこともできます。[メモリ上の辞書](./dictionary_management.md#メモリ上の辞書)を参照してください。
+
 ## ソースからのビルド
 
 lindera-php をビルドします：

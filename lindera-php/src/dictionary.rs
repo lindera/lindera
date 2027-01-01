@@ -5,15 +5,23 @@
 
 use std::path::Path;
 
+use ext_php_rs::binary_slice::BinarySlice;
 use ext_php_rs::prelude::*;
+use ext_php_rs::types::ZendHashTable;
 
+use lindera::LinderaResult;
 use lindera::dictionary::{
     Dictionary, DictionaryBuilder, Metadata, UserDictionary,
     load_dictionary as lindera_load_dictionary,
+    load_dictionary_from_bytes as lindera_load_dictionary_from_bytes,
     load_user_dictionary as lindera_load_user_dictionary,
+    load_user_dictionary_bin_from_bytes as lindera_load_user_dictionary_bin_from_bytes,
     load_user_dictionary_for as lindera_load_user_dictionary_for,
+    load_user_dictionary_from_bytes as lindera_load_user_dictionary_from_bytes,
+    load_user_dictionary_from_bytes_for as lindera_load_user_dictionary_from_bytes_for,
 };
 
+use crate::convert::files_arg;
 use crate::error::lindera_value_err;
 use crate::metadata::PhpMetadata;
 
@@ -94,6 +102,88 @@ impl PhpDictionary {
                 lindera_value_err(format!("Failed to load user dictionary from '{uri}': {e}"))
             })
             .map(PhpUserDictionary::new)
+    }
+
+    /// Loads a dictionary from the contents of its files.
+    ///
+    /// The contents are copied, so the program can change or drop the strings
+    /// after the call. Where there is a directory, `load` is faster and takes
+    /// less memory, as it maps the files.
+    ///
+    /// # Arguments
+    ///
+    /// * `files` - An array of the contents of the files, strings, by their
+    ///   names in the directory of the dictionary, such as `dict.trie`. Files
+    ///   that a dictionary is not loaded from can be among them.
+    ///
+    /// # Returns
+    ///
+    /// A loaded Dictionary object, a `TypeError` for a content that is not a
+    /// string, or a `ValueError` when a file is missing or cannot be read.
+    pub fn load_from_bytes(files: &ZendHashTable) -> PhpResult<PhpDictionary> {
+        lindera_load_dictionary_from_bytes(files_arg(files)?)
+            .map_err(|e| lindera_value_err(format!("Failed to load dictionary from bytes: {e}")))
+            .map(PhpDictionary::new)
+    }
+
+    /// Loads a user dictionary from the content of its CSV.
+    ///
+    /// # Arguments
+    ///
+    /// * `csv` - The content of the CSV.
+    /// * `metadata` - Metadata configuration for the user dictionary.
+    ///
+    /// # Returns
+    ///
+    /// A loaded UserDictionary object, or a `ValueError` when the CSV cannot
+    /// be read.
+    pub fn load_user_from_bytes(
+        csv: BinarySlice<u8>,
+        metadata: &PhpMetadata,
+    ) -> PhpResult<PhpUserDictionary> {
+        let metadata: Metadata = metadata.clone().into();
+        user_dictionary_from_bytes(lindera_load_user_dictionary_from_bytes(&csv, &metadata))
+    }
+
+    /// Loads a user dictionary from the content of its CSV, for a loaded
+    /// system dictionary.
+    ///
+    /// As `loadUserFor` does for a `.csv`, it builds the CSV with the system
+    /// dictionary's metadata and checks each row's context IDs against its
+    /// connection matrix.
+    ///
+    /// # Arguments
+    ///
+    /// * `csv` - The content of the CSV.
+    /// * `dictionary` - The system dictionary the user dictionary is used with.
+    ///
+    /// # Returns
+    ///
+    /// A loaded UserDictionary object, or a `ValueError` when the CSV cannot
+    /// be read or a row has a context ID outside the matrix.
+    pub fn load_user_from_bytes_for(
+        csv: BinarySlice<u8>,
+        dictionary: &PhpDictionary,
+    ) -> PhpResult<PhpUserDictionary> {
+        user_dictionary_from_bytes(lindera_load_user_dictionary_from_bytes_for(
+            &csv,
+            &dictionary.inner,
+        ))
+    }
+
+    /// Loads a user dictionary from the content of a `.bin`, which `buildUser`
+    /// or `buildUserFor` wrote.
+    ///
+    /// # Arguments
+    ///
+    /// * `bin` - The content of the `.bin`.
+    ///
+    /// # Returns
+    ///
+    /// A loaded UserDictionary object, or a `ValueError` when the content
+    /// cannot be read.
+    pub fn load_user_bin_from_bytes(bin: BinarySlice<u8>) -> PhpResult<PhpUserDictionary> {
+        user_dictionary_from_bytes(lindera_load_user_dictionary_bin_from_bytes(&bin))
     }
 
     /// Builds a dictionary from source files.
@@ -273,6 +363,23 @@ impl PhpDictionary {
     pub fn new(dictionary: Dictionary) -> Self {
         Self { inner: dictionary }
     }
+}
+
+/// Wraps a user dictionary that was loaded from the content of its file.
+///
+/// # Arguments
+///
+/// * `loaded` - What the loader of `lindera` returned.
+///
+/// # Returns
+///
+/// The UserDictionary object, or a `ValueError` with the error of the loader.
+fn user_dictionary_from_bytes(
+    loaded: LinderaResult<UserDictionary>,
+) -> PhpResult<PhpUserDictionary> {
+    loaded
+        .map_err(|e| lindera_value_err(format!("Failed to load user dictionary from bytes: {e}")))
+        .map(PhpUserDictionary::new)
 }
 
 /// A user-defined dictionary for custom words.
