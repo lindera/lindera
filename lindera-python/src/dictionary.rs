@@ -24,16 +24,25 @@
 //! lindera.build_user_dictionary_for("user.csv", "/path/to/user.bin", dictionary)
 //! ```
 
-use std::path::Path;
+use std::{fmt, path::Path};
 
-use pyo3::{exceptions::PyValueError, prelude::*};
+use pyo3::{
+    exceptions::{PyTypeError, PyValueError},
+    prelude::*,
+    types::{PyBytes, PyMapping, PyMemoryView, PyString},
+};
 
 use lindera::dictionary::{
     Dictionary, DictionaryBuilder, Metadata, UserDictionary,
     load_dictionary as lindera_load_dictionary,
+    load_dictionary_from_bytes as lindera_load_dictionary_from_bytes,
     load_user_dictionary as lindera_load_user_dictionary,
+    load_user_dictionary_bin_from_bytes as lindera_load_user_dictionary_bin_from_bytes,
     load_user_dictionary_for as lindera_load_user_dictionary_for,
+    load_user_dictionary_from_bytes as lindera_load_user_dictionary_from_bytes,
+    load_user_dictionary_from_bytes_for as lindera_load_user_dictionary_from_bytes_for,
 };
+use lindera::error::LinderaError;
 
 use crate::metadata::PyMetadata;
 
@@ -416,6 +425,220 @@ pub fn load_user_dictionary_for(uri: &str, dictionary: PyDictionary) -> PyResult
         .map(PyUserDictionary::new)
 }
 
+/// Loads a dictionary from the contents of its files, for a program that has
+/// them but no directory with them: in the data of a package, in an archive,
+/// or in an object storage.
+///
+/// Where there is a directory, prefer [`load_dictionary`]: it maps the large
+/// files into memory, while the contents given here stay in memory as a whole.
+///
+/// # Arguments
+///
+/// * `files` - A mapping, such as a `dict`, of the name of each file to its
+///   content, a `bytes` or another bytes-like object. The names are those in
+///   the directory of a built dictionary, without the directory:
+///   `metadata.json`, `dict.trie` and so on. A file that the dictionary is not
+///   loaded from, such as `NOTICE.txt`, is ignored. The contents are copied,
+///   so the program can change them, or let go of them, after the call.
+///
+/// # Returns
+///
+/// A loaded `Dictionary` object.
+///
+/// # Errors
+///
+/// Returns a `ValueError` if a file is missing, which the message names, if
+/// the dictionary has another format version than this build reads, or if a
+/// content is malformed, and a `TypeError` if `files` is not a mapping, a name
+/// is not a `str`, or a content is not a bytes-like object.
+///
+/// # Examples
+///
+/// ```python
+/// from importlib.resources import files
+///
+/// directory = files("my_package") / "lindera-ipadic"
+/// dictionary = lindera.load_dictionary_from_bytes(
+///     {file.name: file.read_bytes() for file in directory.iterdir()}
+/// )
+/// ```
+#[pyfunction]
+#[pyo3(signature = (files))]
+pub fn load_dictionary_from_bytes(files: &Bound<'_, PyMapping>) -> PyResult<PyDictionary> {
+    let mut contents = Vec::with_capacity(files.len()?);
+    for item in files.items()? {
+        let (name, content): (Bound<'_, PyAny>, Bound<'_, PyAny>) = item.extract()?;
+        let Ok(name) = name.cast::<PyString>() else {
+            return Err(PyTypeError::new_err(format!(
+                "The name of a file must be a str, not {}",
+                name.get_type().name()?
+            )));
+        };
+        let name = name.to_str()?;
+        let content = bytes_like(&content, format_args!("The content of the file '{name}'"))?;
+        contents.push((name.to_owned(), content.as_bytes().to_vec()));
+    }
+
+    lindera_load_dictionary_from_bytes(contents)
+        .map_err(|e| PyValueError::new_err(format!("Failed to load dictionary from bytes: {e}")))
+        .map(PyDictionary::new)
+}
+
+/// Loads a user dictionary from the content of a CSV file, with metadata
+/// only.
+///
+/// The rows' context IDs are not checked here, but when the user dictionary
+/// is combined with a system dictionary. To check them as the CSV is built,
+/// use [`load_user_dictionary_from_bytes_for`] with the system dictionary.
+///
+/// # Arguments
+///
+/// * `csv` - The content of the CSV file, a bytes-like object.
+/// * `metadata` - Metadata configuration for the user dictionary.
+///
+/// # Returns
+///
+/// A loaded `UserDictionary` object.
+///
+/// # Errors
+///
+/// Returns a `ValueError` if the CSV cannot be built, and a `TypeError` if
+/// `csv` is not a bytes-like object.
+///
+/// # Examples
+///
+/// ```python
+/// csv = "東京スカイツリー,カスタム名詞,トウキョウスカイツリー\n".encode()
+/// user_dict = lindera.load_user_dictionary_from_bytes(csv, dictionary.metadata())
+/// ```
+#[pyfunction]
+#[pyo3(signature = (csv, metadata))]
+pub fn load_user_dictionary_from_bytes(
+    csv: &Bound<'_, PyAny>,
+    metadata: PyMetadata,
+) -> PyResult<PyUserDictionary> {
+    let csv = bytes_like(csv, format_args!("csv"))?;
+    lindera_load_user_dictionary_from_bytes(csv.as_bytes(), &metadata.into())
+        .map_err(user_dictionary_from_bytes_error)
+        .map(PyUserDictionary::new)
+}
+
+/// Loads a user dictionary from the content of a CSV file for a loaded system
+/// dictionary.
+///
+/// The CSV is built with the system dictionary's metadata and checked against
+/// its connection matrix as it is built, so a row whose context ID lies
+/// outside the matrix fails with an error that names its CSV line and
+/// surface.
+///
+/// # Arguments
+///
+/// * `csv` - The content of the CSV file, a bytes-like object.
+/// * `dictionary` - The system dictionary the user dictionary is used with.
+///
+/// # Returns
+///
+/// A loaded `UserDictionary` object.
+///
+/// # Errors
+///
+/// Returns a `ValueError` if the CSV cannot be built or a row has a context ID
+/// outside the system dictionary's connection matrix, and a `TypeError` if
+/// `csv` is not a bytes-like object.
+///
+/// # Examples
+///
+/// ```python
+/// csv = "東京スカイツリー,カスタム名詞,トウキョウスカイツリー\n".encode()
+/// user_dict = lindera.load_user_dictionary_from_bytes_for(csv, dictionary)
+/// ```
+#[pyfunction]
+#[pyo3(signature = (csv, dictionary))]
+pub fn load_user_dictionary_from_bytes_for(
+    csv: &Bound<'_, PyAny>,
+    dictionary: PyDictionary,
+) -> PyResult<PyUserDictionary> {
+    let csv = bytes_like(csv, format_args!("csv"))?;
+    lindera_load_user_dictionary_from_bytes_for(csv.as_bytes(), &dictionary.inner)
+        .map_err(user_dictionary_from_bytes_error)
+        .map(PyUserDictionary::new)
+}
+
+/// Loads a user dictionary from the content of a `.bin` file.
+///
+/// It is loaded as it was built; the `Tokenizer` checks its context IDs when
+/// it is built with the system dictionary.
+///
+/// # Arguments
+///
+/// * `bin` - The content of a file that [`build_user_dictionary_for`] or
+///   [`build_user_dictionary`] wrote, a bytes-like object.
+///
+/// # Returns
+///
+/// A loaded `UserDictionary` object.
+///
+/// # Errors
+///
+/// Returns a `ValueError` if the content is not that of a user dictionary, and
+/// a `TypeError` if `bin` is not a bytes-like object.
+///
+/// # Examples
+///
+/// ```python
+/// from pathlib import Path
+///
+/// content = Path("/path/to/user.bin").read_bytes()
+/// user_dict = lindera.load_user_dictionary_bin_from_bytes(content)
+/// ```
+#[pyfunction]
+#[pyo3(signature = (bin))]
+pub fn load_user_dictionary_bin_from_bytes(bin: &Bound<'_, PyAny>) -> PyResult<PyUserDictionary> {
+    let bin = bytes_like(bin, format_args!("bin"))?;
+    lindera_load_user_dictionary_bin_from_bytes(bin.as_bytes())
+        .map_err(user_dictionary_from_bytes_error)
+        .map(PyUserDictionary::new)
+}
+
+/// A failure to load a user dictionary from the content of a file.
+fn user_dictionary_from_bytes_error(err: LinderaError) -> PyErr {
+    PyValueError::new_err(format!("Failed to load user dictionary from bytes: {err}"))
+}
+
+/// The content of a bytes-like object: a `bytes` as it is, and a copy of any
+/// other object that has the buffer protocol.
+///
+/// The copy is made through a `memoryview`, because the buffer protocol itself
+/// is in the stable ABI from Python 3.11 only, and the wheels are for 3.10.
+///
+/// # Arguments
+///
+/// * `object` - The object.
+/// * `what` - What the object is, for the message of the error.
+///
+/// # Returns
+///
+/// The `bytes`, or a `TypeError` if the object is not a bytes-like object.
+fn bytes_like<'py>(
+    object: &Bound<'py, PyAny>,
+    what: fmt::Arguments<'_>,
+) -> PyResult<Bound<'py, PyBytes>> {
+    if let Ok(bytes) = object.cast::<PyBytes>() {
+        return Ok(bytes.clone());
+    }
+    let view = match PyMemoryView::from(object) {
+        Ok(view) => view,
+        Err(err) if err.is_instance_of::<PyTypeError>(object.py()) => {
+            return Err(PyTypeError::new_err(format!(
+                "{what} must be a bytes-like object, not {}",
+                object.get_type().name()?
+            )));
+        }
+        Err(err) => return Err(err),
+    };
+    Ok(view.call_method0("tobytes")?.cast_into()?)
+}
+
 pub fn register(parent_module: &Bound<'_, PyModule>) -> PyResult<()> {
     let py = parent_module.py();
     let m = PyModule::new(py, "dictionary")?;
@@ -427,6 +650,10 @@ pub fn register(parent_module: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add_function(wrap_pyfunction!(load_dictionary, &m)?)?;
     m.add_function(wrap_pyfunction!(load_user_dictionary, &m)?)?;
     m.add_function(wrap_pyfunction!(load_user_dictionary_for, &m)?)?;
+    m.add_function(wrap_pyfunction!(load_dictionary_from_bytes, &m)?)?;
+    m.add_function(wrap_pyfunction!(load_user_dictionary_from_bytes, &m)?)?;
+    m.add_function(wrap_pyfunction!(load_user_dictionary_from_bytes_for, &m)?)?;
+    m.add_function(wrap_pyfunction!(load_user_dictionary_bin_from_bytes, &m)?)?;
     parent_module.add_submodule(&m)?;
     Ok(())
 }

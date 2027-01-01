@@ -147,6 +147,26 @@ fn lindera(m: &Bound<'_, PyModule>) -> PyResult<()> {
             .getattr("load_user_dictionary_for")?,
     )?;
     m.add(
+        "load_dictionary_from_bytes",
+        m.getattr("dictionary")?
+            .getattr("load_dictionary_from_bytes")?,
+    )?;
+    m.add(
+        "load_user_dictionary_from_bytes",
+        m.getattr("dictionary")?
+            .getattr("load_user_dictionary_from_bytes")?,
+    )?;
+    m.add(
+        "load_user_dictionary_from_bytes_for",
+        m.getattr("dictionary")?
+            .getattr("load_user_dictionary_from_bytes_for")?,
+    )?;
+    m.add(
+        "load_user_dictionary_bin_from_bytes",
+        m.getattr("dictionary")?
+            .getattr("load_user_dictionary_bin_from_bytes")?,
+    )?;
+    m.add(
         "build_dictionary",
         m.getattr("dictionary")?.getattr("build_dictionary")?,
     )?;

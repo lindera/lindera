@@ -212,6 +212,24 @@ builder.append_token_filter(stop_tags)
 tokenizer = builder.build()
 ```
 
+### メモリからの辞書の読み込み
+
+辞書は、ファイルの中身からも読み込めます。パッケージのデータに入れた辞書などに使います（7.5.0 より後のリリースが必要です）。
+
+```python
+from importlib.resources import files
+
+from lindera import Tokenizer, load_dictionary_from_bytes
+
+directory = files("my_package") / "lindera-ipadic"
+dictionary = load_dictionary_from_bytes(
+    {file.name: file.read_bytes() for file in directory.iterdir() if file.is_file()}
+)
+tokenizer = Tokenizer(dictionary)
+```
+
+ユーザー辞書には、`load_user_dictionary_from_bytes_for`、`load_user_dictionary_from_bytes`、`load_user_dictionary_bin_from_bytes` があります。ディレクトリがある場合は、使うメモリが少ない `load_dictionary` を使ってください。[メモリ上の辞書](https://lindera.github.io/lindera/ja/lindera-python/dictionary_management.html#メモリ上の辞書)を参照してください。
+
 ### メタデータの操作
 
 ```python
@@ -270,6 +288,7 @@ tokenizer = builder.build()
 - `tokenize_with_filters.py`: 文字フィルタとトークンフィルタの使用
 - `tokenize_with_filter_objects.py`: フィルタを単独で使う例と、トークナイザに組み込む例
 - `tokenize_with_userdict.py`: カスタムユーザー辞書
+- `embed/`: プログラムのパッケージに入れた辞書を、ファイルの中身から読み込む
 - `train_and_export.py`: カスタム辞書の学習とエクスポート（`train` feature が必要）
 - 多言語トークナイズ
 - 高度な設定オプション

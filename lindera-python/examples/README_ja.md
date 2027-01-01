@@ -67,6 +67,17 @@ python examples/tokenize_with_userdict.py
 
 標準辞書に加えて、`resources/ipadic_simple_userdic.csv` からカスタムユーザー辞書を読み込みます。
 
+### プログラムのパッケージに入れた辞書
+
+```bash
+mkdir -p /path/to/app
+cp -r examples/embed /path/to/app/
+cp -r /path/to/lindera-ipadic /path/to/app/embed/
+PYTHONPATH=/path/to/app python -m embed
+```
+
+`importlib.resources` でプログラムのパッケージから辞書のファイルを読み、`load_dictionary_from_bytes` で、その中身から辞書を読み込みます。パッケージは zip アーカイブの中にあっても構いません。
+
 ### ソースからの辞書ビルド
 
 ```bash

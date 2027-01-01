@@ -212,6 +212,24 @@ builder.append_token_filter(stop_tags)
 tokenizer = builder.build()
 ```
 
+### Loading a Dictionary from Memory
+
+A dictionary can also be loaded from the contents of its files, such as those in the data of a package (in a release after 7.5.0):
+
+```python
+from importlib.resources import files
+
+from lindera import Tokenizer, load_dictionary_from_bytes
+
+directory = files("my_package") / "lindera-ipadic"
+dictionary = load_dictionary_from_bytes(
+    {file.name: file.read_bytes() for file in directory.iterdir() if file.is_file()}
+)
+tokenizer = Tokenizer(dictionary)
+```
+
+`load_user_dictionary_from_bytes_for`, `load_user_dictionary_from_bytes` and `load_user_dictionary_bin_from_bytes` do the same for a user dictionary. Where there is a directory, prefer `load_dictionary`, which takes less memory. See [Dictionaries in Memory](https://lindera.github.io/lindera/lindera-python/dictionary_management.html#dictionaries-in-memory).
+
 ### Working with Metadata
 
 ```python
@@ -270,6 +288,7 @@ See `examples/` directory for comprehensive examples including:
 - `tokenize_with_filters.py`: Using character and token filters
 - `tokenize_with_filter_objects.py`: Using filters on their own, and together in a tokenizer
 - `tokenize_with_userdict.py`: Custom user dictionary
+- `embed/`: A dictionary in the package of the program, loaded from the contents of its files
 - `train_and_export.py`: Train and export custom dictionaries (requires `train` feature)
 - Multi-language tokenization
 - Advanced configuration options

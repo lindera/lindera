@@ -67,6 +67,17 @@ python examples/tokenize_with_userdict.py
 
 Loads a custom user dictionary from `resources/ipadic_simple_userdic.csv` alongside the standard dictionary.
 
+### Dictionary in the package of a program
+
+```bash
+mkdir -p /path/to/app
+cp -r examples/embed /path/to/app/
+cp -r /path/to/lindera-ipadic /path/to/app/embed/
+PYTHONPATH=/path/to/app python -m embed
+```
+
+Reads the files of a dictionary from the package of the program with `importlib.resources`, and loads the dictionary from their contents with `load_dictionary_from_bytes`. The package can also be in a zip archive.
+
 ### Build dictionary from source
 
 ```bash

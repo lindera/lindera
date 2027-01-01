@@ -29,6 +29,8 @@ unzip lindera-ipadic-<version>.zip -d /path/to
 
 The dictionary is then `/path/to/lindera-ipadic`, which is what a program passes to `set_dictionary` or to `load_dictionary`.
 
+A program can also have the files of the directory in its own package, and load the dictionary from their contents. See [Dictionaries in Memory](./dictionary_management.md#dictionaries-in-memory).
+
 ## Building from Source
 
 If you need to build from source (e.g., to enable specific feature flags), the following prerequisites are required:
