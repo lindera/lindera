@@ -58,7 +58,7 @@ A filter does not change after it is made: one filter serves any number of texts
 | C | `lindera_character_filter_new`, `lindera_token_filter_new` | `lindera_character_filter_apply` | `lindera_filtered_text_text`, `lindera_filtered_text_correct_start_offset`, `lindera_filtered_text_correct_end_offset` | `lindera_token_filter_apply` |
 | Rust | `CharacterFilterLoader::load_from_value(kind, &args)`, `TokenFilterLoader::load_from_value(kind, &args)`, or the `new` of a filter | `filter.apply(&mut text)` | The `text` that was passed, and `correct_start_offset(offset, text.len())` and `correct_end_offset(offset, text.len())` of the `OffsetMapping` it returns | `filter.apply(&mut tokens)` |
 
-The arguments can be left out for a filter that needs none; Go takes `nil` there, and C `NULL`. They are values of the language (a dict, an object, a map). In Go, .NET and Java they can also be JSON text, and in C they always are.
+The arguments can be left out for a filter that needs none; Go takes `nil` there, and C `NULL`. They are values of the language (a dict, an object, a map). In .NET and Java they can also be JSON text, in Go a `json.RawMessage` that holds JSON text, and in C they always are JSON text.
 
 In Rust the filters change the text and the tokens in place, and `apply` takes no dictionary, because a token of Rust has it.
 

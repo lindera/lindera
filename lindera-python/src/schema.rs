@@ -120,7 +120,16 @@ pub struct PyFieldDefinition {
 
 #[pymethods]
 impl PyFieldDefinition {
+    /// Creates a field definition.
+    ///
+    /// # Arguments
+    ///
+    /// * `index` - Zero-based index of the field in the record.
+    /// * `name` - Name of the field.
+    /// * `field_type` - Type of the field.
+    /// * `description` - Description of the field, if it has one.
     #[new]
+    #[pyo3(signature = (index, name, field_type, description=None))]
     pub fn new(
         index: usize,
         name: String,

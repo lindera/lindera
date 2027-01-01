@@ -44,10 +44,8 @@ lindera-dependency/src/
 │   └── normalizer.rule   # CaboCha's table for the normalization of a surface
 ├── error.rs              # Error types
 ├── bytes.rs              # Helpers for the bytes of a model
-└── bin/
-    ├── lindera-dependency.rs   # The command: parse, chunk (cli)
-    └── lindera-dependency/
-        └── train.rs            # The subcommands of training and evaluation (train)
+├── embedded.rs           # The models that the features embed-model-* embed
+└── training.rs           # From a file of training data to a model file (train)
 ```
 
 ## Key Components
@@ -162,6 +160,8 @@ The crate has no binary. Its command is `lindera dependency`, in `lindera-cli`, 
 | --- | --- | --- | --- |
 | `parse` | `dependency` | Parses plain text, or input that is tokenized or segmented already, and writes the lattice format | [Command Line](./command_line.md) |
 | `chunk` | `dependency` | Segments the morphemes of a file again with a model file | [Chunking](./chunking.md) |
+| `download` | `dependency` | Downloads the model for a dictionary | [Model File](./model_file.md) |
+| `list` | `dependency` | Lists the models that are installed, and those embedded in the command | [Model File](./model_file.md) |
 | `convert` | `train` | Makes training data from a CoNLL-U file with bunsetsu labels | [Training Data](./training_data.md) |
 | `evaluate` | `train` | Compares an output with the answer | [Evaluation](./evaluation.md) |
 | `split` | `train` | Writes the folds of a cross-validation | [Evaluation](./evaluation.md) |
@@ -177,8 +177,8 @@ The command is in `lindera-cli`, not in this crate ([#1482](https://github.com/l
 | Feature | Description | Default |
 | --- | --- | --- |
 | (none) | The types, the lattice format, the schema, the model file, the chunker and the parser. No dependency; builds for `wasm32-unknown-unknown` | Yes |
-| `train` | The `corpus` and `evaluation` modules, the training of the chunker with `lindera-crf` and of the parser | No |
+| `train` | The `corpus`, `evaluation`, `cabocha` and `training` modules, the training of the chunker with `lindera-crf` and of the parser | No |
 | `embed-model-ipadic` | Embeds the [model for IPADIC](./model_file.md#embedding-it), for `embedded::model("ipadic")` and `--model embedded://ipadic`. A build dependency, and none of the library | No |
 | `embed-model-unidic`, `embed-model-unidic-cwj`, `embed-model-unidic-csj` | Embed the [models for UniDic](./model_file.md#the-models-for-unidic), for `embedded::model("unidic")` and `--model embedded://unidic`, and the same with the two other names | No |
 
-The crate depends on `lindera-segmenter` at most, never on `lindera` or `lindera-analysis`: the token filter makes `lindera-analysis` depend on this crate, behind its `dependency` feature.
+The crate depends on no other crate of Lindera but `lindera-crf`, and on that one with `train` only. It never depends on `lindera-segmenter`, `lindera-analysis` or `lindera`: the token filter makes `lindera-analysis` depend on this crate, behind its `dependency` feature.

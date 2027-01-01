@@ -368,7 +368,7 @@ $token = new Lindera\Token('東京', 0, 6, 0, details: ['名詞', '固有名詞'
 | `byte_start` | `int` | 元テキストでの開始バイト位置 |
 | `byte_end` | `int` | 元テキストでの終了バイト位置 |
 | `position` | `int` | トークンの位置インデックス |
-| `position_length` | `int` | トークンが占める位置の数。ふつうは 1 で、トークンフィルターが複数のトークンから作ったトークンでは 2 以上になる |
+| `position_length` | `int` | トークンが占める位置の数。ふつうは 1 で、トークンフィルターが複数のトークンから作ったトークンと、部分と一緒に残したトークンでは 2 以上になる |
 | `word_id` | `int` | 辞書の単語 ID |
 | `is_unknown` | `bool` | 辞書に登録されていない単語の場合 `true` |
 | `details` | `array<string>` | 形態素の詳細情報（品詞、読みなど） |
@@ -416,9 +416,7 @@ echo json_encode(array_map(fn($t) => $t->toArray(), $tokens));
 > [!NOTE]
 > `Lindera\Token` は `JsonSerializable` を実装していないため、トークンオブジェクトを
 > そのまま `json_encode` に渡してもこれらのフィールドは出力されません。先に
-> `toArray()` を呼んでください。この拡張は ext-php-rs でビルドされており、その
-> `#[php_class]` はまだ実装インターフェースを宣言できません（上流の
-> [ext-php-rs#326](https://github.com/davidcole1340/ext-php-rs/issues/326)）。
+> `toArray()` を呼んでください。
 
 `details` の構造は辞書によって異なります：
 

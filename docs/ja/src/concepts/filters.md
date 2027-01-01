@@ -48,7 +48,7 @@ Input Text
 
 ## 利用可能なフィルタ
 
-Linderaは4種類の文字フィルタと21種類のトークンフィルタを提供しており、日本語・韓国語・汎用的なテキスト正規化をカバーしています。
+Linderaは4種類の文字フィルタと23種類のトークンフィルタを提供しており、日本語・韓国語・汎用的なテキスト正規化をカバーしています。
 
 | カテゴリ | フィルタ |
 | --- | --- |
@@ -57,5 +57,6 @@ Linderaは4種類の文字フィルタと21種類のトークンフィルタを�
 | トークンフィルタ -- 品詞によるフィルタリング | `japanese_keep_tags`, `japanese_stop_tags`, `korean_keep_tags`, `korean_stop_tags` |
 | トークンフィルタ -- 単語によるフィルタリング | `keep_words`, `stop_words` |
 | トークンフィルタ -- 構造の変換 | `japanese_compound_word`, `korean_compound_word`, `korean_decompound`, `length` |
+| トークンフィルタ -- 係り受け解析 | `japanese_dependency`（`dependency` feature が必要）, `japanese_dependency_pair` |
 
 各フィルタの説明・パラメータ・実行可能なYAML/Rust APIの例は[フィルターリファレンス](../lindera-analysis/filters.md)を参照してください。

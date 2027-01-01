@@ -270,7 +270,7 @@ A schema that is read is a new `Schema`, which the caller disposes; the metadata
 
 `SpacePenaltyJson` is the rules as JSON text (`{"rules":[{"pos":["JKS"],"cost":6000}]}`): what [`SetSpacePenaltyJson`](./tokenizer_api.md#settings) and `TokenizerOptions.SpacePenaltyJson` take. It is null for a metadata without rules, as all but that of ko-dic are.
 
-A metadata that is read from a file keeps the settings of the file that have no property here: the left-space penalty rules, `connection_id_mapping`, and the formats of the source files. A dictionary built with it is built as `lindera dictionary build` builds it.
+A metadata that is read from a file also keeps the settings of the file that cannot be set here: the left-space penalty rules, `skip_whitespace`, `connection_id_mapping`, `skip_invalid_encoding`, and the formats of the source files. A dictionary built with it is built as `lindera dictionary build` builds it.
 
 Threads may share a metadata: its calls take turns, and a call that builds or loads with it waits for one that sets a value.
 

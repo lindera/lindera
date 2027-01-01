@@ -33,14 +33,14 @@ let error = error.add_context("failed to load dictionary from /path/to/dict");
 
 | Kind | 説明 |
 | ------ | ------ |
-| `Io` | I/Oエラー（ファイルの読み書き、ネットワーク） |
+| `Io` | I/Oエラー（ファイルの読み書き、ネットワーク）。辞書のディレクトリやファイルが存在しない場合も含む |
 | `Parse` | パースエラー（無効な入力形式） |
 | `Serialize` | シリアライズエラー |
 | `Deserialize` | デシリアライズエラー |
 | `Content` | 無効なコンテンツまたはデータのエラー |
 | `Args` | 無効な引数のエラー |
 | `Decode` | デコードエラー |
-| `NotFound` | リソースが見つからない（例: 辞書ファイルの欠落） |
+| `NotFound` | リソースが見つからない（例: `load_dictionary_from_bytes`に渡した中身に、必要なファイルがない） |
 | `Build` | 辞書ビルドエラー |
 | `Dictionary` | 辞書関連のエラー |
 | `Mode` | 無効なトークナイズモードのエラー |
@@ -87,9 +87,7 @@ use lindera::error::LinderaErrorKind;
 
 match load_dictionary("/path/to/dictionary") {
     Ok(dict) => { /* 辞書を使用 */ }
-    Err(e) if e.kind() == LinderaErrorKind::NotFound => {
-        eprintln!("Dictionary not found: {}", e);
-    }
+    // ディレクトリや、その中のファイルが存在しない場合も含む
     Err(e) if e.kind() == LinderaErrorKind::Io => {
         eprintln!("I/O error loading dictionary: {}", e);
     }

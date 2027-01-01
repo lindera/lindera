@@ -375,11 +375,15 @@ impl From<Schema> for RbSchema {
 ///
 /// `Ok(())` on success, or a Magnus `Error` on failure.
 pub fn define(ruby: &Ruby, module: &magnus::RModule) -> Result<(), Error> {
+    // magnus undefines the allocator only when the class first wraps a
+    // value, so until then `new` would return an empty object (#1775).
     let field_type_class = module.define_class("FieldType", ruby.class_object())?;
+    field_type_class.undef_default_alloc_func();
     field_type_class.define_method("to_s", method!(RbFieldType::to_s, 0))?;
     field_type_class.define_method("inspect", method!(RbFieldType::inspect, 0))?;
 
     let field_def_class = module.define_class("FieldDefinition", ruby.class_object())?;
+    field_def_class.undef_default_alloc_func();
     field_def_class.define_method("index", method!(RbFieldDefinition::index, 0))?;
     field_def_class.define_method("name", method!(RbFieldDefinition::name, 0))?;
     field_def_class.define_method("field_type", method!(RbFieldDefinition::field_type, 0))?;

@@ -76,6 +76,7 @@ maturin develop --features train
 | Feature | 説明 | デフォルト |
 | --- | --- | --- |
 | `train` | CRF 学習機能 | 有効 |
+| `dependency` | トークンフィルター `japanese_dependency`（文節の係り受け解析）。モデルは入っていない | 有効 |
 | `embed-ipadic` | 日本語辞書（IPADIC）をバイナリに埋め込み | 無効 |
 | `embed-unidic` | 日本語辞書（UniDic）をバイナリに埋め込み | 無効 |
 | `embed-unidic-cwj` | 日本語辞書（UniDic CWJ、1.2 GB）をバイナリに埋め込み | 無効 |
@@ -87,6 +88,8 @@ maturin develop --features train
 | `embed-cc-cedict` | 中国語辞書（CC-CEDICT）をバイナリに埋め込み | 無効 |
 | `embed-jieba` | 中国語辞書（Jieba）をバイナリに埋め込み | 無効 |
 | `embed-cjk` | 全 CJK 辞書をバイナリに埋め込み（IPADIC、ko-dic、Jieba） | 無効 |
+| `embed-dependency-ipadic` | `japanese_dependency` の IPADIC 用のモデルをバイナリに埋め込み | 無効 |
+| `embed-dependency-unidic`、`embed-dependency-unidic-cwj`、`embed-dependency-unidic-csj` | `japanese_dependency` の、それぞれの UniDic 用のモデルをバイナリに埋め込み | 無効 |
 
 複数の feature を組み合わせることができます：
 

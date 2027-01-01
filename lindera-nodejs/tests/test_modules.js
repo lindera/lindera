@@ -71,6 +71,34 @@ describe("Schema", () => {
     assert.strictEqual(field.name, "surface");
   });
 
+  it("should name the type of a field by FieldType", () => {
+    const { FieldType } = lindera;
+    assert.deepStrictEqual(
+      { ...FieldType },
+      {
+        Surface: "Surface",
+        LeftContextId: "LeftContextId",
+        RightContextId: "RightContextId",
+        Cost: "Cost",
+        Custom: "Custom",
+      },
+    );
+    const schema = lindera.Schema.createDefault();
+    assert.strictEqual(schema.getFieldByName("cost").fieldType, FieldType.Cost);
+    assert.strictEqual(
+      schema.getFieldByName("major_pos").fieldType,
+      FieldType.Custom,
+    );
+  });
+
+  // The name of 7.5.0 and before stays until v8.0.0 (#1775).
+  it("should still export JsFieldType", async () => {
+    assert.strictEqual(lindera.JsFieldType, lindera.FieldType);
+    const module = await import("../index.js");
+    assert.strictEqual(module.JsFieldType, lindera.FieldType);
+    assert.strictEqual(module.FieldType, lindera.FieldType);
+  });
+
   it("should validate records", () => {
     const schema = new lindera.Schema(["a", "b", "c"]);
     // Valid record

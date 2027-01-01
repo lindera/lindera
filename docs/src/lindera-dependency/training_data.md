@@ -1,6 +1,6 @@
 # Training Data
 
-The chunker is trained on bunsetsu, and the parser will be trained on bunsetsu dependencies, both on the morphemes of the dictionary they run with. `lindera dependency convert`, behind the `train` feature, makes such data from a corpus that has word dependencies and bunsetsu boundaries: a CoNLL-U file with `BunsetuBILabel` in its last column, as UD Japanese-GSD and UD Japanese-PUD have it.
+The chunker is trained on bunsetsu, and the parser on bunsetsu dependencies, both on the morphemes of the dictionary they run with. `lindera dependency convert`, behind the `train` feature, makes such data from a corpus that has word dependencies and bunsetsu boundaries: a CoNLL-U file with `BunsetuBILabel` in its last column, as UD Japanese-GSD and UD Japanese-PUD have it.
 
 ## Converting a corpus
 
@@ -81,7 +81,7 @@ bunsetsu merged: 392 of 56788 (0.69%)
 bunsetsu written: 56396
 arcs of type P written: 489 of 49372 (0.99%)
 morphemes written: 162456
-head words on the content head of the corpus: 54449 of 56396 (96.55%)
+head words on the content head of the corpus: 54443 of 56396 (96.54%)
   275: 名詞-一般 is the head word, to the right of 名詞-一般
   240: 名詞-接尾-一般 is the head word, to the right of 名詞-一般
 ```

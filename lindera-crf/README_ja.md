@@ -16,8 +16,9 @@
 - **Elastic Net 正則化**: L1 と L2 のペナルティを組み合わせた `Regularization::ElasticNet` を追加。`l1_ratio` パラメータで設定可能
 - **デフォルトの正則化**: `Trainer::new` は L2 と `DEFAULT_LAMBDA`（1.0）で正則化する。MeCab の学習器のデフォルト `-c 1.0` と同じ目的関数。rucrf のデフォルトは L1 と 0.1
 - **進捗の出力**: 反復の行を `argmin-observer-slog` ではなく `console::write_line` で学習のスレッドから書く。標準ストリームが一杯でも閉じていても panic しない
+- **`console` feature**: `console::write_line` と、改行を付けない `console::write` を、`console` feature で、学習の依存なしに使える。この feature は `std` を有効にし、デフォルトの `train` feature に含まれる。`lindera-segmenter` と `lindera-cli` が自身のメッセージに使う。`alloc` だけのビルドは `no_std` のまま
 - **Rust 2024 edition**: Rust 2024 edition に更新
-- **依存関係の更新**: `argmin` (0.10 -> 0.11)、`argmin-math` (0.4 -> 0.5)、`hashbrown` (0.15 -> 0.16) を更新
+- **依存関係の更新**: `argmin` (0.10 -> 0.11)、`argmin-math` (0.4 -> 0.5)、`hashbrown` (0.15 -> 0.17) を更新
 
 ## 使用例
 
@@ -145,13 +146,8 @@ assert_eq!(vec![
 
 ## ライセンス
 
-以下のいずれかのライセンスの下で公開されています:
-
-- MIT license
-  ([LICENSE-MIT](LICENSE-MIT) または <http://opensource.org/licenses/MIT>)
-
-お好きな方をお選びください。
+[MIT ライセンス](https://github.com/lindera/lindera/blob/main/LICENSE)の下で公開されています。
 
 ## コントリビューション
 
-[ガイドライン](./CONTRIBUTING.md)を参照してください。
+[ガイドライン](https://lindera.github.io/lindera/ja/development/contributing.html)を参照してください。

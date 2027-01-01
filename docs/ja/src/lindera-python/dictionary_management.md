@@ -283,6 +283,8 @@ metadata = Metadata(
 )
 ```
 
+`Metadata.create_default()` は `Metadata()` と同じです。
+
 ### JSON からの読み込み
 
 ```python
@@ -295,13 +297,13 @@ metadata = Metadata.from_json_file("metadata.json")
 | --- | --- | --- | --- |
 | `name` | `str` | `"default"` | 辞書名 |
 | `encoding` | `str` | `"UTF-8"` | 文字エンコーディング |
-| `default_word_cost` | `int` | `-10000` | 未知語のデフォルトコスト |
+| `default_word_cost` | `int` | `-10000` | コストを持たない、ユーザー辞書の簡易形式のエントリのコスト |
 | `default_left_context_id` | `int` | `1288` | デフォルトの左文脈 ID |
 | `default_right_context_id` | `int` | `1288` | デフォルトの右文脈 ID |
 | `default_field_value` | `str` | `"*"` | 欠損フィールドのデフォルト値 |
 | `flexible_csv` | `bool` | `False` | 柔軟な CSV パースを許可 |
 | `skip_invalid_cost_or_id` | `bool` | `False` | 無効なコストまたは ID のエントリーをスキップ |
-| `dictionary_schema` | `Schema` | IPADIC スキーマ | メイン辞書のスキーマ |
+| `dictionary_schema` | `Schema` | `Schema.create_default()` | メイン辞書のスキーマ |
 | `user_dictionary_schema` | `Schema` | 最小スキーマ | ユーザー辞書のスキーマ |
 
 すべてのプロパティは取得と設定の両方をサポートしています：
@@ -358,6 +360,8 @@ from lindera import FieldDefinition, FieldType
 field = FieldDefinition(0, "surface", FieldType.Surface, "Surface form")
 ```
 
+`description` を省略するには、7.5.0 より後のリリースが必要です。7.5.0 では、説明文が無いときは `None` を渡してください。
+
 **プロパティ**（読み取り専用）：
 
 | プロパティ | 型 | 説明 |
@@ -406,6 +410,7 @@ schema = Schema.create_default()
 | メンバー | 戻り値 | 説明 |
 | --- | --- | --- |
 | `fields`（プロパティ） | `list[str]` | すべてのフィールド名（順序どおり） |
+| `get_all_fields()` | `list[str]` | `fields` と同じ |
 | `field_count()` | `int` | フィールドの総数 |
 | `get_field_index(name)` | `int` または `None` | `name` という名前のフィールドのインデックス |
 | `get_field_name(index)` | `str` または `None` | `index` のフィールド名 |

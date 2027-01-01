@@ -6,7 +6,7 @@ Node.js binding for [Lindera](https://github.com/lindera/lindera), a Japanese mo
 
 lindera-nodejs provides a comprehensive Node.js interface to the Lindera morphological analysis engine, supporting Japanese, Korean, and Chinese text analysis. This implementation includes all major features:
 
-- **Multi-language Support**: Japanese (IPADIC, IPADIC-NEologd, UniDic), Korean (ko-dic), Chinese (CC-CEDICT, Jieba)
+- **Multi-language Support**: Japanese (IPADIC, IPADIC-NEologd, UniDic, JUMAN, SudachiDict), Korean (ko-dic), Chinese (CC-CEDICT, Jieba)
 - **Character Filters**: Text preprocessing with mapping, regex, Unicode normalization, and Japanese iteration mark handling
 - **Token Filters**: Post-processing filters including lowercase, length filtering, stop words, and Japanese-specific filters
 - **Flexible Configuration**: Configurable tokenization modes and penalty settings
@@ -26,7 +26,7 @@ lindera-nodejs provides a comprehensive Node.js interface to the Lindera morphol
 
 ### Supported Dictionaries
 
-- **Japanese**: IPADIC, IPADIC-NEologd, UniDic
+- **Japanese**: IPADIC, IPADIC-NEologd, UniDic, UniDic CWJ, UniDic CSJ, SudachiDict, JUMAN
 - **Korean**: ko-dic
 - **Chinese**: CC-CEDICT, Jieba
 - **Custom**: User dictionary support
@@ -316,7 +316,11 @@ See `examples/` directory for comprehensive examples including:
 ### Japanese
 
 - **IPADIC**: Default Japanese dictionary, good for general text
+- **IPADIC-NEologd**: IPADIC with neologisms (new words)
 - **UniDic**: Academic dictionary with detailed morphological information
+- **UniDic CWJ**, **UniDic CSJ**: The current UniDic for written and for spoken Japanese (1.2 GB each)
+- **SudachiDict**: Actively maintained vocabulary, updated several times a year upstream
+- **JUMAN**: Dictionary with the parts of speech of JUMAN
 
 ### Korean
 
@@ -325,6 +329,7 @@ See `examples/` directory for comprehensive examples including:
 ### Chinese
 
 - **CC-CEDICT**: Community-maintained Chinese-English dictionary
+- **Jieba**: Jieba-based Chinese dictionary
 
 ### Custom Dictionaries
 
@@ -333,7 +338,7 @@ See `examples/` directory for comprehensive examples including:
 
 ## Dictionary Training (Experimental)
 
-lindera-nodejs supports training custom morphological analysis models from annotated corpus data when built with the `train` feature.
+lindera-nodejs supports training custom morphological analysis models from annotated corpus data, with the `train` feature, which is on by default.
 
 ### Building with Training Support
 
@@ -379,6 +384,10 @@ This will create:
 - `matrix.def`: Connection cost matrix
 - `unk.def`: Unknown word definitions
 - `char.def`: Character definitions
+- `feature.def`: Feature templates
+- `rewrite.def`: Rewrite rules
+- `left-id.def`: Left context IDs
+- `right-id.def`: Right context IDs
 - `metadata.json`: Dictionary metadata (if provided)
 
 See `examples/train_and_export.js` for a complete example.
@@ -408,3 +417,5 @@ See `examples/train_and_export.js` for a complete example.
 
 - `train()`: Train a morphological analysis model from corpus
 - `exportModel()`: Export trained model to dictionary files
+- `trainChunker()`: Train the chunker of a dependency model, which segments the morphemes of a sentence into bunsetsu
+- `trainParser()`: Train the parser of a dependency model, which finds the head of each bunsetsu

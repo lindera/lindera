@@ -270,7 +270,7 @@ surface reading pronunciation
 
 `SpacePenaltyJson` は、ルールを JSON のテキスト（`{"rules":[{"pos":["JKS"],"cost":6000}]}`）で返します。[`SetSpacePenaltyJson`](./tokenizer_api.md#設定) と `TokenizerOptions.SpacePenaltyJson` に渡せる形です。ko-dic 以外のメタデータのように、ルールの無いメタデータでは null です。
 
-ファイルから読み込んだメタデータは、ここにプロパティの無い設定も保持します。左側空白ペナルティのルール、`connection_id_mapping`、ソースファイルの形式です。そのメタデータでビルドした辞書は、`lindera dictionary build` がビルドするのと同じ辞書になります。
+ファイルから読み込んだメタデータは、ここでは設定できない設定も保持します。左側空白ペナルティのルール、`skip_whitespace`、`connection_id_mapping`、`skip_invalid_encoding`、ソースファイルの形式です。そのメタデータでビルドした辞書は、`lindera dictionary build` がビルドするのと同じ辞書になります。
 
 1 つのメタデータを、複数のスレッドで共有できます。呼び出しは順番に処理され、メタデータを使ってビルドや読み込みをする呼び出しは、値を設定する呼び出しが終わるのを待ちます。
 

@@ -40,7 +40,7 @@ use lindera::dictionary::load_dictionary;
 let dictionary = load_dictionary("embedded://ipadic")?;
 
 // Normal mode
-let segmenter = Segmenter::new(Mode::Normal, dictionary, None);
+let segmenter = Segmenter::new(Mode::Normal, dictionary.clone(), None);
 
 // Decompose mode
 let segmenter = Segmenter::new(Mode::Decompose(Default::default()), dictionary, None);
@@ -102,9 +102,9 @@ fn main() -> LinderaResult<()> {
     let text = "すもももももももものうち";
 
     // Get top 3 tokenization results
-    let results = tokenizer.tokenize_nbest(text, 3, false, None)?;
+    let mut results = tokenizer.tokenize_nbest(text, 3, false, None)?;
 
-    for (rank, (tokens, cost)) in results.iter().enumerate() {
+    for (rank, (tokens, cost)) in results.iter_mut().enumerate() {
         println!("--- NBEST {} (cost={}) ---", rank + 1, cost);
         for token in tokens {
             let details = token.details().join(",");

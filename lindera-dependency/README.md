@@ -56,9 +56,10 @@ In its default build it has no dependency, and builds for
 ## Command line
 
 The command is `lindera dependency`, in the default build of the `lindera`
-command; this crate has no binary. `parse` reads plain text, one sentence
-per line, tokenizes it with a Lindera dictionary, and writes the bunsetsu
-and their dependencies in the lattice format, as `cabocha -f1` does. It
+command; this crate has no binary. `parse` reads plain text, cuts each line
+into its sentences (`--line-as-sentence` takes a line as one), tokenizes
+them with a Lindera dictionary, and writes the bunsetsu and their
+dependencies in the lattice format, as `cabocha -f1` does. It
 needs a model file with a chunker and a parser, trained
 [as below](#training-the-parser).
 
@@ -150,7 +151,7 @@ bunsetsu merged: 392 of 56788 (0.69%)
 bunsetsu written: 56396
 arcs of type P written: 489 of 49372 (0.99%)
 morphemes written: 162456
-head words on the content head of the corpus: 54449 of 56396 (96.55%)
+head words on the content head of the corpus: 54443 of 56396 (96.54%)
   275: 名詞-一般 is the head word, to the right of 名詞-一般
   240: 名詞-接尾-一般 is the head word, to the right of 名詞-一般
   90: 名詞-接尾-助数詞 is the head word, to the right of 名詞-数
@@ -507,11 +508,11 @@ first morpheme of the bunsetsu. From the left, a morpheme that matches a
 function word pattern becomes the function word; a morpheme that matches
 none of them, is not a symbol and is not in the list of what is not a head
 becomes the head. A head after the function word becomes the function word
-too. A bunsetsu of symbols only has both at its first morpheme.
+too.
 
-When the rule finds no head word (する alone in brackets, 「 / する / 」 / と,
-as する is a function word), `Schema::head_fallback` says which morpheme is
-taken. The schemas of this crate take the first morpheme that is not a
+When the rule finds no head word, as in a bunsetsu of symbols only, or with
+する alone in brackets (「 / する / 」 / と, as する is a function word),
+`Schema::head_fallback` says which morpheme is taken. The schemas of this crate take the first morpheme that is not a
 comma, a period, a bracket, a space or a particle (する), and a model
 converted from CaboCha's takes the first morpheme, as CaboCha does. A space
 (a morpheme whose surface is of white space alone) is neither the head word
@@ -705,13 +706,15 @@ parts:
 | `right` | The surfaces of the first morpheme, the head and the function word of the bunsetsu after the target (`RL:`, `RH:`, `RF:`) |
 | `children` | Each bunsetsu already attached to the source (`a:`) and to the target (`A:`), by its function word: its surface for a word of `Schema::lexicalized`, or else its conjugation form, or else its part of speech |
 | `gap` | The bunsetsu in between: their punctuation (`GPUNC:、`), their brackets (`GOB:「`, `GCB:」`), the function word of each when it is a particle (`GCASE:を`); and whether brackets open or close in between (`GNB:1`, `GOB:1`, `GCB:1`, `GBB:1`) |
+| `after` | The morpheme after the head of the source and of the target: its surface, the levels of its part of speech and its conjugation form (`SNS:し`, `SNP0:動詞`) |
+| `agree` | Whether the heads of the source and of the target agree: the same surface (`AGS:1`), and the same part of speech down to each level (`AGP0:1`). Not in the default set |
 
 The features of a decision are sorted, and each is there once. The
 `children` features are the only ones that depend on the decisions made
 before.
 
-One group is not CaboCha's: `after`, the morpheme after the head of the
-source and of the target (`SNS:し`, `SNP0:動詞`, `DNS:こと`). CaboCha's head
+Two groups are not CaboCha's, `after` and `agree`. `after` is the morpheme
+after the head (`SNS:し`, `SNP0:動詞`, `DNS:こと`). CaboCha's head
 is the last word of a bunsetsu that is not a function word; the head of the
 schema is the content word, which can be the word before it (利用 in
 利用 / し / た), and what follows the head says what the bunsetsu is as a
@@ -735,7 +738,9 @@ Where the features differ from CaboCha's:
 
 J.DepP has features CaboCha does not have: whether the heads of two bunsetsu
 have the same surface, and the balance of brackets instead of their
-presence. They are not here: the targets were met without them.
+presence. The first is in the group `agree`, which is not in the default
+set: it gave nothing beyond chance (#1528). The second is not here: the
+targets were met without it.
 
 ### Training instances
 

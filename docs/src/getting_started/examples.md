@@ -21,7 +21,7 @@ cargo run -p lindera --features=embed-ipadic --example=segment
 
 ### tokenize
 
-Basic tokenization using an external IPADIC dictionary. Segments input text and prints each token with its part-of-speech details.
+Basic tokenization using the embedded IPADIC dictionary. Segments input text and prints each token with its part-of-speech details.
 
 ```shell
 cargo run -p lindera-analysis --features=embed-ipadic --example=tokenize

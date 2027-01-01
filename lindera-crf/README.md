@@ -18,7 +18,7 @@ This library supports:
 - **Progress output**: The iteration lines are written on the training thread by `console::write_line`, which never panics on a full or closed standard stream, instead of `argmin-observer-slog`
 - **`console` feature**: `console::write_line`, and `console::write` for text without a newline, are available without the training dependencies through the `console` feature, which enables `std` and which the default `train` feature includes; `lindera-segmenter` and `lindera-cli` write their own messages with them. Builds with only `alloc` remain `no_std`
 - **Rust 2024 edition**: Updated to Rust 2024 edition
-- **Dependency updates**: Updated `argmin` (0.10 -> 0.11), `argmin-math` (0.4 -> 0.5), `hashbrown` (0.15 -> 0.16)
+- **Dependency updates**: Updated `argmin` (0.10 -> 0.11), `argmin-math` (0.4 -> 0.5), `hashbrown` (0.15 -> 0.17)
 
 ## Examples
 
@@ -146,13 +146,8 @@ assert_eq!(vec![
 
 ## License
 
-Licensed under either of
-
-- MIT license
-  ([LICENSE-MIT](LICENSE-MIT) or <http://opensource.org/licenses/MIT>)
-
-at your option.
+Licensed under the [MIT license](https://github.com/lindera/lindera/blob/main/LICENSE).
 
 ## Contribution
 
-See [the guidelines](./CONTRIBUTING.md).
+See [the guidelines](https://lindera.github.io/lindera/development/contributing.html).

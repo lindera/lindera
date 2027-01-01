@@ -35,6 +35,8 @@ lindera/
 ├── lindera-ruby/           # Ruby バインディング（Magnus + rb-sys）
 ├── lindera-php/            # PHP バインディング（ext-php-rs）
 ├── lindera-wasm/           # WebAssembly バインディング（wasm-bindgen）
+├── ci/                     # 公開 API の基準の一覧
+├── scripts/                # ビルド・検査・リリース・ベンチマークのスクリプト
 ├── resources/              # テストリソースとサンプルデータ
 └── docs/                   # ドキュメント（mdBook）
 ```
@@ -77,7 +79,7 @@ lindera/
 
 #### `lindera-dependency`
 
-日本語の文節の係り受け解析です（[#1417](https://github.com/lindera/lindera/issues/1417)）。7.1.0 から公開しています。解析の土台になる型（形態素の trait、文節、文）、CaboCha のラティス形式（`cabocha -f1`）の読み書き、係り受けの木の検査、辞書のスキーマ（どの素性の列が何を持つかと、文節の主辞・機能語を決め、記号を見分けるパターン。IPADIC 用と UniDic 用がある）、文節の区切り（条件付き確率場と、重みの表だけのモデルで、形態素を文節にまとめる）、辞書のモデルファイル（その場で読む）、解析器（shift-reduce と、素性とその対の上の分類器で、各文節の係り先を求める）があります。IPADIC のモデルは Lindera のリリースが公開し、文節の区切りと解析器は、`lindera dependency` コマンドで学習することもできます。コマンドは `lindera-cli` にあり、このクレートは、バイナリを持たないライブラリです。既定のビルドは workspace のほかのクレートに依存せず、`wasm32-unknown-unknown` 向けにビルドできます（`make check-lindera-dependency`）。`train` feature を付けると、`lindera dependency convert` コマンドの本体も入ります。UD Japanese-GSD のような係り受けのコーパスを `lindera-segmenter` で解析し直して、学習データを作り、スキーマの主辞がコーパスの内容の主辞と一致する割合を報告します。`lindera dependency evaluate` と `lindera dependency split` コマンドも入り、文節の区切りと係り受けの精度を CaboCha・J.DepP と同じ数え方で数え、交差検証の分割を書き出します。`lindera dependency train-chunker` と `lindera dependency chunk` コマンドは、文節の区切りのモデルを `lindera-crf` で学習し、そのモデルでファイルを区切り直します。`lindera dependency instances` コマンドは、解析器の学習事例を書き出します（クレートの README を参照）。使い方は [Lindera Dependency](../lindera-dependency.md) の章にあります。このクレートの決定と、その根拠になった数字は[設計メモ](./dependency_design.md)に、数字を出すスクリプトは `scripts/dependency/` にあります。
+日本語の文節の係り受け解析です（[#1417](https://github.com/lindera/lindera/issues/1417)）。7.1.0 から公開しています。解析の土台になる型（形態素の trait、文節、文）、CaboCha のラティス形式（`cabocha -f1`）の読み書き、係り受けの木の検査、辞書のスキーマ（どの素性の列が何を持つかと、文節の主辞・機能語を決め、記号を見分けるパターン。IPADIC 用と UniDic 用がある）、文節の区切り（条件付き確率場と、重みの表だけのモデルで、形態素を文節にまとめる）、辞書のモデルファイル（その場で読む）、解析器（shift-reduce と、素性とその対の上の分類器で、各文節の係り先を求める）があります。IPADIC、UniDic、UniDic CWJ、UniDic CSJ のモデルは Lindera のリリースが公開し、文節の区切りと解析器は、`lindera dependency` コマンドで学習することもできます。コマンドは `lindera-cli` にあり、このクレートは、バイナリを持たないライブラリです。既定のビルドは workspace のほかのクレートに依存せず、`wasm32-unknown-unknown` 向けにビルドできます（`make check-lindera-dependency`）。`train` feature を付けると、`lindera dependency convert` コマンドの本体も入ります。UD Japanese-GSD のような係り受けのコーパスを `lindera-segmenter` で解析し直して、学習データを作り、スキーマの主辞がコーパスの内容の主辞と一致する割合を報告します。`lindera dependency evaluate` と `lindera dependency split` コマンドも入り、文節の区切りと係り受けの精度を CaboCha・J.DepP と同じ数え方で数え、交差検証の分割を書き出します。`lindera dependency train-chunker` と `lindera dependency chunk` コマンドは、文節の区切りのモデルを `lindera-crf` で学習し、そのモデルでファイルを区切り直します。`lindera dependency instances` コマンドは、解析器の学習事例を書き出します（クレートの README を参照）。使い方は [Lindera Dependency](../lindera-dependency.md) の章にあります。このクレートの決定と、その根拠になった数字は[設計メモ](./dependency_design.md)に、数字を出すスクリプトは `scripts/dependency/` にあります。
 
 #### `lindera-cli`
 
@@ -85,7 +87,7 @@ lindera/
 
 #### `lindera-binding`
 
-C の API（`lindera-c`）と、5つの言語バインディング（`lindera-python`、`lindera-nodejs`、`lindera-ruby`、`lindera-php`、`lindera-wasm`）すべてが共有するFFI非依存のヘルパーです。各バインディングがそれぞれの言語のネイティブAPIでラップするコアのトークナイザー・スキーマ・メタデータ層と、単独で適用できるオブジェクトとしての文字フィルターとトークンフィルター（テストの例は `tests/filter_cases.json`）と、C の API が呼び出す辞書の学習（feature は `train`）を提供します。`lindera` ファサードに依存します。
+C の API（`lindera-c`）と、クレートになっている 6 つの言語バインディング（`lindera-java`、`lindera-python`、`lindera-nodejs`、`lindera-ruby`、`lindera-php`、`lindera-wasm`）が共有するFFI非依存のヘルパーです。各バインディングがそれぞれの言語のネイティブAPIでラップするコアのトークナイザー・スキーマ・メタデータ層と、単独で適用できるオブジェクトとしての文字フィルターとトークンフィルター（テストの例は `tests/filter_cases.json`）と、`lindera-wasm` 以外のすべてが呼び出す、辞書の学習と `lindera-dependency` のモデルの学習（feature は `train`）を提供します。`lindera` ファサードに依存します。
 
 ### 辞書クレート
 
@@ -144,7 +146,7 @@ Android ライブラリです。AAR `dev.lindera:lindera-android` で、Kotlin �
 
 #### `lindera-wasm`
 
-[wasm-bindgen](https://rustwasm.github.io/wasm-bindgen/) で構築された WebAssembly バインディングです。ブラウザと Node.js でのトークナイズを可能にします。
+[wasm-bindgen](https://wasm-bindgen.github.io/wasm-bindgen/) で構築された WebAssembly バインディングです。ブラウザと Node.js でのトークナイズを可能にします。
 
 ### その他のディレクトリ
 

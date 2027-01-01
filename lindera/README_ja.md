@@ -32,11 +32,12 @@ lindera = { version = "7", default-features = false, features = ["mmap"] }
 | `analysis` | 分析チェーン。`lindera::analysis` として再エクスポート（`lindera-analysis` が提供） | 有効 |
 | `mmap` | ファイルシステム辞書をデフォルトでメモリマップ読み込みする | 有効 |
 | `train` | CRF ベースの辞書学習（`lindera-trainer` に依存） | 無効 |
+| `dependency` | トークンフィルター `japanese_dependency`。文節の係り受け解析（`lindera-dependency` に依存） | 無効 |
 | `embed-ipadic`、`embed-ipadic-neologd`、`embed-unidic`、`embed-unidic-cwj`、`embed-unidic-csj`、`embed-sudachidict`、`embed-jumandic` | 日本語辞書をバイナリに埋め込む | 無効 |
 | `embed-ko-dic` | 韓国語辞書（ko-dic）をバイナリに埋め込む | 無効 |
 | `embed-cc-cedict`、`embed-jieba` | 中国語辞書をバイナリに埋め込む | 無効 |
 
-以下の例では `embed-ipadic` を使います。`embed-*` feature を使わない場合は、ビルド済みの辞書をパスから読み込みます（`load_dictionary("/path/to/ipadic")`）。`embed-cjk*` のような組み合わせを含む一覧は、[Feature フラグ](https://lindera.github.io/lindera/ja/development/feature_flags.html)を参照してください。
+以下の例では `embed-ipadic` を使います。`embed-*` feature を使わない場合は、ビルド済みの辞書をパスから読み込みます（`load_dictionary("/path/to/lindera-ipadic")`）。`embed-cjk*` のような組み合わせを含む一覧は、[Feature フラグ](https://lindera.github.io/lindera/ja/development/feature_flags.html)を参照してください。
 
 v6 からアップグレードする場合は、[移行ガイド](https://lindera.github.io/lindera/ja/migration_v6_to_v7.html)を参照してください。
 
@@ -358,10 +359,11 @@ fn main() -> LinderaResult<()> {
 
     // Print the text and tokens.
     println!("text: {text}");
-    for token in tokens {
+    for mut token in tokens {
+        let details = token.details().join(",");
         println!(
-            "token: {:?}, start: {:?}, end: {:?}, details: {:?}",
-            token.surface, token.byte_start, token.byte_end, token.details
+            "token: {:?}, start: {:?}, end: {:?}, details: {}",
+            token.surface, token.byte_start, token.byte_end, details
         );
     }
 
@@ -379,14 +381,14 @@ fn main() -> LinderaResult<()> {
 
 ```text
 text: Ｌｉｎｄｅｒａは形態素解析ｴﾝｼﾞﾝです。ユーザー辞書も利用可能です。
-token: "Lindera", start: 0, end: 21, details: Some(["名詞", "固有名詞", "組織", "*", "*", "*", "*", "*", "*"])
-token: "形態素", start: 24, end: 33, details: Some(["名詞", "一般", "*", "*", "*", "*", "形態素", "ケイタイソ", "ケイタイソ"])
-token: "解析", start: 33, end: 39, details: Some(["名詞", "サ変接続", "*", "*", "*", "*", "解析", "カイセキ", "カイセキ"])
-token: "エンジン", start: 39, end: 54, details: Some(["名詞", "一般", "*", "*", "*", "*", "エンジン", "エンジン", "エンジン"])
-token: "ユーザー", start: 63, end: 75, details: Some(["名詞", "一般", "*", "*", "*", "*", "ユーザー", "ユーザー", "ユーザー"])
-token: "辞書", start: 75, end: 81, details: Some(["名詞", "一般", "*", "*", "*", "*", "辞書", "ジショ", "ジショ"])
-token: "利用", start: 84, end: 90, details: Some(["名詞", "サ変接続", "*", "*", "*", "*", "利用", "リヨウ", "リヨー"])
-token: "可能", start: 90, end: 96, details: Some(["名詞", "形容動詞語幹", "*", "*", "*", "*", "可能", "カノウ", "カノー"])
+token: "Lindera", start: 0, end: 21, details: 名詞,固有名詞,組織,*,*,*,*,*,*
+token: "形態素", start: 24, end: 33, details: 名詞,一般,*,*,*,*,形態素,ケイタイソ,ケイタイソ
+token: "解析", start: 33, end: 39, details: 名詞,サ変接続,*,*,*,*,解析,カイセキ,カイセキ
+token: "エンジン", start: 39, end: 54, details: 名詞,一般,*,*,*,*,エンジン,エンジン,エンジン
+token: "ユーザー", start: 63, end: 75, details: 名詞,一般,*,*,*,*,ユーザー,ユーザー,ユーザー
+token: "辞書", start: 75, end: 81, details: 名詞,一般,*,*,*,*,辞書,ジショ,ジショ
+token: "利用", start: 84, end: 90, details: 名詞,サ変接続,*,*,*,*,利用,リヨウ,リヨー
+token: "可能", start: 90, end: 96, details: 名詞,形容動詞語幹,*,*,*,*,可能,カノウ,カノー
 ```
 
 ## 設定ファイル
@@ -487,10 +489,11 @@ fn main() -> LinderaResult<()> {
 
     let tokens = tokenizer.tokenize(&text)?;
 
-    for token in tokens {
+    for mut token in tokens {
+        let details = token.details().join(",");
         println!(
-            "token: {:?}, start: {:?}, end: {:?}, details: {:?}",
-            token.surface, token.byte_start, token.byte_end, token.details
+            "token: {:?}, start: {:?}, end: {:?}, details: {}",
+            token.surface, token.byte_start, token.byte_end, details
         );
     }
 
@@ -508,14 +511,14 @@ fn main() -> LinderaResult<()> {
 
 ```text
 text: Ｌｉｎｄｅｒａは形態素解析ｴﾝｼﾞﾝです。ユーザー辞書も利用可能です。
-token: "Lindera", start: 0, end: 21, details: Some(["名詞", "固有名詞", "組織", "*", "*", "*", "*", "*", "*"])
-token: "形態素", start: 24, end: 33, details: Some(["名詞", "一般", "*", "*", "*", "*", "形態素", "ケイタイソ", "ケイタイソ"])
-token: "解析", start: 33, end: 39, details: Some(["名詞", "サ変接続", "*", "*", "*", "*", "解析", "カイセキ", "カイセキ"])
-token: "エンジン", start: 39, end: 54, details: Some(["名詞", "一般", "*", "*", "*", "*", "エンジン", "エンジン", "エンジン"])
-token: "ユーザ", start: 63, end: 75, details: Some(["名詞", "一般", "*", "*", "*", "*", "ユーザー", "ユーザー", "ユーザー"])
-token: "辞書", start: 75, end: 81, details: Some(["名詞", "一般", "*", "*", "*", "*", "辞書", "ジショ", "ジショ"])
-token: "利用", start: 84, end: 90, details: Some(["名詞", "サ変接続", "*", "*", "*", "*", "利用", "リヨウ", "リヨー"])
-token: "可能", start: 90, end: 96, details: Some(["名詞", "形容動詞語幹", "*", "*", "*", "*", "可能", "カノウ", "カノー"])
+token: "Lindera", start: 0, end: 21, details: 名詞,固有名詞,組織,*,*,*,*,*,*
+token: "形態素", start: 24, end: 33, details: 名詞,一般,*,*,*,*,形態素,ケイタイソ,ケイタイソ
+token: "解析", start: 33, end: 39, details: 名詞,サ変接続,*,*,*,*,解析,カイセキ,カイセキ
+token: "エンジン", start: 39, end: 54, details: 名詞,一般,*,*,*,*,エンジン,エンジン,エンジン
+token: "ユーザ", start: 63, end: 75, details: 名詞,一般,*,*,*,*,ユーザー,ユーザー,ユーザー
+token: "辞書", start: 75, end: 81, details: 名詞,一般,*,*,*,*,辞書,ジショ,ジショ
+token: "利用", start: 84, end: 90, details: 名詞,サ変接続,*,*,*,*,利用,リヨウ,リヨー
+token: "可能", start: 90, end: 96, details: 名詞,形容動詞語幹,*,*,*,*,可能,カノウ,カノー
 ```
 
 ## 環境変数

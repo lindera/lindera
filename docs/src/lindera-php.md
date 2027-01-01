@@ -4,7 +4,7 @@ Lindera PHP provides PHP bindings for the Lindera morphological analysis engine,
 
 ## Features
 
-- **Multi-language support**: Tokenize Japanese (IPADIC, IPADIC NEologd, UniDic), Korean (ko-dic), and Chinese (CC-CEDICT, Jieba) text
+- **Multi-language support**: Tokenize Japanese (IPADIC, IPADIC NEologd, UniDic, JUMAN, SudachiDict), Korean (ko-dic), and Chinese (CC-CEDICT, Jieba) text
 - **Text processing pipeline**: Compose character filters and token filters for flexible preprocessing and postprocessing, or use a filter on its own
 - **CRF-based dictionary training**: Train custom morphological analysis models from annotated corpora (requires `train` feature)
 - **Multiple tokenization modes**: Normal and decompose modes for different analysis granularity

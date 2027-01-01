@@ -24,7 +24,7 @@ gem "lindera"
 > [!NOTE]
 > Use lindera v6.1.0 or later. The `lindera` gems published before v6.1.0 fail to compile during installation; for those versions, build from source as described below.
 
-The gem compiles against the [crates.io](https://crates.io/crates/lindera) releases of `lindera` and `lindera-binding` of the same version, which it pins exactly. It ships no `Cargo.lock`, so their dependencies, including the other `lindera-*` crates, resolve to the latest compatible releases at install time. It builds with the default features (`train`) and no embedded dictionary; see [Obtaining Dictionaries](#obtaining-dictionaries). To enable other [feature flags](#feature-flags), set `LINDERA_FEATURES` when installing:
+The gem compiles against the [crates.io](https://crates.io/crates/lindera) releases of `lindera` and `lindera-binding` of the same version, which it pins exactly. It ships no `Cargo.lock`, so their dependencies, including the other `lindera-*` crates, resolve to the latest compatible releases at install time. It builds with the default features (`train` and `dependency`) and no embedded dictionary; see [Obtaining Dictionaries](#obtaining-dictionaries). To enable other [feature flags](#feature-flags), set `LINDERA_FEATURES` when installing:
 
 ```bash
 LINDERA_FEATURES="embed-ipadic" gem install lindera
@@ -96,7 +96,8 @@ Features are specified through the `LINDERA_FEATURES` environment variable as a 
 
 | Feature | Description | Default |
 | --- | --- | --- |
-| `train` | CRF training functionality | Enabled |
+| `train` | Training of a dictionary (CRF) and of a dependency model | Enabled |
+| `dependency` | The token filter `japanese_dependency` (bunsetsu dependency analysis) | Enabled |
 | `embed-ipadic` | Embed Japanese dictionary (IPADIC) into the binary | Disabled |
 | `embed-unidic` | Embed Japanese dictionary (UniDic) into the binary | Disabled |
 | `embed-unidic-cwj` | Embed Japanese dictionary (UniDic CWJ, 1.2 GB) into the binary | Disabled |
@@ -107,7 +108,8 @@ Features are specified through the `LINDERA_FEATURES` environment variable as a 
 | `embed-ko-dic` | Embed Korean dictionary (ko-dic) into the binary | Disabled |
 | `embed-cc-cedict` | Embed Chinese dictionary (CC-CEDICT) into the binary | Disabled |
 | `embed-jieba` | Embed Chinese dictionary (Jieba) into the binary | Disabled |
-| `embed-cjk` | Embed all CJK dictionaries (IPADIC, ko-dic, Jieba) into the binary | Disabled |
+| `embed-cjk` | Embed IPADIC, ko-dic and Jieba into the binary | Disabled |
+| `embed-dependency-ipadic`, `embed-dependency-unidic`, `embed-dependency-unidic-cwj`, `embed-dependency-unidic-csj` | Embed the model of `japanese_dependency` for that dictionary into the binary | Disabled |
 
 Multiple features can be combined:
 

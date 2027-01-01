@@ -6,17 +6,21 @@
 lindera-trainer/src/
 ├── lib.rs                # Trainer: CRF学習の実行制御。パブリックAPIの再エクスポート
 ├── config.rs             # TrainerConfig: 種辞書・char.def・unk.def・feature.def・rewrite.defのパース
-├── corpus.rs              # Corpus, Example, Word: 学習データの表現
+├── corpus.rs             # Corpus, Example, Word: 学習データの表現
+├── feature_csv.rs        # MeCabの学習器と同じ規則で素性文字列を列に分ける（非公開）
 ├── feature_extractor.rs  # FeatureExtractor: 素性テンプレート解析と素性ID管理
+├── feature_id_map.rs     # FeatureIdMap: 素性文字列から素性IDへの表（非公開）
 ├── feature_rewriter.rs   # DictionaryRewriter: MeCab互換の3セクション書き換え
-└── model.rs               # Model, SerializableModel: 学習済みモデルの保持・シリアライズ・辞書出力
+├── lexicon_csv.rs        # 語彙のCSVファイルの行の読み書き（非公開）
+├── model.rs              # Model, SerializableModel: 学習済みモデルの保持・シリアライズ・辞書出力
+└── regularization.rs     # RegularizationType: 正則化の種類と名前
 ```
 
 ## 主要コンポーネント
 
 ### TrainerConfig
 
-学習に必要な5つの入力ファイル――種辞書（`lex.csv`）、文字定義（`char.def`）、未知語定義（`unk.def`）、素性テンプレート（`feature.def`）、書き換えルール（`rewrite.def`）――をパースし、`Trainer`が利用する設定情報にまとめます。`TrainerConfig::from_readers`（またはファイルパスを直接渡せるラッパーの`from_paths`）は、種辞書から表層形と素性の語彙を抽出し、パースした素性テンプレートから`FeatureExtractor`を構築し、書き換えルールから`DictionaryRewriter`を構築し、さらに種辞書・文字定義・未知語定義をもとにインメモリの`lindera_dictionary::dictionary::Dictionary`を組み立てます。`char.def`は辞書ビルダー（`CharacterDefinitionBuilder::build_from_str`）でパースするため、学習時の文字カテゴリはビルドされる辞書と同じになります。`%t`素性に使う各文字の既定カテゴリは、ビルダーの`build_default_category_table`から得ます。この`Dictionary`（`dict()`）は学習用ラティスの材料を持ちます。`prefix_dictionary`（`system_lexicon()`）は種辞書で、種辞書の表層形を収めたprefix dictionaryの単語IDは行番号です。`unknown_dictionary`（`unk_handler()`）は、辞書ビルダーの`parse_unk`で読んだ`unk.def`のエントリを、ファイル順に1行1エントリで持ちます。これらのコストと文脈IDは学習では使わず、`Dictionary`の連接行列はプレースホルダーです。`TrainerConfig`は、種辞書の素性文字列と、`unk.def`のエントリを`(カテゴリ, 素性文字列)`の組としてファイル順にも保持し、ラベルとエクスポートする`unk.def`はこれらから作ります。`unk.def`では、`#`で始まる行と空行を読み飛ばし、フィールドが5つ未満の行と、文脈IDやコストが数値でない行は、その行を示すエラーになります。`from_readers`は、`mecab-dict-index`や`lindera dictionary build`と同じく、それより前の行で定義していないカテゴリを指す`char.def`の範囲行、2回定義したカテゴリ、`char.def`にないカテゴリを指す`unk.def`の行、`unk.def`の行がない`char.def`のカテゴリも拒否します（`lindera_dictionary::dictionary::unknown_dictionary::check_unknown_word_categories`）。そのため、こうした入力は、エクスポートしたファイルのビルドではなく、学習の前に失敗します。また、`surfaces()`と`features()`（種辞書の行の表層形と素性文字列を行の順に返す）、`get_features()`に加え、`user_lexicon()` / `add_user_lexicon_entry()` / `load_user_lexicon_from_content()`によるユーザー辞書へのアクセス、`metadata()`も提供します。
+学習に必要な5つの入力ファイル――種辞書（`lex.csv`）、文字定義（`char.def`）、未知語定義（`unk.def`）、素性テンプレート（`feature.def`）、書き換えルール（`rewrite.def`）――をパースし、`Trainer`が利用する設定情報にまとめます。`TrainerConfig::from_readers`（またはファイルパスを直接渡せるラッパーの`from_paths`）は、種辞書から表層形と素性の語彙を抽出し、パースした素性テンプレートから`FeatureExtractor`を構築し、書き換えルールから`DictionaryRewriter`を構築し、さらに種辞書・文字定義・未知語定義をもとにインメモリの`lindera_dictionary::dictionary::Dictionary`を組み立てます。`char.def`は辞書ビルダー（`CharacterDefinitionBuilder::build_from_str`）でパースするため、学習時の文字カテゴリはビルドされる辞書と同じになります。`%t`素性に使う各文字の既定カテゴリは、ビルダーの`build_default_category_table`から得ます。この`Dictionary`（`dict()`）は学習用ラティスの材料を持ちます。`prefix_dictionary`（`system_lexicon()`）は種辞書で、種辞書の表層形を収めたprefix dictionaryの単語IDは行番号です。`unknown_dictionary`（`unk_handler()`）は、辞書ビルダーの`parse_unk`で読んだ`unk.def`のエントリを、ファイル順に1行1エントリで持ちます。これらのコストと文脈IDは学習では使わず、`Dictionary`の連接行列はプレースホルダーです。`TrainerConfig`は、種辞書の素性文字列と、`unk.def`のエントリを`(カテゴリ, 素性文字列)`の組としてファイル順にも保持し、ラベルとエクスポートする`unk.def`はこれらから作ります。`unk.def`では、`#`で始まる行と空行を読み飛ばし、フィールドが5つ未満の行と、文脈IDやコストが数値でない行は、その行を示すエラーになります。`from_readers`は、`mecab-dict-index`や`lindera dictionary build`と同じく、それより前の行で定義していないカテゴリを指す`char.def`の範囲行、2回定義したカテゴリ、`char.def`にないカテゴリを指す`unk.def`の行、`unk.def`の行がない`char.def`のカテゴリも拒否します（`lindera_dictionary::dictionary::unknown_dictionary::check_unknown_word_categories`）。そのため、こうした入力は、エクスポートしたファイルのビルドではなく、学習の前に失敗します。また、`surfaces()`と`features()`（種辞書の行の表層形と素性文字列を行の順に返す）、`get_features()`、`metadata()`も提供します。設定が持つユーザー辞書（`user_lexicon()`）は、`get_features()`だけが使います。これに追加する`add_user_lexicon_entry()`と`load_user_lexicon_from_content()`は非推奨で、辞書のエクスポートは`Model::read_user_lexicon`で読んだエントリを使います。
 
 ### Corpus / Example / Word
 
@@ -40,7 +44,7 @@ MeCabの3セクション形式`rewrite.def`（`[unigram rewrite]`、`[left rewri
 - 正解の各トークンには、範囲と素性文字列全体が同じ最初の種辞書の行のラベルを付けます。なければ、範囲が同じ未知語候補の`unk.def`エントリのうち、`*`以外の素性の列がすべて正解トークンの列と一致するファイル順で最初のエントリのラベルを付けます（どちらの列も`rewrite()`と同じく分けます）。それもなければ、MeCabの学習器が仮想ノードを追加するのと同じく、正解の素性文字列から作る仮想ラベル（`%t`は0、`%w`なし、素性文字列ごとに1つ）を付けます。仮想ラベルはほかのラベルの後に並び、学習されますが、エクスポートされることはありません。
 - それ以外の候補はすべて負例の辺になります。
 
-ラティスを作り終えると、`Lattice statistics:`の行を出力します。各方法でラベルを付けた正解トークンの数（`gold_lexicon`・`gold_unknown`・`gold_virtual`）、仮想ラベルの数（`virtual_labels`）、種辞書と未知語候補それぞれから作った負例の辺の数（`negative_lexicon`・`negative_unknown`）です。正解トークンがあり、種辞書の語であるものが1つもないとき、または表層を持つ種辞書の行はあるものの素性文字列が一致する行がない正解トークンが種辞書の語より多いときは、続けて標準エラーに警告を書きます。バインディングは`log`クレートのロガーを設定しないので、`log`クレートではなく`lindera_crf::console`で書きます。警告には、そうした最初の正解トークンと、その表層を持つ種辞書の行のうち最初の5行の素性文字列が並びます。`Trainer::max_grouping_len`は、ランタイムと同じ意味（先頭の1文字を除いた文字数。デフォルトの`None`は無制限）で未知語のグルーピングの長さに上限を設けます。ほかのビルダーメソッドは、正則化（デフォルトはL2と`DEFAULT_LAMBDA`の1.0。`use_l2(false)`でL1）・イテレーション数の上限・収束判定の許容値（`Trainer::eta`。デフォルトは`DEFAULT_ETA`の`5e-5`。[lindera-crfのアーキテクチャ](../lindera-crf/architecture.md#trainer)を参照）・スレッド数を設定します。学習の後に、最適化が止まった理由を、イテレーション数と損失・勾配の評価回数とともに出力します。最適点から遠いところで、あるイテレーションで目的関数が変わらなかったときと、ライン探索が失敗したときは、続けて標準エラーに警告を書きます。種辞書の語の警告と同じく`lindera_crf::console`で書きます。
+ラティスを作り終えると、`Lattice statistics:`の行を出力します。各方法でラベルを付けた正解トークンの数（`gold_lexicon`・`gold_unknown`・`gold_virtual`）、仮想ラベルの数（`virtual_labels`）、種辞書と未知語候補それぞれから作った負例の辺の数（`negative_lexicon`・`negative_unknown`）です。正解トークンがあり、種辞書の語であるものが1つもないとき、または表層を持つ種辞書の行はあるものの素性文字列が一致する行がない正解トークンが種辞書の語より多いときは、続けて標準エラーに警告を書きます。バインディングは`log`クレートのロガーを設定しないので、`log`クレートではなく`lindera_crf::console`で書きます。警告には、そうした最初の正解トークンと、その表層を持つ種辞書の行のうち最初の5行の素性文字列が並びます。`Trainer::max_grouping_len`は、ランタイムと同じ意味（先頭の1文字を除いた文字数。デフォルトの`None`は無制限）で未知語のグルーピングの長さに上限を設けます。`Trainer::break_characters`は、未知語候補がまたがない文字を、同じくランタイムと同じ意味で設定します（デフォルトはセグメンターと同じ`・`。辞書を使うときと同じ値で学習します）。ほかのビルダーメソッドは、正則化（デフォルトはL2と`DEFAULT_LAMBDA`の1.0。`use_l2(false)`でL1）・イテレーション数の上限・収束判定の許容値（`Trainer::eta`。デフォルトは`DEFAULT_ETA`の`5e-5`。[lindera-crfのアーキテクチャ](../lindera-crf/architecture.md#trainer)を参照）・スレッド数を設定します。学習の後に、最適化が止まった理由を、イテレーション数と損失・勾配の評価回数とともに出力します。最適点から遠いところで、あるイテレーションで目的関数が変わらなかったときと、ライン探索が失敗したときは、続けて標準エラーに警告を書きます。種辞書の語の警告と同じく`lindera_crf::console`で書きます。
 
 ### Model / SerializableModel
 
@@ -71,7 +75,7 @@ MeCabの3セクション形式`rewrite.def`（`[unigram rewrite]`、`[left rewri
 
 #### `SerializableModel`のパブリックメソッド
 
-`Model::read_model`が返す値に対して利用できるメソッド群で、以前に学習・シリアライズされたモデルから辞書ソースファイルを再エクスポートするために使用します（`lindera dictionary export` CLIコマンドと、Python・Node.js・Ruby・PHPバインディングのエクスポート関数で利用されます）。
+`Model::read_model`が返す値に対して利用できるメソッド群で、以前に学習・シリアライズされたモデルから辞書ソースファイルを再エクスポートするために使用します（`lindera dictionary export` CLIコマンドと、CのAPI、およびWebAssembly以外のすべてのバインディングのエクスポート関数で利用されます）。
 
 | メソッド | 説明 |
 | --- | --- |

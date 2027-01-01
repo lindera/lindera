@@ -324,7 +324,7 @@ A single token produced by the tokenizer, as a plain JavaScript object.
 | `byteStart` | `number` | Start byte offset in the original text |
 | `byteEnd` | `number` | End byte offset in the original text |
 | `position` | `number` | Position index of the token |
-| `positionLength` | `number` | Number of positions the token spans: 1, or more for a token that a token filter made of several |
+| `positionLength` | `number` | Number of positions the token spans: 1, or more for a token that a token filter made of several or kept beside its parts |
 | `wordId` | `number` | Word ID in the dictionary |
 | `isUnknown` | `boolean` | Whether the token is an unknown word |
 | `details` | `string[]` | Morphological detail fields |

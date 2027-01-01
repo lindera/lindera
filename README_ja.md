@@ -20,6 +20,11 @@ lindera = "7"
 
 ビルド済み辞書は [GitHub Releases](https://github.com/lindera/lindera/releases) からダウンロードできます。
 辞書アーカイブ（例: `lindera-ipadic-*.zip`）をダウンロードし、読み込み時にパスを指定してください。
+CLI では、`lindera dictionary download ipadic` が辞書を自動でダウンロードしてインストールします。
+
+## 性能
+
+Lindera は日本語のテキスト（IPADIC）を、1 スレッドでおよそ 10〜20 MB/s でトークナイズします。速さは、ハードウェアと、Viterbi のラティスを呼び出しをまたいで再利用するかどうかで変わります。`make bench` で、同じベンチマーク（`lindera/benches/`）を手元のマシンで流せます。測り方と比較の数値は [#875](https://github.com/lindera/lindera/issues/875) を参照してください。
 
 ## C の API
 

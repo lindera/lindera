@@ -12,7 +12,7 @@ It needs a [model file](./model_file.md) with a chunker and a parser: the [model
 cargo build --release -p lindera-cli --features embed-ipadic
 ```
 
-The binary is `target/release/lindera`. `lindera dependency` has two subcommands for a user, `parse` and [`chunk`](./chunking.md); the `train` feature, which is in the default build too, adds the ones that make training data, train and evaluate. The crate `lindera-dependency` itself is a library, and has no command.
+The binary is `target/release/lindera`. `lindera dependency` has four subcommands for a user: `parse`, [`chunk`](./chunking.md), and [`download` and `list`](../lindera-cli/commands.md#downloading-the-model-of-the-dependency-parser) for the models. The `train` feature, which is in the default build too, adds the ones that make training data, train and evaluate. The crate `lindera-dependency` itself is a library, and has no command.
 
 ## Parsing text
 

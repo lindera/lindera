@@ -58,7 +58,7 @@ print([(token.surface, token.byte_start) for token in tokenizer.tokenize(text)])
 | C | `lindera_character_filter_new`、`lindera_token_filter_new` | `lindera_character_filter_apply` | `lindera_filtered_text_text`、`lindera_filtered_text_correct_start_offset`、`lindera_filtered_text_correct_end_offset` | `lindera_token_filter_apply` |
 | Rust | `CharacterFilterLoader::load_from_value(kind, &args)`、`TokenFilterLoader::load_from_value(kind, &args)`、または各フィルタの `new` | `filter.apply(&mut text)` | 渡した `text` と、戻り値の `OffsetMapping` の `correct_start_offset(offset, text.len())` と `correct_end_offset(offset, text.len())` | `filter.apply(&mut tokens)` |
 
-引数の要らないフィルタでは、引数を省けます。省けない Go では `nil`、C では `NULL` を渡します。引数は、その言語の値（dict、オブジェクト、マップ）です。Go、.NET、Java では JSON のテキストでも渡せ、C ではいつも JSON のテキストです。
+引数の要らないフィルタでは、引数を省けます。省けない Go では `nil`、C では `NULL` を渡します。引数は、その言語の値（dict、オブジェクト、マップ）です。.NET と Java では JSON のテキストでも、Go では JSON のテキストを入れた `json.RawMessage` でも渡せます。C ではいつも JSON のテキストです。
 
 Rust のフィルタは、渡したテキストとトークンをその場で書き換えます。`apply` に辞書を渡さないのは、Rust のトークンが辞書を持っているためです。
 

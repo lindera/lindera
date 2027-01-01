@@ -43,14 +43,14 @@ The jar has the native library for each of these platforms, and loads the one of
 
 | Platform | Directory in the jar | Library |
 | --- | --- | --- |
-| Linux on x86_64 (glibc) | `dev/lindera/native/linux-x86_64/` | `liblindera_java.so` |
-| Linux on arm64 (glibc) | `dev/lindera/native/linux-aarch64/` | `liblindera_java.so` |
+| Linux on x86_64 (glibc 2.34 or later) | `dev/lindera/native/linux-x86_64/` | `liblindera_java.so` |
+| Linux on arm64 (glibc 2.34 or later) | `dev/lindera/native/linux-aarch64/` | `liblindera_java.so` |
 | macOS on x86_64 | `dev/lindera/native/macos-x86_64/` | `liblindera_java.dylib` |
 | macOS on arm64 | `dev/lindera/native/macos-aarch64/` | `liblindera_java.dylib` |
 | Windows on x86_64 | `dev/lindera/native/windows-x86_64/` | `lindera_java.dll` |
 | Windows on arm64 | `dev/lindera/native/windows-aarch64/` | `lindera_java.dll` |
 
-The library for Windows on arm64 is in the jar, and is not run by the tests of Lindera. The jar has no library for musl (Alpine Linux): there a program uses a library built from the sources (below). An Android app uses [Lindera Android](../lindera-android.md), which has the same classes, in place of the jar.
+The library for Linux needs glibc 2.34 or later: Ubuntu 22.04, Debian 12 and RHEL 9 have it. The library for Windows on arm64 is in the jar, and is not run by the tests of Lindera. The jar has no library for musl (Alpine Linux): there a program uses a library built from the sources (below). An Android app uses [Lindera Android](../lindera-android.md), which has the same classes, in place of the jar.
 
 The first use of Lindera copies the library out of the jar, into a directory under `java.io.tmpdir` named after the version and the SHA-256 of the library, and loads it from there. Where the temporary directory does not allow a library to be loaded (mounted `noexec`), the system property `dev.lindera.library.dir` names another directory:
 

@@ -15,7 +15,7 @@ WebAssembly of Lindera
 ## Dictionary
 
 Pre-built dictionaries are available from [GitHub Releases](https://github.com/lindera/lindera/releases).
-Download a dictionary archive (e.g. `lindera-ipadic-*.zip`) and load it at runtime using the OPFS API.
+Download a dictionary archive (e.g. `lindera-ipadic-*.zip`), put it on the site that serves your page, and load it at runtime with the OPFS helpers. A page cannot download it from GitHub itself, as GitHub sends no CORS header.
 See the [example application](example/) for a working demo of downloading and loading dictionaries.
 
 ## Usage
@@ -24,25 +24,26 @@ See the [example application](example/) for a working demo of downloading and lo
 
 The `lindera-wasm` package is built with wasm-pack's `web` target. Call the
 default-exported async init function (`__wbg_init`) once before using any API.
-Dictionaries are loaded at runtime from a local path or downloaded from [GitHub Releases](https://github.com/lindera/lindera/releases) using the OPFS API.
+Dictionaries are loaded at runtime, from the contents of their files: the OPFS helpers download an archive from your site and keep its files in the browser, and `loadDictionaryFromBytes()` takes the files.
 
 ```js
 import __wbg_init, { Mode, TokenizerBuilder, loadDictionaryFromBytes, version } from 'lindera-wasm';
-import { downloadDictionary, loadDictionaryFiles } from 'lindera-wasm/opfs';
+import { downloadDictionary, hasDictionary, loadDictionaryFiles } from 'lindera-wasm/opfs';
 
 async function main() {
     await __wbg_init();
 
-    // Download the dictionary of the release of this package from GitHub
-    // Releases (first time only): a dictionary has the format of its release
+    // Download the dictionary of the release of this package from your site,
+    // the first time only. A dictionary has the format of its release, so the
+    // name it is kept under has the version.
     const v = version();
-    await downloadDictionary(
-        `https://github.com/lindera/lindera/releases/download/v${v}/lindera-ipadic-${v}.zip`,
-        "ipadic",
-    );
+    const name = `ipadic-${v}`;
+    if (!await hasDictionary(name)) {
+        await downloadDictionary(`/dictionaries/lindera-ipadic-${v}.zip`, name);
+    }
 
     // Load dictionary from OPFS
-    const files = await loadDictionaryFiles("ipadic");
+    const files = await loadDictionaryFiles(name);
     const dict = loadDictionaryFromBytes(files);
 
     const builder = new TokenizerBuilder();
@@ -59,13 +60,15 @@ async function main() {
 main();
 ```
 
+When a download was cut off while it stored the files, `hasDictionary()` is true although files are missing, and loading the dictionary fails: call `removeDictionary(name)` of `lindera-wasm/opfs`, and download it again.
+
 `loadDictionaryFromBytes(files)` needs a release after 7.5.0. With 7.5.0, [give each file as an argument](https://lindera.github.io/lindera/lindera-wasm/dictionary_management.html#an-argument-for-each-file).
 
 ### Bundler Usage (Webpack, Rollup, etc.)
 
-Bundlers use the same `lindera-wasm` package. Modern bundlers (Vite, Webpack 5
-with the `asyncWebAssembly` experiment) can consume the web-target build
-directly; call `await __wbg_init()` before using any API, exactly as in the
+Bundlers use the same `lindera-wasm` package. Vite and Webpack 5 take the
+web-target build without any configuration for `.wasm` files, and with Rollup
+you copy `lindera_wasm_bg.wasm` beside the bundle; call `await __wbg_init()` before using any API, exactly as in the
 web usage above. The dictionary loading approach is also the same.
 
 ### Token Properties
@@ -78,10 +81,11 @@ Each token object has the following properties:
 | `byteStart` | `number` | Start byte position in the original text |
 | `byteEnd` | `number` | End byte position in the original text |
 | `position` | `number` | Position index of the token |
-| `positionLength` | `number` | Number of positions the token spans: 1, or more for a token a filter made of several |
+| `positionLength` | `number` | Number of positions the token spans: 1, or more for a token a filter made of several or kept beside its parts |
 | `wordId` | `number` | Word ID in the dictionary |
 | `isUnknown` | `boolean` | Whether the token is an unknown word |
 | `details` | `string[]` | Morphological details array |
+| `dependency` | `object` (optional) | The bunsetsu of the token and its head, when the token filter `japanese_dependency` ran |
 
 Tokens are plain JavaScript objects, not class instances, so read `details`
 directly (`token.details[0]`) and pass a token to `JSON.stringify` as-is.
@@ -157,7 +161,7 @@ And set the `content_security_policy` to contain `wasm-unsafe-eval` in manifest.
 
 ### Install project dependencies
 
-- wasm-pack : <https://rustwasm.github.io/wasm-pack/installer/>
+- wasm-pack : <https://wasm-bindgen.github.io/wasm-pack/installer/>
 
 ### Setup repository
 

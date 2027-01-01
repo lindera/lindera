@@ -120,7 +120,7 @@ Details: 9
 Part of speech: 名詞
 ```
 
-`wordId` is the ID of the word in the dictionary, `positionLength` the number of positions a token that a filter merged spans, and `dependency` what the token filter `japanese_dependency` wrote, or empty without it.
+`wordId` is the ID of the word in the dictionary, `positionLength` the number of positions the token spans (1, unless a filter merged or split tokens), and `dependency` what the token filter `japanese_dependency` wrote, or empty without it.
 
 `start` and `end` index the Java string, whose characters outside the Basic Multilingual Plane take two code units, and `byteStart` and `byteEnd` are offsets in its UTF-8:
 

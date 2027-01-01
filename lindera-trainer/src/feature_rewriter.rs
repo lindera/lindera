@@ -73,6 +73,9 @@ impl FeatureRewriterBuilder {
 
     /// Adds the rewrite rule associated with the pattern.
     ///
+    /// The rules are tried in the order in which they are added, and the
+    /// first that matches is applied, as MeCab does.
+    ///
     /// # Arguments
     ///
     /// * `pattern` - Field patterns matched positionally from field 0; `*`
@@ -84,7 +87,7 @@ impl FeatureRewriterBuilder {
         S: AsRef<str>,
     {
         let mut cursor = 0;
-        'a: for p in pattern {
+        for p in pattern {
             let p = p.as_ref();
             let parsed = if p == "*" {
                 Pattern::Any
@@ -97,13 +100,14 @@ impl FeatureRewriterBuilder {
             } else {
                 Pattern::Exact(p.to_string())
             };
-            for action in &self.nodes[cursor].actions {
-                if let Action::Transition(edge) = action
-                    && parsed == edge.pattern
-                {
-                    cursor = edge.target;
-                    continue 'a;
-                }
+            // Only the last edge is shared. A rule that went into the branch
+            // of an earlier edge would be tried before the rules that were
+            // added between the two (#1775).
+            if let Some(Action::Transition(edge)) = self.nodes[cursor].actions.last()
+                && parsed == edge.pattern
+            {
+                cursor = edge.target;
+                continue;
             }
             let target = self.nodes.len();
             self.nodes[cursor].actions.push(Action::Transition(Edge {
@@ -685,6 +689,84 @@ mod tests {
         // No match at all
         let result = rewriter.rewrite(&["助詞", "係助詞"]);
         assert_eq!(result, None);
+    }
+
+    #[test]
+    fn rules_are_tried_in_the_order_of_the_file() {
+        // The third rule starts with the column of the first one. It used to
+        // be tried together with that one, before the second (#1775).
+        let rewrite_def = "名詞,固有名詞\tA\n*,一般\tB\n名詞,一般\tC\n";
+        let rewriter = FeatureRewriter::from_reader(Cursor::new(rewrite_def.as_bytes())).unwrap();
+
+        let rewritten = |features: &[&str]| rewriter.rewrite(features).map(|f| f.join(","));
+        assert_eq!(rewritten(&["名詞", "固有名詞"]).as_deref(), Some("A"));
+        assert_eq!(rewritten(&["名詞", "一般"]).as_deref(), Some("B"));
+        assert_eq!(rewritten(&["動詞", "一般"]).as_deref(), Some("B"));
+        assert_eq!(rewritten(&["名詞", "数"]), None);
+
+        // Two rules of IPADIC's rewrite.def with a wider one between them:
+        // the particle ヨ has to reach its own rule.
+        let rewrite_def = "[left rewrite]\n\
+            (助詞|助動詞),終助詞,(よ|ヨ)\t$1,$2,よ\n\
+            (助詞|助動詞),*,*\t$1,$2,$3\n";
+        let rewriter =
+            DictionaryRewriter::from_reader(Cursor::new(rewrite_def.as_bytes())).unwrap();
+        let (_, left, _) = rewriter.rewrite("助詞,終助詞,ヨ");
+        assert_eq!(left, "助詞,終助詞,よ");
+    }
+
+    #[test]
+    fn the_trie_applies_the_rule_that_a_loop_over_the_rules_applies() {
+        // Every sequence of three rules with one or two columns out of four
+        // patterns, against every feature of up to three columns.
+        const PATTERNS: [&str; 4] = ["a", "b", "*", "(a|b)"];
+        const FIELDS: [&str; 3] = ["a", "b", "c"];
+
+        let mut patterns: Vec<Vec<&str>> = PATTERNS.iter().map(|p| vec![*p]).collect();
+        let mut features: Vec<Vec<&str>> = vec![vec![]];
+        for first in PATTERNS {
+            patterns.extend(PATTERNS.iter().map(|second| vec![first, *second]));
+        }
+        for length in 1..=3usize {
+            for number in 0..FIELDS.len().pow(length as u32) {
+                features.push(
+                    (0..length)
+                        .map(|at| FIELDS[number / FIELDS.len().pow(at as u32) % FIELDS.len()])
+                        .collect(),
+                );
+            }
+        }
+        let matches = |pattern: &[&str], feature: &[&str]| {
+            pattern.len() <= feature.len()
+                && pattern.iter().zip(feature).all(|(p, f)| match *p {
+                    "*" => true,
+                    "(a|b)" => *f == "a" || *f == "b",
+                    text => text == *f,
+                })
+        };
+
+        let mut compared = 0;
+        for first in &patterns {
+            for second in &patterns {
+                for third in &patterns {
+                    let rules = [first, second, third];
+                    let mut builder = FeatureRewriterBuilder::new();
+                    for (rule, output) in rules.iter().zip(["1", "2", "3"]) {
+                        builder.add_rule(rule, &[output]);
+                    }
+                    let rewriter = FeatureRewriter::from(builder);
+                    for feature in &features {
+                        let expected = rules
+                            .iter()
+                            .position(|rule| matches(rule, feature))
+                            .map(|at| vec![(at + 1).to_string()]);
+                        assert_eq!(rewriter.rewrite(feature), expected, "{rules:?} {feature:?}");
+                        compared += 1;
+                    }
+                }
+            }
+        }
+        assert_eq!(compared, 20 * 20 * 20 * 40);
     }
 
     #[test]

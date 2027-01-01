@@ -36,7 +36,7 @@ The rule is the one of CaboCha (`findHead`):
 2. From the left, a morpheme that matches a function word pattern becomes the function word. A morpheme that matches none of them, is not a symbol, and is not in the list of what is not a head becomes the head word.
 3. A head word after the function word becomes the function word too.
 
-So a bunsetsu without a function word has both at its head word (本 alone: `0/0`), and a bunsetsu of symbols only has both at its first morpheme. When step 2 finds no head word, the schema says which morpheme is taken: see [A bunsetsu without a head word](#a-bunsetsu-without-a-head-word).
+So a bunsetsu without a function word has both at its head word (本 alone: `0/0`). When step 2 finds no head word, as in a bunsetsu of symbols only, the schema says which morpheme is taken: see [A bunsetsu without a head word](#a-bunsetsu-without-a-head-word).
 
 A schema can have the other form `findHead` has, the one CaboCha uses for JUMAN (`HeadRule::LastWords` in `Schema::head_rule`): the function word is the last morpheme that is not a symbol, and the head word the last one that is neither a symbol nor in the list of what is not a head. The two are found apart, the patterns of the function words are not read, and step 3 is left out. The schemas of this crate do not use it; a model converted from [CaboCha's for JUMAN](./cabocha_models.md) does, with 特殊 as its symbols and 助詞 and 接尾辞 as what is not a head: 読んで / いる has `0/1`, as いる is a 接尾辞 there.
 

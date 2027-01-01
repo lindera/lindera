@@ -14,7 +14,7 @@
 
 #### IPADIC 辞書フォーマット
 
-IPADIC の辞書フォーマットと品詞タグの詳細は[マニュアル](https://ja.osdn.net/projects/ipadic/docs/ipadic-2.7.0-manual-en.pdf/en/1/ipadic-2.7.0-manual-en.pdf.pdf)を参照してください。
+IPADIC の辞書フォーマットと品詞タグの詳細は[マニュアル](https://sources.debian.org/data/main/i/ipadic/2.7.0%2Bmain-3/doc/ipadic-ja.pdf)を参照してください。
 
 | インデックス | 名前（日本語） | 名前（英語） | 備考 |
 | --- | --- | --- | --- |
@@ -67,7 +67,7 @@ IPADIC の辞書フォーマットと品詞タグの詳細は[マニュアル](h
 
 #### IPADIC NEologd 辞書フォーマット
 
-IPADIC の辞書フォーマットと品詞タグの詳細は[マニュアル](https://ja.osdn.net/projects/ipadic/docs/ipadic-2.7.0-manual-en.pdf/en/1/ipadic-2.7.0-manual-en.pdf.pdf)を参照してください。
+IPADIC の辞書フォーマットと品詞タグの詳細は[マニュアル](https://sources.debian.org/data/main/i/ipadic/2.7.0%2Bmain-3/doc/ipadic-ja.pdf)を参照してください。
 
 | インデックス | 名前（日本語） | 名前（英語） | 備考 |
 | --- | --- | --- | --- |
@@ -116,7 +116,7 @@ IPADIC の辞書フォーマットと品詞タグの詳細は[マニュアル](h
 
 ### UniDic
 
-このリポジトリは [unidic-mecab](https://github.com/lindera-morphology/unidic-mecab) を使用しています。
+このリポジトリは、国立国語研究所の [unidic-mecab 2.1.2](https://clrd.ninjal.ac.jp/unidic_archive/cwj/2.1.2/) を使用しています。
 
 #### UniDic 辞書フォーマット
 
@@ -185,7 +185,7 @@ unidic-mecab の辞書フォーマットと品詞タグの詳細は[マニュア
 
 ### ko-dic
 
-このリポジトリは [mecab-ko-dic](https://github.com/lindera-morphology/mecab-ko-dic) を使用しています。
+このリポジトリは [mecab-ko-dic](https://bitbucket.org/eunjeon/mecab-ko-dic) を使用しています。
 
 #### ko-dic 辞書フォーマット
 

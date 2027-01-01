@@ -6,7 +6,7 @@
 
 ## フィルターの入ったビルド
 
-フィルターは `lindera-analysis` の `dependency` feature の裏にあり、`lindera`、`lindera-cli`、各バインディングがその feature を引き継ぎます。`lindera` コマンドと 5 つのバインディングは、7.1.0 から、既定のビルドにこの feature を持つので、インストールしたパッケージにフィルターが入っています。ライブラリの `lindera` と `lindera-analysis` は、既定では持ちません。
+フィルターは `lindera-analysis` の `dependency` feature の裏にあり、`lindera`、`lindera-cli`、各バインディングがその feature を引き継ぎます。`lindera` コマンドと各バインディングは、既定のビルドにこの feature を持つので、インストールしたパッケージにフィルターが入っています（どのリリースから入っているかは、[インストール](./installation.md)を見てください）。ライブラリの `lindera` と `lindera-analysis` は、既定では持ちません。
 
 ```toml
 [dependencies]
@@ -23,7 +23,7 @@ the token filter japanese_dependency needs a build with the feature `dependency`
 
 ## バインディングから
 
-Python、Node.js、Ruby、PHP では、ほかのフィルターと同じく、`kind` とモデルのパスでフィルターを足します。トークンには `dependency` が入ります。下の 5 つのフィールドを持つオブジェクトで、フィルターを使わなければ何も入りません（`None`、`nil`、`null`、プロパティなし）。WebAssembly ではパスを読めないので、`model` にモデルのバイト列を渡します。`appendDependencyFilter` にバイト列を渡しても同じです。7.1.0 から、配布しているパッケージにフィルターが入っています。各バインディングの API のページに例があります: [Python](../lindera-python/tokenizer_api.md#tokendependency)、[Node.js](../lindera-nodejs/tokenizer_api.md#tokendependency)、[Ruby](../lindera-ruby/tokenizer_api.md#tokendependency)、[PHP](../lindera-php/tokenizer_api.md#tokendependency)、[WebAssembly](../lindera-wasm/tokenizer_api.md#tokendependency)。
+WebAssembly 以外のバインディングでは、ほかのフィルターと同じく、`kind` とモデルのパスでフィルターを足します。トークンには `dependency` が入ります。下の 5 つのフィールドを持つオブジェクトで、フィルターを使わなければ何も入りません（`None`、`nil`、`null`、プロパティなし、空の `Optional`）。WebAssembly ではパスを読めないので、`model` にモデルのバイト列を渡します。`appendDependencyFilter` にバイト列を渡しても同じです。各バインディングの API のページに例があります: [Python](../lindera-python/tokenizer_api.md#tokendependency)、[Node.js](../lindera-nodejs/tokenizer_api.md#tokendependency)、[Ruby](../lindera-ruby/tokenizer_api.md#tokendependency)、[PHP](../lindera-php/tokenizer_api.md#tokendependency)、[WebAssembly](../lindera-wasm/tokenizer_api.md#tokendependency)、[C](../lindera-c/tokenizer_api.md#linderatokendependency)、[Go](../lindera-go/tokenizer_api.md#dependency)、[.NET](../lindera-dotnet/tokenizer_api.md#dependency)、[Java](../lindera-java/tokenizer_api.md#dependency)。
 
 ## モデル
 
@@ -94,10 +94,15 @@ token_filters:
   - kind: "japanese_stop_tags"
     args:
       tags:
-        - "助詞"
+        - "助詞,係助詞"
+        - "助詞,格助詞,一般"
+        - "助詞,連体化"
         - "助動詞"
-        - "記号"
+        - "記号,句点"
+        - "記号,読点"
 ```
+
+タグは品詞の 4 つの階層のすべてと比べるので、`助詞` だけでは IPADIC の助詞に一致しません。[`japanese_keep_tags`](../lindera-analysis/filters.md#japanese_keep_tags) を見てください。
 
 絶対パスでないパスは、設定ファイルのあるディレクトリからではなく、プログラムを動かしているディレクトリから読みます。
 
@@ -204,7 +209,7 @@ fn main() -> lindera::LinderaResult<()> {
 
 ## フィルターを置く位置
 
-このフィルターは、トークンフィルターの最初に置きます。モデルは、辞書が返したままのトークンを読みます。後ろのフィルターは、このフィルターが書き込んだトークンを受け取ります。上の設定では、`japanese_stop_tags` が助詞を消し、残ったトークンは `dependency` を持ったままです。
+このフィルターは、トークンフィルターの最初に置きます。モデルは、辞書が返したままのトークンを読みます。後ろのフィルターは、このフィルターが書き込んだトークンを受け取ります。上の設定では、`japanese_stop_tags` が、タグに書いた助詞と、助動詞、句読点を消し、残ったトークンは `dependency` を持ったままです。
 
 前のフィルターが消したりつないだりしたトークンは、断ります。
 

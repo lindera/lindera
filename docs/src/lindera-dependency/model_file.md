@@ -142,8 +142,8 @@ The model is not trained by the build: the training needs the corpus. Where the 
 
 | Build | The model it embeds |
 | --- | --- |
-| The crate from crates.io | The archive of its release, which the crate pins by SHA-256 in a `prebuilt.json`: the build downloads it and checks it, as a dictionary crate does for its [dictionary](../development/dictionary_release.md) |
-| The repository (`main`, a pull request, a git dependency) | The file [`LINDERA_BUILD_DEPENDENCY_MODEL_IPADIC_FILE`](../getting_started/environment_variables.md#lindera_build_dependency_model_ipadic_file) names. The repository has no `prebuilt.json`, and a build without the variable stops with an error that says so |
+| The crate from crates.io | The archive of its release, which the crate pins by SHA-256 in a `prebuilt-ipadic.json`: the build downloads it and checks it, as a dictionary crate does for its [dictionary](../development/dictionary_release.md) |
+| The repository (`main`, a pull request, a git dependency) | The file [`LINDERA_BUILD_DEPENDENCY_MODEL_IPADIC_FILE`](../getting_started/environment_variables.md#lindera_build_dependency_model_ipadic_file) names. The repository has no `prebuilt-ipadic.json`, and a build without the variable stops with an error that says so |
 | docs.rs | An empty file: `embedded::model` gives an error |
 
 With the variable set, a published crate embeds that file too, instead of the one it pins.
@@ -162,7 +162,7 @@ One script builds the file from the corpus and the sources of the repository:
 scripts/dependency/build_model.sh
 ```
 
-It gets UD Japanese-GSD at its fixed commit, builds the `lindera` command with a named toolchain and the dependencies of `Cargo.lock`, converts the train file, trains the chunker and the parser, and writes the directory of the archive and the archive to `scripts/dependency/data/model`. It takes about 15 seconds after the build. At its end it names the commit of Lindera, and then says what else it used and what it made. In the release of v7.5.0:
+It gets UD Japanese-GSD at its fixed commit, builds the `lindera` command with the active toolchain, or the one of `--toolchain`, and the dependencies of `Cargo.lock`, converts the train file, trains the chunker and the parser, and writes the directory of the archive and the archive to `scripts/dependency/data/model`. It takes about 15 seconds after the build. At its end it names the commit of Lindera, and then says what else it used and what it made. In the release of v7.5.0:
 
 ```text
 corpus: UD Japanese-GSD c662dc96ed5ee5ac0fc8b5e44261557e431f50e6
@@ -176,7 +176,7 @@ archive: 1ba66e7246797b597e6c44863058395d5033e1a18889cc52c847c998919af415  linde
 
 `--check <sha256>` makes the script fail when the file it built has another SHA-256. The script refuses a tree with uncommitted changes, so that the commit it names is what the file was built from.
 
-The same sources, corpus, toolchain and platform give the same bytes: nothing in the training depends on the time, on the number of threads or on the order of a hash table. Whether another platform gives the same bytes is not known. The training of the chunker calls `exp` and `ln_1p` of the mathematics library of the platform, and their last bit can differ from one library to another. The notice of a file (`NOTICE.txt`) names the platform it was built on. The model of a release is built by the runner of the release, so its bytes can differ from those of another machine; the SHA-256 of its archive is in the `prebuilt.json` of the published crate. The release measures the model it built on dev, test and PUD, and stops when a count is not the one of this documentation ([Dictionary Release](../development/dictionary_release.md#the-model-of-lindera-dependency)).
+The same sources, corpus, toolchain and platform give the same bytes: nothing in the training depends on the time, on the number of threads or on the order of a hash table. Whether another platform gives the same bytes is not known. The training of the chunker calls `exp` and `ln_1p` of the mathematics library of the platform, and their last bit can differ from one library to another. The notice of a file (`NOTICE.txt`) names the platform it was built on. The model of a release is built by the runner of the release, so its bytes can differ from those of another machine; the SHA-256 of its archive is in the `prebuilt-ipadic.json` of the published crate. The release measures the model it built on dev, test and PUD, and stops when a count is not the one of this documentation ([Dictionary Release](../development/dictionary_release.md#the-model-of-lindera-dependency)).
 
 ### License of the model
 
@@ -272,7 +272,7 @@ The kind of the chunker part is 1 and the kind of the parser part 2, in this ord
 | Quantization | 1 byte | How a weight is written: 0 as an `f32`, 1 as an `i16`, 2 as an `i8` |
 | Pairs | 1 byte | 0 for a weight of its own for each pair, 1 for a table the pairs are hashed into |
 | Bias | `f64` | |
-| Scale | `f64` | What a weight as it is written is multiplied by; above 0, and 1 for `f32` |
+| Scale | `f64` | What a weight as it is written is multiplied by; above 0. For `f32` it is 1, or the unit of the weights in a model converted from [CaboCha's](./cabocha_models.md) |
 | Feature strings | table | Each with its weight; with hashed pairs, followed by its key as a `u32` |
 | Weights of the pairs | | See below |
 

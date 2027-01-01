@@ -18,7 +18,7 @@ builder = Lindera::TokenizerBuilder.new
 
 #### `Lindera::TokenizerBuilder.from_file(file_path)`
 
-Loads configuration from a JSON file and returns a new builder. This is a class
+Creates a new builder from a [configuration file](../lindera-analysis/configuration.md) in YAML or JSON. This is a class
 method, not chained off an existing instance.
 
 ```ruby
@@ -152,7 +152,7 @@ builder.set_space_penalty({
 ```
 
 > [!NOTE]
-> Since v6.1.0, ko-dic applies the left-space penalty by default, as mecab-ko does. For example, `검색 이 잘 된다` reads `이` as the interjection `IC`; without the penalty, as the subject particle `JKS`. Call `builder.set_space_penalty(false)` to turn it off. A tokenizer created directly with `Lindera::Tokenizer.new(dictionary, ...)` always uses the default, so use `TokenizerBuilder` to turn it off. Only a ko-dic built by Lindera 6.1.0 or later ships the rules; with a ko-dic from the v6.0.0 release the penalty stays off and `true` fails until the dictionary is rebuilt. See [Segmenter](../lindera/segmenter.md#left-space-penalty-korean) for details.
+> Since v6.1.0, ko-dic applies the left-space penalty by default, as mecab-ko does. For example, `검색 이 잘 된다` reads `이` as the interjection `IC`; without the penalty, as the subject particle `JKS`. Call `builder.set_space_penalty(false)` to turn it off. For a tokenizer created directly with `Lindera::Tokenizer.new(dictionary, ...)`, pass `space_penalty: false`. Only a ko-dic built by Lindera 6.1.0 or later ships the rules; with a ko-dic from the v6.0.0 release the penalty stays off and `true` fails until the dictionary is rebuilt. See [Segmenter](../lindera/segmenter.md#left-space-penalty-korean) for details.
 
 #### `append_character_filter(kind, args = nil)`
 
@@ -458,7 +458,7 @@ token = Lindera::Token.new('東京', 0, 6, 0, details: %w[名詞 固有名詞 �
 | `byte_start` | `Integer` | Start byte position in the original text |
 | `byte_end` | `Integer` | End byte position in the original text |
 | `position` | `Integer` | Token position index |
-| `position_length` | `Integer` | Number of positions the token spans: 1, or more for a token that a token filter made of several |
+| `position_length` | `Integer` | Number of positions the token spans: 1, or more for a token that a token filter made of several or kept beside its parts |
 | `word_id` | `Integer` | Dictionary word ID |
 | `details` | `Array<String>` | Morphological details (part of speech, reading, etc.) |
 | `dependency` | `Lindera::TokenDependency` or `nil` | The bunsetsu of the token and its head; `nil` unless the token filter `japanese_dependency` ran |
@@ -630,7 +630,7 @@ A token that ends before its start or has a `position_length` of 0 raises `Runti
 
 ## Schema
 
-`Lindera::Schema` holds an ordered list of field names and provides lookups between field name and index. It is used by `Metadata#dictionary_schema` and `Metadata#user_dictionary_schema` (see [Dictionary Management](./dictionary_management.md)).
+`Lindera::Schema` holds an ordered list of field names and provides lookups between field name and index. The field names of the schemas of a dictionary are in the Hash that `Metadata#to_h` returns, as `dictionary_schema_fields` and `user_dictionary_schema_fields` (see [Dictionary Management](./dictionary_management.md)).
 
 ### Creating a Schema
 
@@ -719,7 +719,7 @@ field.description    # nil (the default schema does not set descriptions)
 
 `Lindera::FieldType` enumerates the category of a single field. Like `FieldDefinition`, instances are only obtained from a `Schema` (via `FieldDefinition#field_type`) -- there is no public constructor.
 
-`to_s` (and `inspect`) return one of:
+`to_s` returns one of the following, and `inspect` returns it in the form `#<Lindera::FieldType: surface>`:
 
 - `"surface"` -- surface form (word text)
 - `"left_context_id"` -- left context ID

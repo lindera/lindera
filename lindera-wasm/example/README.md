@@ -5,8 +5,8 @@ An interactive web application for morphological analysis using Lindera compiled
 ## Prerequisites
 
 - Rust toolchain
-- [wasm-pack](https://rustwasm.github.io/wasm-pack/installer/) (`cargo install wasm-pack`)
-- Node.js (v18+)
+- [wasm-pack](https://wasm-bindgen.github.io/wasm-pack/installer/) (`cargo install wasm-pack`)
+- Node.js (v22.18+)
 
 All commands below should be run from the repository root (`lindera/`) unless otherwise noted.
 
@@ -44,7 +44,7 @@ Then open <http://localhost:8080> in your browser.
 
 The dev server is configured with:
 
-- CORS headers for OPFS (Origin Private File System) access
+- Cross-origin isolation headers (COOP and COEP) for OPFS (Origin Private File System) access
 - Proxy for GitHub Releases to avoid CORS issues during dictionary downloads
 
 ### Production build

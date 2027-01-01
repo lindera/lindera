@@ -54,6 +54,8 @@ A failure of the library is a `LinderaException`, with the kind of the failure (
 | `Panic` | The library panicked, which is a bug of the library |
 | `IncompatibleLibrary` | The library that was loaded is not the one of the package: another interface, or an older version |
 
+`LinderaNames.Of(LinderaErrorKind kind)` is the name the library gives a kind, such as `io`, and null for `IncompatibleLibrary`, which is no error of the library itself.
+
 ```csharp
 try
 {

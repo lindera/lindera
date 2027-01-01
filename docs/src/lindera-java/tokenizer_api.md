@@ -66,7 +66,7 @@ Each setter returns the builder:
 | `setMode(Mode mode)` | The mode |
 | `setKeepWhitespace(boolean)` | Whether whitespace is kept as tokens |
 | `setSkipWhitespace(boolean)`, `resetSkipWhitespace()` | Whether whitespace between words is skipped, or the default of the dictionary |
-| `setBreakCharacters(String)`, `resetBreakCharacters()` | The characters that break a word, or the default of the dictionary |
+| `setBreakCharacters(String)`, `resetBreakCharacters()` | The break characters, whose default is `・` with every dictionary. An unknown word does not cross from one of them to another character, and in decompose mode a word of the dictionary does not either. An empty text turns the rule off |
 | `setSpacePenalty(boolean enabled)`, `setSpacePenalty(@Nullable Map<String, ?> penalty)` | The space penalty (Korean): `false` for none, `true` for the rules the dictionary ships, or a map with rules of the program, in the form of the JSON below; null is the default of the dictionary |
 | `setSpacePenaltyJson(String json)` | The same as JSON: `true`, `false`, or an object such as `{"rules":[{"pos":["JKS"],"cost":6000}]}`; `null` or an empty text is the default of the dictionary |
 | `appendCharacterFilter(String kind)`, `appendTokenFilter(String kind)` | A filter, by its name, without arguments ([Text Processing Pipeline](./text_processing_pipeline.md)) |

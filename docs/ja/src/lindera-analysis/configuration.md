@@ -80,7 +80,7 @@ token_filters:
 
 | キー | 型 | デフォルト | 説明 |
 | --- | --- | --- | --- |
-| `mode` | string | `"normal"` | 分割モード。`"normal"` または `"decompose"` |
+| `mode` | string または object | `"normal"` | 分割モード。`"normal"` または `"decompose"`。オブジェクトで decompose モードのペナルティを指定できる。`{"decompose": {"kanji_penalty_length_threshold": 2, "kanji_penalty_length_penalty": 3000, "other_penalty_length_threshold": 7, "other_penalty_length_penalty": 1700}}` で、この値は既定値 |
 | `dictionary` | string | *(必須)* | 辞書 URI。例: `"embedded://ipadic"` |
 | `user_dictionary` | string | *(なし)* | ユーザー辞書のパス |
 | `keep_whitespace` | bool | `false` | 空白トークンを出力する。このとき空白はラティスにも残るため、他のトークンも、MeCab と同様に空白を読み飛ばすデフォルトの出力と変わることがある |
@@ -117,10 +117,11 @@ fn main() -> LinderaResult<()> {
 
     let tokens = tokenizer.tokenize(&text)?;
 
-    for token in tokens {
+    for mut token in tokens {
+        let details = token.details().join(",");
         println!(
-            "token: {:?}, start: {:?}, end: {:?}, details: {:?}",
-            token.surface, token.byte_start, token.byte_end, token.details
+            "token: {:?}, start: {}, end: {}, details: {details}",
+            token.surface, token.byte_start, token.byte_end
         );
     }
 

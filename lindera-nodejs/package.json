@@ -17,6 +17,7 @@
   },
   "napi": {
     "binaryName": "lindera",
+    "dtsHeaderFile": "index.d.ts.header",
     "package": {
       "name": "lindera"
     },

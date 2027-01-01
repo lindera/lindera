@@ -28,6 +28,7 @@ use pyo3::prelude::*;
 use lindera::dictionary::Metadata;
 use lindera_binding::CoreMetadata;
 
+use crate::error::{io_error, value_error};
 use crate::schema::PySchema;
 
 /// Dictionary metadata configuration.
@@ -39,7 +40,8 @@ use crate::schema::PySchema;
 ///
 /// * `name` - Dictionary name
 /// * `encoding` - Character encoding (default: "UTF-8")
-/// * `default_word_cost` - Default cost for unknown words (default: -10000)
+/// * `default_word_cost` - Cost of the entries of a user dictionary that do not
+///   state their cost (default: -10000)
 /// * `default_left_context_id` - Default left context ID (default: 1288)
 /// * `default_right_context_id` - Default right context ID (default: 1288)
 /// * `default_field_value` - Default value for missing fields (default: "*")
@@ -98,13 +100,11 @@ impl PyMetadata {
     pub fn from_json_file(path: &str) -> PyResult<Self> {
         use std::fs;
 
-        let json_str = fs::read_to_string(path).map_err(|e| {
-            pyo3::exceptions::PyIOError::new_err(format!("Failed to read file: {e}"))
-        })?;
+        let json_str =
+            fs::read_to_string(path).map_err(|e| io_error(format!("Failed to read file: {e}")))?;
 
-        let metadata: Metadata = serde_json::from_str(&json_str).map_err(|e| {
-            pyo3::exceptions::PyValueError::new_err(format!("Failed to parse JSON: {e}"))
-        })?;
+        let metadata: Metadata = serde_json::from_str(&json_str)
+            .map_err(|e| value_error(format!("Failed to parse JSON: {e}")))?;
 
         Ok(metadata.into())
     }

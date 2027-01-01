@@ -76,7 +76,7 @@ SudachiDict の辞書フォーマットと品詞タグの詳細については [
 （カタカナ・数値の結合、入力正規化、A/B/C 分割モード）と、ラテン・ギリシャ・
 キリル文字の並びの途中から語を始めない Sudachi の規則は再現しません。
 詳細は Lindera ドキュメントの
-[SudachiDict ページ](https://lindera.github.io/docs/sudachidict.html)を
+[SudachiDict ページ](https://lindera.github.io/lindera/ja/sudachidict.html)を
 参照してください。
 
 ## API リファレンス

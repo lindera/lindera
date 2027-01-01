@@ -11,7 +11,7 @@ The filter is behind the `dependency` feature of `lindera`:
 lindera = { version = "7.1", features = ["dependency"] }
 ```
 
-The `lindera` command and the bindings (Python, Node.js, Ruby, PHP, WebAssembly) have the feature in their default builds, from 7.1.0 on: the packages you install have the filter. See [Token Filter](./token_filter.md), and the installation page of each: [command](../lindera-cli/installation.md), [Python](../lindera-python/installation.md), [Node.js](../lindera-nodejs/installation.md), [Ruby](../lindera-ruby/installation.md), [PHP](../lindera-php/installation.md), [WebAssembly](../lindera-wasm/installation.md).
+The `lindera` command and the bindings have the feature in their default builds, so the packages you install have the filter: the command, Python, Node.js, Ruby, PHP and WebAssembly from 7.1.0 on, the C API, Go, .NET and Java from 7.4.0 on, and the library for Android from 7.5.0 on. See [Token Filter](./token_filter.md), and the installation page of each: [command](../lindera-cli/installation.md), [Python](../lindera-python/installation.md), [Node.js](../lindera-nodejs/installation.md), [Ruby](../lindera-ruby/installation.md), [PHP](../lindera-php/installation.md), [WebAssembly](../lindera-wasm/installation.md), [C](../lindera-c/installation.md), [Go](../lindera-go/installation.md), [.NET](../lindera-dotnet/installation.md), [Java](../lindera-java/installation.md), [Android](../lindera-android/installation.md).
 
 A build of the command without the default features knows the name of the filter and says what is missing:
 

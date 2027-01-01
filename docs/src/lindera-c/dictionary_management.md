@@ -452,7 +452,7 @@ LinderaStr lindera_metadata_space_penalty_json(const LinderaMetadata *metadata);
 
 `lindera_metadata_space_penalty_json` returns the left-space penalty rules the metadata ships, as JSON text (`{"rules":[{"pos":["JKS"],"cost":6000}]}`): what [`lindera_tokenizer_builder_set_space_penalty`](./tokenizer_api.md#settings) takes. It is valid until the metadata is freed. A metadata without rules, as all but that of ko-dic are, gives no string (`ptr` is `NULL`).
 
-A metadata that is read from a file keeps the settings of the file that have no function here: the left-space penalty rules, `connection_id_mapping`, and the formats of the source files. A dictionary built with it is built as `lindera dictionary build` builds it.
+A metadata that is read from a file also keeps the settings of the file that cannot be set here: the left-space penalty rules, `skip_whitespace`, `connection_id_mapping`, `skip_invalid_encoding`, and the formats of the source files. A dictionary built with it is built as `lindera dictionary build` builds it.
 
 ## LinderaSchema
 

@@ -18,7 +18,7 @@ cargo run -p lindera --features=embed-ipadic --example=segment
 
 ### tokenize
 
-外部IPADIC辞書を使用した基本的なトークナイズです。入力テキストを分割し、各トークンの品詞情報を表示します。
+埋め込んだIPADIC辞書を使用した基本的なトークナイズです。入力テキストを分割し、各トークンの品詞情報を表示します。
 
 ```shell
 cargo run -p lindera-analysis --features=embed-ipadic --example=tokenize

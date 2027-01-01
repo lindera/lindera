@@ -6,11 +6,11 @@ Lindera reads the environment variables below; none of them is required.
 | --- | --- | --- | --- |
 | [`LINDERA_BUILD_DICTIONARY_CACHE_DIR`](#lindera_build_dictionary_cache_dir) | The build scripts of the dictionary crates | A directory | Each build downloads and builds the dictionary in its own output directory |
 | [`LINDERA_BUILD_DICTIONARY_FROM_SOURCE`](#lindera_build_dictionary_from_source) | The build scripts of the dictionary crates | `1` or `true` | A dictionary crate downloads the published dictionary it pins, and builds from source only when it cannot use it |
-| [`LINDERA_BUILD_DICTIONARY_PUBLISHED_BASE_URL`](#lindera_build_dictionary_published_base_url) | The build scripts of the dictionary crates | An `http` or `https` URL | The published dictionaries are downloaded from GitHub releases |
+| [`LINDERA_BUILD_DICTIONARY_PUBLISHED_BASE_URL`](#lindera_build_dictionary_published_base_url) | The build scripts of the dictionary crates and of `lindera-dependency` | An `http` or `https` URL | The published dictionaries are downloaded from GitHub releases |
 | [`LINDERA_BUILD_DICTIONARY_SOURCE_BASE_URL`](#lindera_build_dictionary_source_base_url) | The build scripts of the dictionary crates | An `http` or `https` URL | The source archives are downloaded from `https://lindera.dev`, UniDic's, UniDic CWJ's and UniDic CSJ's from NINJAL (`https://clrd.ninjal.ac.jp`), ko-dic's from mecab-ko-dic's Bitbucket Downloads (`https://bitbucket.org`), and the JUMAN dictionary's from the repository of MeCab on GitHub (`https://github.com`) |
 | [`LINDERA_BUILD_CONTEXT_ID_FREQ_FILE`](#lindera_build_context_id_freq_file) | The build scripts of the dictionary crates | A file | The histogram bundled with the dictionary crate, if any |
 | [`LINDERA_BUILD_DEPENDENCY_MODEL_IPADIC_FILE`](#lindera_build_dependency_model_ipadic_file) | The build script of `lindera-dependency`, with `embed-model-ipadic`; `..._UNIDIC_FILE`, `..._UNIDIC_CWJ_FILE` and `..._UNIDIC_CSJ_FILE` with the features of the models for UniDic | A model file | A published crate embeds the model it pins; a build from the repository stops |
-| [`DOCS_RS`](#docs_rs) | The build scripts of the dictionary crates | Set by docs.rs | The real dictionaries are built |
+| [`DOCS_RS`](#docs_rs) | The build scripts of the dictionary crates and of `lindera-dependency` | Set by docs.rs | The real dictionaries are built |
 | [`LINDERA_CONFIG_FILE`](#lindera_config_file) | `TokenizerBuilder::new()`, and so `lindera tokenize` and the bindings | A file | An empty configuration |
 | [`LINDERA_LIBRARY_FILE`](#lindera_library_file) | The .NET binding, when it loads the library of the C API | A file | The library of the package, for the platform the program runs on |
 | [`LINDERA_JAVA_LIBRARY_FILE`](#lindera_java_library_file) | The Java binding, when it loads its native library, unless the system property `dev.lindera.library.file` is set | A file | The library of the jar, for the platform the program runs on |
@@ -101,7 +101,7 @@ In the first three cases, the build script says why in a warning, such as:
 warning: lindera-ipadic@7.5.0: building the ipadic dictionary from source, because LINDERA_BUILD_DICTIONARY_FROM_SOURCE is set
 ```
 
-Cargo shows these warnings for a dictionary crate built from a path, such as a checkout of this repository; for one from crates.io, it shows them only when the build fails or runs with `cargo build -vv`. Changing the variable, or `prebuilt.json`, reruns the build script. Builds with `DOCS_RS` set build neither: they use dummy dictionaries (see `DOCS_RS` below).
+A checkout of this repository has no `prebuilt.json`, so it is the fourth case, and prints no such warning. For a dictionary crate from crates.io, Cargo shows the warning only when the build fails or runs with `cargo build -vv`. Changing the variable, or `prebuilt.json`, reruns the build script. Builds with `DOCS_RS` set build neither: they use dummy dictionaries (see `DOCS_RS` below).
 
 ```shell
 LINDERA_BUILD_DICTIONARY_FROM_SOURCE=1 cargo build --features=embed-ipadic
@@ -151,7 +151,7 @@ export LINDERA_BUILD_CONTEXT_ID_FREQ_FILE=/path/to/context_id_freq.txt
 cargo build --features=embed-unidic
 ```
 
-Only the build scripts read it: `lindera dictionary build` takes the histogram from its `--context-id-freq` option, and the functions of the bindings that build a dictionary take it as an optional argument, `context_id_freq` (`contextIdFreq` in Node.js). Changing the variable, or the file it names, reruns the build script, and the cache of `LINDERA_BUILD_DICTIONARY_CACHE_DIR` compares the histogram's contents. With the variable set, the build script builds the dictionary from source rather than downloading the published one (see [`LINDERA_BUILD_DICTIONARY_FROM_SOURCE`](#lindera_build_dictionary_from_source)).
+Only the build scripts read it: `lindera dictionary build` takes the histogram from its `--context-id-freq` option, and the functions of the bindings that build a dictionary take it as an optional argument or an option: `context_id_freq` in C, Python, Ruby and PHP, `contextIdFreq` in Node.js, `WithContextIDFreq` in Go, `ContextIdFreqFile` in .NET and `contextIdFreqFile` in Java. Changing the variable, or the file it names, reruns the build script, and the cache of `LINDERA_BUILD_DICTIONARY_CACHE_DIR` compares the histogram's contents. With the variable set, the build script builds the dictionary from source rather than downloading the published one (see [`LINDERA_BUILD_DICTIONARY_FROM_SOURCE`](#lindera_build_dictionary_from_source)).
 
 `LINDERA_CTX_FREQ_FILE`, the name of this variable up to v6, still works until v8.0.0, with a deprecation warning:
 
@@ -247,7 +247,7 @@ The `LINDERA_DICTIONARIES_DIR` environment variable names the dictionaries direc
 
 | OS | Default location |
 | --- | --- |
-| Linux | `~/.local/share/lindera/dictionaries` |
+| Linux | `$XDG_DATA_HOME/lindera/dictionaries`, or `~/.local/share/lindera/dictionaries` when `XDG_DATA_HOME` is not set |
 | macOS | `~/Library/Application Support/lindera/dictionaries` |
 | Windows | `%LOCALAPPDATA%\lindera\dictionaries` |
 
@@ -275,7 +275,7 @@ The setting does not change standard output, and the error of a command that fai
 
 ### LINDERA_FEATURES
 
-The build of the Ruby gem, by `gem install lindera` or `bundle exec rake compile`, reads `LINDERA_FEATURES`, a comma-separated list of the Cargo features to enable. Without it, the gem builds with the default features (`train`) and no embedded dictionary.
+The build of the Ruby gem, by `gem install lindera` or `bundle exec rake compile`, reads `LINDERA_FEATURES`, a comma-separated list of the Cargo features to enable. Without it, the gem builds with the default features (`train` and `dependency`) and no embedded dictionary.
 
 ```bash
 LINDERA_FEATURES="embed-ipadic" gem install lindera

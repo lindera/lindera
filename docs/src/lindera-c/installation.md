@@ -139,7 +139,7 @@ A library built with an `embed-*` feature holds the dictionary, and a program na
 | `embed-cjk` | Embed IPADIC, ko-dic and Jieba | Disabled |
 | `embed-dependency-ipadic`, `embed-dependency-unidic`, `embed-dependency-unidic-cwj`, `embed-dependency-unidic-csj` | Embed the model of the token filter `japanese_dependency` for that dictionary | Disabled |
 
-`lindera_has_feature` tells a program which of them the library has:
+`lindera_has_feature` tells a program which of them the library has. `embed-cjk` is a group, and not a name to ask for: ask for `embed-ipadic`, `embed-ko-dic` and `embed-jieba`, which it turns on. In a library of 7.5.0 or before that was built with `embed-cjk`, the function answers `false` for these three, too:
 
 ```c
 if (lindera_has_feature((const uint8_t *)"embed-ipadic", 12)) {

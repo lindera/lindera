@@ -24,7 +24,7 @@ Downloads a dictionary zip archive, extracts it, and stores the files in OPFS.
 The archive should be a zip file containing the 9 required dictionary files, optionally nested in a subdirectory.
 
 - **Parameters**:
-  - `url` (string) -- URL of the dictionary zip archive
+  - `url` (string) -- URL of the dictionary zip archive: on the site of the page, or on one that lets the page read it. GitHub Releases does not (see [Putting a Dictionary on the Site](./installation.md#putting-a-dictionary-on-the-site))
   - `name` (string) -- Name to store the dictionary under (e.g., `"ipadic"`)
   - `options` (object, optional):
     - `onProgress` (function) -- Progress callback
@@ -139,6 +139,8 @@ if (await hasDictionary("ipadic")) {
 }
 ```
 
+It looks for the directory of the dictionary, not for its files. When `downloadDictionary()` was cut off while it stored the files, because the tab was closed or the storage was full, the directory is there without all of them: `hasDictionary()` is true, and loading the dictionary fails. Call `removeDictionary(name)` then, and download it again.
+
 ## Complete Workflow
 
 A typical workflow for using OPFS-based dictionaries:
@@ -151,7 +153,7 @@ async function main() {
     await __wbg_init();
 
     const DICT_NAME = "ipadic";
-    const DICT_URL = "https://github.com/lindera/lindera/releases/download/v<version>/lindera-ipadic-<version>.zip";
+    const DICT_URL = "/dictionaries/lindera-ipadic-<version>.zip";
 
     // Download dictionary if not already cached
     if (!await hasDictionary(DICT_NAME)) {
@@ -202,16 +204,10 @@ A valid dictionary archive must contain these 9 files:
 
 ## Browser Compatibility
 
-OPFS requires a [secure context](https://developer.mozilla.org/en-US/docs/Web/Security/Secure_Contexts) (HTTPS or localhost) and is supported in:
+OPFS requires a [secure context](https://developer.mozilla.org/en-US/docs/Web/Security/Secure_Contexts) (HTTPS or localhost). `downloadDictionary()` needs more than the other functions: it writes the files with [`createWritable()`](https://developer.mozilla.org/en-US/docs/Web/API/FileSystemFileHandle/createWritable), and extracts the archive with the `"deflate-raw"` format of [`DecompressionStream`](https://developer.mozilla.org/en-US/docs/Web/API/DecompressionStream). The first versions with each, from the compatibility data of MDN:
 
-- Chrome 86+
-- Edge 86+
-- Firefox 111+
-- Safari 15.2+
-
-The zip extraction uses the `DecompressionStream` API, which requires:
-
-- Chrome 80+
-- Edge 80+
-- Firefox 113+
-- Safari 16.4+
+| Browser | OPFS | `createWritable()` | `"deflate-raw"` | So `downloadDictionary()` |
+| --- | --- | --- | --- | --- |
+| Chrome, Edge | 86 | 86 | 103 | 103 |
+| Firefox | 111 | 111 | 113 | 113 |
+| Safari | 15.2 | 26 | 16.4 | 26 |

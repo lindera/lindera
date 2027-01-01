@@ -225,7 +225,7 @@ pub(crate) fn builder_set_break_characters<'local>(
     Ok(())
 }
 
-/// `Native.builderResetBreakCharacters(long)`: the default of the dictionary.
+/// `Native.builderResetBreakCharacters(long)`: the default, `・`.
 pub(crate) fn builder_reset_break_characters<'local>(
     _env: &mut Env<'local>,
     _class: JClass<'local>,

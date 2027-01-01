@@ -4,7 +4,7 @@
 
 ### Default Build
 
-Build the workspace with default features (`mmap`):
+Build the workspace, each crate with its default features (see [Feature Flags](./feature_flags.md)):
 
 ```bash
 cargo build
@@ -76,7 +76,7 @@ To auto-fix formatting:
 cargo fmt --all
 ```
 
-> Note: `cargo fmt` formats the Rust code only. For a language binding, `make format-lindera-<binding>` also formats the binding's Python, JavaScript, Ruby or PHP code, with the tools and versions `make lint-lindera-<binding>` checks it with (see below). `make format-scripts` does the same for the files outside the crates that `make lint-scripts` checks.
+> Note: `cargo fmt` formats the Rust code only. For a language binding, `make format-lindera-<binding>` also formats the code in the language of the binding, with the tools and versions `make lint-lindera-<binding>` checks it with (see below). `make format-scripts` does the same for the files outside the crates that `make lint-scripts` checks.
 
 ### Lint
 
@@ -88,9 +88,9 @@ cargo clippy -- -D warnings
 
 > Note: CI runs `cargo clippy --all-targets -- -D warnings` for each crate, with the features it tests that crate with (see `.github/workflows/test-crate.yml`, and the language binding jobs in `.github/workflows/regression.yml`), so the test code is linted too. `make lint-<crate>` runs the same clippy command. Run clippy locally (e.g. via `make lint`) before opening a PR.
 >
-> For a language binding, `make lint-lindera-<binding>` then runs the binding's language-side linter, as the binding's CI job does: ruff for Python, Prettier for Node.js and WASM, RuboCop for Ruby, and PHP CS Fixer for PHP. Their versions are pinned (ruff and Prettier in the `Makefile`, RuboCop in `lindera-ruby/Gemfile`, PHP CS Fixer in `composer.json`), so a new release of a tool cannot fail CI on unchanged code. The targets install the pinned versions themselves, which needs the language's toolchain (Python 3, Node.js with npx, Bundler, Composer) and network access.
+> For a language binding, `make lint-lindera-<binding>` then runs the binding's language-side linter, as the binding's CI job does: ruff for Python, Prettier for Node.js and WASM, RuboCop for Ruby, PHP CS Fixer for PHP, google-java-format (through Spotless) for Java, Spotless and Android lint for Android, `gofmt` for Go, and `dotnet format` for .NET. `gofmt` and `dotnet format` are those of the installed toolchain. The versions of the others are pinned (ruff and Prettier in the `Makefile`, RuboCop in `lindera-ruby/Gemfile`, PHP CS Fixer in `composer.json`, google-java-format in `lindera-java/pom.xml`, Spotless and the Android Gradle plugin in `lindera-android/build.gradle.kts`), so a new release of a tool cannot fail CI on unchanged code. The targets install the pinned versions themselves, which needs the language's toolchain (Python 3, Node.js with npx, Bundler, Composer, a JDK, and the Android SDK for Android) and network access.
 >
-> `make lint-scripts` lints the hand-written files that belong to no binding, as the `Lint scripts` CI job does: the benchmark harness in `scripts/benchmarks/`, which the bindings share, and the JavaScript the docs load (`docs/mermaid-init.js`). It runs the same pinned tools, and checks each file with the rules of the binding written in its language, so it needs all four toolchains. `make lint` runs it after the crates.
+> `make lint-scripts` lints the hand-written files that belong to no binding, as the `Lint scripts` CI job does: the benchmark harness in `scripts/benchmarks/`, which the bindings share, the Python scripts in `scripts/dependency/` and `scripts/version_mentions.py`, and the JavaScript the docs load (`docs/mermaid-init.js` and `docs/ja/mermaid-init.js`). It runs the same pinned tools, and checks each file with the rules of the binding written in its language, so it needs all four toolchains. `make lint` runs it after the crates.
 
 ### memmap2 Linkage
 
@@ -123,10 +123,10 @@ make check-docs
 The language bindings are checked one at a time, since building each needs its language's toolchain:
 
 ```bash
-make check-docs-lindera-python   # also -nodejs, -ruby, -php, -wasm
+make check-docs-lindera-python   # also -c, -java, -android, -nodejs, -ruby, -php, -wasm
 ```
 
-> Note: Each binding's CI job runs its target and fails on any rustdoc warning. The target documents the binding twice, public items only and then with private items too, with default features, which already enable every feature that adds or removes an item; no dictionary is built. `lindera-ruby` runs through the same RbConfig wrapper as `make test-lindera-ruby`, and `lindera-wasm` is documented for `wasm32-unknown-unknown`.
+> Note: Each binding's CI job runs its target and fails on any rustdoc warning. The target documents the binding twice, public items only and then with private items too, with default features, which already enable every feature that adds or removes an item except `test-hooks`, the functions for the tests: the targets of `lindera-c`, `lindera-java` and `lindera-nodejs` add that one. No dictionary is built. `-java` checks the Javadoc too, and `-android` checks the Javadoc alone, and needs the Android SDK. `lindera-ruby` runs through the same RbConfig wrapper as `make test-lindera-ruby`, and `lindera-wasm` is documented for `wasm32-unknown-unknown`.
 
 ### mdBook Documentation
 

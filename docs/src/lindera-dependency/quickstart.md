@@ -4,7 +4,7 @@ This page parses one sentence with the model that Lindera releases, from the com
 
 ## Getting the dictionary and the model
 
-The model for IPADIC goes with the IPADIC dictionary. `lindera dictionary download` installs both, and prints the path to pass on:
+The model for IPADIC goes with the IPADIC dictionary. `lindera dictionary download` installs the dictionary and `lindera dependency download` the model, and each prints the path to pass on:
 
 ```shell
 % lindera dictionary download ipadic
@@ -13,7 +13,7 @@ The model for IPADIC goes with the IPADIC dictionary. `lindera dictionary downlo
 /home/user/.local/share/lindera/dictionaries/dependency-ipadic/dependency.model
 ```
 
-The first is the directory of the dictionary, the second the model file. `$(lindera dictionary download <name>)` gives each to a script.
+The first is the directory of the dictionary, the second the model file. In a script, `$(lindera dictionary download ipadic)` and `$(lindera dependency download ipadic)` give them to another command.
 
 ## With the `lindera` command
 

@@ -99,8 +99,8 @@ short enough to reproduce):
    the `train` listing get `#[cfg(feature = "train")]`.
 4. Append the hand-written sections for the paths that only exist since the
    facade: `lindera::analysis::...` under `#[cfg(feature = "analysis")]`, and
-   the raw `lindera::dictionary::{core, builder, viterbi}` paths and the two
-   macros. Then run `cargo fmt --all`.
+   the raw `lindera::dictionary::{core, builder, viterbi}` paths and the macro
+   `embedded_dictionary`. Then run `cargo fmt --all`.
 
 `use path as _;` binds nothing, so the file also compiles with
 `--no-default-features`; its only test function asserts that

@@ -12,7 +12,7 @@
 cargo build --release -p lindera-cli --features embed-ipadic
 ```
 
-バイナリは `target/release/lindera` です。`lindera dependency` の利用者向けのサブコマンドは、`parse` と [`chunk`](./chunking.md) の 2 つです。`train` feature（これも既定のビルドに入っています）を付けると、学習データを作る、学習する、評価するサブコマンドが加わります。クレート `lindera-dependency` 自体はライブラリで、コマンドを持ちません。
+バイナリは `target/release/lindera` です。`lindera dependency` の利用者向けのサブコマンドは、`parse`、[`chunk`](./chunking.md)、モデルを扱う [`download` と `list`](../lindera-cli/commands.md#係り受け解析のモデルのダウンロード) の 4 つです。`train` feature（これも既定のビルドに入っています）を付けると、学習データを作る、学習する、評価するサブコマンドが加わります。クレート `lindera-dependency` 自体はライブラリで、コマンドを持ちません。
 
 ## テキストを解析する
 

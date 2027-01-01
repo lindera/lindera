@@ -24,7 +24,7 @@ import { downloadDictionary, loadDictionaryFiles, removeDictionary,
 アーカイブは、必要な 9 つの辞書ファイルを含む zip ファイルである必要があります。サブディレクトリにネストされていても構いません。
 
 - **引数**:
-  - `url` (string) -- 辞書 zip アーカイブの URL
+  - `url` (string) -- 辞書 zip アーカイブの URL。ページと同じサイトか、ページに読み取りを許可するサイトの URL。GitHub Releases は許可していない（[辞書を自分のサイトに置く](./installation.md#辞書を自分のサイトに置く)を参照）
   - `name` (string) -- 辞書の保存名（例: `"ipadic"`）
   - `options` (object, 省略可):
     - `onProgress` (function) -- 進捗コールバック
@@ -139,6 +139,8 @@ if (await hasDictionary("ipadic")) {
 }
 ```
 
+確認するのは、辞書のディレクトリがあるかどうかだけで、中のファイルは見ません。タブを閉じた、保存領域が足りなかったなどの理由で、`downloadDictionary()` がファイルの保存の途中で終わると、ファイルがそろわないままディレクトリが残ります。このとき `hasDictionary()` は `true` を返しますが、辞書の読み込みは失敗します。`removeDictionary(name)` を呼んでから、もう一度ダウンロードしてください。
+
 ## 完全なワークフロー
 
 OPFS ベースの辞書を使用する一般的なワークフロー:
@@ -151,7 +153,7 @@ async function main() {
     await __wbg_init();
 
     const DICT_NAME = "ipadic";
-    const DICT_URL = "https://github.com/lindera/lindera/releases/download/v<version>/lindera-ipadic-<version>.zip";
+    const DICT_URL = "/dictionaries/lindera-ipadic-<version>.zip";
 
     // キャッシュされていない場合は辞書をダウンロード
     if (!await hasDictionary(DICT_NAME)) {
@@ -202,16 +204,10 @@ main();
 
 ## ブラウザ互換性
 
-OPFS は[安全なコンテキスト](https://developer.mozilla.org/ja/docs/Web/Security/Secure_Contexts)（HTTPS または localhost）が必要で、以下のブラウザでサポートされています:
+OPFS は[安全なコンテキスト](https://developer.mozilla.org/ja/docs/Web/Security/Secure_Contexts)（HTTPS または localhost）が必要です。`downloadDictionary()` は、ほかの関数より新しいブラウザが必要です。ファイルを [`createWritable()`](https://developer.mozilla.org/en-US/docs/Web/API/FileSystemFileHandle/createWritable) で書き、アーカイブを [`DecompressionStream`](https://developer.mozilla.org/ja/docs/Web/API/DecompressionStream) の `"deflate-raw"` 形式で展開するためです。それぞれに対応した最初のバージョンは、次のとおりです（MDN の互換性データ）:
 
-- Chrome 86+
-- Edge 86+
-- Firefox 111+
-- Safari 15.2+
-
-zip の展開には `DecompressionStream` API を使用しており、以下が必要です:
-
-- Chrome 80+
-- Edge 80+
-- Firefox 113+
-- Safari 16.4+
+| ブラウザ | OPFS | `createWritable()` | `"deflate-raw"` | `downloadDictionary()` に必要なバージョン |
+| --- | --- | --- | --- | --- |
+| Chrome、Edge | 86 | 86 | 103 | 103 |
+| Firefox | 111 | 111 | 113 | 113 |
+| Safari | 15.2 | 26 | 16.4 | 26 |

@@ -95,7 +95,7 @@ Annotated text data in tab-separated format. Each line is `surface<TAB>pos_info`
 権	名詞,接尾,一般,*,*,*,権,ケン,ケン
 EOS
 
-これ	連体詞,*,*,*,*,*,これ,コレ,コレ
+これ	名詞,代名詞,一般,*,*,*,これ,コレ,コレ
 は	助詞,係助詞,*,*,*,*,は,ハ,ワ
 テスト	名詞,サ変接続,*,*,*,*,テスト,テスト,テスト
 EOS
@@ -211,8 +211,9 @@ Template variables:
 | Variable | Description |
 | --- | --- |
 | `%F[n]` / `%F?[n]` | Feature field at index n (`?` = optional, skipped if value is `*`) |
-| `%L[n]` | Left context feature field (from rewrite.def left section) |
-| `%R[n]` | Right context feature field (from rewrite.def right section) |
+| `%L[n]` / `%L?[n]` | Left context feature field (from rewrite.def left section; `?` as for `%F?[n]`) |
+| `%R[n]` / `%R?[n]` | Right context feature field (from rewrite.def right section; `?` as for `%F?[n]`) |
+| `%t` | ID of the character category (unigram templates only) |
 | `%w` | Surface form of the word |
 | `%u` | Unigram rewritten feature string |
 | `%l` | Left rewritten feature string |
@@ -224,26 +225,25 @@ A template that reads past the last column of a feature gives no feature for it,
 
 ### 6. Feature Rewrite Rules (rewrite.def)
 
-Feature normalization rules in MeCab-compatible 3-section format. Sections are separated by blank lines.
+Feature normalization rules in MeCab's 3-section format. Each section starts with a line that holds its name: `[unigram rewrite]`, `[left rewrite]` or `[right rewrite]`. Blank lines and lines that start with `#` are skipped. A rule above the first section name belongs to the right section, so a file without section names has right rules only.
 
 ```text
-# Section 1: Unigram rewrite rules
-名詞,固有名詞,*  名詞,固有名詞
-助動詞,*,*,*,特殊・デス  助動詞
-*  *
+[unigram rewrite]
+名詞,固有名詞	$1,$2
+助動詞,*,*,*,特殊・デス	$1
 
-# Section 2: Left context rewrite rules
-名詞,固有名詞,*  名詞,固有名詞
-助詞,*  助詞
-*  *
+[left rewrite]
+名詞,固有名詞	$1,$2
+助詞	$1
 
-# Section 3: Right context rewrite rules
-名詞,固有名詞,*  名詞,固有名詞
-助詞,*  助詞
-*  *
+[right rewrite]
+名詞,固有名詞	$1,$2
+助詞	$1
 ```
 
-Each line is `pattern<TAB>replacement`. Patterns use `*` as a wildcard and are matched by prefix. The first matching rule in each section is applied. Different rules can be applied to unigram, left context, and right context independently, enabling fine-grained feature normalization to reduce sparsity.
+Each line is `pattern<TAB>replacement`. A pattern is compared with the feature from the first column on, and the columns after the last one of the pattern are not looked at: `*` matches any value, and `(A|B)` matches `A` or `B`. In the replacement, `$1` is the first column of the feature, `$2` the second, and any other text is written as it is. The rules of a section are tried in the order of the file, and the first one that matches is applied, as in MeCab; a feature that no rule matches is kept as it is. So write a more specific rule before a more general one. Different rules can be applied to unigram, left context, and right context independently, enabling fine-grained feature normalization to reduce sparsity.
+
+Up to 7.5.0, rules whose patterns start with the same column were tried together, at the place of the first of them, so a rule could be applied before one that the file has above it. A `rewrite.def` with such rules can give other contexts with a later release.
 
 The pattern, the replacement and the feature are split into columns as described in [Seed Lexicon](#1-seed-lexicon-seedcsv), so a quoted column with `,` in it is one column. As MeCab does, the rewritten columns are joined with `,`, and a column that contains `,` or `"` is quoted, with its quotes doubled: with the left rule `* $5`, the feature `n,dian4,店,店,"shop, store",1` is rewritten to `"shop, store"`.
 
@@ -257,6 +257,7 @@ The pattern, the replacement and the feature are split into columns as described
 | `max-iterations` | Maximum number of training iterations, 1 or more | 100 |
 | `eta` | Tolerance of the convergence test (see [How training works](#how-training-works)); `0` disables the test | 0.00005 |
 | `max-threads` | Number of parallel processing threads, 1 or more | CPU core count |
+| `break-characters` | Break characters, each character of the value: no unknown-word candidate crosses a boundary between one of them and another character. Train with the value the dictionary will be used with (`lindera tokenize --break-characters`). `--disable-break-characters` uses none | `・` |
 
 A `lambda` of 0 disables regularization for every type. For Elastic Net, a ratio of 0 uses only L2, and a ratio of 1 uses only L1.
 

@@ -4,7 +4,7 @@
 
 In browser environments, you must initialize the WASM module before using any Lindera functions. The default export `__wbg_init` handles this initialization.
 
-The recommended approach is to load dictionaries from OPFS rather than embedding them in the WASM binary:
+The recommended approach is to load dictionaries from OPFS rather than embedding them in the WASM binary. The examples of this page download the archive of IPADIC from `/dictionaries/` of the site that serves the page: see [Putting a Dictionary on the Site](./installation.md#putting-a-dictionary-on-the-site).
 
 > [!NOTE]
 > `loadDictionaryFromBytes(files)` needs a release after 7.5.0. With 7.5.0, [give each file as an argument](./dictionary_management.md#an-argument-for-each-file).
@@ -19,10 +19,7 @@ async function main() {
 
     // Download dictionary if not cached
     if (!await hasDictionary("ipadic")) {
-        await downloadDictionary(
-            "https://github.com/lindera/lindera/releases/download/v<version>/lindera-ipadic-<version>.zip",
-            "ipadic",
-        );
+        await downloadDictionary("/dictionaries/lindera-ipadic-<version>.zip", "ipadic");
     }
 
     // Load dictionary from OPFS
@@ -72,7 +69,7 @@ main();
 
 ## HTML Example
 
-A minimal HTML page using lindera-wasm with OPFS dictionary loading:
+A minimal HTML page using lindera-wasm with OPFS dictionary loading. It imports from `pkg/`, the output of a [build of one's own](./installation.md#building-with-wasm-pack), with the OPFS helpers copied into it:
 
 ```html
 <!DOCTYPE html>
@@ -99,10 +96,7 @@ A minimal HTML page using lindera-wasm with OPFS dictionary loading:
             // Download dictionary if not cached
             if (!await hasDictionary("ipadic")) {
                 document.getElementById('output').textContent = 'Downloading dictionary...';
-                await downloadDictionary(
-                    "https://github.com/lindera/lindera/releases/download/v<version>/lindera-ipadic-<version>.zip",
-                    "ipadic",
-                );
+                await downloadDictionary("/dictionaries/lindera-ipadic-<version>.zip", "ipadic");
             }
 
             // Load dictionary from OPFS
@@ -133,30 +127,15 @@ A minimal HTML page using lindera-wasm with OPFS dictionary loading:
 </html>
 ```
 
-## Webpack Configuration
+## Webpack
 
-The `lindera-wasm` package is built with wasm-pack's `web` target, and modern
-bundlers can consume it directly. When using Webpack 5, enable the
-`asyncWebAssembly` experiment:
+The `lindera-wasm` package is built with wasm-pack's `web` target, which
+Webpack 5 takes without any configuration: it puts the `.wasm` file beside the
+bundle as an asset. Do not add a rule of the type `webassembly/async` for
+`.wasm` files. Webpack then reads the file as a module of the `bundler` target,
+and the build stops with `Can't resolve './lindera_wasm_bg.js'`.
 
-```javascript
-// webpack.config.js
-module.exports = {
-    experiments: {
-        asyncWebAssembly: true,
-    },
-    module: {
-        rules: [
-            {
-                test: /\.wasm$/,
-                type: "webassembly/async",
-            },
-        ],
-    },
-};
-```
-
-Then import the package and call the default-exported async init function
+Import the package, and call the default-exported async init function
 once before using any API (the web-target build requires it, bundled or not):
 
 ```javascript
@@ -188,6 +167,9 @@ import { loadDictionaryFiles } from './pkg/opfs.js';
 await __wbg_init();
 // Load dictionary from OPFS and use TokenizerBuilder as shown above
 ```
+
+Rollup leaves the URL of the `.wasm` file as it is, and does not copy the file:
+put `lindera_wasm_bg.wasm` beside the bundle yourself.
 
 When installing from npm, exclude the package from Vite's dependency
 pre-bundling:

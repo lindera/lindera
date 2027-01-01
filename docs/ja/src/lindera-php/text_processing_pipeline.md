@@ -88,8 +88,8 @@ $tokenizer = $builder->build();
 $builder = new Lindera\TokenizerBuilder();
 $builder->setDictionary('embedded://ipadic');
 $builder->appendCharacterFilter('japanese_iteration_mark', [
-    'normalize_kanji' => 'true',
-    'normalize_kana' => 'true',
+    'normalize_kanji' => true,
+    'normalize_kana' => true,
 ]);
 $tokenizer = $builder->build();
 ```
@@ -126,7 +126,7 @@ $tokenizer = $builder->build();
 
 ### japanese_katakana_stem
 
-カタカナ語の語尾の長音記号を除去してステミングを行います。
+カタカナ語の語尾の長音記号を取り除いて、表記の揺れを揃えます。対象は、`min` 文字より長い語だけです。
 
 ```php
 <?php
@@ -186,7 +186,7 @@ $builder->setDictionary('embedded://ipadic');
 $builder->appendCharacterFilter('unicode_normalize', ['kind' => 'nfkc']);
 $builder->appendCharacterFilter(
     'japanese_iteration_mark',
-    ['normalize_kanji' => 'true', 'normalize_kana' => 'true']
+    ['normalize_kanji' => true, 'normalize_kana' => true]
 );
 $builder->appendCharacterFilter('mapping', ['mapping' => ['リンデラ' => 'lindera']]);
 
@@ -195,7 +195,8 @@ $builder->appendTokenFilter('japanese_katakana_stem', ['min' => 3]);
 $builder->appendTokenFilter('japanese_stop_tags', [
     'tags' => [
         '接続詞',
-        '助詞,格助詞,一般',
+        '助詞',
+        '助詞,格助詞',
         '助詞,格助詞,一般',
         '助詞,係助詞',
         '助詞,副助詞',

@@ -18,7 +18,7 @@ builder = Lindera::TokenizerBuilder.new
 
 #### `Lindera::TokenizerBuilder.from_file(file_path)`
 
-JSON ファイルから設定を読み込み、新しいビルダーを返します。これはクラスメソッドであり、既存のインスタンスに対してチェーンするものではありません。
+YAML か JSON の[設定ファイル](../lindera-analysis/configuration.md)から、新しいビルダーを作成します。これはクラスメソッドであり、既存のインスタンスに対してチェーンするものではありません。
 
 ```ruby
 builder = Lindera::TokenizerBuilder.from_file('config.json')
@@ -151,7 +151,7 @@ builder.set_space_penalty({
 ```
 
 > [!NOTE]
-> v6.1.0 から、ko-dic では mecab-ko と同じく左側空白ペナルティがデフォルトで適用されます。たとえば `검색 이 잘 된다` の `이` は感動詞 `IC` と解析されます（ペナルティがなければ主格助詞 `JKS`）。オフにするには `builder.set_space_penalty(false)` を呼び出してください。`Lindera::Tokenizer.new(dictionary, ...)` で直接作成したトークナイザーは常にデフォルトを使うため、オフにするには `TokenizerBuilder` を使ってください。ルールを同梱しているのは Lindera 6.1.0 以降でビルドした ko-dic だけです。v6.0.0 リリースの ko-dic ではペナルティはオフのままで、辞書を再ビルドするまで `true` はエラーになります。詳しくは [Segmenter](../lindera/segmenter.md#左側空白ペナルティ韓国語) を参照してください。
+> v6.1.0 から、ko-dic では mecab-ko と同じく左側空白ペナルティがデフォルトで適用されます。たとえば `검색 이 잘 된다` の `이` は感動詞 `IC` と解析されます（ペナルティがなければ主格助詞 `JKS`）。オフにするには `builder.set_space_penalty(false)` を呼び出してください。`Lindera::Tokenizer.new(dictionary, ...)` で直接作成するトークナイザーでは、`space_penalty: false` を渡します。ルールを同梱しているのは Lindera 6.1.0 以降でビルドした ko-dic だけです。v6.0.0 リリースの ko-dic ではペナルティはオフのままで、辞書を再ビルドするまで `true` はエラーになります。詳しくは [Segmenter](../lindera/segmenter.md#左側空白ペナルティ韓国語) を参照してください。
 
 #### `append_character_filter(kind, args = nil)`
 
@@ -457,7 +457,7 @@ token = Lindera::Token.new('東京', 0, 6, 0, details: %w[名詞 固有名詞 �
 | `byte_start` | `Integer` | 元テキストでの開始バイト位置 |
 | `byte_end` | `Integer` | 元テキストでの終了バイト位置 |
 | `position` | `Integer` | トークンの位置インデックス |
-| `position_length` | `Integer` | トークンが占める位置の数。ふつうは 1 で、トークンフィルターが複数のトークンから作ったトークンでは 2 以上になる |
+| `position_length` | `Integer` | トークンが占める位置の数。ふつうは 1 で、トークンフィルターが複数のトークンから作ったトークンと、部分と一緒に残したトークンでは 2 以上になる |
 | `word_id` | `Integer` | 辞書の単語 ID |
 | `details` | `Array<String>` | 形態素の詳細情報（品詞、読みなど） |
 | `dependency` | `Lindera::TokenDependency` または `nil` | トークンの文節とその係り先。トークンフィルター `japanese_dependency` を使ったときだけ入り、それ以外は `nil` |
@@ -629,7 +629,7 @@ p stop_tags.apply(tokens, dictionary).map(&:surface)
 
 ## Schema
 
-`Lindera::Schema` はフィールド名の順序付きリストを保持し、フィールド名とインデックスの間の相互変換を提供します。`Metadata#dictionary_schema` と `Metadata#user_dictionary_schema` で使用されます（[辞書管理](./dictionary_management.md) を参照）。
+`Lindera::Schema` はフィールド名の順序付きリストを保持し、フィールド名とインデックスの間の相互変換を提供します。辞書のスキーマのフィールド名は、`Metadata#to_h` が返す Hash の `dictionary_schema_fields` と `user_dictionary_schema_fields` に入っています（[辞書管理](./dictionary_management.md) を参照）。
 
 ### Schema の作成
 
@@ -718,7 +718,7 @@ field.description    # nil（デフォルトスキーマでは説明は設定さ
 
 `Lindera::FieldType` はフィールドの種別を列挙します。`FieldDefinition` と同様、インスタンスは `Schema`（`FieldDefinition#field_type` 経由）からのみ取得でき、公開コンストラクタはありません。
 
-`to_s`（および `inspect`）は次のいずれかを返します：
+`to_s` は次のいずれかを返します。`inspect` は `#<Lindera::FieldType: surface>` の形で返します：
 
 - `"surface"` -- 表層形（単語のテキスト）
 - `"left_context_id"` -- 左文脈 ID

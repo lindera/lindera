@@ -142,8 +142,8 @@ assert_eq!(model.dictionary(), "ipadic");
 
 | ビルド | 埋め込むモデル |
 | --- | --- |
-| crates.io のクレート | そのリリースのアーカイブ。クレートが `prebuilt.json` に SHA-256 で固定している。ビルドは、ダウンロードして照合する。辞書のクレートが[辞書](../development/dictionary_release.md)にするのと同じ |
-| リポジトリ（`main`、pull request、git の依存） | [`LINDERA_BUILD_DEPENDENCY_MODEL_IPADIC_FILE`](../getting_started/environment_variables.md#lindera_build_dependency_model_ipadic_file) が指すファイル。リポジトリには `prebuilt.json` が無く、この変数の無いビルドは、その旨のエラーで止まる |
+| crates.io のクレート | そのリリースのアーカイブ。クレートが `prebuilt-ipadic.json` に SHA-256 で固定している。ビルドは、ダウンロードして照合する。辞書のクレートが[辞書](../development/dictionary_release.md)にするのと同じ |
+| リポジトリ（`main`、pull request、git の依存） | [`LINDERA_BUILD_DEPENDENCY_MODEL_IPADIC_FILE`](../getting_started/environment_variables.md#lindera_build_dependency_model_ipadic_file) が指すファイル。リポジトリには `prebuilt-ipadic.json` が無く、この変数の無いビルドは、その旨のエラーで止まる |
 | docs.rs | 空のファイル。`embedded::model` はエラーを返す |
 
 この変数を設定すると、公開済みのクレートも、固定しているアーカイブの代わりに、そのファイルを埋め込みます。
@@ -162,7 +162,7 @@ cargo build --release -p lindera-cli --features embed-ipadic,embed-dependency-ip
 scripts/dependency/build_model.sh
 ```
 
-スクリプトは、UD Japanese-GSD を固定の commit で取り、`lindera` コマンドを、名指しした toolchain と `Cargo.lock` の依存でビルドします。続けて、train のファイルを変換し、区切りと解析器を学習して、`scripts/dependency/data/model` に、アーカイブのディレクトリとアーカイブを書きます。ビルドの後は 15 秒ほどで終わります。最後に、Lindera の commit を表示し、続けて、ほかに使ったものと作ったものを表示します。v7.5.0 のリリースでは、次のとおりでした。
+スクリプトは、UD Japanese-GSD を固定の commit で取り、`lindera` コマンドを、有効な toolchain（`--toolchain` で指定もできます）と `Cargo.lock` の依存でビルドします。続けて、train のファイルを変換し、区切りと解析器を学習して、`scripts/dependency/data/model` に、アーカイブのディレクトリとアーカイブを書きます。ビルドの後は 15 秒ほどで終わります。最後に、Lindera の commit を表示し、続けて、ほかに使ったものと作ったものを表示します。v7.5.0 のリリースでは、次のとおりでした。
 
 ```text
 corpus: UD Japanese-GSD c662dc96ed5ee5ac0fc8b5e44261557e431f50e6
@@ -176,7 +176,7 @@ archive: 1ba66e7246797b597e6c44863058395d5033e1a18889cc52c847c998919af415  linde
 
 `--check <sha256>` を付けると、作ったファイルの SHA-256 が違うときに、スクリプトが失敗します。未コミットの変更がある作業ツリーでは、スクリプトは動きません。表示する commit が、ファイルの元になったソースと一致するようにするためです。
 
-ソース、コーパス、toolchain、プラットフォームが同じなら、同じバイト列になります。学習は、時刻にも、スレッドの数にも、ハッシュ表の順序にも依存しません。別のプラットフォームで同じバイト列になるかは、分かっていません。区切りの学習は、プラットフォームの数学ライブラリの `exp` と `ln_1p` を呼び、その最後の 1 ビットはライブラリによって違うことがあります。ファイルの表示（`NOTICE.txt`）に、作ったプラットフォームを書いてあります。リリースのモデルは、リリースのランナーが作るので、ほかの端末で作ったものとバイト列が違うことがあります。そのアーカイブの SHA-256 は、公開したクレートの `prebuilt.json` にあります。リリースは、作ったモデルを dev・test・PUD で測り、数がこのドキュメントの値と違えば止まります（[辞書のリリース](../development/dictionary_release.md#lindera-dependency-のモデル)）。
+ソース、コーパス、toolchain、プラットフォームが同じなら、同じバイト列になります。学習は、時刻にも、スレッドの数にも、ハッシュ表の順序にも依存しません。別のプラットフォームで同じバイト列になるかは、分かっていません。区切りの学習は、プラットフォームの数学ライブラリの `exp` と `ln_1p` を呼び、その最後の 1 ビットはライブラリによって違うことがあります。ファイルの表示（`NOTICE.txt`）に、作ったプラットフォームを書いてあります。リリースのモデルは、リリースのランナーが作るので、ほかの端末で作ったものとバイト列が違うことがあります。そのアーカイブの SHA-256 は、公開したクレートの `prebuilt-ipadic.json` にあります。リリースは、作ったモデルを dev・test・PUD で測り、数がこのドキュメントの値と違えば止まります（[辞書のリリース](../development/dictionary_release.md#lindera-dependency-のモデル)）。
 
 ### モデルのライセンス
 
@@ -272,7 +272,7 @@ UniDic の区切りは、4 つの列を 36 行のテンプレートで読みま�
 | 量子化 | 1 バイト | 重みの書き方。0 は `f32`、1 は `i16`、2 は `i8` |
 | 対 | 1 バイト | 0 は対ごとの重み、1 は対をハッシュで割り当てる表 |
 | バイアス | `f64` | |
-| 尺度 | `f64` | 書いてある重みに掛ける数。0 より大きく、`f32` では 1 |
+| 尺度 | `f64` | 書いてある重みに掛ける数。0 より大きい。`f32` では 1 で、[CaboCha のモデル](./cabocha_models.md)を変換したモデルでは重みの単位 |
 | 素性の文字列 | 表 | それぞれに重み。対をハッシュで割り当てる場合は、その後に `u32` のキー |
 | 対の重み | | 下を参照 |
 

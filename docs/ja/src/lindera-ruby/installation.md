@@ -24,7 +24,7 @@ gem "lindera"
 > [!NOTE]
 > lindera v6.1.0 以降を使用してください。v6.1.0 より前に公開された `lindera` gem は、インストール時のコンパイルに失敗します。それらのバージョンは、以下の手順でソースからビルドしてください。
 
-gem は [crates.io](https://crates.io/crates/lindera) 上の同じバージョンの `lindera` と `lindera-binding` に対してコンパイルされます（この 2 つはバージョンを完全に固定しています）。gem には `Cargo.lock` が含まれないため、それ以外の依存（ほかの `lindera-*` クレートを含む）は、インストール時に互換性のある最新のリリースに解決されます。デフォルトの feature（`train`）のみを有効にし、辞書は埋め込みません。辞書は[辞書の入手](#辞書の入手)を参照してください。その他の [Feature フラグ](#feature-フラグ)を有効にするには、インストール時に `LINDERA_FEATURES` を指定します：
+gem は [crates.io](https://crates.io/crates/lindera) 上の同じバージョンの `lindera` と `lindera-binding` に対してコンパイルされます（この 2 つはバージョンを完全に固定しています）。gem には `Cargo.lock` が含まれないため、それ以外の依存（ほかの `lindera-*` クレートを含む）は、インストール時に互換性のある最新のリリースに解決されます。デフォルトの feature（`train` と `dependency`）のみを有効にし、辞書は埋め込みません。辞書は[辞書の入手](#辞書の入手)を参照してください。その他の [Feature フラグ](#feature-フラグ)を有効にするには、インストール時に `LINDERA_FEATURES` を指定します：
 
 ```bash
 LINDERA_FEATURES="embed-ipadic" gem install lindera
@@ -96,7 +96,8 @@ Feature は環境変数 `LINDERA_FEATURES` にカンマ区切りリストで指�
 
 | Feature | 説明 | デフォルト |
 | --- | --- | --- |
-| `train` | CRF 学習機能 | 有効 |
+| `train` | 辞書（CRF）と係り受けのモデルの学習機能 | 有効 |
+| `dependency` | トークンフィルター `japanese_dependency`（文節の係り受け解析） | 有効 |
 | `embed-ipadic` | 日本語辞書（IPADIC）をバイナリに埋め込み | 無効 |
 | `embed-unidic` | 日本語辞書（UniDic）をバイナリに埋め込み | 無効 |
 | `embed-unidic-cwj` | 日本語辞書（UniDic CWJ、1.2 GB）をバイナリに埋め込み | 無効 |
@@ -107,7 +108,8 @@ Feature は環境変数 `LINDERA_FEATURES` にカンマ区切りリストで指�
 | `embed-ko-dic` | 韓国語辞書（ko-dic）をバイナリに埋め込み | 無効 |
 | `embed-cc-cedict` | 中国語辞書（CC-CEDICT）をバイナリに埋め込み | 無効 |
 | `embed-jieba` | 中国語辞書（Jieba）をバイナリに埋め込み | 無効 |
-| `embed-cjk` | 全 CJK 辞書をバイナリに埋め込み（IPADIC、ko-dic、Jieba） | 無効 |
+| `embed-cjk` | IPADIC、ko-dic、Jieba をバイナリに埋め込み | 無効 |
+| `embed-dependency-ipadic`、`embed-dependency-unidic`、`embed-dependency-unidic-cwj`、`embed-dependency-unidic-csj` | その辞書用の `japanese_dependency` のモデルをバイナリに埋め込み | 無効 |
 
 複数の feature を組み合わせることができます：
 

@@ -66,7 +66,7 @@ TokenizerBuilder builder = TokenizerBuilder.fromConfig(Map.of(
 | `setMode(Mode mode)` | モード |
 | `setKeepWhitespace(boolean)` | 空白をトークンとして残すか |
 | `setSkipWhitespace(boolean)`、`resetSkipWhitespace()` | 語の間の空白を飛ばすか、または辞書の既定 |
-| `setBreakCharacters(String)`、`resetBreakCharacters()` | 語を区切る文字、または辞書の既定 |
+| `setBreakCharacters(String)`、`resetBreakCharacters()` | 区切り文字。既定はどの辞書でも `・`。未知語は、区切り文字とほかの文字の境目をまたがない。decompose モードでは、辞書の語もまたがない。空のテキストを渡すと、この規則は無効になる |
 | `setSpacePenalty(boolean enabled)`、`setSpacePenalty(@Nullable Map<String, ?> penalty)` | 空白のペナルティ（韓国語）。`false` はなし、`true` は辞書が持つ規則、`Map` はプログラムの規則で、下の JSON と同じ形。null は辞書の既定 |
 | `setSpacePenaltyJson(String json)` | 同じものを JSON で。`true`、`false`、`{"rules":[{"pos":["JKS"],"cost":6000}]}` のようなオブジェクト。`null` と空のテキストは辞書の既定 |
 | `appendCharacterFilter(String kind)`、`appendTokenFilter(String kind)` | 引数のないフィルターを、名前で足す（[テキスト処理パイプライン](./text_processing_pipeline.md)） |

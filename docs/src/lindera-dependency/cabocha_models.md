@@ -113,11 +113,11 @@ seconds: 4.0
 The models of CaboCha are limited to research and personal use, and so is this file: do not distribute it.
 ```
 
-The file is a model for `jumandic`. `lindera-dependency` embeds no dictionary but IPADIC, so `--dict` takes the directory of the JUMAN dictionary, which `lindera dictionary download jumandic` installs, from 7.1.0 on, and [`lindera dictionary build`](../lindera-jumandic/build.md) makes from the source:
+The file is a model for `jumandic`. `--dict` takes the directory of the JUMAN dictionary (or `embedded://jumandic`, in a build of the command with `embed-jumandic`), which `lindera dictionary download jumandic` installs, from 7.1.0 on, and [`lindera dictionary build`](../lindera-jumandic/build.md) makes from the source:
 
 ```sh
 echo "太郎は花子が読んでいる本を次郎に渡した。" \
-    | lindera dependency parse --dict jumandic --model cabocha-juman.model
+    | lindera dependency parse --dict "$(lindera dictionary download jumandic)" --model cabocha-juman.model
 ```
 
 ```text
@@ -171,7 +171,7 @@ The file is a model for `unidic`, the dictionary built from unidic-mecab 2.1.2. 
 
 ```sh
 echo "太郎は花子が読んでいる本を次郎に渡した。" \
-    | lindera dependency parse --dict unidic --model cabocha-unidic.model
+    | lindera dependency parse --dict "$(lindera dictionary download unidic)" --model cabocha-unidic.model
 ```
 
 ```text

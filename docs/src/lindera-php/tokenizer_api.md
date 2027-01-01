@@ -391,7 +391,7 @@ $token = new Lindera\Token('東京', 0, 6, 0, details: ['名詞', '固有名詞'
 | `$byte_start` | `int` | Start byte position in the original text |
 | `$byte_end` | `int` | End byte position in the original text |
 | `$position` | `int` | Token position index |
-| `$position_length` | `int` | Number of positions the token spans: 1, or more for a token that a token filter made of several |
+| `$position_length` | `int` | Number of positions the token spans: 1, or more for a token that a token filter made of several or kept beside its parts |
 | `$word_id` | `int` | Dictionary word ID |
 | `$is_unknown` | `bool` | `true` if the word is not in the dictionary |
 | `$details` | `array<string>` | Morphological details (part of speech, reading, etc.) |
@@ -443,9 +443,7 @@ echo json_encode(array_map(fn($t) => $t->toArray(), $tokens));
 > [!NOTE]
 > `Lindera\Token` does not implement `JsonSerializable`, so passing a token
 > object straight to `json_encode` does not produce these fields -- call
-> `toArray()` first. The extension is built with ext-php-rs, whose
-> `#[php_class]` cannot declare implemented interfaces yet (upstream
-> [ext-php-rs#326](https://github.com/davidcole1340/ext-php-rs/issues/326)).
+> `toArray()` first.
 
 The structure of `details` depends on the dictionary:
 

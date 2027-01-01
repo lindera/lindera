@@ -14,7 +14,7 @@ This repository uses [mecab-ipadic](https://github.com/lindera-morphology/mecab-
 
 #### IPADIC dictionary format
 
-Refer to the [manual](https://ja.osdn.net/projects/ipadic/docs/ipadic-2.7.0-manual-en.pdf/en/1/ipadic-2.7.0-manual-en.pdf.pdf) for details on the IPADIC dictionary format and part-of-speech tags.
+Refer to the [manual](https://sources.debian.org/data/main/i/ipadic/2.7.0%2Bmain-3/doc/ipadic-ja.pdf) (in Japanese) for details on the IPADIC dictionary format and part-of-speech tags.
 
 | Index | Name (Japanese) | Name (English) | Notes |
 | --- | --- | --- | --- |
@@ -67,7 +67,7 @@ This repository uses [mecab-ipadic-neologd](https://github.com/lindera-morpholog
 
 #### IPADIC NEologd dictionary format
 
-Refer to the [manual](https://ja.osdn.net/projects/ipadic/docs/ipadic-2.7.0-manual-en.pdf/en/1/ipadic-2.7.0-manual-en.pdf.pdf) for details on the IPADIC dictionary format and part-of-speech tags.
+Refer to the [manual](https://sources.debian.org/data/main/i/ipadic/2.7.0%2Bmain-3/doc/ipadic-ja.pdf) (in Japanese) for details on the IPADIC dictionary format and part-of-speech tags.
 
 | Index | Name (Japanese) | Name (English) | Notes |
 | --- | --- | --- | --- |
@@ -116,7 +116,7 @@ Refer to the [manual](https://ja.osdn.net/projects/ipadic/docs/ipadic-2.7.0-manu
 
 ### UniDic
 
-This repository uses [unidic-mecab](https://github.com/lindera-morphology/unidic-mecab).
+This repository uses [unidic-mecab 2.1.2](https://clrd.ninjal.ac.jp/unidic_archive/cwj/2.1.2/) of NINJAL.
 
 #### UniDic dictionary format
 
@@ -185,7 +185,7 @@ Refer to the [manual](ftp://ftp.jaist.ac.jp/pub/sourceforge.jp/unidic/57618/unid
 
 ### ko-dic
 
-This repository uses [mecab-ko-dic](https://github.com/lindera-morphology/mecab-ko-dic).
+This repository uses [mecab-ko-dic](https://bitbucket.org/eunjeon/mecab-ko-dic).
 
 #### ko-dic dictionary format
 

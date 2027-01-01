@@ -90,10 +90,11 @@ fn main() -> LinderaResult<()> {
 
         // Print the text and tokens.
         println!("text: {text}");
-        for token in tokens {
+        for mut token in tokens {
+            let details = token.details().join(",");
             println!(
-                "token: {:?}, start: {:?}, end: {:?}, details: {:?}",
-                token.surface, token.byte_start, token.byte_end, token.details
+                "token: {:?}, start: {:?}, end: {:?}, details: {}",
+                token.surface, token.byte_start, token.byte_end, details
             );
         }
     }

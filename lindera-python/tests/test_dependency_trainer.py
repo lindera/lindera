@@ -103,7 +103,7 @@ def test_a_setting_out_of_its_range_is_a_value_error(tmp_path, train, message):
     output = tmp_path / "model.bin"
     with pytest.raises(ValueError) as excinfo:
         train(str(output))
-    assert type(excinfo.value) is ValueError
+    assert type(excinfo.value) is lindera.LinderaValueError
     assert str(excinfo.value) == message
     assert not output.exists()
 
@@ -112,7 +112,7 @@ def test_a_missing_input_is_a_value_error(tmp_path):
     missing = tmp_path / "missing.lattice"
     with pytest.raises(ValueError) as excinfo:
         lindera.train_chunker(input=str(missing), output=str(tmp_path / "model.bin"))
-    assert type(excinfo.value) is ValueError
+    assert type(excinfo.value) is lindera.LinderaValueError
     assert str(excinfo.value).startswith(f"cannot open {missing}: ")
 
 

@@ -452,7 +452,7 @@ LinderaStr lindera_metadata_space_penalty_json(const LinderaMetadata *metadata);
 
 `lindera_metadata_space_penalty_json` は、メタデータが同梱する左側空白ペナルティのルールを、JSON のテキスト（`{"rules":[{"pos":["JKS"],"cost":6000}]}`）で返します。[`lindera_tokenizer_builder_set_space_penalty`](./tokenizer_api.md#設定) に渡せる形です。メタデータを解放するまで有効です。ko-dic 以外のメタデータのように、ルールの無いメタデータには、文字列を返しません（`ptr` が `NULL`）。
 
-ファイルから読み込んだメタデータは、ここに関数の無い設定も保持します。左側空白ペナルティのルール、`connection_id_mapping`、ソースファイルの形式です。そのメタデータでビルドした辞書は、`lindera dictionary build` がビルドするのと同じ辞書になります。
+ファイルから読み込んだメタデータは、ここでは設定できない設定も保持します。左側空白ペナルティのルール、`skip_whitespace`、`connection_id_mapping`、`skip_invalid_encoding`、ソースファイルの形式です。そのメタデータでビルドした辞書は、`lindera dictionary build` がビルドするのと同じ辞書になります。
 
 ## LinderaSchema
 

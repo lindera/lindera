@@ -11,7 +11,7 @@
 lindera = { version = "7.1", features = ["dependency"] }
 ```
 
-`lindera` コマンドとバインディング（Python、Node.js、Ruby、PHP、WebAssembly）は、7.1.0 から、既定のビルドにこの feature を持ちます。インストールしたパッケージに、フィルターが入っています。[トークンフィルター](./token_filter.md)と、それぞれのインストールのページを見てください: [コマンド](../lindera-cli/installation.md)、[Python](../lindera-python/installation.md)、[Node.js](../lindera-nodejs/installation.md)、[Ruby](../lindera-ruby/installation.md)、[PHP](../lindera-php/installation.md)、[WebAssembly](../lindera-wasm/installation.md)。
+`lindera` コマンドとバインディングは、既定のビルドにこの feature を持つので、インストールしたパッケージにフィルターが入っています。コマンド、Python、Node.js、Ruby、PHP、WebAssembly は 7.1.0 から、C の API、Go、.NET、Java は 7.4.0 から、Android のライブラリは 7.5.0 からです。[トークンフィルター](./token_filter.md)と、それぞれのインストールのページを見てください: [コマンド](../lindera-cli/installation.md)、[Python](../lindera-python/installation.md)、[Node.js](../lindera-nodejs/installation.md)、[Ruby](../lindera-ruby/installation.md)、[PHP](../lindera-php/installation.md)、[WebAssembly](../lindera-wasm/installation.md)、[C](../lindera-c/installation.md)、[Go](../lindera-go/installation.md)、[.NET](../lindera-dotnet/installation.md)、[Java](../lindera-java/installation.md)、[Android](../lindera-android/installation.md)。
 
 既定の feature を外してビルドしたコマンドも、フィルターの名前は知っていて、何が足りないかを伝えます。
 

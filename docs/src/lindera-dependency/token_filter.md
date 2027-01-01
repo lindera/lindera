@@ -6,7 +6,7 @@ The filter adds, removes and rewrites no token. The MeCab and wakati outputs are
 
 ## A build with the filter
 
-The filter is in `lindera-analysis`, behind the `dependency` feature, which `lindera`, `lindera-cli` and the bindings forward. The `lindera` command and the five bindings have the feature in their default builds, from 7.1.0 on, so the packages you install have the filter. The libraries `lindera` and `lindera-analysis` do not have it by default:
+The filter is in `lindera-analysis`, behind the `dependency` feature, which `lindera`, `lindera-cli` and the bindings forward. The `lindera` command and the bindings have the feature in their default builds, so the packages you install have the filter (see [Installation](./installation.md) for the release each has it from). The libraries `lindera` and `lindera-analysis` do not have it by default:
 
 ```toml
 [dependencies]
@@ -23,7 +23,7 @@ The filter needs a model, which is not in a package: see [The model](#the-model)
 
 ## From the bindings
 
-Python, Node.js, Ruby and PHP append the filter as the others, by its `kind` and the path of the model, and a token has a `dependency`: an object with the five fields below, or nothing (`None`, `nil`, `null`, no property) without the filter. In WebAssembly a path cannot be read: `model` is the bytes of the model, as is the argument of `appendDependencyFilter`. The distributed packages have the filter, from 7.1.0 on. The API page of each binding has an example: [Python](../lindera-python/tokenizer_api.md#tokendependency), [Node.js](../lindera-nodejs/tokenizer_api.md#tokendependency), [Ruby](../lindera-ruby/tokenizer_api.md#tokendependency), [PHP](../lindera-php/tokenizer_api.md#tokendependency), [WebAssembly](../lindera-wasm/tokenizer_api.md#tokendependency).
+Every binding but WebAssembly appends the filter as the others, by its `kind` and the path of the model, and a token has a `dependency`: an object with the five fields below, or nothing (`None`, `nil`, `null`, no property, an empty `Optional`) without the filter. In WebAssembly a path cannot be read: `model` is the bytes of the model, as is the argument of `appendDependencyFilter`. The API page of each binding has an example: [Python](../lindera-python/tokenizer_api.md#tokendependency), [Node.js](../lindera-nodejs/tokenizer_api.md#tokendependency), [Ruby](../lindera-ruby/tokenizer_api.md#tokendependency), [PHP](../lindera-php/tokenizer_api.md#tokendependency), [WebAssembly](../lindera-wasm/tokenizer_api.md#tokendependency), [C](../lindera-c/tokenizer_api.md#linderatokendependency), [Go](../lindera-go/tokenizer_api.md#dependency), [.NET](../lindera-dotnet/tokenizer_api.md#dependency), [Java](../lindera-java/tokenizer_api.md#dependency).
 
 ## The model
 
@@ -94,10 +94,15 @@ token_filters:
   - kind: "japanese_stop_tags"
     args:
       tags:
-        - "助詞"
+        - "助詞,係助詞"
+        - "助詞,格助詞,一般"
+        - "助詞,連体化"
         - "助動詞"
-        - "記号"
+        - "記号,句点"
+        - "記号,読点"
 ```
+
+A tag is compared with all four levels of the part of speech, so `助詞` alone matches no particle of IPADIC: see [`japanese_keep_tags`](../lindera-analysis/filters.md#japanese_keep_tags).
 
 A path that is not absolute is read from the directory the program runs in, not from the directory of the configuration file.
 
@@ -204,7 +209,7 @@ An opening bracket that nothing in the text closes is no bracket: the sentences 
 
 ## Where the filter goes
 
-Put the filter first among the token filters. The model reads the tokens as the dictionary gave them, and the filters after it see the tokens it wrote on: in the configuration above, `japanese_stop_tags` removes the particles, and the tokens that are left keep their `dependency`.
+Put the filter first among the token filters. The model reads the tokens as the dictionary gave them, and the filters after it see the tokens it wrote on: in the configuration above, `japanese_stop_tags` removes the particles its tags name, the auxiliary verbs and the punctuation, and the tokens that are left keep their `dependency`.
 
 Tokens that an earlier filter removed or joined are refused:
 

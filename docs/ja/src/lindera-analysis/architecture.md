@@ -17,6 +17,8 @@ lindera-analysis/src/
 │   ├── compound.rs                  # 複合語フィルタが共有する結合ヘルパー（非公開）
 │   ├── japanese_base_form.rs
 │   ├── japanese_compound_word.rs
+│   ├── japanese_dependency.rs       # `dependency` feature が必要
+│   ├── japanese_dependency_pair.rs
 │   ├── japanese_kana.rs
 │   ├── japanese_katakana_stem.rs
 │   ├── japanese_keep_tags.rs
@@ -38,7 +40,9 @@ lindera-analysis/src/
 │   ├── stop_words.rs
 │   ├── tags.rs                      # keep/stop系タグフィルタが共有するヘルパー（非公開）
 │   └── uppercase.rs
-└── tokenizer.rs                      # Tokenizer、TokenizerBuilder
+├── tokenizer.rs                     # Tokenizer、TokenizerBuilder
+├── worker.rs                        # AnalysisWorker（繰り返し使えるトークナイズのセッション）
+└── worker_pool.rs                   # AnalysisWorkerPool（テキストの一覧を複数のスレッドでトークナイズ）
 ```
 
 ## 主要コンポーネント
@@ -112,13 +116,16 @@ let surfaces: Vec<Vec<String>> = pool.tokenize_batch(&lines, threads, |tokens| {
 
 | Feature | 説明 | デフォルト |
 | --- | --- | --- |
-| `embed-ipadic` | IPADIC辞書をバイナリに埋め込む（`lindera/embed-ipadic`へ委譲） | No |
-| `embed-ipadic-neologd` | IPADIC-NEologd辞書をバイナリに埋め込む（`lindera/embed-ipadic-neologd`へ委譲） | No |
-| `embed-unidic` | UniDic辞書をバイナリに埋め込む（`lindera/embed-unidic`へ委譲） | No |
-| `embed-unidic-cwj` | UniDic CWJ辞書をバイナリに埋め込む（`lindera/embed-unidic-cwj`へ委譲） | No |
-| `embed-unidic-csj` | UniDic CSJ辞書をバイナリに埋め込む（`lindera/embed-unidic-csj`へ委譲） | No |
-| `embed-sudachidict` | SudachiDict辞書をバイナリに埋め込む（`lindera/embed-sudachidict`へ委譲） | No |
-| `embed-jumandic` | JUMAN辞書をバイナリに埋め込む（`lindera/embed-jumandic`へ委譲） | No |
-| `embed-ko-dic` | ko-dic辞書をバイナリに埋め込む（`lindera/embed-ko-dic`へ委譲） | No |
-| `embed-cc-cedict` | CC-CEDICT辞書をバイナリに埋め込む（`lindera/embed-cc-cedict`へ委譲） | No |
-| `embed-jieba` | Jieba辞書をバイナリに埋め込む（`lindera/embed-jieba`へ委譲） | No |
+| `mmap` | 辞書をメモリマップで読み込む（`lindera-segmenter/mmap`へ委譲） | Yes |
+| `dependency` | トークンフィルタ `japanese_dependency` | No |
+| `embed-ipadic` | IPADIC辞書をバイナリに埋め込む（`lindera-segmenter/embed-ipadic`へ委譲） | No |
+| `embed-ipadic-neologd` | IPADIC-NEologd辞書をバイナリに埋め込む（`lindera-segmenter/embed-ipadic-neologd`へ委譲） | No |
+| `embed-unidic` | UniDic辞書をバイナリに埋め込む（`lindera-segmenter/embed-unidic`へ委譲） | No |
+| `embed-unidic-cwj` | UniDic CWJ辞書をバイナリに埋め込む（`lindera-segmenter/embed-unidic-cwj`へ委譲） | No |
+| `embed-unidic-csj` | UniDic CSJ辞書をバイナリに埋め込む（`lindera-segmenter/embed-unidic-csj`へ委譲） | No |
+| `embed-sudachidict` | SudachiDict辞書をバイナリに埋め込む（`lindera-segmenter/embed-sudachidict`へ委譲） | No |
+| `embed-jumandic` | JUMAN辞書をバイナリに埋め込む（`lindera-segmenter/embed-jumandic`へ委譲） | No |
+| `embed-ko-dic` | ko-dic辞書をバイナリに埋め込む（`lindera-segmenter/embed-ko-dic`へ委譲） | No |
+| `embed-cc-cedict` | CC-CEDICT辞書をバイナリに埋め込む（`lindera-segmenter/embed-cc-cedict`へ委譲） | No |
+| `embed-jieba` | Jieba辞書をバイナリに埋め込む（`lindera-segmenter/embed-jieba`へ委譲） | No |
+| `embed-dependency-ipadic`, `embed-dependency-unidic`, `embed-dependency-unidic-cwj`, `embed-dependency-unidic-csj` | その辞書用の係り受けのモデルをバイナリに埋め込む（`dependency`も有効になる） | No |

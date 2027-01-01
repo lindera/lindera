@@ -329,7 +329,7 @@ if (lindera_tokenizer_tokenize_batch(tokenizer, texts, 2, 0, &result, &batch, &e
 | `byte_start` | `size_t` | Where the token starts in the text, in bytes |
 | `byte_end` | `size_t` | Where the token ends in the text (exclusive), in bytes |
 | `position` | `size_t` | The position of the token among the tokens, from 0 |
-| `position_length` | `size_t` | The number of positions the token spans: 1, or more for a token that a token filter made of several |
+| `position_length` | `size_t` | The number of positions the token spans: 1, or more for a token that a token filter made of several or kept beside its parts |
 | `details` | `const LinderaStr *` | The details: the fields of the word in the dictionary (the part of speech, the reading and so on) |
 | `details_len` | `size_t` | The number of details |
 | `dependency` | `const LinderaTokenDependency *` | The dependency of the token, or `NULL` unless the token filter `japanese_dependency` wrote one |
@@ -538,7 +538,8 @@ The structs of the header have a fixed layout, which is part of the binary inter
 
 | Struct | Bytes |
 | --- | --- |
-| `LinderaStr` | 16 |
+| `LinderaStr`, `LinderaStrs` | 16 |
+| `LinderaFile` | 32 |
 | `LinderaToken` | 80 |
 | `LinderaTokenDependency` | 24 |
 | `LinderaOffsetCorrection` | 24 |

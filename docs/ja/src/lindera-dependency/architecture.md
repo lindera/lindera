@@ -44,10 +44,8 @@ lindera-dependency/src/
 │   └── normalizer.rule   # CaboCha's table for the normalization of a surface
 ├── error.rs              # Error types
 ├── bytes.rs              # Helpers for the bytes of a model
-└── bin/
-    ├── lindera-dependency.rs   # The command: parse, chunk (cli)
-    └── lindera-dependency/
-        └── train.rs            # The subcommands of training and evaluation (train)
+├── embedded.rs           # The models that the features embed-model-* embed
+└── training.rs           # From a file of training data to a model file (train)
 ```
 
 ## 主要コンポーネント
@@ -162,6 +160,8 @@ assert_eq!(output, text.as_bytes());
 | --- | --- | --- | --- |
 | `parse` | `dependency` | テキストか、分かち書き済み・文節つきの入力を解析し、ラティス形式で書く | [コマンドライン](./command_line.md) |
 | `chunk` | `dependency` | モデルファイルで、ファイルの形態素を区切り直す | [文節の区切り](./chunking.md) |
+| `download` | `dependency` | 辞書用のモデルをダウンロードする | [モデルファイル](./model_file.md) |
+| `list` | `dependency` | インストール済みのモデルと、コマンドに埋め込んだモデルを表示する | [モデルファイル](./model_file.md) |
 | `convert` | `train` | 文節のラベルを持つ CoNLL-U のファイルから、学習データを作る | [学習データ](./training_data.md) |
 | `evaluate` | `train` | 出力を正解と比べる | [評価](./evaluation.md) |
 | `split` | `train` | 交差検証の分割を書き出す | [評価](./evaluation.md) |

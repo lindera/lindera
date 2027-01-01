@@ -326,7 +326,7 @@ The two methods that set a schema fail with an error of the kind `KindInvalidArg
 
 `SpacePenaltyJSON` returns the rules as JSON text (`{"rules":[{"pos":["JKS"],"cost":6000}]}`): what [`SetSpacePenaltyJSON`](./tokenizer_api.md#settings) and `WithSpacePenaltyJSON` take. A metadata without rules, as all but that of ko-dic are, gives an empty string.
 
-A metadata that is read from a file keeps the settings of the file that have no method here: the left-space penalty rules, `connection_id_mapping`, and the formats of the source files. A dictionary built with it is built as `lindera dictionary build` builds it.
+A metadata that is read from a file also keeps the settings of the file that cannot be set here: the left-space penalty rules, `skip_whitespace`, `connection_id_mapping`, `skip_invalid_encoding`, and the formats of the source files. A dictionary built with it is built as `lindera dictionary build` builds it.
 
 ## Schema
 

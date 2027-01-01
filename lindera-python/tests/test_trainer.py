@@ -481,7 +481,7 @@ def test_train_raises_value_error_for_a_corpus_it_cannot_load(tmp_path):
             max_iter=5,
             max_threads=1,
         )
-    assert type(excinfo.value) is ValueError
+    assert type(excinfo.value) is lindera.LinderaValueError
     assert str(excinfo.value).startswith("Failed to load corpus: ")
     assert not output.exists()
 
@@ -495,7 +495,7 @@ def test_export_raises_value_error_for_a_file_that_is_not_a_model(tmp_path):
     model.write_text("not a model")
     with pytest.raises(ValueError) as excinfo:
         lindera.export(model=str(model), output=str(tmp_path / "out"))
-    assert type(excinfo.value) is ValueError
+    assert type(excinfo.value) is lindera.LinderaValueError
     assert str(excinfo.value).startswith("Failed to load model: ")
 
 

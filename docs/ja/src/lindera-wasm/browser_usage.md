@@ -4,7 +4,7 @@
 
 ブラウザ環境では、Lindera の関数を使用する前に WASM モジュールを初期化する必要があります。デフォルトエクスポートの `__wbg_init` がこの初期化を処理します。
 
-推奨される方法は、辞書を WASM バイナリに埋め込むのではなく、OPFS から読み込むことです：
+推奨される方法は、辞書を WASM バイナリに埋め込むのではなく、OPFS から読み込むことです。このページの例は、ページを配信するサイトの `/dictionaries/` から、IPADIC のアーカイブをダウンロードします。[辞書を自分のサイトに置く](./installation.md#辞書を自分のサイトに置く)を参照してください。
 
 > [!NOTE]
 > `loadDictionaryFromBytes(files)` の形を使うには、7.5.0 より後のリリースが必要です。7.5.0 では、[ファイルを 1 つずつ引数で渡して](./dictionary_management.md#ファイルを-1-つずつ引数で渡す)ください。
@@ -19,10 +19,7 @@ async function main() {
 
     // キャッシュされていない場合は辞書をダウンロード
     if (!await hasDictionary("ipadic")) {
-        await downloadDictionary(
-            "https://github.com/lindera/lindera/releases/download/v<version>/lindera-ipadic-<version>.zip",
-            "ipadic",
-        );
+        await downloadDictionary("/dictionaries/lindera-ipadic-<version>.zip", "ipadic");
     }
 
     // OPFS から辞書を読み込み
@@ -72,7 +69,7 @@ main();
 
 ## HTML の例
 
-OPFS 辞書ロードを使用した lindera-wasm の最小限の HTML ページ：
+OPFS 辞書ロードを使用した lindera-wasm の最小限の HTML ページです。[自分でビルドした](./installation.md#wasm-pack-によるビルド)出力の `pkg/` から、そこにコピーした OPFS ヘルパーと一緒にインポートします：
 
 ```html
 <!DOCTYPE html>
@@ -99,10 +96,7 @@ OPFS 辞書ロードを使用した lindera-wasm の最小限の HTML ページ�
             // キャッシュされていない場合は辞書をダウンロード
             if (!await hasDictionary("ipadic")) {
                 document.getElementById('output').textContent = 'Downloading dictionary...';
-                await downloadDictionary(
-                    "https://github.com/lindera/lindera/releases/download/v<version>/lindera-ipadic-<version>.zip",
-                    "ipadic",
-                );
+                await downloadDictionary("/dictionaries/lindera-ipadic-<version>.zip", "ipadic");
             }
 
             // OPFS から辞書を読み込み
@@ -133,28 +127,11 @@ OPFS 辞書ロードを使用した lindera-wasm の最小限の HTML ページ�
 </html>
 ```
 
-## Webpack の設定
+## Webpack
 
-Webpack 5 を使用する場合は、`asyncWebAssembly` experiment を有効にします：
+`lindera-wasm` パッケージは wasm-pack の `web` ターゲットのビルドで、Webpack 5 では設定なしで使えます。Webpack は `.wasm` ファイルを、アセットとしてバンドルの隣に置きます。`.wasm` ファイルに `webassembly/async` のルールを足さないでください。足すと、Webpack がファイルを `bundler` ターゲットのモジュールとして読み、ビルドが `Can't resolve './lindera_wasm_bg.js'` で止まります。
 
-```javascript
-// webpack.config.js
-module.exports = {
-    experiments: {
-        asyncWebAssembly: true,
-    },
-    module: {
-        rules: [
-            {
-                test: /\.wasm$/,
-                type: "webassembly/async",
-            },
-        ],
-    },
-};
-```
-
-次に、`lindera-wasm` パッケージをインポートします。`web` ターゲットのビルドでは、使用前にデフォルトエクスポートの `__wbg_init()` を呼び出す必要があります：
+`lindera-wasm` パッケージをインポートし、使用前にデフォルトエクスポートの `__wbg_init()` を一度呼び出します（`web` ターゲットのビルドでは、バンドルするかどうかにかかわらず必要です）：
 
 ```javascript
 import __wbg_init, { Mode, TokenizerBuilder, loadDictionaryFromBytes } from 'lindera-wasm';
@@ -184,6 +161,8 @@ import { loadDictionaryFiles } from 'lindera-wasm/opfs';
 await __wbg_init();
 // OPFS から辞書を読み込み、上記のように TokenizerBuilder を使用
 ```
+
+Rollup は `.wasm` ファイルの URL をそのまま残し、ファイルはコピーしません。`lindera_wasm_bg.wasm` をバンドルの隣に自分で置いてください。
 
 Vite では `optimizeDeps` でこのパッケージを除外してください：
 

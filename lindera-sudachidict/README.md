@@ -76,7 +76,7 @@ Sudachi does (`"lexicon_format": "sudachi"`), but not the Sudachi engine plugins
 (katakana/numeric joining, input normalization, A/B/C split modes) or
 Sudachi's rule that no word starts inside a run of Latin, Greek or Cyrillic
 letters. See the
-[SudachiDict page](https://lindera.github.io/docs/sudachidict.html) in the
+[SudachiDict page](https://lindera.github.io/lindera/sudachidict.html) in the
 Lindera documentation for details.
 
 ## API reference

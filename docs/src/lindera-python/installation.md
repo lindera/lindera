@@ -76,6 +76,7 @@ maturin develop --features train
 | Feature | Description | Default |
 | --- | --- | --- |
 | `train` | CRF training functionality | Enabled |
+| `dependency` | The token filter `japanese_dependency` (bunsetsu dependency analysis), without a model | Enabled |
 | `embed-ipadic` | Embed Japanese dictionary (IPADIC) into the binary | Disabled |
 | `embed-unidic` | Embed Japanese dictionary (UniDic) into the binary | Disabled |
 | `embed-unidic-cwj` | Embed Japanese dictionary (UniDic CWJ, 1.2 GB) into the binary | Disabled |
@@ -87,6 +88,8 @@ maturin develop --features train
 | `embed-cc-cedict` | Embed Chinese dictionary (CC-CEDICT) into the binary | Disabled |
 | `embed-jieba` | Embed Chinese dictionary (Jieba) into the binary | Disabled |
 | `embed-cjk` | Embed all CJK dictionaries (IPADIC, ko-dic, Jieba) into the binary | Disabled |
+| `embed-dependency-ipadic` | Embed the model of `japanese_dependency` for IPADIC into the binary | Disabled |
+| `embed-dependency-unidic`, `embed-dependency-unidic-cwj`, `embed-dependency-unidic-csj` | Embed the model of `japanese_dependency` for that UniDic dictionary into the binary | Disabled |
 
 Multiple features can be combined:
 

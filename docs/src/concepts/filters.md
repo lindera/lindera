@@ -48,7 +48,7 @@ Every filter -- character or token -- is identified by a `kind` string and confi
 
 ## Available filters
 
-Lindera ships 4 character filters and 21 token filters, covering Japanese, Korean, and general-purpose text normalization:
+Lindera ships 4 character filters and 23 token filters, covering Japanese, Korean, and general-purpose text normalization:
 
 | Category | Filters |
 | --- | --- |
@@ -57,5 +57,6 @@ Lindera ships 4 character filters and 21 token filters, covering Japanese, Korea
 | Token filters -- tag-based filtering | `japanese_keep_tags`, `japanese_stop_tags`, `korean_keep_tags`, `korean_stop_tags` |
 | Token filters -- word-based filtering | `keep_words`, `stop_words` |
 | Token filters -- structural transformation | `japanese_compound_word`, `korean_compound_word`, `korean_decompound`, `length` |
+| Token filters -- dependency analysis | `japanese_dependency` (with the `dependency` feature), `japanese_dependency_pair` |
 
 See the [Filters reference](../lindera-analysis/filters.md) for what each filter does, its parameters, and runnable YAML and Rust API examples.

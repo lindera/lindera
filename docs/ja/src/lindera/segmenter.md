@@ -74,6 +74,10 @@ let dictionary = load_dictionary("embedded://ipadic")?;
 - `embedded://ipadic` - IPADIC（日本語）
 - `embedded://ipadic-neologd` - IPADIC NEologd（日本語）
 - `embedded://unidic` - UniDic（日本語）
+- `embedded://unidic-cwj` - UniDic CWJ（日本語）
+- `embedded://unidic-csj` - UniDic CSJ（日本語）
+- `embedded://sudachidict` - SudachiDict（日本語）
+- `embedded://jumandic` - JUMAN 辞書（日本語）
 - `embedded://ko-dic` - ko-dic（韓国語）
 - `embedded://cc-cedict` - CC-CEDICT（中国語）
 - `embedded://jieba` - Jieba（中国語）
@@ -230,7 +234,7 @@ feature がコンパイルに含まれている場合（デフォルトで含ま
 
 ## 空白文字の扱い
 
-デフォルトでは、MeCab と同様に空白をラティス上で読み飛ばします。空白文字から始まる語はなく、空白の後ろの語は空白の前の語に直接接続し、辞書が学習した連接コストが使われます。読み飛ばした空白は出力に現れず、トークンの表層形とオフセットにも含まれません。ただし、見出し語の一部である空白は、語の途中（IPADIC-NEologd の `GeForce GTX`、ユーザー辞書の `해운대 해수욕장`）でも末尾（ko-dic の、半角スペースの付いた `에듀`）でも、MeCab と同じくその語のトークンに残ります。「空白」とは辞書の `SPACE` 文字カテゴリ（`char.def`）のことで、ko-dic と SudachiDict では U+0020、U+0009、U+000A、U+000B、U+000D、IPADIC・IPADIC-NEologd・UniDic・UniDic CWJ・UniDic CSJ・CC-CEDICT・Jieba では U+0020、U+0009、U+000A、U+000B です。後者の `char.def` は U+00D0（`Ð`）も `SPACE` に割り当てています（U+000D のタイポ）が、後続の `0x00C0..0x00FF ALPHA` 行が優先されるため、MeCab と同じく `Ð` は英字として扱われます。
+デフォルトでは、MeCab と同様に空白をラティス上で読み飛ばします。空白文字から始まる語はなく、空白の後ろの語は空白の前の語に直接接続し、辞書が学習した連接コストが使われます。読み飛ばした空白は出力に現れず、トークンの表層形とオフセットにも含まれません。ただし、見出し語の一部である空白は、語の途中（IPADIC-NEologd の `GeForce GTX`、ユーザー辞書の `해운대 해수욕장`）でも末尾（ko-dic の、半角スペースの付いた `에듀`）でも、MeCab と同じくその語のトークンに残ります。「空白」とは辞書の `SPACE` 文字カテゴリ（`char.def`）のことで、ko-dic と SudachiDict では U+0020、U+0009、U+000A、U+000B、U+000D、IPADIC・IPADIC-NEologd・UniDic・UniDic CWJ・UniDic CSJ・JUMAN 辞書・CC-CEDICT・Jieba では U+0020、U+0009、U+000A、U+000B です。後者の `char.def` は U+00D0（`Ð`）も `SPACE` に割り当てています（U+000D のタイポ）が、後続の `0x00C0..0x00FF ALPHA` 行が優先されるため、MeCab と同じく `Ð` は英字として扱われます。
 
 デフォルトは辞書の `metadata.json`（`skip_whitespace`）で決まります。SudachiDict はこれを `false` にしています。Sudachi は空白をラティスに残して `空白` トークンとして出力し、SudachiDict のコストもそれに合わせて調整されているため、読み飛ばすと、たとえば `caramel man` という項目が 2 つの普通名詞に分割されてしまいます。そのため SudachiDict では、デフォルトで空白が独立したノード（U+0020 の項目のような `空白` の見出し語か、`SPACE` の未知語）としてラティスに残ります（出力からは除外されます）。他の同梱辞書はこの設定を持たず、その場合は読み飛ばします。設定が導入される前にビルドされた辞書（再ビルドするまでの Lindera 6.x 製の SudachiDict を含む）も同様です。
 
