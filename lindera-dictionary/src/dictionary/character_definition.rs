@@ -2,7 +2,7 @@ use rkyv::{Archive, Deserialize as RkyvDeserialize, Serialize as RkyvSerialize};
 use serde::{Deserialize, Serialize};
 
 use crate::LinderaResult;
-use crate::error::LinderaErrorKind;
+use crate::error::damaged_file;
 
 /// The format of a dictionary's `char.def`, which its `metadata.json` selects
 /// with `char_def_format` (#1388). It decides how the builder reads the file
@@ -404,9 +404,14 @@ impl CharacterDefinition {
     pub fn load(char_def_data: &[u8]) -> LinderaResult<CharacterDefinition> {
         let mut aligned = rkyv::util::AlignedVec::<16>::new();
         aligned.extend_from_slice(char_def_data);
+        // The error of rkyv has no information in a release build, so the
+        // message does not include it.
         let mut definition = rkyv::from_bytes::<CharacterDefinition, rkyv::rancor::Error>(&aligned)
-            .map_err(|err| {
-                LinderaErrorKind::Deserialize.with_error(anyhow::anyhow!("char_def.bin: {err}"))
+            .map_err(|_| {
+                damaged_file(
+                    "char_def.bin",
+                    format_args!("its {} bytes cannot be decoded", char_def_data.len()),
+                )
             })?;
         // The flags must have one entry per row in the Sudachi format and
         // none in the MeCab format; `flags_of` indexes them by row.
@@ -415,12 +420,15 @@ impl CharacterDefinition {
             CharDefFormat::Sudachi => definition.mapping.row_count(),
         };
         if definition.flags.len() != expected_flags {
-            return Err(LinderaErrorKind::Deserialize.with_error(anyhow::anyhow!(
-                "char_def.bin: {} flag entries for {} rows in the {:?} format",
-                definition.flags.len(),
-                definition.mapping.row_count(),
-                definition.format
-            )));
+            return Err(damaged_file(
+                "char_def.bin",
+                format_args!(
+                    "it has {} flag entries for {} rows in the {:?} format",
+                    definition.flags.len(),
+                    definition.mapping.row_count(),
+                    definition.format
+                ),
+            ));
         }
         // The flat tables are not serialized; rebuild them after
         // deserialization.

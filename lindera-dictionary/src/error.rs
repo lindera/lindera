@@ -53,3 +53,19 @@ impl LinderaError {
         self.kind
     }
 }
+
+/// Builds the error for a file of a built dictionary that does not hold what
+/// it should, such as one that a download or a copy left cut.
+///
+/// # Arguments
+///
+/// * `name` - The name of the file, such as `dict.vals`. The message starts
+///   with it.
+/// * `detail` - What is wrong with the file, as a clause about "it".
+///
+/// # Returns
+///
+/// An error of the kind [`LinderaErrorKind::Deserialize`].
+pub(crate) fn damaged_file(name: &str, detail: impl fmt::Display) -> LinderaError {
+    LinderaErrorKind::Deserialize.with_error(anyhow::anyhow!("{name} is cut or damaged: {detail}"))
+}

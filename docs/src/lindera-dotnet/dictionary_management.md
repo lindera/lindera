@@ -204,7 +204,7 @@ The library copies what it keeps of these contents too.
 | `ArgumentException` | The name of a file has a lone surrogate, which has no UTF-8 |
 | `ObjectDisposedException` | `dictionary` or `metadata` was disposed |
 | `LinderaException` of the kind `Dictionary` | A file of the dictionary is missing. The message names it |
-| `LinderaException` of the kind `Parse` | The dictionary has another [format version](../lindera-dictionary/architecture.md#dictionary-format-version) than the library reads, or a content cannot be read: a CSV that is not one of a user dictionary, for example |
+| `LinderaException` of the kind `Parse` | The dictionary has another [format version](../lindera-dictionary/architecture.md#dictionary-format-version) than the library reads, or a content cannot be read: a file of the dictionary that is cut, which the message names, or a CSV that is not one of a user dictionary, for example |
 | `LinderaException` of the kind `Build` | More than 255 rows of the CSV of a user dictionary have the same surface |
 
 The message of a `LinderaException` of these starts with `Failed to load dictionary from bytes:` or `Failed to load user dictionary from bytes:`.

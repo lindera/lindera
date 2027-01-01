@@ -122,7 +122,7 @@ pub(crate) fn joined_details_at(words_data: &[u8], offset: usize) -> Option<&str
 /// The entry's bytes, or `None` when the offset or the declared length runs
 /// past the end of `words_data`.
 #[inline]
-fn detail_blob_at(words_data: &[u8], offset: usize) -> Option<&[u8]> {
+pub(crate) fn detail_blob_at(words_data: &[u8], offset: usize) -> Option<&[u8]> {
     let header: [u8; 4] = words_data
         .get(offset..offset.checked_add(4)?)?
         .try_into()

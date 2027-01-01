@@ -20,8 +20,9 @@ use rkyv::with::{ArchiveWith, DeserializeWith, SerializeWith};
 use rkyv::{Archive, Deserialize as RkyvDeserialize, Place, Serialize as RkyvSerialize};
 use serde::{Deserialize, Serialize};
 
-use crate::util::{Data, DetailChecks, JoinedDetails, recorded_joined_details};
-use crate::{LinderaResult, error::LinderaErrorKind, viterbi::WordEntry};
+use crate::error::{LinderaError, LinderaErrorKind, damaged_file};
+use crate::util::{Data, DetailChecks, JoinedDetails, detail_blob_at, recorded_joined_details};
+use crate::{LinderaResult, viterbi::WordEntry};
 
 /// Match structure for common prefix iterator compatibility
 #[derive(Debug, Clone)]
@@ -63,6 +64,13 @@ const OFFSET_MASK: u32 = 0x7fff_ffff;
 /// Also used by [`PrefixDictionary::map_code_or_invalid`] callers (the
 /// lattice's per-sentence code buffer) to mark unmapped characters.
 pub(crate) const INVALID_CODE: u32 = u32::MAX;
+
+/// The names of the files in a built dictionary, for the errors.
+const TRIE_FILE: &str = "dict.trie";
+const VALS_IDX_FILE: &str = "dict.valsidx";
+const VALS_FILE: &str = "dict.vals";
+const WORDS_IDX_FILE: &str = "dict.wordsidx";
+const WORDS_FILE: &str = "dict.words";
 
 /// Byte offset where the code-mapper table starts inside `dict.trie`
 /// (after the `u32` table length).
@@ -220,15 +228,25 @@ impl PrefixDictionary {
             }
         }
 
-        Self::load(trie_bytes, idx_bytes, vals_bytes, Vec::new(), Vec::new())
+        // Without the checks of `load`: a dictionary without the details of
+        // its entries is what a cut `dict.wordsidx` and `dict.words` look like.
+        Self::from_data(
+            trie_bytes.into(),
+            idx_bytes.into(),
+            vals_bytes.into(),
+            Vec::new().into(),
+            Vec::new().into(),
+        )
     }
 
     /// Load a `PrefixDictionary` from raw binary data.
     ///
-    /// Performs the O(1) structural check on the trie header: both length
-    /// headers must be consistent with the buffer, which is what stops a
-    /// crafted file from requesting an enormous allocation or walking out of
-    /// bounds. No O(n) node scan is needed -- every access during search is
+    /// Performs O(1) checks only, whatever the size of the dictionary: both
+    /// length headers of the trie must be consistent with the buffer, which
+    /// is what stops a crafted file from requesting an enormous allocation or
+    /// walking out of bounds, and the other four files, which have no header,
+    /// must be consistent with each other, which is what tells a file that is
+    /// cut (#1768). No O(n) scan is needed -- every access during search is
     /// bounds-checked, so a malformed node yields "no match" rather than a
     /// panic.
     ///
@@ -242,8 +260,8 @@ impl PrefixDictionary {
     ///
     /// # Returns
     ///
-    /// A `PrefixDictionary`, or an error if the trie or index headers are
-    /// inconsistent with their buffers.
+    /// A `PrefixDictionary`, or an error that names the file that is cut or
+    /// damaged.
     pub fn load(
         trie_data: impl Into<Data>,
         vals_idx: impl Into<Data>,
@@ -251,12 +269,43 @@ impl PrefixDictionary {
         words_idx_data: impl Into<Data>,
         words_data: impl Into<Data>,
     ) -> LinderaResult<PrefixDictionary> {
-        let trie_data = trie_data.into();
-        let vals_idx = vals_idx.into();
+        let dictionary = Self::from_data(
+            trie_data.into(),
+            vals_idx.into(),
+            vals_data.into(),
+            words_idx_data.into(),
+            words_data.into(),
+        )?;
+        dictionary.check_entries()?;
+        Ok(dictionary)
+    }
 
+    /// Puts a dictionary together from the contents of its files, checking
+    /// `dict.trie` against its header and none of the others.
+    ///
+    /// # Arguments
+    ///
+    /// The contents of the files, as in [`PrefixDictionary::load`].
+    ///
+    /// # Returns
+    ///
+    /// A `PrefixDictionary`, or an error if the header of the trie is
+    /// inconsistent with its buffer.
+    fn from_data(
+        trie_data: Data,
+        vals_idx: Data,
+        vals_data: Data,
+        words_idx_data: Data,
+        words_data: Data,
+    ) -> LinderaResult<PrefixDictionary> {
         if trie_data.len() < TABLE_START {
-            return Err(LinderaErrorKind::Deserialize
-                .with_error(anyhow::anyhow!("dict.trie is too short for a trie header")));
+            return Err(damaged_file(
+                TRIE_FILE,
+                format_args!(
+                    "it has {} bytes, which is too short for a header",
+                    trie_data.len()
+                ),
+            ));
         }
         let table_len = LittleEndian::read_u32(&trie_data[0..4]) as usize;
         // TABLE_START (table_len) + table + 4 (alphabet_size) + 4 (node_len)
@@ -265,9 +314,13 @@ impl PrefixDictionary {
             .and_then(|table_bytes| table_bytes.checked_add(TABLE_START + 8))
             .ok_or_else(implausible_size)?;
         if nodes_start > trie_data.len() {
-            return Err(LinderaErrorKind::Deserialize.with_error(anyhow::anyhow!(
-                "dict.trie declares a {table_len}-entry code table that exceeds the file"
-            )));
+            return Err(damaged_file(
+                TRIE_FILE,
+                format_args!(
+                    "it declares a code table of {table_len} entries, which does not fit in its {} bytes",
+                    trie_data.len()
+                ),
+            ));
         }
         let node_len = LittleEndian::read_u32(&trie_data[nodes_start - 4..nodes_start]) as usize;
         let expected = node_len
@@ -275,17 +328,13 @@ impl PrefixDictionary {
             .and_then(|node_bytes| node_bytes.checked_add(nodes_start))
             .ok_or_else(implausible_size)?;
         if expected != trie_data.len() {
-            return Err(LinderaErrorKind::Deserialize.with_error(anyhow::anyhow!(
-                "dict.trie declares {node_len} nodes ({expected} bytes) but the file is {} bytes",
-                trie_data.len()
-            )));
-        }
-
-        if vals_idx.len() % 4 != 0 {
-            return Err(LinderaErrorKind::Deserialize.with_error(anyhow::anyhow!(
-                "dict.valsidx length {} is not a whole number of u32 records",
-                vals_idx.len()
-            )));
+            return Err(damaged_file(
+                TRIE_FILE,
+                format_args!(
+                    "it declares {node_len} nodes, which makes {expected} bytes, but it has {}",
+                    trie_data.len()
+                ),
+            ));
         }
 
         // Cache the root node's raw base (validated above: when node_len > 0
@@ -302,12 +351,95 @@ impl PrefixDictionary {
             table_len,
             nodes_start,
             vals_idx,
-            vals_data: vals_data.into(),
-            words_idx_data: words_idx_data.into(),
-            words_data: words_data.into(),
+            vals_data,
+            words_idx_data,
+            words_data,
             detail_checks: DetailChecks::default(),
             root_base,
         })
+    }
+
+    /// Checks the files that have no header, `dict.valsidx`, `dict.vals`,
+    /// `dict.wordsidx` and `dict.words`, against each other, to find one that
+    /// is cut (#1768).
+    ///
+    /// The entries of both indexes increase strictly, so the last entry of an
+    /// index tells how long the file that it indexes is, and the last entry
+    /// of a cut index is too small. Which of the two files is cut follows
+    /// from the direction of the difference. Only the lengths of the files,
+    /// the last entry of each index and the length of one detail record are
+    /// read, so that loading a memory-mapped dictionary reads none of the
+    /// files as a whole.
+    ///
+    /// `dict.wordsidx` can have more entries than `dict.vals`, and has in
+    /// SudachiDict and CC-CEDICT: the builder writes the details of a row
+    /// that it leaves out of the lexicon.
+    ///
+    /// # Returns
+    ///
+    /// `Ok(())` when the files are consistent, or an error that names the
+    /// file that is cut.
+    fn check_entries(&self) -> LinderaResult<()> {
+        let counted = last_index_entry(VALS_IDX_FILE, &self.vals_idx)?.ok_or_else(|| {
+            // The index of a dictionary without words has one entry, 0.
+            damaged_file(VALS_IDX_FILE, "it is empty")
+        })?;
+        let (entries, rest) = self.vals_data.as_chunks::<{ WordEntry::SERIALIZED_LEN }>();
+        let entries = entries.len();
+        if !rest.is_empty() {
+            return Err(damaged_file(
+                VALS_FILE,
+                format_args!(
+                    "it has {} bytes, which is not a whole number of {}-byte entries",
+                    self.vals_data.len(),
+                    WordEntry::SERIALIZED_LEN
+                ),
+            ));
+        }
+        if entries < counted {
+            return Err(damaged_file(
+                VALS_FILE,
+                format_args!("it has {entries} entries, but {VALS_IDX_FILE} counts {counted}"),
+            ));
+        }
+        if entries > counted {
+            return Err(damaged_file(
+                VALS_IDX_FILE,
+                format_args!("it counts {counted} entries, but {VALS_FILE} has {entries}"),
+            ));
+        }
+
+        let words_len = self.words_data.len();
+        let end = match last_index_entry(WORDS_IDX_FILE, &self.words_idx_data)? {
+            None => 0,
+            Some(offset) => match detail_blob_at(&self.words_data, offset) {
+                Some(blob) => offset + 4 + blob.len(),
+                None => {
+                    return Err(damaged_file(
+                        WORDS_FILE,
+                        format_args!(
+                            "it has {words_len} bytes, and ends before the last entry of {WORDS_IDX_FILE} does"
+                        ),
+                    ));
+                }
+            },
+        };
+        let words = self.word_count();
+        if end < words_len {
+            return Err(damaged_file(
+                WORDS_IDX_FILE,
+                format_args!(
+                    "its {words} entries end at byte {end} of {WORDS_FILE}, which has {words_len} bytes"
+                ),
+            ));
+        }
+        if words < entries {
+            return Err(damaged_file(
+                WORDS_IDX_FILE,
+                format_args!("it has {words} entries, but {VALS_FILE} has {entries}"),
+            ));
+        }
+        Ok(())
     }
 
     /// Returns the word-id index (`dict.wordsidx`): one little-endian `u32`
@@ -820,9 +952,36 @@ impl<'a> Iterator for CommonPrefixSearchCodes<'a, '_> {
 /// # Returns
 ///
 /// A deserialize error describing an arithmetic overflow in the headers.
-fn implausible_size() -> crate::error::LinderaError {
-    LinderaErrorKind::Deserialize
-        .with_error(anyhow::anyhow!("dict.trie declares an implausible size"))
+fn implausible_size() -> LinderaError {
+    damaged_file(TRIE_FILE, "it declares an implausible size")
+}
+
+/// Returns the last entry of an index file, `dict.valsidx` or
+/// `dict.wordsidx`.
+///
+/// # Arguments
+///
+/// * `name` - The name of the file, for the error.
+/// * `index` - The content of the file: little-endian `u32` entries.
+///
+/// # Returns
+///
+/// The entry, `None` for an index without entries, or an error if the file
+/// ends inside an entry.
+fn last_index_entry(name: &str, index: &[u8]) -> LinderaResult<Option<usize>> {
+    let (entries, rest) = index.as_chunks::<4>();
+    if !rest.is_empty() {
+        return Err(damaged_file(
+            name,
+            format_args!(
+                "it has {} bytes, which is not a whole number of 4-byte entries",
+                index.len()
+            ),
+        ));
+    }
+    Ok(entries
+        .last()
+        .map(|entry| u32::from_le_bytes(*entry) as usize))
 }
 
 /// rkyv adapter storing a daachorse automaton as its serialized bytes.
@@ -1107,6 +1266,33 @@ mod tests {
         map
     }
 
+    /// The contents of the five files of a dictionary of `sample_map`, in the
+    /// order of the arguments of `PrefixDictionary::load`.
+    fn sample_files() -> [Vec<u8>; 5] {
+        let map = sample_map();
+        let (trie, vals_idx) = PrefixDictionary::serialize_trie(&map).unwrap();
+        let mut vals = Vec::new();
+        for entry in map.values().flatten() {
+            entry.serialize(&mut vals).unwrap();
+        }
+        let mut words_idx = Vec::new();
+        let mut words = Vec::new();
+        for _ in 0..vals.len() / WordEntry::SERIALIZED_LEN {
+            words_idx.extend_from_slice(&(words.len() as u32).to_le_bytes());
+            words.extend_from_slice(&6u32.to_le_bytes());
+            words.extend_from_slice("名詞".as_bytes());
+        }
+        [trie, vals_idx, vals, words_idx, words]
+    }
+
+    /// The message of the error that loading `files` fails with.
+    fn load_error([trie, vals_idx, vals, words_idx, words]: [Vec<u8>; 5]) -> String {
+        match PrefixDictionary::load(trie, vals_idx, vals, words_idx, words) {
+            Ok(_) => panic!("the dictionary was loaded"),
+            Err(err) => err.to_string(),
+        }
+    }
+
     /// The load-bearing round-trip: the in-place view must return exactly
     /// what crawdad's own search returns on the same serialized bytes. This
     /// is the test that fails loudly if crawdad's byte layout ever changes.
@@ -1207,26 +1393,60 @@ mod tests {
 
     #[test]
     fn load_rejects_truncated_trie() {
-        let map = sample_map();
-        let (trie_bytes, idx_bytes) = PrefixDictionary::serialize_trie(&map).unwrap();
+        let whole = sample_files()[0].len();
+        for length in [whole - 3, 2] {
+            let mut files = sample_files();
+            files[0].truncate(length);
+            let message = load_error(files);
+            assert!(
+                message.contains("dict.trie is cut or damaged: it "),
+                "{length}: {message}"
+            );
+        }
+    }
 
-        let mut truncated = trie_bytes.clone();
-        truncated.truncate(trie_bytes.len() - 3);
-        assert!(
-            PrefixDictionary::load(
-                truncated,
-                idx_bytes.clone(),
-                Vec::new(),
-                Vec::new(),
-                Vec::new()
-            )
-            .is_err()
-        );
+    /// Files that are cut in the same way, as when a disk fills up, agree with
+    /// each other. What the files before them hold tells that they are cut.
+    #[test]
+    fn load_rejects_several_empty_files() {
+        for (first, expected) in [
+            (1, "dict.valsidx is cut or damaged: it is empty"),
+            (
+                3,
+                "dict.wordsidx is cut or damaged: it has 0 entries, but dict.vals has 5",
+            ),
+        ] {
+            let mut files = sample_files();
+            files[first..].iter_mut().for_each(Vec::clear);
+            let message = load_error(files);
+            assert!(message.contains(expected), "{first}: {message}");
+        }
+    }
 
-        assert!(
-            PrefixDictionary::load(vec![0u8; 2], idx_bytes, Vec::new(), Vec::new(), Vec::new())
-                .is_err()
-        );
+    /// Bytes after the last whole entry, which no cut leaves.
+    #[test]
+    fn load_rejects_a_part_of_an_entry() {
+        for (index, name) in [(1, "dict.valsidx"), (2, "dict.vals"), (3, "dict.wordsidx")] {
+            let mut files = sample_files();
+            files[index].push(0);
+            let message = load_error(files);
+            assert!(
+                message.contains(&format!("{name} is cut or damaged: it has "))
+                    && message.contains("which is not a whole number of "),
+                "{name}: {message}"
+            );
+        }
+    }
+
+    /// A dictionary without words has an index with one entry, and three
+    /// empty files.
+    #[test]
+    fn load_accepts_a_dictionary_without_words() {
+        let (trie, vals_idx) = PrefixDictionary::serialize_trie(&BTreeMap::new()).unwrap();
+        let dict =
+            PrefixDictionary::load(trie, vals_idx, Vec::new(), Vec::new(), Vec::new()).unwrap();
+        assert_eq!(dict.word_count(), 0);
+        assert!(dict.find_surface("世界").is_empty());
     }
 
     #[test]
@@ -1236,36 +1456,41 @@ mod tests {
         let mut data = Vec::new();
         data.extend_from_slice(&u32::MAX.to_le_bytes());
         data.extend_from_slice(&[0u8; 16]);
+        let mut files = sample_files();
+        files[0] = data;
+        let message = load_error(files);
         assert!(
-            PrefixDictionary::load(data, Vec::new(), Vec::new(), Vec::new(), Vec::new()).is_err()
+            message.contains("dict.trie is cut or damaged: it "),
+            "{message}"
         );
     }
 
     #[test]
     fn corrupted_nodes_yield_no_matches_without_panicking() {
-        let map = sample_map();
-        let (trie_bytes, idx_bytes) = PrefixDictionary::serialize_trie(&map).unwrap();
+        let [trie_bytes, vals_idx, vals, words_idx, words] = sample_files();
 
-        // Flip bytes throughout the node array; every lookup must stay
-        // panic-free (bounds-checked reads make garbage "no match").
+        let whole = PrefixDictionary::from_word_entry_map(&sample_map()).unwrap();
+
+        // Flip bytes throughout the node array, and not in the headers, which
+        // `load` checks; every lookup must stay panic-free (bounds-checked
+        // reads make garbage "no match").
         for step in [1usize, 3, 7, 13] {
             let mut corrupted = trie_bytes.clone();
-            let start = corrupted.len().saturating_sub(200);
             let len = corrupted.len();
-            for i in (start..len).step_by(step) {
+            for i in (whole.nodes_start..len).step_by(step) {
                 corrupted[i] ^= 0xa5;
             }
-            if let Ok(dict) = PrefixDictionary::load(
+            let dict = PrefixDictionary::load(
                 corrupted,
-                idx_bytes.clone(),
-                Vec::new(),
-                Vec::new(),
-                Vec::new(),
-            ) {
-                let chars: Vec<char> = "世界中で統計調査".chars().collect();
-                for start in 0..chars.len() {
-                    for _ in dict.common_prefix_search(&chars[start..]) {}
-                }
+                vals_idx.clone(),
+                vals.clone(),
+                words_idx.clone(),
+                words.clone(),
+            )
+            .unwrap();
+            let chars: Vec<char> = "世界中で統計調査".chars().collect();
+            for start in 0..chars.len() {
+                for _ in dict.common_prefix_search(&chars[start..]) {}
             }
         }
     }

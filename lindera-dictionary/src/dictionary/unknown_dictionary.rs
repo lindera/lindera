@@ -6,7 +6,7 @@ use serde::{Deserialize, Serialize};
 use crate::LinderaResult;
 use crate::dictionary::DetailFields;
 use crate::dictionary::character_definition::CategoryId;
-use crate::error::LinderaErrorKind;
+use crate::error::{LinderaErrorKind, damaged_file};
 use crate::util::joined_details_at;
 use crate::viterbi::WordEntry;
 
@@ -26,8 +26,13 @@ impl UnknownDictionary {
     pub fn load(unknown_data: &[u8]) -> LinderaResult<UnknownDictionary> {
         let mut aligned = rkyv::util::AlignedVec::<16>::new();
         aligned.extend_from_slice(unknown_data);
-        rkyv::from_bytes::<UnknownDictionary, rkyv::rancor::Error>(&aligned).map_err(|err| {
-            LinderaErrorKind::Deserialize.with_error(anyhow::anyhow!("unk.bin: {err}"))
+        // The error of rkyv has no information in a release build, so the
+        // message does not include it.
+        rkyv::from_bytes::<UnknownDictionary, rkyv::rancor::Error>(&aligned).map_err(|_| {
+            damaged_file(
+                "unk.bin",
+                format_args!("its {} bytes cannot be decoded", unknown_data.len()),
+            )
         })
     }
 

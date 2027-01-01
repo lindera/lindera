@@ -116,7 +116,7 @@ for name in [
 let dictionary = load_dictionary_from_bytes(files)?;
 ```
 
-The names are those in the directory of a built dictionary, without the directory. Other files, such as `NOTICE.txt`, are ignored, so all the files of the directory can be given. A missing file fails with an error that names it. Any list of pairs of a name and a content is accepted. A `Vec<u8>` is moved into the dictionary, and a `&'static [u8]` is read in place.
+The names are those in the directory of a built dictionary, without the directory. Other files, such as `NOTICE.txt`, are ignored, so all the files of the directory can be given. A file that is missing or cut fails with an error that names it. Any list of pairs of a name and a content is accepted. A `Vec<u8>` is moved into the dictionary, and a `&'static [u8]` is read in place.
 
 For files embedded with `include_bytes!`, write the type of the list. The macro returns a reference to an array of the length of the file, so without the type the list does not compile:
 

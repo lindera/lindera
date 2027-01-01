@@ -218,7 +218,7 @@ CSV は UTF-8 です。ほかのエンコーディングの String は、先に 
 
 | 例外 | どんなとき |
 | --- | --- |
-| `RuntimeError` | 辞書のファイルが足りない。文言に、その名前が入る。または、辞書の[フォーマットバージョン](../lindera-dictionary/architecture.md#辞書フォーマットバージョン)が、ライブラリの読めるものと違う。または、中身を読めない（ユーザー辞書の CSV でない、など） |
+| `RuntimeError` | 辞書のファイルが足りない、または途中で切れている。文言に、その名前が入る。または、辞書の[フォーマットバージョン](../lindera-dictionary/architecture.md#辞書フォーマットバージョン)が、ライブラリの読めるものと違う。または、中身を読めない（ユーザー辞書の CSV でない、など） |
 | `TypeError` | `files` が Hash でない、またはファイルの名前か中身が String でない。ファイルの中身のときは、文言にファイルの名前が入る |
 
 ライブラリのエラーの文言は、`Failed to load dictionary from bytes:` か `Failed to load user dictionary from bytes:` で始まります。

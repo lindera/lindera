@@ -204,7 +204,7 @@ const userDict = loadUserDictionaryFromBytesFor(csv, dictionary);
 
 | エラーの `code` | どんなとき |
 | --- | --- |
-| `GenericFailure` | 辞書のファイルが足りない。文言に、その名前が入る。または、辞書の[フォーマットバージョン](../lindera-dictionary/architecture.md#辞書フォーマットバージョン)が、ライブラリの読めるものと違う。または、中身を読めない（ユーザー辞書の CSV でない、など） |
+| `GenericFailure` | 辞書のファイルが足りない、または途中で切れている。文言に、その名前が入る。または、辞書の[フォーマットバージョン](../lindera-dictionary/architecture.md#辞書フォーマットバージョン)が、ライブラリの読めるものと違う。または、中身を読めない（ユーザー辞書の CSV でない、など） |
 | `InvalidArg` | 中身が `Uint8Array` でも `ArrayBuffer` でもない。または、ワーカーに転送した後などで、中身のバッファが切り離されている（detached）。ファイルの中身のときは、文言にファイルの名前が入る。または、`files` にプロパティが無い（`Map` と `Promise` にはプロパティが無い）か、`files` 自体が型付き配列である |
 | `ObjectExpected` | `files` がオブジェクトでない |
 

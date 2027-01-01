@@ -261,7 +261,7 @@ user_dict = load_user_dictionary_from_bytes_for(csv, dictionary)
 
 | Exception | When |
 | --- | --- |
-| `ValueError` | A file of the dictionary is missing, which the message names. The [format version](../lindera-dictionary/architecture.md#dictionary-format-version) of the dictionary is not the one the library reads. A content cannot be read, such as a CSV that is not one of a user dictionary |
+| `ValueError` | A file of the dictionary is missing or cut, which the message names. The [format version](../lindera-dictionary/architecture.md#dictionary-format-version) of the dictionary is not the one the library reads. A content cannot be read, such as a CSV that is not one of a user dictionary |
 | `UnicodeEncodeError`, which is a `ValueError` | The name of a file has a lone surrogate, and so cannot be UTF-8 |
 | `TypeError` | `files` is not a mapping, the name of a file is not a `str`, or a content is not a bytes-like object. For the content of a file, the message has the name of the file |
 

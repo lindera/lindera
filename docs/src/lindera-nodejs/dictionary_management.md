@@ -205,7 +205,7 @@ const userDict = loadUserDictionaryFromBytesFor(csv, dictionary);
 
 | `code` of the error | When |
 | --- | --- |
-| `GenericFailure` | A file of the dictionary is missing, which the message names. The [format version](../lindera-dictionary/architecture.md#dictionary-format-version) of the dictionary is not the one the library reads. A content cannot be read, such as a CSV that is not one of a user dictionary |
+| `GenericFailure` | A file of the dictionary is missing or cut, which the message names. The [format version](../lindera-dictionary/architecture.md#dictionary-format-version) of the dictionary is not the one the library reads. A content cannot be read, such as a CSV that is not one of a user dictionary |
 | `InvalidArg` | A content is neither a `Uint8Array` nor an `ArrayBuffer`. Or its buffer is detached, as it is after it was transferred to a worker. For the content of a file, the message has the name of the file. Or `files` has no properties, as a `Map` and a `Promise` have none, or is itself a typed array |
 | `ObjectExpected` | `files` is not an object |
 
