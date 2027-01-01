@@ -225,7 +225,7 @@ builder.setDictionary(loadDictionary("embedded://ipadic"));
 </code></pre>
 <h4 id="setdictionaryinstancedictionary"><a class="header" href="#setdictionaryinstancedictionary"><code>setDictionaryInstance(dictionary)</code></a></h4>
 <p>読み込み済みの辞書インスタンスをトークナイズに設定します。
-URI の代わりにバイトデータから読み込んだ辞書（例: <code>loadDictionaryFromBytes()</code> 経由）を使用する場合に使います。
+URI の代わりにバイトデータから読み込んだ辞書（例: <a href="#loaddictionaryfrombytesfiles"><code>loadDictionaryFromBytes()</code></a> 経由）を使用する場合に使います。
 <code>setDictionary()</code> で設定した辞書は、この辞書に置き換わります（2 つのうち最後に呼んだ方の辞書が使われます）。ビルダーのほかの設定（モード、<code>setUserDictionaryInstance()</code>、<code>setKeepWhitespace()</code>、<code>setSkipWhitespace()</code>、<code>setSpacePenalty()</code>、追加したフィルタ）は、URI で設定した辞書と同じようにこの辞書にも適用されます。</p>
 <ul>
 <li><strong>パラメータ</strong>: <code>dictionary</code> (Dictionary) -- 読み込み済みの辞書オブジェクト。渡した辞書はそのまま使えるので、同じものを複数のトークナイザーやビルダーに渡せます。</li>
@@ -235,11 +235,7 @@ URI の代わりにバイトデータから読み込んだ辞書（例: <code>lo
 import { loadDictionaryFiles } from 'lindera-wasm/opfs';
 
 const files = await loadDictionaryFiles("ipadic");
-const dictionary = loadDictionaryFromBytes(
-    files.metadata, files.dictTrie, files.dictValsIdx, files.dictVals,
-    files.dictWordsIdx, files.dictWords, files.matrixMtx, files.charDef,
-    files.unk,
-);
+const dictionary = loadDictionaryFromBytes(files);
 
 builder.setDictionaryInstance(dictionary);
 </code></pre>
@@ -618,12 +614,18 @@ console.log(filtered.map((token) =&gt; token.surface));
 
 const dict = loadDictionary("embedded://ipadic");
 </code></pre>
+<h3 id="loaddictionaryfrombytesfiles"><a class="header" href="#loaddictionaryfrombytesfiles"><code>loadDictionaryFromBytes(files)</code></a></h3>
+<p>辞書をファイルの中身から読み込みます。<code>loadDictionaryFiles()</code> が OPFS から読んだ結果などを渡します。7.5.0 での形を含めて、<a href="./dictionary_management.html#%E3%83%90%E3%82%A4%E3%83%88%E3%83%87%E3%83%BC%E3%82%BF%E3%81%8B%E3%82%89%E3%81%AE%E8%AA%AD%E3%81%BF%E8%BE%BC%E3%81%BF">バイトデータからの読み込み</a>を参照してください。</p>
+<ul>
+<li><strong>パラメータ</strong>: <code>files</code> (<code>Record&lt;string, Uint8Array | ArrayBuffer&gt;</code>) -- ファイルの名前と、その中身</li>
+<li><strong>戻り値</strong>: <code>Dictionary</code></li>
+</ul>
 <h3 id="loaduserdictionaryfrombytescsv-metadata"><a class="header" href="#loaduserdictionaryfrombytescsv-metadata"><code>loadUserDictionaryFromBytes(csv, metadata)</code></a></h3>
 <p>CSV バイト列（UTF-8）からユーザー辞書をビルドします。バイト列は <code>fetch</code>・ファイル入力・OPFS から取得します。</p>
 <ul>
 <li><strong>パラメータ</strong>:
 <ul>
-<li><code>csv</code> (Uint8Array) -- ユーザー辞書 CSV の内容</li>
+<li><code>csv</code> (Uint8Array | ArrayBuffer | number[]) -- ユーザー辞書 CSV の内容</li>
 <li><code>metadata</code> (Metadata) -- 組み合わせるシステム辞書のメタデータ（例: <code>dictionary.metadata</code>）。渡したメタデータはそのまま使えるので、同じものを何度でも渡せます。</li>
 </ul>
 </li>
@@ -634,7 +636,7 @@ const dict = loadDictionary("embedded://ipadic");
 <ul>
 <li><strong>パラメータ</strong>:
 <ul>
-<li><code>csv</code> (Uint8Array) -- ユーザー辞書 CSV の内容</li>
+<li><code>csv</code> (Uint8Array | ArrayBuffer | number[]) -- ユーザー辞書 CSV の内容</li>
 <li><code>dictionary</code> (Dictionary) -- 組み合わせるシステム辞書</li>
 </ul>
 </li>
@@ -643,7 +645,7 @@ const dict = loadDictionary("embedded://ipadic");
 <h3 id="loaduserdictionarybinfrombytesbytes"><a class="header" href="#loaduserdictionarybinfrombytesbytes"><code>loadUserDictionaryBinFromBytes(bytes)</code></a></h3>
 <p>ビルド済みユーザー辞書（<code>lindera dictionary build --user</code> の出力）をバイト列から読み込みます。</p>
 <ul>
-<li><strong>パラメータ</strong>: <code>bytes</code> (Uint8Array) -- <code>.bin</code> の内容</li>
+<li><strong>パラメータ</strong>: <code>bytes</code> (Uint8Array | ArrayBuffer | number[]) -- <code>.bin</code> の内容</li>
 <li><strong>戻り値</strong>: <code>UserDictionary</code></li>
 </ul>
 <h3 id="version--getversion"><a class="header" href="#version--getversion"><code>version()</code> / <code>getVersion()</code></a></h3>

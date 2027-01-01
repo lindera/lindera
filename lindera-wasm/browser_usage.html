@@ -180,6 +180,10 @@
 <h2 id="es-module-import"><a class="header" href="#es-module-import">ES Module Import</a></h2>
 <p>In browser environments, you must initialize the WASM module before using any Lindera functions. The default export <code>__wbg_init</code> handles this initialization.</p>
 <p>The recommended approach is to load dictionaries from OPFS rather than embedding them in the WASM binary:</p>
+<blockquote>
+<p>[!NOTE]
+<code>loadDictionaryFromBytes(files)</code> needs a release after 7.5.0. With 7.5.0, <a href="./dictionary_management.html#an-argument-for-each-file">give each file as an argument</a>.</p>
+</blockquote>
 <pre><code class="language-javascript">import __wbg_init, { Mode, TokenizerBuilder, loadDictionaryFromBytes } from 'lindera-wasm';
 import { downloadDictionary, loadDictionaryFiles, hasDictionary } from 'lindera-wasm/opfs';
 
@@ -197,10 +201,7 @@ async function main() {
 
     // Load dictionary from OPFS
     const files = await loadDictionaryFiles("ipadic");
-    const dictionary = loadDictionaryFromBytes(
-        files.metadata, files.dictTrie, files.dictValsIdx, files.dictVals,
-        files.dictWordsIdx, files.dictWords, files.matrixMtx, files.charDef, files.unk,
-    );
+    const dictionary = loadDictionaryFromBytes(files);
 
     const builder = new TokenizerBuilder();
     builder.setDictionaryInstance(dictionary);
@@ -273,10 +274,7 @@ main();
 
             // Load dictionary from OPFS
             const files = await loadDictionaryFiles("ipadic");
-            const dictionary = loadDictionaryFromBytes(
-                files.metadata, files.dictTrie, files.dictValsIdx, files.dictVals,
-                files.dictWordsIdx, files.dictWords, files.matrixMtx, files.charDef, files.unk,
-            );
+            const dictionary = loadDictionaryFromBytes(files);
 
             const builder = new TokenizerBuilder();
             builder.setDictionaryInstance(dictionary);
@@ -329,10 +327,7 @@ await __wbg_init();
 
 // Load dictionary from OPFS (see OPFS Dictionary Storage for setup)
 const files = await loadDictionaryFiles("ipadic");
-const dictionary = loadDictionaryFromBytes(
-    files.metadata, files.dictTrie, files.dictValsIdx, files.dictVals,
-    files.dictWordsIdx, files.dictWords, files.matrixMtx, files.charDef, files.unk,
-);
+const dictionary = loadDictionaryFromBytes(files);
 
 const builder = new TokenizerBuilder();
 builder.setDictionaryInstance(dictionary);

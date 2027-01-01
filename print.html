@@ -18046,6 +18046,10 @@ The npm package does not include dictionaries. Use the OPFS helpers to download 
 <div style="break-before: page; page-break-before: always;"></div><h1 id="quick-start-11"><a class="header" href="#quick-start-11">Quick Start</a></h1>
 <h2 id="web-browser----opfs-dictionary-loading"><a class="header" href="#web-browser----opfs-dictionary-loading">Web (Browser) -- OPFS Dictionary Loading</a></h2>
 <p>The recommended approach is to download dictionaries at runtime using the OPFS helpers:</p>
+<blockquote>
+<p>[!NOTE]
+<code>loadDictionaryFromBytes(files)</code> needs a release after 7.5.0. With 7.5.0, <a href="lindera-wasm/./dictionary_management.html#an-argument-for-each-file">give each file as an argument</a>.</p>
+</blockquote>
 <pre><code class="language-javascript">import __wbg_init, { Mode, TokenizerBuilder, loadDictionaryFromBytes } from 'lindera-wasm';
 import { downloadDictionary, loadDictionaryFiles, hasDictionary } from 'lindera-wasm/opfs';
 
@@ -18062,10 +18066,7 @@ async function main() {
 
     // Load dictionary from OPFS
     const files = await loadDictionaryFiles("ipadic");
-    const dictionary = loadDictionaryFromBytes(
-        files.metadata, files.dictTrie, files.dictValsIdx, files.dictVals,
-        files.dictWordsIdx, files.dictWords, files.matrixMtx, files.charDef, files.unk,
-    );
+    const dictionary = loadDictionaryFromBytes(files);
 
     // Build tokenizer
     const builder = new TokenizerBuilder();
@@ -18123,10 +18124,7 @@ async function main() {
 
     // Assume dictionary is already cached in OPFS
     const files = await loadDictionaryFiles("ipadic");
-    const dictionary = loadDictionaryFromBytes(
-        files.metadata, files.dictTrie, files.dictValsIdx, files.dictVals,
-        files.dictWordsIdx, files.dictWords, files.matrixMtx, files.charDef, files.unk,
-    );
+    const dictionary = loadDictionaryFromBytes(files);
 
     const builder = new TokenizerBuilder();
     builder.setDictionaryInstance(dictionary);
@@ -18228,7 +18226,7 @@ builder.setDictionary(loadDictionary("embedded://ipadic"));
 </code></pre>
 <h4 id="setdictionaryinstancedictionary"><a class="header" href="#setdictionaryinstancedictionary"><code>setDictionaryInstance(dictionary)</code></a></h4>
 <p>Sets a pre-loaded dictionary instance for tokenization.
-Use this when the dictionary has been loaded from bytes (e.g., via <code>loadDictionaryFromBytes()</code>) instead of from a URI.
+Use this when the dictionary has been loaded from bytes (e.g., via <a href="lindera-wasm/tokenizer_api.html#loaddictionaryfrombytesfiles"><code>loadDictionaryFromBytes()</code></a>) instead of from a URI.
 It replaces a dictionary set with <code>setDictionary()</code>: whichever of the two is called last sets the dictionary. Every other setting of the builder (the mode, <code>setUserDictionaryInstance()</code>, <code>setKeepWhitespace()</code>, <code>setSkipWhitespace()</code>, <code>setSpacePenalty()</code> and the appended filters) applies to it as to a dictionary set by URI.</p>
 <ul>
 <li><strong>Parameters</strong>: <code>dictionary</code> (Dictionary) -- A loaded dictionary object. It stays usable, so the same one can be passed to several tokenizers and builders.</li>
@@ -18238,10 +18236,7 @@ It replaces a dictionary set with <code>setDictionary()</code>: whichever of the
 import { loadDictionaryFiles } from 'lindera-wasm/opfs';
 
 const files = await loadDictionaryFiles("ipadic");
-const dictionary = loadDictionaryFromBytes(
-    files.metadata, files.dictTrie, files.dictValsIdx, files.dictVals,
-    files.dictWordsIdx, files.dictWords, files.matrixMtx, files.charDef, files.unk,
-);
+const dictionary = loadDictionaryFromBytes(files);
 
 builder.setDictionaryInstance(dictionary);
 </code></pre>
@@ -18623,12 +18618,18 @@ The examples below that load <code>embedded://ipadic</code> import from <code>@y
 
 const dict = loadDictionary("embedded://ipadic");
 </code></pre>
+<h3 id="loaddictionaryfrombytesfiles"><a class="header" href="#loaddictionaryfrombytesfiles"><code>loadDictionaryFromBytes(files)</code></a></h3>
+<p>Loads a dictionary from the contents of its files, such as those that <code>loadDictionaryFiles()</code> reads from OPFS. See <a href="lindera-wasm/./dictionary_management.html#loading-from-bytes">Loading from Bytes</a>, also for the form of 7.5.0.</p>
+<ul>
+<li><strong>Parameters</strong>: <code>files</code> (<code>Record&lt;string, Uint8Array | ArrayBuffer&gt;</code>) -- The content of each file by its name</li>
+<li><strong>Returns</strong>: <code>Dictionary</code></li>
+</ul>
 <h3 id="loaduserdictionaryfrombytescsv-metadata"><a class="header" href="#loaduserdictionaryfrombytescsv-metadata"><code>loadUserDictionaryFromBytes(csv, metadata)</code></a></h3>
 <p>Builds a user dictionary from CSV bytes (UTF-8), obtained via <code>fetch</code>, a file input, or OPFS.</p>
 <ul>
 <li><strong>Parameters</strong>:
 <ul>
-<li><code>csv</code> (Uint8Array) -- The user dictionary CSV content</li>
+<li><code>csv</code> (Uint8Array | ArrayBuffer | number[]) -- The user dictionary CSV content</li>
 <li><code>metadata</code> (Metadata) -- Metadata of the system dictionary the user dictionary will be used with (e.g. <code>dictionary.metadata</code>). It stays usable, so the same one can be passed again.</li>
 </ul>
 </li>
@@ -18639,7 +18640,7 @@ const dict = loadDictionary("embedded://ipadic");
 <ul>
 <li><strong>Parameters</strong>:
 <ul>
-<li><code>csv</code> (Uint8Array) -- The user dictionary CSV content</li>
+<li><code>csv</code> (Uint8Array | ArrayBuffer | number[]) -- The user dictionary CSV content</li>
 <li><code>dictionary</code> (Dictionary) -- The system dictionary the user dictionary will be used with</li>
 </ul>
 </li>
@@ -18648,7 +18649,7 @@ const dict = loadDictionary("embedded://ipadic");
 <h3 id="loaduserdictionarybinfrombytesbytes"><a class="header" href="#loaduserdictionarybinfrombytesbytes"><code>loadUserDictionaryBinFromBytes(bytes)</code></a></h3>
 <p>Loads a prebuilt user dictionary (the output of <code>lindera dictionary build --user</code>) from bytes.</p>
 <ul>
-<li><strong>Parameters</strong>: <code>bytes</code> (Uint8Array) -- The <code>.bin</code> content</li>
+<li><strong>Parameters</strong>: <code>bytes</code> (Uint8Array | ArrayBuffer | number[]) -- The <code>.bin</code> content</li>
 <li><strong>Returns</strong>: <code>UserDictionary</code></li>
 </ul>
 <h3 id="version--getversion"><a class="header" href="#version--getversion"><code>version()</code> / <code>getVersion()</code></a></h3>
@@ -18776,22 +18777,11 @@ console.log(error.toString()); // "message"
 <h2 id="loading-dictionaries-from-opfs"><a class="header" href="#loading-dictionaries-from-opfs">Loading Dictionaries from OPFS</a></h2>
 <p>The recommended way to use dictionaries in WASM is to download them from <a href="https://github.com/lindera/lindera/releases">GitHub Releases</a> and load them via OPFS. This avoids embedding large dictionaries in the WASM binary.</p>
 <h3 id="loading-from-bytes"><a class="header" href="#loading-from-bytes">Loading from Bytes</a></h3>
-<p>Use <code>loadDictionaryFromBytes()</code> to construct a <code>Dictionary</code> from raw byte arrays stored in OPFS or other browser storage.</p>
-<h4 id="loaddictionaryfrombytesmetadata-dicttrie-dictvalsidx-dictvals-dictwordsidx-dictwords-matrixmtx-chardef-unk"><a class="header" href="#loaddictionaryfrombytesmetadata-dicttrie-dictvalsidx-dictvals-dictwordsidx-dictwords-matrixmtx-chardef-unk"><code>loadDictionaryFromBytes(metadata, dictTrie, dictValsIdx, dictVals, dictWordsIdx, dictWords, matrixMtx, charDef, unk)</code></a></h4>
+<p><code>loadDictionaryFromBytes(files)</code> loads a dictionary from the contents of its files, which a program reads from OPFS or another storage of the browser, or downloads with <code>fetch</code>.</p>
+<p>This form needs a release after 7.5.0. With 7.5.0, <a href="lindera-wasm/dictionary_management.html#an-argument-for-each-file">give each file as an argument</a>.</p>
+<h4 id="loaddictionaryfrombytesfiles-1"><a class="header" href="#loaddictionaryfrombytesfiles-1"><code>loadDictionaryFromBytes(files)</code></a></h4>
 <ul>
-<li><strong>Parameters</strong>:
-<ul>
-<li><code>metadata</code> (<code>Uint8Array</code>) -- Contents of <code>metadata.json</code></li>
-<li><code>dictTrie</code> (<code>Uint8Array</code>) -- Contents of <code>dict.trie</code> (char-wise double-array trie)</li>
-<li><code>dictValsIdx</code> (<code>Uint8Array</code>) -- Contents of <code>dict.valsidx</code> (word values index)</li>
-<li><code>dictVals</code> (<code>Uint8Array</code>) -- Contents of <code>dict.vals</code> (word value data)</li>
-<li><code>dictWordsIdx</code> (<code>Uint8Array</code>) -- Contents of <code>dict.wordsidx</code> (word details index)</li>
-<li><code>dictWords</code> (<code>Uint8Array</code>) -- Contents of <code>dict.words</code> (word details)</li>
-<li><code>matrixMtx</code> (<code>Uint8Array</code>) -- Contents of <code>matrix.mtx</code> (connection cost matrix)</li>
-<li><code>charDef</code> (<code>Uint8Array</code>) -- Contents of <code>char_def.bin</code> (character definitions)</li>
-<li><code>unk</code> (<code>Uint8Array</code>) -- Contents of <code>unk.bin</code> (unknown word dictionary)</li>
-</ul>
-</li>
+<li><strong>Parameters</strong>: <code>files</code> (<code>Record&lt;string, Uint8Array | ArrayBuffer&gt;</code>) -- An object with the content of each file by its name in the directory of a built dictionary. The <a href="lindera-wasm/./opfs.html#required-dictionary-files">nine files</a> are required. Others, such as <code>NOTICE.txt</code>, are ignored. A <code>Map</code> is not taken; <code>Object.fromEntries(map)</code> makes the object.</li>
 <li><strong>Returns</strong>: <code>Dictionary</code></li>
 </ul>
 <pre><code class="language-javascript">import { loadDictionaryFromBytes, Mode, TokenizerBuilder } from 'lindera-wasm';
@@ -18801,17 +18791,7 @@ import { loadDictionaryFiles } from 'lindera-wasm/opfs';
 const files = await loadDictionaryFiles("ipadic");
 
 // Create a Dictionary from bytes
-const dictionary = loadDictionaryFromBytes(
-    files.metadata,
-    files.dictTrie,
-    files.dictValsIdx,
-    files.dictVals,
-    files.dictWordsIdx,
-    files.dictWords,
-    files.matrixMtx,
-    files.charDef,
-    files.unk,
-);
+const dictionary = loadDictionaryFromBytes(files);
 
 // Use with TokenizerBuilder
 const builder = new TokenizerBuilder();
@@ -18819,6 +18799,37 @@ builder.setDictionaryInstance(dictionary);
 builder.setMode(Mode.normal());
 const tokenizer = builder.build();
 </code></pre>
+<p>The files can also come from a server, with no OPFS:</p>
+<pre><code class="language-javascript">const names = [
+    "metadata.json", "dict.trie", "dict.valsidx", "dict.vals", "dict.wordsidx",
+    "dict.words", "matrix.mtx", "char_def.bin", "unk.bin",
+];
+const files = {};
+for (const name of names) {
+    const response = await fetch(`/dictionaries/ipadic/${name}`);
+    if (!response.ok) {
+        throw new Error(`${name}: HTTP ${response.status}`);
+    }
+    files[name] = await response.arrayBuffer();
+}
+const dictionary = loadDictionaryFromBytes(files);
+</code></pre>
+<p>The contents are copied into the memory of WebAssembly, so the program can drop them once the function returns.</p>
+<h4 id="an-argument-for-each-file"><a class="header" href="#an-argument-for-each-file">An Argument for Each File</a></h4>
+<p>Up to 7.5.0, <code>loadDictionaryFromBytes</code> takes the contents of the nine files as nine arguments, each a <code>Uint8Array</code>:</p>
+<pre><code class="language-javascript">const dictionary = loadDictionaryFromBytes(
+    files.metadata,     // metadata.json
+    files.dictTrie,     // dict.trie
+    files.dictValsIdx,  // dict.valsidx
+    files.dictVals,     // dict.vals
+    files.dictWordsIdx, // dict.wordsidx
+    files.dictWords,    // dict.words
+    files.matrixMtx,    // matrix.mtx
+    files.charDef,      // char_def.bin
+    files.unk,          // unk.bin
+);
+</code></pre>
+<p>Later releases take this form too, with a warning on the console. It will be removed in v8.0.0.</p>
 <p>See <a href="lindera-wasm/./opfs.html">OPFS Dictionary Storage</a> for the full OPFS workflow including downloading and caching.</p>
 <h2 id="embedded-dictionaries-advanced"><a class="header" href="#embedded-dictionaries-advanced">Embedded Dictionaries (Advanced)</a></h2>
 <p>If you built with an <code>embed-*</code> feature flag, you can load embedded dictionaries via the <code>embedded://</code> URI scheme. This increases the WASM binary size significantly.</p>
@@ -18879,6 +18890,9 @@ const response = await fetch('/dictionaries/user_dict.csv');
 const csvBytes = new Uint8Array(await response.arrayBuffer());
 const userDict = loadUserDictionaryFromBytesFor(csvBytes, dictionary);
 </code></pre>
+<p>After 7.5.0, the functions that load a user dictionary take an <code>ArrayBuffer</code>
+too, so what <code>response.arrayBuffer()</code> gives can be passed as it is. 7.5.0 reads
+an <code>ArrayBuffer</code> as an empty file.</p>
 <p>A row whose context ID lies outside the matrix fails with an error that names
 its CSV line and surface (see
 <a href="lindera-wasm/../concepts/user_dictionary.html#context-ids">Context IDs</a>). The dictionary is
@@ -18905,10 +18919,7 @@ const userDict = loadUserDictionaryBinFromBytes(binBytes);
 import { loadDictionaryFiles } from 'lindera-wasm/opfs';
 
 const files = await loadDictionaryFiles("ipadic");
-const dictionary = loadDictionaryFromBytes(
-    files.metadata, files.dictTrie, files.dictValsIdx, files.dictVals,
-    files.dictWordsIdx, files.dictWords, files.matrixMtx, files.charDef, files.unk,
-);
+const dictionary = loadDictionaryFromBytes(files);
 const response = await fetch('/dictionaries/user_dict.csv');
 const csvBytes = new Uint8Array(await response.arrayBuffer());
 const userDict = loadUserDictionaryFromBytesFor(csvBytes, dictionary);
@@ -19017,6 +19028,10 @@ Unlike the Python, Node.js, Ruby, and PHP bindings, the WASM <code>Metadata</cod
 <h2 id="es-module-import"><a class="header" href="#es-module-import">ES Module Import</a></h2>
 <p>In browser environments, you must initialize the WASM module before using any Lindera functions. The default export <code>__wbg_init</code> handles this initialization.</p>
 <p>The recommended approach is to load dictionaries from OPFS rather than embedding them in the WASM binary:</p>
+<blockquote>
+<p>[!NOTE]
+<code>loadDictionaryFromBytes(files)</code> needs a release after 7.5.0. With 7.5.0, <a href="lindera-wasm/./dictionary_management.html#an-argument-for-each-file">give each file as an argument</a>.</p>
+</blockquote>
 <pre><code class="language-javascript">import __wbg_init, { Mode, TokenizerBuilder, loadDictionaryFromBytes } from 'lindera-wasm';
 import { downloadDictionary, loadDictionaryFiles, hasDictionary } from 'lindera-wasm/opfs';
 
@@ -19034,10 +19049,7 @@ async function main() {
 
     // Load dictionary from OPFS
     const files = await loadDictionaryFiles("ipadic");
-    const dictionary = loadDictionaryFromBytes(
-        files.metadata, files.dictTrie, files.dictValsIdx, files.dictVals,
-        files.dictWordsIdx, files.dictWords, files.matrixMtx, files.charDef, files.unk,
-    );
+    const dictionary = loadDictionaryFromBytes(files);
 
     const builder = new TokenizerBuilder();
     builder.setDictionaryInstance(dictionary);
@@ -19110,10 +19122,7 @@ main();
 
             // Load dictionary from OPFS
             const files = await loadDictionaryFiles("ipadic");
-            const dictionary = loadDictionaryFromBytes(
-                files.metadata, files.dictTrie, files.dictValsIdx, files.dictVals,
-                files.dictWordsIdx, files.dictWords, files.matrixMtx, files.charDef, files.unk,
-            );
+            const dictionary = loadDictionaryFromBytes(files);
 
             const builder = new TokenizerBuilder();
             builder.setDictionaryInstance(dictionary);
@@ -19166,10 +19175,7 @@ await __wbg_init();
 
 // Load dictionary from OPFS (see OPFS Dictionary Storage for setup)
 const files = await loadDictionaryFiles("ipadic");
-const dictionary = loadDictionaryFromBytes(
-    files.metadata, files.dictTrie, files.dictValsIdx, files.dictVals,
-    files.dictWordsIdx, files.dictWords, files.matrixMtx, files.charDef, files.unk,
-);
+const dictionary = loadDictionaryFromBytes(files);
 
 const builder = new TokenizerBuilder();
 builder.setDictionaryInstance(dictionary);
@@ -19271,7 +19277,7 @@ export default {
 </div>
 <h3 id="loaddictionaryfilesname"><a class="header" href="#loaddictionaryfilesname"><code>loadDictionaryFiles(name)</code></a></h3>
 <p>Loads dictionary files from OPFS as an object of <code>Uint8Array</code> values.</p>
-<p>The returned object can be passed directly to <code>loadDictionaryFromBytes()</code>.</p>
+<p>The returned object can be passed directly to <code>loadDictionaryFromBytes()</code> in a release after 7.5.0. With 7.5.0, <a href="lindera-wasm/./dictionary_management.html#an-argument-for-each-file">give each file as an argument</a>.</p>
 <ul>
 <li><strong>Parameters</strong>: <code>name</code> (string) -- The dictionary name (e.g., <code>"ipadic"</code>)</li>
 <li><strong>Returns</strong>: <code>Promise&lt;DictionaryFiles&gt;</code></li>
@@ -19279,18 +19285,24 @@ export default {
 <pre><code class="language-javascript">const files = await loadDictionaryFiles("ipadic");
 </code></pre>
 <h4 id="dictionaryfiles"><a class="header" href="#dictionaryfiles">DictionaryFiles</a></h4>
-<div class="table-wrapper"><table><thead><tr><th>Property</th><th>Type</th><th>Source File</th></tr></thead><tbody>
-<tr><td><code>metadata</code></td><td><code>Uint8Array</code></td><td><code>metadata.json</code></td></tr>
-<tr><td><code>dictTrie</code></td><td><code>Uint8Array</code></td><td><code>dict.trie</code> (char-wise double-array trie)</td></tr>
-<tr><td><code>dictValsIdx</code></td><td><code>Uint8Array</code></td><td><code>dict.valsidx</code> (word values index)</td></tr>
-<tr><td><code>dictVals</code></td><td><code>Uint8Array</code></td><td><code>dict.vals</code> (word value data)</td></tr>
-<tr><td><code>dictWordsIdx</code></td><td><code>Uint8Array</code></td><td><code>dict.wordsidx</code> (word details index)</td></tr>
-<tr><td><code>dictWords</code></td><td><code>Uint8Array</code></td><td><code>dict.words</code> (word details)</td></tr>
-<tr><td><code>matrixMtx</code></td><td><code>Uint8Array</code></td><td><code>matrix.mtx</code> (connection cost matrix)</td></tr>
-<tr><td><code>charDef</code></td><td><code>Uint8Array</code></td><td><code>char_def.bin</code> (character definitions)</td></tr>
-<tr><td><code>unk</code></td><td><code>Uint8Array</code></td><td><code>unk.bin</code> (unknown word dictionary)</td></tr>
+<p>An object with the content of each file, a <code>Uint8Array</code>, by the name of the file:</p>
+<div class="table-wrapper"><table><thead><tr><th>Property</th><th>Property up to 7.5.0</th><th>Content</th></tr></thead><tbody>
+<tr><td><code>"metadata.json"</code></td><td><code>metadata</code></td><td>Dictionary metadata</td></tr>
+<tr><td><code>"dict.trie"</code></td><td><code>dictTrie</code></td><td>Char-wise double-array trie</td></tr>
+<tr><td><code>"dict.valsidx"</code></td><td><code>dictValsIdx</code></td><td>Word values index</td></tr>
+<tr><td><code>"dict.vals"</code></td><td><code>dictVals</code></td><td>Word value data</td></tr>
+<tr><td><code>"dict.wordsidx"</code></td><td><code>dictWordsIdx</code></td><td>Word details index</td></tr>
+<tr><td><code>"dict.words"</code></td><td><code>dictWords</code></td><td>Word details</td></tr>
+<tr><td><code>"matrix.mtx"</code></td><td><code>matrixMtx</code></td><td>Connection cost matrix</td></tr>
+<tr><td><code>"char_def.bin"</code></td><td><code>charDef</code></td><td>Character definitions</td></tr>
+<tr><td><code>"unk.bin"</code></td><td><code>unk</code></td><td>Unknown word dictionary</td></tr>
 </tbody></table>
 </div>
+<p>The names of the files are the properties in a release after 7.5.0. Such a release has the properties up to 7.5.0 too, which are the same arrays. They are deprecated and will be removed in v8.0.0.</p>
+<p>As each array is there twice, a program that transfers the files to a worker has to list each buffer once:</p>
+<pre><code class="language-javascript">const buffers = new Set(Object.values(files).map((content) =&gt; content.buffer));
+worker.postMessage(files, [...buffers]);
+</code></pre>
 <h3 id="removedictionaryname"><a class="header" href="#removedictionaryname"><code>removeDictionary(name)</code></a></h3>
 <p>Removes a dictionary from OPFS.</p>
 <ul>
@@ -19341,10 +19353,7 @@ async function main() {
 
     // Load dictionary from OPFS
     const files = await loadDictionaryFiles(DICT_NAME);
-    const dictionary = loadDictionaryFromBytes(
-        files.metadata, files.dictTrie, files.dictValsIdx, files.dictVals,
-        files.dictWordsIdx, files.dictWords, files.matrixMtx, files.charDef, files.unk,
-    );
+    const dictionary = loadDictionaryFromBytes(files);
 
     // Build tokenizer
     const builder = new TokenizerBuilder();

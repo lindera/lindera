@@ -237,7 +237,7 @@
 </div>
 <h3 id="loaddictionaryfilesname"><a class="header" href="#loaddictionaryfilesname"><code>loadDictionaryFiles(name)</code></a></h3>
 <p>OPFS から辞書ファイルを <code>Uint8Array</code> 値のオブジェクトとして読み込みます。</p>
-<p>返されたオブジェクトは <code>loadDictionaryFromBytes()</code> にそのまま渡すことができます。</p>
+<p>返されたオブジェクトは、7.5.0 より後のリリースでは <code>loadDictionaryFromBytes()</code> にそのまま渡すことができます。7.5.0 では、<a href="./dictionary_management.html#%E3%83%95%E3%82%A1%E3%82%A4%E3%83%AB%E3%82%92-1-%E3%81%A4%E3%81%9A%E3%81%A4%E5%BC%95%E6%95%B0%E3%81%A7%E6%B8%A1%E3%81%99">ファイルを 1 つずつ引数で渡して</a>ください。</p>
 <ul>
 <li><strong>引数</strong>: <code>name</code> (string) -- 辞書名（例: <code>"ipadic"</code>）</li>
 <li><strong>戻り値</strong>: <code>Promise&lt;DictionaryFiles&gt;</code></li>
@@ -245,18 +245,24 @@
 <pre><code class="language-javascript">const files = await loadDictionaryFiles("ipadic");
 </code></pre>
 <h4 id="dictionaryfiles"><a class="header" href="#dictionaryfiles">DictionaryFiles</a></h4>
-<div class="table-wrapper"><table><thead><tr><th>プロパティ</th><th>型</th><th>ソースファイル</th></tr></thead><tbody>
-<tr><td><code>metadata</code></td><td><code>Uint8Array</code></td><td><code>metadata.json</code></td></tr>
-<tr><td><code>dictTrie</code></td><td><code>Uint8Array</code></td><td><code>dict.trie</code>（文字単位のダブル配列トライ）</td></tr>
-<tr><td><code>dictValsIdx</code></td><td><code>Uint8Array</code></td><td><code>dict.valsidx</code>（単語値インデックス）</td></tr>
-<tr><td><code>dictVals</code></td><td><code>Uint8Array</code></td><td><code>dict.vals</code>（単語値データ）</td></tr>
-<tr><td><code>dictWordsIdx</code></td><td><code>Uint8Array</code></td><td><code>dict.wordsidx</code>（単語詳細インデックス）</td></tr>
-<tr><td><code>dictWords</code></td><td><code>Uint8Array</code></td><td><code>dict.words</code>（単語詳細）</td></tr>
-<tr><td><code>matrixMtx</code></td><td><code>Uint8Array</code></td><td><code>matrix.mtx</code>（連接コスト行列）</td></tr>
-<tr><td><code>charDef</code></td><td><code>Uint8Array</code></td><td><code>char_def.bin</code>（文字定義）</td></tr>
-<tr><td><code>unk</code></td><td><code>Uint8Array</code></td><td><code>unk.bin</code>（未知語辞書）</td></tr>
+<p>ファイルの名前と、その中身（<code>Uint8Array</code>）を持つオブジェクトです。</p>
+<div class="table-wrapper"><table><thead><tr><th>プロパティ</th><th>7.5.0 までのプロパティ</th><th>中身</th></tr></thead><tbody>
+<tr><td><code>"metadata.json"</code></td><td><code>metadata</code></td><td>辞書のメタデータ</td></tr>
+<tr><td><code>"dict.trie"</code></td><td><code>dictTrie</code></td><td>文字単位のダブル配列トライ</td></tr>
+<tr><td><code>"dict.valsidx"</code></td><td><code>dictValsIdx</code></td><td>単語値インデックス</td></tr>
+<tr><td><code>"dict.vals"</code></td><td><code>dictVals</code></td><td>単語値データ</td></tr>
+<tr><td><code>"dict.wordsidx"</code></td><td><code>dictWordsIdx</code></td><td>単語詳細インデックス</td></tr>
+<tr><td><code>"dict.words"</code></td><td><code>dictWords</code></td><td>単語詳細</td></tr>
+<tr><td><code>"matrix.mtx"</code></td><td><code>matrixMtx</code></td><td>連接コスト行列</td></tr>
+<tr><td><code>"char_def.bin"</code></td><td><code>charDef</code></td><td>文字定義</td></tr>
+<tr><td><code>"unk.bin"</code></td><td><code>unk</code></td><td>未知語辞書</td></tr>
 </tbody></table>
 </div>
+<p>ファイルの名前のプロパティがあるのは、7.5.0 より後のリリースです。そのリリースには、7.5.0 までのプロパティもあり、同じ配列を指します。7.5.0 までのプロパティは非推奨で、v8.0.0 で削除します。</p>
+<p>同じ配列が 2 つずつあるので、ファイルを Worker に移す（transfer する）プログラムでは、バッファーを 1 回ずつ並べてください。</p>
+<pre><code class="language-javascript">const buffers = new Set(Object.values(files).map((content) =&gt; content.buffer));
+worker.postMessage(files, [...buffers]);
+</code></pre>
 <h3 id="removedictionaryname"><a class="header" href="#removedictionaryname"><code>removeDictionary(name)</code></a></h3>
 <p>OPFS から辞書を削除します。</p>
 <ul>
@@ -307,11 +313,7 @@ async function main() {
 
     // OPFS から辞書を読み込み
     const files = await loadDictionaryFiles(DICT_NAME);
-    const dictionary = loadDictionaryFromBytes(
-        files.metadata, files.dictTrie, files.dictValsIdx, files.dictVals,
-        files.dictWordsIdx, files.dictWords, files.matrixMtx, files.charDef,
-        files.unk,
-    );
+    const dictionary = loadDictionaryFromBytes(files);
 
     // トークナイザーを構築
     const builder = new TokenizerBuilder();

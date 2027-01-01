@@ -17913,6 +17913,10 @@ npm パッケージには辞書が含まれていません。OPFS ヘルパー�
 <div style="break-before: page; page-break-before: always;"></div><h1 id="クイックスタート-11"><a class="header" href="#クイックスタート-11">クイックスタート</a></h1>
 <h2 id="webブラウザ----opfs-辞書ロード"><a class="header" href="#webブラウザ----opfs-辞書ロード">Web（ブラウザ） -- OPFS 辞書ロード</a></h2>
 <p>推奨される方法は、OPFS ヘルパーを使用して辞書を実行時にダウンロードすることです：</p>
+<blockquote>
+<p>[!NOTE]
+<code>loadDictionaryFromBytes(files)</code> の形を使うには、7.5.0 より後のリリースが必要です。7.5.0 では、<a href="lindera-wasm/./dictionary_management.html#%E3%83%95%E3%82%A1%E3%82%A4%E3%83%AB%E3%82%92-1-%E3%81%A4%E3%81%9A%E3%81%A4%E5%BC%95%E6%95%B0%E3%81%A7%E6%B8%A1%E3%81%99">ファイルを 1 つずつ引数で渡して</a>ください。</p>
+</blockquote>
 <pre><code class="language-javascript">import __wbg_init, { Mode, TokenizerBuilder, loadDictionaryFromBytes } from 'lindera-wasm';
 import { downloadDictionary, loadDictionaryFiles, hasDictionary } from 'lindera-wasm/opfs';
 
@@ -17929,11 +17933,7 @@ async function main() {
 
     // OPFS から辞書を読み込み
     const files = await loadDictionaryFiles("ipadic");
-    const dictionary = loadDictionaryFromBytes(
-        files.metadata, files.dictTrie, files.dictValsIdx, files.dictVals,
-        files.dictWordsIdx, files.dictWords, files.matrixMtx, files.charDef,
-        files.unk,
-    );
+    const dictionary = loadDictionaryFromBytes(files);
 
     // トークナイザーを構築
     const builder = new TokenizerBuilder();
@@ -17991,11 +17991,7 @@ async function main() {
 
     // OPFS にキャッシュ済みの辞書を読み込み
     const files = await loadDictionaryFiles("ipadic");
-    const dictionary = loadDictionaryFromBytes(
-        files.metadata, files.dictTrie, files.dictValsIdx, files.dictVals,
-        files.dictWordsIdx, files.dictWords, files.matrixMtx, files.charDef,
-        files.unk,
-    );
+    const dictionary = loadDictionaryFromBytes(files);
 
     const builder = new TokenizerBuilder();
     builder.setDictionaryInstance(dictionary);
@@ -18096,7 +18092,7 @@ builder.setDictionary(loadDictionary("embedded://ipadic"));
 </code></pre>
 <h4 id="setdictionaryinstancedictionary"><a class="header" href="#setdictionaryinstancedictionary"><code>setDictionaryInstance(dictionary)</code></a></h4>
 <p>読み込み済みの辞書インスタンスをトークナイズに設定します。
-URI の代わりにバイトデータから読み込んだ辞書（例: <code>loadDictionaryFromBytes()</code> 経由）を使用する場合に使います。
+URI の代わりにバイトデータから読み込んだ辞書（例: <a href="lindera-wasm/tokenizer_api.html#loaddictionaryfrombytesfiles"><code>loadDictionaryFromBytes()</code></a> 経由）を使用する場合に使います。
 <code>setDictionary()</code> で設定した辞書は、この辞書に置き換わります（2 つのうち最後に呼んだ方の辞書が使われます）。ビルダーのほかの設定（モード、<code>setUserDictionaryInstance()</code>、<code>setKeepWhitespace()</code>、<code>setSkipWhitespace()</code>、<code>setSpacePenalty()</code>、追加したフィルタ）は、URI で設定した辞書と同じようにこの辞書にも適用されます。</p>
 <ul>
 <li><strong>パラメータ</strong>: <code>dictionary</code> (Dictionary) -- 読み込み済みの辞書オブジェクト。渡した辞書はそのまま使えるので、同じものを複数のトークナイザーやビルダーに渡せます。</li>
@@ -18106,11 +18102,7 @@ URI の代わりにバイトデータから読み込んだ辞書（例: <code>lo
 import { loadDictionaryFiles } from 'lindera-wasm/opfs';
 
 const files = await loadDictionaryFiles("ipadic");
-const dictionary = loadDictionaryFromBytes(
-    files.metadata, files.dictTrie, files.dictValsIdx, files.dictVals,
-    files.dictWordsIdx, files.dictWords, files.matrixMtx, files.charDef,
-    files.unk,
-);
+const dictionary = loadDictionaryFromBytes(files);
 
 builder.setDictionaryInstance(dictionary);
 </code></pre>
@@ -18489,12 +18481,18 @@ console.log(filtered.map((token) =&gt; token.surface));
 
 const dict = loadDictionary("embedded://ipadic");
 </code></pre>
+<h3 id="loaddictionaryfrombytesfiles"><a class="header" href="#loaddictionaryfrombytesfiles"><code>loadDictionaryFromBytes(files)</code></a></h3>
+<p>辞書をファイルの中身から読み込みます。<code>loadDictionaryFiles()</code> が OPFS から読んだ結果などを渡します。7.5.0 での形を含めて、<a href="lindera-wasm/./dictionary_management.html#%E3%83%90%E3%82%A4%E3%83%88%E3%83%87%E3%83%BC%E3%82%BF%E3%81%8B%E3%82%89%E3%81%AE%E8%AA%AD%E3%81%BF%E8%BE%BC%E3%81%BF">バイトデータからの読み込み</a>を参照してください。</p>
+<ul>
+<li><strong>パラメータ</strong>: <code>files</code> (<code>Record&lt;string, Uint8Array | ArrayBuffer&gt;</code>) -- ファイルの名前と、その中身</li>
+<li><strong>戻り値</strong>: <code>Dictionary</code></li>
+</ul>
 <h3 id="loaduserdictionaryfrombytescsv-metadata"><a class="header" href="#loaduserdictionaryfrombytescsv-metadata"><code>loadUserDictionaryFromBytes(csv, metadata)</code></a></h3>
 <p>CSV バイト列（UTF-8）からユーザー辞書をビルドします。バイト列は <code>fetch</code>・ファイル入力・OPFS から取得します。</p>
 <ul>
 <li><strong>パラメータ</strong>:
 <ul>
-<li><code>csv</code> (Uint8Array) -- ユーザー辞書 CSV の内容</li>
+<li><code>csv</code> (Uint8Array | ArrayBuffer | number[]) -- ユーザー辞書 CSV の内容</li>
 <li><code>metadata</code> (Metadata) -- 組み合わせるシステム辞書のメタデータ（例: <code>dictionary.metadata</code>）。渡したメタデータはそのまま使えるので、同じものを何度でも渡せます。</li>
 </ul>
 </li>
@@ -18505,7 +18503,7 @@ const dict = loadDictionary("embedded://ipadic");
 <ul>
 <li><strong>パラメータ</strong>:
 <ul>
-<li><code>csv</code> (Uint8Array) -- ユーザー辞書 CSV の内容</li>
+<li><code>csv</code> (Uint8Array | ArrayBuffer | number[]) -- ユーザー辞書 CSV の内容</li>
 <li><code>dictionary</code> (Dictionary) -- 組み合わせるシステム辞書</li>
 </ul>
 </li>
@@ -18514,7 +18512,7 @@ const dict = loadDictionary("embedded://ipadic");
 <h3 id="loaduserdictionarybinfrombytesbytes"><a class="header" href="#loaduserdictionarybinfrombytesbytes"><code>loadUserDictionaryBinFromBytes(bytes)</code></a></h3>
 <p>ビルド済みユーザー辞書（<code>lindera dictionary build --user</code> の出力）をバイト列から読み込みます。</p>
 <ul>
-<li><strong>パラメータ</strong>: <code>bytes</code> (Uint8Array) -- <code>.bin</code> の内容</li>
+<li><strong>パラメータ</strong>: <code>bytes</code> (Uint8Array | ArrayBuffer | number[]) -- <code>.bin</code> の内容</li>
 <li><strong>戻り値</strong>: <code>UserDictionary</code></li>
 </ul>
 <h3 id="version--getversion"><a class="header" href="#version--getversion"><code>version()</code> / <code>getVersion()</code></a></h3>
@@ -18642,22 +18640,11 @@ console.log(error.toString()); // "message"
 <h2 id="opfs-からの辞書読み込み"><a class="header" href="#opfs-からの辞書読み込み">OPFS からの辞書読み込み</a></h2>
 <p>WASM で辞書を使用する推奨方法は、<a href="https://github.com/lindera/lindera/releases">GitHub Releases</a> からダウンロードし、OPFS 経由で読み込むことです。これにより、WASM バイナリに大きな辞書を埋め込む必要がなくなります。</p>
 <h3 id="バイトデータからの読み込み"><a class="header" href="#バイトデータからの読み込み">バイトデータからの読み込み</a></h3>
-<p>OPFS やその他のブラウザストレージに保存された辞書を <code>loadDictionaryFromBytes()</code> で読み込みます。</p>
-<h4 id="loaddictionaryfrombytesmetadata-dicttrie-dictvalsidx-dictvals-dictwordsidx-dictwords-matrixmtx-chardef-unk"><a class="header" href="#loaddictionaryfrombytesmetadata-dicttrie-dictvalsidx-dictvals-dictwordsidx-dictwords-matrixmtx-chardef-unk"><code>loadDictionaryFromBytes(metadata, dictTrie, dictValsIdx, dictVals, dictWordsIdx, dictWords, matrixMtx, charDef, unk)</code></a></h4>
+<p><code>loadDictionaryFromBytes(files)</code> は、辞書をファイルの中身から読み込みます。中身は、OPFS などのブラウザストレージから読むか、<code>fetch</code> でダウンロードします。</p>
+<p>この形を使うには、7.5.0 より後のリリースが必要です。7.5.0 では、<a href="lindera-wasm/dictionary_management.html#%E3%83%95%E3%82%A1%E3%82%A4%E3%83%AB%E3%82%92-1-%E3%81%A4%E3%81%9A%E3%81%A4%E5%BC%95%E6%95%B0%E3%81%A7%E6%B8%A1%E3%81%99">ファイルを 1 つずつ引数で渡して</a>ください。</p>
+<h4 id="loaddictionaryfrombytesfiles-1"><a class="header" href="#loaddictionaryfrombytesfiles-1"><code>loadDictionaryFromBytes(files)</code></a></h4>
 <ul>
-<li><strong>パラメータ</strong>:
-<ul>
-<li><code>metadata</code> (<code>Uint8Array</code>) -- <code>metadata.json</code> の内容</li>
-<li><code>dictTrie</code> (<code>Uint8Array</code>) -- <code>dict.trie</code> の内容（文字単位のダブル配列トライ）</li>
-<li><code>dictValsIdx</code> (<code>Uint8Array</code>) -- <code>dict.valsidx</code> の内容（単語値インデックス）</li>
-<li><code>dictVals</code> (<code>Uint8Array</code>) -- <code>dict.vals</code> の内容（単語値データ）</li>
-<li><code>dictWordsIdx</code> (<code>Uint8Array</code>) -- <code>dict.wordsidx</code> の内容（単語詳細インデックス）</li>
-<li><code>dictWords</code> (<code>Uint8Array</code>) -- <code>dict.words</code> の内容（単語詳細）</li>
-<li><code>matrixMtx</code> (<code>Uint8Array</code>) -- <code>matrix.mtx</code> の内容（連接コスト行列）</li>
-<li><code>charDef</code> (<code>Uint8Array</code>) -- <code>char_def.bin</code> の内容（文字定義）</li>
-<li><code>unk</code> (<code>Uint8Array</code>) -- <code>unk.bin</code> の内容（未知語辞書）</li>
-</ul>
-</li>
+<li><strong>パラメータ</strong>: <code>files</code> (<code>Record&lt;string, Uint8Array | ArrayBuffer&gt;</code>) -- ビルド済みの辞書のディレクトリにあるファイルの名前と、その中身を持つオブジェクト。<a href="lindera-wasm/./opfs.html#%E5%BF%85%E8%A6%81%E3%81%AA%E8%BE%9E%E6%9B%B8%E3%83%95%E3%82%A1%E3%82%A4%E3%83%AB">9 個のファイル</a>がすべて必要です。<code>NOTICE.txt</code> など、ほかのファイルは無視します。<code>Map</code> は受け取りません。<code>Object.fromEntries(map)</code> でオブジェクトにしてください。</li>
 <li><strong>戻り値</strong>: <code>Dictionary</code></li>
 </ul>
 <pre><code class="language-javascript">import { loadDictionaryFromBytes, Mode, TokenizerBuilder } from 'lindera-wasm';
@@ -18667,17 +18654,7 @@ import { loadDictionaryFiles } from 'lindera-wasm/opfs';
 const files = await loadDictionaryFiles("ipadic");
 
 // バイトデータから Dictionary を作成
-const dictionary = loadDictionaryFromBytes(
-    files.metadata,
-    files.dictTrie,
-    files.dictValsIdx,
-    files.dictVals,
-    files.dictWordsIdx,
-    files.dictWords,
-    files.matrixMtx,
-    files.charDef,
-    files.unk,
-);
+const dictionary = loadDictionaryFromBytes(files);
 
 // TokenizerBuilder で使用
 const builder = new TokenizerBuilder();
@@ -18685,6 +18662,37 @@ builder.setDictionaryInstance(dictionary);
 builder.setMode(Mode.normal());
 const tokenizer = builder.build();
 </code></pre>
+<p>OPFS を使わずに、サーバーからファイルを取得することもできます。</p>
+<pre><code class="language-javascript">const names = [
+    "metadata.json", "dict.trie", "dict.valsidx", "dict.vals", "dict.wordsidx",
+    "dict.words", "matrix.mtx", "char_def.bin", "unk.bin",
+];
+const files = {};
+for (const name of names) {
+    const response = await fetch(`/dictionaries/ipadic/${name}`);
+    if (!response.ok) {
+        throw new Error(`${name}: HTTP ${response.status}`);
+    }
+    files[name] = await response.arrayBuffer();
+}
+const dictionary = loadDictionaryFromBytes(files);
+</code></pre>
+<p>中身は WebAssembly のメモリにコピーするので、関数から戻った後は、プログラムの側で手放してかまいません。</p>
+<h4 id="ファイルを-1-つずつ引数で渡す"><a class="header" href="#ファイルを-1-つずつ引数で渡す">ファイルを 1 つずつ引数で渡す</a></h4>
+<p>7.5.0 までの <code>loadDictionaryFromBytes</code> は、9 個のファイルの中身を 9 個の引数で受け取ります。どれも <code>Uint8Array</code> です。</p>
+<pre><code class="language-javascript">const dictionary = loadDictionaryFromBytes(
+    files.metadata,     // metadata.json
+    files.dictTrie,     // dict.trie
+    files.dictValsIdx,  // dict.valsidx
+    files.dictVals,     // dict.vals
+    files.dictWordsIdx, // dict.wordsidx
+    files.dictWords,    // dict.words
+    files.matrixMtx,    // matrix.mtx
+    files.charDef,      // char_def.bin
+    files.unk,          // unk.bin
+);
+</code></pre>
+<p>7.5.0 より後のリリースでも、この形で呼べます。ただし、コンソールに警告が出ます。v8.0.0 で削除します。</p>
 <p>ダウンロードとキャッシュを含む完全なワークフローは <a href="lindera-wasm/./opfs.html">OPFS 辞書ストレージ</a> を参照してください。</p>
 <h2 id="埋め込み辞書上級者向け"><a class="header" href="#埋め込み辞書上級者向け">埋め込み辞書（上級者向け）</a></h2>
 <p><code>embed-*</code> feature フラグ付きでビルドした場合、<code>embedded://</code> URI スキームで埋め込み辞書を読み込めます。WASM バイナリのサイズが大幅に増加します。</p>
@@ -18744,6 +18752,9 @@ const response = await fetch('/dictionaries/user_dict.csv');
 const csvBytes = new Uint8Array(await response.arrayBuffer());
 const userDict = loadUserDictionaryFromBytesFor(csvBytes, dictionary);
 </code></pre>
+<p>7.5.0 より後のリリースでは、ユーザー辞書を読み込む関数は <code>ArrayBuffer</code> も受け
+取るので、<code>response.arrayBuffer()</code> の結果をそのまま渡せます。7.5.0 は、
+<code>ArrayBuffer</code> を空のファイルとして読みます。</p>
 <p>文脈 ID が行列の範囲外にある行は、その CSV の行番号と表層形を示すエラーになります
 （<a href="lindera-wasm/../concepts/user_dictionary.html#%E6%96%87%E8%84%88-id">文脈 ID</a> を参照）。辞書は借用する
 だけなので、その後も <code>Tokenizer</code> に渡せます。</p>
@@ -18769,11 +18780,7 @@ const userDict = loadUserDictionaryBinFromBytes(binBytes);
 import { loadDictionaryFiles } from 'lindera-wasm/opfs';
 
 const files = await loadDictionaryFiles("ipadic");
-const dictionary = loadDictionaryFromBytes(
-    files.metadata, files.dictTrie, files.dictValsIdx, files.dictVals,
-    files.dictWordsIdx, files.dictWords, files.matrixMtx, files.charDef,
-    files.unk,
-);
+const dictionary = loadDictionaryFromBytes(files);
 const response = await fetch('/dictionaries/user_dict.csv');
 const csvBytes = new Uint8Array(await response.arrayBuffer());
 const userDict = loadUserDictionaryFromBytesFor(csvBytes, dictionary);
@@ -18882,6 +18889,10 @@ Python・Node.js・Ruby・PHP の各バインディングと異なり、WASM の
 <h2 id="es-module-インポート"><a class="header" href="#es-module-インポート">ES Module インポート</a></h2>
 <p>ブラウザ環境では、Lindera の関数を使用する前に WASM モジュールを初期化する必要があります。デフォルトエクスポートの <code>__wbg_init</code> がこの初期化を処理します。</p>
 <p>推奨される方法は、辞書を WASM バイナリに埋め込むのではなく、OPFS から読み込むことです：</p>
+<blockquote>
+<p>[!NOTE]
+<code>loadDictionaryFromBytes(files)</code> の形を使うには、7.5.0 より後のリリースが必要です。7.5.0 では、<a href="lindera-wasm/./dictionary_management.html#%E3%83%95%E3%82%A1%E3%82%A4%E3%83%AB%E3%82%92-1-%E3%81%A4%E3%81%9A%E3%81%A4%E5%BC%95%E6%95%B0%E3%81%A7%E6%B8%A1%E3%81%99">ファイルを 1 つずつ引数で渡して</a>ください。</p>
+</blockquote>
 <pre><code class="language-javascript">import __wbg_init, { Mode, TokenizerBuilder, loadDictionaryFromBytes } from 'lindera-wasm';
 import { downloadDictionary, loadDictionaryFiles, hasDictionary } from 'lindera-wasm/opfs';
 
@@ -18899,11 +18910,7 @@ async function main() {
 
     // OPFS から辞書を読み込み
     const files = await loadDictionaryFiles("ipadic");
-    const dictionary = loadDictionaryFromBytes(
-        files.metadata, files.dictTrie, files.dictValsIdx, files.dictVals,
-        files.dictWordsIdx, files.dictWords, files.matrixMtx, files.charDef,
-        files.unk,
-    );
+    const dictionary = loadDictionaryFromBytes(files);
 
     const builder = new TokenizerBuilder();
     builder.setDictionaryInstance(dictionary);
@@ -18976,11 +18983,7 @@ main();
 
             // OPFS から辞書を読み込み
             const files = await loadDictionaryFiles("ipadic");
-            const dictionary = loadDictionaryFromBytes(
-                files.metadata, files.dictTrie, files.dictValsIdx, files.dictVals,
-                files.dictWordsIdx, files.dictWords, files.matrixMtx, files.charDef,
-                files.unk,
-            );
+            const dictionary = loadDictionaryFromBytes(files);
 
             const builder = new TokenizerBuilder();
             builder.setDictionaryInstance(dictionary);
@@ -19031,11 +19034,7 @@ await __wbg_init();
 
 // OPFS から辞書を読み込み（セットアップは OPFS 辞書ストレージを参照）
 const files = await loadDictionaryFiles("ipadic");
-const dictionary = loadDictionaryFromBytes(
-    files.metadata, files.dictTrie, files.dictValsIdx, files.dictVals,
-    files.dictWordsIdx, files.dictWords, files.matrixMtx, files.charDef,
-    files.unk,
-);
+const dictionary = loadDictionaryFromBytes(files);
 
 const builder = new TokenizerBuilder();
 builder.setDictionaryInstance(dictionary);
@@ -19137,7 +19136,7 @@ export default defineConfig({
 </div>
 <h3 id="loaddictionaryfilesname"><a class="header" href="#loaddictionaryfilesname"><code>loadDictionaryFiles(name)</code></a></h3>
 <p>OPFS から辞書ファイルを <code>Uint8Array</code> 値のオブジェクトとして読み込みます。</p>
-<p>返されたオブジェクトは <code>loadDictionaryFromBytes()</code> にそのまま渡すことができます。</p>
+<p>返されたオブジェクトは、7.5.0 より後のリリースでは <code>loadDictionaryFromBytes()</code> にそのまま渡すことができます。7.5.0 では、<a href="lindera-wasm/./dictionary_management.html#%E3%83%95%E3%82%A1%E3%82%A4%E3%83%AB%E3%82%92-1-%E3%81%A4%E3%81%9A%E3%81%A4%E5%BC%95%E6%95%B0%E3%81%A7%E6%B8%A1%E3%81%99">ファイルを 1 つずつ引数で渡して</a>ください。</p>
 <ul>
 <li><strong>引数</strong>: <code>name</code> (string) -- 辞書名（例: <code>"ipadic"</code>）</li>
 <li><strong>戻り値</strong>: <code>Promise&lt;DictionaryFiles&gt;</code></li>
@@ -19145,18 +19144,24 @@ export default defineConfig({
 <pre><code class="language-javascript">const files = await loadDictionaryFiles("ipadic");
 </code></pre>
 <h4 id="dictionaryfiles"><a class="header" href="#dictionaryfiles">DictionaryFiles</a></h4>
-<div class="table-wrapper"><table><thead><tr><th>プロパティ</th><th>型</th><th>ソースファイル</th></tr></thead><tbody>
-<tr><td><code>metadata</code></td><td><code>Uint8Array</code></td><td><code>metadata.json</code></td></tr>
-<tr><td><code>dictTrie</code></td><td><code>Uint8Array</code></td><td><code>dict.trie</code>（文字単位のダブル配列トライ）</td></tr>
-<tr><td><code>dictValsIdx</code></td><td><code>Uint8Array</code></td><td><code>dict.valsidx</code>（単語値インデックス）</td></tr>
-<tr><td><code>dictVals</code></td><td><code>Uint8Array</code></td><td><code>dict.vals</code>（単語値データ）</td></tr>
-<tr><td><code>dictWordsIdx</code></td><td><code>Uint8Array</code></td><td><code>dict.wordsidx</code>（単語詳細インデックス）</td></tr>
-<tr><td><code>dictWords</code></td><td><code>Uint8Array</code></td><td><code>dict.words</code>（単語詳細）</td></tr>
-<tr><td><code>matrixMtx</code></td><td><code>Uint8Array</code></td><td><code>matrix.mtx</code>（連接コスト行列）</td></tr>
-<tr><td><code>charDef</code></td><td><code>Uint8Array</code></td><td><code>char_def.bin</code>（文字定義）</td></tr>
-<tr><td><code>unk</code></td><td><code>Uint8Array</code></td><td><code>unk.bin</code>（未知語辞書）</td></tr>
+<p>ファイルの名前と、その中身（<code>Uint8Array</code>）を持つオブジェクトです。</p>
+<div class="table-wrapper"><table><thead><tr><th>プロパティ</th><th>7.5.0 までのプロパティ</th><th>中身</th></tr></thead><tbody>
+<tr><td><code>"metadata.json"</code></td><td><code>metadata</code></td><td>辞書のメタデータ</td></tr>
+<tr><td><code>"dict.trie"</code></td><td><code>dictTrie</code></td><td>文字単位のダブル配列トライ</td></tr>
+<tr><td><code>"dict.valsidx"</code></td><td><code>dictValsIdx</code></td><td>単語値インデックス</td></tr>
+<tr><td><code>"dict.vals"</code></td><td><code>dictVals</code></td><td>単語値データ</td></tr>
+<tr><td><code>"dict.wordsidx"</code></td><td><code>dictWordsIdx</code></td><td>単語詳細インデックス</td></tr>
+<tr><td><code>"dict.words"</code></td><td><code>dictWords</code></td><td>単語詳細</td></tr>
+<tr><td><code>"matrix.mtx"</code></td><td><code>matrixMtx</code></td><td>連接コスト行列</td></tr>
+<tr><td><code>"char_def.bin"</code></td><td><code>charDef</code></td><td>文字定義</td></tr>
+<tr><td><code>"unk.bin"</code></td><td><code>unk</code></td><td>未知語辞書</td></tr>
 </tbody></table>
 </div>
+<p>ファイルの名前のプロパティがあるのは、7.5.0 より後のリリースです。そのリリースには、7.5.0 までのプロパティもあり、同じ配列を指します。7.5.0 までのプロパティは非推奨で、v8.0.0 で削除します。</p>
+<p>同じ配列が 2 つずつあるので、ファイルを Worker に移す（transfer する）プログラムでは、バッファーを 1 回ずつ並べてください。</p>
+<pre><code class="language-javascript">const buffers = new Set(Object.values(files).map((content) =&gt; content.buffer));
+worker.postMessage(files, [...buffers]);
+</code></pre>
 <h3 id="removedictionaryname"><a class="header" href="#removedictionaryname"><code>removeDictionary(name)</code></a></h3>
 <p>OPFS から辞書を削除します。</p>
 <ul>
@@ -19207,11 +19212,7 @@ async function main() {
 
     // OPFS から辞書を読み込み
     const files = await loadDictionaryFiles(DICT_NAME);
-    const dictionary = loadDictionaryFromBytes(
-        files.metadata, files.dictTrie, files.dictValsIdx, files.dictVals,
-        files.dictWordsIdx, files.dictWords, files.matrixMtx, files.charDef,
-        files.unk,
-    );
+    const dictionary = loadDictionaryFromBytes(files);
 
     // トークナイザーを構築
     const builder = new TokenizerBuilder();

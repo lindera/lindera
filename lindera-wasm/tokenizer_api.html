@@ -226,7 +226,7 @@ builder.setDictionary(loadDictionary("embedded://ipadic"));
 </code></pre>
 <h4 id="setdictionaryinstancedictionary"><a class="header" href="#setdictionaryinstancedictionary"><code>setDictionaryInstance(dictionary)</code></a></h4>
 <p>Sets a pre-loaded dictionary instance for tokenization.
-Use this when the dictionary has been loaded from bytes (e.g., via <code>loadDictionaryFromBytes()</code>) instead of from a URI.
+Use this when the dictionary has been loaded from bytes (e.g., via <a href="#loaddictionaryfrombytesfiles"><code>loadDictionaryFromBytes()</code></a>) instead of from a URI.
 It replaces a dictionary set with <code>setDictionary()</code>: whichever of the two is called last sets the dictionary. Every other setting of the builder (the mode, <code>setUserDictionaryInstance()</code>, <code>setKeepWhitespace()</code>, <code>setSkipWhitespace()</code>, <code>setSpacePenalty()</code> and the appended filters) applies to it as to a dictionary set by URI.</p>
 <ul>
 <li><strong>Parameters</strong>: <code>dictionary</code> (Dictionary) -- A loaded dictionary object. It stays usable, so the same one can be passed to several tokenizers and builders.</li>
@@ -236,10 +236,7 @@ It replaces a dictionary set with <code>setDictionary()</code>: whichever of the
 import { loadDictionaryFiles } from 'lindera-wasm/opfs';
 
 const files = await loadDictionaryFiles("ipadic");
-const dictionary = loadDictionaryFromBytes(
-    files.metadata, files.dictTrie, files.dictValsIdx, files.dictVals,
-    files.dictWordsIdx, files.dictWords, files.matrixMtx, files.charDef, files.unk,
-);
+const dictionary = loadDictionaryFromBytes(files);
 
 builder.setDictionaryInstance(dictionary);
 </code></pre>
@@ -621,12 +618,18 @@ The examples below that load <code>embedded://ipadic</code> import from <code>@y
 
 const dict = loadDictionary("embedded://ipadic");
 </code></pre>
+<h3 id="loaddictionaryfrombytesfiles"><a class="header" href="#loaddictionaryfrombytesfiles"><code>loadDictionaryFromBytes(files)</code></a></h3>
+<p>Loads a dictionary from the contents of its files, such as those that <code>loadDictionaryFiles()</code> reads from OPFS. See <a href="./dictionary_management.html#loading-from-bytes">Loading from Bytes</a>, also for the form of 7.5.0.</p>
+<ul>
+<li><strong>Parameters</strong>: <code>files</code> (<code>Record&lt;string, Uint8Array | ArrayBuffer&gt;</code>) -- The content of each file by its name</li>
+<li><strong>Returns</strong>: <code>Dictionary</code></li>
+</ul>
 <h3 id="loaduserdictionaryfrombytescsv-metadata"><a class="header" href="#loaduserdictionaryfrombytescsv-metadata"><code>loadUserDictionaryFromBytes(csv, metadata)</code></a></h3>
 <p>Builds a user dictionary from CSV bytes (UTF-8), obtained via <code>fetch</code>, a file input, or OPFS.</p>
 <ul>
 <li><strong>Parameters</strong>:
 <ul>
-<li><code>csv</code> (Uint8Array) -- The user dictionary CSV content</li>
+<li><code>csv</code> (Uint8Array | ArrayBuffer | number[]) -- The user dictionary CSV content</li>
 <li><code>metadata</code> (Metadata) -- Metadata of the system dictionary the user dictionary will be used with (e.g. <code>dictionary.metadata</code>). It stays usable, so the same one can be passed again.</li>
 </ul>
 </li>
@@ -637,7 +640,7 @@ const dict = loadDictionary("embedded://ipadic");
 <ul>
 <li><strong>Parameters</strong>:
 <ul>
-<li><code>csv</code> (Uint8Array) -- The user dictionary CSV content</li>
+<li><code>csv</code> (Uint8Array | ArrayBuffer | number[]) -- The user dictionary CSV content</li>
 <li><code>dictionary</code> (Dictionary) -- The system dictionary the user dictionary will be used with</li>
 </ul>
 </li>
@@ -646,7 +649,7 @@ const dict = loadDictionary("embedded://ipadic");
 <h3 id="loaduserdictionarybinfrombytesbytes"><a class="header" href="#loaduserdictionarybinfrombytesbytes"><code>loadUserDictionaryBinFromBytes(bytes)</code></a></h3>
 <p>Loads a prebuilt user dictionary (the output of <code>lindera dictionary build --user</code>) from bytes.</p>
 <ul>
-<li><strong>Parameters</strong>: <code>bytes</code> (Uint8Array) -- The <code>.bin</code> content</li>
+<li><strong>Parameters</strong>: <code>bytes</code> (Uint8Array | ArrayBuffer | number[]) -- The <code>.bin</code> content</li>
 <li><strong>Returns</strong>: <code>UserDictionary</code></li>
 </ul>
 <h3 id="version--getversion"><a class="header" href="#version--getversion"><code>version()</code> / <code>getVersion()</code></a></h3>
