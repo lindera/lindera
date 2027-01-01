@@ -29,6 +29,8 @@ unzip lindera-ipadic-<version>.zip -d /path/to
 
 辞書は `/path/to/lindera-ipadic` になります。プログラムは、このパスを `set_dictionary` か `load_dictionary` に渡します。
 
+ディレクトリのファイルをプログラム自身のパッケージに入れておき、その中身から辞書を読み込むこともできます。[メモリ上の辞書](./dictionary_management.md#メモリ上の辞書)を参照してください。
+
 ## ソースからのビルド
 
 特定の feature フラグを有効にする必要がある場合など、ソースからビルドするには以下の前提条件が必要です：

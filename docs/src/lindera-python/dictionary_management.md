@@ -161,6 +161,112 @@ build behavior is controlled entirely by `metadata` (in particular
 `metadata.user_dictionary_schema`). Any string may be passed today. To build
 for a system dictionary, use `build_user_dictionary_for`.
 
+## Dictionaries in Memory
+
+The functions of this section need a release after 7.5.0.
+
+| Function | What it does |
+| --- | --- |
+| `load_dictionary_from_bytes(files)` | Loads a dictionary from the contents of its files |
+| `load_user_dictionary_from_bytes_for(csv, dictionary)` | Loads a user dictionary for a dictionary from the content of a CSV file |
+| `load_user_dictionary_from_bytes(csv, metadata)` | The same, with metadata only |
+| `load_user_dictionary_bin_from_bytes(bin)` | Loads a user dictionary from the content of a `.bin` file |
+
+A program can have the files of a dictionary but no directory with them: in the data of its package, in an archive, in an object storage, or in a database. `load_dictionary_from_bytes` takes the content of each file by its name in the directory of a built dictionary: `metadata.json`, `char_def.bin`, `matrix.mtx`, `dict.trie`, `dict.valsidx`, `dict.vals`, `dict.wordsidx`, `dict.words` and `unk.bin`. Other files, such as `NOTICE.txt`, are ignored, so all the files of the directory can be given.
+
+`files` is a `dict` or another mapping. A content is a `bytes` or another bytes-like object, such as a `bytearray` or a `memoryview`.
+
+The program below is `lindera-python/examples/embed/__main__.py`. It reads the files from its own package, loads the dictionary, and tokenizes a text:
+
+```python
+"""Tokenizes a text with a dictionary that is in this package.
+
+    python -m embed [<text>]
+
+The files of a built dictionary are in the directory lindera-ipadic of the
+package. They are read with importlib.resources, so the package can also be in
+a zip archive, where the files have no path.
+"""
+
+import sys
+from importlib.resources import files
+
+from lindera import Tokenizer, load_dictionary_from_bytes
+
+
+def main():
+    text = sys.argv[1] if len(sys.argv) > 1 else "関西国際空港限定トートバッグ"
+
+    directory = files(__package__) / "lindera-ipadic"
+    dictionary = load_dictionary_from_bytes(
+        {file.name: file.read_bytes() for file in directory.iterdir() if file.is_file()}
+    )
+
+    # The dictionary is one like any other.
+    for token in Tokenizer(dictionary).tokenize(text):
+        print(f"{token.surface}\t{','.join(token.details)}")
+    print("EOS")
+
+
+if __name__ == "__main__":
+    main()
+```
+
+Put the package in a directory, and the directory of a dictionary in the package. Then run the package. From the root of the repository:
+
+```bash
+mkdir -p /path/to/app
+cp -r lindera-python/examples/embed /path/to/app/
+cp -r /path/to/lindera-ipadic /path/to/app/embed/
+PYTHONPATH=/path/to/app python -m embed
+```
+
+Expected output:
+
+```text
+関西国際空港	名詞,固有名詞,組織,*,*,*,関西国際空港,カンサイコクサイクウコウ,カンサイコクサイクーコー
+限定	名詞,サ変接続,*,*,*,*,限定,ゲンテイ,ゲンテイ
+トートバッグ	名詞,一般,*,*,*,*,*,*,*
+EOS
+```
+
+The package also runs from a zip archive, in which the files have no path. The module `zipapp` of Python makes one:
+
+```bash
+python -m zipapp /path/to/app -m embed.__main__:main -o embed.pyz
+python embed.pyz
+```
+
+The archive has the dictionary, so it needs no other file for it when it runs. Lindera itself has to be installed: Python does not import an extension module from an archive.
+
+The library copies the contents, so the program can change them, or let go of them, as soon as the function returns.
+
+Where there is a directory, prefer `load_dictionary`. It maps the large files into memory, so that only the parts that are used are read. A dictionary loaded from bytes stays in memory as a whole: 47.5 MB for the IPADIC dictionary of v7.5.0. During the call the contents the program gives are in memory as well. Measured on Linux (x86_64) with Python 3.14 and that dictionary, the program above takes about 116 MB at its peak, and that of the [Quick Start](./quickstart.md), which loads the dictionary from its directory, about 18 MB.
+
+A user dictionary is one file, and has a function for each form of it:
+
+| Function | Loads | The context IDs of a row |
+| --- | --- | --- |
+| `load_user_dictionary_from_bytes_for` | The content of a CSV file, built with the metadata of `dictionary` | Checked against the connection matrix of the dictionary. The message of the exception names the line and the surface |
+| `load_user_dictionary_from_bytes` | The content of a CSV file, built with `metadata` | Not checked here, but when a tokenizer is made with the user dictionary |
+| `load_user_dictionary_bin_from_bytes` | The content of a `.bin` file that `build_user_dictionary_for` or `build_user_dictionary` wrote | Not checked here, but when a tokenizer is made with the user dictionary |
+
+```python
+from lindera import load_dictionary, load_user_dictionary_from_bytes_for
+
+dictionary = load_dictionary("/path/to/lindera-ipadic")
+csv = "東京スカイツリー,カスタム名詞,トウキョウスカイツリー\n".encode()
+user_dict = load_user_dictionary_from_bytes_for(csv, dictionary)
+```
+
+| Exception | When |
+| --- | --- |
+| `ValueError` | A file of the dictionary is missing, which the message names. The [format version](../lindera-dictionary/architecture.md#dictionary-format-version) of the dictionary is not the one the library reads. A content cannot be read, such as a CSV that is not one of a user dictionary |
+| `UnicodeEncodeError`, which is a `ValueError` | The name of a file has a lone surrogate, and so cannot be UTF-8 |
+| `TypeError` | `files` is not a mapping, the name of a file is not a `str`, or a content is not a bytes-like object. For the content of a file, the message has the name of the file |
+
+The messages of the library start with `Failed to load dictionary from bytes:` or `Failed to load user dictionary from bytes:`.
+
 ## Metadata
 
 The `Metadata` class configures dictionary parameters.

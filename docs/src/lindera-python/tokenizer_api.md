@@ -652,6 +652,7 @@ exception type:
 
 - `IOError` (an alias of `OSError`) -- for I/O-related failures, such as a
   missing or unreadable file
+- `TypeError` -- for an argument of a type that the function does not take
 - `ValueError` -- for everything else, such as invalid configuration, parse
   errors, or tokenization failures
 

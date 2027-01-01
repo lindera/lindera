@@ -157,6 +157,112 @@ build_user_dictionary("ipadic", "user_words.csv", "/path/to/user_dictionary.bin"
 現時点では任意の文字列を渡すことができます。システム辞書に合わせてビルドするには
 `build_user_dictionary_for` を使います。
 
+## メモリ上の辞書
+
+この節の関数を使うには、7.5.0 より後のリリースが必要です。
+
+| 関数 | すること |
+| --- | --- |
+| `load_dictionary_from_bytes(files)` | 辞書を、ファイルの中身から読み込む |
+| `load_user_dictionary_from_bytes_for(csv, dictionary)` | CSV ファイルの中身から、辞書に合わせてユーザー辞書を読み込む |
+| `load_user_dictionary_from_bytes(csv, metadata)` | 同じことを、メタデータだけでする |
+| `load_user_dictionary_bin_from_bytes(bin)` | `.bin` ファイルの中身から、ユーザー辞書を読み込む |
+
+辞書のファイルはあっても、それを置いたディレクトリが無いプログラムがあります。ファイルがパッケージのデータ、アーカイブ、オブジェクトストレージ、データベースの中にある場合です。`load_dictionary_from_bytes` は、ビルド済みの辞書のディレクトリでの名前をキーにして、各ファイルの中身を受け取ります。名前は `metadata.json`、`char_def.bin`、`matrix.mtx`、`dict.trie`、`dict.valsidx`、`dict.vals`、`dict.wordsidx`、`dict.words`、`unk.bin` です。`NOTICE.txt` などのほかのファイルは無視されるので、ディレクトリのファイルをすべて渡せます。
+
+`files` は、`dict` などのマッピングです。中身は、`bytes` か、`bytearray` や `memoryview` などの bytes-like オブジェクトです。
+
+次のプログラムは `lindera-python/examples/embed/__main__.py` です。自分のパッケージからファイルを読み、辞書を読み込んで、テキストをトークナイズします。
+
+```python
+"""Tokenizes a text with a dictionary that is in this package.
+
+    python -m embed [<text>]
+
+The files of a built dictionary are in the directory lindera-ipadic of the
+package. They are read with importlib.resources, so the package can also be in
+a zip archive, where the files have no path.
+"""
+
+import sys
+from importlib.resources import files
+
+from lindera import Tokenizer, load_dictionary_from_bytes
+
+
+def main():
+    text = sys.argv[1] if len(sys.argv) > 1 else "関西国際空港限定トートバッグ"
+
+    directory = files(__package__) / "lindera-ipadic"
+    dictionary = load_dictionary_from_bytes(
+        {file.name: file.read_bytes() for file in directory.iterdir() if file.is_file()}
+    )
+
+    # The dictionary is one like any other.
+    for token in Tokenizer(dictionary).tokenize(text):
+        print(f"{token.surface}\t{','.join(token.details)}")
+    print("EOS")
+
+
+if __name__ == "__main__":
+    main()
+```
+
+このパッケージをディレクトリに置き、パッケージの中に辞書のディレクトリを置いて、パッケージを実行します。リポジトリのルートで、次のようにします。
+
+```bash
+mkdir -p /path/to/app
+cp -r lindera-python/examples/embed /path/to/app/
+cp -r /path/to/lindera-ipadic /path/to/app/embed/
+PYTHONPATH=/path/to/app python -m embed
+```
+
+期待される出力:
+
+```text
+関西国際空港	名詞,固有名詞,組織,*,*,*,関西国際空港,カンサイコクサイクウコウ,カンサイコクサイクーコー
+限定	名詞,サ変接続,*,*,*,*,限定,ゲンテイ,ゲンテイ
+トートバッグ	名詞,一般,*,*,*,*,*,*,*
+EOS
+```
+
+このパッケージは、ファイルにパスが無い zip アーカイブからも動きます。アーカイブは、Python の `zipapp` モジュールで作れます。
+
+```bash
+python -m zipapp /path/to/app -m embed.__main__:main -o embed.pyz
+python embed.pyz
+```
+
+アーカイブには辞書も入るので、実行するときに辞書のファイルは要りません。Lindera 自体はインストールしておく必要があります。Python は、拡張モジュールをアーカイブから読み込めません。
+
+ライブラリは中身をコピーします。関数が返ったら、プログラムは中身を書き換えることも、手放すこともできます。
+
+ディレクトリがある場合は `load_dictionary` を使ってください。大きなファイルをメモリマップするので、使う部分だけが読み込まれます。バイト列から読み込んだ辞書は、全体がメモリに載ります。v7.5.0 の IPADIC の辞書では 47.5 MB です。呼び出しの間は、プログラムが渡す中身もメモリにあります。Linux（x86_64）の Python 3.14 でこの辞書を使って測ると、使うメモリの最大値は、上のプログラムで約 116 MB、ディレクトリから辞書を読み込む[クイックスタート](./quickstart.md)のプログラムで約 18 MB でした。
+
+ユーザー辞書は 1 つのファイルで、形式ごとに関数があります。
+
+| 関数 | 読み込むもの | 行の文脈 ID |
+| --- | --- | --- |
+| `load_user_dictionary_from_bytes_for` | CSV ファイルの中身。`dictionary` のメタデータでビルドする | 辞書の接続表と照らし合わせる。例外の文言に、行と表層形が入る |
+| `load_user_dictionary_from_bytes` | CSV ファイルの中身。`metadata` でビルドする | ここでは照らし合わせない。そのユーザー辞書でトークナイザーを作るときに照らし合わせる |
+| `load_user_dictionary_bin_from_bytes` | `build_user_dictionary_for` か `build_user_dictionary` が書き出した `.bin` ファイルの中身 | ここでは照らし合わせない。そのユーザー辞書でトークナイザーを作るときに照らし合わせる |
+
+```python
+from lindera import load_dictionary, load_user_dictionary_from_bytes_for
+
+dictionary = load_dictionary("/path/to/lindera-ipadic")
+csv = "東京スカイツリー,カスタム名詞,トウキョウスカイツリー\n".encode()
+user_dict = load_user_dictionary_from_bytes_for(csv, dictionary)
+```
+
+| 例外 | どんなとき |
+| --- | --- |
+| `ValueError` | 辞書のファイルが足りない。文言に、その名前が入る。または、辞書の[フォーマットバージョン](../lindera-dictionary/architecture.md#辞書フォーマットバージョン)が、ライブラリの読めるものと違う。または、中身を読めない（ユーザー辞書の CSV でない、など） |
+| `UnicodeEncodeError`（`ValueError` の一種） | ファイルの名前に、対になっていないサロゲートがある（UTF-8 にできない） |
+| `TypeError` | `files` がマッピングでない、ファイルの名前が `str` でない、または中身が bytes-like オブジェクトでない。ファイルの中身のときは、文言にファイルの名前が入る |
+
+ライブラリのエラーの文言は、`Failed to load dictionary from bytes:` か `Failed to load user dictionary from bytes:` で始まります。
+
 ## Metadata
 
 `Metadata` クラスは辞書のパラメータを設定します。

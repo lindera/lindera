@@ -16,6 +16,6 @@ Lindera Python provides Python bindings for the Lindera morphological analysis e
 - [Installation](./lindera-python/installation.md) -- Prerequisites, build instructions, and feature flags
 - [Quick Start](./lindera-python/quickstart.md) -- A minimal example to get started
 - [Tokenizer API](./lindera-python/tokenizer_api.md) -- `TokenizerBuilder`, `Tokenizer`, and `Token` class reference
-- [Dictionary Management](./lindera-python/dictionary_management.md) -- Loading, building, and managing dictionaries
+- [Dictionary Management](./lindera-python/dictionary_management.md) -- Loading (from a directory or from memory), building, and managing dictionaries
 - [Text Processing Pipeline](./lindera-python/text_processing_pipeline.md) -- Character filters and token filters
 - [Training](./lindera-python/training.md) -- Training custom CRF models and exporting dictionaries
