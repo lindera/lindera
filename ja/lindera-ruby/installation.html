@@ -207,6 +207,7 @@ curl -LO https://github.com/lindera/lindera/releases/download/v&lt;version&gt;/l
 unzip lindera-ipadic-&lt;version&gt;.zip -d /path/to
 </code></pre>
 <p>辞書は <code>/path/to/lindera-ipadic</code> になります。プログラムは、このパスを <code>set_dictionary</code> か <code>Lindera.load_dictionary</code> に渡します。</p>
+<p>アーカイブを展開せずに、その中のファイルの中身から辞書を読み込むこともできます。<a href="./dictionary_management.html#%E3%83%A1%E3%83%A2%E3%83%AA%E4%B8%8A%E3%81%AE%E8%BE%9E%E6%9B%B8">メモリ上の辞書</a>を参照してください。</p>
 <h2 id="開発ビルド"><a class="header" href="#開発ビルド">開発ビルド</a></h2>
 <p>lindera-ruby のネイティブ拡張をリリースモードでビルドします。拡張は Rake が <code>lindera-ruby/lib/lindera/</code> に配置し、gem はインストールしません。<code>lindera-ruby/</code> で <code>bundle exec</code> を付けて実行した Ruby は、ここから拡張を読み込みます：</p>
 <pre><code class="language-bash">cd lindera-ruby

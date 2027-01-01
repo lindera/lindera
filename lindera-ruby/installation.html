@@ -207,6 +207,7 @@ curl -LO https://github.com/lindera/lindera/releases/download/v&lt;version&gt;/l
 unzip lindera-ipadic-&lt;version&gt;.zip -d /path/to
 </code></pre>
 <p>The dictionary is then <code>/path/to/lindera-ipadic</code>, which is what a program passes to <code>set_dictionary</code> or to <code>Lindera.load_dictionary</code>.</p>
+<p>A program can also load the dictionary from the contents of the files, such as those in the archive, without unpacking it. See <a href="./dictionary_management.html#dictionaries-in-memory">Dictionaries in Memory</a>.</p>
 <h2 id="development-build"><a class="header" href="#development-build">Development Build</a></h2>
 <p>Build the native extension of lindera-ruby in release mode. Rake puts it in <code>lindera-ruby/lib/lindera/</code> and does not install the gem; Ruby run with <code>bundle exec</code> from <code>lindera-ruby/</code> loads it from there:</p>
 <pre><code class="language-bash">cd lindera-ruby

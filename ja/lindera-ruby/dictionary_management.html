@@ -271,6 +271,71 @@ Lindera.build_user_dictionary('ipadic', 'user_words.csv', '/path/to/user_diction
 されているだけで、ビルドには影響しません。現時点では任意の文字列を渡すことができます。
 システム辞書に合わせてビルドするには <code>Lindera.build_user_dictionary_for</code> を使います。</p>
 </blockquote>
+<h2 id="メモリ上の辞書"><a class="header" href="#メモリ上の辞書">メモリ上の辞書</a></h2>
+<p>この節のメソッドを使うには、7.5.0 より後のリリースが必要です。</p>
+<div class="table-wrapper"><table><thead><tr><th>メソッド</th><th>すること</th></tr></thead><tbody>
+<tr><td><code>Lindera.load_dictionary_from_bytes(files)</code></td><td>辞書を、ファイルの中身から読み込む</td></tr>
+<tr><td><code>Lindera.load_user_dictionary_from_bytes_for(csv, dictionary)</code></td><td>CSV ファイルの中身から、辞書に合わせてユーザー辞書を読み込む</td></tr>
+<tr><td><code>Lindera.load_user_dictionary_from_bytes(csv, metadata)</code></td><td>同じことを、メタデータだけでする</td></tr>
+<tr><td><code>Lindera.load_user_dictionary_bin_from_bytes(bin)</code></td><td><code>.bin</code> ファイルの中身から、ユーザー辞書を読み込む</td></tr>
+</tbody></table>
+</div>
+<p>辞書のファイルはあっても、それを置いたディレクトリが無いプログラムがあります。ファイルがアーカイブ、オブジェクトストレージ、データベースの中にある場合です。<code>Lindera.load_dictionary_from_bytes</code> は、ビルド済みの辞書のディレクトリでの名前をキーにして、各ファイルの中身を受け取ります。名前は <code>metadata.json</code>、<code>char_def.bin</code>、<code>matrix.mtx</code>、<code>dict.trie</code>、<code>dict.valsidx</code>、<code>dict.vals</code>、<code>dict.wordsidx</code>、<code>dict.words</code>、<code>unk.bin</code> です。<code>NOTICE.txt</code> などのほかのファイルは無視されるので、ディレクトリのファイルをすべて渡せます。</p>
+<p><code>files</code> は Hash です。名前は Symbol ではなく String なので、<code>{ 'dict.trie': content }</code> ではなく <code>{ 'dict.trie' =&gt; content }</code> と書きます。中身も String です。エンコーディングの指定に関係なく、バイト列として読みます。ファイルは、<code>File.binread</code> のようにバイナリモードで読んでください。</p>
+<p>次のプログラムは、gem の <a href="https://github.com/rubyzip/rubyzip">rubyzip</a> でリリースのアーカイブからファイルを読み、辞書を読み込んで、テキストをトークナイズします。</p>
+<pre><code class="language-ruby"># Tokenizes a text with the dictionary in an archive, which it does not unpack.
+#
+#     ruby tokenize_from_zip.rb &lt;archive&gt; [&lt;text&gt;]
+require 'lindera'
+require 'zip'
+
+archive = ARGV.fetch(0)
+text = ARGV.fetch(1, '関西国際空港限定トートバッグ')
+
+files = Zip::File.open(archive) do |zip|
+  # The archive has the files in a directory, which is not part of their names.
+  zip.select(&amp;:file?).to_h { |entry| [File.basename(entry.name), entry.get_input_stream.read] }
+end
+dictionary = Lindera.load_dictionary_from_bytes(files)
+
+# The dictionary is one like any other.
+Lindera::Tokenizer.new(dictionary).tokenize(text).each do |token|
+  puts "#{token.surface}\t#{token.details.join(',')}"
+end
+</code></pre>
+<p><code>tokenize_from_zip.rb</code> という名前で保存し、<a href="https://github.com/lindera/lindera/releases">GitHub Releases</a> のアーカイブを渡して実行します。</p>
+<pre><code class="language-bash">gem install rubyzip
+curl -LO https://github.com/lindera/lindera/releases/download/v&lt;version&gt;/lindera-ipadic-&lt;version&gt;.zip
+ruby tokenize_from_zip.rb lindera-ipadic-&lt;version&gt;.zip
+</code></pre>
+<p>期待される出力:</p>
+<pre><code class="language-text">関西国際空港	名詞,固有名詞,組織,*,*,*,関西国際空港,カンサイコクサイクウコウ,カンサイコクサイクーコー
+限定	名詞,サ変接続,*,*,*,*,限定,ゲンテイ,ゲンテイ
+トートバッグ	名詞,一般,*,*,*,*,*,*,*
+</code></pre>
+<p>ライブラリは中身をコピーします。メソッドが返ったら、プログラムは中身を書き換えることも、手放すこともできます。</p>
+<p>ディレクトリがある場合は <code>Lindera.load_dictionary</code> を使ってください。大きなファイルをメモリマップするので、使う部分だけが読み込まれます。バイト列から読み込んだ辞書は、全体がメモリに載ります。v7.5.0 の IPADIC の辞書では 47.5 MB です。呼び出しの間は、プログラムが渡す中身もメモリにあります。Linux（x86_64）の Ruby 4.0 でこの辞書を使って測ると、使うメモリの最大値は、上のプログラムで約 139 MB、ディレクトリから辞書を読み込むプログラムで約 24 MB でした。</p>
+<p>辞書は 1 回だけ読み込み、すべてのトークナイザーで使い回してください。トークナイザーは辞書のメモリを共有します。Ruby は、辞書が使うメモリの大きさを知りません。そのため、辞書を何度も読み込むプログラムでは、使わなくなった辞書が、Ruby のガベージコレクションが動くまで長く残ることがあります。<code>GC.start</code> を呼ぶと、その場で動きます。</p>
+<p>ユーザー辞書は 1 つのファイルで、形式ごとにメソッドがあります。</p>
+<div class="table-wrapper"><table><thead><tr><th>メソッド</th><th>読み込むもの</th><th>行の文脈 ID</th></tr></thead><tbody>
+<tr><td><code>Lindera.load_user_dictionary_from_bytes_for</code></td><td>CSV ファイルの中身。<code>dictionary</code> のメタデータでビルドする</td><td>辞書の接続表と照らし合わせる。例外の文言に、行と表層形が入る</td></tr>
+<tr><td><code>Lindera.load_user_dictionary_from_bytes</code></td><td>CSV ファイルの中身。<code>metadata</code> でビルドする</td><td>ここでは照らし合わせない。そのユーザー辞書でトークナイザーを作るときに照らし合わせる</td></tr>
+<tr><td><code>Lindera.load_user_dictionary_bin_from_bytes</code></td><td><code>Lindera.build_user_dictionary_for</code> か <code>Lindera.build_user_dictionary</code> が書き出した <code>.bin</code> ファイルの中身</td><td>ここでは照らし合わせない。そのユーザー辞書でトークナイザーを作るときに照らし合わせる</td></tr>
+</tbody></table>
+</div>
+<pre><code class="language-ruby">require 'lindera'
+
+dictionary = Lindera.load_dictionary('/path/to/lindera-ipadic')
+csv = "東京スカイツリー,カスタム名詞,トウキョウスカイツリー\n"
+user_dict = Lindera.load_user_dictionary_from_bytes_for(csv, dictionary)
+</code></pre>
+<p>CSV は UTF-8 です。ほかのエンコーディングの String は、先に <code>csv.encode('UTF-8')</code> で変換してください。</p>
+<div class="table-wrapper"><table><thead><tr><th>例外</th><th>どんなとき</th></tr></thead><tbody>
+<tr><td><code>RuntimeError</code></td><td>辞書のファイルが足りない。文言に、その名前が入る。または、辞書の<a href="../lindera-dictionary/architecture.html#%E8%BE%9E%E6%9B%B8%E3%83%95%E3%82%A9%E3%83%BC%E3%83%9E%E3%83%83%E3%83%88%E3%83%90%E3%83%BC%E3%82%B8%E3%83%A7%E3%83%B3">フォーマットバージョン</a>が、ライブラリの読めるものと違う。または、中身を読めない（ユーザー辞書の CSV でない、など）</td></tr>
+<tr><td><code>TypeError</code></td><td><code>files</code> が Hash でない、またはファイルの名前か中身が String でない。ファイルの中身のときは、文言にファイルの名前が入る</td></tr>
+</tbody></table>
+</div>
+<p>ライブラリのエラーの文言は、<code>Failed to load dictionary from bytes:</code> か <code>Failed to load user dictionary from bytes:</code> で始まります。</p>
 <h2 id="metadata"><a class="header" href="#metadata">Metadata</a></h2>
 <p><code>Lindera::Metadata</code> クラスは辞書のパラメータを設定します。</p>
 <h3 id="metadata-の作成"><a class="header" href="#metadata-の作成">Metadata の作成</a></h3>
