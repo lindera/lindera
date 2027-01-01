@@ -166,17 +166,7 @@ async function loadTokenizer(dictName) {
     setStatus(`Loading "${dictName}" from OPFS...`);
 
     const files = await loadDictionaryFiles(dictName);
-    const dict = loadDictionaryFromBytes(
-      files.metadata,
-      files.dictTrie,
-      files.dictValsIdx,
-      files.dictVals,
-      files.dictWordsIdx,
-      files.dictWords,
-      files.matrixMtx,
-      files.charDef,
-      files.unk,
-    );
+    const dict = loadDictionaryFromBytes(files);
 
     const builder = new TokenizerBuilder();
     builder.setDictionaryInstance(dict);
@@ -189,7 +179,8 @@ async function loadTokenizer(dictName) {
       `Tokenizer initialized with "${dictName}" dictionary from OPFS.`,
     );
   } catch (e) {
-    setStatus(`Failed to load dictionary: ${e.message}`, true);
+    // Lindera throws strings, and the browser errors with a message.
+    setStatus(`Failed to load dictionary: ${e.message ?? e}`, true);
     console.error("Failed to load tokenizer:", e);
   }
 }

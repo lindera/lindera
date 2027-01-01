@@ -71,7 +71,7 @@ builder.setDictionary(loadDictionary("embedded://ipadic"));
 #### `setDictionaryInstance(dictionary)`
 
 Sets a pre-loaded dictionary instance for tokenization.
-Use this when the dictionary has been loaded from bytes (e.g., via `loadDictionaryFromBytes()`) instead of from a URI.
+Use this when the dictionary has been loaded from bytes (e.g., via [`loadDictionaryFromBytes()`](#loaddictionaryfrombytesfiles)) instead of from a URI.
 It replaces a dictionary set with `setDictionary()`: whichever of the two is called last sets the dictionary. Every other setting of the builder (the mode, `setUserDictionaryInstance()`, `setKeepWhitespace()`, `setSkipWhitespace()`, `setSpacePenalty()` and the appended filters) applies to it as to a dictionary set by URI.
 
 - **Parameters**: `dictionary` (Dictionary) -- A loaded dictionary object. It stays usable, so the same one can be passed to several tokenizers and builders.
@@ -82,10 +82,7 @@ import { loadDictionaryFromBytes } from 'lindera-wasm';
 import { loadDictionaryFiles } from 'lindera-wasm/opfs';
 
 const files = await loadDictionaryFiles("ipadic");
-const dictionary = loadDictionaryFromBytes(
-    files.metadata, files.dictTrie, files.dictValsIdx, files.dictVals,
-    files.dictWordsIdx, files.dictWords, files.matrixMtx, files.charDef, files.unk,
-);
+const dictionary = loadDictionaryFromBytes(files);
 
 builder.setDictionaryInstance(dictionary);
 ```
@@ -553,12 +550,19 @@ import { loadDictionary } from '@your-scope/lindera-wasm-ipadic';
 const dict = loadDictionary("embedded://ipadic");
 ```
 
+### `loadDictionaryFromBytes(files)`
+
+Loads a dictionary from the contents of its files, such as those that `loadDictionaryFiles()` reads from OPFS. See [Loading from Bytes](./dictionary_management.md#loading-from-bytes), also for the form of 7.5.0.
+
+- **Parameters**: `files` (`Record<string, Uint8Array | ArrayBuffer>`) -- The content of each file by its name
+- **Returns**: `Dictionary`
+
 ### `loadUserDictionaryFromBytes(csv, metadata)`
 
 Builds a user dictionary from CSV bytes (UTF-8), obtained via `fetch`, a file input, or OPFS.
 
 - **Parameters**:
-  - `csv` (Uint8Array) -- The user dictionary CSV content
+  - `csv` (Uint8Array | ArrayBuffer | number[]) -- The user dictionary CSV content
   - `metadata` (Metadata) -- Metadata of the system dictionary the user dictionary will be used with (e.g. `dictionary.metadata`). It stays usable, so the same one can be passed again.
 - **Returns**: `UserDictionary`
 
@@ -567,7 +571,7 @@ Builds a user dictionary from CSV bytes (UTF-8), obtained via `fetch`, a file in
 Builds a user dictionary from CSV bytes (UTF-8) for a loaded system dictionary: the CSV is built with the dictionary's metadata and checked against its connection matrix, so a row whose context ID lies outside the matrix fails with an error that names its CSV line and surface. The dictionary is borrowed and stays usable.
 
 - **Parameters**:
-  - `csv` (Uint8Array) -- The user dictionary CSV content
+  - `csv` (Uint8Array | ArrayBuffer | number[]) -- The user dictionary CSV content
   - `dictionary` (Dictionary) -- The system dictionary the user dictionary will be used with
 - **Returns**: `UserDictionary`
 
@@ -575,7 +579,7 @@ Builds a user dictionary from CSV bytes (UTF-8) for a loaded system dictionary: 
 
 Loads a prebuilt user dictionary (the output of `lindera dictionary build --user`) from bytes.
 
-- **Parameters**: `bytes` (Uint8Array) -- The `.bin` content
+- **Parameters**: `bytes` (Uint8Array | ArrayBuffer | number[]) -- The `.bin` content
 - **Returns**: `UserDictionary`
 
 ### `version()` / `getVersion()`

@@ -13,6 +13,11 @@
 import {
   CharacterFilter,
   loadDictionary,
+  loadDictionaryFromBytes,
+  load_dictionary_from_bytes,
+  loadUserDictionaryBinFromBytes,
+  loadUserDictionaryFromBytes,
+  loadUserDictionaryFromBytesFor,
   Mode,
   Tokenizer,
   TokenFilter,
@@ -223,4 +228,79 @@ export function checkFilterObjects(
   builder.setDictionary(userDictionary);
   // @ts-expect-error -- a user dictionary has no URI in WebAssembly.
   builder.setUserDictionary("user_dict.csv");
+}
+
+// A dictionary and user dictionaries from contents (#1751): the files by name,
+// as in lindera-nodejs, and the nine arguments up to v7.5.0, which go in
+// v8.0.0.
+export function checkFromBytesForms(
+  array: Uint8Array,
+  buffer: ArrayBuffer,
+  files: Map<string, Uint8Array>,
+  content: Promise<ArrayBuffer>,
+): void {
+  const named = { "metadata.json": array, "dict.trie": buffer };
+  const nine = [
+    array,
+    array,
+    array,
+    array,
+    array,
+    array,
+    array,
+    array,
+    array,
+  ] as const;
+  const dictionaries: Array<Dictionary> = [
+    loadDictionaryFromBytes(named),
+    loadDictionaryFromBytes(Object.fromEntries(files)),
+    loadDictionaryFromBytes(...nine),
+    loadDictionaryFromBytes(
+      [...array],
+      [...array],
+      [...array],
+      [...array],
+      [...array],
+      [...array],
+      [...array],
+      [...array],
+      [...array],
+    ),
+    load_dictionary_from_bytes(named),
+    load_dictionary_from_bytes(...nine),
+  ];
+  const { metadata } = dictionaries[0];
+  const userDictionaries: Array<UserDictionary> = [
+    loadUserDictionaryFromBytesFor(array, dictionaries[0]),
+    loadUserDictionaryFromBytesFor(buffer, dictionaries[0]),
+    loadUserDictionaryFromBytes(array, metadata),
+    loadUserDictionaryFromBytes(buffer, metadata),
+    loadUserDictionaryBinFromBytes(array),
+    loadUserDictionaryBinFromBytes(buffer),
+    // The type up to v7.5.0 has an array of numbers.
+    loadUserDictionaryFromBytesFor([...array], dictionaries[0]),
+    loadUserDictionaryFromBytes([...array], metadata),
+    loadUserDictionaryBinFromBytes([...array]),
+  ];
+  void userDictionaries;
+  // @ts-expect-error -- a Map has no property for a file.
+  loadDictionaryFromBytes(files);
+  // @ts-expect-error -- the content was not awaited.
+  loadDictionaryFromBytes({ "metadata.json": content });
+  // @ts-expect-error -- a path is not the files.
+  loadDictionaryFromBytes("lindera-ipadic");
+  // @ts-expect-error -- one argument short of the nine.
+  loadDictionaryFromBytes(
+    array,
+    array,
+    array,
+    array,
+    array,
+    array,
+    array,
+    array,
+  );
+  const csv: string = "東京,カスタム名詞,トウキョウ";
+  // @ts-expect-error -- a content is bytes, not a string.
+  loadUserDictionaryFromBytesFor(csv, dictionaries[0]);
 }

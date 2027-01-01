@@ -388,7 +388,7 @@ lint-lindera-php: ## Lint lindera-php
 
 lint-lindera-wasm: ## Lint lindera-wasm (wasm32 target)
 	cargo clippy -p lindera-wasm --target wasm32-unknown-unknown --all-targets --features=$(WASM_FEATURES) -- -D warnings
-	cd lindera-wasm && $(PRETTIER) --check js/ example/ types-check/
+	cd lindera-wasm && $(PRETTIER) --check js/ example/ types-check/ tests/
 
 lint: ## Lint all crates and the scripts outside them
 	$(foreach c,$(ALL_CRATES),make lint-$(c) &&) make lint-scripts
@@ -603,11 +603,21 @@ memcheck-lindera-wasm: ## Check lindera-wasm releases token memory in synchronou
 	cd lindera-wasm && wasm-pack build --target nodejs --features=$(WASM_FEATURES) --out-dir pkg-node
 	$(MEMCHECK_NODE) scripts/benchmarks/memcheck_wasm.mjs
 
+# The small dictionary that the JavaScript tests of lindera-wasm load from the
+# contents of its files (#1751). They cannot build it: WebAssembly has no file
+# system.
+WASM_TEST_DICTIONARY = target/lindera-wasm-test-dictionary
+
 # The TypeScript version is kept in step with lindera-nodejs/package-lock.json.
 types-check-lindera-wasm: ## Type-check the TypeScript declarations wasm-pack generates for lindera-wasm, and test the module as JavaScript loads it
 	cd lindera-wasm && wasm-pack build --target nodejs --features=$(WASM_FEATURES) --out-dir pkg-node
 	cd lindera-wasm && npx --yes -p typescript@7.0.2 tsc --noEmit --project types-check/tsconfig.json
-	node --test lindera-wasm/tests/test_warnings.mjs
+	cd lindera-wasm && npx --yes -p typescript@7.0.2 tsc --noEmit --project types-check/tsconfig.opfs.json
+	cargo run --quiet -p lindera-cli --no-default-features -- dictionary build \
+		--src resources/connection_id_mapping/source --dest $(WASM_TEST_DICTIONARY) \
+		--metadata resources/connection_id_mapping/metadata.json \
+		--context-id-freq resources/connection_id_mapping/context_id_freq.txt
+	LINDERA_WASM_TEST_DICTIONARY="$(CURDIR)/$(WASM_TEST_DICTIONARY)" node --test lindera-wasm/tests/test_*.mjs
 
 test-lindera-ruby: ## Test lindera-ruby (Rust unit tests + minitest)
 	$(CARGO_TEST_WITH_RBCONFIG) cargo test -p lindera-ruby --lib

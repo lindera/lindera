@@ -32,6 +32,7 @@
 //! ```
 
 mod argument;
+mod bytes_arg;
 pub mod character_filter;
 pub mod dictionary;
 pub mod error;
@@ -67,30 +68,24 @@ pub fn py_load_dictionary(uri: &str) -> Result<Dictionary, JsValue> {
     crate::dictionary::load_dictionary(uri)
 }
 
-#[wasm_bindgen(js_name = "load_dictionary_from_bytes")]
-#[allow(clippy::too_many_arguments)]
+/// Snake-case alias of `loadDictionaryFromBytes`
+/// ([`crate::dictionary::load_dictionary_from_bytes`]).
+///
+/// # Arguments
+///
+/// * `files` - An object with the content of each file by its name.
+/// * `rest` - The other arguments, for the deprecated form with an argument
+///   for each file.
+///
+/// # Returns
+///
+/// The dictionary, or an error if it cannot be loaded.
+#[wasm_bindgen(js_name = "load_dictionary_from_bytes", variadic, skip_typescript)]
 pub fn py_load_dictionary_from_bytes(
-    metadata: &[u8],
-    dict_trie: &[u8],
-    dict_vals_idx: &[u8],
-    dict_vals: &[u8],
-    dict_words_idx: &[u8],
-    dict_words: &[u8],
-    matrix_mtx: &[u8],
-    char_def: &[u8],
-    unk: &[u8],
+    files: &JsValue,
+    rest: Vec<JsValue>,
 ) -> Result<Dictionary, JsValue> {
-    crate::dictionary::load_dictionary_from_bytes(
-        metadata,
-        dict_trie,
-        dict_vals_idx,
-        dict_vals,
-        dict_words_idx,
-        dict_words,
-        matrix_mtx,
-        char_def,
-        unk,
-    )
+    crate::dictionary::load_dictionary_from_bytes(files, rest)
 }
 
 /// Snake-case alias of `loadUserDictionaryFromBytes`
@@ -98,7 +93,8 @@ pub fn py_load_dictionary_from_bytes(
 ///
 /// # Arguments
 ///
-/// * `csv` - The user dictionary CSV content (UTF-8).
+/// * `csv` - The user dictionary CSV content (UTF-8), a `Uint8Array` or an
+///   `ArrayBuffer`.
 /// * `metadata` - The metadata the CSV is built with. It is borrowed, so it
 ///   stays usable and can be passed again (#1238).
 ///
@@ -107,7 +103,7 @@ pub fn py_load_dictionary_from_bytes(
 /// The user dictionary, or an error if the CSV cannot be built.
 #[wasm_bindgen(js_name = "load_user_dictionary_from_bytes")]
 pub fn py_load_user_dictionary_from_bytes(
-    csv: &[u8],
+    #[wasm_bindgen(unchecked_param_type = "Uint8Array | ArrayBuffer | number[]")] csv: &JsValue,
     metadata: &Metadata,
 ) -> Result<UserDictionary, JsValue> {
     crate::dictionary::load_user_dictionary_from_bytes(csv, metadata)
@@ -118,7 +114,8 @@ pub fn py_load_user_dictionary_from_bytes(
 ///
 /// # Arguments
 ///
-/// * `csv` - The user dictionary CSV content (UTF-8).
+/// * `csv` - The user dictionary CSV content (UTF-8), a `Uint8Array` or an
+///   `ArrayBuffer`.
 /// * `dictionary` - The system dictionary the user dictionary is used with.
 ///
 /// # Returns
@@ -127,14 +124,26 @@ pub fn py_load_user_dictionary_from_bytes(
 /// a context ID outside the system dictionary's connection matrix.
 #[wasm_bindgen(js_name = "load_user_dictionary_from_bytes_for")]
 pub fn py_load_user_dictionary_from_bytes_for(
-    csv: &[u8],
+    #[wasm_bindgen(unchecked_param_type = "Uint8Array | ArrayBuffer | number[]")] csv: &JsValue,
     dictionary: &Dictionary,
 ) -> Result<UserDictionary, JsValue> {
     crate::dictionary::load_user_dictionary_from_bytes_for(csv, dictionary)
 }
 
+/// Snake-case alias of `loadUserDictionaryBinFromBytes`
+/// ([`crate::dictionary::load_user_dictionary_bin_from_bytes`]).
+///
+/// # Arguments
+///
+/// * `bytes` - The content of the file, a `Uint8Array` or an `ArrayBuffer`.
+///
+/// # Returns
+///
+/// The user dictionary, or an error if the content cannot be read.
 #[wasm_bindgen(js_name = "load_user_dictionary_bin_from_bytes")]
-pub fn py_load_user_dictionary_bin_from_bytes(bytes: &[u8]) -> Result<UserDictionary, JsValue> {
+pub fn py_load_user_dictionary_bin_from_bytes(
+    #[wasm_bindgen(unchecked_param_type = "Uint8Array | ArrayBuffer | number[]")] bytes: &JsValue,
+) -> Result<UserDictionary, JsValue> {
     crate::dictionary::load_user_dictionary_bin_from_bytes(bytes)
 }
 

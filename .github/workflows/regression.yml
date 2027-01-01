@@ -697,6 +697,10 @@ jobs:
               - 'scripts/benchmarks/memcheck_wasm.mjs'
               # The user dictionary tests embed these files.
               - 'resources/user_dict/**'
+              # The JavaScript tests load a dictionary that the `lindera`
+              # command builds from this source.
+              - 'lindera-cli/**'
+              - 'resources/connection_id_mapping/**'
               - *shared-workspace
               - *shared-make
             # The default build of lindera-dependency depends on no other
@@ -2307,7 +2311,8 @@ jobs:
 
       # Compile a TypeScript file against the declarations wasm-pack generates, so
       # a change that breaks how TypeScript callers use the API fails here (#1076).
-      # It reuses the memcheck build above.
+      # It reuses the memcheck build above. Then the tests in JavaScript, which
+      # load a small dictionary that the `lindera` command builds (#1751).
       - name: Type-check the generated TypeScript declarations
         run: make types-check-lindera-wasm
 

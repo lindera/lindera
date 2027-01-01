@@ -6,20 +6,13 @@ WASM で辞書を使用する推奨方法は、[GitHub Releases](https://github.
 
 ### バイトデータからの読み込み
 
-OPFS やその他のブラウザストレージに保存された辞書を `loadDictionaryFromBytes()` で読み込みます。
+`loadDictionaryFromBytes(files)` は、辞書をファイルの中身から読み込みます。中身は、OPFS などのブラウザストレージから読むか、`fetch` でダウンロードします。
 
-#### `loadDictionaryFromBytes(metadata, dictTrie, dictValsIdx, dictVals, dictWordsIdx, dictWords, matrixMtx, charDef, unk)`
+この形を使うには、7.5.0 より後のリリースが必要です。7.5.0 では、[ファイルを 1 つずつ引数で渡して](#ファイルを-1-つずつ引数で渡す)ください。
 
-- **パラメータ**:
-  - `metadata` (`Uint8Array`) -- `metadata.json` の内容
-  - `dictTrie` (`Uint8Array`) -- `dict.trie` の内容（文字単位のダブル配列トライ）
-  - `dictValsIdx` (`Uint8Array`) -- `dict.valsidx` の内容（単語値インデックス）
-  - `dictVals` (`Uint8Array`) -- `dict.vals` の内容（単語値データ）
-  - `dictWordsIdx` (`Uint8Array`) -- `dict.wordsidx` の内容（単語詳細インデックス）
-  - `dictWords` (`Uint8Array`) -- `dict.words` の内容（単語詳細）
-  - `matrixMtx` (`Uint8Array`) -- `matrix.mtx` の内容（連接コスト行列）
-  - `charDef` (`Uint8Array`) -- `char_def.bin` の内容（文字定義）
-  - `unk` (`Uint8Array`) -- `unk.bin` の内容（未知語辞書）
+#### `loadDictionaryFromBytes(files)`
+
+- **パラメータ**: `files` (`Record<string, Uint8Array | ArrayBuffer>`) -- ビルド済みの辞書のディレクトリにあるファイルの名前と、その中身を持つオブジェクト。[9 個のファイル](./opfs.md#必要な辞書ファイル)がすべて必要です。`NOTICE.txt` など、ほかのファイルは無視します。`Map` は受け取りません。`Object.fromEntries(map)` でオブジェクトにしてください。
 - **戻り値**: `Dictionary`
 
 ```javascript
@@ -30,17 +23,7 @@ import { loadDictionaryFiles } from 'lindera-wasm/opfs';
 const files = await loadDictionaryFiles("ipadic");
 
 // バイトデータから Dictionary を作成
-const dictionary = loadDictionaryFromBytes(
-    files.metadata,
-    files.dictTrie,
-    files.dictValsIdx,
-    files.dictVals,
-    files.dictWordsIdx,
-    files.dictWords,
-    files.matrixMtx,
-    files.charDef,
-    files.unk,
-);
+const dictionary = loadDictionaryFromBytes(files);
 
 // TokenizerBuilder で使用
 const builder = new TokenizerBuilder();
@@ -48,6 +31,46 @@ builder.setDictionaryInstance(dictionary);
 builder.setMode(Mode.normal());
 const tokenizer = builder.build();
 ```
+
+OPFS を使わずに、サーバーからファイルを取得することもできます。
+
+```javascript
+const names = [
+    "metadata.json", "dict.trie", "dict.valsidx", "dict.vals", "dict.wordsidx",
+    "dict.words", "matrix.mtx", "char_def.bin", "unk.bin",
+];
+const files = {};
+for (const name of names) {
+    const response = await fetch(`/dictionaries/ipadic/${name}`);
+    if (!response.ok) {
+        throw new Error(`${name}: HTTP ${response.status}`);
+    }
+    files[name] = await response.arrayBuffer();
+}
+const dictionary = loadDictionaryFromBytes(files);
+```
+
+中身は WebAssembly のメモリにコピーするので、関数から戻った後は、プログラムの側で手放してかまいません。
+
+#### ファイルを 1 つずつ引数で渡す
+
+7.5.0 までの `loadDictionaryFromBytes` は、9 個のファイルの中身を 9 個の引数で受け取ります。どれも `Uint8Array` です。
+
+```javascript
+const dictionary = loadDictionaryFromBytes(
+    files.metadata,     // metadata.json
+    files.dictTrie,     // dict.trie
+    files.dictValsIdx,  // dict.valsidx
+    files.dictVals,     // dict.vals
+    files.dictWordsIdx, // dict.wordsidx
+    files.dictWords,    // dict.words
+    files.matrixMtx,    // matrix.mtx
+    files.charDef,      // char_def.bin
+    files.unk,          // unk.bin
+);
+```
+
+7.5.0 より後のリリースでも、この形で呼べます。ただし、コンソールに警告が出ます。v8.0.0 で削除します。
 
 ダウンロードとキャッシュを含む完全なワークフローは [OPFS 辞書ストレージ](./opfs.md) を参照してください。
 
@@ -132,6 +155,10 @@ const csvBytes = new Uint8Array(await response.arrayBuffer());
 const userDict = loadUserDictionaryFromBytesFor(csvBytes, dictionary);
 ```
 
+7.5.0 より後のリリースでは、ユーザー辞書を読み込む関数は `ArrayBuffer` も受け
+取るので、`response.arrayBuffer()` の結果をそのまま渡せます。7.5.0 は、
+`ArrayBuffer` を空のファイルとして読みます。
+
 文脈 ID が行列の範囲外にある行は、その CSV の行番号と表層形を示すエラーになります
 （[文脈 ID](../concepts/user_dictionary.md#文脈-id) を参照）。辞書は借用する
 だけなので、その後も `Tokenizer` に渡せます。
@@ -168,11 +195,7 @@ import { loadDictionaryFromBytes, loadUserDictionaryFromBytesFor, Mode, Tokenize
 import { loadDictionaryFiles } from 'lindera-wasm/opfs';
 
 const files = await loadDictionaryFiles("ipadic");
-const dictionary = loadDictionaryFromBytes(
-    files.metadata, files.dictTrie, files.dictValsIdx, files.dictVals,
-    files.dictWordsIdx, files.dictWords, files.matrixMtx, files.charDef,
-    files.unk,
-);
+const dictionary = loadDictionaryFromBytes(files);
 const response = await fetch('/dictionaries/user_dict.csv');
 const csvBytes = new Uint8Array(await response.arrayBuffer());
 const userDict = loadUserDictionaryFromBytesFor(csvBytes, dictionary);

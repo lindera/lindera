@@ -365,7 +365,8 @@ impl Dictionary {
     ///   `metadata.json`, `dict.trie` and so on. A file that the dictionary
     ///   is not loaded from, such as `NOTICE.txt`, is ignored. A `Vec<u8>` is
     ///   moved into the dictionary and a `&'static [u8]` is read in place, so
-    ///   neither copies the large files.
+    ///   neither copies the large files. Another type is converted when its
+    ///   file is read, and not at all for a file that is ignored.
     ///
     /// # Returns
     ///
@@ -397,13 +398,13 @@ impl Dictionary {
         K: AsRef<str>,
         D: Into<Data>,
     {
-        let mut files: Vec<(K, Data)> = files
-            .into_iter()
-            .map(|(name, content)| (name, content.into()))
-            .collect();
+        // A content is converted when its file is asked for. The conversion can
+        // be a copy, as it is for the bytes of JavaScript in WebAssembly, and
+        // would be for nothing with a file that is ignored (#1751).
+        let mut files: Vec<(K, D)> = files.into_iter().collect();
         Self::load_with(|name, _| {
             match files.iter().position(|(given, _)| given.as_ref() == name) {
-                Some(index) => Ok(files.swap_remove(index).1),
+                Some(index) => Ok(files.swap_remove(index).1.into()),
                 None => Err(LinderaErrorKind::NotFound.with_error(anyhow::anyhow!(
                     "The files of the dictionary have no {name}"
                 ))),
@@ -602,6 +603,8 @@ impl UserDictionary {
 
 #[cfg(test)]
 mod tests {
+    use std::cell::RefCell;
+
     use daachorse::DoubleArrayAhoCorasickBuilder;
 
     use super::{DetailFields, Dictionary, UNK, UserDictionary};
@@ -997,6 +1000,45 @@ mod tests {
         files.insert(0, ("NOTICE.txt".to_string(), b"notice".to_vec()));
         let dictionary = Dictionary::load_from_bytes(files).unwrap();
         assert_eq!(dictionary.word_details(0)[6], "東京");
+    }
+
+    /// A content is converted once, when its file is read, and never for a
+    /// file that is ignored: a conversion can be a copy of many megabytes
+    /// (#1751).
+    #[test]
+    fn load_from_bytes_converts_only_the_files_it_reads() {
+        /// A content that records the name of its file when it is converted.
+        struct Content<'a> {
+            name: String,
+            bytes: Vec<u8>,
+            converted: &'a RefCell<Vec<String>>,
+        }
+
+        impl From<Content<'_>> for Data {
+            fn from(content: Content<'_>) -> Self {
+                content.converted.borrow_mut().push(content.name);
+                content.bytes.into()
+            }
+        }
+
+        let converted = RefCell::new(Vec::new());
+        let mut given = built_files();
+        let mut names: Vec<String> = given.iter().map(|(name, _)| name.clone()).collect();
+        given.insert(0, ("NOTICE.txt".to_string(), b"notice".to_vec()));
+        let files = given.into_iter().map(|(name, bytes)| {
+            let content = Content {
+                name: name.clone(),
+                bytes,
+                converted: &converted,
+            };
+            (name, content)
+        });
+        Dictionary::load_from_bytes(files).unwrap();
+
+        let mut converted = converted.into_inner();
+        converted.sort();
+        names.sort();
+        assert_eq!(converted, names);
     }
 
     /// Where the dictionary keeps the bytes that it reads in place, for each

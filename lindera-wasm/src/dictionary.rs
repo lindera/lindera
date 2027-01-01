@@ -1,18 +1,20 @@
+use std::fmt::Debug;
+use std::iter;
 use std::rc::Rc;
-use std::sync::Arc;
 
 use wasm_bindgen::prelude::*;
 
-use lindera::dictionary::core::character_definition::CharacterDefinition;
-use lindera::dictionary::core::connection_cost_matrix::ConnectionCostMatrix;
-use lindera::dictionary::core::metadata::Metadata;
-use lindera::dictionary::core::prefix_dictionary::PrefixDictionary;
-use lindera::dictionary::core::unknown_dictionary::UnknownDictionary;
+use lindera::config::warn_once;
 use lindera::dictionary::{
-    Dictionary, DictionaryBuilder, UserDictionary, load_dictionary as lindera_load_dictionary,
+    Dictionary, Metadata, UserDictionary, load_dictionary as lindera_load_dictionary,
+    load_dictionary_from_bytes as lindera_load_dictionary_from_bytes,
+    load_user_dictionary_bin_from_bytes as lindera_load_user_dictionary_bin_from_bytes,
+    load_user_dictionary_from_bytes as lindera_load_user_dictionary_from_bytes,
+    load_user_dictionary_from_bytes_for as lindera_load_user_dictionary_from_bytes_for,
 };
 
 use crate::argument::{NamedArgument, copy_of};
+use crate::bytes_arg::{Content, files_from_js};
 use crate::metadata::JsMetadata;
 
 /// A morphological analysis dictionary.
@@ -139,81 +141,105 @@ pub fn load_dictionary(uri: &str) -> Result<JsDictionary, JsValue> {
     Ok(JsDictionary { inner: dict })
 }
 
-/// Loads a dictionary from raw byte arrays.
+/// The types of `loadDictionaryFromBytes` and its alias, which have two forms.
+#[wasm_bindgen(typescript_custom_section)]
+const LOAD_DICTIONARY_FROM_BYTES_TYPES: &str = r#"
+/**
+ * Loads a dictionary from the contents of its files, such as those that
+ * `loadDictionaryFiles()` of `opfs.js` reads.
+ *
+ * @param files - An object with the content of each file by its name. The
+ *   names are those in the directory of a built dictionary, without the
+ *   directory: `metadata.json`, `dict.trie` and so on. Other files, such as
+ *   `NOTICE.txt`, are ignored. The contents are copied, so they can be
+ *   changed or dropped as soon as the function returns.
+ * @returns The dictionary. Throws if a file is missing, if the dictionary has
+ *   another format version than this package reads, or if a content cannot be
+ *   read.
+ */
+export function loadDictionaryFromBytes(files: Record<string, Uint8Array | ArrayBuffer>): Dictionary;
+/**
+ * Loads a dictionary from the contents of its files, each of them an argument.
+ *
+ * @deprecated Will be removed in v8.0.0. Pass one object with the content of
+ *   each file by its name, such as the result of `loadDictionaryFiles()`.
+ */
+export function loadDictionaryFromBytes(metadata: Uint8Array | number[], dict_trie: Uint8Array | number[], dict_vals_idx: Uint8Array | number[], dict_vals: Uint8Array | number[], dict_words_idx: Uint8Array | number[], dict_words: Uint8Array | number[], matrix_mtx: Uint8Array | number[], char_def: Uint8Array | number[], unk: Uint8Array | number[]): Dictionary;
+
+/** Snake-case alias of `loadDictionaryFromBytes`. */
+export function load_dictionary_from_bytes(files: Record<string, Uint8Array | ArrayBuffer>): Dictionary;
+/**
+ * Snake-case alias of `loadDictionaryFromBytes`.
+ *
+ * @deprecated Will be removed in v8.0.0. Pass one object with the content of
+ *   each file by its name, such as the result of `loadDictionaryFiles()`.
+ */
+export function load_dictionary_from_bytes(metadata: Uint8Array | number[], dict_trie: Uint8Array | number[], dict_vals_idx: Uint8Array | number[], dict_vals: Uint8Array | number[], dict_words_idx: Uint8Array | number[], dict_words: Uint8Array | number[], matrix_mtx: Uint8Array | number[], char_def: Uint8Array | number[], unk: Uint8Array | number[]): Dictionary;
+"#;
+
+/// The arguments of the deprecated form of `loadDictionaryFromBytes`, each
+/// with the file it is the content of. The form goes in v8.0.0 (#1492).
+const CONTENT_ARGUMENTS: [(&str, &str); 9] = [
+    ("metadata", "metadata.json"),
+    ("dictTrie", "dict.trie"),
+    ("dictValsIdx", "dict.valsidx"),
+    ("dictVals", "dict.vals"),
+    ("dictWordsIdx", "dict.wordsidx"),
+    ("dictWords", "dict.words"),
+    ("matrixMtx", "matrix.mtx"),
+    ("charDef", "char_def.bin"),
+    ("unk", "unk.bin"),
+];
+
+/// Loads a dictionary from the contents of its files.
 ///
-/// This function constructs a `Dictionary` directly from the binary data
-/// of each dictionary component file, without requiring filesystem access.
-/// This is useful for loading dictionaries from OPFS or other browser storage.
+/// For a program that has the files of a dictionary from OPFS, a `fetch` or
+/// another storage: there is no file system on `wasm32-unknown-unknown`.
 ///
 /// # Arguments
 ///
-/// * `metadata` - The contents of `metadata.json`
-/// * `dict_trie` - The contents of `dict.trie` (char-wise double-array trie)
-/// * `dict_vals_idx` - The contents of `dict.valsidx` (values index)
-/// * `dict_vals` - The contents of `dict.vals` (word value data)
-/// * `dict_words_idx` - The contents of `dict.wordsidx` (word details index)
-/// * `dict_words` - The contents of `dict.words` (word details)
-/// * `matrix_mtx` - The contents of `matrix.mtx` (connection cost matrix)
-/// * `char_def` - The contents of `char_def.bin` (character definitions)
-/// * `unk` - The contents of `unk.bin` (unknown word dictionary)
+/// * `files` - An object with the content of each file by its name, a
+///   `Uint8Array` or an `ArrayBuffer`. The names are those in the directory
+///   of a built dictionary, without the directory: `metadata.json`,
+///   `dict.trie` and so on. Other files, such as `NOTICE.txt`, are ignored.
+/// * `rest` - The other arguments. With eight of them or more, the arguments
+///   are the contents of the nine files: metadata, dictTrie, dictValsIdx,
+///   dictVals, dictWordsIdx, dictWords, matrixMtx, charDef and unk. That is
+///   the form of v7.5.0 and before, which gives a warning and goes in v8.0.0
+///   (#1492). Fewer are ignored, as JavaScript does.
 ///
 /// # Returns
 ///
-/// A `Dictionary` instance constructed from the provided byte data.
-///
-/// # Breaking changes (dictionary format versions 2 and 3)
-///
-/// Dictionaries built before Lindera v6 shipped a byte-wise automaton as
-/// `dict.da`; that argument was replaced by `dict_trie` + `dict_vals_idx`.
-/// Dictionaries built before Lindera v7 (format version 2) list the
-/// categories in `char_def.bin` in another order (#1111) and are rejected.
-/// Rebuild the dictionary or download a matching prebuilt one, including
-/// one saved in OPFS by an older Lindera.
-#[wasm_bindgen(js_name = "loadDictionaryFromBytes")]
-#[allow(clippy::too_many_arguments)]
+/// The dictionary, or an error if a file is missing, which the error names,
+/// if the dictionary has another format version than this build reads, such
+/// as one saved in OPFS by an older Lindera, or if a content cannot be read.
+#[wasm_bindgen(js_name = "loadDictionaryFromBytes", variadic, skip_typescript)]
 pub fn load_dictionary_from_bytes(
-    metadata: &[u8],
-    dict_trie: &[u8],
-    dict_vals_idx: &[u8],
-    dict_vals: &[u8],
-    dict_words_idx: &[u8],
-    dict_words: &[u8],
-    matrix_mtx: &[u8],
-    char_def: &[u8],
-    unk: &[u8],
+    files: &JsValue,
+    rest: Vec<JsValue>,
 ) -> Result<JsDictionary, JsValue> {
-    let meta =
-        Metadata::load(metadata).map_err(|e| JsValue::from_str(&format!("metadata: {e}")))?;
-    // These bytes come from OPFS or a fetch, so they can easily be a
-    // dictionary built by an older Lindera. Every other argument below is a
-    // headerless raw array that would decode into garbage rather than fail.
-    meta.validate_format_version()
-        .map_err(|e| JsValue::from_str(&format!("metadata: {e}")))?;
-
-    let prefix_dictionary = PrefixDictionary::load(
-        dict_trie.to_vec(),
-        dict_vals_idx.to_vec(),
-        dict_vals.to_vec(),
-        dict_words_idx.to_vec(),
-        dict_words.to_vec(),
-    )
-    .map_err(|e| JsValue::from_str(&format!("prefix_dict: {e}")))?;
-    let connection_cost_matrix = ConnectionCostMatrix::load(matrix_mtx.to_vec())
-        .map_err(|e| JsValue::from_str(&format!("connection: {e}")))?;
-    let character_definition = CharacterDefinition::load(char_def)
-        .map_err(|e| JsValue::from_str(&format!("char_def: {e}")))?;
-    let unknown_dictionary =
-        UnknownDictionary::load(unk).map_err(|e| JsValue::from_str(&format!("unk: {e}")))?;
-
-    let dict = Dictionary {
-        prefix_dictionary: Arc::new(prefix_dictionary),
-        connection_cost_matrix: Arc::new(connection_cost_matrix),
-        character_definition: Arc::new(character_definition),
-        unknown_dictionary: Arc::new(unknown_dictionary),
-        metadata: Arc::new(meta),
+    let files = if rest.len() + 1 < CONTENT_ARGUMENTS.len() {
+        files_from_js(files)?
+    } else {
+        warn_once(
+            "Warning: loadDictionaryFromBytes with an argument for each file is deprecated and \
+             will be removed in v8.0.0; pass one object with the content of each file by its \
+             name, such as the result of loadDictionaryFiles",
+        );
+        CONTENT_ARGUMENTS
+            .iter()
+            .zip(iter::once(files).chain(&rest))
+            .map(|((argument, file), content)| {
+                Ok((
+                    file.to_string(),
+                    Content::from_js_or_numbers(argument, content)?,
+                ))
+            })
+            .collect::<Result<_, JsValue>>()?
     };
-
-    Ok(JsDictionary { inner: dict })
+    let inner = lindera_load_dictionary_from_bytes(files)
+        .map_err(|e| JsValue::from_str(&format!("Failed to load dictionary from bytes: {e}")))?;
+    Ok(JsDictionary { inner })
 }
 
 /// Builds a user dictionary from CSV bytes.
@@ -230,7 +256,8 @@ pub fn load_dictionary_from_bytes(
 ///
 /// # Arguments
 ///
-/// * `csv` - The user dictionary CSV content (UTF-8).
+/// * `csv` - The user dictionary CSV content (UTF-8), a `Uint8Array` or an
+///   `ArrayBuffer`.
 /// * `metadata` - The metadata the CSV is built with. It is borrowed, so it
 ///   stays usable and can be passed again (#1238).
 ///
@@ -239,15 +266,14 @@ pub fn load_dictionary_from_bytes(
 /// The user dictionary, or an error if the CSV cannot be built.
 #[wasm_bindgen(js_name = "loadUserDictionaryFromBytes")]
 pub fn load_user_dictionary_from_bytes(
-    csv: &[u8],
+    #[wasm_bindgen(unchecked_param_type = "Uint8Array | ArrayBuffer | number[]")] csv: &JsValue,
     metadata: &JsMetadata,
 ) -> Result<JsUserDictionary, JsValue> {
+    let csv = Content::from_js_or_numbers("csv", csv)?.to_vec();
     let meta: Metadata = metadata.clone().into();
-    let builder = DictionaryBuilder::new(meta);
-    let dict = builder
-        .build_user_dict_from_reader(csv)
-        .map_err(|e| JsValue::from_str(&format!("user_dict csv: {e:?}")))?;
-    Ok(JsUserDictionary::new(dict))
+    lindera_load_user_dictionary_from_bytes(&csv, &meta)
+        .map_err(user_dictionary_error)
+        .map(JsUserDictionary::new)
 }
 
 /// Builds a user dictionary from CSV bytes for a loaded system dictionary.
@@ -262,7 +288,8 @@ pub fn load_user_dictionary_from_bytes(
 ///
 /// # Arguments
 ///
-/// * `csv` - The user dictionary CSV content (UTF-8).
+/// * `csv` - The user dictionary CSV content (UTF-8), a `Uint8Array` or an
+///   `ArrayBuffer`.
 /// * `dictionary` - The system dictionary the user dictionary is used with.
 ///
 /// # Returns
@@ -271,33 +298,53 @@ pub fn load_user_dictionary_from_bytes(
 /// a context ID outside the system dictionary's connection matrix.
 #[wasm_bindgen(js_name = "loadUserDictionaryFromBytesFor")]
 pub fn load_user_dictionary_from_bytes_for(
-    csv: &[u8],
+    #[wasm_bindgen(unchecked_param_type = "Uint8Array | ArrayBuffer | number[]")] csv: &JsValue,
     dictionary: &JsDictionary,
 ) -> Result<JsUserDictionary, JsValue> {
-    let system = &dictionary.inner;
-    let builder = DictionaryBuilder::new((*system.metadata).clone())
-        .with_system_matrix(&system.connection_cost_matrix);
-    let dict = builder
-        .build_user_dict_from_reader(csv)
-        .map_err(|e| JsValue::from_str(&format!("user_dict csv: {e:?}")))?;
-    Ok(JsUserDictionary::new(dict))
+    let csv = Content::from_js_or_numbers("csv", csv)?.to_vec();
+    lindera_load_user_dictionary_from_bytes_for(&csv, &dictionary.inner)
+        .map_err(user_dictionary_error)
+        .map(JsUserDictionary::new)
 }
 
 /// Loads a prebuilt user dictionary (`.bin`) from bytes.
 ///
 /// The bytes are the output of `lindera dictionary build --user` (a serialized user
 /// dictionary), obtained in JavaScript via `fetch`, a file input, or OPFS.
+///
+/// # Arguments
+///
+/// * `bytes` - The content of the file, a `Uint8Array` or an `ArrayBuffer`.
+///
+/// # Returns
+///
+/// The user dictionary, or an error if the content cannot be read.
 #[wasm_bindgen(js_name = "loadUserDictionaryBinFromBytes")]
-pub fn load_user_dictionary_bin_from_bytes(bytes: &[u8]) -> Result<JsUserDictionary, JsValue> {
-    let dict = UserDictionary::load(bytes)
-        .map_err(|e| JsValue::from_str(&format!("user_dict bin: {e}")))?;
-    Ok(JsUserDictionary::new(dict))
+pub fn load_user_dictionary_bin_from_bytes(
+    #[wasm_bindgen(unchecked_param_type = "Uint8Array | ArrayBuffer | number[]")] bytes: &JsValue,
+) -> Result<JsUserDictionary, JsValue> {
+    let bytes = Content::from_js_or_numbers("bytes", bytes)?.to_vec();
+    lindera_load_user_dictionary_bin_from_bytes(&bytes)
+        .map_err(user_dictionary_error)
+        .map(JsUserDictionary::new)
+}
+
+/// The error of a content that no user dictionary could be loaded from.
+///
+/// The debug form has the cause too, such as how many fields a row can have.
+fn user_dictionary_error(error: impl Debug) -> JsValue {
+    JsValue::from_str(&format!(
+        "Failed to load user dictionary from bytes: {error:?}"
+    ))
 }
 
 #[cfg(test)]
 mod tests {
     #[cfg(target_arch = "wasm32")]
     use wasm_bindgen_test::wasm_bindgen_test;
+
+    #[cfg(target_arch = "wasm32")]
+    use crate::test_utils::bytes;
 
     #[cfg(target_arch = "wasm32")]
     #[wasm_bindgen_test]
@@ -328,9 +375,10 @@ mod tests {
     #[wasm_bindgen_test]
     fn test_load_dictionary_from_bytes_invalid_metadata() {
         use super::load_dictionary_from_bytes;
+        use crate::test_utils::eval;
 
-        let result =
-            load_dictionary_from_bytes(b"not valid json", &[], &[], &[], &[], &[], &[], &[], &[]);
+        let files = eval(r#"{ "metadata.json": new TextEncoder().encode("not valid json") }"#);
+        let result = load_dictionary_from_bytes(&files, Vec::new());
 
         assert!(result.is_err());
         let err = result.err().unwrap().as_string().unwrap();
@@ -378,7 +426,7 @@ mod tests {
             "fixture assumption: 東京スカイツリー must split under bare IPADIC: {baseline:?}"
         );
 
-        let user_dict = load_user_dictionary_from_bytes(csv, &dict.metadata()).unwrap();
+        let user_dict = load_user_dictionary_from_bytes(&bytes(csv), &dict.metadata()).unwrap();
         let with = Tokenizer::new(&dict, None, Some(user_dict.into()), None).unwrap();
         let surfaces = with.tokenize_surfaces("東京スカイツリー").unwrap();
         assert_eq!(
@@ -399,7 +447,7 @@ mod tests {
         let dict = load_dictionary("embedded://ipadic").unwrap();
         let bin = include_bytes!("../../resources/user_dict/ipadic_simple_userdic.bin");
 
-        let user_dict = load_user_dictionary_bin_from_bytes(bin).unwrap();
+        let user_dict = load_user_dictionary_bin_from_bytes(&bytes(bin)).unwrap();
         let tokenizer = Tokenizer::new(&dict, None, Some(user_dict.into()), None).unwrap();
         let surfaces = tokenizer.tokenize_surfaces("東京スカイツリー").unwrap();
         assert_eq!(surfaces, vec!["東京スカイツリー".to_string()]);
@@ -420,7 +468,7 @@ mod tests {
                    東京スカイツリー,60000,60000,-1000,名詞,固有名詞,一般,*,*,*,\
                    東京スカイツリー,トウキョウスカイツリー,トウキョウスカイツリー\n";
 
-        let err = match load_user_dictionary_from_bytes_for(csv.as_bytes(), &dict) {
+        let err = match load_user_dictionary_from_bytes_for(&bytes(csv.as_bytes()), &dict) {
             Ok(_) => panic!("a row outside the matrix must be rejected"),
             Err(err) => err.as_string().unwrap_or_default(),
         };
@@ -445,7 +493,8 @@ mod tests {
         let dict = load_dictionary("embedded://ipadic").unwrap();
         let csv = "東京スカイツリー,カスタム名詞,トウキョウスカイツリー\n";
 
-        let user_dict = load_user_dictionary_from_bytes_for(csv.as_bytes(), &dict).unwrap();
+        let csv = bytes(csv.as_bytes());
+        let user_dict = load_user_dictionary_from_bytes_for(&csv, &dict).unwrap();
         let tokenizer = Tokenizer::new(&dict, None, Some(user_dict.into()), None).unwrap();
         let surfaces = tokenizer.tokenize_surfaces("東京スカイツリー").unwrap();
         assert_eq!(surfaces, vec!["東京スカイツリー".to_string()]);
@@ -459,7 +508,8 @@ mod tests {
         use super::{load_dictionary, load_user_dictionary_from_bytes};
 
         let dict = load_dictionary("embedded://ipadic").unwrap();
-        let result = load_user_dictionary_from_bytes("東京,1288\n".as_bytes(), &dict.metadata());
+        let csv = bytes("東京,1288\n".as_bytes());
+        let result = load_user_dictionary_from_bytes(&csv, &dict.metadata());
         assert!(result.is_err(), "a 2-field row must be rejected, not panic");
     }
 
@@ -467,10 +517,15 @@ mod tests {
     #[wasm_bindgen_test]
     fn test_load_dictionary_from_bytes_incomplete_metadata() {
         use super::load_dictionary_from_bytes;
+        use crate::test_utils::eval;
 
         // Incomplete metadata JSON (missing required fields)
-        let metadata = br#"{"name":"test","encoding":"utf-8"}"#;
-        let result = load_dictionary_from_bytes(metadata, &[], &[], &[], &[], &[], &[], &[], &[]);
+        let files = eval(
+            r#"{
+                "metadata.json": new TextEncoder().encode('{"name":"test","encoding":"utf-8"}'),
+            }"#,
+        );
+        let result = load_dictionary_from_bytes(&files, Vec::new());
 
         assert!(result.is_err());
     }
@@ -486,7 +541,7 @@ mod tests {
         use super::{load_user_dictionary_bin_from_bytes, user_dictionary_from_js};
 
         let bin = include_bytes!("../../resources/user_dict/ipadic_simple_userdic.bin");
-        let loaded = load_user_dictionary_bin_from_bytes(bin).unwrap();
+        let loaded = load_user_dictionary_bin_from_bytes(&bytes(bin)).unwrap();
         let words = loaded.inner.dict.words_data().to_vec();
         let user_dictionary = JsValue::from(loaded);
         for attempt in 0..2 {
@@ -556,14 +611,14 @@ mod tests {
         use super::{load_dictionary, load_user_dictionary_from_bytes};
 
         let metadata = load_dictionary("embedded://ipadic").unwrap().metadata();
-        let csv = "東京スカイツリー,カスタム名詞,トウキョウスカイツリー\n".as_bytes();
+        let csv = bytes("東京スカイツリー,カスタム名詞,トウキョウスカイツリー\n".as_bytes());
         for attempt in 0..2 {
             assert!(
-                load_user_dictionary_from_bytes(csv, &metadata).is_ok(),
+                load_user_dictionary_from_bytes(&csv, &metadata).is_ok(),
                 "attempt {attempt}"
             );
             assert!(
-                crate::py_load_user_dictionary_from_bytes(csv, &metadata).is_ok(),
+                crate::py_load_user_dictionary_from_bytes(&csv, &metadata).is_ok(),
                 "alias, attempt {attempt}"
             );
         }
@@ -575,10 +630,12 @@ mod tests {
     fn test_copy_of_shares_the_user_dictionary() {
         use std::rc::Rc;
 
-        use super::{JsUserDictionary, load_user_dictionary_bin_from_bytes};
+        use super::{JsUserDictionary, lindera_load_user_dictionary_bin_from_bytes};
 
+        // This test runs on the host too, where there are no bytes of JavaScript.
         let bin = include_bytes!("../../resources/user_dict/ipadic_simple_userdic.bin");
-        let user_dictionary = load_user_dictionary_bin_from_bytes(bin).unwrap();
+        let user_dictionary =
+            JsUserDictionary::new(lindera_load_user_dictionary_bin_from_bytes(bin).unwrap());
         let copy = JsUserDictionary::copy_of(&user_dictionary);
         assert!(Rc::ptr_eq(&copy.inner, &user_dictionary.inner));
     }

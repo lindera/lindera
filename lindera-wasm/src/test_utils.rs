@@ -106,3 +106,16 @@ pub(crate) fn to_json(value: &JsValue) -> serde_json::Value {
 pub(crate) fn from_json(value: &serde_json::Value) -> JsValue {
     js_sys::JSON::parse(&value.to_string()).unwrap()
 }
+
+/// The content of a file as JavaScript gives it.
+///
+/// # Arguments
+///
+/// * `content` - The bytes of the file.
+///
+/// # Returns
+///
+/// A `Uint8Array` with a copy of the bytes.
+pub(crate) fn bytes(content: &[u8]) -> JsValue {
+    js_sys::Uint8Array::from(content).into()
+}

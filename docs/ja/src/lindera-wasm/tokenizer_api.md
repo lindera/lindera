@@ -70,7 +70,7 @@ builder.setDictionary(loadDictionary("embedded://ipadic"));
 #### `setDictionaryInstance(dictionary)`
 
 読み込み済みの辞書インスタンスをトークナイズに設定します。
-URI の代わりにバイトデータから読み込んだ辞書（例: `loadDictionaryFromBytes()` 経由）を使用する場合に使います。
+URI の代わりにバイトデータから読み込んだ辞書（例: [`loadDictionaryFromBytes()`](#loaddictionaryfrombytesfiles) 経由）を使用する場合に使います。
 `setDictionary()` で設定した辞書は、この辞書に置き換わります（2 つのうち最後に呼んだ方の辞書が使われます）。ビルダーのほかの設定（モード、`setUserDictionaryInstance()`、`setKeepWhitespace()`、`setSkipWhitespace()`、`setSpacePenalty()`、追加したフィルタ）は、URI で設定した辞書と同じようにこの辞書にも適用されます。
 
 - **パラメータ**: `dictionary` (Dictionary) -- 読み込み済みの辞書オブジェクト。渡した辞書はそのまま使えるので、同じものを複数のトークナイザーやビルダーに渡せます。
@@ -81,11 +81,7 @@ import { loadDictionaryFromBytes } from 'lindera-wasm';
 import { loadDictionaryFiles } from 'lindera-wasm/opfs';
 
 const files = await loadDictionaryFiles("ipadic");
-const dictionary = loadDictionaryFromBytes(
-    files.metadata, files.dictTrie, files.dictValsIdx, files.dictVals,
-    files.dictWordsIdx, files.dictWords, files.matrixMtx, files.charDef,
-    files.unk,
-);
+const dictionary = loadDictionaryFromBytes(files);
 
 builder.setDictionaryInstance(dictionary);
 ```
@@ -550,12 +546,19 @@ import { loadDictionary } from '@your-scope/lindera-wasm-ipadic';
 const dict = loadDictionary("embedded://ipadic");
 ```
 
+### `loadDictionaryFromBytes(files)`
+
+辞書をファイルの中身から読み込みます。`loadDictionaryFiles()` が OPFS から読んだ結果などを渡します。7.5.0 での形を含めて、[バイトデータからの読み込み](./dictionary_management.md#バイトデータからの読み込み)を参照してください。
+
+- **パラメータ**: `files` (`Record<string, Uint8Array | ArrayBuffer>`) -- ファイルの名前と、その中身
+- **戻り値**: `Dictionary`
+
 ### `loadUserDictionaryFromBytes(csv, metadata)`
 
 CSV バイト列（UTF-8）からユーザー辞書をビルドします。バイト列は `fetch`・ファイル入力・OPFS から取得します。
 
 - **パラメータ**:
-  - `csv` (Uint8Array) -- ユーザー辞書 CSV の内容
+  - `csv` (Uint8Array | ArrayBuffer | number[]) -- ユーザー辞書 CSV の内容
   - `metadata` (Metadata) -- 組み合わせるシステム辞書のメタデータ（例: `dictionary.metadata`）。渡したメタデータはそのまま使えるので、同じものを何度でも渡せます。
 - **戻り値**: `UserDictionary`
 
@@ -564,7 +567,7 @@ CSV バイト列（UTF-8）からユーザー辞書をビルドします。バ�
 読み込み済みのシステム辞書に合わせて、CSV バイト列（UTF-8）からユーザー辞書をビルドします。CSV はその辞書のメタデータでビルドし、接続コスト行列と照らして確認するので、文脈 ID が行列の範囲外にある行は、その CSV の行番号と表層形を示すエラーになります。辞書は借用するだけで、その後も使えます。
 
 - **パラメータ**:
-  - `csv` (Uint8Array) -- ユーザー辞書 CSV の内容
+  - `csv` (Uint8Array | ArrayBuffer | number[]) -- ユーザー辞書 CSV の内容
   - `dictionary` (Dictionary) -- 組み合わせるシステム辞書
 - **戻り値**: `UserDictionary`
 
@@ -572,7 +575,7 @@ CSV バイト列（UTF-8）からユーザー辞書をビルドします。バ�
 
 ビルド済みユーザー辞書（`lindera dictionary build --user` の出力）をバイト列から読み込みます。
 
-- **パラメータ**: `bytes` (Uint8Array) -- `.bin` の内容
+- **パラメータ**: `bytes` (Uint8Array | ArrayBuffer | number[]) -- `.bin` の内容
 - **戻り値**: `UserDictionary`
 
 ### `version()` / `getVersion()`

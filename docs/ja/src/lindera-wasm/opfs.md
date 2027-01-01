@@ -70,7 +70,7 @@ await downloadDictionary(
 
 OPFS から辞書ファイルを `Uint8Array` 値のオブジェクトとして読み込みます。
 
-返されたオブジェクトは `loadDictionaryFromBytes()` にそのまま渡すことができます。
+返されたオブジェクトは、7.5.0 より後のリリースでは `loadDictionaryFromBytes()` にそのまま渡すことができます。7.5.0 では、[ファイルを 1 つずつ引数で渡して](./dictionary_management.md#ファイルを-1-つずつ引数で渡す)ください。
 
 - **引数**: `name` (string) -- 辞書名（例: `"ipadic"`）
 - **戻り値**: `Promise<DictionaryFiles>`
@@ -81,17 +81,28 @@ const files = await loadDictionaryFiles("ipadic");
 
 #### DictionaryFiles
 
-| プロパティ | 型 | ソースファイル |
+ファイルの名前と、その中身（`Uint8Array`）を持つオブジェクトです。
+
+| プロパティ | 7.5.0 までのプロパティ | 中身 |
 | --- | --- | --- |
-| `metadata` | `Uint8Array` | `metadata.json` |
-| `dictTrie` | `Uint8Array` | `dict.trie`（文字単位のダブル配列トライ） |
-| `dictValsIdx` | `Uint8Array` | `dict.valsidx`（単語値インデックス） |
-| `dictVals` | `Uint8Array` | `dict.vals`（単語値データ） |
-| `dictWordsIdx` | `Uint8Array` | `dict.wordsidx`（単語詳細インデックス） |
-| `dictWords` | `Uint8Array` | `dict.words`（単語詳細） |
-| `matrixMtx` | `Uint8Array` | `matrix.mtx`（連接コスト行列） |
-| `charDef` | `Uint8Array` | `char_def.bin`（文字定義） |
-| `unk` | `Uint8Array` | `unk.bin`（未知語辞書） |
+| `"metadata.json"` | `metadata` | 辞書のメタデータ |
+| `"dict.trie"` | `dictTrie` | 文字単位のダブル配列トライ |
+| `"dict.valsidx"` | `dictValsIdx` | 単語値インデックス |
+| `"dict.vals"` | `dictVals` | 単語値データ |
+| `"dict.wordsidx"` | `dictWordsIdx` | 単語詳細インデックス |
+| `"dict.words"` | `dictWords` | 単語詳細 |
+| `"matrix.mtx"` | `matrixMtx` | 連接コスト行列 |
+| `"char_def.bin"` | `charDef` | 文字定義 |
+| `"unk.bin"` | `unk` | 未知語辞書 |
+
+ファイルの名前のプロパティがあるのは、7.5.0 より後のリリースです。そのリリースには、7.5.0 までのプロパティもあり、同じ配列を指します。7.5.0 までのプロパティは非推奨で、v8.0.0 で削除します。
+
+同じ配列が 2 つずつあるので、ファイルを Worker に移す（transfer する）プログラムでは、バッファーを 1 回ずつ並べてください。
+
+```javascript
+const buffers = new Set(Object.values(files).map((content) => content.buffer));
+worker.postMessage(files, [...buffers]);
+```
 
 ### `removeDictionary(name)`
 
@@ -155,11 +166,7 @@ async function main() {
 
     // OPFS から辞書を読み込み
     const files = await loadDictionaryFiles(DICT_NAME);
-    const dictionary = loadDictionaryFromBytes(
-        files.metadata, files.dictTrie, files.dictValsIdx, files.dictVals,
-        files.dictWordsIdx, files.dictWords, files.matrixMtx, files.charDef,
-        files.unk,
-    );
+    const dictionary = loadDictionaryFromBytes(files);
 
     // トークナイザーを構築
     const builder = new TokenizerBuilder();

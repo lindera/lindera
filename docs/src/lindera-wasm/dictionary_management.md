@@ -6,20 +6,13 @@ The recommended way to use dictionaries in WASM is to download them from [GitHub
 
 ### Loading from Bytes
 
-Use `loadDictionaryFromBytes()` to construct a `Dictionary` from raw byte arrays stored in OPFS or other browser storage.
+`loadDictionaryFromBytes(files)` loads a dictionary from the contents of its files, which a program reads from OPFS or another storage of the browser, or downloads with `fetch`.
 
-#### `loadDictionaryFromBytes(metadata, dictTrie, dictValsIdx, dictVals, dictWordsIdx, dictWords, matrixMtx, charDef, unk)`
+This form needs a release after 7.5.0. With 7.5.0, [give each file as an argument](#an-argument-for-each-file).
 
-- **Parameters**:
-  - `metadata` (`Uint8Array`) -- Contents of `metadata.json`
-  - `dictTrie` (`Uint8Array`) -- Contents of `dict.trie` (char-wise double-array trie)
-  - `dictValsIdx` (`Uint8Array`) -- Contents of `dict.valsidx` (word values index)
-  - `dictVals` (`Uint8Array`) -- Contents of `dict.vals` (word value data)
-  - `dictWordsIdx` (`Uint8Array`) -- Contents of `dict.wordsidx` (word details index)
-  - `dictWords` (`Uint8Array`) -- Contents of `dict.words` (word details)
-  - `matrixMtx` (`Uint8Array`) -- Contents of `matrix.mtx` (connection cost matrix)
-  - `charDef` (`Uint8Array`) -- Contents of `char_def.bin` (character definitions)
-  - `unk` (`Uint8Array`) -- Contents of `unk.bin` (unknown word dictionary)
+#### `loadDictionaryFromBytes(files)`
+
+- **Parameters**: `files` (`Record<string, Uint8Array | ArrayBuffer>`) -- An object with the content of each file by its name in the directory of a built dictionary. The [nine files](./opfs.md#required-dictionary-files) are required. Others, such as `NOTICE.txt`, are ignored. A `Map` is not taken; `Object.fromEntries(map)` makes the object.
 - **Returns**: `Dictionary`
 
 ```javascript
@@ -30,17 +23,7 @@ import { loadDictionaryFiles } from 'lindera-wasm/opfs';
 const files = await loadDictionaryFiles("ipadic");
 
 // Create a Dictionary from bytes
-const dictionary = loadDictionaryFromBytes(
-    files.metadata,
-    files.dictTrie,
-    files.dictValsIdx,
-    files.dictVals,
-    files.dictWordsIdx,
-    files.dictWords,
-    files.matrixMtx,
-    files.charDef,
-    files.unk,
-);
+const dictionary = loadDictionaryFromBytes(files);
 
 // Use with TokenizerBuilder
 const builder = new TokenizerBuilder();
@@ -48,6 +31,46 @@ builder.setDictionaryInstance(dictionary);
 builder.setMode(Mode.normal());
 const tokenizer = builder.build();
 ```
+
+The files can also come from a server, with no OPFS:
+
+```javascript
+const names = [
+    "metadata.json", "dict.trie", "dict.valsidx", "dict.vals", "dict.wordsidx",
+    "dict.words", "matrix.mtx", "char_def.bin", "unk.bin",
+];
+const files = {};
+for (const name of names) {
+    const response = await fetch(`/dictionaries/ipadic/${name}`);
+    if (!response.ok) {
+        throw new Error(`${name}: HTTP ${response.status}`);
+    }
+    files[name] = await response.arrayBuffer();
+}
+const dictionary = loadDictionaryFromBytes(files);
+```
+
+The contents are copied into the memory of WebAssembly, so the program can drop them once the function returns.
+
+#### An Argument for Each File
+
+Up to 7.5.0, `loadDictionaryFromBytes` takes the contents of the nine files as nine arguments, each a `Uint8Array`:
+
+```javascript
+const dictionary = loadDictionaryFromBytes(
+    files.metadata,     // metadata.json
+    files.dictTrie,     // dict.trie
+    files.dictValsIdx,  // dict.valsidx
+    files.dictVals,     // dict.vals
+    files.dictWordsIdx, // dict.wordsidx
+    files.dictWords,    // dict.words
+    files.matrixMtx,    // matrix.mtx
+    files.charDef,      // char_def.bin
+    files.unk,          // unk.bin
+);
+```
+
+Later releases take this form too, with a warning on the console. It will be removed in v8.0.0.
 
 See [OPFS Dictionary Storage](./opfs.md) for the full OPFS workflow including downloading and caching.
 
@@ -133,6 +156,10 @@ const csvBytes = new Uint8Array(await response.arrayBuffer());
 const userDict = loadUserDictionaryFromBytesFor(csvBytes, dictionary);
 ```
 
+After 7.5.0, the functions that load a user dictionary take an `ArrayBuffer`
+too, so what `response.arrayBuffer()` gives can be passed as it is. 7.5.0 reads
+an `ArrayBuffer` as an empty file.
+
 A row whose context ID lies outside the matrix fails with an error that names
 its CSV line and surface (see
 [Context IDs](../concepts/user_dictionary.md#context-ids)). The dictionary is
@@ -170,10 +197,7 @@ import { loadDictionaryFromBytes, loadUserDictionaryFromBytesFor, Mode, Tokenize
 import { loadDictionaryFiles } from 'lindera-wasm/opfs';
 
 const files = await loadDictionaryFiles("ipadic");
-const dictionary = loadDictionaryFromBytes(
-    files.metadata, files.dictTrie, files.dictValsIdx, files.dictVals,
-    files.dictWordsIdx, files.dictWords, files.matrixMtx, files.charDef, files.unk,
-);
+const dictionary = loadDictionaryFromBytes(files);
 const response = await fetch('/dictionaries/user_dict.csv');
 const csvBytes = new Uint8Array(await response.arrayBuffer());
 const userDict = loadUserDictionaryFromBytesFor(csvBytes, dictionary);
