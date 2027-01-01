@@ -80,6 +80,136 @@ builder.setUserDictionary("/path/to/user_dictionary.csv");
 const tokenizer = builder.build();
 ```
 
+## メモリ上の辞書
+
+この節の関数を使うには、7.5.0 より後のリリースが必要です。
+
+| 関数 | すること |
+| --- | --- |
+| `loadDictionaryFromBytes(files)` | 辞書を、ファイルの中身から読み込む |
+| `loadUserDictionaryFromBytesFor(csv, dictionary)` | CSV ファイルの中身から、辞書に合わせてユーザー辞書を読み込む |
+| `loadUserDictionaryFromBytes(csv, metadata)` | 同じことを、メタデータだけでする |
+| `loadUserDictionaryBinFromBytes(bytes)` | `.bin` ファイルの中身から、ユーザー辞書を読み込む |
+
+辞書のファイルはあっても、それを置いたディレクトリが無いプログラムがあります。ファイルが、実行ファイルに入れたアセット、アーカイブ、オブジェクトストレージ、データベースの中にある場合です。`loadDictionaryFromBytes` は、ビルド済みの辞書のディレクトリでの名前をキーにして、各ファイルの中身を受け取ります。名前は `metadata.json`、`char_def.bin`、`matrix.mtx`、`dict.trie`、`dict.valsidx`、`dict.vals`、`dict.wordsidx`、`dict.words`、`unk.bin` です。`NOTICE.txt` などのほかのファイルは無視されるので、ディレクトリのファイルをすべて渡せます。
+
+`files` は、ファイルごとにプロパティを持つオブジェクトです。`Map` は受け取りません。`Object.fromEntries(map)` でオブジェクトにしてください。中身は、`Buffer` などの `Uint8Array` か、`fetch` のレスポンスの `arrayBuffer()` が返すような `ArrayBuffer` です。
+
+次のプログラムは `lindera-nodejs/examples/embed/main.js` です。[single executable application](https://nodejs.org/api/single-executable-applications.html)（Node.js とプログラムとアセットを 1 つの実行ファイルにまとめたもの）のメインのスクリプトです。アセットから辞書を読み込み、テキストをトークナイズします。
+
+```javascript
+// Tokenizes a text with a dictionary that is in the executable.
+//
+//     ./tokenize [<text>]
+//
+// This is the main script of a single executable application of Node.js. The
+// assets of the executable are the addon of Lindera and the files of a built
+// dictionary, which sea-config.json lists.
+
+const fs = require("node:fs");
+const os = require("node:os");
+const path = require("node:path");
+const sea = require("node:sea");
+
+// Loads the addon. The operating system takes one only from a file, so the
+// asset is written to a temporary file.
+function loadLindera() {
+  const directory = fs.mkdtempSync(path.join(os.tmpdir(), "lindera-"));
+  const addon = path.join(directory, "lindera.node");
+  fs.writeFileSync(addon, new Uint8Array(sea.getRawAsset("lindera.node")));
+  const lindera = { exports: {} };
+  process.dlopen(lindera, addon);
+  try {
+    fs.rmSync(directory, { recursive: true });
+  } catch {
+    // Windows keeps the file of an addon that is loaded.
+  }
+  return lindera.exports;
+}
+
+function main() {
+  const text = process.argv[2] ?? "関西国際空港限定トートバッグ";
+  const { Tokenizer, loadDictionaryFromBytes } = loadLindera();
+
+  // The dictionary needs no file: it is loaded from the contents of the
+  // assets, each by the name of its file.
+  const files = {};
+  for (const key of sea.getAssetKeys()) {
+    if (path.posix.dirname(key) === "lindera-ipadic") {
+      files[path.posix.basename(key)] = sea.getRawAsset(key);
+    }
+  }
+  const dictionary = loadDictionaryFromBytes(files);
+
+  // The dictionary is one like any other.
+  for (const token of new Tokenizer(dictionary).tokenize(text)) {
+    console.log(`${token.surface}\t${token.details.join(",")}`);
+  }
+  console.log("EOS");
+}
+
+main();
+```
+
+隣にある `sea-config.json` は、アセットの一覧です。Lindera のアドオンと、辞書の 9 つのファイルが入っています。アドオンは Linux（x86_64）用です。ほかのプラットフォームでは、`lindera.node` のパスを、そこで `npm install` が `node_modules` に置くアドオンに変えてください。プログラムの実行時にファイルに書き出すのは、アドオンだけです。OS は、アドオンをファイルからしか読み込めません。
+
+新しいディレクトリにこの 2 つのファイルと辞書のディレクトリを置き、そこで実行ファイルを作ります。`sea.getAssetKeys()` を使うので、Node.js `^22.20.0 || >= 24.8.0` が必要です。Linux では、リポジトリのルートから次のようにします。
+
+```bash
+mkdir -p /path/to/app
+cp lindera-nodejs/examples/embed/* /path/to/app/
+cp -r /path/to/lindera-ipadic /path/to/app/
+cd /path/to/app
+npm init -y
+npm install lindera postject
+node --experimental-sea-config sea-config.json
+cp "$(command -v node)" tokenize
+npx postject tokenize NODE_SEA_BLOB sea-prep.blob \
+  --sentinel-fuse NODE_SEA_FUSE_fce680ab2cc467b6e072b8b5df1996b2
+./tokenize
+```
+
+期待される出力:
+
+```text
+関西国際空港	名詞,固有名詞,組織,*,*,*,関西国際空港,カンサイコクサイクウコウ,カンサイコクサイクーコー
+限定	名詞,サ変接続,*,*,*,*,限定,ゲンテイ,ゲンテイ
+トートバッグ	名詞,一般,*,*,*,*,*,*,*
+EOS
+```
+
+実行ファイルを動かすときに、Node.js もほかのファイルも要りません。Node.js 25.5 以降では、`npm install` の後の 3 つの手順を `node --build-sea sea-config.json` の 1 つで済ませられ、`postject` も要りません。その場合は、`sea-config.json` の `output` を `tokenize` に変えてください。macOS と Windows では手順が異なり、macOS では実行ファイルに署名し直す必要があります。Node.js のドキュメントを参照してください。
+
+ライブラリは中身をコピーします。関数が返ったら、プログラムは中身を書き換えることも、手放すこともできます。
+
+ディレクトリがある場合は `loadDictionary` を使ってください。大きなファイルをメモリマップするので、使う部分だけが読み込まれます。バイト列から読み込んだ辞書は、全体がメモリに載ります。v7.5.0 の IPADIC の辞書では 47.5 MB です。呼び出しの間は、プログラムが渡す中身もメモリにあります。Linux（x86_64）の Node.js 24 でこの辞書を使って測ると、使うメモリの最大値は、上の実行ファイルで約 172 MB、ディレクトリから辞書を読み込む[クイックスタート](./quickstart.md)のプログラムで約 55 MB でした。
+
+プログラムが手放した辞書は、ガベージコレクターがそれを見つけ、プログラムがイベントループに戻った後で解放されます。何も `await` しないループで辞書を読み込み続けると、すべてメモリに残ります。
+
+ユーザー辞書は 1 つのファイルで、形式ごとに関数があります。
+
+| 関数 | 読み込むもの | 行の文脈 ID |
+| --- | --- | --- |
+| `loadUserDictionaryFromBytesFor` | CSV ファイルの中身。`dictionary` のメタデータでビルドする | 辞書の接続表と照らし合わせる。エラーの文言に、行と表層形が入る |
+| `loadUserDictionaryFromBytes` | CSV ファイルの中身。`metadata` でビルドする | ここでは照らし合わせない。そのユーザー辞書でトークナイザーを作るときに照らし合わせる |
+| `loadUserDictionaryBinFromBytes` | `buildUserDictionaryFor` か `buildUserDictionary` が書き出した `.bin` ファイルの中身 | ここでは照らし合わせない。そのユーザー辞書でトークナイザーを作るときに照らし合わせる |
+
+```javascript
+const { loadDictionary, loadUserDictionaryFromBytesFor } = require("lindera");
+
+const dictionary = loadDictionary("/path/to/lindera-ipadic");
+const csv = Buffer.from("東京スカイツリー,カスタム名詞,トウキョウスカイツリー\n");
+const userDict = loadUserDictionaryFromBytesFor(csv, dictionary);
+```
+
+| エラーの `code` | どんなとき |
+| --- | --- |
+| `GenericFailure` | 辞書のファイルが足りない。文言に、その名前が入る。または、辞書の[フォーマットバージョン](../lindera-dictionary/architecture.md#辞書フォーマットバージョン)が、ライブラリの読めるものと違う。または、中身を読めない（ユーザー辞書の CSV でない、など） |
+| `InvalidArg` | 中身が `Uint8Array` でも `ArrayBuffer` でもない。または、ワーカーに転送した後などで、中身のバッファが切り離されている（detached）。ファイルの中身のときは、文言にファイルの名前が入る。または、`files` にプロパティが無い（`Map` と `Promise` にはプロパティが無い）か、`files` 自体が型付き配列である |
+| `ObjectExpected` | `files` がオブジェクトでない |
+
+`GenericFailure` の文言は、`Failed to load dictionary from bytes:` か `Failed to load user dictionary from bytes:` で始まります。
+
 ## 辞書のビルド
 
 ### システム辞書のビルド

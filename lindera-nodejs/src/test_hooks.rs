@@ -259,3 +259,21 @@ pub fn set_drop_thread_for_test(mode: Option<String>) -> napi::Result<()> {
     crate::token_objects::hooks::DROP.store(value, std::sync::atomic::Ordering::Relaxed);
     Ok(())
 }
+
+/// Returns the bytes that V8 was told are held outside of its heap, by
+/// dictionaries loaded from bytes, by `ArrayBuffer`s and by Node.js itself,
+/// so that tests/test_from_bytes.js can check that they go up and down with
+/// the dictionaries (#1748). `process.memoryUsage().external` has the
+/// `ArrayBuffer`s only.
+///
+/// # Arguments
+///
+/// * `env` - The environment of the current call.
+///
+/// # Returns
+///
+/// The number of bytes.
+#[napi(catch_unwind, skip_typescript, js_name = "__externalMemoryForTest")]
+pub fn external_memory_for_test(env: napi::Env) -> napi::Result<i64> {
+    env.adjust_external_memory(0)
+}

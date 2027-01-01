@@ -26,9 +26,11 @@ extern crate napi_derive;
 
 pub mod batch_parts;
 pub mod batch_task;
+pub mod bytes_arg;
 pub mod character_filter;
 pub mod dictionary;
 pub mod error;
+pub mod external_memory;
 mod js;
 pub mod metadata;
 pub mod mode;

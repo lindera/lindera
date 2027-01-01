@@ -10,7 +10,7 @@ use std::path::Path;
 use std::sync::Arc;
 
 use napi::Env;
-use napi::bindgen_prelude::AsyncTask;
+use napi::bindgen_prelude::{AsyncTask, ObjectFinalize};
 
 use lindera_binding::argument::Positive;
 use lindera_binding::{CoreTokenizer, CoreTokenizerBuilder};
@@ -22,6 +22,7 @@ use crate::batch_task::{
 use crate::character_filter::CharacterFilter;
 use crate::dictionary::{JsDictionary, JsUserDictionary};
 use crate::error::to_napi_error;
+use crate::external_memory::ExternalMemory;
 use crate::mode::Mode;
 use crate::token::surfaces_from_views;
 use crate::token_filter::TokenFilter;
@@ -34,9 +35,28 @@ use crate::util::{
 ///
 /// The builder pattern allows for fluent configuration of tokenizer parameters including
 /// dictionaries, modes, and filter pipelines.
-#[napi(js_name = "TokenizerBuilder")]
+#[napi(js_name = "TokenizerBuilder", custom_finalize)]
 pub struct JsTokenizerBuilder {
     inner: CoreTokenizerBuilder,
+    /// The memory of the `Dictionary` that `setDictionary` was given.
+    memory: ExternalMemory,
+}
+
+impl JsTokenizerBuilder {
+    /// Wraps a builder that has no `Dictionary`.
+    fn wrap(inner: CoreTokenizerBuilder) -> Self {
+        Self {
+            inner,
+            memory: ExternalMemory::default(),
+        }
+    }
+}
+
+impl ObjectFinalize for JsTokenizerBuilder {
+    /// Lets go of the memory of the dictionary.
+    fn finalize(self, env: Env) -> napi::Result<()> {
+        self.memory.release(env)
+    }
 }
 
 #[napi]
@@ -47,7 +67,7 @@ impl JsTokenizerBuilder {
     #[napi(constructor, catch_unwind)]
     pub fn new() -> napi::Result<Self> {
         let inner = CoreTokenizerBuilder::new().map_err(to_napi_error)?;
-        Ok(Self { inner })
+        Ok(Self::wrap(inner))
     }
 
     /// Loads configuration from a file.
@@ -63,7 +83,7 @@ impl JsTokenizerBuilder {
     pub fn from_file(file_path: String) -> napi::Result<JsTokenizerBuilder> {
         let inner =
             CoreTokenizerBuilder::from_file(Path::new(&file_path)).map_err(to_napi_error)?;
-        Ok(JsTokenizerBuilder { inner })
+        Ok(JsTokenizerBuilder::wrap(inner))
     }
 
     /// Loads configuration from a file, as `TokenizerBuilder.fromFile`
@@ -100,7 +120,7 @@ impl JsTokenizerBuilder {
         #[napi(ts_arg_type = "Record<string, any>")] config: JsonArg,
     ) -> napi::Result<JsTokenizerBuilder> {
         let inner = CoreTokenizerBuilder::from_config(config.0).map_err(to_napi_error)?;
-        Ok(JsTokenizerBuilder { inner })
+        Ok(JsTokenizerBuilder::wrap(inner))
     }
 
     /// Sets the tokenization mode.
@@ -133,15 +153,21 @@ impl JsTokenizerBuilder {
     #[napi(catch_unwind)]
     pub fn set_dictionary(
         &mut self,
+        env: Env,
         #[napi(ts_arg_type = "string | Dictionary")] path: NameOr<JsDictionary>,
-    ) -> &Self {
-        match path {
-            NameOr::Name(path) => self.inner.set_dictionary(&path),
+    ) -> napi::Result<&Self> {
+        let memory = match path {
+            NameOr::Name(path) => {
+                self.inner.set_dictionary(&path);
+                ExternalMemory::default()
+            }
             NameOr::Object(dictionary) => {
-                self.inner.set_dictionary_instance(dictionary.inner.clone())
+                self.inner.set_dictionary_instance(dictionary.inner.clone());
+                dictionary.memory.clone()
             }
         };
-        self
+        std::mem::replace(&mut self.memory, memory).release(env)?;
+        Ok(self)
     }
 
     /// Sets the user dictionary, in place of the one set before.
@@ -355,6 +381,7 @@ impl JsTokenizerBuilder {
         let inner = self.inner.build().map_err(to_napi_error)?;
         Ok(JsTokenizer {
             inner: Arc::new(inner),
+            memory: self.memory.clone(),
         })
     }
 }
@@ -362,11 +389,20 @@ impl JsTokenizerBuilder {
 /// Tokenizer for performing morphological analysis.
 ///
 /// The tokenizer processes text and returns tokens with their morphological features.
-#[napi(js_name = "Tokenizer")]
+#[napi(js_name = "Tokenizer", custom_finalize)]
 pub struct JsTokenizer {
     /// The tokenizer, shared with the tasks of the batch methods that return
     /// a `Promise`, which run while the `Tokenizer` object may be collected.
     pub(crate) inner: Arc<CoreTokenizer>,
+    /// The memory of the `Dictionary` the tokenizer was made with.
+    memory: ExternalMemory,
+}
+
+impl ObjectFinalize for JsTokenizer {
+    /// Lets go of the memory of the dictionary.
+    fn finalize(self, env: Env) -> napi::Result<()> {
+        self.memory.release(env)
+    }
 }
 
 #[napi]
@@ -410,6 +446,7 @@ impl JsTokenizer {
 
         Ok(Self {
             inner: Arc::new(inner),
+            memory: dictionary.memory.clone(),
         })
     }
 

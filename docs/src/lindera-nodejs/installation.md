@@ -37,6 +37,8 @@ unzip lindera-ipadic-<version>.zip -d /path/to
 
 The dictionary is then `/path/to/lindera-ipadic`, which is what a program passes to `setDictionary` or to `loadDictionary`.
 
+A program can also have the files of the directory in itself, as a single executable application, and load the dictionary from their contents. See [Dictionaries in Memory](./dictionary_management.md#dictionaries-in-memory).
+
 ## Development Build
 
 Build lindera-nodejs in release mode. `npm install` also installs the NAPI-RS CLI (`@napi-rs/cli`) at the version `package.json` pins, which `npm run build` runs:

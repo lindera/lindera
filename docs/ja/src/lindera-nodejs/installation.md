@@ -37,6 +37,8 @@ unzip lindera-ipadic-<version>.zip -d /path/to
 
 辞書は `/path/to/lindera-ipadic` になります。プログラムは、このパスを `setDictionary` か `loadDictionary` に渡します。
 
+ディレクトリのファイルをプログラムの実行ファイルに入れておき、その中身から辞書を読み込むこともできます。[メモリ上の辞書](./dictionary_management.md#メモリ上の辞書)を参照してください。
+
 ## 開発ビルド
 
 lindera-nodejs をリリースモードでビルドします。`npm install` は、`package.json` が版を固定している NAPI-RS CLI（`@napi-rs/cli`）もインストールし、`npm run build` はこの CLI を実行します：

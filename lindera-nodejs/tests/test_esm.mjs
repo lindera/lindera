@@ -12,6 +12,7 @@ import lindera, {
   Tokenizer,
   TokenizerBuilder,
   loadDictionary,
+  loadDictionaryFromBytes,
   version,
 } from "../index.js";
 
@@ -31,6 +32,7 @@ describe("ESM interop", () => {
     assert.strictEqual(typeof TokenizerBuilder, "function");
     assert.strictEqual(typeof Tokenizer, "function");
     assert.strictEqual(typeof loadDictionary, "function");
+    assert.strictEqual(typeof loadDictionaryFromBytes, "function");
     assert.strictEqual(typeof version, "function");
   });
 

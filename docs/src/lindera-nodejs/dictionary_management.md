@@ -81,6 +81,136 @@ builder.setUserDictionary("/path/to/user_dictionary.csv");
 const tokenizer = builder.build();
 ```
 
+## Dictionaries in Memory
+
+The functions of this section need a release after 7.5.0.
+
+| Function | What it does |
+| --- | --- |
+| `loadDictionaryFromBytes(files)` | Loads a dictionary from the contents of its files |
+| `loadUserDictionaryFromBytesFor(csv, dictionary)` | Loads a user dictionary for a dictionary from the content of a CSV file |
+| `loadUserDictionaryFromBytes(csv, metadata)` | The same, with metadata only |
+| `loadUserDictionaryBinFromBytes(bytes)` | Loads a user dictionary from the content of a `.bin` file |
+
+A program can have the files of a dictionary but no directory with them: in the assets of a single executable application, in an archive, in an object storage, or in a database. `loadDictionaryFromBytes` takes the content of each file by its name in the directory of a built dictionary: `metadata.json`, `char_def.bin`, `matrix.mtx`, `dict.trie`, `dict.valsidx`, `dict.vals`, `dict.wordsidx`, `dict.words` and `unk.bin`. Other files, such as `NOTICE.txt`, are ignored, so all the files of the directory can be given.
+
+`files` is an object with a property for each file. A `Map` is not taken; `Object.fromEntries(map)` makes the object. A content is a `Uint8Array`, such as a `Buffer`, or an `ArrayBuffer`, such as the one the `arrayBuffer()` of a `fetch` response gives.
+
+The program below is `lindera-nodejs/examples/embed/main.js`. It is the main script of a [single executable application](https://nodejs.org/api/single-executable-applications.html), which is one file with Node.js, the program and its assets. It loads the dictionary from the assets and tokenizes a text:
+
+```javascript
+// Tokenizes a text with a dictionary that is in the executable.
+//
+//     ./tokenize [<text>]
+//
+// This is the main script of a single executable application of Node.js. The
+// assets of the executable are the addon of Lindera and the files of a built
+// dictionary, which sea-config.json lists.
+
+const fs = require("node:fs");
+const os = require("node:os");
+const path = require("node:path");
+const sea = require("node:sea");
+
+// Loads the addon. The operating system takes one only from a file, so the
+// asset is written to a temporary file.
+function loadLindera() {
+  const directory = fs.mkdtempSync(path.join(os.tmpdir(), "lindera-"));
+  const addon = path.join(directory, "lindera.node");
+  fs.writeFileSync(addon, new Uint8Array(sea.getRawAsset("lindera.node")));
+  const lindera = { exports: {} };
+  process.dlopen(lindera, addon);
+  try {
+    fs.rmSync(directory, { recursive: true });
+  } catch {
+    // Windows keeps the file of an addon that is loaded.
+  }
+  return lindera.exports;
+}
+
+function main() {
+  const text = process.argv[2] ?? "関西国際空港限定トートバッグ";
+  const { Tokenizer, loadDictionaryFromBytes } = loadLindera();
+
+  // The dictionary needs no file: it is loaded from the contents of the
+  // assets, each by the name of its file.
+  const files = {};
+  for (const key of sea.getAssetKeys()) {
+    if (path.posix.dirname(key) === "lindera-ipadic") {
+      files[path.posix.basename(key)] = sea.getRawAsset(key);
+    }
+  }
+  const dictionary = loadDictionaryFromBytes(files);
+
+  // The dictionary is one like any other.
+  for (const token of new Tokenizer(dictionary).tokenize(text)) {
+    console.log(`${token.surface}\t${token.details.join(",")}`);
+  }
+  console.log("EOS");
+}
+
+main();
+```
+
+`sea-config.json`, which is next to it, lists the assets: the addon of Lindera and the nine files of the dictionary. The addon is for Linux on x86_64. For another platform, change the path of `lindera.node` to the addon that `npm install` puts in `node_modules` there. Only the addon is written to a file when the program runs, since the operating system loads it from nothing else.
+
+Put the two files and the directory of a dictionary in a new directory, and make the executable there. It needs Node.js `^22.20.0 || >= 24.8.0`, for `sea.getAssetKeys()`. On Linux, from the root of the repository:
+
+```bash
+mkdir -p /path/to/app
+cp lindera-nodejs/examples/embed/* /path/to/app/
+cp -r /path/to/lindera-ipadic /path/to/app/
+cd /path/to/app
+npm init -y
+npm install lindera postject
+node --experimental-sea-config sea-config.json
+cp "$(command -v node)" tokenize
+npx postject tokenize NODE_SEA_BLOB sea-prep.blob \
+  --sentinel-fuse NODE_SEA_FUSE_fce680ab2cc467b6e072b8b5df1996b2
+./tokenize
+```
+
+Expected output:
+
+```text
+関西国際空港	名詞,固有名詞,組織,*,*,*,関西国際空港,カンサイコクサイクウコウ,カンサイコクサイクーコー
+限定	名詞,サ変接続,*,*,*,*,限定,ゲンテイ,ゲンテイ
+トートバッグ	名詞,一般,*,*,*,*,*,*,*
+EOS
+```
+
+The executable needs no Node.js and no other file when it runs. From Node.js 25.5, `node --build-sea sea-config.json` does the three steps after `npm install` at once, without `postject`; change `output` in `sea-config.json` to `tokenize` for it. On macOS and Windows the steps differ, and macOS needs the executable to be signed again: see the documentation of Node.js.
+
+The library copies the contents, so the program can change them, or let go of them, as soon as the function returns.
+
+Where there is a directory, prefer `loadDictionary`. It maps the large files into memory, so that only the parts that are used are read. A dictionary loaded from bytes stays in memory as a whole: 47.5 MB for the IPADIC dictionary of v7.5.0. During the call the contents the program gives are in memory as well. Measured on Linux (x86_64) with Node.js 24 and that dictionary, the executable above takes about 172 MB at its peak, and the program of the [Quick Start](./quickstart.md), which loads the dictionary from its directory, about 55 MB.
+
+A dictionary that the program has let go of is freed after the garbage collector has found it and the program has returned to the event loop. A loop that loads dictionaries and never awaits anything keeps them all.
+
+A user dictionary is one file, and has a function for each form of it:
+
+| Function | Loads | The context IDs of a row |
+| --- | --- | --- |
+| `loadUserDictionaryFromBytesFor` | The content of a CSV file, built with the metadata of `dictionary` | Checked against the connection matrix of the dictionary. The message of the error names the line and the surface |
+| `loadUserDictionaryFromBytes` | The content of a CSV file, built with `metadata` | Not checked here, but when a tokenizer is made with the user dictionary |
+| `loadUserDictionaryBinFromBytes` | The content of a `.bin` file that `buildUserDictionaryFor` or `buildUserDictionary` wrote | Not checked here, but when a tokenizer is made with the user dictionary |
+
+```javascript
+const { loadDictionary, loadUserDictionaryFromBytesFor } = require("lindera");
+
+const dictionary = loadDictionary("/path/to/lindera-ipadic");
+const csv = Buffer.from("東京スカイツリー,カスタム名詞,トウキョウスカイツリー\n");
+const userDict = loadUserDictionaryFromBytesFor(csv, dictionary);
+```
+
+| `code` of the error | When |
+| --- | --- |
+| `GenericFailure` | A file of the dictionary is missing, which the message names. The [format version](../lindera-dictionary/architecture.md#dictionary-format-version) of the dictionary is not the one the library reads. A content cannot be read, such as a CSV that is not one of a user dictionary |
+| `InvalidArg` | A content is neither a `Uint8Array` nor an `ArrayBuffer`. Or its buffer is detached, as it is after it was transferred to a worker. For the content of a file, the message has the name of the file. Or `files` has no properties, as a `Map` and a `Promise` have none, or is itself a typed array |
+| `ObjectExpected` | `files` is not an object |
+
+The messages of `GenericFailure` start with `Failed to load dictionary from bytes:` or `Failed to load user dictionary from bytes:`.
+
 ## Building Dictionaries
 
 ### System Dictionary

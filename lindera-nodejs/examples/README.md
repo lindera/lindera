@@ -73,6 +73,24 @@ node examples/tokenize_with_userdict.js
 
 Loads a custom user dictionary from `resources/ipadic_simple_userdic.csv` alongside the standard dictionary.
 
+### Dictionary in an executable
+
+```bash
+mkdir -p /path/to/app
+cp examples/embed/* /path/to/app/
+cp -r /path/to/lindera-ipadic /path/to/app/
+cd /path/to/app
+npm init -y
+npm install lindera postject
+node --experimental-sea-config sea-config.json
+cp "$(command -v node)" tokenize
+npx postject tokenize NODE_SEA_BLOB sea-prep.blob \
+  --sentinel-fuse NODE_SEA_FUSE_fce680ab2cc467b6e072b8b5df1996b2
+./tokenize
+```
+
+Makes a single executable application of Node.js on Linux (x86_64), whose assets are the addon of Lindera and the files of a dictionary, and loads the dictionary from their contents with `loadDictionaryFromBytes`. It needs a release of Lindera after 7.5.0, and Node.js `^22.20.0 || >= 24.8.0`. See [Dictionaries in Memory](../../docs/src/lindera-nodejs/dictionary_management.md#dictionaries-in-memory) for other platforms.
+
 ### Build dictionary from source
 
 ```bash

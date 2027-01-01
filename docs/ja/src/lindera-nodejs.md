@@ -17,7 +17,7 @@ Lindera Node.js は、[NAPI-RS](https://napi.rs/) を使用して構築された
 - [インストール](./lindera-nodejs/installation.md) -- 前提条件、ビルド手順、feature フラグ
 - [クイックスタート](./lindera-nodejs/quickstart.md) -- 最小限の使用例
 - [Tokenizer API](./lindera-nodejs/tokenizer_api.md) -- `TokenizerBuilder`、`Tokenizer`、`Token` クラスリファレンス
-- [辞書管理](./lindera-nodejs/dictionary_management.md) -- 辞書の読み込み、ビルド、管理
+- [辞書管理](./lindera-nodejs/dictionary_management.md) -- 辞書の読み込み（ディレクトリから、メモリから）、ビルド、管理
 - [テキスト処理パイプライン](./lindera-nodejs/text_processing_pipeline.md) -- 文字フィルタとトークンフィルタ
 - [学習](./lindera-nodejs/training.md) -- カスタム CRF モデルの学習と辞書のエクスポート
 
