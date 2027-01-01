@@ -42,6 +42,6 @@ The float settings of `Lindera.train` are checked the same way, before any file 
 - [Installation](./lindera-ruby/installation.md) -- Prerequisites, build instructions, and feature flags
 - [Quick Start](./lindera-ruby/quickstart.md) -- A minimal example to get started
 - [Tokenizer API](./lindera-ruby/tokenizer_api.md) -- `TokenizerBuilder`, `Tokenizer`, `Token`, `CharacterFilter`, and `TokenFilter` class reference
-- [Dictionary Management](./lindera-ruby/dictionary_management.md) -- Loading, building, and managing dictionaries
+- [Dictionary Management](./lindera-ruby/dictionary_management.md) -- Loading (from a directory or from memory), building, and managing dictionaries
 - [Text Processing Pipeline](./lindera-ruby/text_processing_pipeline.md) -- Character filters and token filters
 - [Training](./lindera-ruby/training.md) -- Training custom CRF models and exporting dictionaries

@@ -46,6 +46,8 @@ unzip lindera-ipadic-<version>.zip -d /path/to
 
 The dictionary is then `/path/to/lindera-ipadic`, which is what a program passes to `set_dictionary` or to `Lindera.load_dictionary`.
 
+A program can also load the dictionary from the contents of the files, such as those in the archive, without unpacking it. See [Dictionaries in Memory](./dictionary_management.md#dictionaries-in-memory).
+
 ## Development Build
 
 Build the native extension of lindera-ruby in release mode. Rake puts it in `lindera-ruby/lib/lindera/` and does not install the gem; Ruby run with `bundle exec` from `lindera-ruby/` loads it from there:

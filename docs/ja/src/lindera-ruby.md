@@ -42,6 +42,6 @@ end
 - [インストール](./lindera-ruby/installation.md) -- 前提条件、ビルド手順、feature フラグ
 - [クイックスタート](./lindera-ruby/quickstart.md) -- 最小限の使用例
 - [Tokenizer API](./lindera-ruby/tokenizer_api.md) -- `TokenizerBuilder`、`Tokenizer`、`Token`、`CharacterFilter`、`TokenFilter` クラスリファレンス
-- [辞書管理](./lindera-ruby/dictionary_management.md) -- 辞書の読み込み、ビルド、管理
+- [辞書管理](./lindera-ruby/dictionary_management.md) -- 辞書の読み込み（ディレクトリから、メモリから）、ビルド、管理
 - [テキスト処理パイプライン](./lindera-ruby/text_processing_pipeline.md) -- 文字フィルタとトークンフィルタ
 - [学習](./lindera-ruby/training.md) -- カスタム CRF モデルの学習と辞書のエクスポート

@@ -46,6 +46,8 @@ unzip lindera-ipadic-<version>.zip -d /path/to
 
 辞書は `/path/to/lindera-ipadic` になります。プログラムは、このパスを `set_dictionary` か `Lindera.load_dictionary` に渡します。
 
+アーカイブを展開せずに、その中のファイルの中身から辞書を読み込むこともできます。[メモリ上の辞書](./dictionary_management.md#メモリ上の辞書)を参照してください。
+
 ## 開発ビルド
 
 lindera-ruby のネイティブ拡張をリリースモードでビルドします。拡張は Rake が `lindera-ruby/lib/lindera/` に配置し、gem はインストールしません。`lindera-ruby/` で `bundle exec` を付けて実行した Ruby は、ここから拡張を読み込みます：
