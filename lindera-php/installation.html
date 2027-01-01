@@ -212,6 +212,7 @@ curl -LO https://github.com/lindera/lindera/releases/download/v&lt;version&gt;/l
 unzip lindera-ipadic-&lt;version&gt;.zip -d /path/to
 </code></pre>
 <p>The dictionary is then <code>/path/to/lindera-ipadic</code>, which is what a program passes to <code>setDictionary</code> or to <code>Lindera\Dictionary::load</code>.</p>
+<p>A program can also load the dictionary from the contents of the files, such as those in the archive, without unpacking it. See <a href="./dictionary_management.html#dictionaries-in-memory">Dictionaries in Memory</a>.</p>
 <h2 id="building-from-source"><a class="header" href="#building-from-source">Building from Source</a></h2>
 <p>Build the lindera-php extension from the project root:</p>
 <pre><code class="language-bash">cargo build -p lindera-php

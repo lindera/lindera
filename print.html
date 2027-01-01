@@ -958,14 +958,14 @@ let results = tokenizer.tokenize_nbest_with_lattice(text, &amp;mut lattice, 3, f
 <ul>
 <li><code>lindera dictionary build --user</code> when <code>--system-dict</code> names the system dictionary (<code>DictionaryBuilder::with_system_matrix</code> in the Rust API; see <a href="concepts/../lindera-cli/commands.html#context-id-check">Context ID check</a>)</li>
 <li>a <code>.csv</code> user dictionary that the configuration names (<code>Segmenter::from_config</code>, <code>TokenizerBuilder</code>), that <code>lindera tokenize --user-dict</code> names, or that the <code>TokenizerBuilder</code> of the Python, Node.js, Ruby, PHP, Go, .NET and Java bindings, or the <code>LinderaTokenizerBuilder</code> of C, is given by path</li>
-<li>the loaders that load a user dictionary for a loaded system dictionary: <code>load_user_dictionary_for</code> in the Rust API, Python and Ruby, <code>load_user_dictionary_from_bytes_for</code> in the Rust API, Python and Ruby, <code>loadUserDictionaryFor</code> in Node.js, <code>Lindera\Dictionary::loadUserFor</code> in PHP, <code>loadUserDictionaryFromBytesFor</code> in Node.js and WebAssembly, <code>lindera_user_dictionary_load_for</code> and <code>lindera_user_dictionary_load_from_bytes_for</code> in C, <code>LoadUserDictionaryFor</code> and <code>LoadUserDictionaryFromBytesFor</code> in Go, <code>UserDictionary.LoadFor</code> and <code>UserDictionary.LoadFromBytesFor</code> in .NET, and <code>UserDictionary.loadFor</code> and <code>UserDictionary.loadFromBytesFor</code> in Java</li>
+<li>the loaders that load a user dictionary for a loaded system dictionary: <code>load_user_dictionary_for</code> in the Rust API, Python and Ruby, <code>load_user_dictionary_from_bytes_for</code> in the Rust API, Python and Ruby, <code>loadUserDictionaryFor</code> in Node.js, <code>Lindera\Dictionary::loadUserFor</code> and <code>Lindera\Dictionary::loadUserFromBytesFor</code> in PHP, <code>loadUserDictionaryFromBytesFor</code> in Node.js and WebAssembly, <code>lindera_user_dictionary_load_for</code> and <code>lindera_user_dictionary_load_from_bytes_for</code> in C, <code>LoadUserDictionaryFor</code> and <code>LoadUserDictionaryFromBytesFor</code> in Go, <code>UserDictionary.LoadFor</code> and <code>UserDictionary.LoadFromBytesFor</code> in .NET, and <code>UserDictionary.loadFor</code> and <code>UserDictionary.loadFromBytesFor</code> in Java</li>
 <li>the builders that build a user dictionary for a loaded system dictionary: <code>build_user_dictionary_for</code> in Python and Ruby, <code>buildUserDictionaryFor</code> in Node.js, <code>Lindera\Dictionary::buildUserFor</code> in PHP, <code>lindera_user_dictionary_build_for</code> in C, <code>BuildUserDictionaryFor</code> in Go, <code>DictionaryBuilder.BuildUserDictionaryFor</code> in .NET, and <code>DictionaryBuilder.buildUserDictionaryFor</code> in Java</li>
 </ul>
 <p>For example, with a <code>userdic.csv</code> whose first row lies inside IPADIC's matrix and whose second row has the left context ID 60000:</p>
 <pre><code class="language-text">$ echo 東京スカイツリーへ行く | lindera tokenize -d embedded://ipadic -u userdic.csv
 Error: LinderaError { kind: Parse, source: failed to build tokenizer: LinderaError(kind=Content, source=user dictionary line 2 (surface: '東京スカイツリー'): left context id 60000 is out of range for the connection matrix (matrix.def size 1316 1316; left context ids must be below 1316)) }
 </code></pre>
-<p>Otherwise the user dictionary is built without the system dictionary: a <code>.bin</code> that <code>lindera dictionary build --user</code> wrote without <code>--system-dict</code> or that a builder of the bindings wrote with metadata only (<code>build_user_dictionary</code> in Python and Ruby, <code>buildUserDictionary</code> in Node.js, <code>Lindera\Dictionary::buildUser</code> in PHP, <code>lindera_user_dictionary_build</code> in C, <code>BuildUserDictionary</code> in Go, <code>DictionaryBuilder.BuildUserDictionary</code> in .NET, <code>DictionaryBuilder.buildUserDictionary</code> in Java), or a user dictionary loaded with metadata only (<code>load_user_dictionary</code> in the Rust API, Python and Ruby, <code>load_user_dictionary_from_bytes</code> in the Rust API, Python and Ruby, <code>loadUserDictionary</code> in Node.js, <code>Lindera\Dictionary::loadUser</code> in PHP, <code>loadUserDictionaryFromBytes</code> in Node.js and WebAssembly, <code>lindera_user_dictionary_load</code> and <code>lindera_user_dictionary_load_from_bytes</code> in C, <code>LoadUserDictionary</code> and <code>LoadUserDictionaryFromBytes</code> in Go, <code>UserDictionary.Load</code> and <code>UserDictionary.LoadFromBytes</code> in .NET, <code>UserDictionary.load</code> and <code>UserDictionary.loadFromBytes</code> in Java). Its IDs are checked when the two dictionaries are combined: <code>Segmenter::try_new</code>, the configuration path, <code>lindera tokenize --user-dict</code>, and the <code>Tokenizer</code> constructors and builders of the language bindings return an error for the first entry outside the matrix. The error names the entry by its word id, which counts the rows from 0 in the order of their surfaces, and by its detail fields. The <code>.bin</code> built from the <code>userdic.csv</code> above gives:</p>
+<p>Otherwise the user dictionary is built without the system dictionary: a <code>.bin</code> that <code>lindera dictionary build --user</code> wrote without <code>--system-dict</code> or that a builder of the bindings wrote with metadata only (<code>build_user_dictionary</code> in Python and Ruby, <code>buildUserDictionary</code> in Node.js, <code>Lindera\Dictionary::buildUser</code> in PHP, <code>lindera_user_dictionary_build</code> in C, <code>BuildUserDictionary</code> in Go, <code>DictionaryBuilder.BuildUserDictionary</code> in .NET, <code>DictionaryBuilder.buildUserDictionary</code> in Java), or a user dictionary loaded with metadata only (<code>load_user_dictionary</code> in the Rust API, Python and Ruby, <code>load_user_dictionary_from_bytes</code> in the Rust API, Python and Ruby, <code>loadUserDictionary</code> in Node.js, <code>Lindera\Dictionary::loadUser</code> and <code>Lindera\Dictionary::loadUserFromBytes</code> in PHP, <code>loadUserDictionaryFromBytes</code> in Node.js and WebAssembly, <code>lindera_user_dictionary_load</code> and <code>lindera_user_dictionary_load_from_bytes</code> in C, <code>LoadUserDictionary</code> and <code>LoadUserDictionaryFromBytes</code> in Go, <code>UserDictionary.Load</code> and <code>UserDictionary.LoadFromBytes</code> in .NET, <code>UserDictionary.load</code> and <code>UserDictionary.loadFromBytes</code> in Java). Its IDs are checked when the two dictionaries are combined: <code>Segmenter::try_new</code>, the configuration path, <code>lindera tokenize --user-dict</code>, and the <code>Tokenizer</code> constructors and builders of the language bindings return an error for the first entry outside the matrix. The error names the entry by its word id, which counts the rows from 0 in the order of their surfaces, and by its detail fields. The <code>.bin</code> built from the <code>userdic.csv</code> above gives:</p>
 <pre><code class="language-text">$ echo 東京スカイツリーへ行く | lindera tokenize -d embedded://ipadic -u user_dict/userdic.bin
 Error: LinderaError { kind: Parse, source: failed to build tokenizer: LinderaError(kind=Content, source=user dictionary entry 1 (名詞,固有名詞,一般,*,*,*,東京スカイツリー,トウキョウスカイツリー,トウキョウスカイツリー): left context id 60000 is out of range for the connection matrix (matrix.def size 1316 1316; left context ids must be below 1316)) }
 </code></pre>
@@ -16654,7 +16654,7 @@ try {
 <li><a href="./lindera-php/installation.html">Installation</a> -- Prerequisites, build instructions, and feature flags</li>
 <li><a href="./lindera-php/quickstart.html">Quick Start</a> -- A minimal example to get started</li>
 <li><a href="./lindera-php/tokenizer_api.html">Tokenizer API</a> -- <code>TokenizerBuilder</code>, <code>Tokenizer</code>, <code>Token</code>, <code>CharacterFilter</code>, and <code>TokenFilter</code> class reference</li>
-<li><a href="./lindera-php/dictionary_management.html">Dictionary Management</a> -- Loading, building, and managing dictionaries</li>
+<li><a href="./lindera-php/dictionary_management.html">Dictionary Management</a> -- Loading (from a directory or from memory), building, and managing dictionaries</li>
 <li><a href="./lindera-php/text_processing_pipeline.html">Text Processing Pipeline</a> -- Character filters and token filters</li>
 <li><a href="./lindera-php/training.html">Training</a> -- Training custom CRF models and exporting dictionaries</li>
 </ul>
@@ -16694,6 +16694,7 @@ curl -LO https://github.com/lindera/lindera/releases/download/v&lt;version&gt;/l
 unzip lindera-ipadic-&lt;version&gt;.zip -d /path/to
 </code></pre>
 <p>The dictionary is then <code>/path/to/lindera-ipadic</code>, which is what a program passes to <code>setDictionary</code> or to <code>Lindera\Dictionary::load</code>.</p>
+<p>A program can also load the dictionary from the contents of the files, such as those in the archive, without unpacking it. See <a href="lindera-php/./dictionary_management.html#dictionaries-in-memory">Dictionaries in Memory</a>.</p>
 <h2 id="building-from-source-2"><a class="header" href="#building-from-source-2">Building from Source</a></h2>
 <p>Build the lindera-php extension from the project root:</p>
 <pre><code class="language-bash">cargo build -p lindera-php
@@ -17404,6 +17405,84 @@ $builder-&gt;setDictionary('/path/to/lindera-ipadic');
 $builder-&gt;setUserDictionary('/path/to/user_dictionary.csv');
 $tokenizer = $builder-&gt;build();
 </code></pre>
+<h2 id="dictionaries-in-memory-8"><a class="header" href="#dictionaries-in-memory-8">Dictionaries in Memory</a></h2>
+<p>The methods of this section need a release after 7.5.0.</p>
+<div class="table-wrapper"><table><thead><tr><th>Method</th><th>What it does</th></tr></thead><tbody>
+<tr><td><code>Lindera\Dictionary::loadFromBytes($files)</code></td><td>Loads a dictionary from the contents of its files</td></tr>
+<tr><td><code>Lindera\Dictionary::loadUserFromBytesFor($csv, $dictionary)</code></td><td>Loads a user dictionary for a dictionary from the content of a CSV file</td></tr>
+<tr><td><code>Lindera\Dictionary::loadUserFromBytes($csv, $metadata)</code></td><td>The same, with metadata only</td></tr>
+<tr><td><code>Lindera\Dictionary::loadUserBinFromBytes($bin)</code></td><td>Loads a user dictionary from the content of a <code>.bin</code> file</td></tr>
+</tbody></table>
+</div>
+<p>A program can have the files of a dictionary but no directory with them: in an archive, in the PHAR of the application, in an object storage, or in a database. <code>Lindera\Dictionary::load</code> cannot open a path such as <code>phar://app.phar/lindera-ipadic</code>. <code>Lindera\Dictionary::loadFromBytes</code> takes the content of each file by its name in the directory of a built dictionary: <code>metadata.json</code>, <code>char_def.bin</code>, <code>matrix.mtx</code>, <code>dict.trie</code>, <code>dict.valsidx</code>, <code>dict.vals</code>, <code>dict.wordsidx</code>, <code>dict.words</code> and <code>unk.bin</code>. Other files, such as <code>NOTICE.txt</code>, are ignored, so all the files of the directory can be given.</p>
+<p><code>$files</code> is an array with the names as its keys. A content is a string, which is read as bytes, as <code>file_get_contents</code> returns it.</p>
+<p>The program below reads the files of a release archive, loads the dictionary, and tokenizes a text:</p>
+<pre><code class="language-php">&lt;?php
+
+// Tokenizes a text with the dictionary in an archive, which it does not unpack.
+//
+//     php tokenize_from_archive.php &lt;archive&gt; [&lt;text&gt;]
+
+$archive = $argv[1];
+$text = $argv[2] ?? '関西国際空港限定トートバッグ';
+
+// PHP reads the files in a PHAR, and those in a zip or tar archive, through
+// the stream phar://.
+$directory = "phar://{$archive}/lindera-ipadic";
+$files = [];
+foreach (scandir($directory) as $name) {
+    $files[$name] = file_get_contents("{$directory}/{$name}");
+}
+$dictionary = Lindera\Dictionary::loadFromBytes($files);
+unset($files); // The dictionary has a copy of them.
+
+// The dictionary is one like any other.
+foreach ((new Lindera\Tokenizer($dictionary))-&gt;tokenize($text) as $token) {
+    echo $token-&gt;surface, "\t", implode(',', $token-&gt;details), "\n";
+}
+</code></pre>
+<p>Save it as <code>tokenize_from_archive.php</code>, and run it with an archive from <a href="https://github.com/lindera/lindera/releases">GitHub Releases</a>:</p>
+<pre><code class="language-bash">curl -LO https://github.com/lindera/lindera/releases/download/v&lt;version&gt;/lindera-ipadic-&lt;version&gt;.zip
+php tokenize_from_archive.php lindera-ipadic-&lt;version&gt;.zip
+</code></pre>
+<p>Expected output:</p>
+<pre><code class="language-text">関西国際空港	名詞,固有名詞,組織,*,*,*,関西国際空港,カンサイコクサイクウコウ,カンサイコクサイクーコー
+限定	名詞,サ変接続,*,*,*,*,限定,ゲンテイ,ゲンテイ
+トートバッグ	名詞,一般,*,*,*,*,*,*,*
+</code></pre>
+<p>An application in a PHAR that has a dictionary in it reads the files in the same way, with <code>__DIR__ . '/lindera-ipadic'</code> as <code>$directory</code>. For a directory outside an archive, <code>scandir</code> also returns <code>.</code> and <code>..</code>, which have to be left out.</p>
+<p>The library copies the contents, so the program can change them, or let go of them, as soon as the method returns.</p>
+<p>Where there is a directory, prefer <code>Lindera\Dictionary::load</code>. It maps the large files into memory, so that only the parts that are used are read. A dictionary loaded from bytes stays in memory as a whole: 47.5 MB for the IPADIC dictionary of v7.5.0. During the call the contents the program gives are in memory as well. Measured on Linux (x86_64) with PHP 8.5 and that dictionary, the program above takes about 132 MB at its peak, and one that loads the dictionary from its directory about 40 MB.</p>
+<p>The contents count toward the <code>memory_limit</code> of PHP, and the dictionary does not. The default of 128 MB is enough for IPADIC, whose contents are 48 MB. Where they do not fit, PHP ends the program with a fatal error.</p>
+<p>PHP keeps no object from one request to the next, so a web application loads the dictionary in each request. In the same measurement, that takes about 0.1 seconds from the archive, and less than a millisecond from a directory. Where the application can write to a directory, unpack the archive there once:</p>
+<pre><code class="language-php">&lt;?php
+
+// Once, such as when the application is installed.
+(new PharData('lindera-ipadic-&lt;version&gt;.zip'))-&gt;extractTo('/path/to');
+
+// In each request.
+$dictionary = Lindera\Dictionary::load('/path/to/lindera-ipadic');
+</code></pre>
+<p>A user dictionary is one file, and has a method for each form of it:</p>
+<div class="table-wrapper"><table><thead><tr><th>Method</th><th>Loads</th><th>The context IDs of a row</th></tr></thead><tbody>
+<tr><td><code>loadUserFromBytesFor</code></td><td>The content of a CSV file, built with the metadata of <code>$dictionary</code></td><td>Checked against the connection matrix of the dictionary. The message of the exception names the line and the surface</td></tr>
+<tr><td><code>loadUserFromBytes</code></td><td>The content of a CSV file, built with <code>$metadata</code></td><td>Not checked here, but when a tokenizer is made with the user dictionary</td></tr>
+<tr><td><code>loadUserBinFromBytes</code></td><td>The content of a <code>.bin</code> file that <code>buildUserFor</code> or <code>buildUser</code> wrote</td><td>Not checked here, but when a tokenizer is made with the user dictionary</td></tr>
+</tbody></table>
+</div>
+<pre><code class="language-php">&lt;?php
+
+$dictionary = Lindera\Dictionary::load('/path/to/lindera-ipadic');
+$csv = "東京スカイツリー,カスタム名詞,トウキョウスカイツリー\n";
+$userDict = Lindera\Dictionary::loadUserFromBytesFor($csv, $dictionary);
+</code></pre>
+<p>The CSV is in UTF-8. Convert one in another encoding first, such as with <code>mb_convert_encoding($csv, 'UTF-8', 'SJIS-win')</code>.</p>
+<div class="table-wrapper"><table><thead><tr><th>Exception</th><th>When</th></tr></thead><tbody>
+<tr><td><code>ValueError</code></td><td>A file of the dictionary is missing, which the message names. The <a href="lindera-php/../lindera-dictionary/architecture.html#dictionary-format-version">format version</a> of the dictionary is not the one the library reads. A content cannot be read, such as a CSV that is not one of a user dictionary</td></tr>
+<tr><td><code>TypeError</code></td><td><code>$files</code> is not an array, or a content is not a string. For the content of a file, the message has the name of the file. <code>file_get_contents</code> returns <code>false</code> for a file that it cannot read</td></tr>
+</tbody></table>
+</div>
+<p>The messages of the library start with <code>Failed to load dictionary from bytes:</code> or <code>Failed to load user dictionary from bytes:</code>.</p>
 <h2 id="building-dictionaries-3"><a class="header" href="#building-dictionaries-3">Building Dictionaries</a></h2>
 <h3 id="system-dictionary-4"><a class="header" href="#system-dictionary-4">System Dictionary</a></h3>
 <p>Build a system dictionary from source files:</p>

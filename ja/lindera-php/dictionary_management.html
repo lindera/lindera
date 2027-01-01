@@ -231,6 +231,10 @@ $tokenizer = $builder-&gt;build();
 <tr><td><code>Dictionary::load($uri)</code></td><td><code>Dictionary</code></td><td>システム辞書を読み込む</td></tr>
 <tr><td><code>Dictionary::loadUser($path, $metadata)</code></td><td><code>UserDictionary</code></td><td>ユーザー辞書を読み込む</td></tr>
 <tr><td><code>Dictionary::loadUserFor($path, $dictionary)</code></td><td><code>UserDictionary</code></td><td>システム辞書に合わせてユーザー辞書を読み込む</td></tr>
+<tr><td><code>Dictionary::loadFromBytes($files)</code></td><td><code>Dictionary</code></td><td>システム辞書をファイルの中身から読み込む（<a href="#%E3%83%A1%E3%83%A2%E3%83%AA%E4%B8%8A%E3%81%AE%E8%BE%9E%E6%9B%B8">メモリ上の辞書</a>）</td></tr>
+<tr><td><code>Dictionary::loadUserFromBytes($csv, $metadata)</code></td><td><code>UserDictionary</code></td><td>CSV の中身からユーザー辞書を読み込む</td></tr>
+<tr><td><code>Dictionary::loadUserFromBytesFor($csv, $dictionary)</code></td><td><code>UserDictionary</code></td><td>システム辞書に合わせて、CSV の中身からユーザー辞書を読み込む</td></tr>
+<tr><td><code>Dictionary::loadUserBinFromBytes($bin)</code></td><td><code>UserDictionary</code></td><td><code>.bin</code> の中身からユーザー辞書を読み込む</td></tr>
 <tr><td><code>Dictionary::version()</code></td><td><code>string</code></td><td>Lindera のバージョン文字列を返す</td></tr>
 <tr><td><code>Dictionary::build($source, $dest, $metadata, $context_id_freq = null)</code></td><td><code>void</code></td><td>辞書をビルドする</td></tr>
 <tr><td><code>Dictionary::buildUser($kind, $source, $dest, $metadata)</code></td><td><code>void</code></td><td>ユーザー辞書をビルドする</td></tr>
@@ -240,6 +244,84 @@ $tokenizer = $builder-&gt;build();
 <tr><td><code>$dictionary-&gt;metadataEncoding()</code></td><td><code>string</code></td><td>辞書のエンコーディングを返す</td></tr>
 </tbody></table>
 </div>
+<h2 id="メモリ上の辞書"><a class="header" href="#メモリ上の辞書">メモリ上の辞書</a></h2>
+<p>この節のメソッドを使うには、7.5.0 より後のリリースが必要です。</p>
+<div class="table-wrapper"><table><thead><tr><th>メソッド</th><th>すること</th></tr></thead><tbody>
+<tr><td><code>Lindera\Dictionary::loadFromBytes($files)</code></td><td>辞書を、ファイルの中身から読み込む</td></tr>
+<tr><td><code>Lindera\Dictionary::loadUserFromBytesFor($csv, $dictionary)</code></td><td>CSV ファイルの中身から、辞書に合わせてユーザー辞書を読み込む</td></tr>
+<tr><td><code>Lindera\Dictionary::loadUserFromBytes($csv, $metadata)</code></td><td>同じことを、メタデータだけでする</td></tr>
+<tr><td><code>Lindera\Dictionary::loadUserBinFromBytes($bin)</code></td><td><code>.bin</code> ファイルの中身から、ユーザー辞書を読み込む</td></tr>
+</tbody></table>
+</div>
+<p>辞書のファイルはあっても、それを置いたディレクトリが無いプログラムがあります。ファイルがアーカイブ、アプリケーションの PHAR、オブジェクトストレージ、データベースの中にある場合です。<code>Lindera\Dictionary::load</code> は、<code>phar://app.phar/lindera-ipadic</code> のようなパスを開けません。<code>Lindera\Dictionary::loadFromBytes</code> は、ビルド済みの辞書のディレクトリでの名前をキーにして、各ファイルの中身を受け取ります。名前は <code>metadata.json</code>、<code>char_def.bin</code>、<code>matrix.mtx</code>、<code>dict.trie</code>、<code>dict.valsidx</code>、<code>dict.vals</code>、<code>dict.wordsidx</code>、<code>dict.words</code>、<code>unk.bin</code> です。<code>NOTICE.txt</code> などのほかのファイルは無視されるので、ディレクトリのファイルをすべて渡せます。</p>
+<p><code>$files</code> は、名前をキーにした配列です。中身は文字列で、バイト列として読みます。<code>file_get_contents</code> が返すものをそのまま渡せます。</p>
+<p>次のプログラムは、リリースのアーカイブからファイルを読み、辞書を読み込んで、テキストをトークナイズします。</p>
+<pre><code class="language-php">&lt;?php
+
+// Tokenizes a text with the dictionary in an archive, which it does not unpack.
+//
+//     php tokenize_from_archive.php &lt;archive&gt; [&lt;text&gt;]
+
+$archive = $argv[1];
+$text = $argv[2] ?? '関西国際空港限定トートバッグ';
+
+// PHP reads the files in a PHAR, and those in a zip or tar archive, through
+// the stream phar://.
+$directory = "phar://{$archive}/lindera-ipadic";
+$files = [];
+foreach (scandir($directory) as $name) {
+    $files[$name] = file_get_contents("{$directory}/{$name}");
+}
+$dictionary = Lindera\Dictionary::loadFromBytes($files);
+unset($files); // The dictionary has a copy of them.
+
+// The dictionary is one like any other.
+foreach ((new Lindera\Tokenizer($dictionary))-&gt;tokenize($text) as $token) {
+    echo $token-&gt;surface, "\t", implode(',', $token-&gt;details), "\n";
+}
+</code></pre>
+<p><code>tokenize_from_archive.php</code> という名前で保存し、<a href="https://github.com/lindera/lindera/releases">GitHub Releases</a> のアーカイブを渡して実行します。</p>
+<pre><code class="language-bash">curl -LO https://github.com/lindera/lindera/releases/download/v&lt;version&gt;/lindera-ipadic-&lt;version&gt;.zip
+php tokenize_from_archive.php lindera-ipadic-&lt;version&gt;.zip
+</code></pre>
+<p>期待される出力:</p>
+<pre><code class="language-text">関西国際空港	名詞,固有名詞,組織,*,*,*,関西国際空港,カンサイコクサイクウコウ,カンサイコクサイクーコー
+限定	名詞,サ変接続,*,*,*,*,限定,ゲンテイ,ゲンテイ
+トートバッグ	名詞,一般,*,*,*,*,*,*,*
+</code></pre>
+<p>辞書を入れた PHAR のアプリケーションも、<code>$directory</code> を <code>__DIR__ . '/lindera-ipadic'</code> にすれば、同じ書き方でファイルを読めます。アーカイブの外のディレクトリでは、<code>scandir</code> が <code>.</code> と <code>..</code> も返すので、除いてください。</p>
+<p>ライブラリは中身をコピーします。メソッドが返ったら、プログラムは中身を書き換えることも、手放すこともできます。</p>
+<p>ディレクトリがある場合は <code>Lindera\Dictionary::load</code> を使ってください。大きなファイルをメモリマップするので、使う部分だけが読み込まれます。バイト列から読み込んだ辞書は、全体がメモリに載ります。v7.5.0 の IPADIC の辞書では 47.5 MB です。呼び出しの間は、プログラムが渡す中身もメモリにあります。Linux（x86_64）の PHP 8.5 でこの辞書を使って測ると、使うメモリの最大値は、上のプログラムで約 132 MB、ディレクトリから辞書を読み込むプログラムで約 40 MB でした。</p>
+<p>ファイルの中身は PHP の <code>memory_limit</code> に数えられ、辞書は数えられません。IPADIC の中身は 48 MB で、既定の 128 MB に収まります。収まらないときは、PHP が致命的エラー（Fatal error）でプログラムを終了します。</p>
+<p>PHP のオブジェクトは次のリクエストに残らないので、Web アプリケーションはリクエストごとに辞書を読み込みます。同じ計測で、かかる時間は、アーカイブからで約 0.1 秒、ディレクトリからで 1 ミリ秒未満でした。書き込めるディレクトリがあるなら、アーカイブを一度だけ展開しておいてください。</p>
+<pre><code class="language-php">&lt;?php
+
+// Once, such as when the application is installed.
+(new PharData('lindera-ipadic-&lt;version&gt;.zip'))-&gt;extractTo('/path/to');
+
+// In each request.
+$dictionary = Lindera\Dictionary::load('/path/to/lindera-ipadic');
+</code></pre>
+<p>ユーザー辞書は 1 つのファイルで、形式ごとにメソッドがあります。</p>
+<div class="table-wrapper"><table><thead><tr><th>メソッド</th><th>読み込むもの</th><th>行の文脈 ID</th></tr></thead><tbody>
+<tr><td><code>loadUserFromBytesFor</code></td><td>CSV ファイルの中身。<code>$dictionary</code> のメタデータでビルドする</td><td>辞書の接続表と照らし合わせる。例外の文言に、行と表層形が入る</td></tr>
+<tr><td><code>loadUserFromBytes</code></td><td>CSV ファイルの中身。<code>$metadata</code> でビルドする</td><td>ここでは照らし合わせない。そのユーザー辞書でトークナイザーを作るときに照らし合わせる</td></tr>
+<tr><td><code>loadUserBinFromBytes</code></td><td><code>buildUserFor</code> か <code>buildUser</code> が書き出した <code>.bin</code> ファイルの中身</td><td>ここでは照らし合わせない。そのユーザー辞書でトークナイザーを作るときに照らし合わせる</td></tr>
+</tbody></table>
+</div>
+<pre><code class="language-php">&lt;?php
+
+$dictionary = Lindera\Dictionary::load('/path/to/lindera-ipadic');
+$csv = "東京スカイツリー,カスタム名詞,トウキョウスカイツリー\n";
+$userDictionary = Lindera\Dictionary::loadUserFromBytesFor($csv, $dictionary);
+</code></pre>
+<p>CSV は UTF-8 です。ほかのエンコーディングの CSV は、先に <code>mb_convert_encoding($csv, 'UTF-8', 'SJIS-win')</code> などで変換してください。</p>
+<div class="table-wrapper"><table><thead><tr><th>例外</th><th>どんなとき</th></tr></thead><tbody>
+<tr><td><code>ValueError</code></td><td>辞書のファイルが足りない。文言に、その名前が入る。または、辞書の<a href="../lindera-dictionary/architecture.html#%E8%BE%9E%E6%9B%B8%E3%83%95%E3%82%A9%E3%83%BC%E3%83%9E%E3%83%83%E3%83%88%E3%83%90%E3%83%BC%E3%82%B8%E3%83%A7%E3%83%B3">フォーマットバージョン</a>が、ライブラリの読めるものと違う。または、中身を読めない（ユーザー辞書の CSV でない、など）</td></tr>
+<tr><td><code>TypeError</code></td><td><code>$files</code> が配列でない、または中身が文字列でない。ファイルの中身のときは、文言にファイルの名前が入る。<code>file_get_contents</code> は、読めないファイルに <code>false</code> を返す</td></tr>
+</tbody></table>
+</div>
+<p>ライブラリのエラーの文言は、<code>Failed to load dictionary from bytes:</code> か <code>Failed to load user dictionary from bytes:</code> で始まります。</p>
 <h2 id="辞書のビルド"><a class="header" href="#辞書のビルド">辞書のビルド</a></h2>
 <h3 id="システム辞書のビルド"><a class="header" href="#システム辞書のビルド">システム辞書のビルド</a></h3>
 <p>ソースファイルからシステム辞書をビルドします：</p>
