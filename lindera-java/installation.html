@@ -204,15 +204,15 @@
 <h2 id="platforms"><a class="header" href="#platforms">Platforms</a></h2>
 <p>The jar has the native library for each of these platforms, and loads the one of the machine with nothing to set:</p>
 <div class="table-wrapper"><table><thead><tr><th>Platform</th><th>Directory in the jar</th><th>Library</th></tr></thead><tbody>
-<tr><td>Linux on x86_64 (glibc)</td><td><code>dev/lindera/native/linux-x86_64/</code></td><td><code>liblindera_java.so</code></td></tr>
-<tr><td>Linux on arm64 (glibc)</td><td><code>dev/lindera/native/linux-aarch64/</code></td><td><code>liblindera_java.so</code></td></tr>
+<tr><td>Linux on x86_64 (glibc 2.34 or later)</td><td><code>dev/lindera/native/linux-x86_64/</code></td><td><code>liblindera_java.so</code></td></tr>
+<tr><td>Linux on arm64 (glibc 2.34 or later)</td><td><code>dev/lindera/native/linux-aarch64/</code></td><td><code>liblindera_java.so</code></td></tr>
 <tr><td>macOS on x86_64</td><td><code>dev/lindera/native/macos-x86_64/</code></td><td><code>liblindera_java.dylib</code></td></tr>
 <tr><td>macOS on arm64</td><td><code>dev/lindera/native/macos-aarch64/</code></td><td><code>liblindera_java.dylib</code></td></tr>
 <tr><td>Windows on x86_64</td><td><code>dev/lindera/native/windows-x86_64/</code></td><td><code>lindera_java.dll</code></td></tr>
 <tr><td>Windows on arm64</td><td><code>dev/lindera/native/windows-aarch64/</code></td><td><code>lindera_java.dll</code></td></tr>
 </tbody></table>
 </div>
-<p>The library for Windows on arm64 is in the jar, and is not run by the tests of Lindera. The jar has no library for musl (Alpine Linux): there a program uses a library built from the sources (below). An Android app uses <a href="../lindera-android.html">Lindera Android</a>, which has the same classes, in place of the jar.</p>
+<p>The library for Linux needs glibc 2.34 or later: Ubuntu 22.04, Debian 12 and RHEL 9 have it. The library for Windows on arm64 is in the jar, and is not run by the tests of Lindera. The jar has no library for musl (Alpine Linux): there a program uses a library built from the sources (below). An Android app uses <a href="../lindera-android.html">Lindera Android</a>, which has the same classes, in place of the jar.</p>
 <p>The first use of Lindera copies the library out of the jar, into a directory under <code>java.io.tmpdir</code> named after the version and the SHA-256 of the library, and loads it from there. Where the temporary directory does not allow a library to be loaded (mounted <code>noexec</code>), the system property <code>dev.lindera.library.dir</code> names another directory:</p>
 <pre><code class="language-bash">java -Ddev.lindera.library.dir=/var/lib/myapp/native ...
 </code></pre>

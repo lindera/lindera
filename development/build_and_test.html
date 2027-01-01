@@ -179,7 +179,7 @@
                         <h1 id="build--test"><a class="header" href="#build--test">Build &amp; Test</a></h1>
 <h2 id="build"><a class="header" href="#build">Build</a></h2>
 <h3 id="default-build"><a class="header" href="#default-build">Default Build</a></h3>
-<p>Build the workspace with default features (<code>mmap</code>):</p>
+<p>Build the workspace, each crate with its default features (see <a href="./feature_flags.html">Feature Flags</a>):</p>
 <pre><code class="language-bash">cargo build
 </code></pre>
 <h3 id="build-with-training-support"><a class="header" href="#build-with-training-support">Build with Training Support</a></h3>
@@ -218,7 +218,7 @@
 <pre><code class="language-bash">cargo fmt --all
 </code></pre>
 <blockquote>
-<p>Note: <code>cargo fmt</code> formats the Rust code only. For a language binding, <code>make format-lindera-&lt;binding&gt;</code> also formats the binding's Python, JavaScript, Ruby or PHP code, with the tools and versions <code>make lint-lindera-&lt;binding&gt;</code> checks it with (see below). <code>make format-scripts</code> does the same for the files outside the crates that <code>make lint-scripts</code> checks.</p>
+<p>Note: <code>cargo fmt</code> formats the Rust code only. For a language binding, <code>make format-lindera-&lt;binding&gt;</code> also formats the code in the language of the binding, with the tools and versions <code>make lint-lindera-&lt;binding&gt;</code> checks it with (see below). <code>make format-scripts</code> does the same for the files outside the crates that <code>make lint-scripts</code> checks.</p>
 </blockquote>
 <h3 id="lint"><a class="header" href="#lint">Lint</a></h3>
 <p>Run Clippy with warnings treated as errors:</p>
@@ -226,8 +226,8 @@
 </code></pre>
 <blockquote>
 <p>Note: CI runs <code>cargo clippy --all-targets -- -D warnings</code> for each crate, with the features it tests that crate with (see <code>.github/workflows/test-crate.yml</code>, and the language binding jobs in <code>.github/workflows/regression.yml</code>), so the test code is linted too. <code>make lint-&lt;crate&gt;</code> runs the same clippy command. Run clippy locally (e.g. via <code>make lint</code>) before opening a PR.</p>
-<p>For a language binding, <code>make lint-lindera-&lt;binding&gt;</code> then runs the binding's language-side linter, as the binding's CI job does: ruff for Python, Prettier for Node.js and WASM, RuboCop for Ruby, and PHP CS Fixer for PHP. Their versions are pinned (ruff and Prettier in the <code>Makefile</code>, RuboCop in <code>lindera-ruby/Gemfile</code>, PHP CS Fixer in <code>composer.json</code>), so a new release of a tool cannot fail CI on unchanged code. The targets install the pinned versions themselves, which needs the language's toolchain (Python 3, Node.js with npx, Bundler, Composer) and network access.</p>
-<p><code>make lint-scripts</code> lints the hand-written files that belong to no binding, as the <code>Lint scripts</code> CI job does: the benchmark harness in <code>scripts/benchmarks/</code>, which the bindings share, and the JavaScript the docs load (<code>docs/mermaid-init.js</code>). It runs the same pinned tools, and checks each file with the rules of the binding written in its language, so it needs all four toolchains. <code>make lint</code> runs it after the crates.</p>
+<p>For a language binding, <code>make lint-lindera-&lt;binding&gt;</code> then runs the binding's language-side linter, as the binding's CI job does: ruff for Python, Prettier for Node.js and WASM, RuboCop for Ruby, PHP CS Fixer for PHP, google-java-format (through Spotless) for Java, Spotless and Android lint for Android, <code>gofmt</code> for Go, and <code>dotnet format</code> for .NET. <code>gofmt</code> and <code>dotnet format</code> are those of the installed toolchain. The versions of the others are pinned (ruff and Prettier in the <code>Makefile</code>, RuboCop in <code>lindera-ruby/Gemfile</code>, PHP CS Fixer in <code>composer.json</code>, google-java-format in <code>lindera-java/pom.xml</code>, Spotless and the Android Gradle plugin in <code>lindera-android/build.gradle.kts</code>), so a new release of a tool cannot fail CI on unchanged code. The targets install the pinned versions themselves, which needs the language's toolchain (Python 3, Node.js with npx, Bundler, Composer, a JDK, and the Android SDK for Android) and network access.</p>
+<p><code>make lint-scripts</code> lints the hand-written files that belong to no binding, as the <code>Lint scripts</code> CI job does: the benchmark harness in <code>scripts/benchmarks/</code>, which the bindings share, the Python scripts in <code>scripts/dependency/</code> and <code>scripts/version_mentions.py</code>, and the JavaScript the docs load (<code>docs/mermaid-init.js</code> and <code>docs/ja/mermaid-init.js</code>). It runs the same pinned tools, and checks each file with the rules of the binding written in its language, so it needs all four toolchains. <code>make lint</code> runs it after the crates.</p>
 </blockquote>
 <h3 id="memmap2-linkage"><a class="header" href="#memmap2-linkage">memmap2 Linkage</a></h3>
 <p>Check that <code>memmap2</code> is linked only into the builds with the <code>mmap</code> feature:</p>
@@ -248,10 +248,10 @@
 <p>Note: CI runs <code>make check-docs</code> and fails on any rustdoc warning. It documents every crate but the language bindings with all features: the libraries twice, once with public items only, as docs.rs publishes them, and once with private items too, whose doc comments only that second pass checks; then <code>lindera-cli</code>'s binary, where the CLI's code lives, with its private items. It builds with dummy dictionaries (<code>DOCS_RS=1</code>) in its own target directory, <code>target/check-docs</code>, so it downloads no dictionary and leaves <code>target/</code> alone.</p>
 </blockquote>
 <p>The language bindings are checked one at a time, since building each needs its language's toolchain:</p>
-<pre><code class="language-bash">make check-docs-lindera-python   # also -nodejs, -ruby, -php, -wasm
+<pre><code class="language-bash">make check-docs-lindera-python   # also -c, -java, -android, -nodejs, -ruby, -php, -wasm
 </code></pre>
 <blockquote>
-<p>Note: Each binding's CI job runs its target and fails on any rustdoc warning. The target documents the binding twice, public items only and then with private items too, with default features, which already enable every feature that adds or removes an item; no dictionary is built. <code>lindera-ruby</code> runs through the same RbConfig wrapper as <code>make test-lindera-ruby</code>, and <code>lindera-wasm</code> is documented for <code>wasm32-unknown-unknown</code>.</p>
+<p>Note: Each binding's CI job runs its target and fails on any rustdoc warning. The target documents the binding twice, public items only and then with private items too, with default features, which already enable every feature that adds or removes an item except <code>test-hooks</code>, the functions for the tests: the targets of <code>lindera-c</code>, <code>lindera-java</code> and <code>lindera-nodejs</code> add that one. No dictionary is built. <code>-java</code> checks the Javadoc too, and <code>-android</code> checks the Javadoc alone, and needs the Android SDK. <code>lindera-ruby</code> runs through the same RbConfig wrapper as <code>make test-lindera-ruby</code>, and <code>lindera-wasm</code> is documented for <code>wasm32-unknown-unknown</code>.</p>
 </blockquote>
 <h3 id="mdbook-documentation"><a class="header" href="#mdbook-documentation">mdBook Documentation</a></h3>
 <p>Build the user-facing documentation:</p>

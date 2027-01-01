@@ -209,6 +209,8 @@
 ├── lindera-ruby/           # Ruby バインディング（Magnus + rb-sys）
 ├── lindera-php/            # PHP バインディング（ext-php-rs）
 ├── lindera-wasm/           # WebAssembly バインディング（wasm-bindgen）
+├── ci/                     # 公開 API の基準の一覧
+├── scripts/                # ビルド・検査・リリース・ベンチマークのスクリプト
 ├── resources/              # テストリソースとサンプルデータ
 └── docs/                   # ドキュメント（mdBook）
 </code></pre>
@@ -235,11 +237,11 @@
 <h4 id="lindera-analysis"><a class="header" href="#lindera-analysis"><code>lindera-analysis</code></a></h4>
 <p><code>lindera-segmenter</code> の上に構築されたLucene風の分析チェーンです（ファサード経由では <code>lindera::analysis</code> として利用します）。文字フィルタ、トークンフィルタ、およびそれらを <code>Segmenter</code> の周りで組み合わせる <code>Tokenizer</code> を提供します。</p>
 <h4 id="lindera-dependency"><a class="header" href="#lindera-dependency"><code>lindera-dependency</code></a></h4>
-<p>日本語の文節の係り受け解析です（<a href="https://github.com/lindera/lindera/issues/1417">#1417</a>）。7.1.0 から公開しています。解析の土台になる型（形態素の trait、文節、文）、CaboCha のラティス形式（<code>cabocha -f1</code>）の読み書き、係り受けの木の検査、辞書のスキーマ（どの素性の列が何を持つかと、文節の主辞・機能語を決め、記号を見分けるパターン。IPADIC 用と UniDic 用がある）、文節の区切り（条件付き確率場と、重みの表だけのモデルで、形態素を文節にまとめる）、辞書のモデルファイル（その場で読む）、解析器（shift-reduce と、素性とその対の上の分類器で、各文節の係り先を求める）があります。IPADIC のモデルは Lindera のリリースが公開し、文節の区切りと解析器は、<code>lindera dependency</code> コマンドで学習することもできます。コマンドは <code>lindera-cli</code> にあり、このクレートは、バイナリを持たないライブラリです。既定のビルドは workspace のほかのクレートに依存せず、<code>wasm32-unknown-unknown</code> 向けにビルドできます（<code>make check-lindera-dependency</code>）。<code>train</code> feature を付けると、<code>lindera dependency convert</code> コマンドの本体も入ります。UD Japanese-GSD のような係り受けのコーパスを <code>lindera-segmenter</code> で解析し直して、学習データを作り、スキーマの主辞がコーパスの内容の主辞と一致する割合を報告します。<code>lindera dependency evaluate</code> と <code>lindera dependency split</code> コマンドも入り、文節の区切りと係り受けの精度を CaboCha・J.DepP と同じ数え方で数え、交差検証の分割を書き出します。<code>lindera dependency train-chunker</code> と <code>lindera dependency chunk</code> コマンドは、文節の区切りのモデルを <code>lindera-crf</code> で学習し、そのモデルでファイルを区切り直します。<code>lindera dependency instances</code> コマンドは、解析器の学習事例を書き出します（クレートの README を参照）。使い方は <a href="../lindera-dependency.html">Lindera Dependency</a> の章にあります。このクレートの決定と、その根拠になった数字は<a href="./dependency_design.html">設計メモ</a>に、数字を出すスクリプトは <code>scripts/dependency/</code> にあります。</p>
+<p>日本語の文節の係り受け解析です（<a href="https://github.com/lindera/lindera/issues/1417">#1417</a>）。7.1.0 から公開しています。解析の土台になる型（形態素の trait、文節、文）、CaboCha のラティス形式（<code>cabocha -f1</code>）の読み書き、係り受けの木の検査、辞書のスキーマ（どの素性の列が何を持つかと、文節の主辞・機能語を決め、記号を見分けるパターン。IPADIC 用と UniDic 用がある）、文節の区切り（条件付き確率場と、重みの表だけのモデルで、形態素を文節にまとめる）、辞書のモデルファイル（その場で読む）、解析器（shift-reduce と、素性とその対の上の分類器で、各文節の係り先を求める）があります。IPADIC、UniDic、UniDic CWJ、UniDic CSJ のモデルは Lindera のリリースが公開し、文節の区切りと解析器は、<code>lindera dependency</code> コマンドで学習することもできます。コマンドは <code>lindera-cli</code> にあり、このクレートは、バイナリを持たないライブラリです。既定のビルドは workspace のほかのクレートに依存せず、<code>wasm32-unknown-unknown</code> 向けにビルドできます（<code>make check-lindera-dependency</code>）。<code>train</code> feature を付けると、<code>lindera dependency convert</code> コマンドの本体も入ります。UD Japanese-GSD のような係り受けのコーパスを <code>lindera-segmenter</code> で解析し直して、学習データを作り、スキーマの主辞がコーパスの内容の主辞と一致する割合を報告します。<code>lindera dependency evaluate</code> と <code>lindera dependency split</code> コマンドも入り、文節の区切りと係り受けの精度を CaboCha・J.DepP と同じ数え方で数え、交差検証の分割を書き出します。<code>lindera dependency train-chunker</code> と <code>lindera dependency chunk</code> コマンドは、文節の区切りのモデルを <code>lindera-crf</code> で学習し、そのモデルでファイルを区切り直します。<code>lindera dependency instances</code> コマンドは、解析器の学習事例を書き出します（クレートの README を参照）。使い方は <a href="../lindera-dependency.html">Lindera Dependency</a> の章にあります。このクレートの決定と、その根拠になった数字は<a href="./dependency_design.html">設計メモ</a>に、数字を出すスクリプトは <code>scripts/dependency/</code> にあります。</p>
 <h4 id="lindera-cli"><a class="header" href="#lindera-cli"><code>lindera-cli</code></a></h4>
 <p>トークナイズ、辞書学習、エクスポート、ビルドのためのコマンドラインインターフェースです。デフォルトで <code>train</code> feature が有効です。</p>
 <h4 id="lindera-binding"><a class="header" href="#lindera-binding"><code>lindera-binding</code></a></h4>
-<p>C の API（<code>lindera-c</code>）と、5つの言語バインディング（<code>lindera-python</code>、<code>lindera-nodejs</code>、<code>lindera-ruby</code>、<code>lindera-php</code>、<code>lindera-wasm</code>）すべてが共有するFFI非依存のヘルパーです。各バインディングがそれぞれの言語のネイティブAPIでラップするコアのトークナイザー・スキーマ・メタデータ層と、単独で適用できるオブジェクトとしての文字フィルターとトークンフィルター（テストの例は <code>tests/filter_cases.json</code>）と、C の API が呼び出す辞書の学習（feature は <code>train</code>）を提供します。<code>lindera</code> ファサードに依存します。</p>
+<p>C の API（<code>lindera-c</code>）と、クレートになっている 6 つの言語バインディング（<code>lindera-java</code>、<code>lindera-python</code>、<code>lindera-nodejs</code>、<code>lindera-ruby</code>、<code>lindera-php</code>、<code>lindera-wasm</code>）が共有するFFI非依存のヘルパーです。各バインディングがそれぞれの言語のネイティブAPIでラップするコアのトークナイザー・スキーマ・メタデータ層と、単独で適用できるオブジェクトとしての文字フィルターとトークンフィルター（テストの例は <code>tests/filter_cases.json</code>）と、<code>lindera-wasm</code> 以外のすべてが呼び出す、辞書の学習と <code>lindera-dependency</code> のモデルの学習（feature は <code>train</code>）を提供します。<code>lindera</code> ファサードに依存します。</p>
 <h3 id="辞書クレート"><a class="header" href="#辞書クレート">辞書クレート</a></h3>
 <p>各辞書クレートには、特定の言語と辞書ソースのビルド済み辞書データが含まれます。</p>
 <div class="table-wrapper"><table><thead><tr><th>クレート</th><th>言語</th><th>辞書ソース</th></tr></thead><tbody>
@@ -275,7 +277,7 @@
 <h4 id="lindera-php"><a class="header" href="#lindera-php"><code>lindera-php</code></a></h4>
 <p><a href="https://github.com/davidcole1340/ext-php-rs">ext-php-rs</a> で構築された PHP バインディングです。Lindera のトークナイザー API を PHP 拡張として公開します。拡張名は <code>lindera</code> で、<a href="https://github.com/php/pie">PIE</a> 向けに Packagist へ <code>lindera/lindera</code> として公開します。パッケージの <code>composer.json</code> はリポジトリのルートにあり、PIE を <code>lindera-php/</code> に向けます。そこで <code>config.m4</code> と <code>Makefile.frag</code> が phpize ビルドの中で <code>cargo build</code> を実行します。</p>
 <h4 id="lindera-wasm"><a class="header" href="#lindera-wasm"><code>lindera-wasm</code></a></h4>
-<p><a href="https://rustwasm.github.io/wasm-bindgen/">wasm-bindgen</a> で構築された WebAssembly バインディングです。ブラウザと Node.js でのトークナイズを可能にします。</p>
+<p><a href="https://wasm-bindgen.github.io/wasm-bindgen/">wasm-bindgen</a> で構築された WebAssembly バインディングです。ブラウザと Node.js でのトークナイズを可能にします。</p>
 <h3 id="その他のディレクトリ"><a class="header" href="#その他のディレクトリ">その他のディレクトリ</a></h3>
 <h4 id="resources"><a class="header" href="#resources"><code>resources/</code></a></h4>
 <p>テストスイートで使用されるサンプル辞書、ユーザー辞書、テストコーパスなどのテストリソースです。</p>

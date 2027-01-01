@@ -195,7 +195,7 @@
 <p>[!NOTE]
 lindera v6.1.0 以降を使用してください。v6.1.0 より前に公開された <code>lindera</code> gem は、インストール時のコンパイルに失敗します。それらのバージョンは、以下の手順でソースからビルドしてください。</p>
 </blockquote>
-<p>gem は <a href="https://crates.io/crates/lindera">crates.io</a> 上の同じバージョンの <code>lindera</code> と <code>lindera-binding</code> に対してコンパイルされます（この 2 つはバージョンを完全に固定しています）。gem には <code>Cargo.lock</code> が含まれないため、それ以外の依存（ほかの <code>lindera-*</code> クレートを含む）は、インストール時に互換性のある最新のリリースに解決されます。デフォルトの feature（<code>train</code>）のみを有効にし、辞書は埋め込みません。辞書は<a href="#%E8%BE%9E%E6%9B%B8%E3%81%AE%E5%85%A5%E6%89%8B">辞書の入手</a>を参照してください。その他の <a href="#feature-%E3%83%95%E3%83%A9%E3%82%B0">Feature フラグ</a>を有効にするには、インストール時に <code>LINDERA_FEATURES</code> を指定します：</p>
+<p>gem は <a href="https://crates.io/crates/lindera">crates.io</a> 上の同じバージョンの <code>lindera</code> と <code>lindera-binding</code> に対してコンパイルされます（この 2 つはバージョンを完全に固定しています）。gem には <code>Cargo.lock</code> が含まれないため、それ以外の依存（ほかの <code>lindera-*</code> クレートを含む）は、インストール時に互換性のある最新のリリースに解決されます。デフォルトの feature（<code>train</code> と <code>dependency</code>）のみを有効にし、辞書は埋め込みません。辞書は<a href="#%E8%BE%9E%E6%9B%B8%E3%81%AE%E5%85%A5%E6%89%8B">辞書の入手</a>を参照してください。その他の <a href="#feature-%E3%83%95%E3%83%A9%E3%82%B0">Feature フラグ</a>を有効にするには、インストール時に <code>LINDERA_FEATURES</code> を指定します：</p>
 <pre><code class="language-bash">LINDERA_FEATURES="embed-ipadic" gem install lindera
 </code></pre>
 <h2 id="辞書の入手"><a class="header" href="#辞書の入手">辞書の入手</a></h2>
@@ -237,7 +237,8 @@ gem はこのリポジトリの外でも、crates.io 上の同じバージョン
 <h2 id="feature-フラグ"><a class="header" href="#feature-フラグ">Feature フラグ</a></h2>
 <p>Feature は環境変数 <code>LINDERA_FEATURES</code> にカンマ区切りリストで指定します。<code>bundle exec rake compile</code> と <code>gem install</code> のどちらでも使えます。</p>
 <div class="table-wrapper"><table><thead><tr><th>Feature</th><th>説明</th><th>デフォルト</th></tr></thead><tbody>
-<tr><td><code>train</code></td><td>CRF 学習機能</td><td>有効</td></tr>
+<tr><td><code>train</code></td><td>辞書（CRF）と係り受けのモデルの学習機能</td><td>有効</td></tr>
+<tr><td><code>dependency</code></td><td>トークンフィルター <code>japanese_dependency</code>（文節の係り受け解析）</td><td>有効</td></tr>
 <tr><td><code>embed-ipadic</code></td><td>日本語辞書（IPADIC）をバイナリに埋め込み</td><td>無効</td></tr>
 <tr><td><code>embed-unidic</code></td><td>日本語辞書（UniDic）をバイナリに埋め込み</td><td>無効</td></tr>
 <tr><td><code>embed-unidic-cwj</code></td><td>日本語辞書（UniDic CWJ、1.2 GB）をバイナリに埋め込み</td><td>無効</td></tr>
@@ -248,7 +249,8 @@ gem はこのリポジトリの外でも、crates.io 上の同じバージョン
 <tr><td><code>embed-ko-dic</code></td><td>韓国語辞書（ko-dic）をバイナリに埋め込み</td><td>無効</td></tr>
 <tr><td><code>embed-cc-cedict</code></td><td>中国語辞書（CC-CEDICT）をバイナリに埋め込み</td><td>無効</td></tr>
 <tr><td><code>embed-jieba</code></td><td>中国語辞書（Jieba）をバイナリに埋め込み</td><td>無効</td></tr>
-<tr><td><code>embed-cjk</code></td><td>全 CJK 辞書をバイナリに埋め込み（IPADIC、ko-dic、Jieba）</td><td>無効</td></tr>
+<tr><td><code>embed-cjk</code></td><td>IPADIC、ko-dic、Jieba をバイナリに埋め込み</td><td>無効</td></tr>
+<tr><td><code>embed-dependency-ipadic</code>、<code>embed-dependency-unidic</code>、<code>embed-dependency-unidic-cwj</code>、<code>embed-dependency-unidic-csj</code></td><td>その辞書用の <code>japanese_dependency</code> のモデルをバイナリに埋め込み</td><td>無効</td></tr>
 </tbody></table>
 </div>
 <p>複数の feature を組み合わせることができます：</p>

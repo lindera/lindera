@@ -196,8 +196,8 @@
 <li>v7.0 以降、分析チェーンは再び <code>lindera</code> の一部です。<code>lindera::analysis</code> が
 <code>lindera-analysis</code> クレートを再エクスポートします。v5.x・v6.x では別の依存として
 追加する必要がありました。</li>
-<li><code>train</code> は <code>lindera-cli</code>・<code>lindera-c</code>・<code>lindera-python</code>・<code>lindera-nodejs</code>・<code>lindera-ruby</code>・<code>lindera-php</code> ではデフォルトで有効です。<code>lindera</code> ライブラリクレートではデフォルトで無効なので、ライブラリとして使用する場合は <code>features = ["train"]</code> で明示的に有効にしてください。<code>lindera-wasm</code> では利用できません。</li>
-<li><code>dependency</code> は、<code>lindera-c</code> と、7.1.0 からの <code>lindera-cli</code>・<code>lindera-python</code>・<code>lindera-nodejs</code>・<code>lindera-ruby</code>・<code>lindera-php</code>・<code>lindera-wasm</code> でデフォルトで有効です。パッケージにフィルターが入っています。モデルは入っておらず、利用者がダウンロードします（<code>lindera dependency download ipadic</code>）。ライブラリクレートの <code>lindera</code> と <code>lindera-analysis</code> では、デフォルトで無効です。</li>
+<li><code>train</code> は <code>lindera-cli</code>・<code>lindera-c</code>・<code>lindera-java</code>・<code>lindera-python</code>・<code>lindera-nodejs</code>・<code>lindera-ruby</code>・<code>lindera-php</code> ではデフォルトで有効です。<code>lindera</code> ライブラリクレートではデフォルトで無効なので、ライブラリとして使用する場合は <code>features = ["train"]</code> で明示的に有効にしてください。<code>lindera-wasm</code> では利用できません。</li>
+<li><code>dependency</code> は、<code>lindera-c</code>・<code>lindera-java</code> と、7.1.0 からの <code>lindera-cli</code>・<code>lindera-python</code>・<code>lindera-nodejs</code>・<code>lindera-ruby</code>・<code>lindera-php</code>・<code>lindera-wasm</code> でデフォルトで有効です。パッケージにフィルターが入っています。モデルは入っておらず、利用者がダウンロードします（<code>lindera dependency download ipadic</code>）。ライブラリクレートの <code>lindera</code> と <code>lindera-analysis</code> では、デフォルトで無効です。</li>
 </ul>
 <h2 id="外部辞書の使用推奨"><a class="header" href="#外部辞書の使用推奨">外部辞書の使用（推奨）</a></h2>
 <p>推奨される方法は、ビルド済み辞書を外部ファイルとして使用することです。<a href="https://github.com/lindera/lindera/releases">GitHub Releases</a> から辞書をダウンロードし、実行時にそのパスを指定してください：</p>
@@ -258,7 +258,7 @@ lindera = { version = "7", features = ["embed-ipadic", "embed-ko-dic"] }
 <ul>
 <li>辞書の埋め込みはバイナリサイズを大幅に増加させます。実際に必要な辞書のみを埋め込んでください。</li>
 <li><code>train</code> feature は <code>lindera-trainer</code> と、<code>lindera-crf</code> の学習の部分（<code>argmin</code> による L-BFGS）への依存を追加し、コンパイル時間が増加します。トークナイズのみのユースケースでは不要です。<code>train</code> がなくても、<code>lindera-segmenter</code> は、一杯か閉じた標準エラー出力で panic せずに警告を書くために、<code>console</code> feature だけを有効にした <code>lindera-crf</code> に依存します。</li>
-<li><code>mmap</code> feature はファイルシステム辞書に対するメモリマップド読み込みを有効にします（CLIの<code>--mmap</code>または<code>segmenter</code>設定の<code>use_mmap</code>キーで要求）。辞書フォーマットバージョン 2 以降、トライ（<code>dict.trie</code>/<code>dict.valsidx</code>）もシリアライズ済みバイト列上を直接走査するため、単語リストファイル（<code>dict.vals</code>/<code>dict.wordsidx</code>/<code>dict.words</code>）・接続コスト行列（<code>matrix.mtx</code>）と合わせて、大きなコンポーネントはすべて遅延読み込みされ、匿名メモリを消費しません。ロード時に全体がメモリに展開されるコンポーネントはありません。埋め込み辞書には影響しませんが、埋め込み辞書のトライと接続コスト行列もバイナリ内から直接参照されます。</li>
+<li><code>mmap</code> feature は、ファイルシステム上の辞書のメモリマップド読み込みを有効にします。この feature を付けたビルドは、既定で辞書をメモリマップします。<code>segmenter</code> 設定の <code>"use_mmap": false</code> で、ファイルをメモリに読み込む動作に変えられます。CLI の <code>--mmap</code> は、既定と同じ動作を指定するオプションです。辞書フォーマットバージョン 2 以降、トライ（<code>dict.trie</code>/<code>dict.valsidx</code>）もシリアライズ済みバイト列上を直接走査するため、単語リストファイル（<code>dict.vals</code>/<code>dict.wordsidx</code>/<code>dict.words</code>）・接続コスト行列（<code>matrix.mtx</code>）と合わせて、大きなコンポーネントはすべて遅延読み込みされ、匿名メモリを消費しません。ロード時に全体がメモリに展開されるコンポーネントはありません。埋め込み辞書には影響しませんが、埋め込み辞書のトライと接続コスト行列もバイナリ内から直接参照されます。</li>
 </ul>
 
                     </main>

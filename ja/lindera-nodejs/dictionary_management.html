@@ -406,6 +406,7 @@ const metadata = new Metadata({
   defaultWordCost: -10000,
 });
 </code></pre>
+<p><code>Metadata.createDefault()</code> は <code>new Metadata()</code> と同じです。</p>
 <h3 id="json-からの読み込み"><a class="header" href="#json-からの読み込み">JSON からの読み込み</a></h3>
 <pre><code class="language-javascript">const metadata = Metadata.fromJsonFile("metadata.json");
 </code></pre>
@@ -413,7 +414,7 @@ const metadata = new Metadata({
 <div class="table-wrapper"><table><thead><tr><th>プロパティ</th><th>型</th><th>デフォルト</th><th>説明</th></tr></thead><tbody>
 <tr><td><code>name</code></td><td><code>string</code></td><td><code>"default"</code></td><td>辞書名</td></tr>
 <tr><td><code>encoding</code></td><td><code>string</code></td><td><code>"UTF-8"</code></td><td>文字エンコーディング</td></tr>
-<tr><td><code>defaultWordCost</code></td><td><code>number</code></td><td><code>-10000</code></td><td>未知語のデフォルトコスト。-32768 から 32767 の整数</td></tr>
+<tr><td><code>defaultWordCost</code></td><td><code>number</code></td><td><code>-10000</code></td><td>コストを持たない、ユーザー辞書の簡易形式のエントリのコスト。-32768 から 32767 の整数</td></tr>
 <tr><td><code>defaultLeftContextId</code></td><td><code>number</code></td><td><code>1288</code></td><td>デフォルトの左文脈 ID。0 から 65535 の整数</td></tr>
 <tr><td><code>defaultRightContextId</code></td><td><code>number</code></td><td><code>1288</code></td><td>デフォルトの右文脈 ID。0 から 65535 の整数</td></tr>
 <tr><td><code>defaultFieldValue</code></td><td><code>string</code></td><td><code>"*"</code></td><td>欠損フィールドのデフォルト値</td></tr>
@@ -454,13 +455,14 @@ const schema = Schema.createDefault();
 // カスタムスキーマ
 const custom = new Schema(["surface", "left_id", "right_id", "cost", "pos", "reading"]);
 </code></pre>
-<h3 id="schema-メソッド"><a class="header" href="#schema-メソッド">Schema メソッド</a></h3>
-<div class="table-wrapper"><table><thead><tr><th>メソッド</th><th>戻り値</th><th>説明</th></tr></thead><tbody>
+<h3 id="schema-のメソッドとプロパティ"><a class="header" href="#schema-のメソッドとプロパティ">Schema のメソッドとプロパティ</a></h3>
+<div class="table-wrapper"><table><thead><tr><th>メンバー</th><th>戻り値</th><th>説明</th></tr></thead><tbody>
 <tr><td><code>getFieldIndex(name)</code></td><td><code>number | null</code></td><td>フィールド名からインデックスを取得</td></tr>
 <tr><td><code>fieldCount()</code></td><td><code>number</code></td><td>フィールドの総数</td></tr>
 <tr><td><code>getFieldName(index)</code></td><td><code>string | null</code></td><td>インデックスからフィールド名を取得</td></tr>
 <tr><td><code>getCustomFields()</code></td><td><code>string[]</code></td><td>インデックス 4 以降のフィールド（形態素素性）</td></tr>
 <tr><td><code>getAllFields()</code></td><td><code>string[]</code></td><td>すべてのフィールド名</td></tr>
+<tr><td><code>fields</code>（プロパティ）</td><td><code>string[]</code></td><td><code>getAllFields()</code> と同じ</td></tr>
 <tr><td><code>getFieldByName(name)</code></td><td><code>FieldDefinition | null</code></td><td>フィールド定義の完全な情報を取得</td></tr>
 <tr><td><code>validateRecord(record)</code></td><td><code>void</code></td><td>CSV レコードをスキーマに対して検証</td></tr>
 </tbody></table>
@@ -468,8 +470,8 @@ const custom = new Schema(["surface", "left_id", "right_id", "cost", "pos", "rea
 <pre><code class="language-javascript">const schema = Schema.createDefault();
 
 console.log(schema.fieldCount());           // 13（IPADIC フォーマット）
-console.log(schema.getFieldIndex("pos1"));  // 例: 4
-console.log(schema.getAllFields());          // ["surface", "left_id", ...]
+console.log(schema.getFieldIndex("major_pos"));  // 4
+console.log(schema.getAllFields());         // ["surface", "left_context_id", ...]
 console.log(schema.getCustomFields());      // インデックス 4 以降のフィールド
 </code></pre>
 <h3 id="fielddefinition"><a class="header" href="#fielddefinition">FieldDefinition</a></h3>
@@ -481,6 +483,11 @@ console.log(schema.getCustomFields());      // インデックス 4 以降のフ
 </tbody></table>
 </div>
 <h3 id="fieldtype"><a class="header" href="#fieldtype">FieldType</a></h3>
+<p>値は文字列です。<code>FieldType.Surface</code> は <code>"Surface"</code> です。</p>
+<blockquote>
+<p>[!NOTE]
+<code>FieldType</code> と <code>FieldDefinition</code> という名前を使うには、7.5.0 より後のリリースが必要です。7.5.0 までの名前は <code>JsFieldType</code> と <code>JsFieldDefinition</code> です。古い名前は非推奨で、v8.0.0 で削除します。</p>
+</blockquote>
 <div class="table-wrapper"><table><thead><tr><th>値</th><th>説明</th></tr></thead><tbody>
 <tr><td><code>FieldType.Surface</code></td><td>単語の表層形</td></tr>
 <tr><td><code>FieldType.LeftContextId</code></td><td>左文脈 ID</td></tr>

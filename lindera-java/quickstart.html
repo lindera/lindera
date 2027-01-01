@@ -271,7 +271,7 @@ Unknown: false
 Details: 9
 Part of speech: 名詞
 </code></pre>
-<p><code>wordId</code> is the ID of the word in the dictionary, <code>positionLength</code> the number of positions a token that a filter merged spans, and <code>dependency</code> what the token filter <code>japanese_dependency</code> wrote, or empty without it.</p>
+<p><code>wordId</code> is the ID of the word in the dictionary, <code>positionLength</code> the number of positions the token spans (1, unless a filter merged or split tokens), and <code>dependency</code> what the token filter <code>japanese_dependency</code> wrote, or empty without it.</p>
 <p><code>start</code> and <code>end</code> index the Java string, whose characters outside the Basic Multilingual Plane take two code units, and <code>byteStart</code> and <code>byteEnd</code> are offsets in its UTF-8:</p>
 <pre><code class="language-java">String text = "😀東京";
 for (Token t : tokenizer.tokenize(text)) {

@@ -405,11 +405,31 @@ $metadata = new Lindera\Metadata('my_dictionary', 'UTF-8', -10000);
 <div class="table-wrapper"><table><thead><tr><th>プロパティ</th><th>型</th><th>デフォルト</th><th>説明</th></tr></thead><tbody>
 <tr><td><code>name</code></td><td><code>string</code></td><td><code>"default"</code></td><td>辞書名</td></tr>
 <tr><td><code>encoding</code></td><td><code>string</code></td><td><code>"UTF-8"</code></td><td>文字エンコーディング</td></tr>
-<tr><td><code>default_word_cost</code></td><td><code>int</code></td><td><code>-10000</code></td><td>未知語のデフォルトコスト</td></tr>
+<tr><td><code>default_word_cost</code></td><td><code>int</code></td><td><code>-10000</code></td><td>コストを持たない、ユーザー辞書の簡易形式のエントリのコスト</td></tr>
+<tr><td><code>default_left_context_id</code></td><td><code>int</code></td><td><code>1288</code></td><td>デフォルトの左文脈 ID</td></tr>
+<tr><td><code>default_right_context_id</code></td><td><code>int</code></td><td><code>1288</code></td><td>デフォルトの右文脈 ID</td></tr>
+<tr><td><code>default_field_value</code></td><td><code>string</code></td><td><code>"*"</code></td><td>欠損フィールドのデフォルト値</td></tr>
+<tr><td><code>flexible_csv</code></td><td><code>bool</code></td><td><code>false</code></td><td>柔軟な CSV パースを許可</td></tr>
+<tr><td><code>skip_invalid_cost_or_id</code></td><td><code>bool</code></td><td><code>false</code></td><td>無効なコストまたは ID のエントリーをスキップ</td></tr>
+<tr><td><code>dictionary_schema_fields</code></td><td><code>array&lt;string&gt;</code></td><td>IPADIC のスキーマ</td><td>システム辞書のスキーマのフィールド名</td></tr>
+<tr><td><code>user_dictionary_schema_fields</code></td><td><code>array&lt;string&gt;</code></td><td>最小のスキーマ</td><td>ユーザー辞書のスキーマのフィールド名</td></tr>
 </tbody></table>
 </div>
+<p>プロパティはすべて読み取り専用です：</p>
+<pre><code class="language-php">&lt;?php
+
+$metadata = new Lindera\Metadata(name: 'custom_dict', encoding: 'EUC-JP');
+echo $metadata-&gt;name;      // "custom_dict"
+echo $metadata-&gt;encoding;  // "EUC-JP"
+</code></pre>
 <h3 id="toarray"><a class="header" href="#toarray"><code>toArray()</code></a></h3>
-<p>メタデータを連想配列（値はすべて文字列）で返します。ko-dic のようにメタデータが左側空白ペナルティのルールを持つ場合は、そのルールを JSON 文字列で保持する <code>space_penalty</code> エントリも含まれます。ルールがなければこのキーはありません：</p>
+<p>メタデータを連想配列（値はすべて文字列）で返します：</p>
+<pre><code class="language-php">&lt;?php
+
+$metadata = new Lindera\Metadata(name: 'test');
+print_r($metadata-&gt;toArray());
+</code></pre>
+<p>ko-dic のようにメタデータが左側空白ペナルティのルールを持つ場合は、そのルールを JSON 文字列で保持する <code>space_penalty</code> エントリも含まれます。ルールがなければこのキーはありません：</p>
 <pre><code class="language-php">&lt;?php
 
 $metadata = Lindera\Metadata::fromJsonFile('/path/to/ko-dic/metadata.json');
@@ -431,7 +451,9 @@ $schema = new Lindera\Schema(['surface', 'pos']);
 <div class="table-wrapper"><table><thead><tr><th>メソッド</th><th>戻り値</th><th>説明</th></tr></thead><tbody>
 <tr><td><code>fieldCount()</code></td><td><code>int</code></td><td>フィールド数を返す</td></tr>
 <tr><td><code>getFieldIndex($name)</code></td><td><code>int</code></td><td>フィールドのインデックスを返す（見つからない場合は <code>-1</code>）</td></tr>
+<tr><td><code>getFieldName($index)</code></td><td><code>string</code> または <code>null</code></td><td>そのインデックスのフィールド名を返す（無ければ <code>null</code>。負のインデックスは <code>ValueError</code>）</td></tr>
 <tr><td><code>getFieldByName($name)</code></td><td><code>FieldDefinition</code> または <code>null</code></td><td>フィールド情報を返す</td></tr>
+<tr><td><code>getAllFields()</code></td><td><code>array&lt;string&gt;</code></td><td>すべてのフィールド名の配列を返す</td></tr>
 <tr><td><code>getCustomFields()</code></td><td><code>array&lt;string&gt;</code></td><td>カスタムフィールド名の配列を返す</td></tr>
 <tr><td><code>validateRecord($record)</code></td><td><code>void</code></td><td>レコードがスキーマに適合するか検証する</td></tr>
 </tbody></table>

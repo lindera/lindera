@@ -230,9 +230,9 @@ for _, token := range tokens {
 }
 </code></pre>
 <p>上の行があると、<code>東京スカイツリー</code> は 1 つのトークンになり、最初の詳細情報は <code>カスタム名詞</code> になります。</p>
-<pre><code class="language-text">東京スカイツリー    カスタム名詞
-の    助詞
-最寄り駅    名詞
+<pre><code class="language-text">東京スカイツリー	カスタム名詞
+の	助詞
+最寄り駅	名詞
 </code></pre>
 <p>ユーザー辞書を <code>.bin</code> のファイルにビルドする方法と、辞書の代わりにメタデータで読み込む方法（<code>LoadUserDictionary</code>）は、<a href="./dictionary_management.html#%E3%83%A6%E3%83%BC%E3%82%B6%E3%83%BC%E8%BE%9E%E6%9B%B8%E3%81%AE%E3%83%93%E3%83%AB%E3%83%89">辞書管理</a> にあります。<a href="./dictionary_management.html#%E3%83%A1%E3%83%A2%E3%83%AA%E4%B8%8A%E3%81%AE%E8%BE%9E%E6%9B%B8">メモリから</a>読み込む関数も、同じページにあります。</p>
 <h2 id="penalty-と-mode"><a class="header" href="#penalty-と-mode">Penalty と Mode</a></h2>
@@ -468,7 +468,7 @@ for i, tokens := range batch {
 <tr><td><code>ByteStart</code></td><td><code>int</code></td><td>テキストでの開始バイト位置</td></tr>
 <tr><td><code>ByteEnd</code></td><td><code>int</code></td><td>テキストでの終了バイト位置（この位置を含まない）</td></tr>
 <tr><td><code>Position</code></td><td><code>int</code></td><td>トークンの並びの中での位置。0 から</td></tr>
-<tr><td><code>PositionLength</code></td><td><code>int</code></td><td>トークンが占める位置の数。1 か、トークンフィルタが複数のトークンから作ったトークンでは 2 以上</td></tr>
+<tr><td><code>PositionLength</code></td><td><code>int</code></td><td>トークンが占める位置の数。ふつうは 1 で、トークンフィルタが複数のトークンから作ったトークンと、部分と一緒に残したトークンでは 2 以上になる</td></tr>
 <tr><td><code>Details</code></td><td><code>[]string</code></td><td>詳細情報。辞書でのその語のフィールド（品詞、読みなど）</td></tr>
 <tr><td><code>WordID</code></td><td><code>uint32</code></td><td>辞書での語の ID</td></tr>
 <tr><td><code>Unknown</code></td><td><code>bool</code></td><td>語が辞書に無いかどうか</td></tr>

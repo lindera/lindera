@@ -219,6 +219,7 @@ The binding is experimental, as the C API it calls is (<a href="./lindera-c.html
 <tr><td><code>IncompatibleLibrary</code></td><td>The library that was loaded is not the one of the package: another interface, or an older version</td></tr>
 </tbody></table>
 </div>
+<p><code>LinderaNames.Of(LinderaErrorKind kind)</code> is the name the library gives a kind, such as <code>io</code>, and null for <code>IncompatibleLibrary</code>, which is no error of the library itself.</p>
 <pre><code class="language-csharp">try
 {
     Dictionary.Load("/no/such/dictionary");

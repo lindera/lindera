@@ -219,10 +219,8 @@
 │   └── normalizer.rule   # CaboCha's table for the normalization of a surface
 ├── error.rs              # Error types
 ├── bytes.rs              # Helpers for the bytes of a model
-└── bin/
-    ├── lindera-dependency.rs   # The command: parse, chunk (cli)
-    └── lindera-dependency/
-        └── train.rs            # The subcommands of training and evaluation (train)
+├── embedded.rs           # The models that the features embed-model-* embed
+└── training.rs           # From a file of training data to a model file (train)
 </code></pre>
 <h2 id="key-components"><a class="header" href="#key-components">Key Components</a></h2>
 <h3 id="morpheme"><a class="header" href="#morpheme">Morpheme</a></h3>
@@ -314,6 +312,8 @@ assert_eq!(output, text.as_bytes());
 <div class="table-wrapper"><table><thead><tr><th>Subcommand</th><th>Feature</th><th>What it does</th><th>Page</th></tr></thead><tbody>
 <tr><td><code>parse</code></td><td><code>dependency</code></td><td>Parses plain text, or input that is tokenized or segmented already, and writes the lattice format</td><td><a href="./command_line.html">Command Line</a></td></tr>
 <tr><td><code>chunk</code></td><td><code>dependency</code></td><td>Segments the morphemes of a file again with a model file</td><td><a href="./chunking.html">Chunking</a></td></tr>
+<tr><td><code>download</code></td><td><code>dependency</code></td><td>Downloads the model for a dictionary</td><td><a href="./model_file.html">Model File</a></td></tr>
+<tr><td><code>list</code></td><td><code>dependency</code></td><td>Lists the models that are installed, and those embedded in the command</td><td><a href="./model_file.html">Model File</a></td></tr>
 <tr><td><code>convert</code></td><td><code>train</code></td><td>Makes training data from a CoNLL-U file with bunsetsu labels</td><td><a href="./training_data.html">Training Data</a></td></tr>
 <tr><td><code>evaluate</code></td><td><code>train</code></td><td>Compares an output with the answer</td><td><a href="./evaluation.html">Evaluation</a></td></tr>
 <tr><td><code>split</code></td><td><code>train</code></td><td>Writes the folds of a cross-validation</td><td><a href="./evaluation.html">Evaluation</a></td></tr>
@@ -327,12 +327,12 @@ assert_eq!(output, text.as_bytes());
 <h2 id="feature-flags"><a class="header" href="#feature-flags">Feature Flags</a></h2>
 <div class="table-wrapper"><table><thead><tr><th>Feature</th><th>Description</th><th>Default</th></tr></thead><tbody>
 <tr><td>(none)</td><td>The types, the lattice format, the schema, the model file, the chunker and the parser. No dependency; builds for <code>wasm32-unknown-unknown</code></td><td>Yes</td></tr>
-<tr><td><code>train</code></td><td>The <code>corpus</code> and <code>evaluation</code> modules, the training of the chunker with <code>lindera-crf</code> and of the parser</td><td>No</td></tr>
+<tr><td><code>train</code></td><td>The <code>corpus</code>, <code>evaluation</code>, <code>cabocha</code> and <code>training</code> modules, the training of the chunker with <code>lindera-crf</code> and of the parser</td><td>No</td></tr>
 <tr><td><code>embed-model-ipadic</code></td><td>Embeds the <a href="./model_file.html#embedding-it">model for IPADIC</a>, for <code>embedded::model("ipadic")</code> and <code>--model embedded://ipadic</code>. A build dependency, and none of the library</td><td>No</td></tr>
 <tr><td><code>embed-model-unidic</code>, <code>embed-model-unidic-cwj</code>, <code>embed-model-unidic-csj</code></td><td>Embed the <a href="./model_file.html#the-models-for-unidic">models for UniDic</a>, for <code>embedded::model("unidic")</code> and <code>--model embedded://unidic</code>, and the same with the two other names</td><td>No</td></tr>
 </tbody></table>
 </div>
-<p>The crate depends on <code>lindera-segmenter</code> at most, never on <code>lindera</code> or <code>lindera-analysis</code>: the token filter makes <code>lindera-analysis</code> depend on this crate, behind its <code>dependency</code> feature.</p>
+<p>The crate depends on no other crate of Lindera but <code>lindera-crf</code>, and on that one with <code>train</code> only. It never depends on <code>lindera-segmenter</code>, <code>lindera-analysis</code> or <code>lindera</code>: the token filter makes <code>lindera-analysis</code> depend on this crate, behind its <code>dependency</code> feature.</p>
 
                     </main>
 

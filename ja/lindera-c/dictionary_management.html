@@ -572,7 +572,7 @@ LinderaStr lindera_metadata_space_penalty_json(const LinderaMetadata *metadata);
 </code></pre>
 <p><code>lindera_metadata_dictionary_schema</code> は、辞書のスキーマ（レキシコンの行のフィールド）のコピーを返します。<code>lindera_metadata_user_dictionary_schema</code> は、ユーザー辞書のスキーマ（簡易形式のエントリのフィールド。デフォルトは <code>surface</code>、<code>reading</code>、<code>pronunciation</code>）のコピーを返します。コピーは、呼び出し側が <code>lindera_schema_free</code> で解放します。スキーマを設定する 2 つの関数は、スキーマをコピーするので、呼び出し側は自分のスキーマを引き続き解放します。</p>
 <p><code>lindera_metadata_space_penalty_json</code> は、メタデータが同梱する左側空白ペナルティのルールを、JSON のテキスト（<code>{"rules":[{"pos":["JKS"],"cost":6000}]}</code>）で返します。<a href="./tokenizer_api.html#%E8%A8%AD%E5%AE%9A"><code>lindera_tokenizer_builder_set_space_penalty</code></a> に渡せる形です。メタデータを解放するまで有効です。ko-dic 以外のメタデータのように、ルールの無いメタデータには、文字列を返しません（<code>ptr</code> が <code>NULL</code>）。</p>
-<p>ファイルから読み込んだメタデータは、ここに関数の無い設定も保持します。左側空白ペナルティのルール、<code>connection_id_mapping</code>、ソースファイルの形式です。そのメタデータでビルドした辞書は、<code>lindera dictionary build</code> がビルドするのと同じ辞書になります。</p>
+<p>ファイルから読み込んだメタデータは、ここでは設定できない設定も保持します。左側空白ペナルティのルール、<code>skip_whitespace</code>、<code>connection_id_mapping</code>、<code>skip_invalid_encoding</code>、ソースファイルの形式です。そのメタデータでビルドした辞書は、<code>lindera dictionary build</code> がビルドするのと同じ辞書になります。</p>
 <h2 id="linderaschema"><a class="header" href="#linderaschema">LinderaSchema</a></h2>
 <p>辞書のスキーマです。エントリのフィールドの名前を、CSV の列の順に持ちます。スキーマは、作った後は変わりません。</p>
 <pre><code class="language-c">LinderaStatus lindera_schema_new(const LinderaStr *fields, size_t fields_len, LinderaSchema **out,

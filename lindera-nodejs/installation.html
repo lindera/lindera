@@ -178,7 +178,7 @@
                     <main>
                         <h1 id="installation"><a class="header" href="#installation">Installation</a></h1>
 <h2 id="installing-from-npm"><a class="header" href="#installing-from-npm">Installing from npm</a></h2>
-<p>Pre-built packages will be available on npm:</p>
+<p>Pre-built packages are available on npm:</p>
 <pre><code class="language-bash">npm install lindera
 </code></pre>
 <blockquote>
@@ -220,6 +220,7 @@ npm run build
 <h2 id="feature-flags"><a class="header" href="#feature-flags">Feature Flags</a></h2>
 <div class="table-wrapper"><table><thead><tr><th>Feature</th><th>Description</th><th>Default</th></tr></thead><tbody>
 <tr><td><code>train</code></td><td>CRF training functionality</td><td>Enabled</td></tr>
+<tr><td><code>dependency</code></td><td>The token filter <code>japanese_dependency</code> (bunsetsu dependency analysis), without a model</td><td>Enabled</td></tr>
 <tr><td><code>embed-ipadic</code></td><td>Embed Japanese dictionary (IPADIC) into the binary</td><td>Disabled</td></tr>
 <tr><td><code>embed-unidic</code></td><td>Embed Japanese dictionary (UniDic) into the binary</td><td>Disabled</td></tr>
 <tr><td><code>embed-unidic-cwj</code></td><td>Embed Japanese dictionary (UniDic CWJ, 1.2 GB) into the binary</td><td>Disabled</td></tr>
@@ -231,6 +232,8 @@ npm run build
 <tr><td><code>embed-cc-cedict</code></td><td>Embed Chinese dictionary (CC-CEDICT) into the binary</td><td>Disabled</td></tr>
 <tr><td><code>embed-jieba</code></td><td>Embed Chinese dictionary (Jieba) into the binary</td><td>Disabled</td></tr>
 <tr><td><code>embed-cjk</code></td><td>Embed all CJK dictionaries (IPADIC, ko-dic, Jieba) into the binary</td><td>Disabled</td></tr>
+<tr><td><code>embed-dependency-ipadic</code></td><td>Embed the model of <code>japanese_dependency</code> for IPADIC into the binary</td><td>Disabled</td></tr>
+<tr><td><code>embed-dependency-unidic</code>, <code>embed-dependency-unidic-cwj</code>, <code>embed-dependency-unidic-csj</code></td><td>Embed the model of <code>japanese_dependency</code> for that UniDic dictionary into the binary</td><td>Disabled</td></tr>
 </tbody></table>
 </div>
 <p>Multiple features can be combined:</p>

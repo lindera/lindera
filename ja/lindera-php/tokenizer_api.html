@@ -424,7 +424,7 @@ foreach ($batch as $tokens) {
 <tr><td><code>byte_start</code></td><td><code>int</code></td><td>元テキストでの開始バイト位置</td></tr>
 <tr><td><code>byte_end</code></td><td><code>int</code></td><td>元テキストでの終了バイト位置</td></tr>
 <tr><td><code>position</code></td><td><code>int</code></td><td>トークンの位置インデックス</td></tr>
-<tr><td><code>position_length</code></td><td><code>int</code></td><td>トークンが占める位置の数。ふつうは 1 で、トークンフィルターが複数のトークンから作ったトークンでは 2 以上になる</td></tr>
+<tr><td><code>position_length</code></td><td><code>int</code></td><td>トークンが占める位置の数。ふつうは 1 で、トークンフィルターが複数のトークンから作ったトークンと、部分と一緒に残したトークンでは 2 以上になる</td></tr>
 <tr><td><code>word_id</code></td><td><code>int</code></td><td>辞書の単語 ID</td></tr>
 <tr><td><code>is_unknown</code></td><td><code>bool</code></td><td>辞書に登録されていない単語の場合 <code>true</code></td></tr>
 <tr><td><code>details</code></td><td><code>array&lt;string&gt;</code></td><td>形態素の詳細情報（品詞、読みなど）</td></tr>
@@ -462,9 +462,7 @@ echo json_encode(array_map(fn($t) =&gt; $t-&gt;toArray(), $tokens));
 <p>[!NOTE]
 <code>Lindera\Token</code> は <code>JsonSerializable</code> を実装していないため、トークンオブジェクトを
 そのまま <code>json_encode</code> に渡してもこれらのフィールドは出力されません。先に
-<code>toArray()</code> を呼んでください。この拡張は ext-php-rs でビルドされており、その
-<code>#[php_class]</code> はまだ実装インターフェースを宣言できません（上流の
-<a href="https://github.com/davidcole1340/ext-php-rs/issues/326">ext-php-rs#326</a>）。</p>
+<code>toArray()</code> を呼んでください。</p>
 </blockquote>
 <p><code>details</code> の構造は辞書によって異なります：</p>
 <ul>

@@ -187,7 +187,7 @@
 builder = Lindera::TokenizerBuilder.new
 </code></pre>
 <h4 id="linderatokenizerbuilderfrom_filefile_path"><a class="header" href="#linderatokenizerbuilderfrom_filefile_path"><code>Lindera::TokenizerBuilder.from_file(file_path)</code></a></h4>
-<p>Loads configuration from a JSON file and returns a new builder. This is a class
+<p>Creates a new builder from a <a href="../lindera-analysis/configuration.html">configuration file</a> in YAML or JSON. This is a class
 method, not chained off an existing instance.</p>
 <pre><code class="language-ruby">builder = Lindera::TokenizerBuilder.from_file('config.json')
 </code></pre>
@@ -281,7 +281,7 @@ builder.set_space_penalty({
 </code></pre>
 <blockquote>
 <p>[!NOTE]
-Since v6.1.0, ko-dic applies the left-space penalty by default, as mecab-ko does. For example, <code>검색 이 잘 된다</code> reads <code>이</code> as the interjection <code>IC</code>; without the penalty, as the subject particle <code>JKS</code>. Call <code>builder.set_space_penalty(false)</code> to turn it off. A tokenizer created directly with <code>Lindera::Tokenizer.new(dictionary, ...)</code> always uses the default, so use <code>TokenizerBuilder</code> to turn it off. Only a ko-dic built by Lindera 6.1.0 or later ships the rules; with a ko-dic from the v6.0.0 release the penalty stays off and <code>true</code> fails until the dictionary is rebuilt. See <a href="../lindera/segmenter.html#left-space-penalty-korean">Segmenter</a> for details.</p>
+Since v6.1.0, ko-dic applies the left-space penalty by default, as mecab-ko does. For example, <code>검색 이 잘 된다</code> reads <code>이</code> as the interjection <code>IC</code>; without the penalty, as the subject particle <code>JKS</code>. Call <code>builder.set_space_penalty(false)</code> to turn it off. For a tokenizer created directly with <code>Lindera::Tokenizer.new(dictionary, ...)</code>, pass <code>space_penalty: false</code>. Only a ko-dic built by Lindera 6.1.0 or later ships the rules; with a ko-dic from the v6.0.0 release the penalty stays off and <code>true</code> fails until the dictionary is rebuilt. See <a href="../lindera/segmenter.html#left-space-penalty-korean">Segmenter</a> for details.</p>
 </blockquote>
 <h4 id="append_character_filterkind-args--nil"><a class="header" href="#append_character_filterkind-args--nil"><code>append_character_filter(kind, args = nil)</code></a></h4>
 <p>Appends a character filter to the preprocessing pipeline: its name with its arguments, or a <a href="#characterfilter"><code>Lindera::CharacterFilter</code></a>. The <code>args</code> parameter is a hash with string keys.</p>
@@ -486,7 +486,7 @@ p tokenizer.tokenize(text).map(&amp;:surface)
 <tr><td><code>byte_start</code></td><td><code>Integer</code></td><td>Start byte position in the original text</td></tr>
 <tr><td><code>byte_end</code></td><td><code>Integer</code></td><td>End byte position in the original text</td></tr>
 <tr><td><code>position</code></td><td><code>Integer</code></td><td>Token position index</td></tr>
-<tr><td><code>position_length</code></td><td><code>Integer</code></td><td>Number of positions the token spans: 1, or more for a token that a token filter made of several</td></tr>
+<tr><td><code>position_length</code></td><td><code>Integer</code></td><td>Number of positions the token spans: 1, or more for a token that a token filter made of several or kept beside its parts</td></tr>
 <tr><td><code>word_id</code></td><td><code>Integer</code></td><td>Dictionary word ID</td></tr>
 <tr><td><code>details</code></td><td><code>Array&lt;String&gt;</code></td><td>Morphological details (part of speech, reading, etc.)</td></tr>
 <tr><td><code>dependency</code></td><td><code>Lindera::TokenDependency</code> or <code>nil</code></td><td>The bunsetsu of the token and its head; <code>nil</code> unless the token filter <code>japanese_dependency</code> ran</td></tr>
@@ -608,7 +608,7 @@ p stop_tags.apply(tokens, dictionary).map(&amp;:surface)
 <p><strong>Returns:</strong> <code>Array&lt;Lindera::Token&gt;</code></p>
 <p>A token that ends before its start or has a <code>position_length</code> of 0 raises <code>RuntimeError</code>.</p>
 <h2 id="schema"><a class="header" href="#schema">Schema</a></h2>
-<p><code>Lindera::Schema</code> holds an ordered list of field names and provides lookups between field name and index. It is used by <code>Metadata#dictionary_schema</code> and <code>Metadata#user_dictionary_schema</code> (see <a href="./dictionary_management.html">Dictionary Management</a>).</p>
+<p><code>Lindera::Schema</code> holds an ordered list of field names and provides lookups between field name and index. The field names of the schemas of a dictionary are in the Hash that <code>Metadata#to_h</code> returns, as <code>dictionary_schema_fields</code> and <code>user_dictionary_schema_fields</code> (see <a href="./dictionary_management.html">Dictionary Management</a>).</p>
 <h3 id="creating-a-schema"><a class="header" href="#creating-a-schema">Creating a Schema</a></h3>
 <h4 id="linderaschemanewfields"><a class="header" href="#linderaschemanewfields"><code>Lindera::Schema.new(fields)</code></a></h4>
 <p>Creates a schema from an array of field names.</p>
@@ -677,7 +677,7 @@ field.description    # nil (the default schema does not set descriptions)
 </code></pre>
 <h2 id="fieldtype"><a class="header" href="#fieldtype">FieldType</a></h2>
 <p><code>Lindera::FieldType</code> enumerates the category of a single field. Like <code>FieldDefinition</code>, instances are only obtained from a <code>Schema</code> (via <code>FieldDefinition#field_type</code>) -- there is no public constructor.</p>
-<p><code>to_s</code> (and <code>inspect</code>) return one of:</p>
+<p><code>to_s</code> returns one of the following, and <code>inspect</code> returns it in the form <code>#&lt;Lindera::FieldType: surface&gt;</code>:</p>
 <ul>
 <li><code>"surface"</code> -- surface form (word text)</li>
 <li><code>"left_context_id"</code> -- left context ID</li>

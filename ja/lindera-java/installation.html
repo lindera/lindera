@@ -204,15 +204,15 @@
 <h2 id="プラットフォーム"><a class="header" href="#プラットフォーム">プラットフォーム</a></h2>
 <p>jar は次のプラットフォームのネイティブライブラリを持ち、何も設定しなくても、動いているマシンのものを読み込みます。</p>
 <div class="table-wrapper"><table><thead><tr><th>プラットフォーム</th><th>jar の中のディレクトリ</th><th>ライブラリ</th></tr></thead><tbody>
-<tr><td>Linux の x86_64（glibc）</td><td><code>dev/lindera/native/linux-x86_64/</code></td><td><code>liblindera_java.so</code></td></tr>
-<tr><td>Linux の arm64（glibc）</td><td><code>dev/lindera/native/linux-aarch64/</code></td><td><code>liblindera_java.so</code></td></tr>
+<tr><td>Linux の x86_64（glibc 2.34 以降）</td><td><code>dev/lindera/native/linux-x86_64/</code></td><td><code>liblindera_java.so</code></td></tr>
+<tr><td>Linux の arm64（glibc 2.34 以降）</td><td><code>dev/lindera/native/linux-aarch64/</code></td><td><code>liblindera_java.so</code></td></tr>
 <tr><td>macOS の x86_64</td><td><code>dev/lindera/native/macos-x86_64/</code></td><td><code>liblindera_java.dylib</code></td></tr>
 <tr><td>macOS の arm64</td><td><code>dev/lindera/native/macos-aarch64/</code></td><td><code>liblindera_java.dylib</code></td></tr>
 <tr><td>Windows の x86_64</td><td><code>dev/lindera/native/windows-x86_64/</code></td><td><code>lindera_java.dll</code></td></tr>
 <tr><td>Windows の arm64</td><td><code>dev/lindera/native/windows-aarch64/</code></td><td><code>lindera_java.dll</code></td></tr>
 </tbody></table>
 </div>
-<p>Windows の arm64 のライブラリは jar に入っていますが、Lindera のテストでは動かしていません。musl（Alpine Linux）のライブラリは jar にありません。そこでは、ソースからビルドしたライブラリを使います（下記）。Android のアプリは、jar の代わりに、同じクラスを持つ <a href="../lindera-android.html">Lindera Android</a> を使います。</p>
+<p>Linux のライブラリには glibc 2.34 以降が必要です（Ubuntu 22.04、Debian 12、RHEL 9 以降）。Windows の arm64 のライブラリは jar に入っていますが、Lindera のテストでは動かしていません。musl（Alpine Linux）のライブラリは jar にありません。そこでは、ソースからビルドしたライブラリを使います（下記）。Android のアプリは、jar の代わりに、同じクラスを持つ <a href="../lindera-android.html">Lindera Android</a> を使います。</p>
 <p>Lindera を初めて使うとき、jar からライブラリを <code>java.io.tmpdir</code> の下の、版とライブラリの SHA-256 で名前を決めたディレクトリに写し、そこから読み込みます。一時ディレクトリからライブラリを読み込めない（<code>noexec</code> でマウントしてある）ときは、システムプロパティ <code>dev.lindera.library.dir</code> で別のディレクトリを指定します。</p>
 <pre><code class="language-bash">java -Ddev.lindera.library.dir=/var/lib/myapp/native ...
 </code></pre>

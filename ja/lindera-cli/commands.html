@@ -204,6 +204,7 @@
 Error: LinderaError { kind: Parse, source: failed to build tokenizer: LinderaError(kind=Io, source=Dictionary path does not exist: /no/such/dictionary) }
 </code></pre>
 <p><code>Caused by:</code> の下には、メッセージに含まれない原因（Lindera のメッセージの下のシステムのエラーなど）を書き、複数あれば番号を付けます。メッセージにすでに含まれる原因は、もう一度は書きません。</p>
+<p>未知のオプション、<code>--dict</code> の付け忘れ、範囲外の値など、引数の誤りは、コマンドが動く前に見つかります。メッセージは <code>error:</code> で始まり、終了コードは 2 です。</p>
 <h2 id="標準出力に読み手がいないとき"><a class="header" href="#標準出力に読み手がいないとき">標準出力に読み手がいないとき</a></h2>
 <p>コマンドの標準出力を読むプログラムが先に終わると（<code>head</code> は欲しい行を読むと終わります）、コマンドは終了コード 0 で、メッセージを出さずに終わります。</p>
 <ul>
@@ -506,11 +507,11 @@ EOS
   --dict embedded://ipadic \
   --user-dict ./resources/user_dict/ipadic_simple_userdic.csv
 </code></pre>
-<pre><code class="language-text">東京スカイツリー	カスタム名詞,*,*,*,*,*,東京スカイツリー,トウキョウスカイツリー,*
+<pre><code class="language-text">東京スカイツリー	カスタム名詞,*,*,*,*,*,*,トウキョウスカイツリー,*
 の	助詞,連体化,*,*,*,*,の,ノ,ノ
 最寄り駅	名詞,一般,*,*,*,*,最寄り駅,モヨリエキ,モヨリエキ
 は	助詞,係助詞,*,*,*,*,は,ハ,ワ
-とうきょうスカイツリー駅	カスタム名詞,*,*,*,*,*,とうきょうスカイツリー駅,トウキョウスカイツリーエキ,*
+とうきょうスカイツリー駅	カスタム名詞,*,*,*,*,*,*,トウキョウスカイツリーエキ,*
 です	助動詞,*,*,*,特殊・デス,基本形,です,デス,デス
 EOS
 </code></pre>
@@ -519,11 +520,11 @@ EOS
   --dict /tmp/lindera-ipadic-2.7.0-20250920 \
   --user-dict ./resources/user_dict/ipadic_simple_userdic.bin
 </code></pre>
-<pre><code class="language-text">東京スカイツリー	カスタム名詞,*,*,*,*,*,東京スカイツリー,トウキョウスカイツリー,*
+<pre><code class="language-text">東京スカイツリー	カスタム名詞,*,*,*,*,*,*,トウキョウスカイツリー,*
 の	助詞,連体化,*,*,*,*,の,ノ,ノ
 最寄り駅	名詞,一般,*,*,*,*,最寄り駅,モヨリエキ,モヨリエキ
 は	助詞,係助詞,*,*,*,*,は,ハ,ワ
-とうきょうスカイツリー駅	カスタム名詞,*,*,*,*,*,とうきょうスカイツリー駅,トウキョウスカイツリーエキ,*
+とうきょうスカイツリー駅	カスタム名詞,*,*,*,*,*,*,トウキョウスカイツリーエキ,*
 です	助動詞,*,*,*,特殊・デス,基本形,です,デス,デス
 EOS
 </code></pre>

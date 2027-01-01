@@ -219,6 +219,7 @@
 <tr><td><code>IncompatibleLibrary</code></td><td>読み込んだライブラリがパッケージのものではない（別のインターフェース、または古い版）</td></tr>
 </tbody></table>
 </div>
+<p><code>LinderaNames.Of(LinderaErrorKind kind)</code> は、ライブラリが種類に付ける名前（<code>io</code> など）を返します。ライブラリ自身のエラーではない <code>IncompatibleLibrary</code> には null を返します。</p>
 <pre><code class="language-csharp">try
 {
     Dictionary.Load("/no/such/dictionary");

@@ -230,9 +230,9 @@ for _, token := range tokens {
 }
 </code></pre>
 <p>With the line above, <code>東京スカイツリー</code> is one token, whose first detail is <code>カスタム名詞</code>:</p>
-<pre><code class="language-text">東京スカイツリー    カスタム名詞
-の    助詞
-最寄り駅    名詞
+<pre><code class="language-text">東京スカイツリー	カスタム名詞
+の	助詞
+最寄り駅	名詞
 </code></pre>
 <p>Building a user dictionary into a <code>.bin</code> file, and loading one with a metadata in place of a dictionary (<code>LoadUserDictionary</code>), are in <a href="./dictionary_management.html#building-a-user-dictionary">Dictionary Management</a>. So are the functions that load one <a href="./dictionary_management.html#dictionaries-in-memory">from memory</a>.</p>
 <h2 id="penalty-and-mode"><a class="header" href="#penalty-and-mode">Penalty and Mode</a></h2>
@@ -468,7 +468,7 @@ for i, tokens := range batch {
 <tr><td><code>ByteStart</code></td><td><code>int</code></td><td>Where the token starts in the text, in bytes</td></tr>
 <tr><td><code>ByteEnd</code></td><td><code>int</code></td><td>Where the token ends in the text (exclusive), in bytes</td></tr>
 <tr><td><code>Position</code></td><td><code>int</code></td><td>The position of the token among the tokens, from 0</td></tr>
-<tr><td><code>PositionLength</code></td><td><code>int</code></td><td>The number of positions the token spans: 1, or more for a token that a token filter made of several</td></tr>
+<tr><td><code>PositionLength</code></td><td><code>int</code></td><td>The number of positions the token spans: 1, or more for a token that a token filter made of several or kept beside its parts</td></tr>
 <tr><td><code>Details</code></td><td><code>[]string</code></td><td>The details: the fields of the word in the dictionary (the part of speech, the reading and so on)</td></tr>
 <tr><td><code>WordID</code></td><td><code>uint32</code></td><td>The ID of the word in the dictionary</td></tr>
 <tr><td><code>Unknown</code></td><td><code>bool</code></td><td>Whether the word is not in the dictionary</td></tr>

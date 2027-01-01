@@ -178,7 +178,7 @@
                     <main>
                         <h1 id="インストール"><a class="header" href="#インストール">インストール</a></h1>
 <h2 id="npm-からのインストール"><a class="header" href="#npm-からのインストール">npm からのインストール</a></h2>
-<p>ビルド済みパッケージが npm で公開予定です：</p>
+<p>ビルド済みパッケージが npm で公開されています：</p>
 <pre><code class="language-bash">npm install lindera
 </code></pre>
 <blockquote>
@@ -220,6 +220,7 @@ npm run build
 <h2 id="feature-フラグ"><a class="header" href="#feature-フラグ">Feature フラグ</a></h2>
 <div class="table-wrapper"><table><thead><tr><th>Feature</th><th>説明</th><th>デフォルト</th></tr></thead><tbody>
 <tr><td><code>train</code></td><td>CRF 学習機能</td><td>有効</td></tr>
+<tr><td><code>dependency</code></td><td>トークンフィルター <code>japanese_dependency</code>（文節の係り受け解析）。モデルは入っていない</td><td>有効</td></tr>
 <tr><td><code>embed-ipadic</code></td><td>日本語辞書（IPADIC）をバイナリに埋め込み</td><td>無効</td></tr>
 <tr><td><code>embed-unidic</code></td><td>日本語辞書（UniDic）をバイナリに埋め込み</td><td>無効</td></tr>
 <tr><td><code>embed-unidic-cwj</code></td><td>日本語辞書（UniDic CWJ、1.2 GB）をバイナリに埋め込み</td><td>無効</td></tr>
@@ -231,6 +232,8 @@ npm run build
 <tr><td><code>embed-cc-cedict</code></td><td>中国語辞書（CC-CEDICT）をバイナリに埋め込み</td><td>無効</td></tr>
 <tr><td><code>embed-jieba</code></td><td>中国語辞書（Jieba）をバイナリに埋め込み</td><td>無効</td></tr>
 <tr><td><code>embed-cjk</code></td><td>全 CJK 辞書をバイナリに埋め込み（IPADIC、ko-dic、Jieba）</td><td>無効</td></tr>
+<tr><td><code>embed-dependency-ipadic</code></td><td><code>japanese_dependency</code> の IPADIC 用のモデルをバイナリに埋め込み</td><td>無効</td></tr>
+<tr><td><code>embed-dependency-unidic</code>、<code>embed-dependency-unidic-cwj</code>、<code>embed-dependency-unidic-csj</code></td><td><code>japanese_dependency</code> の、それぞれの UniDic 用のモデルをバイナリに埋め込み</td><td>無効</td></tr>
 </tbody></table>
 </div>
 <p>複数の feature を組み合わせることができます：</p>

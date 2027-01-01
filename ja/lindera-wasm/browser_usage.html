@@ -179,7 +179,7 @@
                         <h1 id="ブラウザでの使用"><a class="header" href="#ブラウザでの使用">ブラウザでの使用</a></h1>
 <h2 id="es-module-インポート"><a class="header" href="#es-module-インポート">ES Module インポート</a></h2>
 <p>ブラウザ環境では、Lindera の関数を使用する前に WASM モジュールを初期化する必要があります。デフォルトエクスポートの <code>__wbg_init</code> がこの初期化を処理します。</p>
-<p>推奨される方法は、辞書を WASM バイナリに埋め込むのではなく、OPFS から読み込むことです：</p>
+<p>推奨される方法は、辞書を WASM バイナリに埋め込むのではなく、OPFS から読み込むことです。このページの例は、ページを配信するサイトの <code>/dictionaries/</code> から、IPADIC のアーカイブをダウンロードします。<a href="./installation.html#%E8%BE%9E%E6%9B%B8%E3%82%92%E8%87%AA%E5%88%86%E3%81%AE%E3%82%B5%E3%82%A4%E3%83%88%E3%81%AB%E7%BD%AE%E3%81%8F">辞書を自分のサイトに置く</a>を参照してください。</p>
 <blockquote>
 <p>[!NOTE]
 <code>loadDictionaryFromBytes(files)</code> の形を使うには、7.5.0 より後のリリースが必要です。7.5.0 では、<a href="./dictionary_management.html#%E3%83%95%E3%82%A1%E3%82%A4%E3%83%AB%E3%82%92-1-%E3%81%A4%E3%81%9A%E3%81%A4%E5%BC%95%E6%95%B0%E3%81%A7%E6%B8%A1%E3%81%99">ファイルを 1 つずつ引数で渡して</a>ください。</p>
@@ -193,10 +193,7 @@ async function main() {
 
     // キャッシュされていない場合は辞書をダウンロード
     if (!await hasDictionary("ipadic")) {
-        await downloadDictionary(
-            "https://github.com/lindera/lindera/releases/download/v&lt;version&gt;/lindera-ipadic-&lt;version&gt;.zip",
-            "ipadic",
-        );
+        await downloadDictionary("/dictionaries/lindera-ipadic-&lt;version&gt;.zip", "ipadic");
     }
 
     // OPFS から辞書を読み込み
@@ -241,7 +238,7 @@ async function main() {
 main();
 </code></pre>
 <h2 id="html-の例"><a class="header" href="#html-の例">HTML の例</a></h2>
-<p>OPFS 辞書ロードを使用した lindera-wasm の最小限の HTML ページ：</p>
+<p>OPFS 辞書ロードを使用した lindera-wasm の最小限の HTML ページです。<a href="./installation.html#wasm-pack-%E3%81%AB%E3%82%88%E3%82%8B%E3%83%93%E3%83%AB%E3%83%89">自分でビルドした</a>出力の <code>pkg/</code> から、そこにコピーした OPFS ヘルパーと一緒にインポートします：</p>
 <pre><code class="language-html">&lt;!DOCTYPE html&gt;
 &lt;html lang="en"&gt;
 &lt;head&gt;
@@ -266,10 +263,7 @@ main();
             // キャッシュされていない場合は辞書をダウンロード
             if (!await hasDictionary("ipadic")) {
                 document.getElementById('output').textContent = 'Downloading dictionary...';
-                await downloadDictionary(
-                    "https://github.com/lindera/lindera/releases/download/v&lt;version&gt;/lindera-ipadic-&lt;version&gt;.zip",
-                    "ipadic",
-                );
+                await downloadDictionary("/dictionaries/lindera-ipadic-&lt;version&gt;.zip", "ipadic");
             }
 
             // OPFS から辞書を読み込み
@@ -299,24 +293,9 @@ main();
 &lt;/body&gt;
 &lt;/html&gt;
 </code></pre>
-<h2 id="webpack-の設定"><a class="header" href="#webpack-の設定">Webpack の設定</a></h2>
-<p>Webpack 5 を使用する場合は、<code>asyncWebAssembly</code> experiment を有効にします：</p>
-<pre><code class="language-javascript">// webpack.config.js
-module.exports = {
-    experiments: {
-        asyncWebAssembly: true,
-    },
-    module: {
-        rules: [
-            {
-                test: /\.wasm$/,
-                type: "webassembly/async",
-            },
-        ],
-    },
-};
-</code></pre>
-<p>次に、<code>lindera-wasm</code> パッケージをインポートします。<code>web</code> ターゲットのビルドでは、使用前にデフォルトエクスポートの <code>__wbg_init()</code> を呼び出す必要があります：</p>
+<h2 id="webpack"><a class="header" href="#webpack">Webpack</a></h2>
+<p><code>lindera-wasm</code> パッケージは wasm-pack の <code>web</code> ターゲットのビルドで、Webpack 5 では設定なしで使えます。Webpack は <code>.wasm</code> ファイルを、アセットとしてバンドルの隣に置きます。<code>.wasm</code> ファイルに <code>webassembly/async</code> のルールを足さないでください。足すと、Webpack がファイルを <code>bundler</code> ターゲットのモジュールとして読み、ビルドが <code>Can't resolve './lindera_wasm_bg.js'</code> で止まります。</p>
+<p><code>lindera-wasm</code> パッケージをインポートし、使用前にデフォルトエクスポートの <code>__wbg_init()</code> を一度呼び出します（<code>web</code> ターゲットのビルドでは、バンドルするかどうかにかかわらず必要です）：</p>
 <pre><code class="language-javascript">import __wbg_init, { Mode, TokenizerBuilder, loadDictionaryFromBytes } from 'lindera-wasm';
 import { loadDictionaryFiles } from 'lindera-wasm/opfs';
 
@@ -340,6 +319,7 @@ import { loadDictionaryFiles } from 'lindera-wasm/opfs';
 await __wbg_init();
 // OPFS から辞書を読み込み、上記のように TokenizerBuilder を使用
 </code></pre>
+<p>Rollup は <code>.wasm</code> ファイルの URL をそのまま残し、ファイルはコピーしません。<code>lindera_wasm_bg.wasm</code> をバンドルの隣に自分で置いてください。</p>
 <p>Vite では <code>optimizeDeps</code> でこのパッケージを除外してください：</p>
 <pre><code class="language-javascript">// vite.config.js
 import { defineConfig } from 'vite';

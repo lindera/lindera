@@ -187,7 +187,7 @@
 builder = Lindera::TokenizerBuilder.new
 </code></pre>
 <h4 id="linderatokenizerbuilderfrom_filefile_path"><a class="header" href="#linderatokenizerbuilderfrom_filefile_path"><code>Lindera::TokenizerBuilder.from_file(file_path)</code></a></h4>
-<p>JSON ファイルから設定を読み込み、新しいビルダーを返します。これはクラスメソッドであり、既存のインスタンスに対してチェーンするものではありません。</p>
+<p>YAML か JSON の<a href="../lindera-analysis/configuration.html">設定ファイル</a>から、新しいビルダーを作成します。これはクラスメソッドであり、既存のインスタンスに対してチェーンするものではありません。</p>
 <pre><code class="language-ruby">builder = Lindera::TokenizerBuilder.from_file('config.json')
 </code></pre>
 <h4 id="linderatokenizerbuilderfrom_configconfig"><a class="header" href="#linderatokenizerbuilderfrom_configconfig"><code>Lindera::TokenizerBuilder.from_config(config)</code></a></h4>
@@ -280,7 +280,7 @@ builder.set_space_penalty({
 </code></pre>
 <blockquote>
 <p>[!NOTE]
-v6.1.0 から、ko-dic では mecab-ko と同じく左側空白ペナルティがデフォルトで適用されます。たとえば <code>검색 이 잘 된다</code> の <code>이</code> は感動詞 <code>IC</code> と解析されます（ペナルティがなければ主格助詞 <code>JKS</code>）。オフにするには <code>builder.set_space_penalty(false)</code> を呼び出してください。<code>Lindera::Tokenizer.new(dictionary, ...)</code> で直接作成したトークナイザーは常にデフォルトを使うため、オフにするには <code>TokenizerBuilder</code> を使ってください。ルールを同梱しているのは Lindera 6.1.0 以降でビルドした ko-dic だけです。v6.0.0 リリースの ko-dic ではペナルティはオフのままで、辞書を再ビルドするまで <code>true</code> はエラーになります。詳しくは <a href="../lindera/segmenter.html#%E5%B7%A6%E5%81%B4%E7%A9%BA%E7%99%BD%E3%83%9A%E3%83%8A%E3%83%AB%E3%83%86%E3%82%A3%E9%9F%93%E5%9B%BD%E8%AA%9E">Segmenter</a> を参照してください。</p>
+v6.1.0 から、ko-dic では mecab-ko と同じく左側空白ペナルティがデフォルトで適用されます。たとえば <code>검색 이 잘 된다</code> の <code>이</code> は感動詞 <code>IC</code> と解析されます（ペナルティがなければ主格助詞 <code>JKS</code>）。オフにするには <code>builder.set_space_penalty(false)</code> を呼び出してください。<code>Lindera::Tokenizer.new(dictionary, ...)</code> で直接作成するトークナイザーでは、<code>space_penalty: false</code> を渡します。ルールを同梱しているのは Lindera 6.1.0 以降でビルドした ko-dic だけです。v6.0.0 リリースの ko-dic ではペナルティはオフのままで、辞書を再ビルドするまで <code>true</code> はエラーになります。詳しくは <a href="../lindera/segmenter.html#%E5%B7%A6%E5%81%B4%E7%A9%BA%E7%99%BD%E3%83%9A%E3%83%8A%E3%83%AB%E3%83%86%E3%82%A3%E9%9F%93%E5%9B%BD%E8%AA%9E">Segmenter</a> を参照してください。</p>
 </blockquote>
 <h4 id="append_character_filterkind-args--nil"><a class="header" href="#append_character_filterkind-args--nil"><code>append_character_filter(kind, args = nil)</code></a></h4>
 <p>前処理パイプラインに文字フィルターを追加します。フィルターの名前と引数か、<a href="#characterfilter"><code>Lindera::CharacterFilter</code></a> を渡します。<code>args</code> は文字列をキーとする hash です。</p>
@@ -485,7 +485,7 @@ p tokenizer.tokenize(text).map(&amp;:surface)
 <tr><td><code>byte_start</code></td><td><code>Integer</code></td><td>元テキストでの開始バイト位置</td></tr>
 <tr><td><code>byte_end</code></td><td><code>Integer</code></td><td>元テキストでの終了バイト位置</td></tr>
 <tr><td><code>position</code></td><td><code>Integer</code></td><td>トークンの位置インデックス</td></tr>
-<tr><td><code>position_length</code></td><td><code>Integer</code></td><td>トークンが占める位置の数。ふつうは 1 で、トークンフィルターが複数のトークンから作ったトークンでは 2 以上になる</td></tr>
+<tr><td><code>position_length</code></td><td><code>Integer</code></td><td>トークンが占める位置の数。ふつうは 1 で、トークンフィルターが複数のトークンから作ったトークンと、部分と一緒に残したトークンでは 2 以上になる</td></tr>
 <tr><td><code>word_id</code></td><td><code>Integer</code></td><td>辞書の単語 ID</td></tr>
 <tr><td><code>details</code></td><td><code>Array&lt;String&gt;</code></td><td>形態素の詳細情報（品詞、読みなど）</td></tr>
 <tr><td><code>dependency</code></td><td><code>Lindera::TokenDependency</code> または <code>nil</code></td><td>トークンの文節とその係り先。トークンフィルター <code>japanese_dependency</code> を使ったときだけ入り、それ以外は <code>nil</code></td></tr>
@@ -607,7 +607,7 @@ p stop_tags.apply(tokens, dictionary).map(&amp;:surface)
 <p><strong>戻り値:</strong> <code>Array&lt;Lindera::Token&gt;</code></p>
 <p>終了が開始より前のトークンと、<code>position_length</code> が 0 のトークンでは、<code>RuntimeError</code> が発生します。</p>
 <h2 id="schema"><a class="header" href="#schema">Schema</a></h2>
-<p><code>Lindera::Schema</code> はフィールド名の順序付きリストを保持し、フィールド名とインデックスの間の相互変換を提供します。<code>Metadata#dictionary_schema</code> と <code>Metadata#user_dictionary_schema</code> で使用されます（<a href="./dictionary_management.html">辞書管理</a> を参照）。</p>
+<p><code>Lindera::Schema</code> はフィールド名の順序付きリストを保持し、フィールド名とインデックスの間の相互変換を提供します。辞書のスキーマのフィールド名は、<code>Metadata#to_h</code> が返す Hash の <code>dictionary_schema_fields</code> と <code>user_dictionary_schema_fields</code> に入っています（<a href="./dictionary_management.html">辞書管理</a> を参照）。</p>
 <h3 id="schema-の作成"><a class="header" href="#schema-の作成">Schema の作成</a></h3>
 <h4 id="linderaschemanewfields"><a class="header" href="#linderaschemanewfields"><code>Lindera::Schema.new(fields)</code></a></h4>
 <p>フィールド名の配列からスキーマを作成します。</p>
@@ -676,7 +676,7 @@ field.description    # nil（デフォルトスキーマでは説明は設定さ
 </code></pre>
 <h2 id="fieldtype"><a class="header" href="#fieldtype">FieldType</a></h2>
 <p><code>Lindera::FieldType</code> はフィールドの種別を列挙します。<code>FieldDefinition</code> と同様、インスタンスは <code>Schema</code>（<code>FieldDefinition#field_type</code> 経由）からのみ取得でき、公開コンストラクタはありません。</p>
-<p><code>to_s</code>（および <code>inspect</code>）は次のいずれかを返します：</p>
+<p><code>to_s</code> は次のいずれかを返します。<code>inspect</code> は <code>#&lt;Lindera::FieldType: surface&gt;</code> の形で返します：</p>
 <ul>
 <li><code>"surface"</code> -- 表層形（単語のテキスト）</li>
 <li><code>"left_context_id"</code> -- 左文脈 ID</li>

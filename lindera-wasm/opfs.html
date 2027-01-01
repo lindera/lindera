@@ -192,7 +192,7 @@
 <ul>
 <li><strong>Parameters</strong>:
 <ul>
-<li><code>url</code> (string) -- URL of the dictionary zip archive</li>
+<li><code>url</code> (string) -- URL of the dictionary zip archive: on the site of the page, or on one that lets the page read it. GitHub Releases does not (see <a href="./installation.html#putting-a-dictionary-on-the-site">Putting a Dictionary on the Site</a>)</li>
 <li><code>name</code> (string) -- Name to store the dictionary under (e.g., <code>"ipadic"</code>)</li>
 <li><code>options</code> (object, optional):
 <ul>
@@ -289,6 +289,7 @@ console.log(names); // e.g., ["ipadic", "unidic"]
     console.log("Dictionary is cached");
 }
 </code></pre>
+<p>It looks for the directory of the dictionary, not for its files. When <code>downloadDictionary()</code> was cut off while it stored the files, because the tab was closed or the storage was full, the directory is there without all of them: <code>hasDictionary()</code> is true, and loading the dictionary fails. Call <code>removeDictionary(name)</code> then, and download it again.</p>
 <h2 id="complete-workflow"><a class="header" href="#complete-workflow">Complete Workflow</a></h2>
 <p>A typical workflow for using OPFS-based dictionaries:</p>
 <pre><code class="language-javascript">import __wbg_init, { Mode, TokenizerBuilder, loadDictionaryFromBytes } from 'lindera-wasm';
@@ -298,7 +299,7 @@ async function main() {
     await __wbg_init();
 
     const DICT_NAME = "ipadic";
-    const DICT_URL = "https://github.com/lindera/lindera/releases/download/v&lt;version&gt;/lindera-ipadic-&lt;version&gt;.zip";
+    const DICT_URL = "/dictionaries/lindera-ipadic-&lt;version&gt;.zip";
 
     // Download dictionary if not already cached
     if (!await hasDictionary(DICT_NAME)) {
@@ -345,21 +346,13 @@ main();
 </tbody></table>
 </div>
 <h2 id="browser-compatibility"><a class="header" href="#browser-compatibility">Browser Compatibility</a></h2>
-<p>OPFS requires a <a href="https://developer.mozilla.org/en-US/docs/Web/Security/Secure_Contexts">secure context</a> (HTTPS or localhost) and is supported in:</p>
-<ul>
-<li>Chrome 86+</li>
-<li>Edge 86+</li>
-<li>Firefox 111+</li>
-<li>Safari 15.2+</li>
-</ul>
-<p>The zip extraction uses the <code>DecompressionStream</code> API, which requires:</p>
-<ul>
-<li>Chrome 80+</li>
-<li>Edge 80+</li>
-<li>Firefox 113+</li>
-<li>Safari 16.4+</li>
-</ul>
-
+<p>OPFS requires a <a href="https://developer.mozilla.org/en-US/docs/Web/Security/Secure_Contexts">secure context</a> (HTTPS or localhost). <code>downloadDictionary()</code> needs more than the other functions: it writes the files with <a href="https://developer.mozilla.org/en-US/docs/Web/API/FileSystemFileHandle/createWritable"><code>createWritable()</code></a>, and extracts the archive with the <code>"deflate-raw"</code> format of <a href="https://developer.mozilla.org/en-US/docs/Web/API/DecompressionStream"><code>DecompressionStream</code></a>. The first versions with each, from the compatibility data of MDN:</p>
+<div class="table-wrapper"><table><thead><tr><th>Browser</th><th>OPFS</th><th><code>createWritable()</code></th><th><code>"deflate-raw"</code></th><th>So <code>downloadDictionary()</code></th></tr></thead><tbody>
+<tr><td>Chrome, Edge</td><td>86</td><td>86</td><td>103</td><td>103</td></tr>
+<tr><td>Firefox</td><td>111</td><td>111</td><td>113</td><td>113</td></tr>
+<tr><td>Safari</td><td>15.2</td><td>26</td><td>16.4</td><td>26</td></tr>
+</tbody></table>
+</div>
                     </main>
 
                     <nav class="nav-wrapper" aria-label="Page navigation">

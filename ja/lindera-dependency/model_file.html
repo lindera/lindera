@@ -288,8 +288,8 @@ assert_eq!(model.dictionary(), "ipadic");
 <p><a href="./command_line.html">コマンド</a>には <code>--model embedded://ipadic</code> を、<a href="./token_filter.html">トークンフィルター</a>には <code>model: "embedded://ipadic"</code> を渡します。feature の無いビルドは、その feature の名前を挙げたエラーを返します。</p>
 <p>ビルドは、モデルを学習しません。学習にはコーパスが要るためです。ビルドがモデルをどこから取るかは、クレートをどこから取ったかで決まります。</p>
 <div class="table-wrapper"><table><thead><tr><th>ビルド</th><th>埋め込むモデル</th></tr></thead><tbody>
-<tr><td>crates.io のクレート</td><td>そのリリースのアーカイブ。クレートが <code>prebuilt.json</code> に SHA-256 で固定している。ビルドは、ダウンロードして照合する。辞書のクレートが<a href="../development/dictionary_release.html">辞書</a>にするのと同じ</td></tr>
-<tr><td>リポジトリ（<code>main</code>、pull request、git の依存）</td><td><a href="../getting_started/environment_variables.html#lindera_build_dependency_model_ipadic_file"><code>LINDERA_BUILD_DEPENDENCY_MODEL_IPADIC_FILE</code></a> が指すファイル。リポジトリには <code>prebuilt.json</code> が無く、この変数の無いビルドは、その旨のエラーで止まる</td></tr>
+<tr><td>crates.io のクレート</td><td>そのリリースのアーカイブ。クレートが <code>prebuilt-ipadic.json</code> に SHA-256 で固定している。ビルドは、ダウンロードして照合する。辞書のクレートが<a href="../development/dictionary_release.html">辞書</a>にするのと同じ</td></tr>
+<tr><td>リポジトリ（<code>main</code>、pull request、git の依存）</td><td><a href="../getting_started/environment_variables.html#lindera_build_dependency_model_ipadic_file"><code>LINDERA_BUILD_DEPENDENCY_MODEL_IPADIC_FILE</code></a> が指すファイル。リポジトリには <code>prebuilt-ipadic.json</code> が無く、この変数の無いビルドは、その旨のエラーで止まる</td></tr>
 <tr><td>docs.rs</td><td>空のファイル。<code>embedded::model</code> はエラーを返す</td></tr>
 </tbody></table>
 </div>
@@ -302,7 +302,7 @@ cargo build --release -p lindera-cli --features embed-ipadic,embed-dependency-ip
 <p>1 つのスクリプトが、コーパスとリポジトリのソースからファイルを作ります。</p>
 <pre><code class="language-shell">scripts/dependency/build_model.sh
 </code></pre>
-<p>スクリプトは、UD Japanese-GSD を固定の commit で取り、<code>lindera</code> コマンドを、名指しした toolchain と <code>Cargo.lock</code> の依存でビルドします。続けて、train のファイルを変換し、区切りと解析器を学習して、<code>scripts/dependency/data/model</code> に、アーカイブのディレクトリとアーカイブを書きます。ビルドの後は 15 秒ほどで終わります。最後に、Lindera の commit を表示し、続けて、ほかに使ったものと作ったものを表示します。v7.5.0 のリリースでは、次のとおりでした。</p>
+<p>スクリプトは、UD Japanese-GSD を固定の commit で取り、<code>lindera</code> コマンドを、有効な toolchain（<code>--toolchain</code> で指定もできます）と <code>Cargo.lock</code> の依存でビルドします。続けて、train のファイルを変換し、区切りと解析器を学習して、<code>scripts/dependency/data/model</code> に、アーカイブのディレクトリとアーカイブを書きます。ビルドの後は 15 秒ほどで終わります。最後に、Lindera の commit を表示し、続けて、ほかに使ったものと作ったものを表示します。v7.5.0 のリリースでは、次のとおりでした。</p>
 <pre><code class="language-text">corpus: UD Japanese-GSD c662dc96ed5ee5ac0fc8b5e44261557e431f50e6
 toolchain: rustc 1.101.0 (4fe83d837 2026-12-22)
 platform: x86_64-unknown-linux-gnu, glibc 2.43
@@ -312,7 +312,7 @@ model: 53ff5be09de7bd3051751fbaaebd4cc9334936ed9ac053979b8f175263019e55  lindera
 archive: 1ba66e7246797b597e6c44863058395d5033e1a18889cc52c847c998919af415  lindera-dependency-ipadic-7.5.0.zip
 </code></pre>
 <p><code>--check &lt;sha256&gt;</code> を付けると、作ったファイルの SHA-256 が違うときに、スクリプトが失敗します。未コミットの変更がある作業ツリーでは、スクリプトは動きません。表示する commit が、ファイルの元になったソースと一致するようにするためです。</p>
-<p>ソース、コーパス、toolchain、プラットフォームが同じなら、同じバイト列になります。学習は、時刻にも、スレッドの数にも、ハッシュ表の順序にも依存しません。別のプラットフォームで同じバイト列になるかは、分かっていません。区切りの学習は、プラットフォームの数学ライブラリの <code>exp</code> と <code>ln_1p</code> を呼び、その最後の 1 ビットはライブラリによって違うことがあります。ファイルの表示（<code>NOTICE.txt</code>）に、作ったプラットフォームを書いてあります。リリースのモデルは、リリースのランナーが作るので、ほかの端末で作ったものとバイト列が違うことがあります。そのアーカイブの SHA-256 は、公開したクレートの <code>prebuilt.json</code> にあります。リリースは、作ったモデルを dev・test・PUD で測り、数がこのドキュメントの値と違えば止まります（<a href="../development/dictionary_release.html#lindera-dependency-%E3%81%AE%E3%83%A2%E3%83%87%E3%83%AB">辞書のリリース</a>）。</p>
+<p>ソース、コーパス、toolchain、プラットフォームが同じなら、同じバイト列になります。学習は、時刻にも、スレッドの数にも、ハッシュ表の順序にも依存しません。別のプラットフォームで同じバイト列になるかは、分かっていません。区切りの学習は、プラットフォームの数学ライブラリの <code>exp</code> と <code>ln_1p</code> を呼び、その最後の 1 ビットはライブラリによって違うことがあります。ファイルの表示（<code>NOTICE.txt</code>）に、作ったプラットフォームを書いてあります。リリースのモデルは、リリースのランナーが作るので、ほかの端末で作ったものとバイト列が違うことがあります。そのアーカイブの SHA-256 は、公開したクレートの <code>prebuilt-ipadic.json</code> にあります。リリースは、作ったモデルを dev・test・PUD で測り、数がこのドキュメントの値と違えば止まります（<a href="../development/dictionary_release.html#lindera-dependency-%E3%81%AE%E3%83%A2%E3%83%87%E3%83%AB">辞書のリリース</a>）。</p>
 <h3 id="モデルのライセンス"><a class="header" href="#モデルのライセンス">モデルのライセンス</a></h3>
 <p>モデルファイルは、Lindera のコードと同じ MIT ライセンスで配布します。ファイルに添える <code>NOTICE.txt</code> に、ライセンスの本文、UD Japanese-GSD への謝辞、IPADIC の表示が入っています。以下は、このプロジェクトでの扱い方であり、法的な助言ではありません。</p>
 <p><strong>問い。</strong> UD Japanese-GSD のライセンスは CC BY-SA 4.0 です。このライセンスは、元の素材に「由来する、または基づく」素材（Adapted Material）を、同じライセンスで共有することを求めます。ある著作物で学習したモデルがそれに当たるかは、ライセンスにも、Creative Commons の FAQ にも書かれていません。</p>
@@ -387,7 +387,7 @@ archive: 1ba66e7246797b597e6c44863058395d5033e1a18889cc52c847c998919af415  linde
 <tr><td>量子化</td><td>1 バイト</td><td>重みの書き方。0 は <code>f32</code>、1 は <code>i16</code>、2 は <code>i8</code></td></tr>
 <tr><td>対</td><td>1 バイト</td><td>0 は対ごとの重み、1 は対をハッシュで割り当てる表</td></tr>
 <tr><td>バイアス</td><td><code>f64</code></td><td></td></tr>
-<tr><td>尺度</td><td><code>f64</code></td><td>書いてある重みに掛ける数。0 より大きく、<code>f32</code> では 1</td></tr>
+<tr><td>尺度</td><td><code>f64</code></td><td>書いてある重みに掛ける数。0 より大きい。<code>f32</code> では 1 で、<a href="./cabocha_models.html">CaboCha のモデル</a>を変換したモデルでは重みの単位</td></tr>
 <tr><td>素性の文字列</td><td>表</td><td>それぞれに重み。対をハッシュで割り当てる場合は、その後に <code>u32</code> のキー</td></tr>
 <tr><td>対の重み</td><td></td><td>下を参照</td></tr>
 </tbody></table>

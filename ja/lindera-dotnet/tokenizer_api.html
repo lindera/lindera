@@ -322,7 +322,7 @@ for (int i = 0; i &lt; texts.Length; i++)
 <tr><td><code>Start</code>、<code>End</code></td><td>テキストの中でのトークンの範囲。.NET の文字列の添字（<a href="../lindera-dotnet.html#%E4%BD%8D%E7%BD%AE">位置</a>）</td></tr>
 <tr><td><code>ByteStart</code>、<code>ByteEnd</code></td><td>テキストの UTF-8 の中でのトークンの範囲。ライブラリが返すもの</td></tr>
 <tr><td><code>Position</code></td><td>トークンの中での位置（0 から）</td></tr>
-<tr><td><code>PositionLength</code></td><td>トークンが占める位置の数。1 か、トークンフィルタが複数のトークンから作ったトークンでは 2 以上</td></tr>
+<tr><td><code>PositionLength</code></td><td>トークンが占める位置の数。ふつうは 1 で、トークンフィルタが複数のトークンから作ったトークンと、部分と一緒に残したトークンでは 2 以上になる</td></tr>
 <tr><td><code>Details</code></td><td>辞書での語の項目（品詞、読みなど）。最初に読んだときに文字列になる</td></tr>
 <tr><td><code>WordId</code></td><td>辞書での語の ID</td></tr>
 <tr><td><code>IsUnknown</code></td><td>語が辞書に無いか</td></tr>

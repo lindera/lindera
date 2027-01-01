@@ -192,7 +192,7 @@
 <ul>
 <li><strong>引数</strong>:
 <ul>
-<li><code>url</code> (string) -- 辞書 zip アーカイブの URL</li>
+<li><code>url</code> (string) -- 辞書 zip アーカイブの URL。ページと同じサイトか、ページに読み取りを許可するサイトの URL。GitHub Releases は許可していない（<a href="./installation.html#%E8%BE%9E%E6%9B%B8%E3%82%92%E8%87%AA%E5%88%86%E3%81%AE%E3%82%B5%E3%82%A4%E3%83%88%E3%81%AB%E7%BD%AE%E3%81%8F">辞書を自分のサイトに置く</a>を参照）</li>
 <li><code>name</code> (string) -- 辞書の保存名（例: <code>"ipadic"</code>）</li>
 <li><code>options</code> (object, 省略可):
 <ul>
@@ -289,6 +289,7 @@ console.log(names); // 例: ["ipadic", "unidic"]
     console.log("Dictionary is cached");
 }
 </code></pre>
+<p>確認するのは、辞書のディレクトリがあるかどうかだけで、中のファイルは見ません。タブを閉じた、保存領域が足りなかったなどの理由で、<code>downloadDictionary()</code> がファイルの保存の途中で終わると、ファイルがそろわないままディレクトリが残ります。このとき <code>hasDictionary()</code> は <code>true</code> を返しますが、辞書の読み込みは失敗します。<code>removeDictionary(name)</code> を呼んでから、もう一度ダウンロードしてください。</p>
 <h2 id="完全なワークフロー"><a class="header" href="#完全なワークフロー">完全なワークフロー</a></h2>
 <p>OPFS ベースの辞書を使用する一般的なワークフロー:</p>
 <pre><code class="language-javascript">import __wbg_init, { Mode, TokenizerBuilder, loadDictionaryFromBytes } from 'lindera-wasm';
@@ -298,7 +299,7 @@ async function main() {
     await __wbg_init();
 
     const DICT_NAME = "ipadic";
-    const DICT_URL = "https://github.com/lindera/lindera/releases/download/v&lt;version&gt;/lindera-ipadic-&lt;version&gt;.zip";
+    const DICT_URL = "/dictionaries/lindera-ipadic-&lt;version&gt;.zip";
 
     // キャッシュされていない場合は辞書をダウンロード
     if (!await hasDictionary(DICT_NAME)) {
@@ -345,21 +346,13 @@ main();
 </tbody></table>
 </div>
 <h2 id="ブラウザ互換性"><a class="header" href="#ブラウザ互換性">ブラウザ互換性</a></h2>
-<p>OPFS は<a href="https://developer.mozilla.org/ja/docs/Web/Security/Secure_Contexts">安全なコンテキスト</a>（HTTPS または localhost）が必要で、以下のブラウザでサポートされています:</p>
-<ul>
-<li>Chrome 86+</li>
-<li>Edge 86+</li>
-<li>Firefox 111+</li>
-<li>Safari 15.2+</li>
-</ul>
-<p>zip の展開には <code>DecompressionStream</code> API を使用しており、以下が必要です:</p>
-<ul>
-<li>Chrome 80+</li>
-<li>Edge 80+</li>
-<li>Firefox 113+</li>
-<li>Safari 16.4+</li>
-</ul>
-
+<p>OPFS は<a href="https://developer.mozilla.org/ja/docs/Web/Security/Secure_Contexts">安全なコンテキスト</a>（HTTPS または localhost）が必要です。<code>downloadDictionary()</code> は、ほかの関数より新しいブラウザが必要です。ファイルを <a href="https://developer.mozilla.org/en-US/docs/Web/API/FileSystemFileHandle/createWritable"><code>createWritable()</code></a> で書き、アーカイブを <a href="https://developer.mozilla.org/ja/docs/Web/API/DecompressionStream"><code>DecompressionStream</code></a> の <code>"deflate-raw"</code> 形式で展開するためです。それぞれに対応した最初のバージョンは、次のとおりです（MDN の互換性データ）:</p>
+<div class="table-wrapper"><table><thead><tr><th>ブラウザ</th><th>OPFS</th><th><code>createWritable()</code></th><th><code>"deflate-raw"</code></th><th><code>downloadDictionary()</code> に必要なバージョン</th></tr></thead><tbody>
+<tr><td>Chrome、Edge</td><td>86</td><td>86</td><td>103</td><td>103</td></tr>
+<tr><td>Firefox</td><td>111</td><td>111</td><td>113</td><td>113</td></tr>
+<tr><td>Safari</td><td>15.2</td><td>26</td><td>16.4</td><td>26</td></tr>
+</tbody></table>
+</div>
                     </main>
 
                     <nav class="nav-wrapper" aria-label="Page navigation">

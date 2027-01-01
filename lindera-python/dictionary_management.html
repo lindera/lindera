@@ -387,6 +387,7 @@ metadata = Metadata(
     default_word_cost=-10000,
 )
 </code></pre>
+<p><code>Metadata.create_default()</code> is the same as <code>Metadata()</code>.</p>
 <h3 id="loading-from-json"><a class="header" href="#loading-from-json">Loading from JSON</a></h3>
 <pre><code class="language-python">metadata = Metadata.from_json_file("metadata.json")
 </code></pre>
@@ -394,13 +395,13 @@ metadata = Metadata(
 <div class="table-wrapper"><table><thead><tr><th>Property</th><th>Type</th><th>Default</th><th>Description</th></tr></thead><tbody>
 <tr><td><code>name</code></td><td><code>str</code></td><td><code>"default"</code></td><td>Dictionary name</td></tr>
 <tr><td><code>encoding</code></td><td><code>str</code></td><td><code>"UTF-8"</code></td><td>Character encoding</td></tr>
-<tr><td><code>default_word_cost</code></td><td><code>int</code></td><td><code>-10000</code></td><td>Default cost for unknown words</td></tr>
+<tr><td><code>default_word_cost</code></td><td><code>int</code></td><td><code>-10000</code></td><td>The cost of a simple entry of a user dictionary, which gives none</td></tr>
 <tr><td><code>default_left_context_id</code></td><td><code>int</code></td><td><code>1288</code></td><td>Default left context ID</td></tr>
 <tr><td><code>default_right_context_id</code></td><td><code>int</code></td><td><code>1288</code></td><td>Default right context ID</td></tr>
 <tr><td><code>default_field_value</code></td><td><code>str</code></td><td><code>"*"</code></td><td>Default value for missing fields</td></tr>
 <tr><td><code>flexible_csv</code></td><td><code>bool</code></td><td><code>False</code></td><td>Allow flexible CSV parsing</td></tr>
 <tr><td><code>skip_invalid_cost_or_id</code></td><td><code>bool</code></td><td><code>False</code></td><td>Skip entries with invalid cost or ID</td></tr>
-<tr><td><code>dictionary_schema</code></td><td><code>Schema</code></td><td>IPADIC schema</td><td>Schema for the main dictionary</td></tr>
+<tr><td><code>dictionary_schema</code></td><td><code>Schema</code></td><td><code>Schema.create_default()</code></td><td>Schema for the main dictionary</td></tr>
 <tr><td><code>user_dictionary_schema</code></td><td><code>Schema</code></td><td>Minimal schema</td><td>Schema for user dictionaries</td></tr>
 </tbody></table>
 </div>
@@ -440,6 +441,7 @@ dictionary entry. A schema is used by <code>Metadata.dictionary_schema</code> an
 
 field = FieldDefinition(0, "surface", FieldType.Surface, "Surface form")
 </code></pre>
+<p>Leaving <code>description</code> out needs a release after 7.5.0. With 7.5.0, pass <code>None</code> for a field without one.</p>
 <p><strong>Properties</strong> (read-only):</p>
 <div class="table-wrapper"><table><thead><tr><th>Property</th><th>Type</th><th>Description</th></tr></thead><tbody>
 <tr><td><code>index</code></td><td><code>int</code></td><td>Zero-based position of the field within the schema</td></tr>
@@ -475,6 +477,7 @@ the IPADIC-style layout (<code>surface</code>, <code>left_context_id</code>, <co
 <h3 id="schema-methods-and-properties"><a class="header" href="#schema-methods-and-properties">Schema Methods and Properties</a></h3>
 <div class="table-wrapper"><table><thead><tr><th>Member</th><th>Returns</th><th>Description</th></tr></thead><tbody>
 <tr><td><code>fields</code> (property)</td><td><code>list[str]</code></td><td>All field names, in order</td></tr>
+<tr><td><code>get_all_fields()</code></td><td><code>list[str]</code></td><td>Same as <code>fields</code></td></tr>
 <tr><td><code>field_count()</code></td><td><code>int</code></td><td>Total number of fields</td></tr>
 <tr><td><code>get_field_index(name)</code></td><td><code>int</code> or <code>None</code></td><td>Index of the field named <code>name</code></td></tr>
 <tr><td><code>get_field_name(index)</code></td><td><code>str</code> or <code>None</code></td><td>Field name at <code>index</code></td></tr>

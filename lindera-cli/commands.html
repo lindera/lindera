@@ -204,6 +204,7 @@
 Error: LinderaError { kind: Parse, source: failed to build tokenizer: LinderaError(kind=Io, source=Dictionary path does not exist: /no/such/dictionary) }
 </code></pre>
 <p>Under <code>Caused by:</code> come the causes that the message does not hold, such as an error of the system under a message of Lindera, numbered when there are several. A cause that the message holds already is not written again.</p>
+<p>An error in the arguments, such as an unknown option, a missing <code>--dict</code> or a value out of its range, is found before the command runs: the message starts with <code>error:</code>, and the exit code is 2.</p>
 <h2 id="when-standard-output-has-no-reader"><a class="header" href="#when-standard-output-has-no-reader">When standard output has no reader</a></h2>
 <p>When the program that reads the standard output of a command exits first, as <code>head</code> does once it has the lines it wants, the command ends quietly, with exit code 0 and no message:</p>
 <ul>
@@ -462,7 +463,7 @@ EOS
 。	記号,句点,*,*,*,*,。,。,。
 EOS
 </code></pre>
-<p>NOTE: To include UniDic dictionary in the binary, you must build with the <code>--features=embed-ipadic-neologd</code> option.</p>
+<p>NOTE: To include IPADIC NEologd dictionary in the binary, you must build with the <code>--features=embed-ipadic-neologd</code> option.</p>
 <h4 id="tokenize-with-embedded-ko-dic-korean-dictionary"><a class="header" href="#tokenize-with-embedded-ko-dic-korean-dictionary">Tokenize with embedded ko-dic (Korean dictionary)</a></h4>
 <pre><code class="language-shell">% echo "한국어의형태해석을실시할수있습니다." | lindera tokenize \
   --dict embedded://ko-dic
@@ -506,11 +507,11 @@ EOS
   --dict embedded://ipadic \
   --user-dict ./resources/user_dict/ipadic_simple_userdic.csv
 </code></pre>
-<pre><code class="language-text">東京スカイツリー	カスタム名詞,*,*,*,*,*,東京スカイツリー,トウキョウスカイツリー,*
+<pre><code class="language-text">東京スカイツリー	カスタム名詞,*,*,*,*,*,*,トウキョウスカイツリー,*
 の	助詞,連体化,*,*,*,*,の,ノ,ノ
 最寄り駅	名詞,一般,*,*,*,*,最寄り駅,モヨリエキ,モヨリエキ
 は	助詞,係助詞,*,*,*,*,は,ハ,ワ
-とうきょうスカイツリー駅	カスタム名詞,*,*,*,*,*,とうきょうスカイツリー駅,トウキョウスカイツリーエキ,*
+とうきょうスカイツリー駅	カスタム名詞,*,*,*,*,*,*,トウキョウスカイツリーエキ,*
 です	助動詞,*,*,*,特殊・デス,基本形,です,デス,デス
 EOS
 </code></pre>
@@ -519,11 +520,11 @@ EOS
   --dict /tmp/lindera-ipadic-2.7.0-20250920 \
   --user-dict ./resources/user_dict/ipadic_simple_userdic.bin
 </code></pre>
-<pre><code class="language-text">東京スカイツリー	カスタム名詞,*,*,*,*,*,東京スカイツリー,トウキョウスカイツリー,*
+<pre><code class="language-text">東京スカイツリー	カスタム名詞,*,*,*,*,*,*,トウキョウスカイツリー,*
 の	助詞,連体化,*,*,*,*,の,ノ,ノ
 最寄り駅	名詞,一般,*,*,*,*,最寄り駅,モヨリエキ,モヨリエキ
 は	助詞,係助詞,*,*,*,*,は,ハ,ワ
-とうきょうスカイツリー駅	カスタム名詞,*,*,*,*,*,とうきょうスカイツリー駅,トウキョウスカイツリーエキ,*
+とうきょうスカイツリー駅	カスタム名詞,*,*,*,*,*,*,トウキョウスカイツリーエキ,*
 です	助動詞,*,*,*,特殊・デス,基本形,です,デス,デス
 EOS
 </code></pre>

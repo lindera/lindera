@@ -422,7 +422,7 @@ if (lindera_tokenizer_tokenize_batch(tokenizer, texts, 2, 0, &amp;result, &amp;b
 <tr><td><code>byte_start</code></td><td><code>size_t</code></td><td>Where the token starts in the text, in bytes</td></tr>
 <tr><td><code>byte_end</code></td><td><code>size_t</code></td><td>Where the token ends in the text (exclusive), in bytes</td></tr>
 <tr><td><code>position</code></td><td><code>size_t</code></td><td>The position of the token among the tokens, from 0</td></tr>
-<tr><td><code>position_length</code></td><td><code>size_t</code></td><td>The number of positions the token spans: 1, or more for a token that a token filter made of several</td></tr>
+<tr><td><code>position_length</code></td><td><code>size_t</code></td><td>The number of positions the token spans: 1, or more for a token that a token filter made of several or kept beside its parts</td></tr>
 <tr><td><code>details</code></td><td><code>const LinderaStr *</code></td><td>The details: the fields of the word in the dictionary (the part of speech, the reading and so on)</td></tr>
 <tr><td><code>details_len</code></td><td><code>size_t</code></td><td>The number of details</td></tr>
 <tr><td><code>dependency</code></td><td><code>const LinderaTokenDependency *</code></td><td>The dependency of the token, or <code>NULL</code> unless the token filter <code>japanese_dependency</code> wrote one</td></tr>
@@ -585,7 +585,8 @@ LinderaStatus lindera_token_filter_apply_utf16(const LinderaTokenFilter *filter,
 <h2 id="the-layout-of-the-structs"><a class="header" href="#the-layout-of-the-structs">The layout of the structs</a></h2>
 <p>The structs of the header have a fixed layout, which is part of the binary interface: a program in another language reads them by their offsets. A change of a layout changes <code>LINDERA_ABI_VERSION</code>. On a 64-bit system their sizes are:</p>
 <div class="table-wrapper"><table><thead><tr><th>Struct</th><th>Bytes</th></tr></thead><tbody>
-<tr><td><code>LinderaStr</code></td><td>16</td></tr>
+<tr><td><code>LinderaStr</code>, <code>LinderaStrs</code></td><td>16</td></tr>
+<tr><td><code>LinderaFile</code></td><td>32</td></tr>
 <tr><td><code>LinderaToken</code></td><td>80</td></tr>
 <tr><td><code>LinderaTokenDependency</code></td><td>24</td></tr>
 <tr><td><code>LinderaOffsetCorrection</code></td><td>24</td></tr>

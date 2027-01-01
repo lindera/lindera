@@ -453,7 +453,7 @@ my-dictionary -5000
 </div>
 <p>The two methods that set a schema fail with an error of the kind <code>KindInvalidArgument</code> for no schema (<code>nil</code>).</p>
 <p><code>SpacePenaltyJSON</code> returns the rules as JSON text (<code>{"rules":[{"pos":["JKS"],"cost":6000}]}</code>): what <a href="./tokenizer_api.html#settings"><code>SetSpacePenaltyJSON</code></a> and <code>WithSpacePenaltyJSON</code> take. A metadata without rules, as all but that of ko-dic are, gives an empty string.</p>
-<p>A metadata that is read from a file keeps the settings of the file that have no method here: the left-space penalty rules, <code>connection_id_mapping</code>, and the formats of the source files. A dictionary built with it is built as <code>lindera dictionary build</code> builds it.</p>
+<p>A metadata that is read from a file also keeps the settings of the file that cannot be set here: the left-space penalty rules, <code>skip_whitespace</code>, <code>connection_id_mapping</code>, <code>skip_invalid_encoding</code>, and the formats of the source files. A dictionary built with it is built as <code>lindera dictionary build</code> builds it.</p>
 <h2 id="schema"><a class="header" href="#schema">Schema</a></h2>
 <p>The schema of a dictionary: the names of the fields of its entries, in the order of the columns of its CSV. A schema does not change once it is made, and goroutines may use one at the same time. As a <code>Metadata</code>, it has no <code>Close</code>.</p>
 <div class="table-wrapper"><table><thead><tr><th>Function</th><th>What it does</th></tr></thead><tbody>

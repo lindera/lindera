@@ -183,7 +183,7 @@
 <pre><code class="language-bash">maturin develop --features train
 </code></pre>
 <h2 id="training-a-model"><a class="header" href="#training-a-model">Training a Model</a></h2>
-<p>Use <code>lindera.train()</code> to train a CRF model from a seed lexicon and annotated corpus:</p>
+<p>Use <code>lindera.train()</code> to train a CRF model from a seed lexicon and annotated corpus. The functions of this page are in the submodule <code>lindera.trainer</code> too; <code>import lindera.trainer</code> and <code>from lindera.trainer import train</code> need a release after 7.5.0.</p>
 <pre><code class="language-python">import lindera
 
 lindera.train(
@@ -349,7 +349,7 @@ tokenizer = (
 </div>
 <p>Each setting means what the option of the same name of the command means: see <a href="../lindera-dependency/chunking.html#training-a-model">Chunking</a> and <a href="../lindera-dependency/parsing.html#training-a-model">Parsing</a>.</p>
 <h3 id="errors"><a class="header" href="#errors">Errors</a></h3>
-<p>Every error is a <code>ValueError</code>: a setting that is not accepted, raised before any file is read, a file that cannot be read or written, the model file of a chunker for another dictionary or without a chunker, or training data that cannot be trained on.</p>
+<p>These errors are a <code>ValueError</code>: a setting that is not accepted, raised before any file is read, a file that cannot be read or written, the model file of a chunker for another dictionary or without a chunker, or training data that cannot be trained on. An argument of a wrong type raises <code>TypeError</code>, and an integer that is negative or too large <code>OverflowError</code>. See <a href="./tokenizer_api.html#error-handling">Error Handling</a>.</p>
 <h3 id="output"><a class="header" href="#output">Output</a></h3>
 <p>The summary the command prints goes to the standard error, and so does a line an iteration of the optimizer of the chunker.</p>
 <h3 id="what-stays-with-the-command-line-tool"><a class="header" href="#what-stays-with-the-command-line-tool">What Stays with the Command Line Tool</a></h3>

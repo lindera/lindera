@@ -201,14 +201,14 @@
 <h2 id="linderaerrorkind"><a class="header" href="#linderaerrorkind">LinderaErrorKind</a></h2>
 <p><code>LinderaErrorKind</code> はエラーを分類する列挙型です：</p>
 <div class="table-wrapper"><table><thead><tr><th>Kind</th><th>説明</th></tr></thead><tbody>
-<tr><td><code>Io</code></td><td>I/Oエラー（ファイルの読み書き、ネットワーク）</td></tr>
+<tr><td><code>Io</code></td><td>I/Oエラー（ファイルの読み書き、ネットワーク）。辞書のディレクトリやファイルが存在しない場合も含む</td></tr>
 <tr><td><code>Parse</code></td><td>パースエラー（無効な入力形式）</td></tr>
 <tr><td><code>Serialize</code></td><td>シリアライズエラー</td></tr>
 <tr><td><code>Deserialize</code></td><td>デシリアライズエラー</td></tr>
 <tr><td><code>Content</code></td><td>無効なコンテンツまたはデータのエラー</td></tr>
 <tr><td><code>Args</code></td><td>無効な引数のエラー</td></tr>
 <tr><td><code>Decode</code></td><td>デコードエラー</td></tr>
-<tr><td><code>NotFound</code></td><td>リソースが見つからない（例: 辞書ファイルの欠落）</td></tr>
+<tr><td><code>NotFound</code></td><td>リソースが見つからない（例: <code>load_dictionary_from_bytes</code>に渡した中身に、必要なファイルがない）</td></tr>
 <tr><td><code>Build</code></td><td>辞書ビルドエラー</td></tr>
 <tr><td><code>Dictionary</code></td><td>辞書関連のエラー</td></tr>
 <tr><td><code>Mode</code></td><td>無効なトークナイズモードのエラー</td></tr>
@@ -251,9 +251,7 @@ use lindera::error::LinderaErrorKind;
 
 match load_dictionary("/path/to/dictionary") {
     Ok(dict) =&gt; { /* 辞書を使用 */ }
-    Err(e) if e.kind() == LinderaErrorKind::NotFound =&gt; {
-        eprintln!("Dictionary not found: {}", e);
-    }
+    // ディレクトリや、その中のファイルが存在しない場合も含む
     Err(e) if e.kind() == LinderaErrorKind::Io =&gt; {
         eprintln!("I/O error loading dictionary: {}", e);
     }

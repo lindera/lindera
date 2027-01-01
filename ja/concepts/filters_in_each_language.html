@@ -226,7 +226,7 @@ print([(token.surface, token.byte_start) for token in tokenizer.tokenize(text)])
 <tr><td>Rust</td><td><code>CharacterFilterLoader::load_from_value(kind, &amp;args)</code>、<code>TokenFilterLoader::load_from_value(kind, &amp;args)</code>、または各フィルタの <code>new</code></td><td><code>filter.apply(&amp;mut text)</code></td><td>渡した <code>text</code> と、戻り値の <code>OffsetMapping</code> の <code>correct_start_offset(offset, text.len())</code> と <code>correct_end_offset(offset, text.len())</code></td><td><code>filter.apply(&amp;mut tokens)</code></td></tr>
 </tbody></table>
 </div>
-<p>引数の要らないフィルタでは、引数を省けます。省けない Go では <code>nil</code>、C では <code>NULL</code> を渡します。引数は、その言語の値（dict、オブジェクト、マップ）です。Go、.NET、Java では JSON のテキストでも渡せ、C ではいつも JSON のテキストです。</p>
+<p>引数の要らないフィルタでは、引数を省けます。省けない Go では <code>nil</code>、C では <code>NULL</code> を渡します。引数は、その言語の値（dict、オブジェクト、マップ）です。.NET と Java では JSON のテキストでも、Go では JSON のテキストを入れた <code>json.RawMessage</code> でも渡せます。C ではいつも JSON のテキストです。</p>
 <p>Rust のフィルタは、渡したテキストとトークンをその場で書き換えます。<code>apply</code> に辞書を渡さないのは、Rust のトークンが辞書を持っているためです。</p>
 <h3 id="トークンの始まりと終わり"><a class="header" href="#トークンの始まりと終わり">トークンの始まりと終わり</a></h3>
 <p>トークンの始まりと終わりは、別のメソッドで直します。2 つの結果が違うのは、フィルタが文字を消したところです。そこでは、適用した後のテキストの 1 つの位置が、適用する前のテキストの 2 つの位置に当たります。<code>&lt;b&gt;東京&lt;/b&gt;都</code> からタグを消した <code>東京都</code> では、位置 6 は、<code>東京</code> の終わりとしては <code>&lt;/b&gt;</code> の前、<code>都</code> の始まりとしては <code>&lt;/b&gt;</code> の後ろです。Python では次のようになります。</p>

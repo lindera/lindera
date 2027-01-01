@@ -183,7 +183,7 @@
 <pre><code class="language-bash">maturin develop --features train
 </code></pre>
 <h2 id="モデルの学習"><a class="header" href="#モデルの学習">モデルの学習</a></h2>
-<p><code>lindera.train()</code> を使用して、種辞書とアノテーション付きコーパスから CRF モデルを学習します：</p>
+<p><code>lindera.train()</code> を使用して、種辞書とアノテーション付きコーパスから CRF モデルを学習します。このページの関数は、サブモジュールの <code>lindera.trainer</code> にもあります。<code>import lindera.trainer</code> や <code>from lindera.trainer import train</code> と書くには、7.5.0 より後のリリースが必要です。</p>
 <pre><code class="language-python">import lindera
 
 lindera.train(
@@ -349,7 +349,7 @@ tokenizer = (
 </div>
 <p>各設定の意味は、コマンドの同じ名前のオプションと同じです。<a href="../lindera-dependency/chunking.html#%E3%83%A2%E3%83%87%E3%83%AB%E3%82%92%E5%AD%A6%E7%BF%92%E3%81%99%E3%82%8B">区切り</a>と<a href="../lindera-dependency/parsing.html#%E3%83%A2%E3%83%87%E3%83%AB%E3%82%92%E5%AD%A6%E7%BF%92%E3%81%99%E3%82%8B">係り受けの解析</a>を見てください。</p>
 <h3 id="エラー"><a class="header" href="#エラー">エラー</a></h3>
-<p>エラーはすべて <code>ValueError</code> です。受け付けない設定（ファイルを読む前に出す）、読めない・書けないファイル、別の辞書の・区切りの無い区切りのモデルファイル、学習できない学習データのどれでも同じです。</p>
+<p>次のエラーは <code>ValueError</code> です。受け付けない設定（ファイルを読む前に出す）、読めない・書けないファイル、別の辞書の・区切りの無い区切りのモデルファイル、学習できない学習データ。型の違う引数では <code>TypeError</code>、負の整数や大きすぎる整数では <code>OverflowError</code> になります。<a href="./tokenizer_api.html#%E3%82%A8%E3%83%A9%E3%83%BC%E3%83%8F%E3%83%B3%E3%83%89%E3%83%AA%E3%83%B3%E3%82%B0">エラーハンドリング</a>を参照してください。</p>
 <h3 id="出力"><a class="header" href="#出力">出力</a></h3>
 <p>コマンドが表示する要約を、標準エラーに書きます。区切りの学習では、最適化の反復ごとの行も標準エラーに書きます。</p>
 <h3 id="コマンドラインツールに残るもの"><a class="header" href="#コマンドラインツールに残るもの">コマンドラインツールに残るもの</a></h3>

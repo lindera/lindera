@@ -177,20 +177,17 @@
                 <div id="content" class="content">
                     <main>
                         <h1 id="lindera-wasm"><a class="header" href="#lindera-wasm">Lindera WASM</a></h1>
-<p>Lindera WASM provides WebAssembly bindings for Lindera's morphological analysis engine, built with <a href="https://rustwasm.github.io/wasm-bindgen/">wasm-bindgen</a>. It enables Japanese, Korean, and Chinese text tokenization directly in web browsers, Node.js, and bundler environments.</p>
-<h2 id="distribution-formats"><a class="header" href="#distribution-formats">Distribution Formats</a></h2>
-<p>Lindera WASM supports multiple distribution formats via <a href="https://rustwasm.github.io/wasm-pack/">wasm-pack</a>:</p>
-<div class="table-wrapper"><table><thead><tr><th>Target</th><th>Use Case</th><th>Module System</th></tr></thead><tbody>
-<tr><td><code>web</code></td><td>Browser ESM</td><td>ES Modules</td></tr>
-<tr><td><code>bundler</code></td><td>Webpack, Vite, Rollup</td><td>ES Modules (bundler-resolved)</td></tr>
-</tbody></table>
-</div>
-<h2 id="dictionary-packages"><a class="header" href="#dictionary-packages">Dictionary Packages</a></h2>
-<p>Each package embeds a specific dictionary for offline use:</p>
+<p>Lindera WASM provides WebAssembly bindings for Lindera's morphological analysis engine, built with <a href="https://wasm-bindgen.github.io/wasm-bindgen/">wasm-bindgen</a>. It enables Japanese, Korean, and Chinese text tokenization directly in web browsers, Node.js, and bundler environments.</p>
+<h2 id="distribution"><a class="header" href="#distribution">Distribution</a></h2>
+<p>The <code>lindera-wasm</code> package on npm is one build, made with the <code>web</code> target of <a href="https://wasm-bindgen.github.io/wasm-pack/">wasm-pack</a>: ES modules that work in a browser without a build step, and with bundlers such as Webpack, Vite and Rollup. See <a href="./lindera-wasm/installation.html#why-the-web-target-and-not-bundler">Why the web Target</a>.</p>
+<h2 id="dictionaries"><a class="header" href="#dictionaries">Dictionaries</a></h2>
+<p>The package has no dictionary: a program loads one at run time, from the contents of its files. See <a href="./lindera-wasm/installation.html#obtaining-dictionaries">Obtaining Dictionaries</a>. A build of your own can embed dictionaries, with feature flags:</p>
 <div class="table-wrapper"><table><thead><tr><th>Feature Flag</th><th>Dictionary</th><th>Language</th></tr></thead><tbody>
 <tr><td>(none)</td><td>No embedded dictionary</td><td>--</td></tr>
 <tr><td><code>embed-ipadic</code></td><td>IPADIC</td><td>Japanese</td></tr>
 <tr><td><code>embed-unidic</code></td><td>UniDic</td><td>Japanese</td></tr>
+<tr><td><code>embed-sudachidict</code></td><td>SudachiDict</td><td>Japanese</td></tr>
+<tr><td><code>embed-jumandic</code></td><td>JUMAN dictionary</td><td>Japanese</td></tr>
 <tr><td><code>embed-ko-dic</code></td><td>ko-dic</td><td>Korean</td></tr>
 <tr><td><code>embed-cc-cedict</code></td><td>CC-CEDICT</td><td>Chinese</td></tr>
 <tr><td><code>embed-jieba</code></td><td>Jieba</td><td>Chinese</td></tr>

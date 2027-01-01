@@ -178,7 +178,7 @@
                     <main>
                         <h1 id="クイックスタート"><a class="header" href="#クイックスタート">クイックスタート</a></h1>
 <h2 id="webブラウザ----opfs-辞書ロード"><a class="header" href="#webブラウザ----opfs-辞書ロード">Web（ブラウザ） -- OPFS 辞書ロード</a></h2>
-<p>推奨される方法は、OPFS ヘルパーを使用して辞書を実行時にダウンロードすることです：</p>
+<p>推奨される方法は、ページを配信するサイトから、OPFS ヘルパーで辞書を実行時にダウンロードすることです。先に、ビルド済み辞書のアーカイブをサイトに置いてください。<a href="./installation.html#%E8%BE%9E%E6%9B%B8%E3%82%92%E8%87%AA%E5%88%86%E3%81%AE%E3%82%B5%E3%82%A4%E3%83%88%E3%81%AB%E7%BD%AE%E3%81%8F">辞書を自分のサイトに置く</a>を参照してください。</p>
 <blockquote>
 <p>[!NOTE]
 <code>loadDictionaryFromBytes(files)</code> の形を使うには、7.5.0 より後のリリースが必要です。7.5.0 では、<a href="./dictionary_management.html#%E3%83%95%E3%82%A1%E3%82%A4%E3%83%AB%E3%82%92-1-%E3%81%A4%E3%81%9A%E3%81%A4%E5%BC%95%E6%95%B0%E3%81%A7%E6%B8%A1%E3%81%99">ファイルを 1 つずつ引数で渡して</a>ください。</p>
@@ -191,10 +191,7 @@ async function main() {
 
     // キャッシュされていない場合は辞書をダウンロード
     if (!await hasDictionary("ipadic")) {
-        await downloadDictionary(
-            "https://github.com/lindera/lindera/releases/download/v&lt;version&gt;/lindera-ipadic-&lt;version&gt;.zip",
-            "ipadic",
-        );
+        await downloadDictionary("/dictionaries/lindera-ipadic-&lt;version&gt;.zip", "ipadic");
     }
 
     // OPFS から辞書を読み込み
@@ -216,7 +213,7 @@ async function main() {
 main();
 </code></pre>
 <blockquote>
-<p><strong>注意:</strong> ビルド済み辞書を <a href="https://github.com/lindera/lindera/releases">GitHub Releases</a> からダウンロードしてください。完全なワークフローは <a href="./opfs.html">OPFS 辞書ストレージ</a> を参照してください。</p>
+<p><strong>注意:</strong> 完全なワークフローは <a href="./opfs.html">OPFS 辞書ストレージ</a> を参照してください。</p>
 </blockquote>
 <p>期待される出力：</p>
 <pre><code class="language-text">関西国際空港	名詞,固有名詞,組織,*,*,*,関西国際空港,カンサイコクサイクウコウ,カンサイコクサイクーコー

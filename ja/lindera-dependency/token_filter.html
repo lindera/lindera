@@ -180,7 +180,7 @@
 <p>トークンフィルター <code>japanese_dependency</code> は、Lindera のトークナイザーの中で係り受けを解析します。テキストのトークンを文節にまとめ、各文節の係り先の文節を求めて、結果をすべてのトークンに書き込みます。<code>lindera</code> コマンド、設定ファイル、Lindera の <code>Tokenizer</code> を使うプログラムから呼ぶのは、このフィルターです。テキストを CaboCha のラティス形式に解析するには、<a href="./command_line.html">コマンドライン</a>を見てください。</p>
 <p>フィルターは、トークンを足しも消しも書き換えもしません。MeCab 形式と分かち書きの出力はフィルターなしのときと同じで、JSON の出力には、トークンごとにキーが 1 つ増えます。</p>
 <h2 id="フィルターの入ったビルド"><a class="header" href="#フィルターの入ったビルド">フィルターの入ったビルド</a></h2>
-<p>フィルターは <code>lindera-analysis</code> の <code>dependency</code> feature の裏にあり、<code>lindera</code>、<code>lindera-cli</code>、各バインディングがその feature を引き継ぎます。<code>lindera</code> コマンドと 5 つのバインディングは、7.1.0 から、既定のビルドにこの feature を持つので、インストールしたパッケージにフィルターが入っています。ライブラリの <code>lindera</code> と <code>lindera-analysis</code> は、既定では持ちません。</p>
+<p>フィルターは <code>lindera-analysis</code> の <code>dependency</code> feature の裏にあり、<code>lindera</code>、<code>lindera-cli</code>、各バインディングがその feature を引き継ぎます。<code>lindera</code> コマンドと各バインディングは、既定のビルドにこの feature を持つので、インストールしたパッケージにフィルターが入っています（どのリリースから入っているかは、<a href="./installation.html">インストール</a>を見てください）。ライブラリの <code>lindera</code> と <code>lindera-analysis</code> は、既定では持ちません。</p>
 <pre><code class="language-toml">[dependencies]
 lindera = { version = "7.1", features = ["dependency"] }
 </code></pre>
@@ -189,7 +189,7 @@ lindera = { version = "7.1", features = ["dependency"] }
 </code></pre>
 <p>フィルターにはモデルが必要で、モデルはパッケージに入っていません。<a href="#%E3%83%A2%E3%83%87%E3%83%AB">モデル</a>を見てください。</p>
 <h2 id="バインディングから"><a class="header" href="#バインディングから">バインディングから</a></h2>
-<p>Python、Node.js、Ruby、PHP では、ほかのフィルターと同じく、<code>kind</code> とモデルのパスでフィルターを足します。トークンには <code>dependency</code> が入ります。下の 5 つのフィールドを持つオブジェクトで、フィルターを使わなければ何も入りません（<code>None</code>、<code>nil</code>、<code>null</code>、プロパティなし）。WebAssembly ではパスを読めないので、<code>model</code> にモデルのバイト列を渡します。<code>appendDependencyFilter</code> にバイト列を渡しても同じです。7.1.0 から、配布しているパッケージにフィルターが入っています。各バインディングの API のページに例があります: <a href="../lindera-python/tokenizer_api.html#tokendependency">Python</a>、<a href="../lindera-nodejs/tokenizer_api.html#tokendependency">Node.js</a>、<a href="../lindera-ruby/tokenizer_api.html#tokendependency">Ruby</a>、<a href="../lindera-php/tokenizer_api.html#tokendependency">PHP</a>、<a href="../lindera-wasm/tokenizer_api.html#tokendependency">WebAssembly</a>。</p>
+<p>WebAssembly 以外のバインディングでは、ほかのフィルターと同じく、<code>kind</code> とモデルのパスでフィルターを足します。トークンには <code>dependency</code> が入ります。下の 5 つのフィールドを持つオブジェクトで、フィルターを使わなければ何も入りません（<code>None</code>、<code>nil</code>、<code>null</code>、プロパティなし、空の <code>Optional</code>）。WebAssembly ではパスを読めないので、<code>model</code> にモデルのバイト列を渡します。<code>appendDependencyFilter</code> にバイト列を渡しても同じです。各バインディングの API のページに例があります: <a href="../lindera-python/tokenizer_api.html#tokendependency">Python</a>、<a href="../lindera-nodejs/tokenizer_api.html#tokendependency">Node.js</a>、<a href="../lindera-ruby/tokenizer_api.html#tokendependency">Ruby</a>、<a href="../lindera-php/tokenizer_api.html#tokendependency">PHP</a>、<a href="../lindera-wasm/tokenizer_api.html#tokendependency">WebAssembly</a>、<a href="../lindera-c/tokenizer_api.html#linderatokendependency">C</a>、<a href="../lindera-go/tokenizer_api.html#dependency">Go</a>、<a href="../lindera-dotnet/tokenizer_api.html#dependency">.NET</a>、<a href="../lindera-java/tokenizer_api.html#dependency">Java</a>。</p>
 <h2 id="モデル"><a class="header" href="#モデル">モデル</a></h2>
 <p>フィルターの引数は <code>model</code> の 1 つです。文節の区切りと解析器の両方を持ち、トークナイザーの辞書に合ったモデルファイルのパスを渡します。<code>embedded://ipadic</code> を渡すと、feature <code>embed-dependency-ipadic</code> を付けたビルドが持つモデルを使います。<a href="./model_file.html#ipadic-%E3%81%AE%E3%83%A2%E3%83%87%E3%83%AB">IPADIC のモデル</a>は、7.1.0 から、Lindera のリリースが公開します。<a href="../lindera-cli/commands.html#%E4%BF%82%E3%82%8A%E5%8F%97%E3%81%91%E8%A7%A3%E6%9E%90%E3%81%AE%E3%83%A2%E3%83%87%E3%83%AB%E3%81%AE%E3%83%80%E3%82%A6%E3%83%B3%E3%83%AD%E3%83%BC%E3%83%89"><code>lindera dependency download ipadic</code></a> でインストールでき、そのパスが表示されます。3 つの UniDic の辞書でも同じで、<code>ipadic</code> のところが <code>unidic</code>・<code>unidic-cwj</code>・<code>unidic-csj</code> になります（<a href="./model_file.html#unidic-%E3%81%AE%E3%83%A2%E3%83%87%E3%83%AB">UniDic のモデル</a>）。学習の方法は<a href="./parsing.html">係り受けの解析</a>に、ファイルの中身は<a href="./model_file.html">モデルファイル</a>にあります。</p>
 <p>モデルは、フィルターを作るときに 1 回だけ読み、トークナイザーの複製の間で共有します。読めないファイル、モデルファイルでないファイル、区切りか解析器の無いファイルは、テキストを読む前の、この時点でエラーになります。</p>
@@ -244,10 +244,14 @@ token_filters:
   - kind: "japanese_stop_tags"
     args:
       tags:
-        - "助詞"
+        - "助詞,係助詞"
+        - "助詞,格助詞,一般"
+        - "助詞,連体化"
         - "助動詞"
-        - "記号"
+        - "記号,句点"
+        - "記号,読点"
 </code></pre>
+<p>タグは品詞の 4 つの階層のすべてと比べるので、<code>助詞</code> だけでは IPADIC の助詞に一致しません。<a href="../lindera-analysis/filters.html#japanese_keep_tags"><code>japanese_keep_tags</code></a> を見てください。</p>
 <p>絶対パスでないパスは、設定ファイルのあるディレクトリからではなく、プログラムを動かしているディレクトリから読みます。</p>
 <h2 id="rust-から"><a class="header" href="#rust-から">Rust から</a></h2>
 <pre><pre class="playground"><code class="language-rust">use std::path::Path;
@@ -335,7 +339,7 @@ fn main() -&gt; lindera::LinderaResult&lt;()&gt; {
 <p>列は、表層、文、文節、係り先、役割です。括弧の中の句点と <code>！</code> では文が終わりません。2 つ目の文は 本当 から始まり、その文節の番号はまた 0 です。</p>
 <p>テキストの中で閉じられない開き括弧は、括弧として数えません。<code>:(</code> や、<code>）</code> の無い <code>（</code> の後の文も、その前の文と同じように分かれます。Lindera 7.2.0 では、そうした <code>（</code> の後と、<code>(</code> を別の語にする UniDic での <code>:(</code> の後は、テキストの残りが 1 つの文になっていました。IPADIC は <code>:(</code> を 1 語にし、7.2.0 はそれを括弧として読みませんでした。</p>
 <h2 id="フィルターを置く位置"><a class="header" href="#フィルターを置く位置">フィルターを置く位置</a></h2>
-<p>このフィルターは、トークンフィルターの最初に置きます。モデルは、辞書が返したままのトークンを読みます。後ろのフィルターは、このフィルターが書き込んだトークンを受け取ります。上の設定では、<code>japanese_stop_tags</code> が助詞を消し、残ったトークンは <code>dependency</code> を持ったままです。</p>
+<p>このフィルターは、トークンフィルターの最初に置きます。モデルは、辞書が返したままのトークンを読みます。後ろのフィルターは、このフィルターが書き込んだトークンを受け取ります。上の設定では、<code>japanese_stop_tags</code> が、タグに書いた助詞と、助動詞、句読点を消し、残ったトークンは <code>dependency</code> を持ったままです。</p>
 <p>前のフィルターが消したりつないだりしたトークンは、断ります。</p>
 <pre><code class="language-text">japanese_dependency: token 1 ("赤い") is at position 2 with a length of 1: an earlier token filter removed or joined tokens; put this filter before it
 </code></pre>

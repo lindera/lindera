@@ -289,7 +289,7 @@
 <p>このフィルタは、トークンを消す・つなぐ・書き換えるトークンフィルタより前に置きます。モデルは、辞書が返したままのトークンを読むためです。前のフィルタが消したりつないだりしたトークンは、エラーで断ります。</p>
 <p><strong>パラメータ:</strong></p>
 <div class="table-wrapper"><table><thead><tr><th>パラメータ</th><th>型</th><th>必須</th><th>説明</th></tr></thead><tbody>
-<tr><td><code>model</code></td><td>string</td><td>はい</td><td><code>lindera-dependency</code> のモデルファイルのパス。文節の区切りと解析器の両方を持ち、トークナイザーの辞書に合ったもの</td></tr>
+<tr><td><code>model</code></td><td>string</td><td>はい</td><td><code>lindera-dependency</code> のモデルファイルのパス。文節の区切りと解析器の両方を持ち、トークナイザーの辞書に合ったもの。モデルを埋め込んだビルド（<code>embed-dependency-*</code>）では、<code>embedded://ipadic</code> のような <code>embedded://&lt;辞書&gt;</code> も使える</td></tr>
 </tbody></table>
 </div>
 <p><strong>例:</strong></p>
@@ -339,7 +339,7 @@
 <p>カタカナのトークンの末尾にある長音記号（<code>ー</code>、U+30FC）を除去します。ただし、トークンの文字数が<code>min</code>より大きい場合のみ除去されます。</p>
 <p><strong>パラメータ:</strong></p>
 <div class="table-wrapper"><table><thead><tr><th>パラメータ</th><th>型</th><th>必須</th><th>説明</th></tr></thead><tbody>
-<tr><td><code>min</code></td><td>正の整数</td><td>はい</td><td>末尾の長音記号をステミングする対象となる、カタカナトークンの最小文字数</td></tr>
+<tr><td><code>min</code></td><td>正の整数</td><td>はい</td><td>この数より文字数の多いカタカナトークンだけ、末尾の長音記号を除去する</td></tr>
 </tbody></table>
 </div>
 <p><strong>例:</strong></p>
@@ -352,7 +352,7 @@
 </code></pre>
 <h3 id="japanese_keep_tags"><a class="header" href="#japanese_keep_tags">japanese_keep_tags</a></h3>
 <p>品詞タグが<code>tags</code>のいずれかに一致するトークンのみを保持し、それ以外を除去します。</p>
-<p>タグは 4 階層のカンマ区切りに正規化され（不足分は <code>*</code> で補完）、各トークンの品詞詳細 4 つ（辞書スキーマで <code>part_of_speech</code> という名前のフィールドから始まる 4 つ。スキーマにそのフィールドが無い場合は先頭の詳細から）と完全一致で比較されます。IPADIC の助詞トークンは必ず <code>助詞,係助詞</code> のようにサブカテゴリを持つため、<code>助詞</code> 単独では一致しません。一方、助動詞はサブカテゴリを持たないため（<code>助動詞,*,*,*</code>）、<code>助動詞</code> 単独で一致します。この動作は <code>japanese_stop_tags</code>、<code>japanese_compound_word</code>、および <code>japanese_number</code> の <code>tags</code> も同様です。位置はスキーマ経由で解決されるため、SudachiDict の <code>display_surface</code> のように品詞の前に列があるスキーマでも同じ規則で一致します。</p>
+<p>タグは 4 階層のカンマ区切りに正規化され（不足分は <code>*</code> で補完）、各トークンの詳細 4 つ（辞書スキーマで <code>part_of_speech</code> という名前のフィールドから始まる 4 つ。スキーマにそのフィールドが無い場合は先頭の詳細から）と完全一致で比較されます。IPADIC の助詞トークンは必ず <code>助詞,係助詞</code> のようにサブカテゴリを持つため、<code>助詞</code> 単独では一致しません。一方、助動詞はサブカテゴリを持たないため（<code>助動詞,*,*,*</code>）、<code>助動詞</code> 単独で一致します。この動作は <code>japanese_stop_tags</code>、<code>japanese_compound_word</code>、および <code>japanese_number</code> の <code>tags</code> も同様です。位置はスキーマ経由で解決されるため、SudachiDict の <code>display_surface</code> のように品詞の前に列があるスキーマでも同じ規則で一致します。JUMAN 辞書のスキーマには品詞細分類が 1 つしかないので、4 つの詳細は品詞・品詞細分類・活用型・活用形です。<code>食べた</code> は <code>動詞,*,母音動詞,タ形</code> なので、<code>動詞</code> 単独では一致しません。</p>
 <p><strong>パラメータ:</strong></p>
 <div class="table-wrapper"><table><thead><tr><th>パラメータ</th><th>型</th><th>必須</th><th>説明</th></tr></thead><tbody>
 <tr><td><code>tags</code></td><td>array&lt;string&gt;</td><td>はい</td><td>保持する品詞タグ（カンマ区切りで最大4階層）</td></tr>
@@ -363,7 +363,8 @@
   "kind": "japanese_keep_tags",
   "args": {
     "tags": [
-      "名詞,一般"
+      "名詞,一般",
+      "名詞,固有名詞,一般"
     ]
   }
 }
@@ -388,7 +389,7 @@
 }
 </code></pre>
 <h3 id="japanese_reading_form"><a class="header" href="#japanese_reading_form">japanese_reading_form</a></h3>
-<p>トークンの表層テキストを、辞書の<code>reading</code>フィールドに登録された読み（カタカナ）に置き換えます。未知語処理によって生成されたトークン（<code>token.word_id.is_unknown()</code>）は変更されません。</p>
+<p>トークンの表層テキストを、辞書の<code>reading</code>フィールドに登録された読み（カタカナ。JUMAN 辞書ではひらがな）に置き換えます。未知語処理によって生成されたトークン（<code>token.word_id.is_unknown()</code>）は変更されません。</p>
 <p>このフィルタに設定パラメータはありません。</p>
 <p><strong>例:</strong></p>
 <pre><code class="language-json">{
@@ -532,7 +533,7 @@
 </div>
 <p>トークンは、その全ての文字が数詞である場合にのみ変換されます（Lucene の <code>KoreanNumberFilter</code> と同じ規則）。これにより固有語数詞が保護されます。<code>일곱</code>（7）は漢数詞の<code>일</code>で始まるため、1文字ずつ変換すると<code>1곱</code>になってしまいます。</p>
 <p>ハングルの数詞は他の形態素とも同形で（<code>이</code>は主格助詞、<code>만</code>は補助詞）、これらは1文字なので全文字一致の規則では区別できません。そのため既定では数詞の品詞タグに限定しています。</p>
-<p>漢数字も変換する場合は<code>SH</code>を追加してください。対応は2つの意味で部分的です。ko-dicは漢字語全体を<code>NNG</code>と判定するため<code>參加</code>や<code>萬歲</code>は変換されず、一方で単語に結び付かない単独の漢字は<code>SH</code>となるため、<code>十字架</code>は<code>10 字 架</code>、<code>百貨店</code>は<code>100 貨 店</code>になります。</p>
+<p>漢数字も変換する場合は<code>SH</code>を追加してください。対応は2つの意味で部分的です。ko-dicは、辞書にある漢字語を<code>NNG</code>と判定するため、<code>參加</code>や<code>萬歲</code>は変換されません。辞書にない漢字の連なりは 1 つの<code>SH</code>のトークンになり、すべての文字が数字のときだけ変換されます。<code>二千二十六</code>は<code>2026</code>になり、<code>十字架</code>と<code>百貨店</code>はそのままです。</p>
 <p><strong>例:</strong></p>
 <pre><code class="language-json">{
   "kind": "korean_number",
@@ -726,11 +727,9 @@ fn main() -&gt; LinderaResult&lt;()&gt; {
     // フィルタを適用してトークナイズ
     let tokens = tokenizer.tokenize("Linderaは形態素解析エンジンです。")?;
 
-    for token in tokens {
-        println!(
-            "token: {:?}, details: {:?}",
-            token.surface, token.details
-        );
+    for mut token in tokens {
+        let details = token.details().join(",");
+        println!("token: {:?}, details: {details}", token.surface);
     }
 
     Ok(())

@@ -177,20 +177,17 @@
                 <div id="content" class="content">
                     <main>
                         <h1 id="lindera-wasm"><a class="header" href="#lindera-wasm">Lindera WASM</a></h1>
-<p>Lindera WASM は、<a href="https://rustwasm.github.io/wasm-bindgen/">wasm-bindgen</a> を使用して構築された Lindera 形態素解析エンジンの WebAssembly バインディングです。Web ブラウザ、Node.js、バンドラー環境で日本語、韓国語、中国語のテキストトークナイズを直接実行できます。</p>
-<h2 id="配布フォーマット"><a class="header" href="#配布フォーマット">配布フォーマット</a></h2>
-<p>Lindera WASM は <a href="https://rustwasm.github.io/wasm-pack/">wasm-pack</a> を通じて複数の配布フォーマットをサポートしています：</p>
-<div class="table-wrapper"><table><thead><tr><th>ターゲット</th><th>用途</th><th>モジュールシステム</th></tr></thead><tbody>
-<tr><td><code>web</code></td><td>ブラウザ ESM</td><td>ES Modules</td></tr>
-<tr><td><code>bundler</code></td><td>Webpack、Vite、Rollup</td><td>ES Modules（バンドラー解決）</td></tr>
-</tbody></table>
-</div>
-<h2 id="辞書パッケージ"><a class="header" href="#辞書パッケージ">辞書パッケージ</a></h2>
-<p>各パッケージはオフライン使用のために特定の辞書を埋め込みます：</p>
+<p>Lindera WASM は、<a href="https://wasm-bindgen.github.io/wasm-bindgen/">wasm-bindgen</a> を使用して構築された Lindera 形態素解析エンジンの WebAssembly バインディングです。Web ブラウザ、Node.js、バンドラー環境で日本語、韓国語、中国語のテキストトークナイズを直接実行できます。</p>
+<h2 id="配布しているパッケージ"><a class="header" href="#配布しているパッケージ">配布しているパッケージ</a></h2>
+<p>npm の <code>lindera-wasm</code> パッケージは、<a href="https://wasm-bindgen.github.io/wasm-pack/">wasm-pack</a> の <code>web</code> ターゲットで作った 1 つのビルドです。ES Modules なので、ビルドステップなしでブラウザから使え、Webpack・Vite・Rollup などのバンドラーからも使えます。<a href="./lindera-wasm/installation.html#%E3%81%AA%E3%81%9C-web-%E3%82%BF%E3%83%BC%E3%82%B2%E3%83%83%E3%83%88%E3%81%AE%E3%81%BF%E3%81%AA%E3%81%AE%E3%81%8Bbundler-%E3%81%A7%E3%81%AF%E3%81%AA%E3%81%8F">なぜ web ターゲットのみなのか</a>を参照してください。</p>
+<h2 id="辞書"><a class="header" href="#辞書">辞書</a></h2>
+<p>パッケージに辞書は入っていません。プログラムが実行時に、ファイルの中身から読み込みます。<a href="./lindera-wasm/installation.html#%E8%BE%9E%E6%9B%B8%E3%81%AE%E5%85%A5%E6%89%8B">辞書の入手</a>を参照してください。自分でビルドするときは、feature フラグで辞書を埋め込めます：</p>
 <div class="table-wrapper"><table><thead><tr><th>Feature フラグ</th><th>辞書</th><th>言語</th></tr></thead><tbody>
 <tr><td>（なし）</td><td>埋め込み辞書なし</td><td>--</td></tr>
 <tr><td><code>embed-ipadic</code></td><td>IPADIC</td><td>日本語</td></tr>
 <tr><td><code>embed-unidic</code></td><td>UniDic</td><td>日本語</td></tr>
+<tr><td><code>embed-sudachidict</code></td><td>SudachiDict</td><td>日本語</td></tr>
+<tr><td><code>embed-jumandic</code></td><td>JUMAN 辞書</td><td>日本語</td></tr>
 <tr><td><code>embed-ko-dic</code></td><td>ko-dic</td><td>韓国語</td></tr>
 <tr><td><code>embed-cc-cedict</code></td><td>CC-CEDICT</td><td>中国語</td></tr>
 <tr><td><code>embed-jieba</code></td><td>Jieba</td><td>中国語</td></tr>

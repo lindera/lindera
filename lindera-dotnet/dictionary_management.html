@@ -393,7 +393,7 @@ surface reading pronunciation
 </div>
 <p>A schema that is read is a new <code>Schema</code>, which the caller disposes; the metadata keeps its own copy, so a schema that was set can be disposed at once.</p>
 <p><code>SpacePenaltyJson</code> is the rules as JSON text (<code>{"rules":[{"pos":["JKS"],"cost":6000}]}</code>): what <a href="./tokenizer_api.html#settings"><code>SetSpacePenaltyJson</code></a> and <code>TokenizerOptions.SpacePenaltyJson</code> take. It is null for a metadata without rules, as all but that of ko-dic are.</p>
-<p>A metadata that is read from a file keeps the settings of the file that have no property here: the left-space penalty rules, <code>connection_id_mapping</code>, and the formats of the source files. A dictionary built with it is built as <code>lindera dictionary build</code> builds it.</p>
+<p>A metadata that is read from a file also keeps the settings of the file that cannot be set here: the left-space penalty rules, <code>skip_whitespace</code>, <code>connection_id_mapping</code>, <code>skip_invalid_encoding</code>, and the formats of the source files. A dictionary built with it is built as <code>lindera dictionary build</code> builds it.</p>
 <p>Threads may share a metadata: its calls take turns, and a call that builds or loads with it waits for one that sets a value.</p>
 <h2 id="schema"><a class="header" href="#schema">Schema</a></h2>
 <p>The schema of a dictionary: the names of the fields of its entries, in the order of the columns of its CSV. A schema does not change once it is made, and threads may use one at the same time.</p>

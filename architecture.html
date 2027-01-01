@@ -194,6 +194,7 @@
     JIEBA["lindera-jieba"]
     NEOLOGD["lindera-ipadic-neologd"]
     SEGMENTER["lindera-segmenter\n(Segmenter)"]
+    DEPENDENCY["lindera-dependency\n(Dependency Analysis)"]
     ANALYSIS["lindera-analysis\n(Analysis Chain)"]
     LIB["lindera\n(Facade)"]
     CLI["lindera-cli\n(CLI)"]
@@ -234,6 +235,7 @@
     JIEBA --&gt; SEGMENTER
     NEOLOGD --&gt; SEGMENTER
     SEGMENTER --&gt; ANALYSIS
+    DEPENDENCY -.-&gt;|"dependency feature"| ANALYSIS
     CRF --&gt;|"console feature"| SEGMENTER
     SEGMENTER --&gt; LIB
     ANALYSIS -.-&gt;|"analysis feature"| LIB
@@ -260,8 +262,8 @@
 <tr><td><code>lindera-analysis</code></td><td>Core</td><td>Lucene-style analysis chain on top of <code>lindera-segmenter</code>: character filters, token filters, and the <code>Tokenizer</code> that composes them around a <code>Segmenter</code>. Reachable as <code>lindera::analysis</code>.</td></tr>
 <tr><td><code>lindera</code></td><td>Core</td><td>Facade crate and the one dependency Rust users add: re-exports <code>lindera-segmenter</code> and, with the default <code>analysis</code> feature, <code>lindera-analysis</code> as <code>lindera::analysis</code>.</td></tr>
 <tr><td><code>lindera-cli</code></td><td>Application</td><td>Command-line interface for tokenization, dictionary building, and CRF training.</td></tr>
-<tr><td><code>lindera-binding</code></td><td>Core</td><td>FFI-independent helpers shared by the five language bindings below; depends on the <code>lindera</code> facade.</td></tr>
-<tr><td><code>lindera-dependency</code></td><td>Core</td><td>Japanese bunsetsu dependency analysis, published from 7.1.0 on: the core types, the lattice format of CaboCha, the schema of a dictionary with the head and the function word of a bunsetsu, the segmentation into bunsetsu (chunking), and a command that makes training data, trains the chunker and evaluates. Its default build depends on no other crate of the workspace. See <a href="./lindera-dependency.html">Lindera Dependency</a>.</td></tr>
+<tr><td><code>lindera-binding</code></td><td>Core</td><td>FFI-independent helpers shared by <code>lindera-c</code> and the Java, Python, Node.js, Ruby, PHP and WebAssembly bindings; depends on the <code>lindera</code> facade.</td></tr>
+<tr><td><code>lindera-dependency</code></td><td>Core</td><td>Japanese bunsetsu dependency analysis, published from 7.1.0 on: the core types, the lattice format of CaboCha, the schema of a dictionary with the head and the function word of a bunsetsu, the segmentation into bunsetsu (chunking), the parser that finds the heads, and the making of training data, the training and the evaluation. The command is <code>lindera dependency</code> of <code>lindera-cli</code>. Its default build depends on no other crate of the workspace. See <a href="./lindera-dependency.html">Lindera Dependency</a>.</td></tr>
 <tr><td><code>lindera-ipadic</code></td><td>Dictionary</td><td>Japanese dictionary based on IPADIC.</td></tr>
 <tr><td><code>lindera-ipadic-neologd</code></td><td>Dictionary</td><td>Japanese dictionary based on IPADIC NEologd (includes neologisms).</td></tr>
 <tr><td><code>lindera-unidic</code></td><td>Dictionary</td><td>Japanese dictionary based on UniDic.</td></tr>
@@ -304,9 +306,10 @@ Output Tokens
 <h2 id="feature-flags"><a class="header" href="#feature-flags">Feature Flags</a></h2>
 <div class="table-wrapper"><table><thead><tr><th>Feature</th><th>Description</th><th>Default</th></tr></thead><tbody>
 <tr><td><code>analysis</code></td><td>Re-export of <code>lindera-analysis</code> as <code>lindera::analysis</code> (character filters, token filters, <code>Tokenizer</code>)</td><td>Enabled (off with <code>default-features = false</code>)</td></tr>
-<tr><td><code>mmap</code></td><td>Memory-mapped file support for filesystem-based dictionary loading (opt-in via <code>--mmap</code>/<code>use_mmap</code>; the word-list files, the connection-cost matrix, and the trie all stay lazily paged)</td><td>Enabled</td></tr>
-<tr><td><code>train</code></td><td>CRF-based dictionary training functionality (adds <code>lindera-trainer</code> and the <code>train</code> feature of <code>lindera-crf</code>)</td><td>CLI + C/Python/Node.js/Ruby/PHP bindings (default); opt-in for the <code>lindera</code> library crate; unavailable in <code>lindera-wasm</code></td></tr>
-<tr><td><code>dependency</code></td><td>The token filter <code>japanese_dependency</code>: bunsetsu dependency analysis with <code>lindera-dependency</code> (<code>lindera</code>, <code>lindera-analysis</code>, <code>lindera-cli</code>)</td><td>Disabled</td></tr>
+<tr><td><code>mmap</code></td><td>Memory-mapped file support for filesystem-based dictionary loading (on by default for a dictionary directory, and off with <code>use_mmap: false</code>; the word-list files, the connection-cost matrix, and the trie all stay lazily paged)</td><td>Enabled</td></tr>
+<tr><td><code>train</code></td><td>CRF-based dictionary training functionality (adds <code>lindera-trainer</code> and the <code>train</code> feature of <code>lindera-crf</code>)</td><td>CLI + C/Java/Python/Node.js/Ruby/PHP bindings (default); opt-in for the <code>lindera</code> library crate; unavailable in <code>lindera-wasm</code></td></tr>
+<tr><td><code>dependency</code></td><td>The token filter <code>japanese_dependency</code>: bunsetsu dependency analysis with <code>lindera-dependency</code></td><td>CLI + every binding (default); opt-in for the <code>lindera</code> and <code>lindera-analysis</code> library crates</td></tr>
+<tr><td><code>embed-dependency-ipadic</code>, <code>embed-dependency-unidic</code>, <code>embed-dependency-unidic-cwj</code>, <code>embed-dependency-unidic-csj</code></td><td>Embed the model of <code>japanese_dependency</code> for that dictionary into the binary (enables <code>dependency</code>)</td><td>Disabled</td></tr>
 <tr><td><code>embed-ipadic</code></td><td>Embed the IPADIC dictionary into the binary</td><td>Disabled</td></tr>
 <tr><td><code>embed-ipadic-neologd</code></td><td>Embed the IPADIC NEologd dictionary into the binary</td><td>Disabled</td></tr>
 <tr><td><code>embed-unidic</code></td><td>Embed the UniDic dictionary into the binary</td><td>Disabled</td></tr>

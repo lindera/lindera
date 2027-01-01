@@ -195,7 +195,7 @@
 <p>[!NOTE]
 Use lindera v6.1.0 or later. The <code>lindera</code> gems published before v6.1.0 fail to compile during installation; for those versions, build from source as described below.</p>
 </blockquote>
-<p>The gem compiles against the <a href="https://crates.io/crates/lindera">crates.io</a> releases of <code>lindera</code> and <code>lindera-binding</code> of the same version, which it pins exactly. It ships no <code>Cargo.lock</code>, so their dependencies, including the other <code>lindera-*</code> crates, resolve to the latest compatible releases at install time. It builds with the default features (<code>train</code>) and no embedded dictionary; see <a href="#obtaining-dictionaries">Obtaining Dictionaries</a>. To enable other <a href="#feature-flags">feature flags</a>, set <code>LINDERA_FEATURES</code> when installing:</p>
+<p>The gem compiles against the <a href="https://crates.io/crates/lindera">crates.io</a> releases of <code>lindera</code> and <code>lindera-binding</code> of the same version, which it pins exactly. It ships no <code>Cargo.lock</code>, so their dependencies, including the other <code>lindera-*</code> crates, resolve to the latest compatible releases at install time. It builds with the default features (<code>train</code> and <code>dependency</code>) and no embedded dictionary; see <a href="#obtaining-dictionaries">Obtaining Dictionaries</a>. To enable other <a href="#feature-flags">feature flags</a>, set <code>LINDERA_FEATURES</code> when installing:</p>
 <pre><code class="language-bash">LINDERA_FEATURES="embed-ipadic" gem install lindera
 </code></pre>
 <h2 id="obtaining-dictionaries"><a class="header" href="#obtaining-dictionaries">Obtaining Dictionaries</a></h2>
@@ -237,7 +237,8 @@ not yet released on crates.io.</p>
 <h2 id="feature-flags"><a class="header" href="#feature-flags">Feature Flags</a></h2>
 <p>Features are specified through the <code>LINDERA_FEATURES</code> environment variable as a comma-separated list, both for <code>bundle exec rake compile</code> and for <code>gem install</code>.</p>
 <div class="table-wrapper"><table><thead><tr><th>Feature</th><th>Description</th><th>Default</th></tr></thead><tbody>
-<tr><td><code>train</code></td><td>CRF training functionality</td><td>Enabled</td></tr>
+<tr><td><code>train</code></td><td>Training of a dictionary (CRF) and of a dependency model</td><td>Enabled</td></tr>
+<tr><td><code>dependency</code></td><td>The token filter <code>japanese_dependency</code> (bunsetsu dependency analysis)</td><td>Enabled</td></tr>
 <tr><td><code>embed-ipadic</code></td><td>Embed Japanese dictionary (IPADIC) into the binary</td><td>Disabled</td></tr>
 <tr><td><code>embed-unidic</code></td><td>Embed Japanese dictionary (UniDic) into the binary</td><td>Disabled</td></tr>
 <tr><td><code>embed-unidic-cwj</code></td><td>Embed Japanese dictionary (UniDic CWJ, 1.2 GB) into the binary</td><td>Disabled</td></tr>
@@ -248,7 +249,8 @@ not yet released on crates.io.</p>
 <tr><td><code>embed-ko-dic</code></td><td>Embed Korean dictionary (ko-dic) into the binary</td><td>Disabled</td></tr>
 <tr><td><code>embed-cc-cedict</code></td><td>Embed Chinese dictionary (CC-CEDICT) into the binary</td><td>Disabled</td></tr>
 <tr><td><code>embed-jieba</code></td><td>Embed Chinese dictionary (Jieba) into the binary</td><td>Disabled</td></tr>
-<tr><td><code>embed-cjk</code></td><td>Embed all CJK dictionaries (IPADIC, ko-dic, Jieba) into the binary</td><td>Disabled</td></tr>
+<tr><td><code>embed-cjk</code></td><td>Embed IPADIC, ko-dic and Jieba into the binary</td><td>Disabled</td></tr>
+<tr><td><code>embed-dependency-ipadic</code>, <code>embed-dependency-unidic</code>, <code>embed-dependency-unidic-cwj</code>, <code>embed-dependency-unidic-csj</code></td><td>Embed the model of <code>japanese_dependency</code> for that dictionary into the binary</td><td>Disabled</td></tr>
 </tbody></table>
 </div>
 <p>Multiple features can be combined:</p>

@@ -289,7 +289,7 @@
 <p>Put this filter before any token filter that removes, joins or rewrites tokens: the model reads the tokens as the dictionary gave them. Tokens removed or joined by an earlier filter are refused with an error.</p>
 <p><strong>Parameters:</strong></p>
 <div class="table-wrapper"><table><thead><tr><th>Argument</th><th>Type</th><th>Required</th><th>Description</th></tr></thead><tbody>
-<tr><td><code>model</code></td><td>string</td><td>Yes</td><td>Path of a model file of <code>lindera-dependency</code>, with a chunker and a parser, for the dictionary of the tokenizer</td></tr>
+<tr><td><code>model</code></td><td>string</td><td>Yes</td><td>Path of a model file of <code>lindera-dependency</code>, with a chunker and a parser, for the dictionary of the tokenizer. In a build that embeds the model (<code>embed-dependency-*</code>), also <code>embedded://&lt;dictionary&gt;</code>, such as <code>embedded://ipadic</code></td></tr>
 </tbody></table>
 </div>
 <p><strong>Example:</strong></p>
@@ -339,7 +339,7 @@
 <p>Removes a trailing prolonged sound mark (<code>ー</code>, U+30FC) from katakana tokens, but only when the token is longer than <code>min</code> characters.</p>
 <p><strong>Parameters:</strong></p>
 <div class="table-wrapper"><table><thead><tr><th>Argument</th><th>Type</th><th>Required</th><th>Description</th></tr></thead><tbody>
-<tr><td><code>min</code></td><td>positive integer</td><td>Yes</td><td>Minimum katakana token length (in characters) required before the trailing prolonged sound mark is stemmed</td></tr>
+<tr><td><code>min</code></td><td>positive integer</td><td>Yes</td><td>The mark is removed only from a katakana token that has more characters than this</td></tr>
 </tbody></table>
 </div>
 <p><strong>Example:</strong></p>
@@ -388,7 +388,7 @@
 }
 </code></pre>
 <h3 id="japanese_reading_form"><a class="header" href="#japanese_reading_form">japanese_reading_form</a></h3>
-<p>Replaces the token's surface text with its reading, in katakana, as registered in the dictionary's <code>reading</code> field. Tokens produced by unknown-word processing (<code>token.word_id.is_unknown()</code>) are left unchanged.</p>
+<p>Replaces the token's surface text with its reading, as registered in the dictionary's <code>reading</code> field: in katakana, or in hiragana with the JUMAN dictionary. Tokens produced by unknown-word processing (<code>token.word_id.is_unknown()</code>) are left unchanged.</p>
 <p>This filter takes no configuration parameters.</p>
 <p><strong>Example:</strong></p>
 <pre><code class="language-json">{
@@ -415,7 +415,7 @@
   }
 }
 </code></pre>
-<p>Tags are normalized to exactly four comma-separated levels (missing levels are padded with <code>*</code>) and compared for exact equality against the four part-of-speech details of each token, starting at the field named <code>part_of_speech</code> in the dictionary schema (or at the first detail when the schema has no such field). A bare <code>助詞</code> therefore never matches IPADIC particle tokens — they always carry a subcategory such as <code>助詞,係助詞</code> — while a bare <code>助動詞</code> does match, because auxiliary verbs have no subcategory (<code>助動詞,*,*,*</code>). The same matching rule applies to <code>japanese_keep_tags</code>, <code>japanese_compound_word</code>, and the <code>tags</code> option of <code>japanese_number</code>. Because the position is resolved through the schema, the rule also holds for dictionaries whose schema has leading non-part-of-speech columns, such as SudachiDict's <code>display_surface</code>.</p>
+<p>Tags are normalized to exactly four comma-separated levels (missing levels are padded with <code>*</code>) and compared for exact equality against four details of each token, starting at the field named <code>part_of_speech</code> in the dictionary schema (or at the first detail when the schema has no such field). A bare <code>助詞</code> therefore never matches IPADIC particle tokens — they always carry a subcategory such as <code>助詞,係助詞</code> — while a bare <code>助動詞</code> does match, because auxiliary verbs have no subcategory (<code>助動詞,*,*,*</code>). The same matching rule applies to <code>japanese_keep_tags</code>, <code>japanese_compound_word</code>, and the <code>tags</code> option of <code>japanese_number</code>. Because the position is resolved through the schema, the rule also holds for dictionaries whose schema has leading non-part-of-speech columns, such as SudachiDict's <code>display_surface</code>. The schema of the JUMAN dictionary has one subcategory, so there the four details are the part of speech, its subcategory, the conjugation type and the conjugation form: <code>食べた</code> is <code>動詞,*,母音動詞,タ形</code>, and a bare <code>動詞</code> does not match it.</p>
 <h3 id="keep_words"><a class="header" href="#keep_words">keep_words</a></h3>
 <p>Keeps only tokens whose surface text exactly matches one of <code>words</code>.</p>
 <p><strong>Parameters:</strong></p>
@@ -533,7 +533,7 @@
 </div>
 <p>A token is converted only when every one of its characters is a numeral, the rule Lucene's <code>KoreanNumberFilter</code> applies. That is what keeps native Korean numerals intact: <code>일곱</code> ("seven") starts with the Sino-Korean <code>일</code>, and a character-by-character conversion would give <code>1곱</code>.</p>
 <p>Hangul numerals are also homographs of very common morphemes (<code>이</code> is a subject particle, <code>만</code> an auxiliary particle), and those are single characters that the all-numeral rule cannot separate from a numeral. That is why the default is restricted to the numeral tags.</p>
-<p>Add <code>SH</code> to convert Hanja numerals as well. The coverage is partial in two ways: ko-dic tags whole Hanja words as <code>NNG</code> (<code>參加</code>, <code>萬歲</code> are untouched), while a single Hanja character it cannot attach to a word is <code>SH</code> on its own, so <code>十字架</code> becomes <code>10 字 架</code> and <code>百貨店</code> becomes <code>100 貨 店</code>.</p>
+<p>Add <code>SH</code> to convert Hanja numerals as well. The coverage is partial in two ways: ko-dic tags the Hanja words it knows as <code>NNG</code> (<code>參加</code>, <code>萬歲</code> are untouched), and makes one <code>SH</code> token of a run of Hanja it does not know, which is converted only when every character of it is a numeral: <code>二千二十六</code> becomes <code>2026</code>, while <code>十字架</code> and <code>百貨店</code> stay as they are.</p>
 <p><strong>Example:</strong></p>
 <pre><code class="language-json">{
   "kind": "korean_number",
@@ -727,11 +727,9 @@ fn main() -&gt; LinderaResult&lt;()&gt; {
     // Tokenize with filters applied
     let tokens = tokenizer.tokenize("Linderaは形態素解析エンジンです。")?;
 
-    for token in tokens {
-        println!(
-            "token: {:?}, details: {:?}",
-            token.surface, token.details
-        );
+    for mut token in tokens {
+        let details = token.details().join(",");
+        println!("token: {:?}, details: {details}", token.surface);
     }
 
     Ok(())

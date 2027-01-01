@@ -180,7 +180,7 @@
 <p>The token filter <code>japanese_dependency</code> runs the analysis inside a Lindera tokenizer: it groups the tokens of a text into bunsetsu, finds the bunsetsu each one depends on, and writes the result on every token. It is what the <code>lindera</code> command, a configuration file and a program that uses the <code>Tokenizer</code> of Lindera call. To parse text into the lattice format of CaboCha, see <a href="./command_line.html">Command Line</a>.</p>
 <p>The filter adds, removes and rewrites no token. The MeCab and wakati outputs are the ones without it, and the JSON output has one key more for each token.</p>
 <h2 id="a-build-with-the-filter"><a class="header" href="#a-build-with-the-filter">A build with the filter</a></h2>
-<p>The filter is in <code>lindera-analysis</code>, behind the <code>dependency</code> feature, which <code>lindera</code>, <code>lindera-cli</code> and the bindings forward. The <code>lindera</code> command and the five bindings have the feature in their default builds, from 7.1.0 on, so the packages you install have the filter. The libraries <code>lindera</code> and <code>lindera-analysis</code> do not have it by default:</p>
+<p>The filter is in <code>lindera-analysis</code>, behind the <code>dependency</code> feature, which <code>lindera</code>, <code>lindera-cli</code> and the bindings forward. The <code>lindera</code> command and the bindings have the feature in their default builds, so the packages you install have the filter (see <a href="./installation.html">Installation</a> for the release each has it from). The libraries <code>lindera</code> and <code>lindera-analysis</code> do not have it by default:</p>
 <pre><code class="language-toml">[dependencies]
 lindera = { version = "7.1", features = ["dependency"] }
 </code></pre>
@@ -189,7 +189,7 @@ lindera = { version = "7.1", features = ["dependency"] }
 </code></pre>
 <p>The filter needs a model, which is not in a package: see <a href="#the-model">The model</a>.</p>
 <h2 id="from-the-bindings"><a class="header" href="#from-the-bindings">From the bindings</a></h2>
-<p>Python, Node.js, Ruby and PHP append the filter as the others, by its <code>kind</code> and the path of the model, and a token has a <code>dependency</code>: an object with the five fields below, or nothing (<code>None</code>, <code>nil</code>, <code>null</code>, no property) without the filter. In WebAssembly a path cannot be read: <code>model</code> is the bytes of the model, as is the argument of <code>appendDependencyFilter</code>. The distributed packages have the filter, from 7.1.0 on. The API page of each binding has an example: <a href="../lindera-python/tokenizer_api.html#tokendependency">Python</a>, <a href="../lindera-nodejs/tokenizer_api.html#tokendependency">Node.js</a>, <a href="../lindera-ruby/tokenizer_api.html#tokendependency">Ruby</a>, <a href="../lindera-php/tokenizer_api.html#tokendependency">PHP</a>, <a href="../lindera-wasm/tokenizer_api.html#tokendependency">WebAssembly</a>.</p>
+<p>Every binding but WebAssembly appends the filter as the others, by its <code>kind</code> and the path of the model, and a token has a <code>dependency</code>: an object with the five fields below, or nothing (<code>None</code>, <code>nil</code>, <code>null</code>, no property, an empty <code>Optional</code>) without the filter. In WebAssembly a path cannot be read: <code>model</code> is the bytes of the model, as is the argument of <code>appendDependencyFilter</code>. The API page of each binding has an example: <a href="../lindera-python/tokenizer_api.html#tokendependency">Python</a>, <a href="../lindera-nodejs/tokenizer_api.html#tokendependency">Node.js</a>, <a href="../lindera-ruby/tokenizer_api.html#tokendependency">Ruby</a>, <a href="../lindera-php/tokenizer_api.html#tokendependency">PHP</a>, <a href="../lindera-wasm/tokenizer_api.html#tokendependency">WebAssembly</a>, <a href="../lindera-c/tokenizer_api.html#linderatokendependency">C</a>, <a href="../lindera-go/tokenizer_api.html#dependency">Go</a>, <a href="../lindera-dotnet/tokenizer_api.html#dependency">.NET</a>, <a href="../lindera-java/tokenizer_api.html#dependency">Java</a>.</p>
 <h2 id="the-model"><a class="header" href="#the-model">The model</a></h2>
 <p>The filter takes one argument, <code>model</code>: the path of a model file with a chunker and a parser, for the dictionary of the tokenizer; or <code>embedded://ipadic</code>, the model that a build with the feature <code>embed-dependency-ipadic</code> holds. A release of Lindera publishes the <a href="./model_file.html#the-model-for-ipadic">model for IPADIC</a>, from 7.1.0 on, and <a href="../lindera-cli/commands.html#downloading-the-model-of-the-dependency-parser"><code>lindera dependency download ipadic</code></a> installs it and prints its path. The same goes for the three UniDic dictionaries, with <code>unidic</code>, <code>unidic-cwj</code> or <code>unidic-csj</code> in place of <code>ipadic</code> (<a href="./model_file.html#the-models-for-unidic">The models for UniDic</a>). <a href="./parsing.html">Parsing</a> shows how to train one, and <a href="./model_file.html">Model File</a> what the file holds.</p>
 <p>The model is read once, when the filter is made, and shared by the copies of the tokenizer. A file that cannot be read, that is not a model file, or that lacks the chunker or the parser is an error then, before any text is read.</p>
@@ -244,10 +244,14 @@ token_filters:
   - kind: "japanese_stop_tags"
     args:
       tags:
-        - "助詞"
+        - "助詞,係助詞"
+        - "助詞,格助詞,一般"
+        - "助詞,連体化"
         - "助動詞"
-        - "記号"
+        - "記号,句点"
+        - "記号,読点"
 </code></pre>
+<p>A tag is compared with all four levels of the part of speech, so <code>助詞</code> alone matches no particle of IPADIC: see <a href="../lindera-analysis/filters.html#japanese_keep_tags"><code>japanese_keep_tags</code></a>.</p>
 <p>A path that is not absolute is read from the directory the program runs in, not from the directory of the configuration file.</p>
 <h2 id="from-rust"><a class="header" href="#from-rust">From Rust</a></h2>
 <pre><pre class="playground"><code class="language-rust">use std::path::Path;
@@ -335,7 +339,7 @@ fn main() -&gt; lindera::LinderaResult&lt;()&gt; {
 <p>The columns are the surface, the sentence, the bunsetsu, the head and the role. The period and the <code>！</code> inside the brackets end nothing; the second sentence starts at 本当, and its bunsetsu is number 0 again.</p>
 <p>An opening bracket that nothing in the text closes is no bracket: the sentences after <code>:(</code> or after a <code>（</code> without its <code>）</code> are cut as the ones before it. Lindera 7.2.0 kept the rest of the text in one sentence after such a <code>（</code>, and after <code>:(</code> with UniDic, which gives <code>(</code> as a word of its own. IPADIC gives <code>:(</code> as one word, which 7.2.0 read as no bracket.</p>
 <h2 id="where-the-filter-goes"><a class="header" href="#where-the-filter-goes">Where the filter goes</a></h2>
-<p>Put the filter first among the token filters. The model reads the tokens as the dictionary gave them, and the filters after it see the tokens it wrote on: in the configuration above, <code>japanese_stop_tags</code> removes the particles, and the tokens that are left keep their <code>dependency</code>.</p>
+<p>Put the filter first among the token filters. The model reads the tokens as the dictionary gave them, and the filters after it see the tokens it wrote on: in the configuration above, <code>japanese_stop_tags</code> removes the particles its tags name, the auxiliary verbs and the punctuation, and the tokens that are left keep their <code>dependency</code>.</p>
 <p>Tokens that an earlier filter removed or joined are refused:</p>
 <pre><code class="language-text">japanese_dependency: token 1 ("赤い") is at position 2 with a length of 1: an earlier token filter removed or joined tokens; put this filter before it
 </code></pre>

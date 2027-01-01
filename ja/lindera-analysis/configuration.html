@@ -252,7 +252,7 @@ token_filters:
 </code></pre>
 <h2 id="segmenter-のオプション"><a class="header" href="#segmenter-のオプション">Segmenter のオプション</a></h2>
 <div class="table-wrapper"><table><thead><tr><th>キー</th><th>型</th><th>デフォルト</th><th>説明</th></tr></thead><tbody>
-<tr><td><code>mode</code></td><td>string</td><td><code>"normal"</code></td><td>分割モード。<code>"normal"</code> または <code>"decompose"</code></td></tr>
+<tr><td><code>mode</code></td><td>string または object</td><td><code>"normal"</code></td><td>分割モード。<code>"normal"</code> または <code>"decompose"</code>。オブジェクトで decompose モードのペナルティを指定できる。<code>{"decompose": {"kanji_penalty_length_threshold": 2, "kanji_penalty_length_penalty": 3000, "other_penalty_length_threshold": 7, "other_penalty_length_penalty": 1700}}</code> で、この値は既定値</td></tr>
 <tr><td><code>dictionary</code></td><td>string</td><td><em>(必須)</em></td><td>辞書 URI。例: <code>"embedded://ipadic"</code></td></tr>
 <tr><td><code>user_dictionary</code></td><td>string</td><td><em>(なし)</em></td><td>ユーザー辞書のパス</td></tr>
 <tr><td><code>keep_whitespace</code></td><td>bool</td><td><code>false</code></td><td>空白トークンを出力する。このとき空白はラティスにも残るため、他のトークンも、MeCab と同様に空白を読み飛ばすデフォルトの出力と変わることがある</td></tr>
@@ -287,10 +287,11 @@ fn main() -&gt; LinderaResult&lt;()&gt; {
 
     let tokens = tokenizer.tokenize(&amp;text)?;
 
-    for token in tokens {
+    for mut token in tokens {
+        let details = token.details().join(",");
         println!(
-            "token: {:?}, start: {:?}, end: {:?}, details: {:?}",
-            token.surface, token.byte_start, token.byte_end, token.details
+            "token: {:?}, start: {}, end: {}, details: {details}",
+            token.surface, token.byte_start, token.byte_end
         );
     }
 

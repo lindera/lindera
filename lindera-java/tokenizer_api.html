@@ -224,7 +224,7 @@
 <tr><td><code>setMode(Mode mode)</code></td><td>The mode</td></tr>
 <tr><td><code>setKeepWhitespace(boolean)</code></td><td>Whether whitespace is kept as tokens</td></tr>
 <tr><td><code>setSkipWhitespace(boolean)</code>, <code>resetSkipWhitespace()</code></td><td>Whether whitespace between words is skipped, or the default of the dictionary</td></tr>
-<tr><td><code>setBreakCharacters(String)</code>, <code>resetBreakCharacters()</code></td><td>The characters that break a word, or the default of the dictionary</td></tr>
+<tr><td><code>setBreakCharacters(String)</code>, <code>resetBreakCharacters()</code></td><td>The break characters, whose default is <code>・</code> with every dictionary. An unknown word does not cross from one of them to another character, and in decompose mode a word of the dictionary does not either. An empty text turns the rule off</td></tr>
 <tr><td><code>setSpacePenalty(boolean enabled)</code>, <code>setSpacePenalty(@Nullable Map&lt;String, ?&gt; penalty)</code></td><td>The space penalty (Korean): <code>false</code> for none, <code>true</code> for the rules the dictionary ships, or a map with rules of the program, in the form of the JSON below; null is the default of the dictionary</td></tr>
 <tr><td><code>setSpacePenaltyJson(String json)</code></td><td>The same as JSON: <code>true</code>, <code>false</code>, or an object such as <code>{"rules":[{"pos":["JKS"],"cost":6000}]}</code>; <code>null</code> or an empty text is the default of the dictionary</td></tr>
 <tr><td><code>appendCharacterFilter(String kind)</code>, <code>appendTokenFilter(String kind)</code></td><td>A filter, by its name, without arguments (<a href="./text_processing_pipeline.html">Text Processing Pipeline</a>)</td></tr>

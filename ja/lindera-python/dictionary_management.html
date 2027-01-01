@@ -383,6 +383,7 @@ metadata = Metadata(
     default_word_cost=-10000,
 )
 </code></pre>
+<p><code>Metadata.create_default()</code> は <code>Metadata()</code> と同じです。</p>
 <h3 id="json-からの読み込み"><a class="header" href="#json-からの読み込み">JSON からの読み込み</a></h3>
 <pre><code class="language-python">metadata = Metadata.from_json_file("metadata.json")
 </code></pre>
@@ -390,13 +391,13 @@ metadata = Metadata(
 <div class="table-wrapper"><table><thead><tr><th>プロパティ</th><th>型</th><th>デフォルト</th><th>説明</th></tr></thead><tbody>
 <tr><td><code>name</code></td><td><code>str</code></td><td><code>"default"</code></td><td>辞書名</td></tr>
 <tr><td><code>encoding</code></td><td><code>str</code></td><td><code>"UTF-8"</code></td><td>文字エンコーディング</td></tr>
-<tr><td><code>default_word_cost</code></td><td><code>int</code></td><td><code>-10000</code></td><td>未知語のデフォルトコスト</td></tr>
+<tr><td><code>default_word_cost</code></td><td><code>int</code></td><td><code>-10000</code></td><td>コストを持たない、ユーザー辞書の簡易形式のエントリのコスト</td></tr>
 <tr><td><code>default_left_context_id</code></td><td><code>int</code></td><td><code>1288</code></td><td>デフォルトの左文脈 ID</td></tr>
 <tr><td><code>default_right_context_id</code></td><td><code>int</code></td><td><code>1288</code></td><td>デフォルトの右文脈 ID</td></tr>
 <tr><td><code>default_field_value</code></td><td><code>str</code></td><td><code>"*"</code></td><td>欠損フィールドのデフォルト値</td></tr>
 <tr><td><code>flexible_csv</code></td><td><code>bool</code></td><td><code>False</code></td><td>柔軟な CSV パースを許可</td></tr>
 <tr><td><code>skip_invalid_cost_or_id</code></td><td><code>bool</code></td><td><code>False</code></td><td>無効なコストまたは ID のエントリーをスキップ</td></tr>
-<tr><td><code>dictionary_schema</code></td><td><code>Schema</code></td><td>IPADIC スキーマ</td><td>メイン辞書のスキーマ</td></tr>
+<tr><td><code>dictionary_schema</code></td><td><code>Schema</code></td><td><code>Schema.create_default()</code></td><td>メイン辞書のスキーマ</td></tr>
 <tr><td><code>user_dictionary_schema</code></td><td><code>Schema</code></td><td>最小スキーマ</td><td>ユーザー辞書のスキーマ</td></tr>
 </tbody></table>
 </div>
@@ -436,6 +437,7 @@ metadata.to_dict()["space_penalty"]
 
 field = FieldDefinition(0, "surface", FieldType.Surface, "Surface form")
 </code></pre>
+<p><code>description</code> を省略するには、7.5.0 より後のリリースが必要です。7.5.0 では、説明文が無いときは <code>None</code> を渡してください。</p>
 <p><strong>プロパティ</strong>（読み取り専用）：</p>
 <div class="table-wrapper"><table><thead><tr><th>プロパティ</th><th>型</th><th>説明</th></tr></thead><tbody>
 <tr><td><code>index</code></td><td><code>int</code></td><td>スキーマ内でのフィールドの位置（0 始まり）</td></tr>
@@ -471,6 +473,7 @@ IPADIC 形式のレイアウトに対応します（<code>surface</code>, <code>
 <h3 id="schema-のメソッドとプロパティ"><a class="header" href="#schema-のメソッドとプロパティ">Schema のメソッドとプロパティ</a></h3>
 <div class="table-wrapper"><table><thead><tr><th>メンバー</th><th>戻り値</th><th>説明</th></tr></thead><tbody>
 <tr><td><code>fields</code>（プロパティ）</td><td><code>list[str]</code></td><td>すべてのフィールド名（順序どおり）</td></tr>
+<tr><td><code>get_all_fields()</code></td><td><code>list[str]</code></td><td><code>fields</code> と同じ</td></tr>
 <tr><td><code>field_count()</code></td><td><code>int</code></td><td>フィールドの総数</td></tr>
 <tr><td><code>get_field_index(name)</code></td><td><code>int</code> または <code>None</code></td><td><code>name</code> という名前のフィールドのインデックス</td></tr>
 <tr><td><code>get_field_name(index)</code></td><td><code>str</code> または <code>None</code></td><td><code>index</code> のフィールド名</td></tr>

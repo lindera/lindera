@@ -194,6 +194,7 @@
     JIEBA["lindera-jieba"]
     NEOLOGD["lindera-ipadic-neologd"]
     SEGMENTER["lindera-segmenter\n(Segmenter)"]
+    DEPENDENCY["lindera-dependency\n(Dependency Analysis)"]
     ANALYSIS["lindera-analysis\n(Analysis Chain)"]
     LIB["lindera\n(Facade)"]
     CLI["lindera-cli\n(CLI)"]
@@ -234,6 +235,7 @@
     JIEBA --&gt; SEGMENTER
     NEOLOGD --&gt; SEGMENTER
     SEGMENTER --&gt; ANALYSIS
+    DEPENDENCY -.-&gt;|"dependency feature"| ANALYSIS
     CRF --&gt;|"console feature"| SEGMENTER
     SEGMENTER --&gt; LIB
     ANALYSIS -.-&gt;|"analysis feature"| LIB
@@ -260,8 +262,8 @@
 <tr><td><code>lindera-analysis</code></td><td>コア</td><td><code>lindera-segmenter</code>の上に構築されたLucene風の分析チェーン。文字フィルタ、トークンフィルタ、およびそれらを<code>Segmenter</code>の周りで組み合わせる<code>Tokenizer</code>を提供。<code>lindera::analysis</code>として参照できる。</td></tr>
 <tr><td><code>lindera</code></td><td>コア</td><td>ファサードクレート。Rustユーザーが追加する唯一の依存で、<code>lindera-segmenter</code>を再エクスポートし、デフォルトで有効な<code>analysis</code> featureにより<code>lindera-analysis</code>を<code>lindera::analysis</code>として提供。</td></tr>
 <tr><td><code>lindera-cli</code></td><td>アプリケーション</td><td>トークナイズ、辞書ビルド、CRF学習のためのコマンドラインインターフェース。</td></tr>
-<tr><td><code>lindera-binding</code></td><td>コア</td><td>以下の5つの言語バインディングが共有するFFI非依存のヘルパー。<code>lindera</code>ファサードに依存。</td></tr>
-<tr><td><code>lindera-dependency</code></td><td>コア</td><td>日本語の文節の係り受け解析。7.1.0 から公開。基本の型、CaboCha のラティス形式の読み書き、辞書のスキーマと文節の主辞・機能語、文節の区切り、学習データの作成・区切りの学習・評価のコマンドを持つ。既定のビルドは workspace のほかのクレートに依存しない。<a href="./lindera-dependency.html">Lindera Dependency</a> を参照。</td></tr>
+<tr><td><code>lindera-binding</code></td><td>コア</td><td><code>lindera-c</code>と、Java・Python・Node.js・Ruby・PHP・WebAssemblyのバインディングが共有するFFI非依存のヘルパー。<code>lindera</code>ファサードに依存。</td></tr>
+<tr><td><code>lindera-dependency</code></td><td>コア</td><td>日本語の文節の係り受け解析。7.1.0 から公開。基本の型、CaboCha のラティス形式の読み書き、辞書のスキーマと文節の主辞・機能語、文節の区切り、係り先を求める解析器、学習データの作成・学習・評価を持つ。コマンドは<code>lindera-cli</code>の<code>lindera dependency</code>。既定のビルドは workspace のほかのクレートに依存しない。<a href="./lindera-dependency.html">Lindera Dependency</a> を参照。</td></tr>
 <tr><td><code>lindera-ipadic</code></td><td>辞書</td><td>IPADICベースの日本語辞書。</td></tr>
 <tr><td><code>lindera-ipadic-neologd</code></td><td>辞書</td><td>IPADIC NEologdベースの日本語辞書（新語対応）。</td></tr>
 <tr><td><code>lindera-unidic</code></td><td>辞書</td><td>UniDicベースの日本語辞書。</td></tr>
@@ -304,9 +306,10 @@ Output Tokens
 <h2 id="featureフラグ"><a class="header" href="#featureフラグ">Featureフラグ</a></h2>
 <div class="table-wrapper"><table><thead><tr><th>Feature</th><th>説明</th><th>デフォルト</th></tr></thead><tbody>
 <tr><td><code>analysis</code></td><td><code>lindera-analysis</code>を<code>lindera::analysis</code>として再エクスポート（文字フィルタ、トークンフィルタ、<code>Tokenizer</code>）</td><td>有効（<code>default-features = false</code>で無効）</td></tr>
-<tr><td><code>mmap</code></td><td>ファイルシステム辞書読み込みのためのメモリマップドファイルサポート（<code>--mmap</code>/<code>use_mmap</code>でオプトイン。トライ・単語リストファイル・接続コスト行列はいずれもマップしたバイト列上で直接参照され、遅延読み込みされる）</td><td>有効</td></tr>
-<tr><td><code>train</code></td><td>CRFベースの辞書学習機能（<code>lindera-trainer</code>と<code>lindera-crf</code>の<code>train</code> featureを追加）</td><td>CLI + C/Python/Node.js/Ruby/PHPバインディング（デフォルト有効）／<code>lindera</code>ライブラリクレートではデフォルト無効（オプトイン）／<code>lindera-wasm</code>では利用不可</td></tr>
-<tr><td><code>dependency</code></td><td>トークンフィルタ<code>japanese_dependency</code>。<code>lindera-dependency</code>による文節の係り受け解析（<code>lindera</code>、<code>lindera-analysis</code>、<code>lindera-cli</code>）</td><td>無効</td></tr>
+<tr><td><code>mmap</code></td><td>ファイルシステム辞書読み込みのためのメモリマップドファイルサポート（辞書ディレクトリではデフォルトで有効で、<code>use_mmap: false</code>で無効にする。トライ・単語リストファイル・接続コスト行列はいずれもマップしたバイト列上で直接参照され、遅延読み込みされる）</td><td>有効</td></tr>
+<tr><td><code>train</code></td><td>CRFベースの辞書学習機能（<code>lindera-trainer</code>と<code>lindera-crf</code>の<code>train</code> featureを追加）</td><td>CLI + C/Java/Python/Node.js/Ruby/PHPバインディング（デフォルト有効）／<code>lindera</code>ライブラリクレートではデフォルト無効（オプトイン）／<code>lindera-wasm</code>では利用不可</td></tr>
+<tr><td><code>dependency</code></td><td>トークンフィルタ<code>japanese_dependency</code>。<code>lindera-dependency</code>による文節の係り受け解析</td><td>CLI + すべてのバインディング（デフォルト有効）／<code>lindera</code>・<code>lindera-analysis</code>ライブラリクレートではデフォルト無効（オプトイン）</td></tr>
+<tr><td><code>embed-dependency-ipadic</code>、<code>embed-dependency-unidic</code>、<code>embed-dependency-unidic-cwj</code>、<code>embed-dependency-unidic-csj</code></td><td>その辞書用の<code>japanese_dependency</code>のモデルをバイナリに埋め込み（<code>dependency</code>も有効になる）</td><td>無効</td></tr>
 <tr><td><code>embed-ipadic</code></td><td>IPADIC辞書をバイナリに埋め込み</td><td>無効</td></tr>
 <tr><td><code>embed-ipadic-neologd</code></td><td>IPADIC NEologd辞書をバイナリに埋め込み</td><td>無効</td></tr>
 <tr><td><code>embed-unidic</code></td><td>UniDic辞書をバイナリに埋め込み</td><td>無効</td></tr>

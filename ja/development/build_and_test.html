@@ -179,7 +179,7 @@
                         <h1 id="ビルドとテスト"><a class="header" href="#ビルドとテスト">ビルドとテスト</a></h1>
 <h2 id="ビルド"><a class="header" href="#ビルド">ビルド</a></h2>
 <h3 id="デフォルトビルド"><a class="header" href="#デフォルトビルド">デフォルトビルド</a></h3>
-<p>デフォルトの feature（<code>mmap</code>）でワークスペースをビルドします：</p>
+<p>ワークスペースを、各クレートのデフォルトの feature でビルドします（<a href="./feature_flags.html">Feature フラグ</a>を参照）：</p>
 <pre><code class="language-bash">cargo build
 </code></pre>
 <h3 id="学習機能付きビルド"><a class="header" href="#学習機能付きビルド">学習機能付きビルド</a></h3>
@@ -218,7 +218,7 @@
 <pre><code class="language-bash">cargo fmt --all
 </code></pre>
 <blockquote>
-<p>注意: <code>cargo fmt</code> が整形するのは Rust のコードだけです。言語バインディングでは、<code>make format-lindera-&lt;binding&gt;</code> がバインディングの Python・JavaScript・Ruby・PHP のコードも整形します。使うツールと版は、<code>make lint-lindera-&lt;binding&gt;</code> が検査に使うものと同じです（下記を参照）。<code>make lint-scripts</code> が検査する、クレートの外のファイルは、<code>make format-scripts</code> が同じように整形します。</p>
+<p>注意: <code>cargo fmt</code> が整形するのは Rust のコードだけです。言語バインディングでは、<code>make format-lindera-&lt;binding&gt;</code> がバインディングの言語のコードも整形します。使うツールと版は、<code>make lint-lindera-&lt;binding&gt;</code> が検査に使うものと同じです（下記を参照）。<code>make lint-scripts</code> が検査する、クレートの外のファイルは、<code>make format-scripts</code> が同じように整形します。</p>
 </blockquote>
 <h3 id="リント"><a class="header" href="#リント">リント</a></h3>
 <p>Clippy を警告をエラーとして扱うモードで実行します：</p>
@@ -226,8 +226,8 @@
 </code></pre>
 <blockquote>
 <p>注意: CI は各クレートに対して、そのクレートのテストと同じ feature で <code>cargo clippy --all-targets -- -D warnings</code> を実行します（<code>.github/workflows/test-crate.yml</code> と、<code>.github/workflows/regression.yml</code> の言語バインディングのジョブを参照）。そのため、テストのコードも lint されます。<code>make lint-&lt;crate&gt;</code> は同じ clippy のコマンドを実行します。PR を開く前にローカルで（例えば <code>make lint</code> 経由で）clippy を実行してください。</p>
-<p>言語バインディングでは、<code>make lint-lindera-&lt;binding&gt;</code> が続けて、そのバインディングの CI ジョブと同じく言語側の linter を実行します。Python は ruff、Node.js と WASM は Prettier、Ruby は RuboCop、PHP は PHP CS Fixer です。これらの版は固定してあるので（ruff と Prettier は <code>Makefile</code>、RuboCop は <code>lindera-ruby/Gemfile</code>、PHP CS Fixer は <code>composer.json</code>）、ツールの新しいリリースが、変更していないコードで CI を失敗させることはありません。ターゲットは固定した版を自分でインストールするので、その言語のツールチェーン（Python 3、npx の使える Node.js、Bundler、Composer）とネットワークへの接続が必要です。</p>
-<p><code>make lint-scripts</code> は、どのバインディングにも属さない手書きのファイルを、CI の <code>Lint scripts</code> ジョブと同じく lint します。対象は、バインディングが共有する <code>scripts/benchmarks/</code> のベンチマーク一式と、docs が読み込む JavaScript（<code>docs/mermaid-init.js</code>）です。同じ固定版のツールを使い、各ファイルにはその言語のバインディングの規則を当てるので、4 つの言語のツールチェーンがすべて必要です。<code>make lint</code> は、クレートの後にこれも実行します。</p>
+<p>言語バインディングでは、<code>make lint-lindera-&lt;binding&gt;</code> が続けて、そのバインディングの CI ジョブと同じく言語側の linter を実行します。Python は ruff、Node.js と WASM は Prettier、Ruby は RuboCop、PHP は PHP CS Fixer、Java は google-java-format（Spotless から呼びます）、Android は Spotless と Android lint、Go は <code>gofmt</code>、.NET は <code>dotnet format</code> です。<code>gofmt</code> と <code>dotnet format</code> は、インストール済みのツールチェーンのものを使います。ほかのツールのバージョンは固定してあるので（ruff と Prettier は <code>Makefile</code>、RuboCop は <code>lindera-ruby/Gemfile</code>、PHP CS Fixer は <code>composer.json</code>、google-java-format は <code>lindera-java/pom.xml</code>、Spotless と Android Gradle plugin は <code>lindera-android/build.gradle.kts</code>）、ツールの新しいリリースが、変更していないコードで CI を失敗させることはありません。ターゲットは固定した版を自分でインストールするので、その言語のツールチェーン（Python 3、npx の使える Node.js、Bundler、Composer、JDK、Android では Android SDK も）とネットワークへの接続が必要です。</p>
+<p><code>make lint-scripts</code> は、どのバインディングにも属さない手書きのファイルを、CI の <code>Lint scripts</code> ジョブと同じく lint します。対象は、バインディングが共有する <code>scripts/benchmarks/</code> のベンチマーク一式、<code>scripts/dependency/</code> の Python のスクリプトと <code>scripts/version_mentions.py</code>、docs が読み込む JavaScript（<code>docs/mermaid-init.js</code> と <code>docs/ja/mermaid-init.js</code>）です。同じ固定版のツールを使い、各ファイルにはその言語のバインディングの規則を当てるので、4 つの言語のツールチェーンがすべて必要です。<code>make lint</code> は、クレートの後にこれも実行します。</p>
 </blockquote>
 <h3 id="memmap2-のリンク"><a class="header" href="#memmap2-のリンク">memmap2 のリンク</a></h3>
 <p><code>memmap2</code> が <code>mmap</code> feature のあるビルドにだけリンクされることを確かめます:</p>
@@ -248,10 +248,10 @@
 <p>注意: CI は <code>make check-docs</code> を実行し、rustdoc の警告が 1 つでもあれば失敗します。言語バインディング以外のクレートを、すべての feature を有効にして文書化します。ライブラリは 2 回文書化し、1 回目は docs.rs が公開するのと同じく公開項目だけ、2 回目は private 項目も含めます。private 項目の doc コメントを検査するのは 2 回目だけです。続けて、CLI のコードがある <code>lindera-cli</code> のバイナリを private 項目も含めて文書化します。ダミーの辞書（<code>DOCS_RS=1</code>）を使い、専用の target ディレクトリ <code>target/check-docs</code> でビルドするので、辞書をダウンロードせず、<code>target/</code> にも影響しません。</p>
 </blockquote>
 <p>言語バインディングは、ビルドにそれぞれの言語のツールチェーンが必要なため、1 つずつ検査します：</p>
-<pre><code class="language-bash">make check-docs-lindera-python   # -nodejs、-ruby、-php、-wasm も同様
+<pre><code class="language-bash">make check-docs-lindera-python   # -c、-java、-android、-nodejs、-ruby、-php、-wasm も同様
 </code></pre>
 <blockquote>
-<p>注意: 各バインディングの CI ジョブがそれぞれのターゲットを実行し、rustdoc の警告が 1 つでもあれば失敗します。ターゲットはバインディングを 2 回文書化します。1 回目は公開項目だけ、2 回目は private 項目も含めます。feature はデフォルトのままです。項目の有無を切り替える feature はすべてデフォルトで有効なので、これで足ります。辞書はビルドしません。<code>lindera-ruby</code> は <code>make test-lindera-ruby</code> と同じ RbConfig のラッパーを通して実行し、<code>lindera-wasm</code> は <code>wasm32-unknown-unknown</code> 向けに文書化します。</p>
+<p>注意: 各バインディングの CI ジョブがそれぞれのターゲットを実行し、rustdoc の警告が 1 つでもあれば失敗します。ターゲットはバインディングを 2 回文書化します。1 回目は公開項目だけ、2 回目は private 項目も含めます。feature はデフォルトのままです。項目の有無を切り替える feature は、テスト用の関数を足す <code>test-hooks</code> を除いて、すべてデフォルトで有効です。<code>lindera-c</code>・<code>lindera-java</code>・<code>lindera-nodejs</code> のターゲットは、<code>test-hooks</code> も付けます。辞書はビルドしません。<code>-java</code> は Javadoc も検査します。<code>-android</code> が検査するのは Javadoc だけで、Android SDK が必要です。<code>lindera-ruby</code> は <code>make test-lindera-ruby</code> と同じ RbConfig のラッパーを通して実行し、<code>lindera-wasm</code> は <code>wasm32-unknown-unknown</code> 向けに文書化します。</p>
 </blockquote>
 <h3 id="mdbook-ドキュメント"><a class="header" href="#mdbook-ドキュメント">mdBook ドキュメント</a></h3>
 <p>ユーザー向けドキュメントをビルドします：</p>

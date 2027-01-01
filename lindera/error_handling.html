@@ -201,14 +201,14 @@
 <h2 id="linderaerrorkind"><a class="header" href="#linderaerrorkind">LinderaErrorKind</a></h2>
 <p><code>LinderaErrorKind</code> is an enum that categorizes errors:</p>
 <div class="table-wrapper"><table><thead><tr><th>Kind</th><th>Description</th></tr></thead><tbody>
-<tr><td><code>Io</code></td><td>I/O errors (file read/write, network)</td></tr>
+<tr><td><code>Io</code></td><td>I/O errors (file read/write, network), such as a dictionary directory or file that does not exist</td></tr>
 <tr><td><code>Parse</code></td><td>Parsing errors (invalid input format)</td></tr>
 <tr><td><code>Serialize</code></td><td>Serialization errors</td></tr>
 <tr><td><code>Deserialize</code></td><td>Deserialization errors</td></tr>
 <tr><td><code>Content</code></td><td>Invalid content or data errors</td></tr>
 <tr><td><code>Args</code></td><td>Invalid argument errors</td></tr>
 <tr><td><code>Decode</code></td><td>Decoding errors</td></tr>
-<tr><td><code>NotFound</code></td><td>Resource not found (e.g., dictionary file missing)</td></tr>
+<tr><td><code>NotFound</code></td><td>Resource not found (e.g., a file missing from the contents given to <code>load_dictionary_from_bytes</code>)</td></tr>
 <tr><td><code>Build</code></td><td>Dictionary build errors</td></tr>
 <tr><td><code>Dictionary</code></td><td>Dictionary-related errors</td></tr>
 <tr><td><code>Mode</code></td><td>Invalid tokenization mode errors</td></tr>
@@ -251,9 +251,7 @@ use lindera::error::LinderaErrorKind;
 
 match load_dictionary("/path/to/dictionary") {
     Ok(dict) =&gt; { /* use dictionary */ }
-    Err(e) if e.kind() == LinderaErrorKind::NotFound =&gt; {
-        eprintln!("Dictionary not found: {}", e);
-    }
+    // Also when the directory, or one of its files, does not exist
     Err(e) if e.kind() == LinderaErrorKind::Io =&gt; {
         eprintln!("I/O error loading dictionary: {}", e);
     }

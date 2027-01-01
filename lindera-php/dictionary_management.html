@@ -401,7 +401,7 @@ $metadata = Lindera\Metadata::fromJsonFile('metadata.json');
 <div class="table-wrapper"><table><thead><tr><th>Property</th><th>Type</th><th>Default</th><th>Description</th></tr></thead><tbody>
 <tr><td><code>name</code></td><td><code>string</code></td><td><code>"default"</code></td><td>Dictionary name</td></tr>
 <tr><td><code>encoding</code></td><td><code>string</code></td><td><code>"UTF-8"</code></td><td>Character encoding</td></tr>
-<tr><td><code>default_word_cost</code></td><td><code>int</code></td><td><code>-10000</code></td><td>Default cost for unknown words</td></tr>
+<tr><td><code>default_word_cost</code></td><td><code>int</code></td><td><code>-10000</code></td><td>The cost of a simple entry of a user dictionary, which gives none</td></tr>
 <tr><td><code>default_left_context_id</code></td><td><code>int</code></td><td><code>1288</code></td><td>Default left context ID</td></tr>
 <tr><td><code>default_right_context_id</code></td><td><code>int</code></td><td><code>1288</code></td><td>Default right context ID</td></tr>
 <tr><td><code>default_field_value</code></td><td><code>string</code></td><td><code>"*"</code></td><td>Default value for missing fields</td></tr>
@@ -411,7 +411,7 @@ $metadata = Lindera\Metadata::fromJsonFile('metadata.json');
 <tr><td><code>user_dictionary_schema_fields</code></td><td><code>array&lt;string&gt;</code></td><td>Minimal schema</td><td>Schema fields for user dictionaries</td></tr>
 </tbody></table>
 </div>
-<p>All properties are read-only via getter methods:</p>
+<p>All properties are read-only:</p>
 <pre><code class="language-php">&lt;?php
 
 $metadata = new Lindera\Metadata(name: 'custom_dict', encoding: 'EUC-JP');
@@ -462,7 +462,9 @@ $schema = new Lindera\Schema(['surface', 'pos']);
 <div class="table-wrapper"><table><thead><tr><th>Method</th><th>Return Type</th><th>Description</th></tr></thead><tbody>
 <tr><td><code>fieldCount()</code></td><td><code>int</code></td><td>Returns the number of fields</td></tr>
 <tr><td><code>getFieldIndex($name)</code></td><td><code>int</code></td><td>Returns the field's index (<code>-1</code> if not found)</td></tr>
+<tr><td><code>getFieldName($index)</code></td><td><code>string|null</code></td><td>Returns the name of the field at an index (<code>null</code> if there is none; a negative index throws a <code>ValueError</code>)</td></tr>
 <tr><td><code>getFieldByName($name)</code></td><td><code>FieldDefinition|null</code></td><td>Returns the field's definition</td></tr>
+<tr><td><code>getAllFields()</code></td><td><code>array&lt;string&gt;</code></td><td>Returns all the field names</td></tr>
 <tr><td><code>getCustomFields()</code></td><td><code>array&lt;string&gt;</code></td><td>Returns the custom field names</td></tr>
 <tr><td><code>validateRecord($record)</code></td><td><code>void</code></td><td>Validates that a record conforms to the schema</td></tr>
 </tbody></table>

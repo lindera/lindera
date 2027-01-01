@@ -428,7 +428,7 @@ TypeScript の <code>interface</code> であり、メソッドもプロトタイ
 <tr><td><code>byteStart</code></td><td><code>number</code></td><td>元テキストでの開始バイト位置</td></tr>
 <tr><td><code>byteEnd</code></td><td><code>number</code></td><td>元テキストでの終了バイト位置</td></tr>
 <tr><td><code>position</code></td><td><code>number</code></td><td>トークンの位置インデックス</td></tr>
-<tr><td><code>positionLength</code></td><td><code>number</code></td><td>トークンが占める位置の数。ふつうは 1 で、トークンフィルターが複数のトークンから作ったトークンでは 2 以上になる</td></tr>
+<tr><td><code>positionLength</code></td><td><code>number</code></td><td>トークンが占める位置の数。ふつうは 1 で、トークンフィルターが複数のトークンから作ったトークンと、部分と一緒に残したトークンでは 2 以上になる</td></tr>
 <tr><td><code>wordId</code></td><td><code>number</code></td><td>辞書の単語 ID</td></tr>
 <tr><td><code>isUnknown</code></td><td><code>boolean</code></td><td>辞書に登録されていない単語の場合 <code>true</code></td></tr>
 <tr><td><code>details</code></td><td><code>string[]</code></td><td>形態素の詳細情報（品詞、読みなど）</td></tr>

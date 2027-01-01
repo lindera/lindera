@@ -181,7 +181,7 @@
 <h2 id="prerequisites"><a class="header" href="#prerequisites">Prerequisites</a></h2>
 <ul>
 <li><strong>PHP 8.3 or later</strong> on Linux or macOS. Windows is not supported.</li>
-<li><strong>PIE 1.4 or later</strong> and <code>unzip</code> -- see the <a href="https://github.com/php/pie/blob/main/docs/usage.md">PIE installation guide</a>. Older PIE versions cannot read this package's metadata; run <code>pie self-update</code>.</li>
+<li><strong>PIE 1.4 or later</strong> and <code>unzip</code> -- see the <a href="https://github.com/php/pie/blob/HEAD/docs/usage.md">PIE installation guide</a>. Older PIE versions cannot read this package's metadata; run <code>pie self-update</code>.</li>
 <li>Only when PIE falls back to building from source: a <strong>Rust toolchain</strong> (<a href="https://rustup.rs/">rustup</a>), <strong>libclang</strong> (<code>libclang-dev</code> on Debian/Ubuntu; the Xcode command line tools or <code>brew install llvm</code> on macOS; with several LLVM versions installed, see <a href="#several-llvm-versions">Several LLVM Versions</a>) and the usual PHP extension build tools (<code>autoconf</code>, <code>libtool</code>, <code>make</code>)</li>
 </ul>
 <h2 id="install-with-pie"><a class="header" href="#install-with-pie">Install with PIE</a></h2>
@@ -236,7 +236,8 @@ export CLANG_PATH=/usr/lib/llvm-21/bin/clang
 </code></pre>
 <h2 id="feature-flags"><a class="header" href="#feature-flags">Feature Flags</a></h2>
 <div class="table-wrapper"><table><thead><tr><th>Feature</th><th>Description</th><th>Default</th></tr></thead><tbody>
-<tr><td><code>train</code></td><td>CRF training functionality</td><td>Enabled (default)</td></tr>
+<tr><td><code>train</code></td><td>Training of a dictionary (CRF) and of a dependency model</td><td>Enabled (default)</td></tr>
+<tr><td><code>dependency</code></td><td>The token filter <code>japanese_dependency</code> (bunsetsu dependency analysis)</td><td>Enabled (default)</td></tr>
 <tr><td><code>embed-ipadic</code></td><td>Embed Japanese dictionary (IPADIC) into the binary</td><td>Disabled</td></tr>
 <tr><td><code>embed-unidic</code></td><td>Embed Japanese dictionary (UniDic) into the binary</td><td>Disabled</td></tr>
 <tr><td><code>embed-unidic-cwj</code></td><td>Embed Japanese dictionary (UniDic CWJ, 1.2 GB) into the binary</td><td>Disabled</td></tr>
@@ -247,13 +248,14 @@ export CLANG_PATH=/usr/lib/llvm-21/bin/clang
 <tr><td><code>embed-ko-dic</code></td><td>Embed Korean dictionary (ko-dic) into the binary</td><td>Disabled</td></tr>
 <tr><td><code>embed-cc-cedict</code></td><td>Embed Chinese dictionary (CC-CEDICT) into the binary</td><td>Disabled</td></tr>
 <tr><td><code>embed-jieba</code></td><td>Embed Chinese dictionary (Jieba) into the binary</td><td>Disabled</td></tr>
-<tr><td><code>embed-cjk</code></td><td>Embed all CJK dictionaries (IPADIC, ko-dic, Jieba) into the binary</td><td>Disabled</td></tr>
+<tr><td><code>embed-cjk</code></td><td>Embed IPADIC, ko-dic and Jieba into the binary</td><td>Disabled</td></tr>
+<tr><td><code>embed-dependency-ipadic</code>, <code>embed-dependency-unidic</code>, <code>embed-dependency-unidic-cwj</code>, <code>embed-dependency-unidic-csj</code></td><td>Embed the model of <code>japanese_dependency</code> for that dictionary into the binary</td><td>Disabled</td></tr>
 </tbody></table>
 </div>
 <p>Multiple features can be combined:</p>
 <pre><code class="language-bash">cargo build -p lindera-php --features "train,embed-ipadic,embed-ko-dic"
 </code></pre>
-<p>The prebuilt binaries and PIE's source build use the default features only (<code>train</code>, no embedded dictionary).</p>
+<p>The prebuilt binaries and PIE's source build use the default features only (<code>train</code> and <code>dependency</code>, no embedded dictionary).</p>
 <blockquote>
 <p>[!TIP]
 If you want to embed a dictionary directly into the binary (advanced usage), enable the corresponding <code>embed-*</code> feature flag and load it using the <code>embedded://</code> scheme:</p>

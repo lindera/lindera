@@ -393,7 +393,7 @@ surface reading pronunciation
 </div>
 <p>読み出したスキーマは新しい <code>Schema</code> で、呼び出し側が破棄します。メタデータは自分の写しを持つので、設定に使ったスキーマはすぐに破棄できます。</p>
 <p><code>SpacePenaltyJson</code> は、ルールを JSON のテキスト（<code>{"rules":[{"pos":["JKS"],"cost":6000}]}</code>）で返します。<a href="./tokenizer_api.html#%E8%A8%AD%E5%AE%9A"><code>SetSpacePenaltyJson</code></a> と <code>TokenizerOptions.SpacePenaltyJson</code> に渡せる形です。ko-dic 以外のメタデータのように、ルールの無いメタデータでは null です。</p>
-<p>ファイルから読み込んだメタデータは、ここにプロパティの無い設定も保持します。左側空白ペナルティのルール、<code>connection_id_mapping</code>、ソースファイルの形式です。そのメタデータでビルドした辞書は、<code>lindera dictionary build</code> がビルドするのと同じ辞書になります。</p>
+<p>ファイルから読み込んだメタデータは、ここでは設定できない設定も保持します。左側空白ペナルティのルール、<code>skip_whitespace</code>、<code>connection_id_mapping</code>、<code>skip_invalid_encoding</code>、ソースファイルの形式です。そのメタデータでビルドした辞書は、<code>lindera dictionary build</code> がビルドするのと同じ辞書になります。</p>
 <p>1 つのメタデータを、複数のスレッドで共有できます。呼び出しは順番に処理され、メタデータを使ってビルドや読み込みをする呼び出しは、値を設定する呼び出しが終わるのを待ちます。</p>
 <h2 id="schema"><a class="header" href="#schema">Schema</a></h2>
 <p>辞書のスキーマです。エントリのフィールドの名前を、CSV の列の順に持ちます。スキーマは、作った後は変わらず、複数のスレッドから同時に使えます。</p>

@@ -191,15 +191,15 @@
 <p>Java 24 以降の JVM は、ネイティブアクセスを有効にしていないモジュールがライブラリを読み込むと警告します（<a href="https://openjdk.org/jeps/472">JEP 472</a>）。jar をクラスパスに置くなら <code>--enable-native-access=ALL-UNNAMED</code>、モジュールパスに置くなら <code>--enable-native-access=dev.lindera</code>（jar は自動モジュール <code>dev.lindera</code>）で有効にします。実行可能な jar は、manifest に <code>Enable-Native-Access: ALL-UNNAMED</code> と書けます。</p>
 <p>読み込めないライブラリは <code>UnsatisfiedLinkError</code> になり、そのライブラリと確かめることを文言に書きます。ネイティブライブラリの版が Java のライブラリの版と違うときは、ネイティブライブラリが読み込みを断り、それぞれの版を文言に書きます。</p>
 <h3 id="寿命"><a class="header" href="#寿命">寿命</a></h3>
-<p><code>Tokenizer</code>、<code>TokenizerBuilder</code>、<code>CharacterFilter</code>、<code>TokenFilter</code>、<code>Dictionary</code>、<code>UserDictionary</code> はネイティブライブラリのメモリを持ち、<code>close</code> がそれを解放します。<code>AutoCloseable</code> なので、リソース付きの <code>try</code>（Kotlin では <code>use</code>）で閉じられます。閉じなかったものは、ガベージコレクターが到達できないと見つけたときに <code>Cleaner</code> が解放しますが、ガベージコレクターにはライブラリのメモリが見えないので、たくさん作るプログラムは閉じてください。<code>close</code> の後の呼び出しは <code>IllegalStateException</code> を投げ、2 回目の <code>close</code> は何もしません。</p>
+<p><code>Tokenizer</code>、<code>TokenizerBuilder</code>、<code>CharacterFilter</code>、<code>TokenFilter</code>、<code>Dictionary</code>、<code>UserDictionary</code>、<code>Metadata</code>、<code>Schema</code> はネイティブライブラリのメモリを持ち、<code>close</code> がそれを解放します。<code>AutoCloseable</code> なので、リソース付きの <code>try</code>（Kotlin では <code>use</code>）で閉じられます。閉じなかったものは、ガベージコレクターが到達できないと見つけたときに <code>Cleaner</code> が解放しますが、ガベージコレクターにはライブラリのメモリが見えないので、たくさん作るプログラムは閉じてください。<code>close</code> の後の呼び出しは <code>IllegalStateException</code> を投げ、2 回目の <code>close</code> は何もしません。</p>
 <p>結果のトークンは Java の値です。文字フィルターが返す <code>FilteredText</code> も同じです。ライブラリの結果は <code>tokenize</code> が戻る前に解放されます。トークンの詳細（<code>details()</code>）は、最初に読まれたときに文字列になります。それまでのあいだ、トークンはそのテキストのトークンのバイト列を持ちます。このバイト列は、1 回の呼び出しのトークンで共有します。</p>
 <h3 id="位置"><a class="header" href="#位置">位置</a></h3>
 <p>トークンの <code>start()</code> と <code>end()</code> は Java の文字列の添字（UTF-16 のコード単位）で、<code>byteStart()</code> と <code>byteEnd()</code> は、ライブラリが返す UTF-8 での位置です。<code>text.substring(token.start(), token.end())</code> は、トークナイズしたテキストの中でのトークンの範囲です。フィルターが表層を書き換えない限り、表層と一致します。文字フィルターが範囲を置き換えると、位置が文字の途中を指すことがあります。そのときは、始まりをその文字の先頭に、終わりをその文字の末尾に動かします。</p>
-<p><code>position()</code> はトークンの位置で、<code>positionLength()</code> はトークンがまたがる位置の数です。普通は 1 で、フィルター（<code>japanese_compound_word</code>、<code>korean_compound_word</code>）が複数のトークンをまとめたトークンでは、それより大きくなります。</p>
+<p><code>position()</code> はトークンの位置で、<code>positionLength()</code> はトークンがまたがる位置の数です。普通は 1 です。フィルター（<code>japanese_compound_word</code> など）が複数のトークンをまとめたトークンと、<code>korean_decompound</code> の <code>mixed</code> が部分と一緒に残す複合語では、それより大きくなります。</p>
 <h3 id="スレッド"><a class="header" href="#スレッド">スレッド</a></h3>
 <p>複数のスレッドが、1 つの <code>Tokenizer</code> で同時にトークナイズでき、その呼び出しは並列に動きます。ライブラリのトークナイザーは一度に 1 つの呼び出ししか受けないので、<code>Tokenizer</code> はその複製を持ちます。複製は辞書を共有します。空いた複製がない呼び出しが来ると複製を 1 つ作り、プロセッサの数（トークナイザーを作ったときの <code>Runtime.availableProcessors()</code>）まで増やします。それを超える呼び出しは、複製が空くのを待ちます。トークナイザーを閉じたときに動いている呼び出しは最後まで動き、複製を待っている呼び出しは <code>IllegalStateException</code> を投げます。</p>
 <p>複数のテキストを 1 回でトークナイズするメソッド（<code>tokenizeBatch</code> など）は、ライブラリのスレッドで動きます。動くのは、そのスレッドを持つライブラリの最初のトークナイザーなので、1 つのトークナイザーの一括の処理は順番に動きます。</p>
-<p>複数のスレッドが 1 つの <code>Dictionary</code>、<code>UserDictionary</code>、<code>CharacterFilter</code>、<code>TokenFilter</code> を同時に使え、1 つの <code>TokenizerBuilder</code> を共有できます。ビルダーの呼び出しは順番に動きます。<code>Mode</code>、<code>Penalty</code>、設定の型は値で、ライブラリのものを持ちません。</p>
+<p>複数のスレッドが 1 つの <code>Dictionary</code>、<code>UserDictionary</code>、<code>Schema</code>、<code>CharacterFilter</code>、<code>TokenFilter</code> を同時に使えます。1 つの <code>TokenizerBuilder</code> や <code>Metadata</code> も共有でき、その呼び出しは順番に動きます。<code>Mode</code>、<code>Penalty</code>、設定の型は値で、ライブラリのものを持ちません。</p>
 <h3 id="版と-feature"><a class="header" href="#版と-feature">版と feature</a></h3>
 <p><code>Lindera.packageVersion()</code> は Java のライブラリの版で、<code>Lindera.version()</code> はプログラムが使っているネイティブライブラリの版です。ネイティブライブラリは、この 2 つが同じときだけ読み込まれます。</p>
 <p><code>Lindera.hasFeature</code> は、ネイティブライブラリがその feature つきでビルドされたかを返します（<code>"train"</code>、<code>"dependency"</code>、<code>"embed-ipadic"</code> など）。</p>
@@ -219,7 +219,7 @@ System.out.println(Lindera.hasFeature("train"));
 <tr><td><code>VALIDATION</code></td><td>スキーマやレコードが正しくない</td></tr>
 <tr><td><code>RUNTIME</code></td><td>ほかの種類に当たらない失敗と、ライブラリがその feature なしでビルドされたこと</td></tr>
 <tr><td><code>PANIC</code></td><td>ライブラリが panic した（ライブラリの不具合）</td></tr>
-<tr><td><code>INCOMPATIBLE_LIBRARY</code></td><td>読み込んだライブラリが Java のライブラリのものではない</td></tr>
+<tr><td><code>INCOMPATIBLE_LIBRARY</code></td><td>投げられない。バージョンの違うネイティブライブラリは、読み込むときに <code>UnsatisfiedLinkError</code> になる</td></tr>
 </tbody></table>
 </div>
 <p>ライブラリを呼ぶ前に Java で分かることは、Java の例外を投げます。null の引数は <code>NullPointerException</code>、対になっていないサロゲートを含む文字列（UTF-8 にできない）と、JSON にできない引数の値は <code>IllegalArgumentException</code>、閉じたオブジェクトは <code>IllegalStateException</code> です。</p>

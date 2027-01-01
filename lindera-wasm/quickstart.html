@@ -178,7 +178,7 @@
                     <main>
                         <h1 id="quick-start"><a class="header" href="#quick-start">Quick Start</a></h1>
 <h2 id="web-browser----opfs-dictionary-loading"><a class="header" href="#web-browser----opfs-dictionary-loading">Web (Browser) -- OPFS Dictionary Loading</a></h2>
-<p>The recommended approach is to download dictionaries at runtime using the OPFS helpers:</p>
+<p>The recommended approach is to download a dictionary at runtime with the OPFS helpers, from the site that serves the page. Put the archive of a pre-built dictionary there first: see <a href="./installation.html#putting-a-dictionary-on-the-site">Putting a Dictionary on the Site</a>.</p>
 <blockquote>
 <p>[!NOTE]
 <code>loadDictionaryFromBytes(files)</code> needs a release after 7.5.0. With 7.5.0, <a href="./dictionary_management.html#an-argument-for-each-file">give each file as an argument</a>.</p>
@@ -191,10 +191,7 @@ async function main() {
 
     // Download dictionary if not cached
     if (!await hasDictionary("ipadic")) {
-        await downloadDictionary(
-            "https://github.com/lindera/lindera/releases/download/v&lt;version&gt;/lindera-ipadic-&lt;version&gt;.zip",
-            "ipadic",
-        );
+        await downloadDictionary("/dictionaries/lindera-ipadic-&lt;version&gt;.zip", "ipadic");
     }
 
     // Load dictionary from OPFS
@@ -216,7 +213,7 @@ async function main() {
 main();
 </code></pre>
 <blockquote>
-<p><strong>Note:</strong> Download a pre-built dictionary from <a href="https://github.com/lindera/lindera/releases">GitHub Releases</a>. See <a href="./opfs.html">OPFS Dictionary Storage</a> for the full workflow.</p>
+<p><strong>Note:</strong> See <a href="./opfs.html">OPFS Dictionary Storage</a> for the full workflow.</p>
 </blockquote>
 <p>Expected output:</p>
 <pre><code class="language-text">関西国際空港	名詞,固有名詞,組織,*,*,*,関西国際空港,カンサイコクサイクウコウ,カンサイコクサイクーコー

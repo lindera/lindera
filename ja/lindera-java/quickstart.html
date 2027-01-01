@@ -271,7 +271,7 @@ Unknown: false
 Details: 9
 Part of speech: 名詞
 </code></pre>
-<p><code>wordId</code> は辞書の語の ID、<code>positionLength</code> はフィルターがまとめたトークンがまたがる位置の数、<code>dependency</code> はトークンフィルター <code>japanese_dependency</code> が書いたもので、そのフィルターがなければ空です。</p>
+<p><code>wordId</code> は辞書の語の ID、<code>positionLength</code> はトークンがまたがる位置の数（フィルターがトークンをまとめたり分けたりしなければ 1）、<code>dependency</code> はトークンフィルター <code>japanese_dependency</code> が書いたもので、そのフィルターがなければ空です。</p>
 <p><code>start</code> と <code>end</code> は Java の文字列の添字です。基本多言語面の外の文字は 2 つのコード単位を取ります。<code>byteStart</code> と <code>byteEnd</code> は UTF-8 での位置です。</p>
 <pre><code class="language-java">String text = "😀東京";
 for (Token t : tokenizer.tokenize(text)) {

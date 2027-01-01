@@ -180,33 +180,35 @@
 <h2 id="前提条件"><a class="header" href="#前提条件">前提条件</a></h2>
 <ul>
 <li><a href="https://www.rust-lang.org/tools/install">Rust</a>（stable ツールチェーン）</li>
-<li><a href="https://rustwasm.github.io/wasm-pack/installer/">wasm-pack</a>（v0.10 以降）</li>
+<li><a href="https://wasm-bindgen.github.io/wasm-pack/installer/">wasm-pack</a>（v0.10 以降）</li>
 </ul>
 <h2 id="辞書の入手"><a class="header" href="#辞書の入手">辞書の入手</a></h2>
-<p>Lindera WASM はデフォルトで辞書を同梱しません。ブラウザ環境では、OPFS（Origin Private File System）API を使用して辞書を実行時にダウンロードする方法を推奨します。</p>
-<h3 id="github-releases-からのダウンロード"><a class="header" href="#github-releases-からのダウンロード">GitHub Releases からのダウンロード</a></h3>
-<p>ビルド済み辞書は <a href="https://github.com/lindera/lindera/releases">GitHub Releases</a> ページから入手できます。ブラウザ環境では、OPFS ヘルパーを使用して辞書をダウンロードしてキャッシュします：</p>
+<p>Lindera WASM はデフォルトで辞書を同梱しません。ブラウザ環境では、ページを配信するサイトから辞書を実行時にダウンロードし、ブラウザの OPFS（Origin Private File System）に保存する方法を推奨します。</p>
+<h3 id="辞書を自分のサイトに置く"><a class="header" href="#辞書を自分のサイトに置く">辞書を自分のサイトに置く</a></h3>
+<p>ビルド済み辞書は <a href="https://github.com/lindera/lindera/releases">GitHub Releases</a> ページにあります。使っている <code>lindera-wasm</code> と同じバージョンの辞書のアーカイブ（IPADIC なら <code>lindera-ipadic-&lt;version&gt;.zip</code>）をダウンロードし、ページを配信するサイトに置いてください。</p>
+<p>ページが GitHub から直接ダウンロードすることはできません。GitHub の応答には、別のサイトのページに読み取りを許可するヘッダー（<code>Access-Control-Allow-Origin</code>。<a href="https://developer.mozilla.org/ja/docs/Web/HTTP/Guides/CORS">CORS</a> を参照）が無いので、ブラウザが応答を拒み、<code>downloadDictionary()</code> は失敗します。</p>
+<p>ページは、OPFS ヘルパーで自分のサイトからアーカイブをダウンロードし、ファイルをブラウザに保存します：</p>
 <pre><code class="language-javascript">import { downloadDictionary, hasDictionary } from 'lindera-wasm/opfs';
 
 if (!await hasDictionary("ipadic")) {
-    await downloadDictionary(
-        "https://github.com/lindera/lindera/releases/download/v&lt;version&gt;/lindera-ipadic-&lt;version&gt;.zip",
-        "ipadic",
-    );
+    await downloadDictionary("/dictionaries/lindera-ipadic-&lt;version&gt;.zip", "ipadic");
 }
 </code></pre>
+<p>開発中は、コピーの代わりに、開発用サーバーのプロキシも使えます。<a href="https://github.com/lindera/lindera/tree/main/lindera-wasm/example">サンプル</a>に、webpack-dev-server の設定例があります。</p>
 <p>詳細は <a href="./opfs.html">OPFS 辞書ストレージ</a> を参照してください。</p>
 <h2 id="wasm-pack-によるビルド"><a class="header" href="#wasm-pack-によるビルド">wasm-pack によるビルド</a></h2>
 <p>公開されている npm パッケージと同じ構成でビルドするには、<code>web</code> ターゲットを使用します：</p>
 <pre><code class="language-bash">wasm-pack build --target web
 </code></pre>
-<p>出力は <code>lindera-wasm</code> クレート内の <code>pkg/</code> ディレクトリに書き込まれます。</p>
-<p><code>web</code> ターゲットのビルドは、ブラウザからネイティブ ES モジュールとして直接利用できるほか、モダンなバンドラー（Vite、Webpack 5 の <code>asyncWebAssembly</code> など）からもそのまま利用できます。バンドラー専用のビルドを別途用意する必要はありません。</p>
+<p>出力は <code>lindera-wasm</code> クレート内の <code>pkg/</code> ディレクトリに書き込まれます。出力に OPFS ヘルパーは入りません。<code>pkg/opfs.js</code> からインポートするには、<code>pkg/</code> にコピーしてください：</p>
+<pre><code class="language-bash">cp js/opfs.js js/opfs.d.ts pkg/
+</code></pre>
+<p>独自のビルドが必要なら、wasm-pack のほかのターゲット（<code>--target nodejs</code> など）も使えますが、この文書は <code>web</code> ターゲットのビルドを前提にしています。</p>
 <h2 id="なぜ-web-ターゲットのみなのかbundler-ではなく"><a class="header" href="#なぜ-web-ターゲットのみなのかbundler-ではなく">なぜ web ターゲットのみなのか（bundler ではなく）</a></h2>
 <p>wasm-pack のデフォルトの <code>--target</code> は <code>bundler</code> ですが、公開されている <code>lindera-wasm</code> パッケージは意図的に <code>--target web</code> でビルドしています。ターゲット名はやや誤解を招きやすいため、それぞれの実態を説明します：</p>
 <ul>
 <li><code>--target bundler</code>（wasm-pack のデフォルト）は、<code>.wasm</code> ファイルを ES モジュールとして直接 <code>import</code> する JavaScript を生成します。これはまだ標準化が完了していない WebAssembly ESM integration 提案に依存しており、実際にこの出力を解釈できるのは事実上 <code>asyncWebAssembly</code> experiment を有効にした Webpack だけです。このデフォルトは Webpack が支配的だった時代の名残であり、「bundler 汎用」という名前に反して実態は Webpack 専用に近い出力です。たとえば Vite で利用するには追加プラグイン（<code>vite-plugin-wasm</code> と top-level-await 対応）が必要です。</li>
-<li><code>--target web</code> は標準技術のみで構成されたコードを生成します。<code>.wasm</code> ファイルは <code>new URL('lindera_wasm_bg.wasm', import.meta.url)</code> で解決され、明示的な非同期 init 関数の中で <code>fetch</code> + <code>WebAssembly.instantiateStreaming</code> により読み込まれます。ビルドステップなしでブラウザのネイティブ ES モジュールとして動作するほか、モダンなバンドラー（Vite、Webpack 5、Rollup）は <code>new URL(..., import.meta.url)</code> パターンを認識して <code>.wasm</code> ファイルをアセットとして配置します。唯一のコストは、API を使う前に一度 <code>await __wbg_init()</code> を呼ぶ必要があることです。</li>
+<li><code>--target web</code> は標準技術のみで構成されたコードを生成します。<code>.wasm</code> ファイルは <code>new URL('lindera_wasm_bg.wasm', import.meta.url)</code> で解決され、明示的な非同期 init 関数の中で <code>fetch</code> + <code>WebAssembly.instantiateStreaming</code> により読み込まれます。ビルドステップなしでブラウザのネイティブ ES モジュールとして動作するほか、モダンなバンドラー（Vite、Webpack 5）は <code>new URL(..., import.meta.url)</code> パターンを認識して <code>.wasm</code> ファイルをアセットとして配置します。Rollup では、ファイルをバンドルの隣に自分でコピーします。唯一のコストは、API を使う前に一度 <code>await __wbg_init()</code> を呼ぶ必要があることです。</li>
 </ul>
 <p>まとめると、bundler ターゲットは Webpack に限ればゼロコンフィグですが、web ターゲットは明示的な init 呼び出し 1 回のコストでどこでも動きます。v5 までは両方のビルド（<code>lindera-wasm-web</code> と <code>lindera-wasm-bundler</code>）を公開していましたが、v6 からは可搬性の高い単一ビルドに統合しました。<code>lindera-wasm-bundler</code> からの移行は <a href="../migration_v5_to_v6.html">v5 から v6 への移行ガイド</a>を参照してください。</p>
 <h2 id="利用可能な-feature-フラグ上級者向け"><a class="header" href="#利用可能な-feature-フラグ上級者向け">利用可能な Feature フラグ（上級者向け）</a></h2>
@@ -223,6 +225,7 @@ if (!await hasDictionary("ipadic")) {
 </tbody></table>
 </div>
 <p>UniDic CWJ と UniDic CSJ の <code>embed-unidic-cwj</code>・<code>embed-unidic-csj</code> はありません。どちらも辞書が 1.2 GB あり、WASM には現実的でないためです（<a href="https://github.com/lindera/lindera/issues/216">#216</a>、<a href="https://github.com/lindera/lindera/issues/1358">#1358</a>）。</p>
+<p>トークンフィルター <code>japanese_dependency</code> は、どのビルドにも入っています（<code>dependency</code> feature。デフォルトで有効）。モデルは入っていません。<code>embed-dependency-ipadic</code>・<code>embed-dependency-unidic</code>・<code>embed-dependency-unidic-cwj</code>・<code>embed-dependency-unidic-csj</code> で、それぞれの辞書用のモデルを埋め込めます。</p>
 <p>複数の feature フラグを有効にして複数の辞書を組み合わせることができます：</p>
 <pre><code class="language-bash">wasm-pack build --target web --features embed-ipadic,embed-ko-dic
 </code></pre>
@@ -248,6 +251,12 @@ if (!await hasDictionary("ipadic")) {
 <p>または yarn で：</p>
 <pre><code class="language-bash">yarn add lindera-wasm
 </code></pre>
+<p><code>web</code> ターゲットのビルドなので、API を使う前に、デフォルトエクスポートの非同期の init 関数を一度呼び出します：</p>
+<pre><code class="language-javascript">import __wbg_init, { TokenizerBuilder } from 'lindera-wasm';
+
+await __wbg_init();
+</code></pre>
+<p>ブラウザから直接使うとき（ネイティブ ES モジュール）も、バンドラーを通すときも同じです。Webpack・Vite・Rollup での使い方は<a href="./browser_usage.html">ブラウザでの使用</a>を参照してください。</p>
 <blockquote>
 <p>[!NOTE]
 npm パッケージには辞書が含まれていません。OPFS ヘルパーを使用して辞書を実行時にダウンロードしてください。詳細は <a href="./opfs.html">OPFS 辞書ストレージ</a> を参照してください。</p>

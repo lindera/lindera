@@ -224,7 +224,7 @@
 <tr><td><code>setMode(Mode mode)</code></td><td>モード</td></tr>
 <tr><td><code>setKeepWhitespace(boolean)</code></td><td>空白をトークンとして残すか</td></tr>
 <tr><td><code>setSkipWhitespace(boolean)</code>、<code>resetSkipWhitespace()</code></td><td>語の間の空白を飛ばすか、または辞書の既定</td></tr>
-<tr><td><code>setBreakCharacters(String)</code>、<code>resetBreakCharacters()</code></td><td>語を区切る文字、または辞書の既定</td></tr>
+<tr><td><code>setBreakCharacters(String)</code>、<code>resetBreakCharacters()</code></td><td>区切り文字。既定はどの辞書でも <code>・</code>。未知語は、区切り文字とほかの文字の境目をまたがない。decompose モードでは、辞書の語もまたがない。空のテキストを渡すと、この規則は無効になる</td></tr>
 <tr><td><code>setSpacePenalty(boolean enabled)</code>、<code>setSpacePenalty(@Nullable Map&lt;String, ?&gt; penalty)</code></td><td>空白のペナルティ（韓国語）。<code>false</code> はなし、<code>true</code> は辞書が持つ規則、<code>Map</code> はプログラムの規則で、下の JSON と同じ形。null は辞書の既定</td></tr>
 <tr><td><code>setSpacePenaltyJson(String json)</code></td><td>同じものを JSON で。<code>true</code>、<code>false</code>、<code>{"rules":[{"pos":["JKS"],"cost":6000}]}</code> のようなオブジェクト。<code>null</code> と空のテキストは辞書の既定</td></tr>
 <tr><td><code>appendCharacterFilter(String kind)</code>、<code>appendTokenFilter(String kind)</code></td><td>引数のないフィルターを、名前で足す（<a href="./text_processing_pipeline.html">テキスト処理パイプライン</a>）</td></tr>

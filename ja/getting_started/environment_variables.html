@@ -181,11 +181,11 @@
 <div class="table-wrapper"><table><thead><tr><th>変数</th><th>読むもの</th><th>値</th><th>設定しないとき</th></tr></thead><tbody>
 <tr><td><a href="#lindera_build_dictionary_cache_dir"><code>LINDERA_BUILD_DICTIONARY_CACHE_DIR</code></a></td><td>辞書クレートの build script</td><td>ディレクトリ</td><td>ビルドごとに、その出力ディレクトリで辞書をダウンロードしてビルドする</td></tr>
 <tr><td><a href="#lindera_build_dictionary_from_source"><code>LINDERA_BUILD_DICTIONARY_FROM_SOURCE</code></a></td><td>辞書クレートの build script</td><td><code>1</code> か <code>true</code></td><td>辞書クレートは固定した公開済みの辞書をダウンロードし、それを使えないときだけソースからビルドする</td></tr>
-<tr><td><a href="#lindera_build_dictionary_published_base_url"><code>LINDERA_BUILD_DICTIONARY_PUBLISHED_BASE_URL</code></a></td><td>辞書クレートの build script</td><td><code>http</code> か <code>https</code> の URL</td><td>公開済みの辞書を GitHub のリリースからダウンロードする</td></tr>
+<tr><td><a href="#lindera_build_dictionary_published_base_url"><code>LINDERA_BUILD_DICTIONARY_PUBLISHED_BASE_URL</code></a></td><td>辞書クレートと <code>lindera-dependency</code> の build script</td><td><code>http</code> か <code>https</code> の URL</td><td>公開済みの辞書を GitHub のリリースからダウンロードする</td></tr>
 <tr><td><a href="#lindera_build_dictionary_source_base_url"><code>LINDERA_BUILD_DICTIONARY_SOURCE_BASE_URL</code></a></td><td>辞書クレートの build script</td><td><code>http</code> か <code>https</code> の URL</td><td>ソースのアーカイブを <code>https://lindera.dev</code> から、UniDic、UniDic CWJ、UniDic CSJ のものは国立国語研究所（<code>https://clrd.ninjal.ac.jp</code>）から、ko-dic のものは mecab-ko-dic の Bitbucket の Downloads（<code>https://bitbucket.org</code>）から、JUMAN 辞書のものは GitHub の MeCab のリポジトリ（<code>https://github.com</code>）からダウンロードする</td></tr>
 <tr><td><a href="#lindera_build_context_id_freq_file"><code>LINDERA_BUILD_CONTEXT_ID_FREQ_FILE</code></a></td><td>辞書クレートの build script</td><td>ファイル</td><td>辞書クレートに同梱の頻度表（あれば）</td></tr>
 <tr><td><a href="#lindera_build_dependency_model_ipadic_file"><code>LINDERA_BUILD_DEPENDENCY_MODEL_IPADIC_FILE</code></a></td><td><code>embed-model-ipadic</code> を付けた <code>lindera-dependency</code> の build script。<code>..._UNIDIC_FILE</code>・<code>..._UNIDIC_CWJ_FILE</code>・<code>..._UNIDIC_CSJ_FILE</code> は、UniDic のモデルの feature を付けたとき</td><td>モデルファイル</td><td>公開済みのクレートは、固定しているモデルを埋め込む。リポジトリからのビルドは止まる</td></tr>
-<tr><td><a href="#docs_rs"><code>DOCS_RS</code></a></td><td>辞書クレートの build script</td><td>docs.rs が設定する</td><td>本物の辞書をビルドする</td></tr>
+<tr><td><a href="#docs_rs"><code>DOCS_RS</code></a></td><td>辞書クレートと <code>lindera-dependency</code> の build script</td><td>docs.rs が設定する</td><td>本物の辞書をビルドする</td></tr>
 <tr><td><a href="#lindera_config_file"><code>LINDERA_CONFIG_FILE</code></a></td><td><code>TokenizerBuilder::new()</code>（<code>lindera tokenize</code> とバインディングも）</td><td>ファイル</td><td>空の設定</td></tr>
 <tr><td><a href="#lindera_library_file"><code>LINDERA_LIBRARY_FILE</code></a></td><td>.NET のバインディング（C の API のライブラリを読み込むとき）</td><td>ファイル</td><td>パッケージにある、プログラムが動くプラットフォームのライブラリ</td></tr>
 <tr><td><a href="#lindera_java_library_file"><code>LINDERA_JAVA_LIBRARY_FILE</code></a></td><td>Java のバインディング（ネイティブライブラリを読み込むとき。システムプロパティ <code>dev.lindera.library.file</code> があればそちら）</td><td>ファイル</td><td>jar にある、プログラムが動くプラットフォームのライブラリ</td></tr>
@@ -255,7 +255,7 @@ LINDERA_BUILD_DICTIONARY_CACHE_DIR = "/path/to/cache"
 <p>はじめの 3 つの場合は、build script が理由を警告で示します。たとえば次のとおりです。</p>
 <pre><code class="language-text">warning: lindera-ipadic@7.5.0: building the ipadic dictionary from source, because LINDERA_BUILD_DICTIONARY_FROM_SOURCE is set
 </code></pre>
-<p>Cargo がこの警告を表示するのは、このリポジトリの checkout のように、パスから辞書クレートをビルドするときです。crates.io の辞書クレートでは、ビルドが失敗したときと <code>cargo build -vv</code> を付けたときだけ表示します。変数や <code>prebuilt.json</code> を変えると、build script が再実行されます。<code>DOCS_RS</code> を設定したビルドは、どちらもせずにダミーの辞書を使います（後述の <code>DOCS_RS</code> を参照）。</p>
+<p>このリポジトリの checkout には <code>prebuilt.json</code> がないので、4 つ目の場合にあたり、この警告は出ません。crates.io の辞書クレートでは、ビルドが失敗したときと <code>cargo build -vv</code> を付けたときだけ、Cargo がこの警告を表示します。変数や <code>prebuilt.json</code> を変えると、build script が再実行されます。<code>DOCS_RS</code> を設定したビルドは、どちらもせずにダミーの辞書を使います（後述の <code>DOCS_RS</code> を参照）。</p>
 <pre><code class="language-shell">LINDERA_BUILD_DICTIONARY_FROM_SOURCE=1 cargo build --features=embed-ipadic
 </code></pre>
 <h3 id="lindera_build_dictionary_published_base_url"><a class="header" href="#lindera_build_dictionary_published_base_url">LINDERA_BUILD_DICTIONARY_PUBLISHED_BASE_URL</a></h3>
@@ -289,7 +289,7 @@ cargo build --features=embed-ipadic
 <pre><code class="language-shell">export LINDERA_BUILD_CONTEXT_ID_FREQ_FILE=/path/to/context_id_freq.txt
 cargo build --features=embed-unidic
 </code></pre>
-<p>この変数を読むのは build script だけです。<code>lindera dictionary build</code> は <code>--context-id-freq</code> オプションで頻度表を受け取り、バインディングの辞書をビルドする関数は省略可能な引数 <code>context_id_freq</code>（Node.js では <code>contextIdFreq</code>）で受け取ります。変数や、変数が指すファイルを変えると build script が再実行され、<code>LINDERA_BUILD_DICTIONARY_CACHE_DIR</code> のキャッシュは頻度表の内容を比べます。この変数を設定すると、build script は公開済みの辞書をダウンロードせずに、ソースから辞書をビルドします（<a href="#lindera_build_dictionary_from_source"><code>LINDERA_BUILD_DICTIONARY_FROM_SOURCE</code></a> を参照）。</p>
+<p>この変数を読むのは build script だけです。<code>lindera dictionary build</code> は <code>--context-id-freq</code> オプションで頻度表を受け取り、バインディングの辞書をビルドする関数は、省略可能な引数かオプションで受け取ります。名前は、C・Python・Ruby・PHP では <code>context_id_freq</code>、Node.js では <code>contextIdFreq</code>、Go では <code>WithContextIDFreq</code>、.NET では <code>ContextIdFreqFile</code>、Java では <code>contextIdFreqFile</code> です。変数や、変数が指すファイルを変えると build script が再実行され、<code>LINDERA_BUILD_DICTIONARY_CACHE_DIR</code> のキャッシュは頻度表の内容を比べます。この変数を設定すると、build script は公開済みの辞書をダウンロードせずに、ソースから辞書をビルドします（<a href="#lindera_build_dictionary_from_source"><code>LINDERA_BUILD_DICTIONARY_FROM_SOURCE</code></a> を参照）。</p>
 <p>v6 までの名前 <code>LINDERA_CTX_FREQ_FILE</code> も v8.0.0 までは使えますが、非推奨の警告が出ます：</p>
 <pre><code class="language-text">warning: lindera-ko-dic@7.5.0: LINDERA_CTX_FREQ_FILE is deprecated and will be removed in v8.0.0; set LINDERA_BUILD_CONTEXT_ID_FREQ_FILE instead
 </code></pre>
@@ -357,7 +357,7 @@ cargo build --release -p lindera-cli --features embed-ipadic,embed-dependency-ip
 <h3 id="lindera_dictionaries_dir"><a class="header" href="#lindera_dictionaries_dir">LINDERA_DICTIONARIES_DIR</a></h3>
 <p><code>LINDERA_DICTIONARIES_DIR</code> 環境変数は辞書ディレクトリを指定します。<code>lindera dictionary download &lt;辞書名&gt;</code> は辞書を <code>&lt;辞書ディレクトリ&gt;/&lt;辞書名&gt;/</code> にインストールし、<code>lindera dictionary list</code> はそこにある辞書を表示し、<code>--dict</code> や <code>--system-dict</code> に辞書名を渡したときのエラーはそこのパスを示します。指定しない場合は、OS のローカルデータディレクトリの <code>lindera/dictionaries</code> になります：</p>
 <div class="table-wrapper"><table><thead><tr><th>OS</th><th>デフォルトの場所</th></tr></thead><tbody>
-<tr><td>Linux</td><td><code>~/.local/share/lindera/dictionaries</code></td></tr>
+<tr><td>Linux</td><td><code>$XDG_DATA_HOME/lindera/dictionaries</code>。<code>XDG_DATA_HOME</code> を設定していなければ <code>~/.local/share/lindera/dictionaries</code></td></tr>
 <tr><td>macOS</td><td><code>~/Library/Application Support/lindera/dictionaries</code></td></tr>
 <tr><td>Windows</td><td><code>%LOCALAPPDATA%\lindera\dictionaries</code></td></tr>
 </tbody></table>
@@ -377,7 +377,7 @@ cargo build --release -p lindera-cli --features embed-ipadic,embed-dependency-ip
 <p>この設定で標準出力は変わりません。また、失敗したコマンドのエラーは設定にかかわらず出します。標準エラー出力が端末のときはメッセージに色を付けます。<code>RUST_LOG_STYLE=never</code> で色を消せます。</p>
 <h2 id="ruby-の-gem-のビルド"><a class="header" href="#ruby-の-gem-のビルド">Ruby の gem のビルド</a></h2>
 <h3 id="lindera_features"><a class="header" href="#lindera_features">LINDERA_FEATURES</a></h3>
-<p>Ruby の gem のビルド（<code>gem install lindera</code> や <code>bundle exec rake compile</code>）は、有効にする Cargo の feature のカンマ区切りリストを <code>LINDERA_FEATURES</code> から読みます。指定しない場合は、デフォルトの feature（<code>train</code>）で、辞書を埋め込まずにビルドします。</p>
+<p>Ruby の gem のビルド（<code>gem install lindera</code> や <code>bundle exec rake compile</code>）は、有効にする Cargo の feature のカンマ区切りリストを <code>LINDERA_FEATURES</code> から読みます。指定しない場合は、デフォルトの feature（<code>train</code> と <code>dependency</code>）で、辞書を埋め込まずにビルドします。</p>
 <pre><code class="language-bash">LINDERA_FEATURES="embed-ipadic" gem install lindera
 </code></pre>
 <p>feature の一覧は、Ruby バインディングの <a href="../lindera-ruby/installation.html#feature-%E3%83%95%E3%83%A9%E3%82%B0">Feature フラグ</a>を参照してください。</p>

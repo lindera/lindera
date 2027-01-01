@@ -270,7 +270,7 @@ unzip lindera-ipadic-&lt;version&gt;.zip -d /path/to
 <tr><td><code>embed-dependency-ipadic</code>, <code>embed-dependency-unidic</code>, <code>embed-dependency-unidic-cwj</code>, <code>embed-dependency-unidic-csj</code></td><td>Embed the model of the token filter <code>japanese_dependency</code> for that dictionary</td><td>Disabled</td></tr>
 </tbody></table>
 </div>
-<p><code>lindera_has_feature</code> tells a program which of them the library has:</p>
+<p><code>lindera_has_feature</code> tells a program which of them the library has. <code>embed-cjk</code> is a group, and not a name to ask for: ask for <code>embed-ipadic</code>, <code>embed-ko-dic</code> and <code>embed-jieba</code>, which it turns on. In a library of 7.5.0 or before that was built with <code>embed-cjk</code>, the function answers <code>false</code> for these three, too:</p>
 <pre><code class="language-c">if (lindera_has_feature((const uint8_t *)"embed-ipadic", 12)) {
     /* embedded://ipadic can be loaded */
 }

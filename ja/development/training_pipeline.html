@@ -246,7 +246,7 @@
 権	名詞,接尾,一般,*,*,*,権,ケン,ケン
 EOS
 
-これ	連体詞,*,*,*,*,*,これ,コレ,コレ
+これ	名詞,代名詞,一般,*,*,*,これ,コレ,コレ
 は	助詞,係助詞,*,*,*,*,は,ハ,ワ
 テスト	名詞,サ変接続,*,*,*,*,テスト,テスト,テスト
 EOS
@@ -333,8 +333,9 @@ BIGRAM B01:%L[0],%L[1]/%R[0],%R[1]  # Left POS detail / Right POS detail
 <p>テンプレート変数：</p>
 <div class="table-wrapper"><table><thead><tr><th>変数</th><th>説明</th></tr></thead><tbody>
 <tr><td><code>%F[n]</code> / <code>%F?[n]</code></td><td>インデックス n の素性フィールド（<code>?</code> = オプション、値が <code>*</code> の場合はスキップ）</td></tr>
-<tr><td><code>%L[n]</code></td><td>左文脈の素性フィールド（rewrite.def の左セクションから）</td></tr>
-<tr><td><code>%R[n]</code></td><td>右文脈の素性フィールド（rewrite.def の右セクションから）</td></tr>
+<tr><td><code>%L[n]</code> / <code>%L?[n]</code></td><td>左文脈の素性フィールド（rewrite.def の左セクションから。<code>?</code> は <code>%F?[n]</code> と同じ）</td></tr>
+<tr><td><code>%R[n]</code> / <code>%R?[n]</code></td><td>右文脈の素性フィールド（rewrite.def の右セクションから。<code>?</code> は <code>%F?[n]</code> と同じ）</td></tr>
+<tr><td><code>%t</code></td><td>文字カテゴリの ID（ユニグラムのテンプレートだけ）</td></tr>
 <tr><td><code>%w</code></td><td>単語の表層形</td></tr>
 <tr><td><code>%u</code></td><td>ユニグラム書き換え後の素性文字列</td></tr>
 <tr><td><code>%l</code></td><td>左書き換え後の素性文字列</td></tr>
@@ -344,23 +345,21 @@ BIGRAM B01:%L[0],%L[1]/%R[0],%R[1]  # Left POS detail / Right POS detail
 <p><code>%F[n]</code>・<code>%L[n]</code>・<code>%R[n]</code> のフィールドは、書き換え後の素性を<a href="#1-%E7%A8%AE%E8%BE%9E%E6%9B%B8-seedcsv">種辞書</a>で説明したとおりに分けた列です。<code>%u</code>・<code>%l</code>・<code>%r</code> は、<code>rewrite.def</code> が書き出したままの書き換え後の素性で、<code>,</code> か <code>"</code> を含む列は引用符で囲まれています。</p>
 <p>素性の最後の列より後ろを読むテンプレートは、<code>?</code> の有無にかかわらず、MeCab の学習器と同じく、その素性からは何も作りません。たとえば <code>UNIGRAM U06:%F[6]</code> は、5 列の <code>unk.def</code> の素性 <code>n,*,*,*,*</code> には何も作りません。バイグラムのテンプレートは、<code>%L[n]</code> と <code>%R[n]</code> のどちらかが最後の列より後ろを読むと何も作りません。</p>
 <h3 id="6-素性書き換えルール-rewritedef"><a class="header" href="#6-素性書き換えルール-rewritedef">6. 素性書き換えルール (rewrite.def)</a></h3>
-<p>MeCab 互換の3セクション形式による素性正規化ルールです。セクションは空行で区切られます。</p>
-<pre><code class="language-text"># Section 1: Unigram rewrite rules
-名詞,固有名詞,*  名詞,固有名詞
-助動詞,*,*,*,特殊・デス  助動詞
-*  *
+<p>MeCab の 3 セクション形式による素性正規化ルールです。各セクションは、名前だけの行 <code>[unigram rewrite]</code>、<code>[left rewrite]</code>、<code>[right rewrite]</code> で始まります。空行と、<code>#</code> で始まる行は読み飛ばします。最初のセクション名より前にあるルールは右のセクションに入るので、セクション名の無いファイルは右のルールだけを持ちます。</p>
+<pre><code class="language-text">[unigram rewrite]
+名詞,固有名詞	$1,$2
+助動詞,*,*,*,特殊・デス	$1
 
-# Section 2: Left context rewrite rules
-名詞,固有名詞,*  名詞,固有名詞
-助詞,*  助詞
-*  *
+[left rewrite]
+名詞,固有名詞	$1,$2
+助詞	$1
 
-# Section 3: Right context rewrite rules
-名詞,固有名詞,*  名詞,固有名詞
-助詞,*  助詞
-*  *
+[right rewrite]
+名詞,固有名詞	$1,$2
+助詞	$1
 </code></pre>
-<p>各行は <code>pattern&lt;TAB&gt;replacement</code> です。パターンはワイルドカードとして <code>*</code> を使用し、前方一致で照合されます。各セクションで最初に一致したルールが適用されます。ユニグラム、左文脈、右文脈に対して異なるルールを独立して適用できるため、スパース性を低減するきめ細かい素性正規化が可能です。</p>
+<p>各行は <code>pattern&lt;TAB&gt;replacement</code> です。パターンは素性の先頭の列から比べ、パターンの最後の列より後ろの列は見ません。<code>*</code> は任意の値に、<code>(A|B)</code> は <code>A</code> か <code>B</code> に一致します。置換の <code>$1</code> は素性の 1 列目、<code>$2</code> は 2 列目で、それ以外の文字はそのまま書き出します。セクションのルールは、MeCab と同じく、ファイルに書いた順に試し、最初に一致したルールを適用します。どのルールにも一致しない素性は、そのまま残ります。そのため、細かいルールは、大まかなルールより先に書いてください。ユニグラム、左文脈、右文脈に対して異なるルールを独立して適用できるため、スパース性を低減するきめ細かい素性正規化が可能です。</p>
+<p>7.5.0 までは、パターンの先頭の列が同じルールを、そのうち最初のルールの位置でまとめて試していました。そのため、ファイルで上にあるルールより先に、下のルールが適用されることがありました。そのようなルールを持つ <code>rewrite.def</code> は、後のリリースでは、違う文脈を作ることがあります。</p>
 <p>パターン・置換・素性は<a href="#1-%E7%A8%AE%E8%BE%9E%E6%9B%B8-seedcsv">種辞書</a>で説明したとおりに列に分けるので、<code>,</code> を含む引用付きの列は 1 つの列です。MeCab と同じく、書き換えた列は <code>,</code> でつなぎ、<code>,</code> か <code>"</code> を含む列は引用符で囲み、中の <code>"</code> を二重にします。たとえば左の規則 <code>* $5</code> は、素性 <code>n,dian4,店,店,"shop, store",1</code> を <code>"shop, store"</code> に書き換えます。</p>
 <h2 id="学習パラメータ"><a class="header" href="#学習パラメータ">学習パラメータ</a></h2>
 <div class="table-wrapper"><table><thead><tr><th>パラメータ</th><th>説明</th><th>デフォルト</th></tr></thead><tbody>
@@ -370,6 +369,7 @@ BIGRAM B01:%L[0],%L[1]/%R[0],%R[1]  # Left POS detail / Right POS detail
 <tr><td><code>max-iterations</code></td><td>最大学習イテレーション数（1 以上）</td><td>100</td></tr>
 <tr><td><code>eta</code></td><td>収束判定の許容値（<a href="#%E5%AD%A6%E7%BF%92%E3%81%AE%E3%81%97%E3%81%8F%E3%81%BF">学習のしくみ</a>を参照）。<code>0</code> で判定を切ります</td><td>0.00005</td></tr>
 <tr><td><code>max-threads</code></td><td>並列処理スレッド数（1 以上）</td><td>CPU コア数</td></tr>
+<tr><td><code>break-characters</code></td><td>区切り文字。値の 1 文字ずつが区切り文字になり、未知語の候補は、区切り文字とほかの文字の境界をまたがない。辞書を使うときと同じ値（<code>lindera tokenize --break-characters</code>）で学習する。<code>--disable-break-characters</code> では、区切り文字を使わない</td><td><code>・</code></td></tr>
 </tbody></table>
 </div>
 <p><code>lambda</code> が 0 の場合、どの種類でも正則化を無効にします。Elastic Net の比率が 0 の場合は L2 のみ、1 の場合は L1 のみを使用します。</p>

@@ -180,21 +180,21 @@
 <h2 id="prerequisites"><a class="header" href="#prerequisites">Prerequisites</a></h2>
 <ul>
 <li><a href="https://www.rust-lang.org/tools/install">Rust</a> (stable toolchain)</li>
-<li><a href="https://rustwasm.github.io/wasm-pack/installer/">wasm-pack</a> (v0.10+)</li>
+<li><a href="https://wasm-bindgen.github.io/wasm-pack/installer/">wasm-pack</a> (v0.10+)</li>
 </ul>
 <h2 id="obtaining-dictionaries"><a class="header" href="#obtaining-dictionaries">Obtaining Dictionaries</a></h2>
-<p>Lindera WASM does not bundle dictionaries by default. The recommended approach for browser environments is to download dictionaries at runtime using the OPFS (Origin Private File System) API.</p>
-<h3 id="download-from-github-releases"><a class="header" href="#download-from-github-releases">Download from GitHub Releases</a></h3>
-<p>Pre-built dictionaries are available on the <a href="https://github.com/lindera/lindera/releases">GitHub Releases</a> page. In browser environments, use the OPFS helpers to download and cache dictionaries:</p>
+<p>Lindera WASM does not bundle dictionaries by default. The recommended approach for browser environments is to download a dictionary at runtime, from the site that serves the page, and to keep it in the OPFS (Origin Private File System) of the browser.</p>
+<h3 id="putting-a-dictionary-on-the-site"><a class="header" href="#putting-a-dictionary-on-the-site">Putting a Dictionary on the Site</a></h3>
+<p>Pre-built dictionaries are on the <a href="https://github.com/lindera/lindera/releases">GitHub Releases</a> page. Download the archive of a dictionary, <code>lindera-ipadic-&lt;version&gt;.zip</code> for IPADIC, for the version of <code>lindera-wasm</code> you use, and put it on the site that serves your page.</p>
+<p>A page cannot download the archive from GitHub itself. GitHub sends it without the header that lets the page of another site read it (<code>Access-Control-Allow-Origin</code>, see <a href="https://developer.mozilla.org/en-US/docs/Web/HTTP/Guides/CORS">CORS</a>), so the browser refuses it, and <code>downloadDictionary()</code> fails.</p>
+<p>The page then downloads the archive from its own site with the OPFS helpers, and keeps the files in the browser:</p>
 <pre><code class="language-javascript">import { downloadDictionary, hasDictionary } from 'lindera-wasm/opfs';
 
 if (!await hasDictionary("ipadic")) {
-    await downloadDictionary(
-        "https://github.com/lindera/lindera/releases/download/v&lt;version&gt;/lindera-ipadic-&lt;version&gt;.zip",
-        "ipadic",
-    );
+    await downloadDictionary("/dictionaries/lindera-ipadic-&lt;version&gt;.zip", "ipadic");
 }
 </code></pre>
+<p>During development, a proxy in the development server can take the place of the copy. The <a href="https://github.com/lindera/lindera/tree/main/lindera-wasm/example">example</a> has one for webpack-dev-server.</p>
 <p>See <a href="./opfs.html">OPFS Dictionary Storage</a> for the full workflow.</p>
 <h2 id="building-with-wasm-pack"><a class="header" href="#building-with-wasm-pack">Building with wasm-pack</a></h2>
 <p>Build the WASM package (the published <code>lindera-wasm</code> npm package is built with
@@ -202,7 +202,11 @@ the <code>web</code> target):</p>
 <pre><code class="language-bash">wasm-pack build --target web
 </code></pre>
 <p>The output is written to the <code>pkg/</code> directory inside the <code>lindera-wasm</code> crate.
-wasm-pack also supports other targets (e.g. <code>--target nodejs</code>) if you need a
+It does not have the OPFS helpers. To import them from <code>pkg/opfs.js</code>, copy them
+there:</p>
+<pre><code class="language-bash">cp js/opfs.js js/opfs.d.ts pkg/
+</code></pre>
+<p>wasm-pack also supports other targets (e.g. <code>--target nodejs</code>) if you need a
 custom build, but the web-target build is what this documentation assumes.</p>
 <h2 id="why-the-web-target-and-not-bundler"><a class="header" href="#why-the-web-target-and-not-bundler">Why the web Target (and Not bundler)?</a></h2>
 <p>wasm-pack's default <code>--target</code> is <code>bundler</code>, yet the published <code>lindera-wasm</code>
@@ -221,9 +225,9 @@ effectively Webpack-specific. Vite, for example, needs extra plugins
 resolved via <code>new URL('lindera_wasm_bg.wasm', import.meta.url)</code> and loaded
 with <code>fetch</code> + <code>WebAssembly.instantiateStreaming</code> inside an explicit async
 init function. This runs in browsers as native ES modules with no build
-step at all, and modern bundlers (Vite, Webpack 5, Rollup) recognize the
+step at all, and modern bundlers (Vite, Webpack 5) recognize the
 <code>new URL(..., import.meta.url)</code> pattern and ship the <code>.wasm</code> file as an
-asset. The one cost is that you must call <code>await __wbg_init()</code> once before
+asset; with Rollup, copy the file beside the bundle. The one cost is that you must call <code>await __wbg_init()</code> once before
 using the API.</li>
 </ul>
 <p>In short, the bundler target is zero-config for Webpack only, while the web
@@ -246,6 +250,7 @@ are migrating from <code>lindera-wasm-bundler</code>, see the
 </tbody></table>
 </div>
 <p>UniDic CWJ and UniDic CSJ have no <code>embed-unidic-cwj</code> or <code>embed-unidic-csj</code> here: each dictionary takes 1.2 GB, which is not practical for WASM (<a href="https://github.com/lindera/lindera/issues/216">#216</a>, <a href="https://github.com/lindera/lindera/issues/1358">#1358</a>).</p>
+<p>The token filter <code>japanese_dependency</code> is in every build (feature <code>dependency</code>, on by default), without a model. <code>embed-dependency-ipadic</code>, <code>embed-dependency-unidic</code>, <code>embed-dependency-unidic-cwj</code> and <code>embed-dependency-unidic-csj</code> embed the model for that dictionary.</p>
 <p>You can combine multiple dictionaries by enabling multiple feature flags:</p>
 <pre><code class="language-bash">wasm-pack build --target web --features embed-ipadic,embed-ko-dic
 </code></pre>
@@ -287,9 +292,8 @@ init function once before using any API:</p>
 await __wbg_init();
 </code></pre>
 <p>This applies both in browsers (native ES modules) and when the package is
-consumed through a bundler -- modern bundlers such as Vite or Webpack 5 (with
-the <code>asyncWebAssembly</code> experiment) handle the web-target build directly; see
-<a href="./browser_usage.html">Browser Usage</a> for bundler configuration.</p>
+consumed through a bundler: see <a href="./browser_usage.html">Browser Usage</a> for
+Webpack, Vite and Rollup.</p>
 <blockquote>
 <p>[!NOTE]
 The npm package does not include dictionaries. Use the OPFS helpers to download dictionaries at runtime. See <a href="./opfs.html">OPFS Dictionary Storage</a>.</p>

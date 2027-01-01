@@ -500,7 +500,7 @@ token = Token("東京", 0, 6, 0, details=["名詞", "固有名詞", "地域", "�
 <tr><td><code>byte_start</code></td><td><code>int</code></td><td>元テキストでの開始バイト位置</td></tr>
 <tr><td><code>byte_end</code></td><td><code>int</code></td><td>元テキストでの終了バイト位置</td></tr>
 <tr><td><code>position</code></td><td><code>int</code></td><td>トークンの位置インデックス</td></tr>
-<tr><td><code>position_length</code></td><td><code>int</code></td><td>トークンが占める位置の数。ふつうは 1 で、トークンフィルターが複数のトークンから作ったトークンでは 2 以上になる</td></tr>
+<tr><td><code>position_length</code></td><td><code>int</code></td><td>トークンが占める位置の数。ふつうは 1 で、トークンフィルターが複数のトークンから作ったトークンと、部分と一緒に残したトークンでは 2 以上になる</td></tr>
 <tr><td><code>word_id</code></td><td><code>int</code></td><td>辞書の単語 ID</td></tr>
 <tr><td><code>is_unknown</code></td><td><code>bool</code></td><td>辞書に登録されていない単語の場合 <code>True</code></td></tr>
 <tr><td><code>details</code></td><td><code>list[str]</code></td><td>形態素の詳細情報（品詞、読みなど）</td></tr>
@@ -626,25 +626,35 @@ print([token.surface for token in stop_tags.apply(tokens, dictionary)])
 <p><strong>戻り値:</strong> <code>list[Token]</code></p>
 <p>終了が開始より前のトークンと、<code>position_length</code> が 0 のトークンでは、<code>ValueError</code> が送出されます。</p>
 <h2 id="エラーハンドリング"><a class="header" href="#エラーハンドリング">エラーハンドリング</a></h2>
-<p>Lindera Python の関数は、カスタムの例外型ではなく標準的な Python の例外を送出します：</p>
+<p>Lindera が送出するエラーは、すべて <code>LinderaError</code> で、標準的な Python の例外でもあります：</p>
 <ul>
-<li><code>IOError</code>（<code>OSError</code> のエイリアス） -- ファイルが存在しない、読み込めないなどの
-I/O 関連の失敗</li>
-<li><code>TypeError</code> -- 関数が受け取らない型の引数</li>
-<li><code>ValueError</code> -- それ以外のすべてのケース（不正な設定、パースエラー、
-トークナイズの失敗など）</li>
+<li><code>LinderaValueError</code>（<code>LinderaError</code> であり、<code>ValueError</code> でもある） -- ほとんどのエラー。
+不正な設定、パースエラー、トークナイズの失敗のほか、辞書や学習用のファイルが
+存在しない・読み込めないときもこの例外です。<code>TokenizerBuilder.build()</code> のエラーは、
+ファイルを読み込めないときも含めて、すべてこの例外です</li>
+<li><code>LinderaIOError</code>（<code>LinderaError</code> であり、<code>IOError</code>〔<code>OSError</code> のエイリアス〕でもある） --
+設定ファイル、<code>Metadata.from_json_file()</code> に渡したメタデータのファイル、
+<code>TokenFilter("japanese_dependency", ...)</code> に渡したモデルファイルを読み込めないとき</li>
 </ul>
-<pre><code class="language-python">from lindera import load_dictionary
+<pre><code class="language-python">from lindera import LinderaError, load_dictionary
 
 try:
     dictionary = load_dictionary("/path/that/does/not/exist")
-except ValueError as e:
+except LinderaError as e:
     print(f"Failed to load dictionary: {e}")
 </code></pre>
-<p><code>lindera.LinderaError</code> クラスも登録されていますが、このクレート内のどの関数からも
-送出されることはありません -- 手動で構築・送出する場合にのみ使用できます。この
-ライブラリのエラーを処理する際は、<code>LinderaError</code> ではなく <code>IOError</code> /
-<code>ValueError</code>（または一般的な <code>Exception</code>）をキャッチしてください。</p>
+<p>エラーの文言は <code>str(e)</code> で、<code>e.message</code> でも取り出せます。</p>
+<p>Python が変換できない引数では、Python の例外が送出されます。これらは <code>LinderaError</code> ではありません：</p>
+<ul>
+<li><code>TypeError</code> -- 関数が受け取らない型の引数</li>
+<li><code>OverflowError</code> -- 引数の範囲に収まらない整数（負の <code>max_threads</code> など）</li>
+</ul>
+<blockquote>
+<p>[!NOTE]
+この 3 つの例外を使うには、7.5.0 より後のリリースが必要です。7.5.0 までは、エラーはふつうの
+<code>ValueError</code> か <code>IOError</code> で、<code>lindera.LinderaError</code> は例外ではないクラスです。
+<code>except ValueError</code> と <code>except IOError</code> は、どのリリースでも同じエラーを受け止めます。</p>
+</blockquote>
 
                     </main>
 

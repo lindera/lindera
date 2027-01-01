@@ -189,10 +189,19 @@
 ├── error.rs             # LinderaError, LinderaErrorKind
 ├── assets.rs            # ダウンロードとファイル管理
 ├── macros.rs            # 辞書クレート共通の embedded_dictionary! マクロ
+├── break_characters.rs  # BreakCharacters（未知語がまたがない文字）
+├── space_penalty.rs     # SpacePenaltyConfig（空白の直後の語に足すコスト）
+├── whitespace.rs        # WhitespaceClassifier（SPACE カテゴリによる空白の判定）
+├── source_digest.rs     # ソースのダイジェスト（ビルドした辞書のキャッシュ用）
+├── util.rs              # ファイルの読み込み・メモリマップ・書き込み
+├── assets/              # リリースが公開したファイルの取得（build script 用）
+├── builder/             # 辞書の各ファイルのビルダー
+├── loader/              # 辞書の各ファイルのローダー
 ├── dictionary/
 │   ├── character_definition.rs    # 文字種定義
 │   ├── connection_cost_matrix.rs  # 連接コスト行列
 │   ├── context_id_map.rs          # ContextIdMap（連接コストのコンテキストID再割り当て）
+│   ├── lexicon_format.rs          # LexiconFormat（語彙のソースの行の形式。MeCab、Sudachi）
 │   ├── prefix_dictionary.rs       # 前方一致辞書（crawdad トライをバイト列上で直接走査）
 │   ├── unknown_dictionary.rs      # 未知語処理
 │   ├── metadata.rs                # 辞書メタデータ
@@ -208,7 +217,7 @@
 <p>コンパイル済み辞書は、どの方法で読み込んでも、<code>Dictionary</code>の 1 つの非公開関数に行き着きます。この関数がファイル名を持ち、ほかのファイルを読む前に<a href="#%E8%BE%9E%E6%9B%B8%E3%83%95%E3%82%A9%E3%83%BC%E3%83%9E%E3%83%83%E3%83%88%E3%83%90%E3%83%BC%E3%82%B8%E3%83%A7%E3%83%B3">フォーマットバージョン</a>を検査します。<code>Dictionary::load_from_path</code>はディレクトリのファイルを、<code>Dictionary::load_from_bytes</code>は呼び出し側がメモリに持つ中身を、この関数に渡します。</p>
 <p>ダウンロードやコピーが途中で止まったときのように、途中で切れたファイルがあると、その名前を示すエラーになります。例は <code>dict.vals is cut or damaged: it has 196063 entries, but dict.valsidx counts 392126</code> です（<a href="https://github.com/lindera/lindera/issues/1768">#1768</a>）。<code>metadata.json</code>、<code>char_def.bin</code>、<code>unk.bin</code> は全体をデコードし、<code>dict.trie</code> と <code>matrix.mtx</code> は先頭に大きさを持ちます。残りの 4 つのファイルは大きさを持たないので、<code>PrefixDictionary::load</code> が互いに照らします。<code>dict.valsidx</code> の最後の値は <code>dict.vals</code> のエントリの数で、<code>dict.wordsidx</code> の最後の値は <code>dict.words</code> の末尾ちょうどで終わる記録を指します。この検査は、辞書がどれだけ大きくても、ファイルの末尾の数バイトしか読みません。そのため、メモリマップした辞書の読み込みは、検査の無いときと同じ速さです。1 バイトだけ化けた場合のように、ファイルの大きさが変わらない壊れは見つけられません。</p>
 <h3 id="埋め込み辞書マクロ"><a class="header" href="#埋め込み辞書マクロ">埋め込み辞書マクロ</a></h3>
-<p><code>embedded_dictionary!</code>マクロ（<code>lindera-dictionary/src/macros.rs</code>、<code>#[macro_export]</code>）は、各辞書クレートがコンパイル済み辞書をバイナリに埋め込むために必要なボイラープレートを生成します。具体的には、<code>include_bytes!</code>で埋め込んだファイルを<code>Dictionary::load_from_bytes</code>に渡す<code>load()</code>関数と、<code>DictionaryLoader</code>を実装するローダー構造体です。各辞書クレート（<code>lindera-ipadic</code>、<code>lindera-ipadic-neologd</code>、<code>lindera-unidic</code>、<code>lindera-ko-dic</code>、<code>lindera-cc-cedict</code>、<code>lindera-jieba</code>）の<code>embedded.rs</code>は、読み込みロジックを重複実装する代わりにこのマクロを呼び出します。</p>
+<p><code>embedded_dictionary!</code>マクロ（<code>lindera-dictionary/src/macros.rs</code>、<code>#[macro_export]</code>）は、各辞書クレートがコンパイル済み辞書をバイナリに埋め込むために必要なボイラープレートを生成します。具体的には、<code>include_bytes!</code>で埋め込んだファイルを<code>Dictionary::load_from_bytes</code>に渡す<code>load()</code>関数と、<code>DictionaryLoader</code>を実装するローダー構造体です。<code>lindera-ipadic</code>をはじめ、どの辞書クレートの<code>embedded.rs</code>も、読み込みロジックを重複実装する代わりにこのマクロを呼び出します。</p>
 <h3 id="viterbi-lattice-edge"><a class="header" href="#viterbi-lattice-edge">Viterbi (Lattice, Edge)</a></h3>
 <p>入力テキストから候補トークンのラティスを構築し、Viterbiアルゴリズムを使用して最適なセグメンテーションパスを探索します。ラティス内の各<code>Edge</code>は、関連するコスト（単語コスト + 連接コスト）を持つ候補トークンを表します。</p>
 <h3 id="nbestgenerator"><a class="header" href="#nbestgenerator">NBestGenerator</a></h3>
@@ -223,7 +232,7 @@
 </ul>
 <h3 id="辞書フォーマットバージョン"><a class="header" href="#辞書フォーマットバージョン">辞書フォーマットバージョン</a></h3>
 <p>ビルド済み辞書ディレクトリは、自身が書かれたオンディスクレイアウトを <code>metadata.json</code> の <code>format_version</code> として記録します。値は <code>DictionaryBuilder::build_metadata</code> が <code>DICTIONARY_FORMAT_VERSION</code>（<code>lindera-dictionary/src/dictionary/metadata.rs</code>）から刻印します。いま何を書いたのかを正しく主張できるのはビルダだけなので、<strong>ソース</strong> <code>metadata.json</code> 側の値は無視されます。辞書ディレクトリのロード時には記録されたバージョンを検証し、一致しなければ対処方法を含むエラーを返します。</p>
-<p>この検証が重要なのは、ほとんどの成果物が自前のヘッダを持たないためです。<code>matrix.mtx</code>・<code>dict.vals</code>・<code>dict.words</code> は生の配列なので、古いレイアウトの辞書でも長さが辻褄の合う範囲なら<strong>エラーにならず異常な値として解釈されます</strong>。各辞書クレートに手書きでチェックインされている<strong>ソース</strong> <code>metadata.json</code> はビルドの<strong>入力</strong>を記述するもので、<code>format_version</code> を持たず、フォーマット検証の対象にもなりません。</p>
+<p>この検証が重要なのは、自前のヘッダを持たない成果物があるためです。<code>dict.vals</code>・<code>dict.words</code> は生の配列なので、古いレイアウトの辞書でも長さが辻褄の合う範囲なら<strong>エラーにならず異常な値として解釈されます</strong>。各辞書クレートに手書きでチェックインされている<strong>ソース</strong> <code>metadata.json</code> はビルドの<strong>入力</strong>を記述するもので、<code>format_version</code> を持たず、フォーマット検証の対象にもなりません。</p>
 <p><code>build_metadata</code> は同じやり方で、その辞書をビルドした Lindera のバージョンを <code>lindera_version</code> として刻印します。ロード時には検証しません。<code>lindera dictionary list</code> が表示し、<code>lindera dictionary download</code> は CLI のバージョンと違うときに辞書を再ダウンロードします。v7.0.0 より前にビルドした辞書にはありません。</p>
 <p>ビルド済み成果物のバイト列が変わる変更では必ず <code>DICTIONARY_FORMAT_VERSION</code> を上げてください。シリアライズ形式をそのまま書き出している依存クレートの更新（<code>dict.trie</code> の <code>crawdad</code>、<code>char_def.bin</code> / <code>unk.bin</code> の <code>rkyv</code>、ユーザー辞書 <code>.bin</code> 内の <code>daachorse</code>）も対象で、本クレートのコードが 1 行も変わらないため見落としやすい箇所です。ビルドキャッシュがフォーマットバージョンをキーに含めているのは、まさにこのためです。</p>
 <p>現在のフォーマットバージョンは 3 です。バージョン 2（v6.0.0）では、システム前方一致辞書のバイト単位 daachorse Aho-Corasick オートマトン（<code>dict.da</code>）が、文字単位のダブル配列トライ（<code>dict.trie</code>）と <code>u32</code> の累積和インデックス（<code>dict.valsidx</code>）に置き換えられました。バージョン 3（v7.0.0）では、<code>char_def.bin</code> の各行に、コードポイントの既定カテゴリを先頭に、残りのカテゴリをカテゴリ ID 順に並べます。MeCab と同じく未知語は既定カテゴリだけから作るためで、バージョン 2 の行を読むと既定カテゴリを黙って取り違えます。バージョン 3 には、それより前の 7.0.0 でのビルダーの出力の変更も含まれます（<a href="../migration_v6_to_v7.html">v6 から v7 への移行</a> を参照）。後の 7.0.0 での変更も 1 つ含まれます。<code>char_def.bin</code> に <code>char.def</code> の形式と、Sudachi の形式では各行のフラグを記録するようにした変更で（<a href="https://github.com/lindera/lindera/issues/1388">#1388</a>）、バージョン 3 を読むリリースを出す前に行いました。バージョン 2 以前の辞書はロード時に対処方法を含むエラーで拒否されます。ユーザー辞書の <code>.bin</code> は<strong>この変更</strong>の影響を受けませんが、<code>daachorse</code> によって書き出されているため <code>daachorse</code> の更新では無効化されます。上記のリストに <code>daachorse</code> が含まれているのはそのためです。</p>

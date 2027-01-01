@@ -223,7 +223,8 @@ make check-docs
 <li>Use file-based module style (<code>src/tokenizer.rs</code>) instead of <code>mod.rs</code> style.</li>
 </ul>
 <h2 id="language-binding-parity"><a class="header" href="#language-binding-parity">Language Binding Parity</a></h2>
-<p>Lindera ships bindings for Python, Node.js, Ruby, PHP, and WASM. When adding
+<p>Lindera ships a C API and bindings for Go, .NET, Java, Android, Python, Node.js,
+Ruby, PHP, and WASM. When adding
 or reviewing a binding feature, apply the following policy:</p>
 <ul>
 <li><strong>Keep the feature set aligned.</strong> Capabilities — tokenization
@@ -287,7 +288,7 @@ only maps core data into its FFI types.</p>
 </li>
 </ul>
 <h2 id="dependencies"><a class="header" href="#dependencies">Dependencies</a></h2>
-<p>When adding new dependencies, verify license compatibility. Lindera uses the MIT / Apache-2.0 dual license.</p>
+<p>When adding new dependencies, verify license compatibility. Lindera uses the MIT license.</p>
 <h2 id="feature-flags"><a class="header" href="#feature-flags">Feature Flags</a></h2>
 <p>Use <code>#[cfg(feature = "train")]</code> for conditional compilation of training-related code. See <a href="./feature_flags.html">Feature Flags</a> for a full list.</p>
 <h2 id="reporting-issues"><a class="header" href="#reporting-issues">Reporting Issues</a></h2>

@@ -192,6 +192,8 @@
 │   ├── compound.rs                 # Shared compound-word merge helper (private)
 │   ├── japanese_base_form.rs
 │   ├── japanese_compound_word.rs
+│   ├── japanese_dependency.rs      # With the `dependency` feature
+│   ├── japanese_dependency_pair.rs
 │   ├── japanese_kana.rs
 │   ├── japanese_katakana_stem.rs
 │   ├── japanese_keep_tags.rs
@@ -213,7 +215,9 @@
 │   ├── stop_words.rs
 │   ├── tags.rs                     # Shared keep/stop-tag filtering helpers (private)
 │   └── uppercase.rs
-└── tokenizer.rs                     # Tokenizer, TokenizerBuilder
+├── tokenizer.rs                    # Tokenizer, TokenizerBuilder
+├── worker.rs                       # AnalysisWorker, a tokenization session to reuse
+└── worker_pool.rs                  # AnalysisWorkerPool, a list of texts on several threads
 </code></pre>
 <h2 id="key-components"><a class="header" href="#key-components">Key Components</a></h2>
 <h3 id="characterfilter"><a class="header" href="#characterfilter">CharacterFilter</a></h3>
@@ -270,16 +274,19 @@ let surfaces: Vec&lt;Vec&lt;String&gt;&gt; = pool.tokenize_batch(&amp;lines, thr
 </ul>
 <h2 id="feature-flags"><a class="header" href="#feature-flags">Feature Flags</a></h2>
 <div class="table-wrapper"><table><thead><tr><th>Feature</th><th>Description</th><th>Default</th></tr></thead><tbody>
-<tr><td><code>embed-ipadic</code></td><td>Embed the IPADIC dictionary in the binary (forwards to <code>lindera/embed-ipadic</code>)</td><td>No</td></tr>
-<tr><td><code>embed-ipadic-neologd</code></td><td>Embed the IPADIC-NEologd dictionary in the binary (forwards to <code>lindera/embed-ipadic-neologd</code>)</td><td>No</td></tr>
-<tr><td><code>embed-unidic</code></td><td>Embed the UniDic dictionary in the binary (forwards to <code>lindera/embed-unidic</code>)</td><td>No</td></tr>
-<tr><td><code>embed-unidic-cwj</code></td><td>Embed the UniDic CWJ dictionary in the binary (forwards to <code>lindera/embed-unidic-cwj</code>)</td><td>No</td></tr>
-<tr><td><code>embed-unidic-csj</code></td><td>Embed the UniDic CSJ dictionary in the binary (forwards to <code>lindera/embed-unidic-csj</code>)</td><td>No</td></tr>
-<tr><td><code>embed-sudachidict</code></td><td>Embed the SudachiDict dictionary in the binary (forwards to <code>lindera/embed-sudachidict</code>)</td><td>No</td></tr>
-<tr><td><code>embed-jumandic</code></td><td>Embed the JUMAN dictionary in the binary (forwards to <code>lindera/embed-jumandic</code>)</td><td>No</td></tr>
-<tr><td><code>embed-ko-dic</code></td><td>Embed the ko-dic dictionary in the binary (forwards to <code>lindera/embed-ko-dic</code>)</td><td>No</td></tr>
-<tr><td><code>embed-cc-cedict</code></td><td>Embed the CC-CEDICT dictionary in the binary (forwards to <code>lindera/embed-cc-cedict</code>)</td><td>No</td></tr>
-<tr><td><code>embed-jieba</code></td><td>Embed the Jieba dictionary in the binary (forwards to <code>lindera/embed-jieba</code>)</td><td>No</td></tr>
+<tr><td><code>mmap</code></td><td>Load dictionaries by memory mapping (forwards to <code>lindera-segmenter/mmap</code>)</td><td>Yes</td></tr>
+<tr><td><code>dependency</code></td><td>The token filter <code>japanese_dependency</code></td><td>No</td></tr>
+<tr><td><code>embed-ipadic</code></td><td>Embed the IPADIC dictionary in the binary (forwards to <code>lindera-segmenter/embed-ipadic</code>)</td><td>No</td></tr>
+<tr><td><code>embed-ipadic-neologd</code></td><td>Embed the IPADIC-NEologd dictionary in the binary (forwards to <code>lindera-segmenter/embed-ipadic-neologd</code>)</td><td>No</td></tr>
+<tr><td><code>embed-unidic</code></td><td>Embed the UniDic dictionary in the binary (forwards to <code>lindera-segmenter/embed-unidic</code>)</td><td>No</td></tr>
+<tr><td><code>embed-unidic-cwj</code></td><td>Embed the UniDic CWJ dictionary in the binary (forwards to <code>lindera-segmenter/embed-unidic-cwj</code>)</td><td>No</td></tr>
+<tr><td><code>embed-unidic-csj</code></td><td>Embed the UniDic CSJ dictionary in the binary (forwards to <code>lindera-segmenter/embed-unidic-csj</code>)</td><td>No</td></tr>
+<tr><td><code>embed-sudachidict</code></td><td>Embed the SudachiDict dictionary in the binary (forwards to <code>lindera-segmenter/embed-sudachidict</code>)</td><td>No</td></tr>
+<tr><td><code>embed-jumandic</code></td><td>Embed the JUMAN dictionary in the binary (forwards to <code>lindera-segmenter/embed-jumandic</code>)</td><td>No</td></tr>
+<tr><td><code>embed-ko-dic</code></td><td>Embed the ko-dic dictionary in the binary (forwards to <code>lindera-segmenter/embed-ko-dic</code>)</td><td>No</td></tr>
+<tr><td><code>embed-cc-cedict</code></td><td>Embed the CC-CEDICT dictionary in the binary (forwards to <code>lindera-segmenter/embed-cc-cedict</code>)</td><td>No</td></tr>
+<tr><td><code>embed-jieba</code></td><td>Embed the Jieba dictionary in the binary (forwards to <code>lindera-segmenter/embed-jieba</code>)</td><td>No</td></tr>
+<tr><td><code>embed-dependency-ipadic</code>, <code>embed-dependency-unidic</code>, <code>embed-dependency-unidic-cwj</code>, <code>embed-dependency-unidic-csj</code></td><td>Embed the dependency model for that dictionary in the binary (turns <code>dependency</code> on)</td><td>No</td></tr>
 </tbody></table>
 </div>
                     </main>

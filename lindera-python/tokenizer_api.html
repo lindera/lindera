@@ -499,7 +499,7 @@ token = Token("東京", 0, 6, 0, details=["名詞", "固有名詞", "地域", "�
 <tr><td><code>byte_start</code></td><td><code>int</code></td><td>Start byte position in the original text</td></tr>
 <tr><td><code>byte_end</code></td><td><code>int</code></td><td>End byte position in the original text</td></tr>
 <tr><td><code>position</code></td><td><code>int</code></td><td>Token position index</td></tr>
-<tr><td><code>position_length</code></td><td><code>int</code></td><td>Number of positions the token spans: 1, or more for a token that a token filter made of several</td></tr>
+<tr><td><code>position_length</code></td><td><code>int</code></td><td>Number of positions the token spans: 1, or more for a token that a token filter made of several or kept beside its parts</td></tr>
 <tr><td><code>word_id</code></td><td><code>int</code></td><td>Dictionary word ID</td></tr>
 <tr><td><code>is_unknown</code></td><td><code>bool</code></td><td><code>True</code> if the word is not in the dictionary</td></tr>
 <tr><td><code>details</code></td><td><code>list[str]</code></td><td>Morphological details (part of speech, reading, etc.)</td></tr>
@@ -625,26 +625,40 @@ print([token.surface for token in stop_tags.apply(tokens, dictionary)])
 <p><strong>Returns:</strong> <code>list[Token]</code></p>
 <p>A token that ends before its start or has a <code>position_length</code> of 0 raises <code>ValueError</code>.</p>
 <h2 id="error-handling"><a class="header" href="#error-handling">Error Handling</a></h2>
-<p>Lindera Python functions raise standard Python exceptions rather than a custom
-exception type:</p>
+<p>Every error that Lindera raises is a <code>LinderaError</code>, and a standard Python
+exception as well:</p>
 <ul>
-<li><code>IOError</code> (an alias of <code>OSError</code>) -- for I/O-related failures, such as a
-missing or unreadable file</li>
-<li><code>TypeError</code> -- for an argument of a type that the function does not take</li>
-<li><code>ValueError</code> -- for everything else, such as invalid configuration, parse
-errors, or tokenization failures</li>
+<li><code>LinderaValueError</code>, a <code>LinderaError</code> and a <code>ValueError</code> -- for most errors,
+such as an invalid configuration, a parse error, a failed tokenization, and a
+dictionary or a training file that is missing or cannot be read. Every error
+of <code>TokenizerBuilder.build()</code> is one, also for a file it cannot read</li>
+<li><code>LinderaIOError</code>, a <code>LinderaError</code> and an <code>IOError</code> (an alias of <code>OSError</code>) --
+for a configuration file, a metadata file given to
+<code>Metadata.from_json_file()</code>, or a model file given to
+<code>TokenFilter("japanese_dependency", ...)</code> that cannot be read</li>
 </ul>
-<pre><code class="language-python">from lindera import load_dictionary
+<pre><code class="language-python">from lindera import LinderaError, load_dictionary
 
 try:
     dictionary = load_dictionary("/path/that/does/not/exist")
-except ValueError as e:
+except LinderaError as e:
     print(f"Failed to load dictionary: {e}")
 </code></pre>
-<p>A <code>LinderaError</code> class is also registered as <code>lindera.LinderaError</code>, but no
-function in this crate currently raises it -- it can only be constructed and
-raised manually. Catch <code>IOError</code>/<code>ValueError</code> (or the general <code>Exception</code>) when
-handling errors from this library, not <code>LinderaError</code>.</p>
+<p><code>str(e)</code> is the message, and so is <code>e.message</code>.</p>
+<p>An argument that Python cannot convert raises an exception of Python, which is
+no <code>LinderaError</code>:</p>
+<ul>
+<li><code>TypeError</code> -- for an argument of a type that the function does not take</li>
+<li><code>OverflowError</code> -- for an integer outside the range of its argument, such as
+a negative <code>max_threads</code></li>
+</ul>
+<blockquote>
+<p>[!NOTE]
+The three exceptions need a release after 7.5.0. Up to 7.5.0, the errors are a
+plain <code>ValueError</code> or <code>IOError</code>, and <code>lindera.LinderaError</code> is a class that is
+no exception. <code>except ValueError</code> and <code>except IOError</code> catch the same errors
+in every release.</p>
+</blockquote>
 
                     </main>
 

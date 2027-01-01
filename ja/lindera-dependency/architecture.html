@@ -219,10 +219,8 @@
 │   └── normalizer.rule   # CaboCha's table for the normalization of a surface
 ├── error.rs              # Error types
 ├── bytes.rs              # Helpers for the bytes of a model
-└── bin/
-    ├── lindera-dependency.rs   # The command: parse, chunk (cli)
-    └── lindera-dependency/
-        └── train.rs            # The subcommands of training and evaluation (train)
+├── embedded.rs           # The models that the features embed-model-* embed
+└── training.rs           # From a file of training data to a model file (train)
 </code></pre>
 <h2 id="主要コンポーネント"><a class="header" href="#主要コンポーネント">主要コンポーネント</a></h2>
 <h3 id="morpheme"><a class="header" href="#morpheme">Morpheme</a></h3>
@@ -314,6 +312,8 @@ assert_eq!(output, text.as_bytes());
 <div class="table-wrapper"><table><thead><tr><th>サブコマンド</th><th>Feature</th><th>内容</th><th>ページ</th></tr></thead><tbody>
 <tr><td><code>parse</code></td><td><code>dependency</code></td><td>テキストか、分かち書き済み・文節つきの入力を解析し、ラティス形式で書く</td><td><a href="./command_line.html">コマンドライン</a></td></tr>
 <tr><td><code>chunk</code></td><td><code>dependency</code></td><td>モデルファイルで、ファイルの形態素を区切り直す</td><td><a href="./chunking.html">文節の区切り</a></td></tr>
+<tr><td><code>download</code></td><td><code>dependency</code></td><td>辞書用のモデルをダウンロードする</td><td><a href="./model_file.html">モデルファイル</a></td></tr>
+<tr><td><code>list</code></td><td><code>dependency</code></td><td>インストール済みのモデルと、コマンドに埋め込んだモデルを表示する</td><td><a href="./model_file.html">モデルファイル</a></td></tr>
 <tr><td><code>convert</code></td><td><code>train</code></td><td>文節のラベルを持つ CoNLL-U のファイルから、学習データを作る</td><td><a href="./training_data.html">学習データ</a></td></tr>
 <tr><td><code>evaluate</code></td><td><code>train</code></td><td>出力を正解と比べる</td><td><a href="./evaluation.html">評価</a></td></tr>
 <tr><td><code>split</code></td><td><code>train</code></td><td>交差検証の分割を書き出す</td><td><a href="./evaluation.html">評価</a></td></tr>

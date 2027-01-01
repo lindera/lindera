@@ -192,6 +192,8 @@
 │   ├── compound.rs                  # 複合語フィルタが共有する結合ヘルパー（非公開）
 │   ├── japanese_base_form.rs
 │   ├── japanese_compound_word.rs
+│   ├── japanese_dependency.rs       # `dependency` feature が必要
+│   ├── japanese_dependency_pair.rs
 │   ├── japanese_kana.rs
 │   ├── japanese_katakana_stem.rs
 │   ├── japanese_keep_tags.rs
@@ -213,7 +215,9 @@
 │   ├── stop_words.rs
 │   ├── tags.rs                      # keep/stop系タグフィルタが共有するヘルパー（非公開）
 │   └── uppercase.rs
-└── tokenizer.rs                      # Tokenizer、TokenizerBuilder
+├── tokenizer.rs                     # Tokenizer、TokenizerBuilder
+├── worker.rs                        # AnalysisWorker（繰り返し使えるトークナイズのセッション）
+└── worker_pool.rs                   # AnalysisWorkerPool（テキストの一覧を複数のスレッドでトークナイズ）
 </code></pre>
 <h2 id="主要コンポーネント"><a class="header" href="#主要コンポーネント">主要コンポーネント</a></h2>
 <h3 id="characterfilter"><a class="header" href="#characterfilter">CharacterFilter</a></h3>
@@ -270,16 +274,19 @@ let surfaces: Vec&lt;Vec&lt;String&gt;&gt; = pool.tokenize_batch(&amp;lines, thr
 </ul>
 <h2 id="feature-フラグ"><a class="header" href="#feature-フラグ">Feature フラグ</a></h2>
 <div class="table-wrapper"><table><thead><tr><th>Feature</th><th>説明</th><th>デフォルト</th></tr></thead><tbody>
-<tr><td><code>embed-ipadic</code></td><td>IPADIC辞書をバイナリに埋め込む（<code>lindera/embed-ipadic</code>へ委譲）</td><td>No</td></tr>
-<tr><td><code>embed-ipadic-neologd</code></td><td>IPADIC-NEologd辞書をバイナリに埋め込む（<code>lindera/embed-ipadic-neologd</code>へ委譲）</td><td>No</td></tr>
-<tr><td><code>embed-unidic</code></td><td>UniDic辞書をバイナリに埋め込む（<code>lindera/embed-unidic</code>へ委譲）</td><td>No</td></tr>
-<tr><td><code>embed-unidic-cwj</code></td><td>UniDic CWJ辞書をバイナリに埋め込む（<code>lindera/embed-unidic-cwj</code>へ委譲）</td><td>No</td></tr>
-<tr><td><code>embed-unidic-csj</code></td><td>UniDic CSJ辞書をバイナリに埋め込む（<code>lindera/embed-unidic-csj</code>へ委譲）</td><td>No</td></tr>
-<tr><td><code>embed-sudachidict</code></td><td>SudachiDict辞書をバイナリに埋め込む（<code>lindera/embed-sudachidict</code>へ委譲）</td><td>No</td></tr>
-<tr><td><code>embed-jumandic</code></td><td>JUMAN辞書をバイナリに埋め込む（<code>lindera/embed-jumandic</code>へ委譲）</td><td>No</td></tr>
-<tr><td><code>embed-ko-dic</code></td><td>ko-dic辞書をバイナリに埋め込む（<code>lindera/embed-ko-dic</code>へ委譲）</td><td>No</td></tr>
-<tr><td><code>embed-cc-cedict</code></td><td>CC-CEDICT辞書をバイナリに埋め込む（<code>lindera/embed-cc-cedict</code>へ委譲）</td><td>No</td></tr>
-<tr><td><code>embed-jieba</code></td><td>Jieba辞書をバイナリに埋め込む（<code>lindera/embed-jieba</code>へ委譲）</td><td>No</td></tr>
+<tr><td><code>mmap</code></td><td>辞書をメモリマップで読み込む（<code>lindera-segmenter/mmap</code>へ委譲）</td><td>Yes</td></tr>
+<tr><td><code>dependency</code></td><td>トークンフィルタ <code>japanese_dependency</code></td><td>No</td></tr>
+<tr><td><code>embed-ipadic</code></td><td>IPADIC辞書をバイナリに埋め込む（<code>lindera-segmenter/embed-ipadic</code>へ委譲）</td><td>No</td></tr>
+<tr><td><code>embed-ipadic-neologd</code></td><td>IPADIC-NEologd辞書をバイナリに埋め込む（<code>lindera-segmenter/embed-ipadic-neologd</code>へ委譲）</td><td>No</td></tr>
+<tr><td><code>embed-unidic</code></td><td>UniDic辞書をバイナリに埋め込む（<code>lindera-segmenter/embed-unidic</code>へ委譲）</td><td>No</td></tr>
+<tr><td><code>embed-unidic-cwj</code></td><td>UniDic CWJ辞書をバイナリに埋め込む（<code>lindera-segmenter/embed-unidic-cwj</code>へ委譲）</td><td>No</td></tr>
+<tr><td><code>embed-unidic-csj</code></td><td>UniDic CSJ辞書をバイナリに埋め込む（<code>lindera-segmenter/embed-unidic-csj</code>へ委譲）</td><td>No</td></tr>
+<tr><td><code>embed-sudachidict</code></td><td>SudachiDict辞書をバイナリに埋め込む（<code>lindera-segmenter/embed-sudachidict</code>へ委譲）</td><td>No</td></tr>
+<tr><td><code>embed-jumandic</code></td><td>JUMAN辞書をバイナリに埋め込む（<code>lindera-segmenter/embed-jumandic</code>へ委譲）</td><td>No</td></tr>
+<tr><td><code>embed-ko-dic</code></td><td>ko-dic辞書をバイナリに埋め込む（<code>lindera-segmenter/embed-ko-dic</code>へ委譲）</td><td>No</td></tr>
+<tr><td><code>embed-cc-cedict</code></td><td>CC-CEDICT辞書をバイナリに埋め込む（<code>lindera-segmenter/embed-cc-cedict</code>へ委譲）</td><td>No</td></tr>
+<tr><td><code>embed-jieba</code></td><td>Jieba辞書をバイナリに埋め込む（<code>lindera-segmenter/embed-jieba</code>へ委譲）</td><td>No</td></tr>
+<tr><td><code>embed-dependency-ipadic</code>, <code>embed-dependency-unidic</code>, <code>embed-dependency-unidic-cwj</code>, <code>embed-dependency-unidic-csj</code></td><td>その辞書用の係り受けのモデルをバイナリに埋め込む（<code>dependency</code>も有効になる）</td><td>No</td></tr>
 </tbody></table>
 </div>
                     </main>

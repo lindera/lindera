@@ -453,7 +453,7 @@ my-dictionary -5000
 </div>
 <p>スキーマを設定する 2 つのメソッドは、スキーマが無い（<code>nil</code>）とき、種類が <code>KindInvalidArgument</code> のエラーで失敗します。</p>
 <p><code>SpacePenaltyJSON</code> は、ルールを JSON のテキスト（<code>{"rules":[{"pos":["JKS"],"cost":6000}]}</code>）で返します。<a href="./tokenizer_api.html#%E8%A8%AD%E5%AE%9A"><code>SetSpacePenaltyJSON</code></a> と <code>WithSpacePenaltyJSON</code> に渡せる形です。ko-dic 以外のメタデータのように、ルールの無いメタデータには、空の文字列を返します。</p>
-<p>ファイルから読み込んだメタデータは、ここにメソッドの無い設定も保持します。左側空白ペナルティのルール、<code>connection_id_mapping</code>、ソースファイルの形式です。そのメタデータでビルドした辞書は、<code>lindera dictionary build</code> がビルドするのと同じ辞書になります。</p>
+<p>ファイルから読み込んだメタデータは、ここでは設定できない設定も保持します。左側空白ペナルティのルール、<code>skip_whitespace</code>、<code>connection_id_mapping</code>、<code>skip_invalid_encoding</code>、ソースファイルの形式です。そのメタデータでビルドした辞書は、<code>lindera dictionary build</code> がビルドするのと同じ辞書になります。</p>
 <h2 id="schema"><a class="header" href="#schema">Schema</a></h2>
 <p>辞書のスキーマです。エントリのフィールドの名前を、CSV の列の順に持ちます。スキーマは、作った後は変わらず、複数の goroutine から同時に使えます。<code>Metadata</code> と同じく、<code>Close</code> はありません。</p>
 <div class="table-wrapper"><table><thead><tr><th>関数</th><th>内容</th></tr></thead><tbody>
