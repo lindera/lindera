@@ -141,6 +141,22 @@ foreach ($results as $result) {
 }
 ```
 
+### Loading a Dictionary from Memory
+
+A dictionary can also be loaded from the contents of its files, such as those in a release archive that is not unpacked or in the PHAR of the application (in a release after 7.5.0):
+
+```php
+$directory = 'phar:///path/to/lindera-ipadic.zip/lindera-ipadic';
+$files = [];
+foreach (scandir($directory) as $name) {
+    $files[$name] = file_get_contents("{$directory}/{$name}");
+}
+$dictionary = Lindera\Dictionary::loadFromBytes($files);
+$tokenizer = new Lindera\Tokenizer($dictionary);
+```
+
+`loadUserFromBytesFor()`, `loadUserFromBytes()` and `loadUserBinFromBytes()` do the same for a user dictionary. Where there is a directory, prefer `load()`, which is faster and takes less memory. See [Dictionaries in Memory](https://lindera.github.io/lindera/lindera-php/dictionary_management.html#dictionaries-in-memory).
+
 ## API Reference
 
 All classes live in the `Lindera` namespace; the extension registers no functions.
@@ -154,7 +170,7 @@ All classes live in the `Lindera` namespace; the extension registers no function
 | `Lindera\CharacterFilter` | A character filter on its own |
 | `Lindera\FilteredText` | What a character filter made of a text |
 | `Lindera\TokenFilter` | A token filter on its own |
-| `Lindera\Dictionary` | Morphological dictionary: `load()`, `loadUser()`, `loadUserFor()`, `build()`, `buildUser()`, `buildUserFor()`, `version()` |
+| `Lindera\Dictionary` | Morphological dictionary: `load()`, `loadUser()`, `loadUserFor()`, `loadFromBytes()`, `loadUserFromBytes()`, `loadUserFromBytesFor()`, `loadUserBinFromBytes()`, `build()`, `buildUser()`, `buildUserFor()`, `version()` |
 | `Lindera\UserDictionary` | User-defined dictionary |
 | `Lindera\Mode` | Tokenization mode: `normal()`, `decompose()`, `fromStr()` |
 | `Lindera\Penalty` | Decompose mode penalty, passed to `Mode::decompose()` |

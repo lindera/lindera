@@ -69,6 +69,6 @@ try {
 - [インストール](./lindera-php/installation.md) -- 前提条件、ビルド手順、feature フラグ
 - [クイックスタート](./lindera-php/quickstart.md) -- 最小限の使用例
 - [トークナイザー API](./lindera-php/tokenizer_api.md) -- `TokenizerBuilder`、`Tokenizer`、`Token`、`CharacterFilter`、`TokenFilter` クラスリファレンス
-- [辞書管理](./lindera-php/dictionary_management.md) -- 辞書の読み込み、ビルド、管理
+- [辞書管理](./lindera-php/dictionary_management.md) -- 辞書の読み込み（ディレクトリから、メモリから）、ビルド、管理
 - [テキスト処理パイプライン](./lindera-php/text_processing_pipeline.md) -- 文字フィルタとトークンフィルタ
 - [学習](./lindera-php/training.md) -- カスタム CRF モデルの学習と辞書のエクスポート

@@ -2,6 +2,7 @@
 //!
 //! This module provides helper functions for converting between PHP Zval objects
 //! and Rust data structures, particularly for working with JSON-like data,
+//! [`files_arg`], which reads the contents of files by their names,
 //! [`int_arg`], which checks an `int` argument's range, and [`NameOr`], an
 //! argument that is a name or an object.
 
@@ -269,6 +270,40 @@ fn array_err(name: &str, error: ConvertError) -> PhpException {
         )),
         ConvertError::TooDeep => error.into(),
     }
+}
+
+/// Copies the contents of files out of an array that has them by their names.
+///
+/// # Arguments
+///
+/// * `files` - The array. PHP makes a key that is a decimal integer, such as
+///   `'2026'`, an `int`, so such a key is a name too.
+///
+/// # Returns
+///
+/// The name of each file with its content, or a `TypeError` that names the
+/// file for a content that is not a string.
+pub fn files_arg(files: &ZendHashTable) -> PhpResult<Vec<(String, Vec<u8>)>> {
+    files
+        .iter()
+        .map(|(name, content)| {
+            let name = match name {
+                ArrayKey::String(name) => name,
+                ArrayKey::Str(name) => name.to_string(),
+                ArrayKey::Long(name) => name.to_string(),
+                // Not in UTF-8. The names of the files of a dictionary are
+                // ASCII, so this is another file.
+                ArrayKey::ZendString(name) => String::from_utf8_lossy(name.as_bytes()).into_owned(),
+            };
+            match content.binary_slice::<u8>() {
+                Some(content) => Ok((name, content.to_vec())),
+                None => Err(lindera_type_err(format!(
+                    "files[{name:?}] must be a string, got {}",
+                    type_name(content)
+                ))),
+            }
+        })
+        .collect()
 }
 
 /// Names the type of a value in an error message, as `get_debug_type()`

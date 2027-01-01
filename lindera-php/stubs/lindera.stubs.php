@@ -35,9 +35,17 @@ class Dictionary implements \Stringable
 
     public static function load(string $uri): Dictionary {}
 
+    public static function loadFromBytes(array $files): Dictionary {}
+
     public static function loadUser(string $uri, Metadata $metadata): UserDictionary {}
 
+    public static function loadUserBinFromBytes(string $bin): UserDictionary {}
+
     public static function loadUserFor(string $uri, Dictionary $dictionary): UserDictionary {}
+
+    public static function loadUserFromBytes(string $csv, Metadata $metadata): UserDictionary {}
+
+    public static function loadUserFromBytesFor(string $csv, Dictionary $dictionary): UserDictionary {}
 
     public function metadata(): Metadata {}
 
