@@ -1,24 +1,39 @@
 # Dictionaries in an App
 
-The AAR has no dictionary. An app gets one of the [pre-built dictionaries](https://github.com/lindera/lindera/releases) in one of two ways, and in both it loads the dictionary with `Dictionary.load` and the path of a directory:
+The AAR has no dictionary. An app gets one of the [pre-built dictionaries](https://github.com/lindera/lindera/releases) in one of three ways:
 
-| | From the assets | From a release |
-| --- | --- | --- |
-| The dictionary is there | When the app is installed | After a download, the first time |
-| The app is larger by, for IPADIC | About 10.5 MB | Nothing |
-| The app needs | A copy to its files | The permission `android.permission.INTERNET`, and a copy to its files |
-
-IPADIC takes 47.5 MB in the files of the app either way.
+| | Copied from the assets | Loaded from the assets | Downloaded from a release |
+| --- | --- | --- | --- |
+| The dictionary is there | When the app is installed | When the app is installed | After a download, the first time |
+| The package of the app is larger by, for IPADIC | About 10.5 MB | About 10.5 MB | Nothing |
+| The files of the app take, for IPADIC | 47.5 MB | Nothing | 47.5 MB |
+| The app loads it with | `Dictionary.load`, by its path | `Dictionary.loadFromBytes`, into memory | `Dictionary.load`, by its path |
+| The permission the app needs | None | None | `android.permission.INTERNET` |
 
 Use the dictionary of the version of the library: a dictionary is in the format of the version of Lindera it was built with, which another version may not read.
 
-## Why by a path
+## Which to take
 
-`Dictionary.load` maps the files of the dictionary into memory, so the system reads the parts that are used, and takes them back when it needs the memory. On an emulator of Android 8.0, an IPADIC that is loaded took 3.6 MiB of memory, and 16.9 MiB after a novel of 69,672 tokens; the same dictionary read into memory took 49.1 MiB. The files must stay as they are while the dictionary is in use.
+Load the dictionary by its path, from the files of the app, unless the space on the device matters more than the memory.
+
+`Dictionary.load` maps the files of the dictionary into memory, so the system reads the parts that are used, and takes them back when it needs the memory. The files must stay as they are while the dictionary is in use. A dictionary of `Dictionary.loadFromBytes` is in the memory of the app as a whole, and the app reads it from its package at every start. For IPADIC 7.5.0:
+
+| | Copied once, and loaded by its path | Loaded from the assets |
+| --- | --- | --- |
+| Time to load, the first start | 84 ms, with the copy | 109 ms |
+| Time to load, every later start | 1 ms | 109 ms |
+| Memory, right after the load | Less than 1 MiB | 96 MiB, until the garbage collector frees the contents |
+| Memory, after a novel of 69,672 tokens | 4 MiB | 49 MiB |
+| Limit of the Java heap that the load needs | Any | 80 MB |
+| Space on the device | 58 MB | 10.5 MB |
+
+The times and the memory are medians of 7 runs on an emulator of API level 37 (x86_64) on a PC; a phone takes longer. The memory is what the app has more than before the load and the system cannot take back (private dirty); for the copy, it is that of a later start.
+
+Loading from the assets suits a dictionary of about the size of IPADIC. It also leaves no copy to replace when an update of the app brings another version of the dictionary.
 
 ## Where to put it
 
-`Context.getNoBackupFilesDir()` is the directory for it. The system may remove the files of `getCacheDir()` at any time, and copies those of `getFilesDir()` to the backup of the user, which takes 25 MB for an app.
+`Context.getNoBackupFilesDir()` is the directory for a dictionary that is copied or downloaded. The system may remove the files of `getCacheDir()` at any time, and copies those of `getFilesDir()` to the backup of the user, which takes 25 MB for an app.
 
 ## From the assets
 
@@ -29,7 +44,11 @@ curl -LO https://github.com/lindera/lindera/releases/download/v<version>/lindera
 unzip lindera-ipadic-<version>.zip -d app/src/main/assets
 ```
 
-An asset is a part of the package of the app, and not a file, so the app copies the dictionary to its files once:
+An asset is a part of the package of the app, and not a file, so `Dictionary.load` cannot take one.
+
+### With a copy
+
+The app copies the dictionary to its files once, and gives the path of the copy to `Dictionary.load`:
 
 ```kotlin
 /** Copies a dictionary from the assets of the app to its files, once, and returns its directory. */
@@ -54,6 +73,25 @@ fun dictionaryOfAssets(context: Context, name: String): File {
 ```
 
 An update of the app keeps its files. When the app gets a dictionary of another version, give its directory in the assets another name, such as `lindera-ipadic-<version>`, and remove the old one from the files.
+
+### Without a copy
+
+This way needs a release after 7.5.0. The app reads the files of the dictionary from its assets, and gives their contents to `Dictionary.loadFromBytes`:
+
+```kotlin
+/** Loads a dictionary from the assets of the app into memory, without a copy in its files. */
+fun loadDictionaryOfAssets(context: Context, name: String): Dictionary {
+    val files =
+        context.assets.list(name)!!.associateWith { file ->
+            context.assets.open("$name/$file").use { it.readBytes() }
+        }
+    return Dictionary.loadFromBytes(files)
+}
+```
+
+The function takes the place of both `dictionaryOfAssets` and `Dictionary.load`. A tokenizer takes the dictionary as any other.
+
+The contents of all the files are in the Java heap until they are loaded. Android limits the heap of an app, and `ActivityManager.getMemoryClass()` gives the limit in megabytes: 192 on the emulator of API level 37. An app that needs more ends with an `OutOfMemoryError`. IPADIC (47.5 MB) loads with a limit of 80 MB, and not with 72 MB. With 192 MB, ko-dic (85.6 MB) loads, and JUMANDIC (130.8 MB) and UniDic (199.3 MB) do not: copy a dictionary of that size.
 
 ## From a release
 
@@ -85,4 +123,18 @@ An AAR [built from the sources](./installation.md#from-the-sources) can embed a 
 
 ## User dictionaries and dependency models
 
-They are files too: copy them out of the assets in the same way, and give their paths to `setUserDictionary`, or to the filter `japanese_dependency`.
+A user dictionary is small, and needs no copy. `UserDictionary.loadFromBytesFor` loads the content of a CSV file, such as the asset `name`, for a `dictionary` that is loaded in either way:
+
+```kotlin
+val csv = context.assets.open(name).use { it.readBytes() }
+val tokenizer =
+    UserDictionary.loadFromBytesFor(csv, dictionary).use { words ->
+        TokenizerBuilder().use { builder ->
+            builder.setDictionary(dictionary).setUserDictionary(words).build()
+        }
+    }
+```
+
+`UserDictionary.loadBinFromBytes` loads that of a `.bin` file. Both methods need a release after 7.5.0. With 7.5.0, copy the file out of the assets in the same way as a dictionary, and give its path to `setUserDictionary`.
+
+A dependency model is given by its path: copy it out of the assets in the same way as a dictionary, and give the path to the filter `japanese_dependency`.

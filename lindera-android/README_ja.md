@@ -12,7 +12,7 @@ dependencies {
 }
 ```
 
-`arm64-v8a`、`armeabi-v7a`、`x86_64`、`x86` のネイティブライブラリを持ち、辞書は持ちません。アプリが、assets か[リリース](https://github.com/lindera/lindera/releases)の辞書を自分のファイルに置きます。方法は[アプリで使う辞書](https://lindera.github.io/lindera/ja/lindera-android/dictionaries.html)にあります。
+`arm64-v8a`、`armeabi-v7a`、`x86_64`、`x86` のネイティブライブラリを持ち、辞書は持ちません。アプリが、辞書を assets に入れるか、[リリース](https://github.com/lindera/lindera/releases)からダウンロードします。方法は[アプリで使う辞書](https://lindera.github.io/lindera/ja/lindera-android/dictionaries.html)にあります。
 
 ## 使い方
 

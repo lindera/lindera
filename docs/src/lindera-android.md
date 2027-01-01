@@ -18,7 +18,7 @@ The AAR is built from the sources of the jar `dev.lindera:lindera`, so it has th
 ## What differs on Android
 
 - **Loading the native library**: Android finds it among the libraries of the app. The system properties and the environment variable that name a library or a directory on the desktop have no effect, and there is no native access to enable.
-- **The dictionary**: an app has no directory with a dictionary until it makes one, from its assets or from a download. See [Dictionaries in an App](./lindera-android/dictionaries.md).
+- **The dictionary**: an app has no directory with a dictionary until it makes one, from its assets or from a download. It can also load a dictionary from its assets without one. See [Dictionaries in an App](./lindera-android/dictionaries.md).
 - **An object that is not closed**: Android has the `Cleaner` of Java only from API level 33, so the library has one of its own, which frees the object when the garbage collector finds it unreachable, as on the desktop.
 
 The library does not use the network, and needs no permission.

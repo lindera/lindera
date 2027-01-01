@@ -28,6 +28,15 @@ fun dictionaryOfAssets(context: Context, name: String): File {
     return directory
 }
 
+/** Loads a dictionary from the assets of the app into memory, without a copy in its files. */
+fun loadDictionaryOfAssets(context: Context, name: String): Dictionary {
+    val files =
+        context.assets.list(name)!!.associateWith { file ->
+            context.assets.open("$name/$file").use { it.readBytes() }
+        }
+    return Dictionary.loadFromBytes(files)
+}
+
 /** The Kotlin code of the documentation (docs/src/lindera-android), which quotes it (DocsTest). */
 @RunWith(AndroidJUnit4::class)
 class DocsExamplesTest {
@@ -66,6 +75,79 @@ class DocsExamplesTest {
         val before = directory.lastModified()
         assertEquals(directory, dictionaryOfAssets(context, "lindera-ipadic"))
         assertEquals(before, directory.lastModified())
+    }
+
+    /** The files of the app, with the size of each. */
+    private fun filesOfTheApp(): Map<File, Long> =
+        listOf(context.noBackupFilesDir, context.filesDir, context.cacheDir)
+            .flatMap { it.walk().filter(File::isFile) }
+            .associateWith(File::length)
+
+    /** What a tokenizer says of some texts: a token has no equals. */
+    private fun valuesOfTokens(tokenizer: Tokenizer): List<List<Any>> =
+        listOf(
+                "関西国際空港限定トートバッグ",
+                "すもももももももものうち。",
+                "😀と𠮷野家で、Ｌｉｎｄｅｒａの本を１２３冊読んだ。",
+                "外国人参政権　これはテストです。",
+            )
+            .flatMap { tokenizer.tokenize(it) }
+            .map {
+                listOf(
+                    it.surface(),
+                    it.details(),
+                    it.start(),
+                    it.end(),
+                    it.byteStart(),
+                    it.byteEnd(),
+                    it.position(),
+                    it.wordId(),
+                    it.isUnknown(),
+                )
+            }
+
+    @Test
+    fun aDictionaryThatIsNotCopied() {
+        val directory = dictionaryOfAssets(context, "lindera-ipadic")
+        val before = filesOfTheApp()
+        loadDictionaryOfAssets(context, "lindera-ipadic").use { dictionary ->
+            assertEquals(before, filesOfTheApp())
+            Dictionary.load(directory.path).use { copied ->
+                assertEquals("ipadic", dictionary.name())
+                copied.metadata().use { expected ->
+                    dictionary.metadata().use { metadata ->
+                        assertEquals(expected.encoding(), metadata.encoding())
+                        assertEquals(expected.defaultWordCost(), metadata.defaultWordCost())
+                        assertEquals(
+                            expected.dictionarySchema().use { it.fields() },
+                            metadata.dictionarySchema().use { it.fields() },
+                        )
+                    }
+                }
+                val expected = Tokenizer.create(copied).use(::valuesOfTokens)
+                val tokens = Tokenizer.create(dictionary).use(::valuesOfTokens)
+                assertEquals(expected, tokens)
+                // The texts have words of the dictionary, and others.
+                assertEquals(setOf(true, false), tokens.map { it.last() }.toSet())
+            }
+        }
+    }
+
+    @Test
+    fun aUserDictionaryOfTheAssets() {
+        val name = "ipadic_simple_userdic.csv"
+        loadDictionaryOfAssets(context, "lindera-ipadic").use { dictionary ->
+            val csv = context.assets.open(name).use { it.readBytes() }
+            val tokenizer =
+                UserDictionary.loadFromBytesFor(csv, dictionary).use { words ->
+                    TokenizerBuilder().use { builder ->
+                        builder.setDictionary(dictionary).setUserDictionary(words).build()
+                    }
+                }
+            val token = tokenizer.use { it.tokenize("東京スカイツリーの最寄り駅").first() }
+            assertEquals("東京スカイツリー", token.surface())
+            assertEquals("カスタム名詞", token.details().first())
+        }
     }
 
     @Test
