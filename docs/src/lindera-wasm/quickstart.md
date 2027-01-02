@@ -5,7 +5,7 @@
 The recommended approach is to download a dictionary at runtime with the OPFS helpers, from the site that serves the page. Put the archive of a pre-built dictionary there first: see [Putting a Dictionary on the Site](./installation.md#putting-a-dictionary-on-the-site).
 
 > [!NOTE]
-> `loadDictionaryFromBytes(files)` needs a release after 7.5.0. With 7.5.0, [give each file as an argument](./dictionary_management.md#an-argument-for-each-file).
+> `loadDictionaryFromBytes(files)` needs 7.6.0 or later. With 7.5.0, [give each file as an argument](./dictionary_management.md#an-argument-for-each-file).
 
 ```javascript
 import __wbg_init, { Mode, TokenizerBuilder, loadDictionaryFromBytes } from 'lindera-wasm';

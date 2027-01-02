@@ -678,7 +678,7 @@ no `LinderaError`:
   a negative `max_threads`
 
 > [!NOTE]
-> The three exceptions need a release after 7.5.0. Up to 7.5.0, the errors are a
+> The three exceptions need 7.6.0 or later. Up to 7.5.0, the errors are a
 > plain `ValueError` or `IOError`, and `lindera.LinderaError` is a class that is
 > no exception. `except ValueError` and `except IOError` catch the same errors
 > in every release.

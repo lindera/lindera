@@ -141,7 +141,7 @@ foreach ($results as $result) {
 
 ### Loading a Dictionary from Memory
 
-A dictionary can also be loaded from the contents of its files, such as those in a release archive that is not unpacked or in the PHAR of the application (in a release after 7.5.0):
+A dictionary can also be loaded from the contents of its files, such as those in a release archive that is not unpacked or in the PHAR of the application (in 7.6.0 or later):
 
 ```php
 $directory = 'phar:///path/to/lindera-ipadic.zip/lindera-ipadic';

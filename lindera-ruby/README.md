@@ -126,7 +126,7 @@ tokenizer = Lindera::TokenizerBuilder.new
 
 ### Loading a Dictionary from Memory
 
-A dictionary can also be loaded from the contents of its files, such as those in a release archive that is not unpacked (in a release after 7.5.0):
+A dictionary can also be loaded from the contents of its files, such as those in a release archive that is not unpacked (in 7.6.0 or later):
 
 ```ruby
 require "lindera"

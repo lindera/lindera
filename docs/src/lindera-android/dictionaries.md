@@ -76,7 +76,7 @@ An update of the app keeps its files. When the app gets a dictionary of another 
 
 ### Without a copy
 
-This way needs a release after 7.5.0. The app reads the files of the dictionary from its assets, and gives their contents to `Dictionary.loadFromBytes`:
+This way needs 7.6.0 or later. The app reads the files of the dictionary from its assets, and gives their contents to `Dictionary.loadFromBytes`:
 
 ```kotlin
 /** Loads a dictionary from the assets of the app into memory, without a copy in its files. */
@@ -135,6 +135,6 @@ val tokenizer =
     }
 ```
 
-`UserDictionary.loadBinFromBytes` loads that of a `.bin` file. Both methods need a release after 7.5.0. With 7.5.0, copy the file out of the assets in the same way as a dictionary, and give its path to `setUserDictionary`.
+`UserDictionary.loadBinFromBytes` loads that of a `.bin` file. Both methods need 7.6.0 or later. With 7.5.0, copy the file out of the assets in the same way as a dictionary, and give its path to `setUserDictionary`.
 
 A dependency model is given by its path: copy it out of the assets in the same way as a dictionary, and give the path to the filter `japanese_dependency`.

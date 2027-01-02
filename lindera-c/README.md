@@ -54,7 +54,7 @@ Download a dictionary archive (e.g. `lindera-ipadic-*.zip`) and extract it: the 
 
 A library built with a Cargo feature such as `--features embed-ipadic` holds the dictionary, which a program names as `embedded://ipadic`.
 
-A program that has the files of a dictionary in memory, and no directory with them, loads the dictionary with `lindera_dictionary_load_from_bytes`, in a release after 7.5.0 ([Dictionaries in memory](https://lindera.github.io/lindera/lindera-c/dictionary_management.html#dictionaries-in-memory)).
+A program that has the files of a dictionary in memory, and no directory with them, loads the dictionary with `lindera_dictionary_load_from_bytes`, in 7.6.0 or later ([Dictionaries in memory](https://lindera.github.io/lindera/lindera-c/dictionary_management.html#dictionaries-in-memory)).
 
 ## Usage
 

@@ -159,7 +159,7 @@ build_user_dictionary("ipadic", "user_words.csv", "/path/to/user_dictionary.bin"
 
 ## メモリ上の辞書
 
-この節の関数を使うには、7.5.0 より後のリリースが必要です。
+この節の関数を使うには、7.6.0 以降のリリースが必要です。
 
 | 関数 | すること |
 | --- | --- |
@@ -360,7 +360,7 @@ from lindera import FieldDefinition, FieldType
 field = FieldDefinition(0, "surface", FieldType.Surface, "Surface form")
 ```
 
-`description` を省略するには、7.5.0 より後のリリースが必要です。7.5.0 では、説明文が無いときは `None` を渡してください。
+`description` を省略するには、7.6.0 以降のリリースが必要です。7.5.0 では、説明文が無いときは `None` を渡してください。
 
 **プロパティ**（読み取り専用）：
 

@@ -8,7 +8,7 @@ The recommended way to use dictionaries in WASM is to download them from [GitHub
 
 `loadDictionaryFromBytes(files)` loads a dictionary from the contents of its files, which a program reads from OPFS or another storage of the browser, or downloads with `fetch`.
 
-This form needs a release after 7.5.0. With 7.5.0, [give each file as an argument](#an-argument-for-each-file).
+This form needs 7.6.0 or later. With 7.5.0, [give each file as an argument](#an-argument-for-each-file).
 
 #### `loadDictionaryFromBytes(files)`
 
@@ -158,7 +158,7 @@ const csvBytes = new Uint8Array(await response.arrayBuffer());
 const userDict = loadUserDictionaryFromBytesFor(csvBytes, dictionary);
 ```
 
-After 7.5.0, the functions that load a user dictionary take an `ArrayBuffer`
+From 7.6.0 on, the functions that load a user dictionary take an `ArrayBuffer`
 too, so what `response.arrayBuffer()` gives can be passed as it is. 7.5.0 reads
 an `ArrayBuffer` as an empty file.
 

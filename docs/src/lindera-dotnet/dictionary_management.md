@@ -76,7 +76,7 @@ using UserDictionary userDictionary = UserDictionary.LoadFor(bin, dictionary);
 
 ## Dictionaries in memory
 
-The methods of this section need a release after 7.5.0.
+The methods of this section need 7.6.0 or later.
 
 | Method | What it does |
 | --- | --- |

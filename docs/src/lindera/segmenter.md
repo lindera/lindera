@@ -94,7 +94,7 @@ let dictionary = load_dictionary("/path/to/dictionary")?;
 
 ### Dictionaries in Memory
 
-The functions of this section need a release after 7.5.0.
+The functions of this section need 7.6.0 or later.
 
 A program can have the files of a dictionary but no directory with them: in the assets of an app, in an archive, or in an object storage. `load_dictionary_from_bytes` takes the contents of the files by their names:
 

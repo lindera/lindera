@@ -89,7 +89,7 @@ npx postject tokenize NODE_SEA_BLOB sea-prep.blob \
 ./tokenize
 ```
 
-Makes a single executable application of Node.js on Linux (x86_64), whose assets are the addon of Lindera and the files of a dictionary, and loads the dictionary from their contents with `loadDictionaryFromBytes`. It needs a release of Lindera after 7.5.0, and Node.js `^22.20.0 || >= 24.8.0`. See [Dictionaries in Memory](../../docs/src/lindera-nodejs/dictionary_management.md#dictionaries-in-memory) for other platforms.
+Makes a single executable application of Node.js on Linux (x86_64), whose assets are the addon of Lindera and the files of a dictionary, and loads the dictionary from their contents with `loadDictionaryFromBytes`. It needs Lindera 7.6.0 or later, and Node.js `^22.20.0 || >= 24.8.0`. See [Dictionaries in Memory](../../docs/src/lindera-nodejs/dictionary_management.md#dictionaries-in-memory) for other platforms.
 
 ### Build dictionary from source
 

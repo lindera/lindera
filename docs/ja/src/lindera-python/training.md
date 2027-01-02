@@ -12,7 +12,7 @@ maturin develop --features train
 
 ## モデルの学習
 
-`lindera.train()` を使用して、種辞書とアノテーション付きコーパスから CRF モデルを学習します。このページの関数は、サブモジュールの `lindera.trainer` にもあります。`import lindera.trainer` や `from lindera.trainer import train` と書くには、7.5.0 より後のリリースが必要です。
+`lindera.train()` を使用して、種辞書とアノテーション付きコーパスから CRF モデルを学習します。このページの関数は、サブモジュールの `lindera.trainer` にもあります。`import lindera.trainer` や `from lindera.trainer import train` と書くには、7.6.0 以降のリリースが必要です。
 
 ```python
 import lindera

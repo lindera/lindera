@@ -76,7 +76,7 @@ fun dictionaryOfAssets(context: Context, name: String): File {
 
 ### 写さずに読み込む
 
-この方法には、7.5.0 より後のリリースが必要です。アプリは辞書のファイルを assets から読み、その中身を `Dictionary.loadFromBytes` に渡します。
+この方法には、7.6.0 以降のリリースが必要です。アプリは辞書のファイルを assets から読み、その中身を `Dictionary.loadFromBytes` に渡します。
 
 ```kotlin
 /** Loads a dictionary from the assets of the app into memory, without a copy in its files. */
@@ -135,6 +135,6 @@ val tokenizer =
     }
 ```
 
-`.bin` ファイルの中身は、`UserDictionary.loadBinFromBytes` で読み込みます。どちらのメソッドにも、7.5.0 より後のリリースが必要です。7.5.0 では、辞書と同じようにファイルを assets から写し、そのパスを `setUserDictionary` に渡してください。
+`.bin` ファイルの中身は、`UserDictionary.loadBinFromBytes` で読み込みます。どちらのメソッドにも、7.6.0 以降のリリースが必要です。7.5.0 では、辞書と同じようにファイルを assets から写し、そのパスを `setUserDictionary` に渡してください。
 
 係り受けのモデルは、パスで渡します。辞書と同じように assets から写し、そのパスをフィルター `japanese_dependency` に渡してください。

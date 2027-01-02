@@ -8,7 +8,7 @@ WASM で辞書を使用する推奨方法は、[GitHub Releases](https://github.
 
 `loadDictionaryFromBytes(files)` は、辞書をファイルの中身から読み込みます。中身は、OPFS などのブラウザストレージから読むか、`fetch` でダウンロードします。
 
-この形を使うには、7.5.0 より後のリリースが必要です。7.5.0 では、[ファイルを 1 つずつ引数で渡して](#ファイルを-1-つずつ引数で渡す)ください。
+この形を使うには、7.6.0 以降のリリースが必要です。7.5.0 では、[ファイルを 1 つずつ引数で渡して](#ファイルを-1-つずつ引数で渡す)ください。
 
 #### `loadDictionaryFromBytes(files)`
 
@@ -70,7 +70,7 @@ const dictionary = loadDictionaryFromBytes(
 );
 ```
 
-7.5.0 より後のリリースでも、この形で呼べます。ただし、コンソールに警告が出ます。v8.0.0 で削除します。
+7.6.0 以降のリリースでも、この形で呼べます。ただし、コンソールに警告が出ます。v8.0.0 で削除します。
 
 ダウンロードとキャッシュを含む完全なワークフローは [OPFS 辞書ストレージ](./opfs.md) を参照してください。
 
@@ -157,7 +157,7 @@ const csvBytes = new Uint8Array(await response.arrayBuffer());
 const userDict = loadUserDictionaryFromBytesFor(csvBytes, dictionary);
 ```
 
-7.5.0 より後のリリースでは、ユーザー辞書を読み込む関数は `ArrayBuffer` も受け
+7.6.0 以降のリリースでは、ユーザー辞書を読み込む関数は `ArrayBuffer` も受け
 取るので、`response.arrayBuffer()` の結果をそのまま渡せます。7.5.0 は、
 `ArrayBuffer` を空のファイルとして読みます。
 

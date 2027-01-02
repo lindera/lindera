@@ -226,7 +226,7 @@ const tokenizer = new TokenizerBuilder()
 
 ### メモリからの辞書の読み込み
 
-辞書は、ファイルの中身からも読み込めます。実行ファイルに入れたアセットや、オブジェクトストレージの中のファイルを使えます（7.5.0 より後のリリースが必要です）。
+辞書は、ファイルの中身からも読み込めます。実行ファイルに入れたアセットや、オブジェクトストレージの中のファイルを使えます（7.6.0 以降のリリースが必要です）。
 
 ```javascript
 const { Tokenizer, loadDictionaryFromBytes } = require("lindera");

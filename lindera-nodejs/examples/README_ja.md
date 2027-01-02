@@ -89,7 +89,7 @@ npx postject tokenize NODE_SEA_BLOB sea-prep.blob \
 ./tokenize
 ```
 
-Linux（x86_64）で、Lindera のアドオンと辞書のファイルをアセットに持つ、Node.js の実行ファイル（single executable application）を作ります。プログラムは `loadDictionaryFromBytes` で、アセットの中身から辞書を読み込みます。7.5.0 より後の Lindera と、Node.js `^22.20.0 || >= 24.8.0` が必要です。ほかのプラットフォームについては、[メモリ上の辞書](../../docs/ja/src/lindera-nodejs/dictionary_management.md#メモリ上の辞書)を参照してください。
+Linux（x86_64）で、Lindera のアドオンと辞書のファイルをアセットに持つ、Node.js の実行ファイル（single executable application）を作ります。プログラムは `loadDictionaryFromBytes` で、アセットの中身から辞書を読み込みます。7.6.0 以降の Lindera と、Node.js `^22.20.0 || >= 24.8.0` が必要です。ほかのプラットフォームについては、[メモリ上の辞書](../../docs/ja/src/lindera-nodejs/dictionary_management.md#メモリ上の辞書)を参照してください。
 
 ### ソースからの辞書ビルド
 

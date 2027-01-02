@@ -76,7 +76,7 @@ $tokenizer = $builder->build();
 
 ## Dictionaries in Memory
 
-The methods of this section need a release after 7.5.0.
+The methods of this section need 7.6.0 or later.
 
 | Method | What it does |
 | --- | --- |
