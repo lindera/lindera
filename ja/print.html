@@ -19312,6 +19312,7 @@ export default defineConfig({
 <h3 id="downloaddictionaryurl-name-options"><a class="header" href="#downloaddictionaryurl-name-options"><code>downloadDictionary(url, name, options?)</code></a></h3>
 <p>辞書の zip アーカイブをダウンロードし、展開して、ファイルを OPFS に保存します。</p>
 <p>アーカイブは、必要な 9 つの辞書ファイルを含む zip ファイルである必要があります。サブディレクトリにネストされていても構いません。</p>
+<p>同じ名前の辞書がすでに保存されていれば、ファイルを保存する直前に削除します。そのため、保存に失敗したり、途中で終わったりすると、その名前の辞書は、古いものも新しいものも無い状態になります。</p>
 <ul>
 <li><strong>引数</strong>:
 <ul>
@@ -19387,7 +19388,7 @@ export default defineConfig({
 worker.postMessage(files, [...buffers]);
 </code></pre>
 <h3 id="removedictionaryname"><a class="header" href="#removedictionaryname"><code>removeDictionary(name)</code></a></h3>
-<p>OPFS から辞書を削除します。</p>
+<p>OPFS から辞書を削除します。ダウンロードが途中で終わった辞書の残りも削除します。</p>
 <ul>
 <li><strong>引数</strong>: <code>name</code> (string) -- 削除する辞書名</li>
 <li><strong>戻り値</strong>: <code>Promise&lt;void&gt;</code></li>
@@ -19395,7 +19396,7 @@ worker.postMessage(files, [...buffers]);
 <pre><code class="language-javascript">await removeDictionary("ipadic");
 </code></pre>
 <h3 id="listdictionaries"><a class="header" href="#listdictionaries"><code>listDictionaries()</code></a></h3>
-<p>OPFS に保存されているすべての辞書を一覧表示します。</p>
+<p>OPFS に保存されているすべての辞書（<code>hasDictionary()</code> が <code>true</code> になるもの）を一覧表示します。</p>
 <ul>
 <li><strong>戻り値</strong>: <code>Promise&lt;string[]&gt;</code> -- 辞書名の配列</li>
 </ul>
@@ -19403,7 +19404,7 @@ worker.postMessage(files, [...buffers]);
 console.log(names); // 例: ["ipadic", "unidic"]
 </code></pre>
 <h3 id="hasdictionaryname"><a class="header" href="#hasdictionaryname"><code>hasDictionary(name)</code></a></h3>
-<p>OPFS に辞書が存在するかどうかを確認します。</p>
+<p>OPFS に、すべてのファイルがそろった辞書が存在するかどうかを確認します。</p>
 <ul>
 <li><strong>引数</strong>: <code>name</code> (string) -- 確認する辞書名</li>
 <li><strong>戻り値</strong>: <code>Promise&lt;boolean&gt;</code></li>
@@ -19412,7 +19413,8 @@ console.log(names); // 例: ["ipadic", "unidic"]
     console.log("Dictionary is cached");
 }
 </code></pre>
-<p>確認するのは、辞書のディレクトリがあるかどうかだけで、中のファイルは見ません。タブを閉じた、保存領域が足りなかったなどの理由で、<code>downloadDictionary()</code> がファイルの保存の途中で終わると、ファイルがそろわないままディレクトリが残ります。このとき <code>hasDictionary()</code> は <code>true</code> を返しますが、辞書の読み込みは失敗します。<code>removeDictionary(name)</code> を呼んでから、もう一度ダウンロードしてください。</p>
+<p>タブを閉じた、保存領域が足りなかったなどの理由で、<code>downloadDictionary()</code> がファイルの保存の途中で終わったときは、<code>false</code> を返します。そのため、下の<a href="lindera-wasm/opfs.html#%E5%AE%8C%E5%85%A8%E3%81%AA%E3%83%AF%E3%83%BC%E3%82%AF%E3%83%95%E3%83%AD%E3%83%BC">ワークフロー</a>のように、<code>hasDictionary()</code> が <code>false</code> のときに辞書をダウンロードするプログラムは、次にページを開いたときにダウンロードをやり直します。ほかのタブがその辞書を保存している間は、終わるまで待ってから結果を返します。</p>
+<p>この動作には、7.5.0 より後のリリースが必要です。7.5.0 までの <code>hasDictionary()</code> は、保存を始めた時点から <code>true</code> を返し、保存が途中で終わった辞書の読み込みは失敗します。</p>
 <h2 id="完全なワークフロー-4"><a class="header" href="#完全なワークフロー-4">完全なワークフロー</a></h2>
 <p>OPFS ベースの辞書を使用する一般的なワークフロー:</p>
 <pre><code class="language-javascript">import __wbg_init, { Mode, TokenizerBuilder, loadDictionaryFromBytes } from 'lindera-wasm';

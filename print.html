@@ -19429,6 +19429,7 @@ export default {
 <h3 id="downloaddictionaryurl-name-options"><a class="header" href="#downloaddictionaryurl-name-options"><code>downloadDictionary(url, name, options?)</code></a></h3>
 <p>Downloads a dictionary zip archive, extracts it, and stores the files in OPFS.</p>
 <p>The archive should be a zip file containing the 9 required dictionary files, optionally nested in a subdirectory.</p>
+<p>A dictionary that is stored under the same name is removed just before the files are stored. So when the storing fails or is cut off, there is no dictionary under the name, neither the old one nor the new one.</p>
 <ul>
 <li><strong>Parameters</strong>:
 <ul>
@@ -19504,7 +19505,7 @@ export default {
 worker.postMessage(files, [...buffers]);
 </code></pre>
 <h3 id="removedictionaryname"><a class="header" href="#removedictionaryname"><code>removeDictionary(name)</code></a></h3>
-<p>Removes a dictionary from OPFS.</p>
+<p>Removes a dictionary from OPFS, and what is left of one whose download was cut off.</p>
 <ul>
 <li><strong>Parameters</strong>: <code>name</code> (string) -- The dictionary name to remove</li>
 <li><strong>Returns</strong>: <code>Promise&lt;void&gt;</code></li>
@@ -19512,7 +19513,7 @@ worker.postMessage(files, [...buffers]);
 <pre><code class="language-javascript">await removeDictionary("ipadic");
 </code></pre>
 <h3 id="listdictionaries"><a class="header" href="#listdictionaries"><code>listDictionaries()</code></a></h3>
-<p>Lists all dictionaries stored in OPFS.</p>
+<p>Lists all dictionaries stored in OPFS, those for which <code>hasDictionary()</code> is true.</p>
 <ul>
 <li><strong>Returns</strong>: <code>Promise&lt;string[]&gt;</code> -- Array of dictionary names</li>
 </ul>
@@ -19520,7 +19521,7 @@ worker.postMessage(files, [...buffers]);
 console.log(names); // e.g., ["ipadic", "unidic"]
 </code></pre>
 <h3 id="hasdictionaryname"><a class="header" href="#hasdictionaryname"><code>hasDictionary(name)</code></a></h3>
-<p>Checks if a dictionary exists in OPFS.</p>
+<p>Checks if a dictionary exists in OPFS with all its files.</p>
 <ul>
 <li><strong>Parameters</strong>: <code>name</code> (string) -- The dictionary name to check</li>
 <li><strong>Returns</strong>: <code>Promise&lt;boolean&gt;</code></li>
@@ -19529,7 +19530,8 @@ console.log(names); // e.g., ["ipadic", "unidic"]
     console.log("Dictionary is cached");
 }
 </code></pre>
-<p>It looks for the directory of the dictionary, not for its files. When <code>downloadDictionary()</code> was cut off while it stored the files, because the tab was closed or the storage was full, the directory is there without all of them: <code>hasDictionary()</code> is true, and loading the dictionary fails. Call <code>removeDictionary(name)</code> then, and download it again.</p>
+<p>It is false when <code>downloadDictionary()</code> was cut off while it stored the files, because the tab was closed or the storage was full. So a program that downloads the dictionary when <code>hasDictionary()</code> is false, as in the <a href="lindera-wasm/opfs.html#complete-workflow">workflow</a> below, downloads it again at the next visit. While another tab stores the dictionary, <code>hasDictionary()</code> waits until that is done.</p>
+<p>This needs a release after 7.5.0. Up to 7.5.0, <code>hasDictionary()</code> is true from the moment the storing starts, and loading a dictionary whose storing was cut off fails.</p>
 <h2 id="complete-workflow-4"><a class="header" href="#complete-workflow-4">Complete Workflow</a></h2>
 <p>A typical workflow for using OPFS-based dictionaries:</p>
 <pre><code class="language-javascript">import __wbg_init, { Mode, TokenizerBuilder, loadDictionaryFromBytes } from 'lindera-wasm';
