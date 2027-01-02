@@ -61,8 +61,6 @@ async function main() {
 main();
 ```
 
-ダウンロードがファイルの保存の途中で終わると、ファイルがそろっていなくても `hasDictionary()` は `true` を返し、辞書の読み込みは失敗します。`lindera-wasm/opfs` の `removeDictionary(name)` を呼んでから、もう一度ダウンロードしてください。
-
 `loadDictionaryFromBytes(files)` の形を使うには、7.5.0 より後のリリースが必要です。7.5.0 では、[ファイルを 1 つずつ引数で渡して](https://lindera.github.io/lindera/ja/lindera-wasm/dictionary_management.html#ファイルを-1-つずつ引数で渡す)ください。
 
 ### バンドラでの使用（Vite、Webpack など）

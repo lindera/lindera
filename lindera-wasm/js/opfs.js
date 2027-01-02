@@ -28,27 +28,141 @@ const DICTIONARY_FILES = [
 const OPFS_BASE_PATH = ["lindera", "dictionaries"];
 
 /**
- * Gets or creates a nested directory handle within OPFS.
+ * Gets a nested directory handle within OPFS.
  *
  * @param {string[]} pathSegments - Array of directory names forming the path.
+ * @param {FileSystemGetDirectoryOptions} [options] - `{ create: true }` to
+ *   create the directories that are not there.
  * @returns {Promise<FileSystemDirectoryHandle>} The directory handle.
  */
-async function getDirectoryHandle(pathSegments) {
+async function getDirectoryHandle(pathSegments, options) {
   let dir = await navigator.storage.getDirectory();
   for (const segment of pathSegments) {
-    dir = await dir.getDirectoryHandle(segment, { create: true });
+    dir = await dir.getDirectoryHandle(segment, options);
   }
   return dir;
 }
 
 /**
- * Gets the OPFS directory handle for a specific dictionary.
+ * Calls a function while no other call, of this tab or of another one, changes
+ * the dictionary.
+ *
+ * Every browser that `downloadDictionary()` works in has Web Locks. Without
+ * them, the function is called at once.
+ *
+ * @template T
+ * @param {string} name - The dictionary name (e.g., "ipadic").
+ * @param {LockMode} mode - "exclusive" to change the dictionary, "shared" to
+ *   look for it or to read it.
+ * @param {() => Promise<T>} callback - The function.
+ * @returns {Promise<T>} What the function returns.
+ */
+async function withLock(name, mode, callback) {
+  if (!navigator.locks) return callback();
+  const lock = [...OPFS_BASE_PATH, name].join("/");
+  return navigator.locks.request(lock, { mode }, callback);
+}
+
+/**
+ * Finds what a dictionary lacks: the files that are not there, and those that
+ * are empty but should not be.
+ *
+ * Only a dictionary in which no word can be found has empty files. Its
+ * `dict.vals` is empty, and `dict.valsidx`, the index of it, has a single
+ * number of 4 bytes. If its lexicon had no rows at all, `dict.wordsidx` and
+ * `dict.words` are empty too.
+ *
+ * @param {(fileName: string) => number|undefined} size - Gives the size of a
+ *   file, or undefined if it is not there.
+ * @returns {string[]} The names of the files.
+ */
+function findLacking(size) {
+  const empty = [];
+  if (size("dict.valsidx") === 4 && size("dict.vals") === 0) {
+    empty.push("dict.vals");
+    if (size("dict.wordsidx") === 0 && size("dict.words") === 0) {
+      empty.push("dict.wordsidx", "dict.words");
+    }
+  }
+  return DICTIONARY_FILES.filter((f) => !size(f) && !empty.includes(f));
+}
+
+/**
+ * Finds the files of a dictionary in OPFS. Needs the lock of the dictionary.
+ *
+ * A file is empty until its content gets there, all at once. So when the
+ * storing of a dictionary was cut off, a file is missing or empty.
  *
  * @param {string} name - The dictionary name (e.g., "ipadic").
- * @returns {Promise<FileSystemDirectoryHandle>} The dictionary directory handle.
+ * @returns {Promise<Map<string, File>|undefined>} The files by their names, or
+ *   undefined if the dictionary is not there with all of them.
+ * @throws {DOMException} If a file is there but cannot be read.
  */
-async function getDictionaryDir(name) {
-  return getDirectoryHandle([...OPFS_BASE_PATH, name]);
+async function findFiles(name) {
+  let dir;
+  try {
+    dir = await getDirectoryHandle([...OPFS_BASE_PATH, name]);
+  } catch {
+    return undefined;
+  }
+
+  const files = new Map();
+  try {
+    for (const fileName of DICTIONARY_FILES) {
+      const fileHandle = await dir.getFileHandle(fileName);
+      files.set(fileName, await fileHandle.getFile());
+    }
+  } catch (error) {
+    if (error.name === "NotFoundError") return undefined;
+    throw error;
+  }
+  const lacking = findLacking((fileName) => files.get(fileName).size);
+  return lacking.length === 0 ? files : undefined;
+}
+
+/**
+ * Stores the files of a dictionary in OPFS, in place of the dictionary that
+ * has the name so far. Needs the lock of the dictionary.
+ *
+ * @param {string} name - The dictionary name (e.g., "ipadic").
+ * @param {Map<string, Uint8Array>} files - The content of each file by its name.
+ * @returns {Promise<void>}
+ */
+async function storeFiles(name, files) {
+  // The old files go first, so that they are never taken for new ones.
+  try {
+    await removeFiles(name);
+  } catch (error) {
+    if (error.name !== "NotFoundError") throw error;
+  }
+
+  try {
+    const dir = await getDirectoryHandle([...OPFS_BASE_PATH, name], {
+      create: true,
+    });
+    for (const [fileName, data] of files) {
+      const fileHandle = await dir.getFileHandle(fileName, { create: true });
+      const writable = await fileHandle.createWritable();
+      await writable.write(data);
+      await writable.close();
+    }
+  } catch (error) {
+    // This frees the storage. If it fails, a file is still missing or empty.
+    await removeFiles(name).catch(() => {});
+    throw error;
+  }
+}
+
+/**
+ * Removes the directory of a dictionary from OPFS. Needs the lock of the
+ * dictionary.
+ *
+ * @param {string} name - The dictionary name (e.g., "ipadic").
+ * @returns {Promise<void>}
+ */
+async function removeFiles(name) {
+  const dir = await getDirectoryHandle(OPFS_BASE_PATH);
+  await dir.removeEntry(name, { recursive: true });
 }
 
 /**
@@ -175,6 +289,11 @@ async function extractZip(zipBuffer) {
  * (metadata.json, dict.trie, dict.valsidx, dict.vals, dict.wordsidx, dict.words,
  * matrix.mtx, char_def.bin, unk.bin), optionally nested in a subdirectory.
  *
+ * A dictionary that is stored under the name is removed just before the files
+ * are stored. Until all of them are stored, `hasDictionary()` of another tab
+ * waits. When the storing fails or is cut off, there is no dictionary under the
+ * name, and it can be downloaded again.
+ *
  * @param {string} url - URL of the dictionary zip archive.
  * @param {string} name - Name to store the dictionary under (e.g., "ipadic").
  * @param {object} [options] - Optional settings.
@@ -236,23 +355,17 @@ export async function downloadDictionary(url, name, options = {}) {
     }
   }
 
-  // Verify all required files are present
-  const missing = DICTIONARY_FILES.filter((f) => !fileMap.has(f));
-  if (missing.length > 0) {
+  // Verify all required files are present, with their content
+  const lacking = findLacking((fileName) => fileMap.get(fileName)?.length);
+  if (lacking.length > 0) {
     throw new Error(
-      `Missing dictionary files in archive: ${missing.join(", ")}`,
+      `Missing or empty dictionary files in archive: ${lacking.join(", ")}`,
     );
   }
 
   // Store in OPFS
   if (onProgress) onProgress({ phase: "storing" });
-  const dir = await getDictionaryDir(name);
-  for (const [fileName, data] of fileMap) {
-    const fileHandle = await dir.getFileHandle(fileName, { create: true });
-    const writable = await fileHandle.createWritable();
-    await writable.write(data);
-    await writable.close();
-  }
+  await withLock(name, "exclusive", () => storeFiles(name, fileMap));
 
   if (onProgress) onProgress({ phase: "complete" });
 }
@@ -267,35 +380,21 @@ export async function downloadDictionary(url, name, options = {}) {
  *
  * @param {string} name - The dictionary name (e.g., "ipadic").
  * @returns {Promise<DictionaryFiles>} Object containing the dictionary file data.
- * @throws {Error} If the dictionary is not found in OPFS.
+ * @throws {Error} If the dictionary is not found in OPFS with all its files.
  */
 export async function loadDictionaryFiles(name) {
-  let dir;
-  try {
-    const root = await navigator.storage.getDirectory();
-    let current = root;
-    for (const segment of [...OPFS_BASE_PATH, name]) {
-      current = await current.getDirectoryHandle(segment);
-    }
-    dir = current;
-  } catch {
-    throw new Error(
-      `Dictionary "${name}" not found in OPFS. Call downloadDictionary() first.`,
-    );
-  }
-
-  /** @param {string} fileName */
-  async function readFile(fileName) {
-    const fileHandle = await dir.getFileHandle(fileName);
-    const file = await fileHandle.getFile();
-    const buffer = await file.arrayBuffer();
-    return new Uint8Array(buffer);
-  }
-
   const files = {};
-  for (const fileName of DICTIONARY_FILES) {
-    files[fileName] = await readFile(fileName);
-  }
+  await withLock(name, "shared", async () => {
+    const stored = await findFiles(name);
+    if (!stored) {
+      throw new Error(
+        `Dictionary "${name}" not found in OPFS. Call downloadDictionary() first.`,
+      );
+    }
+    for (const [fileName, file] of stored) {
+      files[fileName] = new Uint8Array(await file.arrayBuffer());
+    }
+  });
   return {
     ...files,
     // The keys up to v7.5.0, which go in v8.0.0 (#1492).
@@ -312,37 +411,28 @@ export async function loadDictionaryFiles(name) {
 }
 
 /**
- * Removes a dictionary from OPFS.
+ * Removes a dictionary from OPFS, and what is left of one whose download was
+ * cut off.
  *
  * @param {string} name - The dictionary name to remove.
  * @returns {Promise<void>}
  * @throws {Error} If the dictionary is not found.
  */
 export async function removeDictionary(name) {
-  const root = await navigator.storage.getDirectory();
-  let current = root;
-  for (const segment of OPFS_BASE_PATH) {
-    current = await current.getDirectoryHandle(segment);
-  }
-  await current.removeEntry(name, { recursive: true });
+  await withLock(name, "exclusive", () => removeFiles(name));
 }
 
 /**
- * Lists all dictionaries stored in OPFS.
+ * Lists all dictionaries stored in OPFS, those that `hasDictionary()` finds.
  *
  * @returns {Promise<string[]>} Array of dictionary names.
  */
 export async function listDictionaries() {
   try {
-    const root = await navigator.storage.getDirectory();
-    let current = root;
-    for (const segment of OPFS_BASE_PATH) {
-      current = await current.getDirectoryHandle(segment);
-    }
-
+    const dir = await getDirectoryHandle(OPFS_BASE_PATH);
     const names = [];
-    for await (const [name, handle] of current.entries()) {
-      if (handle.kind === "directory") {
+    for await (const [name, handle] of dir.entries()) {
+      if (handle.kind === "directory" && (await hasDictionary(name))) {
         names.push(name);
       }
     }
@@ -354,20 +444,20 @@ export async function listDictionaries() {
 }
 
 /**
- * Checks if a dictionary exists in OPFS.
+ * Checks if a dictionary exists in OPFS with all its files.
+ *
+ * While another tab stores the dictionary, it waits until that is done.
  *
  * @param {string} name - The dictionary name to check.
- * @returns {Promise<boolean>} True if the dictionary exists.
+ * @returns {Promise<boolean>} True if the dictionary exists. False if its
+ *   download was cut off.
  */
 export async function hasDictionary(name) {
   try {
-    const root = await navigator.storage.getDirectory();
-    let current = root;
-    for (const segment of [...OPFS_BASE_PATH, name]) {
-      current = await current.getDirectoryHandle(segment);
-    }
-    return true;
+    const files = await withLock(name, "shared", () => findFiles(name));
+    return files !== undefined;
   } catch {
+    // The page may not use the storage of the site, or a file cannot be read.
     return false;
   }
 }

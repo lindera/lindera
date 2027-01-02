@@ -60,8 +60,6 @@ async function main() {
 main();
 ```
 
-When a download was cut off while it stored the files, `hasDictionary()` is true although files are missing, and loading the dictionary fails: call `removeDictionary(name)` of `lindera-wasm/opfs`, and download it again.
-
 `loadDictionaryFromBytes(files)` needs a release after 7.5.0. With 7.5.0, [give each file as an argument](https://lindera.github.io/lindera/lindera-wasm/dictionary_management.html#an-argument-for-each-file).
 
 ### Bundler Usage (Webpack, Rollup, etc.)

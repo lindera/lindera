@@ -23,6 +23,8 @@ import { downloadDictionary, loadDictionaryFiles, removeDictionary,
 
 アーカイブは、必要な 9 つの辞書ファイルを含む zip ファイルである必要があります。サブディレクトリにネストされていても構いません。
 
+同じ名前の辞書がすでに保存されていれば、ファイルを保存する直前に削除します。そのため、保存に失敗したり、途中で終わったりすると、その名前の辞書は、古いものも新しいものも無い状態になります。
+
 - **引数**:
   - `url` (string) -- 辞書 zip アーカイブの URL。ページと同じサイトか、ページに読み取りを許可するサイトの URL。GitHub Releases は許可していない（[辞書を自分のサイトに置く](./installation.md#辞書を自分のサイトに置く)を参照）
   - `name` (string) -- 辞書の保存名（例: `"ipadic"`）
@@ -106,7 +108,7 @@ worker.postMessage(files, [...buffers]);
 
 ### `removeDictionary(name)`
 
-OPFS から辞書を削除します。
+OPFS から辞書を削除します。ダウンロードが途中で終わった辞書の残りも削除します。
 
 - **引数**: `name` (string) -- 削除する辞書名
 - **戻り値**: `Promise<void>`
@@ -117,7 +119,7 @@ await removeDictionary("ipadic");
 
 ### `listDictionaries()`
 
-OPFS に保存されているすべての辞書を一覧表示します。
+OPFS に保存されているすべての辞書（`hasDictionary()` が `true` になるもの）を一覧表示します。
 
 - **戻り値**: `Promise<string[]>` -- 辞書名の配列
 
@@ -128,7 +130,7 @@ console.log(names); // 例: ["ipadic", "unidic"]
 
 ### `hasDictionary(name)`
 
-OPFS に辞書が存在するかどうかを確認します。
+OPFS に、すべてのファイルがそろった辞書が存在するかどうかを確認します。
 
 - **引数**: `name` (string) -- 確認する辞書名
 - **戻り値**: `Promise<boolean>`
@@ -139,7 +141,9 @@ if (await hasDictionary("ipadic")) {
 }
 ```
 
-確認するのは、辞書のディレクトリがあるかどうかだけで、中のファイルは見ません。タブを閉じた、保存領域が足りなかったなどの理由で、`downloadDictionary()` がファイルの保存の途中で終わると、ファイルがそろわないままディレクトリが残ります。このとき `hasDictionary()` は `true` を返しますが、辞書の読み込みは失敗します。`removeDictionary(name)` を呼んでから、もう一度ダウンロードしてください。
+タブを閉じた、保存領域が足りなかったなどの理由で、`downloadDictionary()` がファイルの保存の途中で終わったときは、`false` を返します。そのため、下の[ワークフロー](#完全なワークフロー)のように、`hasDictionary()` が `false` のときに辞書をダウンロードするプログラムは、次にページを開いたときにダウンロードをやり直します。ほかのタブがその辞書を保存している間は、終わるまで待ってから結果を返します。
+
+この動作には、7.5.0 より後のリリースが必要です。7.5.0 までの `hasDictionary()` は、保存を始めた時点から `true` を返し、保存が途中で終わった辞書の読み込みは失敗します。
 
 ## 完全なワークフロー
 
