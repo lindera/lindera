@@ -67,7 +67,7 @@ try (UserDictionary user = UserDictionary.loadFor(bin.toString(), dictionary)) {
 
 ## メモリ上の辞書
 
-この節のメソッドを使うには、7.5.0 より後のリリースが必要です。
+この節のメソッドを使うには、7.6.0 以降のリリースが必要です。
 
 | メンバー | すること |
 | --- | --- |

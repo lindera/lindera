@@ -7,7 +7,7 @@ In browser environments, you must initialize the WASM module before using any Li
 The recommended approach is to load dictionaries from OPFS rather than embedding them in the WASM binary. The examples of this page download the archive of IPADIC from `/dictionaries/` of the site that serves the page: see [Putting a Dictionary on the Site](./installation.md#putting-a-dictionary-on-the-site).
 
 > [!NOTE]
-> `loadDictionaryFromBytes(files)` needs a release after 7.5.0. With 7.5.0, [give each file as an argument](./dictionary_management.md#an-argument-for-each-file).
+> `loadDictionaryFromBytes(files)` needs 7.6.0 or later. With 7.5.0, [give each file as an argument](./dictionary_management.md#an-argument-for-each-file).
 
 ```javascript
 import __wbg_init, { Mode, TokenizerBuilder, loadDictionaryFromBytes } from 'lindera-wasm';

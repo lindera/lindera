@@ -60,7 +60,7 @@ async function main() {
 main();
 ```
 
-`loadDictionaryFromBytes(files)` needs a release after 7.5.0. With 7.5.0, [give each file as an argument](https://lindera.github.io/lindera/lindera-wasm/dictionary_management.html#an-argument-for-each-file).
+`loadDictionaryFromBytes(files)` needs 7.6.0 or later. With 7.5.0, [give each file as an argument](https://lindera.github.io/lindera/lindera-wasm/dictionary_management.html#an-argument-for-each-file).
 
 ### Bundler Usage (Webpack, Rollup, etc.)
 

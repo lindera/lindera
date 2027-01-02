@@ -163,7 +163,7 @@ for a system dictionary, use `build_user_dictionary_for`.
 
 ## Dictionaries in Memory
 
-The functions of this section need a release after 7.5.0.
+The functions of this section need 7.6.0 or later.
 
 | Function | What it does |
 | --- | --- |
@@ -364,7 +364,7 @@ from lindera import FieldDefinition, FieldType
 field = FieldDefinition(0, "surface", FieldType.Surface, "Surface form")
 ```
 
-Leaving `description` out needs a release after 7.5.0. With 7.5.0, pass `None` for a field without one.
+Leaving `description` out needs 7.6.0 or later. With 7.5.0, pass `None` for a field without one.
 
 **Properties** (read-only):
 

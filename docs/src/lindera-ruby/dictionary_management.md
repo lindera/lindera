@@ -143,7 +143,7 @@ Lindera.build_user_dictionary('ipadic', 'user_words.csv', '/path/to/user_diction
 
 ## Dictionaries in Memory
 
-The functions of this section need a release after 7.5.0.
+The functions of this section need 7.6.0 or later.
 
 | Function | What it does |
 | --- | --- |

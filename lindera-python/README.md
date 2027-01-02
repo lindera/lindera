@@ -214,7 +214,7 @@ tokenizer = builder.build()
 
 ### Loading a Dictionary from Memory
 
-A dictionary can also be loaded from the contents of its files, such as those in the data of a package (in a release after 7.5.0):
+A dictionary can also be loaded from the contents of its files, such as those in the data of a package (in 7.6.0 or later):
 
 ```python
 from importlib.resources import files

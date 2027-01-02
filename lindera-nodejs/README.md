@@ -225,7 +225,7 @@ const tokenizer = new TokenizerBuilder()
 
 ### Loading a Dictionary from Memory
 
-A dictionary can also be loaded from the contents of its files, such as those in the assets of a single executable application or in an object storage (in a release after 7.5.0):
+A dictionary can also be loaded from the contents of its files, such as those in the assets of a single executable application or in an object storage (in 7.6.0 or later):
 
 ```javascript
 const { Tokenizer, loadDictionaryFromBytes } = require("lindera");

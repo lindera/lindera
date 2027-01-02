@@ -61,7 +61,7 @@ async function main() {
 main();
 ```
 
-`loadDictionaryFromBytes(files)` の形を使うには、7.5.0 より後のリリースが必要です。7.5.0 では、[ファイルを 1 つずつ引数で渡して](https://lindera.github.io/lindera/ja/lindera-wasm/dictionary_management.html#ファイルを-1-つずつ引数で渡す)ください。
+`loadDictionaryFromBytes(files)` の形を使うには、7.6.0 以降のリリースが必要です。7.5.0 では、[ファイルを 1 つずつ引数で渡して](https://lindera.github.io/lindera/ja/lindera-wasm/dictionary_management.html#ファイルを-1-つずつ引数で渡す)ください。
 
 ### バンドラでの使用（Vite、Webpack など）
 

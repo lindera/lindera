@@ -675,6 +675,6 @@ Python が変換できない引数では、Python の例外が送出されます
 - `OverflowError` -- 引数の範囲に収まらない整数（負の `max_threads` など）
 
 > [!NOTE]
-> この 3 つの例外を使うには、7.5.0 より後のリリースが必要です。7.5.0 までは、エラーはふつうの
+> この 3 つの例外を使うには、7.6.0 以降のリリースが必要です。7.5.0 までは、エラーはふつうの
 > `ValueError` か `IOError` で、`lindera.LinderaError` は例外ではないクラスです。
 > `except ValueError` と `except IOError` は、どのリリースでも同じエラーを受け止めます。

@@ -83,7 +83,7 @@ const tokenizer = builder.build();
 
 ## Dictionaries in Memory
 
-The functions of this section need a release after 7.5.0.
+The functions of this section need 7.6.0 or later.
 
 | Function | What it does |
 | --- | --- |
@@ -412,7 +412,7 @@ console.log(schema.getCustomFields());      // Fields from index 4 onward
 Each value is a string, such as `"Surface"` for `FieldType.Surface`.
 
 > [!NOTE]
-> The names `FieldType` and `FieldDefinition` need a release after 7.5.0. Up to 7.5.0, they are `JsFieldType` and `JsFieldDefinition`. The old names are deprecated and will be removed in v8.0.0.
+> The names `FieldType` and `FieldDefinition` need 7.6.0 or later. Up to 7.5.0, they are `JsFieldType` and `JsFieldDefinition`. The old names are deprecated and will be removed in v8.0.0.
 
 | Value | Description |
 | --- | --- |

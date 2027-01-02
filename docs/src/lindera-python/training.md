@@ -12,7 +12,7 @@ maturin develop --features train
 
 ## Training a Model
 
-Use `lindera.train()` to train a CRF model from a seed lexicon and annotated corpus. The functions of this page are in the submodule `lindera.trainer` too; `import lindera.trainer` and `from lindera.trainer import train` need a release after 7.5.0.
+Use `lindera.train()` to train a CRF model from a seed lexicon and annotated corpus. The functions of this page are in the submodule `lindera.trainer` too; `import lindera.trainer` and `from lindera.trainer import train` need 7.6.0 or later.
 
 ```python
 import lindera

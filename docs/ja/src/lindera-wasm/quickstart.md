@@ -5,7 +5,7 @@
 推奨される方法は、ページを配信するサイトから、OPFS ヘルパーで辞書を実行時にダウンロードすることです。先に、ビルド済み辞書のアーカイブをサイトに置いてください。[辞書を自分のサイトに置く](./installation.md#辞書を自分のサイトに置く)を参照してください。
 
 > [!NOTE]
-> `loadDictionaryFromBytes(files)` の形を使うには、7.5.0 より後のリリースが必要です。7.5.0 では、[ファイルを 1 つずつ引数で渡して](./dictionary_management.md#ファイルを-1-つずつ引数で渡す)ください。
+> `loadDictionaryFromBytes(files)` の形を使うには、7.6.0 以降のリリースが必要です。7.5.0 では、[ファイルを 1 つずつ引数で渡して](./dictionary_management.md#ファイルを-1-つずつ引数で渡す)ください。
 
 ```javascript
 import __wbg_init, { Mode, TokenizerBuilder, loadDictionaryFromBytes } from 'lindera-wasm';

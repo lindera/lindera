@@ -82,7 +82,7 @@ const tokenizer = builder.build();
 
 ## メモリ上の辞書
 
-この節の関数を使うには、7.5.0 より後のリリースが必要です。
+この節の関数を使うには、7.6.0 以降のリリースが必要です。
 
 | 関数 | すること |
 | --- | --- |
@@ -408,7 +408,7 @@ console.log(schema.getCustomFields());      // インデックス 4 以降のフ
 値は文字列です。`FieldType.Surface` は `"Surface"` です。
 
 > [!NOTE]
-> `FieldType` と `FieldDefinition` という名前を使うには、7.5.0 より後のリリースが必要です。7.5.0 までの名前は `JsFieldType` と `JsFieldDefinition` です。古い名前は非推奨で、v8.0.0 で削除します。
+> `FieldType` と `FieldDefinition` という名前を使うには、7.6.0 以降のリリースが必要です。7.5.0 までの名前は `JsFieldType` と `JsFieldDefinition` です。古い名前は非推奨で、v8.0.0 で削除します。
 
 | 値 | 説明 |
 | --- | --- |

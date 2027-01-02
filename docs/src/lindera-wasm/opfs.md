@@ -72,7 +72,7 @@ The `onProgress` callback receives an object with the following shape:
 
 Loads dictionary files from OPFS as an object of `Uint8Array` values.
 
-The returned object can be passed directly to `loadDictionaryFromBytes()` in a release after 7.5.0. With 7.5.0, [give each file as an argument](./dictionary_management.md#an-argument-for-each-file).
+The returned object can be passed directly to `loadDictionaryFromBytes()` in 7.6.0 or later. With 7.5.0, [give each file as an argument](./dictionary_management.md#an-argument-for-each-file).
 
 - **Parameters**: `name` (string) -- The dictionary name (e.g., `"ipadic"`)
 - **Returns**: `Promise<DictionaryFiles>`
@@ -97,7 +97,7 @@ An object with the content of each file, a `Uint8Array`, by the name of the file
 | `"char_def.bin"` | `charDef` | Character definitions |
 | `"unk.bin"` | `unk` | Unknown word dictionary |
 
-The names of the files are the properties in a release after 7.5.0. Such a release has the properties up to 7.5.0 too, which are the same arrays. They are deprecated and will be removed in v8.0.0.
+The names of the files are the properties in 7.6.0 or later. Those releases have the properties up to 7.5.0 too, which are the same arrays. They are deprecated and will be removed in v8.0.0.
 
 As each array is there twice, a program that transfers the files to a worker has to list each buffer once:
 
@@ -143,7 +143,7 @@ if (await hasDictionary("ipadic")) {
 
 It is false when `downloadDictionary()` was cut off while it stored the files, because the tab was closed or the storage was full. So a program that downloads the dictionary when `hasDictionary()` is false, as in the [workflow](#complete-workflow) below, downloads it again at the next visit. While another tab stores the dictionary, `hasDictionary()` waits until that is done.
 
-This needs a release after 7.5.0. Up to 7.5.0, `hasDictionary()` is true from the moment the storing starts, and loading a dictionary whose storing was cut off fails.
+This needs 7.6.0 or later. Up to 7.5.0, `hasDictionary()` is true from the moment the storing starts, and loading a dictionary whose storing was cut off fails.
 
 ## Complete Workflow
 
