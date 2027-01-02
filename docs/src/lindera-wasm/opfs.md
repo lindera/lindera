@@ -23,6 +23,8 @@ Downloads a dictionary zip archive, extracts it, and stores the files in OPFS.
 
 The archive should be a zip file containing the 9 required dictionary files, optionally nested in a subdirectory.
 
+A dictionary that is stored under the same name is removed just before the files are stored. So when the storing fails or is cut off, there is no dictionary under the name, neither the old one nor the new one.
+
 - **Parameters**:
   - `url` (string) -- URL of the dictionary zip archive: on the site of the page, or on one that lets the page read it. GitHub Releases does not (see [Putting a Dictionary on the Site](./installation.md#putting-a-dictionary-on-the-site))
   - `name` (string) -- Name to store the dictionary under (e.g., `"ipadic"`)
@@ -106,7 +108,7 @@ worker.postMessage(files, [...buffers]);
 
 ### `removeDictionary(name)`
 
-Removes a dictionary from OPFS.
+Removes a dictionary from OPFS, and what is left of one whose download was cut off.
 
 - **Parameters**: `name` (string) -- The dictionary name to remove
 - **Returns**: `Promise<void>`
@@ -117,7 +119,7 @@ await removeDictionary("ipadic");
 
 ### `listDictionaries()`
 
-Lists all dictionaries stored in OPFS.
+Lists all dictionaries stored in OPFS, those for which `hasDictionary()` is true.
 
 - **Returns**: `Promise<string[]>` -- Array of dictionary names
 
@@ -128,7 +130,7 @@ console.log(names); // e.g., ["ipadic", "unidic"]
 
 ### `hasDictionary(name)`
 
-Checks if a dictionary exists in OPFS.
+Checks if a dictionary exists in OPFS with all its files.
 
 - **Parameters**: `name` (string) -- The dictionary name to check
 - **Returns**: `Promise<boolean>`
@@ -139,7 +141,9 @@ if (await hasDictionary("ipadic")) {
 }
 ```
 
-It looks for the directory of the dictionary, not for its files. When `downloadDictionary()` was cut off while it stored the files, because the tab was closed or the storage was full, the directory is there without all of them: `hasDictionary()` is true, and loading the dictionary fails. Call `removeDictionary(name)` then, and download it again.
+It is false when `downloadDictionary()` was cut off while it stored the files, because the tab was closed or the storage was full. So a program that downloads the dictionary when `hasDictionary()` is false, as in the [workflow](#complete-workflow) below, downloads it again at the next visit. While another tab stores the dictionary, `hasDictionary()` waits until that is done.
+
+This needs a release after 7.5.0. Up to 7.5.0, `hasDictionary()` is true from the moment the storing starts, and loading a dictionary whose storing was cut off fails.
 
 ## Complete Workflow
 
